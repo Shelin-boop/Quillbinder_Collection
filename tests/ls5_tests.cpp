@@ -1511,10 +1511,13 @@ static void testHostingProcesses(const QString &tmp, const QString &app)
 
 int main(int argc, char **argv)
 {
+    if (qEnvironmentVariableIsSet("QB_LS5_NESTED"))
+        return 0;
     QTemporaryDir home;
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_NO_UPDATE_CHECK", "1");
     qputenv("QB_LS_STRICT", "0");
+    qputenv("QB_LS_SWITCH_ON", "1"); // (AU-15) a service process ends at once with the switch off; these suites have no settings of their own
     qputenv("QB_TEST_KEYSTORE", "memory");
     qputenv("QB_NO_DIALOGS", "1");
     qputenv("QB_NO_WELCOME", "1");
@@ -1548,6 +1551,8 @@ int main(int argc, char **argv)
         testScreens(tmp);
     if (want("encrypted"))
         testEncryptedHost(tmp);
+    if (want("switchoff"))
+        testSwitchOff(tmp, program);
     if (want("process"))
         serviceProcess(tmp, program);
     if (want("processes"))

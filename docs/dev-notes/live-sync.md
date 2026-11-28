@@ -160,3 +160,7 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   (finishes or undoes the journal, reads state.json, rebuilds the log, scans the manifest) and clears it. `storageFailed(why)` /
   `storageRecovered()` become notices of the service; the clients' `problem` answers (NO_SPACE, STORAGE_FAILED, HOST_BUSY from the
   third in a row) set `Proj::storageProblem`, which shows as the state Problem until a commit goes through (ls4 and the screens).
+- **A service process ends at once when the switch is off** (`LiveSyncStatusWindow.cpp`); the suites that start one set
+  `QB_LS_SWITCH_ON=1` (test builds only; `livesync::switchOn()`), because they have no settings of their own.
+- **Shared project, switch off, no service**: `MainWindow::liveSyncOpenWithoutService()` opens the project with a read-only
+  `collab::Follower` of its own (the gate keeps every write away); it is released when the next project opens.

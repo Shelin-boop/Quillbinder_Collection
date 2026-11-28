@@ -1010,6 +1010,7 @@ int main(int argc, char **argv)
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_NO_UPDATE_CHECK", "1");
     qputenv("QB_LS_STRICT", "0");
+    qputenv("QB_LS_SWITCH_ON", "1"); // (AU-15) a service process ends at once with the switch off; these suites have no settings of their own
     qputenv("QB_TEST_KEYSTORE", "memory");
     qputenv("HOME", home.path().toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());

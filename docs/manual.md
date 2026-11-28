@@ -1911,7 +1911,7 @@ If {{APP}} was stopped from outside or the computer was switched off without clo
 
 **What is not encrypted.** Live Sync's connections are encrypted (TLS 1.3), and each device is known by its key, not by a name. The files themselves are another matter: a project that is **not** encrypted (section 15) is kept as ordinary files on every device that has a copy, readable by anyone who can read that device's disk, and **ZIP backups of such a project are ordinary ZIP files**, too. Live Sync does not change that. **Use your devices' own encryption** (the whole-disk encryption of your system; on Android the device's storage encryption) and keep backups on an **encrypted drive**. If you want the files themselves locked, encrypt the project before you share it: a shared encrypted project stays encrypted on every device, and a device needs one of its keys to join. Live Sync's own files in such a project (the list of members, the record of who hosts, the recovery drafts) are kept encrypted the same way and are read again after a restart.
 
-**Switching it off.** Turning off **Turn on Live Sync** stops the listening and the connections; shared projects stay as they are on each device and are read-only copies until you turn it on again or choose **Save as Independent Project...**.
+**Switching it off.** Turning off **Turn on Live Sync** stops the listening and the connections; shared projects stay as they are on each device and are read-only copies until you turn it on again or choose **Save as Independent Project...**. Opening such a project while Live Sync is off shows it read-only and starts nothing: no background program, no listening, no announcing on the network.
 
 ## Credits and license
 

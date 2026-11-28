@@ -756,3 +756,4 @@ int main(int argc, char **argv)
     std::printf("\n%d check(s)\n%d failure(s)\n", total, failures); // (the runner reads a line that starts with "<n> failure(s)")
     return failures;
 }
+    qputenv("QB_LS_SWITCH_ON", "1"); // (AU-15) a service process ends at once with the switch off; these suites have no settings of their own

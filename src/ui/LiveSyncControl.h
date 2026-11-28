@@ -160,6 +160,8 @@ void setLiveSyncControl(LiveSyncControl *control);   // nullptr: the stand-in ag
 
 // This program's three settings of Live Sync (File > Options > Live Sync), for the stand-in and for the service.
 bool prefEnabled();
+// 0.99.0 (AU-15): whether Live Sync may run on this device: the switch is on (the suites' switch QB_LS_SWITCH_ON stands in for it)
+bool switchOn();
 void setPrefEnabled(bool on);
 QString prefDeviceName();   // the host's name when none was set
 void setPrefDeviceName(const QString &name);

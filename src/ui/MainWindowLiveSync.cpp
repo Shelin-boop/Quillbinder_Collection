@@ -5,6 +5,7 @@
 #include "core/Objects.h"
 #include "core/Project.h"
 #include "core/collab/LocalLink.h"
+#include "core/collab/Gate.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
 #include "core/collab/Service.h"
@@ -69,7 +70,15 @@ bool MainWindow::liveSyncShared(const QString &projectFile) const
     return reg.findByFolder(QFileInfo(projectFile).absolutePath());
 }
 
-collab::Follower *MainWindow::liveSyncFollower() const { return m_liveSync ? m_liveSync->client()->follower() : nullptr; }
+collab::Follower *MainWindow::liveSyncFollower() const { return m_liveSync ? m_liveSync->client()->follower() : m_offFollower.get(); }
+
+// 0.99.0 (AU-15): with Live Sync turned off a shared project is a read-only copy: it opens without a service (no listening,
+// no announcing, no connections); the follower here only keeps every write away from the shared files
+void MainWindow::liveSyncOpenWithoutService()
+{
+    m_offFollower = std::make_shared<collab::Follower>();
+    m_offFollower->setReadOnly(true, tr("Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on this shared project"));
+}
 
 bool MainWindow::liveSyncBegin(const QString &projectFile)
 {

@@ -1,5 +1,7 @@
 #include "ui/LiveSyncControl.h"
 
+#include "core/TestSwitches.h"
+
 #include <QSettings>
 #include <QSysInfo>
 
@@ -45,6 +47,7 @@ LiveSyncControl *g_control = nullptr;
 
 } // namespace
 
+bool switchOn() { return prefEnabled() || QB_TEST_ENV_SET("QB_LS_SWITCH_ON"); }
 bool prefEnabled() { return prefs().value(kGroup + QStringLiteral("enabled"), false).toBool(); }
 void setPrefEnabled(bool on)
 {

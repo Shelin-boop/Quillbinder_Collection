@@ -575,6 +575,7 @@ private:
     ObjectTextEdit *objectTextTarget() const;
     bool objectFormat(const QString &key, ObjectTextEdit *o);
 
+    std::shared_ptr<collab::Follower> m_offFollower; // 0.99.0 (AU-15): a shared project opened with Live Sync off (read-only, no service); before m_project: it outlives it
     std::unique_ptr<Project> m_project;
     // 0.99.0 (Live Sync, MainWindowLiveSync.cpp): this window's project is shared; the window is a follower of the service
     friend class LiveSyncGlue;
@@ -587,6 +588,7 @@ private:
     void liveSyncSelected(const QString &docId);
     bool liveSyncShared(const QString &projectFile) const;
     bool liveSyncBegin(const QString &projectFile);
+    void liveSyncOpenWithoutService(); // (AU-15) the switch is off: the shared folder opens read-only, nothing is started
     collab::Follower *liveSyncFollower() const;
     void liveSyncAdopted();
     bool liveSyncConfirmClose(); // the last window of a hosted project with devices online, hosting not kept: asks first

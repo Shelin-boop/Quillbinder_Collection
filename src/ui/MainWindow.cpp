@@ -4,6 +4,7 @@
 #include "ui/Ask.h"
 #include "ui/LinkOpen.h"
 #include "ui/MainWindow.h"
+#include "ui/LiveSyncControl.h"
 #include "ui/ProjectCryptoUi.h"
 #include "core/crypto/Vault.h"
 #include <memory>
@@ -3338,7 +3339,11 @@ bool MainWindow::openProject(const QString &path)
     }
     if (m_project && !closeProject())
         return false;
-    if (liveShared && !liveSyncBegin(file)) // 0.99.0 (Live Sync): the window is a follower of the service
+    if (!m_project)
+        m_offFollower.reset();
+    if (liveShared && !liveSyncService() && !livesync::switchOn()) // 0.99.0 (AU-15): Live Sync is off: no service is started
+        liveSyncOpenWithoutService();
+    else if (liveShared && !liveSyncBegin(file)) // 0.99.0 (Live Sync): the window is a follower of the service
         return false;
     QString err;
     auto p = Project::open(file, &err, liveSyncFollower());

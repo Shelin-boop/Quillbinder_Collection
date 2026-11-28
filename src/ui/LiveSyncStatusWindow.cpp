@@ -3,6 +3,7 @@
 #include "AppInfo.h"
 #include "core/TestSwitches.h"
 #include "core/collab/Service.h"
+#include "core/collab/net/DeviceIdentity.h"
 #include "ui/AppSettings.h"
 #include "ui/LiveSyncControl.h"
 
@@ -98,6 +99,13 @@ int runLiveSyncService(int argc, char **argv)
     QApplication app(argc, argv);
     app.setQuitOnLastWindowClosed(false);
     collab::Service::Config cfg;
+    // 0.99.0 (AU-15): with Live Sync turned off on this device nothing listens, announces or connects: the process ends at once (the
+    // suites' switch keeps it running where a suite has no settings of its own)
+    if (!livesync::prefEnabled() && !QB_TEST_ENV_SET("QB_LS_SWITCH_ON"))
+        return 0;
+    // 0.99.0 (AU-16): the process has windows, so it can ask for the wallet's passphrase and for the keys of encrypted projects
+    livesync::installWalletDialogs();
+    livesync::unlockSharedProjects(collab::net::DeviceIdentity::standardDir());
     cfg.quitWhenIdle = true;
     cfg.backupDir = [] { return AppSettings::instance().backupDir; }; // the backups of hosted projects go where the writer's program puts them
     cfg.backupKeep = [] { return AppSettings::instance().backupKeep; };
