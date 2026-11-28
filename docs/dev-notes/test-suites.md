@@ -4,7 +4,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## ls5 (0.99.0: Live Sync, the service and the windows)
 
-`qb_ls5_tests` (needs a display, e.g. under xvfb; the service and window parts need the encryption pack with Botan TLS and are
+`qb_ls5_tests` (needs a display, e.g. under xvfb; `QB_LS5_PART=<part>` runs one part, among them `switchoff` (0.99.0 audit AU-15: with Live Sync off a shared project opens read-only and starts no service; the suites that start service processes set `QB_LS_SWITCH_ON=1`) and `encrypted` (AU-13); the service and window parts need the encryption pack with Botan TLS and are
 skipped without it; the last part starts the built program `quillbinder --live-sync-service`, so build the `quillbinder` target
 first). Checks: the registry (two registries of one folder see each other, the claim of one host session per project, a damaged file
 kept aside); the gate's service scope (a write inside it reaches the disk, a window's write inside it is captured); change sets
@@ -62,7 +62,7 @@ their fixes).
 
 ## ls9 (0.99.0: Live Sync, the integration finished)
 
-`qb_ls9_tests` (under xvfb; about 1.5 minutes; needs the Botan TLS pack; `QB_LS9_PART=<wiring|asks|drafts|close|hosting>` runs one part). The host's backups
+`qb_ls9_tests` (under xvfb; about 1.5 minutes; needs the Botan TLS pack; `QB_LS9_PART=<start|wiring|asks|drafts|close|hosting>` runs one part; `start`, 0.99.0 audit AU-16: the wallet and passphrase questions come before the service starts, in the program and in the service process). The host's backups
 and snapshot jobs through the service (a request of the host's window and of another device, the state on both, the backup folder of the
 writer, snapshot jobs of both windows, a structure change then a snapshot job then the project file still holds the change, a cut-off job
 published at the restart); a window's attach answer followed at once by a state; the Decline / cancel / unlock behavior of the holder's bar;
