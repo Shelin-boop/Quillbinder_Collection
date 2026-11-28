@@ -212,6 +212,7 @@ static void names(MainWindow &w)
     {
         auto *late = new QWidget;
         inspector->addExtraTab(QStringLiteral("v0940c-late"), late, QIcon(), QStringLiteral("Late Test Tab"));
+        settle(100); // Qt shows a button added to a shown row a moment later, as before the menu opens in use
         emit inspect->aboutToShow();
         emit inspect->aboutToShow();
         const QStringList now = texts(inspect);
