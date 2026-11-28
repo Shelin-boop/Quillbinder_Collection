@@ -2375,10 +2375,12 @@ void Service::endPairingWith(TlsLink *link)
 {
     connect(link, &Link::closed, this, [this, link](const QString &) {
         QPointer<net::PairingSession> session = m_pairing;
-        QTimer::singleShot(0, this, [this, link, session] {
-            if (session && session->parent() == link)
+        QPointer<TlsLink> gone = link; // (a link that came in is deleted by the listener too, maybe first)
+        QTimer::singleShot(0, this, [gone, session] {
+            if (session && gone && session->parent() == gone)
                 delete session.data();
-            link->deleteLater();
+            if (gone)
+                gone->deleteWhenDone();
         });
     });
 }

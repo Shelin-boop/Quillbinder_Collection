@@ -188,7 +188,8 @@ holds nothing in plain form, wrong passphrase, a changed byte in the sealed part
 and the key store's fallback (no store and no handler: `NoBackend` as before; handler asked once; wrong three times; cancel), the device identity (keys,
 restart, lost certificate, lost or damaged key, no key store), the frames (every limit and error code, the rate limit with a fake clock), the peer store,
 `MemLink`, TLS 1.3 on loopback with pins (paired, removed, wrong pin, unknown key with the window closed and open, TLS 1.2 refused, plain bytes, HELLO
-timeout and wrong id, frame errors over TLS, the listener's limits), pairing (codes, window, one at a time, three attempts, five windows, mismatch,
+timeout and wrong id, frame errors over TLS, the listener's limits; the listener frees closed links, also 12 refused ones of an unpaired key, and
+closes one without a first frame in time: second audit AU-19, seen to fail without the fix), pairing (codes, window, one at a time, three attempts, five windows, mismatch,
 relaying and playing man in the middle, a reveal that breaks the commitment, over TLS and then with pins alone).
 
 ## New system-test cases of 0.99.0 (item 124, the harness `tests/crashsafe/`)

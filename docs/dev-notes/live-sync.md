@@ -140,6 +140,11 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   no longer start an election (`mayHost` of a non-member is false, and the list is on disk, so a restart decides the same), and the
   service runs the Leave path one turn later (the message came inside the session it ends). Limit: a member that is not connected then
   is not told (the host keeps nothing); with two devices it would take over hosting of its own copy.
+- **Incoming links are freed** (AU-19): `TlsServer` connects each link's `closed` to `TlsLink::deleteWhenDone` (deleted once its socket
+  has flushed and closed, at the latest after 5 s: a link deleted at once took its socket with it, and the client saw HANDSHAKE_FAILED
+  instead of NOT_PAIRED) and closes a Ready link without a first frame after `kFirstFrameMs` (10 s, `setFirstFrameTimeout` in a test) with
+  TIMEOUT. Whoever keeps a link that came in holds a `QPointer` or is its child (the session's `ScopedLink`, the pairing session, the
+  blob hub); `endPairingWith` checks a `QPointer` too, since the listener may delete the link first.
 
 ## The networking behind the failover rules (work package 10)
 
