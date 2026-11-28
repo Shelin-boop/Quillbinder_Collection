@@ -557,8 +557,9 @@ void Service::publishAccess(Proj *p)
                 list << mb;
                 found = true;
             }
-        if (!found && old.id != m_id->deviceId() && !m_peers->contains(old.pin()))
-            list << old; // a member this device never paired with (it came with a failover): only a device that is paired here can be removed here
+        if (!found && old.id != m_id->deviceId() && !m_peers->contains(old.pin()) && p->entry.access.contains(old.id))
+            list << old; // a member this device never paired with (it came with a failover and is in the access list); a device whose
+                         // access was taken away (setAccess None, Remove) is left out
     }
     for (const Member &mb : m.members) {
         bool known = false;
@@ -1155,8 +1156,39 @@ void Service::setAccess(const QString &uuid, const QString &deviceId, Role role)
     if (Proj *p = m_projects.value(uuid)) {
         p->entry = e;
         publishAccess(p);
+        if (p->host) {
+            ServiceScope scope;
+            p->host->refreshRoles(); // (before: a joined device kept its role until it connected again)
+        }
+        if (role == Role::None) {
+            const auto it = p->mesh.find(deviceId);
+            if (it != p->mesh.end()) {
+                QPointer<TlsLink> link = it->link, dialing = it->dialing;
+                if (link)
+                    link->close(QStringLiteral("NO_ACCESS"));
+                if (dialing)
+                    dialing->close(QStringLiteral("NO_ACCESS"));
+            }
+        }
     }
     emit projectChanged(uuid);
+}
+
+void Service::removeDevice(const QString &deviceId)
+{
+    if (!m_peers || !m_registry || deviceId.isEmpty())
+        return;
+    // the pairing first: from now on a connection of the device is not taken as a paired one
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.deviceId() == deviceId) {
+            m_peers->remove(r.pin);
+            break;
+        }
+    // then its access to every project of this device (before: only the pairing went, and the device stayed in the access list and in
+    // the signed list of devices, so it could go on editing and join again)
+    for (const RegistryEntry &e : m_registry->entries())
+        if (e.access.contains(deviceId))
+            setAccess(e.uuid, deviceId, Role::None);
 }
 
 // ---------------------------------------------------------------- joined projects
@@ -1545,10 +1577,12 @@ net::TrustPolicy Service::memberTrust()
             return Trust::Paired;
         // a device of the signed list of a shared project: taken for the direct links of that project (and a join of a host it
         // never paired with); the first message says which, and anything else is refused there
+        // (in a project this device hosts, only while the device has access there: a removed device is no member any more and may
+        // pair again)
         for (const Proj *p : m_projects)
             if (p->auth)
                 for (const Member &mb : p->auth->membership().members)
-                    if (mb.pin() == pin)
+                    if (mb.pin() == pin && (!p->entry.host || p->entry.access.contains(mb.id)))
                         return Trust::Member;
         if (m_pairWindow.isOpen())
             return Trust::Pairing;

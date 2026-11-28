@@ -112,6 +112,10 @@ public:
     void setHostName(const QString &name) { m_hostName = name; }
     // closes every connection of a device (a test build's cut network)
     void closeDevice(const QString &deviceId, const QString &code);
+    // The writer changed who may do what (Hosted Projects, Remove a device): the role of every connection is read again at once. A
+    // device that may no longer edit loses its locks (LOCK_REVOKED "access", the next asker gets them); a connection whose role
+    // changed is closed, so that it joins again and learns its role, and one without access is told NO_ACCESS first.
+    void refreshRoles();
     // while false a change request is answered HOST_BUSY (a planned handover is preparing: no commits)
     void setAcceptingCommits(bool on) { m_acceptCommits = on; }
     // sends a message to the first joined connection of this device; false when there is none

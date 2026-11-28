@@ -349,6 +349,35 @@ void HostSession::closeDevice(const QString &deviceId, const QString &code)
             p->link->close(code);
 }
 
+void HostSession::refreshRoles()
+{
+    bool changed = false;
+    for (const Lock &l : m_locks.all()) {
+        if (roleOf(l.owner.device) == Role::Editor || !m_locks.release(l.owner, l.resource))
+            continue;
+        changed = true;
+        for (Peer *p : peersOfOwner(l.owner))
+            send(p, make(QLatin1String(T::LOCK_REVOKED), m_uuid, object({{QStringLiteral("resource"), l.resource}, {QStringLiteral("reason"), QStringLiteral("access")}})));
+        grantWaiting(l.resource);
+    }
+    const QList<Peer *> peers = m_peers; // (closing a connection takes it out of the list)
+    for (Peer *p : peers) {
+        if (!m_peers.contains(p) || !p->hello)
+            continue;
+        const Role r = roleOf(p->owner.device);
+        if (r == p->role)
+            continue;
+        p->role = r;
+        m_requests.dropOf(p->owner);
+        if (r == Role::None)
+            sendError(p, QStringLiteral("NO_ACCESS"), QString());
+        if (p->link)
+            p->link->close(r == Role::None ? QStringLiteral("NO_ACCESS") : QStringLiteral("ROLE_CHANGED"));
+    }
+    if (changed)
+        broadcastLocks();
+}
+
 int HostSession::joinedCount() const
 {
     int n = 0;

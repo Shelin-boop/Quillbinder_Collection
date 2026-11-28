@@ -96,8 +96,13 @@ public:
     QString shareProject(const QString &folder, QString *error = nullptr);
     // ends sharing of the project (the host) or leaves it (a client; the replica stays as an independent folder)
     bool stopSharing(const QString &uuid, QString *error = nullptr);
-    // who may do what in a hosted project; Role::None removes the access
+    // who may do what in a hosted project; Role::None removes the access. It takes effect at once: the signed list of devices is
+    // published without a device that has no access, the joined connections get their new role, and one without access loses its
+    // locks, its connections and its direct links.
     void setAccess(const QString &uuid, const QString &deviceId, Role role);
+    // Remove (File > Options > Live Sync): the pairing goes and the device loses its access to every project of this device at once
+    // (as setAccess(None) for each); it may pair again later.
+    void removeDevice(const QString &deviceId);
     // the host's whole people list is read from the registry
     bool isHosting(const QString &uuid) const;
     HostSession *hostSession(const QString &uuid) const;

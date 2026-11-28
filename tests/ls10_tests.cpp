@@ -9,7 +9,7 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|revoke|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -589,6 +589,98 @@ static void testLocks(const QString &tmp)
           QStringLiteral("a host that restarts gives the editors the grace again (its lock table was in memory only)"));
 }
 
+// ---------------------------------------------------------------- Remove and access None take effect at once (second audit, AU-11)
+
+static bool joinedAt(Dev &host, const QString &uuid, const QString &device, Role *role = nullptr)
+{
+    HostSession *hs = host.svc->hostSession(uuid);
+    if (!hs)
+        return false;
+    for (const HostSession::PeerSummary &s : hs->joinedPeers())
+        if (s.deviceId == device) {
+            if (role)
+                *role = s.role;
+            return true;
+        }
+    return false;
+}
+
+static bool lockOf(Dev &host, const QString &uuid, const QString &resource, const QString &device)
+{
+    HostSession *hs = host.svc->hostSession(uuid);
+    const Lock *l = hs ? hs->locks().find(resource) : nullptr;
+    return l && l->owner.device == device;
+}
+
+static void testRevoke(const QString &tmp)
+{
+    std::printf("== Remove and access None take a device's access away at once\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    {
+        Trio t;
+        if (!makeTrio(tmp + "/revoke", t)) {
+            check(false, QStringLiteral("three devices share a project"));
+            return;
+        }
+        const QString B = t.B->deviceId();
+        t.H->svc->closePairing(); // (makeTrio left the window open: while it is open any key is taken for a pairing attempt)
+        t.B->svc->clientSession(t.uuid)->lock({"doc:" + t.m.ch1});
+        check(waitFor([&] { return lockOf(*t.H, t.uuid, "doc:" + t.m.ch1, B); }), QStringLiteral("(B is joined and holds a lock)"));
+        t.H->svc->removeDevice(B);
+        check(!t.H->svc->peers()->contains(t.B->id->pin()), QStringLiteral("Remove: the pairing is gone"));
+        check(!t.H->svc->authority(t.uuid)->membership().isMember(B) && t.H->svc->authority(t.uuid)->membership().isMember(t.C->deviceId()),
+              QStringLiteral("... the host's signed list of devices no longer names B (C stays)"));
+        const QByteArray onDisk = readAll(t.folder + "/livesync/membership.json");
+        check(!onDisk.isEmpty() && !onDisk.contains(B.toUtf8()), QStringLiteral("... nor does membership.json"));
+        RegistryEntry e;
+        Registry reg(t.H->dir);
+        check(reg.find(t.uuid, &e) && !e.access.contains(B), QStringLiteral("... B is out of the project's access list"));
+        check(waitFor([&] { return !joinedAt(*t.H, t.uuid, B); }, 3000), QStringLiteral("... B's connection is closed at once"));
+        check(!lockOf(*t.H, t.uuid, "doc:" + t.m.ch1, B), QStringLiteral("... and its lock is gone"));
+        check(waitFor([&] { return !t.C->svc->authority(t.uuid)->membership().isMember(B); }, 5000), QStringLiteral("the other member gets the list without B"));
+        // B tries again (its service reconnects at once and after two seconds): it is not let in
+        const bool stayedOut = !waitFor([&] { return joinedAt(*t.H, t.uuid, B); }, 3500);
+        check(stayedOut && t.B->svc->clientSession(t.uuid) && t.B->svc->clientSession(t.uuid)->state() != ClientSession::State::Ready,
+              QStringLiteral("B cannot join again"));
+        // a removed device may pair again (before, it was still a member and got no pairing session); it left the project first, so
+        // that its own attempts to reconnect do not take the open window's turns
+        t.B->svc->stopSharing(t.uuid);
+        waitFor([] { return false; }, 300);
+        const bool again = pair(*t.H, *t.B);
+        t.H->svc->closePairing();
+        check(again && t.H->svc->peers()->contains(t.B->id->pin()), QStringLiteral("the removed device can pair again"));
+        t.B->svc->stop();
+    }
+    {
+        Trio t;
+        if (!makeTrio(tmp + "/access", t)) {
+            check(false, QStringLiteral("three devices share a project (access)"));
+            return;
+        }
+        const QString C = t.C->deviceId();
+        t.H->svc->closePairing();
+        t.C->svc->clientSession(t.uuid)->lock({"doc:" + t.m.ch2});
+        check(waitFor([&] { return lockOf(*t.H, t.uuid, "doc:" + t.m.ch2, C); }), QStringLiteral("(C is joined as an editor and holds a lock)"));
+        t.H->svc->setAccess(t.uuid, C, Role::Reader);
+        check(!lockOf(*t.H, t.uuid, "doc:" + t.m.ch2, C), QStringLiteral("access Reader: the editor's lock is revoked at once"));
+        Role r = Role::None;
+        check(waitFor([&] {
+                  ClientSession *c = t.C->svc->clientSession(t.uuid);
+                  return joinedAt(*t.H, t.uuid, C, &r) && r == Role::Reader && c && c->state() == ClientSession::State::Ready && c->role() == QLatin1String("reader");
+              }, 8000),
+              QStringLiteral("... and the joined device works on as a reader (it joined again and knows its role)"),
+              QStringLiteral("host role %1, client role %2").arg(int(r)).arg(t.C->svc->clientSession(t.uuid) ? t.C->svc->clientSession(t.uuid)->role() : QString()));
+        t.H->svc->setAccess(t.uuid, C, Role::None);
+        check(waitFor([&] { return !joinedAt(*t.H, t.uuid, C); }, 3000), QStringLiteral("access None: the joined device's connection is closed at once"));
+        check(!t.H->svc->authority(t.uuid)->membership().isMember(C), QStringLiteral("... it is out of the signed list of devices"));
+        const bool out = !waitFor([&] { return joinedAt(*t.H, t.uuid, C); }, 3500);
+        check(out && t.C->svc->clientSession(t.uuid) && t.C->svc->clientSession(t.uuid)->state() != ClientSession::State::Ready,
+              QStringLiteral("... and its next JOIN is refused"),
+              t.C->svc->clientSession(t.uuid) ? t.C->svc->clientSession(t.uuid)->failure() : QString());
+    }
+}
+
 // ---------------------------------------------------------------- processes
 
 struct Cluster {
@@ -1028,6 +1120,8 @@ int main(int argc, char **argv)
         testNames(tmp);
     if (want("locks"))
         testLocks(tmp);
+    if (want("revoke"))
+        testRevoke(tmp);
     if (want("failover"))
         testFailover(tmp, program);
     if (want("partition"))

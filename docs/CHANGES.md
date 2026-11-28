@@ -9,6 +9,7 @@ New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-q
 
 **The second audit's fixes (Live Sync)**
 
+- Fix (audit AU-11): **Remove and access None take a device's access away at once**, as the manual says. The device leaves the project's access list and its signed list of devices (which is published without it), its connections and direct links are closed and its locks revoked; a joined device whose access changes to Reader loses its locks and joins again as a reader. A removed device can be paired again. (Before, Remove only deleted the pairing: the device stayed a member, could go on editing, join again and take over hosting, and could not pair again; an access change took effect only at the next connection.)
 - Fix (audit AU-12): **a member can no longer take over a shared project with a list of devices it signed itself**. A device checks the chain of hosts it is sent against the list of devices it already holds, and takes a newer list only when the host of that checked chain or the current host signed it. (Before, a reader could send its own failover with a list in which it may host; the host stopped hosting and replaced its files from the reader's.)
 
 - **Navigate > Inspect lists the tabs that are shown, when it opens**: a tab that appears later (Live Sync's while Live Sync is on, Handwriting's while it is on, the tab of a tool from an add-on installed while the program runs) is in the list, and a hidden tab is not; the list was made once when the window opened (suite `v0940c`).

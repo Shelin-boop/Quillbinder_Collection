@@ -121,6 +121,16 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   hosts itself. A failed `Service::start` closes its listener and discovery again.
 - Pitfall: `QB_LS5_SCREENS_FULL` is gone, the second half of the screens test always runs.
 
+## The second audit's fixes (0.99.0)
+
+- **Revoking a device** (AU-11): `Service::removeDevice` removes the pin and calls `setAccess(None)` for every registry entry that names the
+  device; `setAccess` publishes the list (`publishAccess` keeps an old member this device never paired with only while it is in the access
+  list, which `activateHost` fills from the signed list), then `HostSession::refreshRoles` (locks of a device that may not edit are
+  released with `LOCK_REVOKED` "access"; a connection whose role changed is closed so that it joins again and learns its role; None gets
+  `NO_ACCESS` first) and closes the direct links. `memberTrust` gives `Member` for a hosted project only to keys in its access list, so a
+  removed device gets `Pairing` while the window is open. Pitfall: while the pairing window is open, any key, also a removed device's
+  own reconnects, is taken for a pairing attempt and uses the window's turns (the suite closes the window first).
+
 ## The networking behind the failover rules (work package 10)
 
 - **Direct links between members** (`Service::mesh*`): every device of a shared project keeps a TLS link to each other member that the
