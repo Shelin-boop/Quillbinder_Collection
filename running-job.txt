@@ -1,8 +1,4 @@
-state: running
-system: Linux
-job: the run 0.99.0 (toward 1.0.0), Linux part: to-do items 110, 34, 112 to 127 in shared code; build, tests, audit, system test, trial release, release
-branch: linux/0.99.0
-chat: started 2026-11-27 06:07 Berlin
-started: 2026-11-27 06:08 Berlin
-resumed: 2026-11-28 19:00 Berlin (paused 13:58 to 18:58)
-note: the plan of the run 1.0.0 governs; Windows and Android parts follow in their own chats; 2026-11-28: Live Sync (LAN collaboration) added to 0.99.0 at the writer's request
+state: free
+last: the run 0.99.0 (toward 1.0.0), Linux part, chat started 2026-11-27 06:07 Berlin, ended 2026-11-29 01:50 Berlin
+result: Linux 0.99.0 beta released (#31, v0.99.0-beta); Translation Helper 1.6 published; the full system test run
+next: 0.99.1 (Linux, fixes of Live Sync found by the system test), then the Windows and Android parts of the run 1.0.0
