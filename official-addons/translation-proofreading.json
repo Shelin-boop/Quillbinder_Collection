@@ -4,11 +4,11 @@
   "name": "Translation Helper",
   "version": "1.6",
   "repository": "Shelin-boop/Quillbinder_Collection",
-  "commit": "99439897f6c0a99096e07b810e69d826a82626c9",
+  "commit": "04042f3d5056d30413c0391edccf83f1a0215acc",
   "folder": "addons/translation-proofreading/source",
   "author": "The Quillbinder project",
   "license": "Apache License 2.0",
-  "reviewed": "2026-11-26",
+  "reviewed": "2026-11-28",
   "summary": "Gives suggestions for translating between eleven languages and for checking English spelling and grammar, on your own computer; once a model is downloaded, it works without any connection. Its translations are not precise: check each one, which needs a working knowledge of both languages.",
   "nonCommercialData": [
     {
