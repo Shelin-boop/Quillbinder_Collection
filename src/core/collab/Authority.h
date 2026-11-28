@@ -132,9 +132,10 @@ public:
     virtual QString stateHash() const = 0;  // the state hash of those files
     virtual bool replicaReady() const = 0;  // the copy is complete and may be hosted from
     virtual bool canHost(QString *why) const { Q_UNUSED(why); return true; } // writable folder, free space ...
-    // called just before startHosting() when the device takes over after the host was lost (an election): the table starts empty and
-    // the devices that were editing are given a short time to ask for their locks again
-    virtual void hostingAfterFailover() {}
+    // called just before startHosting() when this device hosts without the lock table the devices last had (it won an election, or
+    // it hosted and restarted): the table starts empty and the devices that were editing get a short time to ask for their locks
+    // again before anyone else is given one
+    virtual void lockTableLost() {}
     // this device starts hosting `epoch` (a new host session; the lock table starts from `locks`, which is empty after a failover)
     virtual bool startHosting(qint64 epoch, const QJsonArray &locks, QString *error) = 0;
     // this device stops hosting at once (BYE to its clients); it is a client from now on

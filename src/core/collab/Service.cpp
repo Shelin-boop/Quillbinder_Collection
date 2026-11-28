@@ -12,6 +12,7 @@
 
 #include <QCoreApplication>
 #include <cstdio>
+#include <cstdlib>
 #include <QCryptographicHash>
 #include <QDomDocument>
 #include <QDir>
@@ -400,15 +401,31 @@ static bool writeHostState(const QString &folder, const QString &uuid, qint64 ep
     return safesave::writeFile(folder + QStringLiteral("/livesync/state.json"), b, nullptr);
 }
 
-static bool writeReplicaState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs)
+static bool writeReplicaState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs, bool ready = true)
 {
     QJsonObject r;
     for (auto it = revs.constBegin(); it != revs.constEnd(); ++it)
         r.insert(it.key(), double(it.value()));
     const QByteArray b = QJsonDocument(QJsonObject{{QStringLiteral("p"), uuid}, {QStringLiteral("epoch"), double(epoch)}, {QStringLiteral("seq"), double(seq)},
-                                                   {QStringLiteral("ready"), true}, {QStringLiteral("revs"), r}})
+                                                   {QStringLiteral("ready"), ready}, {QStringLiteral("revs"), r}})
                              .toJson(QJsonDocument::Compact);
     return safesave::writeFile(folder + QStringLiteral("/livesync-replica.json"), b, nullptr);
+}
+
+// the state a copy reached (its livesync-replica.json); false when there is none or the copy was not complete
+static bool readReplicaState(const QString &folder, const QString &uuid, qint64 *seq, QHash<QString, qint64> *revs)
+{
+    QFile f(folder + QStringLiteral("/livesync-replica.json"));
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    if (o.value(QStringLiteral("p")).toString() != uuid || !o.value(QStringLiteral("ready")).toBool())
+        return false;
+    *seq = qint64(o.value(QStringLiteral("seq")).toDouble());
+    const QJsonObject r = o.value(QStringLiteral("revs")).toObject();
+    for (auto it = r.constBegin(); it != r.constEnd(); ++it)
+        revs->insert(it.key(), qint64(it.value().toDouble()));
+    return true;
 }
 
 // ---------------------------------------------------------------- what the authority asks of the service
@@ -431,7 +448,7 @@ public:
     {
         return m_p->client && !m_p->client->isLoopback() && m_p->client->replicaReady(); // (the copy is complete; the connection may be gone)
     }
-    void hostingAfterFailover() override { m_failover = true; }
+    void lockTableLost() override { m_failover = true; }
     bool startHosting(qint64 epoch, const QJsonArray &locks, QString *error) override
     {
         // a planned handover brings the lock table along (the editors keep their locks); after a failover the table starts empty and
@@ -444,6 +461,7 @@ public:
     void followHost(const QString &hostDeviceId, qint64 epoch) override { m_s->followNewHost(m_p, hostDeviceId, epoch); }
     void resyncFromHost() override
     {
+        // (a device that hosted until now: followNewHost decides one turn later whether its files are the new host's start)
         if (m_p->client && !m_p->client->isLoopback())
             m_p->client->resync();
     }
@@ -591,6 +609,17 @@ void Service::makeAuthority(Proj *p)
     if (!p->auth->load(&why))
         p->problem = why;
     Authority *a = p->auth.get();
+    if (QB_TEST_ENV_SET("QB_LS_KILL_AT")) { // (a test build's crash at a named step of the authority: the process ends at once)
+        const QString at = QB_TEST_ENV("QB_LS_KILL_AT");
+        a->setKillHook([at](const QString &point) {
+            if (point == at) {
+                std::fprintf(stderr, "Live Sync test: killed at %s\n", qPrintable(point));
+                std::fflush(stderr);
+                std::_Exit(9);
+            }
+            return false;
+        });
+    }
     if (QB_TEST_ENV_SET("QB_LS_TRACE")) {
         connect(a, &Authority::electionStarted, this, [this](qint64 e) { std::fprintf(stderr, "[%s] election started %lld\n", qPrintable(m_id->deviceId().left(4)), (long long)e); });
         connect(a, &Authority::electionFinished, this, [this](bool w, qint64 e) { std::fprintf(stderr, "[%s] election finished won=%d %lld\n", qPrintable(m_id->deviceId().left(4)), w, (long long)e); });
@@ -633,7 +662,7 @@ void Service::makeAuthority(Proj *p)
     });
 }
 
-bool Service::activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray &locks, bool afterFailover)
+bool Service::activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray &locks, bool tableLost)
 {
     QString w;
     const bool ok = beginHost(p, epoch, &w);
@@ -647,7 +676,7 @@ bool Service::activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray
         ServiceScope scope;
         if (!locks.isEmpty())
             p->host->adoptLocks(locks);
-        else if (afterFailover)
+        else if (tableLost)
             p->host->setLockGrace(kLockGraceMs);
     }
     // a replica that takes over knows who may join from the signed list of devices
@@ -725,7 +754,11 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
         if (wasHost) {
             if (p->link)
                 p->link->close();
-            writeReplicaState(p->entry.folder, uuid, epoch, seq, revs);
+            // After this device's own planned hand-over its files are the new host's starting point (the signed proof names this
+            // state). Anything else (a reunion: the new epoch forked from an older state, and what this device accepted after the
+            // split is kept as recovery drafts by now) makes the copy again from the new host's manifest. Decided from the stored
+            // chain, so that a restart in between decides the same way.
+            writeReplicaState(p->entry.folder, uuid, epoch, seq, revs, handedOnFromHere(p, epoch, seq));
             p->tries = 0;
             startClientPart(p);
         } else if (changed && p->client) {
@@ -741,6 +774,19 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
         emit projectsChanged();
         emit projectChanged(uuid);
     });
+}
+
+bool Service::handedOnFromHere(const Proj *p, qint64 epoch, qint64 seq) const
+{
+    if (!p->auth)
+        return false;
+    QList<Proof> proofs = p->auth->chain();
+    if (p->auth->record().hoHasProof) // (RETIRED: the proof is not in the chain until the target said DONE)
+        proofs << p->auth->record().hoProof;
+    for (const Proof &pr : proofs)
+        if (pr.kind == Proof::Handover && pr.signer == m_id->deviceId() && pr.epoch == epoch && pr.baseSeq == seq)
+            return true;
+    return false;
 }
 
 bool Service::authSend(const QString &uuid, const QString &deviceId, const QJsonObject &m)
@@ -806,7 +852,8 @@ void Service::startHost(const RegistryEntry &entry)
     }
     p->auth->start();
     if (p->auth->isHost()) {
-        if (!activateHost(p, p->auth->epoch(), &why))
+        // (the authority's restart rule has started hosting already; a second start would make a new session without its state)
+        if (!p->host && !activateHost(p, p->auth->epoch(), &why))
             return;
         refreshHostInfo(p);
     } else {
@@ -856,6 +903,18 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
             });
         }
         p->link = nullptr;
+    } else if (!p->client && !entry.host) {
+        // a copy that became the host and whose program ended before it started hosting (a crash right after it stored that it
+        // hosts): the state it starts from is its copy's, not what an older hosting of this folder left in livesync/state.json
+        qint64 seq = 0;
+        QHash<QString, qint64> revs;
+        if (readReplicaState(entry.folder, entry.uuid, &seq, &revs)) {
+            if (!writeHostState(entry.folder, entry.uuid, epoch, seq, revs)) {
+                m_registry->releaseHost(entry.uuid);
+                return fail(QStringLiteral("the state of Live Sync cannot be written"));
+            }
+            QFile::remove(entry.folder + QStringLiteral("/livesync-local/loopback.json"));
+        }
     }
     HostSession::Options o;
     o.folder = entry.folder;
@@ -1156,9 +1215,11 @@ void Service::startClient(const RegistryEntry &entry)
         QString why;
         if (p->auth->isHost()) {
             // this replica became the host (a failover or a hand-over) and the service ended before the registry said so
-            p->client.reset();
-            if (!activateHost(p, p->auth->epoch(), &why))
-                return;
+            if (!p->host) { // (the authority's restart rule has started hosting already)
+                p->client.reset();
+                if (!activateHost(p, p->auth->epoch(), &why))
+                    return;
+            }
             refreshHostInfo(p);
             return;
         }

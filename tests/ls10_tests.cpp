@@ -1,13 +1,15 @@
 // Live Sync, work package 10 (0.99.0): the networking behind the writer's failover rules. Checks: direct links between the members
 // of a project (a member that never paired with the host is trusted for those links only; a link of a device that is no member is
 // refused; a forged presence message is ignored), device names that reach sessions that exist, the lock table that goes along with
-// a planned handover (the same lease, the new epoch), the lock grace after a failover, and real programs (three or four service
-// processes with their own data folders on localhost): a failover with three devices, a partition 2:1 with the old host in the
-// minority, then the reunion (its edits after the split become recovery drafts) and the handback, and a new host's address that
-// reaches a client that has no discovery.
+// a planned handover (the same lease, the new epoch), the lock grace after a failover (other requests wait, the returning editor
+// first), and real programs (three service processes with their own data folders on localhost): a failover with three devices, a
+// partition 2:1 with the old host in the minority, then the reunion (its edits after the split become recovery drafts) and the
+// handback, a new host's address that reaches a client that has no discovery, a planned hand-over while an editor holds a lock,
+// and crashes at the new steps (a target right after it stored that it hosts; an old host during the reunion, after its drafts
+// and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|failover|partition> runs one part. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|failover|partition|handover|crash> runs one part. Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -279,7 +281,7 @@ quint16 freePort()
     s.listen(QHostAddress::LocalHost, 0);
     return s.serverPort();
 }
-void startProc(ProcDev &d, const QString &app, int idleMs, const QString &peers)
+void startProc(ProcDev &d, const QString &app, int idleMs, const QString &peers, const QList<QPair<QString, QString>> &extra = {})
 {
     d.proc = std::make_unique<QProcess>();
     d.proc->setProcessChannelMode(QProcess::ForwardedChannels);
@@ -295,6 +297,8 @@ void startProc(ProcDev &d, const QString &app, int idleMs, const QString &peers)
     env.insert("QB_LS_BLOCK", "1");
     if (qEnvironmentVariableIsSet("QB_LS10_TRACE"))
         env.insert("QB_LS_TRACE", "1");
+    for (const auto &kv : extra)
+        env.insert(kv.first, kv.second);
     d.proc->setProcessEnvironment(env);
     d.proc->start(app, {"--live-sync-service"});
 }
@@ -410,9 +414,13 @@ static void testMesh(const QString &tmp)
         check(!bogus && after.size() >= before.size(), QStringLiteral("a presence message with a wrong signature teaches no address"));
         delete l;
     }
-    // the direct links carry what votes need: with the host gone C hears B's chain at once
+    // (the test's second link with B's key replaced the first one at C, as two links between the same devices do, and is gone now)
+    auto linked = [&] { return t.B->svc->directLinks(t.uuid).contains(t.C->deviceId()) && t.C->svc->directLinks(t.uuid).contains(t.B->deviceId()); };
+    check(waitFor(linked, 20000), QStringLiteral("a direct link that closed is opened again"));
+    // the direct links carry what votes need: with the host gone they stay
     t.H->svc->stop();
-    check(waitFor([&] { return t.B->svc->directLinks(t.uuid).contains(t.C->deviceId()); }, 3000), QStringLiteral("the direct link between the clients stays when the host goes"));
+    const bool stayed = linked() && !waitFor([&] { return !linked(); }, 4000);
+    check(stayed, QStringLiteral("the direct link between the clients stays when the host goes"));
 }
 
 static void testNames(const QString &tmp)
@@ -495,11 +503,30 @@ static void testLocks(const QString &tmp)
     host->setLockGrace(4000);
     QStringList denied;
     QObject::connect(cb, &ClientSession::lockDenied, cb, [&](const QString &r, const QString &, const QString &reason) { denied << r + "|" + reason; });
-    cb->lock({"doc:" + t.m.ch2 + "x"});
+    QElapsedTimer graceT;
+    graceT.start();
     cb->lock({"settings"});
-    check(waitFor([&] { return !denied.isEmpty(); }, 3000) && denied.first().endsWith("HOST_BUSY"), QStringLiteral("in the grace time a new lock request is answered HOST_BUSY"), denied.join(","));
-    check(!cb->holds("settings"), QStringLiteral("... and nothing was granted"));
-    check(waitFor([&] { cb->lock({"settings"}); return cb->holds("settings"); }, 9000), QStringLiteral("after the grace time it is granted"));
+    waitFor([] { return false; }, 1500);
+    check(!cb->holds("settings") && denied.isEmpty() && host->waitingForGrace() == 1, QStringLiteral("in the grace time a new lock request waits (not granted, not refused)"),
+          denied.join(",") + " waiting=" + QString::number(host->waitingForGrace()));
+    check(waitFor([&] { return cb->holds("settings"); }, 9000) && graceT.elapsed() >= 3500 && denied.isEmpty(),
+          QStringLiteral("... and is granted when the grace time is over, without asking again"), QString::number(graceT.elapsed()) + " " + denied.join(","));
+    // in the grace, the document of a device that comes back: the other device's request waits, the holder's own one is taken at once
+    cc->unlock({"doc:" + t.m.ch2});
+    check(waitFor([&] { return !cc->holds("doc:" + t.m.ch2) && !hs->locks().find("doc:" + t.m.ch2); }, 5000), QStringLiteral("(C gave its lock up)"));
+    host->setLockGrace(4000);
+    denied.clear();
+    QStringList deniedH;
+    QObject::connect(ch, &ClientSession::lockDenied, ch, [&](const QString &r, const QString &, const QString &reason) { deniedH << r + "|" + reason; });
+    ch->lock({"doc:" + t.m.ch2});
+    waitFor([] { return false; }, 500);
+    // (as after a reconnect: the request names the revision it was based on)
+    cc->sendMessage(proto::make(proto::T::LOCK_REQUEST, t.uuid,
+                                {{"resources", QJsonArray{"doc:" + t.m.ch2}}, {"bases", QJsonObject{{"doc:" + t.m.ch2, double(cc->revOf("doc:" + t.m.ch2))}}}}));
+    check(waitFor([&] { return cc->holds("doc:" + t.m.ch2); }, 2500) && !ch->holds("doc:" + t.m.ch2),
+          QStringLiteral("a device that asks for its lock again in the grace time gets it at once, before a request that came earlier"));
+    check(waitFor([&] { return !deniedH.isEmpty(); }, 9000) && deniedH.first().endsWith("LOCK_HELD") && !ch->holds("doc:" + t.m.ch2),
+          QStringLiteral("... and the waiting request is refused when the grace is over (the document is held)"), deniedH.join(","));
 }
 
 // ---------------------------------------------------------------- processes
@@ -531,7 +558,7 @@ static void identity(ProcDev &d, const QString &app)
 }
 
 // three programs: A hosts, B and C joined; they paired with A only. No address is given to anyone except A's, which B and C have
-static bool makeCluster(const QString &tmp, const QString &app, const QString &title, Cluster &c)
+static bool makeCluster(const QString &tmp, const QString &app, const QString &title, Cluster &c, const QList<QPair<QString, QString>> &envA = {})
 {
     c.tmp = tmp;
     c.app = app;
@@ -598,7 +625,7 @@ static bool makeCluster(const QString &tmp, const QString &app, const QString &t
         }
     }
     for (int i = 0; i < 3; ++i)
-        startProc(c[i], app, 600000, QString());
+        startProc(c[i], app, 600000, QString(), i == 0 ? envA : QList<QPair<QString, QString>>());
     for (int i = 0; i < 3; ++i)
         if (!waitFor([&, i] { return LocalServer::isServed(nameOf(c[i]), 100); }, 30000))
             return false;
@@ -742,7 +769,7 @@ static void testPartition(const QString &tmp, const QString &app)
     check(wa.c->isHost() && wa.c->epoch() == 1, QStringLiteral("the old host in the minority still hosts epoch 1 (it cannot reach a majority)"));
     check(typeInto(wc, c.replicaC, c.m.ch3, QStringLiteral("Typed on the third device in the new epoch.")) &&
               waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch3 + "/text.md").contains("new epoch"); }, 20000),
-          QStringLiteral("the new side works"));
+          QStringLiteral("the new side works"), QStringLiteral("C holds=%1 host=%2 epoch=%3 state=%4").arg(wc.c->holds("doc:" + c.m.ch3)).arg(wc.c->hostDeviceId().left(4)).arg(wc.c->epoch()).arg(wc.c->stateCode()));
     // the network is whole again
     block(false);
     QElapsedTimer healed;
@@ -755,14 +782,161 @@ static void testPartition(const QString &tmp, const QString &app)
     for (const Draft &d : drafts.list())
         forCh2 = forCh2 || d.document == c.m.ch2;
     check(forCh2, QStringLiteral("... one per document (chapter two)"));
-    check(waitFor([&] { return treeHash(c.m.folder) == treeHash(c.replicaB) && treeHash(c.replicaC) == treeHash(c.replicaB); }, 60000), QStringLiteral("all three folders are equal again"));
+    check(waitFor([&] { return treeHash(c.m.folder) == treeHash(c.replicaB) && treeHash(c.replicaC) == treeHash(c.replicaB); }, 60000), QStringLiteral("all three folders are equal again"),
+          "A-B " + treeDiff(c.m.folder, c.replicaB) + " C-B " + treeDiff(c.replicaC, c.replicaB) + QStringLiteral(" A state=%1 ready=%2").arg(wa.c->stateCode()).arg(wa.c->replicaReady()));
     check(!readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split") && !readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"),
           QStringLiteral("nothing was merged: the newer host's text stays"));
     check(readAll(c.m.folder + "/content/" + c.m.ch3 + "/text.md").contains("new epoch"), QStringLiteral("and the old host has the new side's edit"));
     // the handback to the highest priority device after a minute in step
-    check(waitFor([&] { return wa.c->isHost() && wa.c->epoch() == 3; }, 150000), QStringLiteral("the original host takes its hosting back (epoch 3)"));
+    check(waitFor([&] { return wa.c->isHost() && wa.c->epoch() == 3; }, 150000), QStringLiteral("the original host takes its hosting back (epoch 3)"),
+          QStringLiteral("A host=%1 epoch=%2 state=%3; B host=%4 epoch=%5").arg(wa.c->isHost()).arg(wa.c->epoch()).arg(wa.c->stateCode()).arg(wb.c->isHost()).arg(wb.c->epoch()));
     check(healed.elapsed() >= 55000, QStringLiteral("... not before it had been in step for a minute"), QString::number(healed.elapsed()));
     check(waitFor([&] { return wb.c->hostDeviceId() == A.id && wc.c->hostDeviceId() == A.id && wb.c->epoch() == 3 && wc.c->epoch() == 3; }, 60000), QStringLiteral("the other two follow it"));
+    stopCluster(c);
+}
+
+// a device's program is started again (after a crash or to give it a test switch); false when it does not come up
+static bool restartProc(Cluster &c, ProcDev &d, const QList<QPair<QString, QString>> &extra = {})
+{
+    if (d.proc && d.proc->state() != QProcess::NotRunning) {
+        d.proc->kill();
+        d.proc->waitForFinished(5000);
+    }
+    startProc(d, c.app, 600000, QString(), extra);
+    return waitFor([&] { return LocalServer::isServed(nameOf(d), 100); }, 30000);
+}
+
+static bool died(ProcDev &d, int ms)
+{
+    return waitFor([&] { return d.proc->state() == QProcess::NotRunning; }, ms);
+}
+
+static void testHandover(const QString &tmp, const QString &app)
+{
+    std::printf("== three programs: a planned hand-over while an editor holds a lock, then the next target crashes\n");
+    if (app.isEmpty() || !QFileInfo::exists(app) || !net::DeviceIdentity::available()) {
+        check(true, QStringLiteral("(the program's file or the TLS pack is not here: the process checks are skipped)"));
+        return;
+    }
+    Cluster c;
+    check(makeCluster(tmp + "/ho", app, "Handover", c), QStringLiteral("three service processes run"));
+    if (c.dev.size() < 3)
+        return;
+    ProcDev &A = c[0], &B = c[1], &C = c[2];
+    const QString r1 = "doc:" + c.m.ch1;
+    Win10 wa, wb, wc;
+    check(wa.open(A, c.m.folder) && wb.open(B, c.replicaB) && wc.open(C, c.replicaC), QStringLiteral("a window of each"));
+    check(waitFor([&] { return wb.c->replicaReady() && wc.c->replicaReady() && treeHash(c.replicaB) == treeHash(c.m.folder) && treeHash(c.replicaC) == treeHash(c.m.folder); }, 60000),
+          QStringLiteral("both copies are complete"));
+    wc.c->lock({r1});
+    check(waitFor([&] { return wc.c->holds(r1); }, 10000), QStringLiteral("C's window holds the lock of chapter one"));
+    const QString lease1 = wc.c->heldLease(r1);
+    waitFor([] { return false; }, 8000); // (the signed addresses pass round)
+    wa.c->transferHosting(B.id);
+    check(waitFor([&] { return wb.c->isHost() && wb.c->epoch() == 2 && !wa.c->isHost(); }, 40000), QStringLiteral("the host hands over to B: B hosts epoch 2"),
+          QStringLiteral("A host=%1 epoch=%2; B host=%3 epoch=%4").arg(wa.c->isHost()).arg(wa.c->epoch()).arg(wb.c->isHost()).arg(wb.c->epoch()));
+    check(waitFor([&] { return wc.c->hostDeviceId() == B.id && wc.c->epoch() == 2 && wc.c->stateCode() == int(ShareState::UpToDate); }, 40000),
+          QStringLiteral("C follows the new host"));
+    check(waitFor([&] { return wc.c->holds(r1) && wc.c->heldEpoch(r1) == 2; }, 20000) && wc.c->heldLease(r1) == lease1,
+          QStringLiteral("C's lock went along: the same lease, now in epoch 2 (no new request)"),
+          QStringLiteral("holds=%1 epoch=%2 lease %3 / %4").arg(wc.c->holds(r1)).arg(wc.c->heldEpoch(r1)).arg(wc.c->heldLease(r1), lease1));
+    QStringList deniedA;
+    QObject::connect(wa.c.get(), &ServiceClient::lockDenied, wa.c.get(), [&](const QString &r, const QString &, const QString &reason) { deniedA << r + "|" + reason; });
+    waitFor([&] { return wa.c->hostDeviceId() == B.id && wa.c->stateCode() == int(ShareState::UpToDate); }, 30000);
+    wa.c->lock({r1});
+    check(waitFor([&] { return !deniedA.isEmpty(); }, 10000) && deniedA.first().contains("LOCK_HELD") && !wa.c->holds(r1),
+          QStringLiteral("the old host's window cannot take that document: it is held"), deniedA.join(','));
+    check(typeInto(wc, c.replicaC, c.m.ch1, QStringLiteral("Typed under the lock that went along.")) &&
+              waitFor([&] { return readAll(c.replicaB + "/content/" + c.m.ch1 + "/text.md").contains("lock that went along"); }, 20000),
+          QStringLiteral("what C types under that lock reaches the new host's folder"));
+
+    // the next hand-over (back to A): A dies right after it stored that it hosts, before it started hosting
+    wa.c->detach();
+    wa.link->close();
+    check(restartProc(c, A, {{"QB_LS_KILL_AT", "target-active-persisted"}}), QStringLiteral("(A's program is started again with a crash switch)"));
+    Win10 wa2;
+    check(wa2.open(A, c.m.folder) &&
+              waitFor([&] { return wa2.c->hostDeviceId() == B.id && wa2.c->epoch() == 2 && wa2.c->replicaReady() && wa2.c->stateCode() == int(ShareState::UpToDate); }, 40000),
+          QStringLiteral("A follows B again"));
+    waitFor([] { return false; }, 4000);
+    wa2.link->close();
+    wb.c->transferHosting(A.id);
+    check(died(A, 40000), QStringLiteral("the target crashes after it stored that it hosts epoch 3"));
+    check(restartProc(c, A), QStringLiteral("(A's program is started again)"));
+    Win10 wa3;
+    const bool opened3 = wa3.open(A, c.m.folder); // (before the check: its detail reads the window)
+    check(opened3 && waitFor([&] { return wa3.c->isHost() && wa3.c->epoch() == 3; }, 30000), QStringLiteral("restarted, it hosts epoch 3 (its stored proof holds)"),
+          QStringLiteral("A host=%1 epoch=%2").arg(wa3.c->isHost()).arg(wa3.c->epoch()));
+    check(waitFor([&] { return wb.c->hostDeviceId() == A.id && wc.c->hostDeviceId() == A.id && wb.c->epoch() == 3 && wc.c->epoch() == 3 && wc.c->stateCode() == int(ShareState::UpToDate); }, 60000),
+          QStringLiteral("the other two follow it"));
+    check(waitFor([&] { return wc.c->holds(r1) && wc.c->heldEpoch(r1) == 3; }, 30000),
+          QStringLiteral("the lock table was lost with the crash: C asked for its lock again and holds it in epoch 3"),
+          QStringLiteral("holds=%1 epoch=%2").arg(wc.c->holds(r1)).arg(wc.c->heldEpoch(r1)));
+    check(typeInto(wc, c.replicaC, c.m.ch1, QStringLiteral("Typed after the crash of the target.")) &&
+              waitFor([&] { return readAll(c.m.folder + "/content/" + c.m.ch1 + "/text.md").contains("crash of the target"); }, 20000),
+          QStringLiteral("what C types then reaches the restarted host's folder"));
+    check(waitFor([&] { return treeHash(c.m.folder) == treeHash(c.replicaB) && treeHash(c.replicaC) == treeHash(c.m.folder); }, 30000), QStringLiteral("all three folders are equal"),
+          "A-B " + treeDiff(c.m.folder, c.replicaB) + " A-C " + treeDiff(c.m.folder, c.replicaC));
+    stopCluster(c);
+}
+
+static void testReunionCrash(const QString &tmp, const QString &app)
+{
+    std::printf("== three programs: the old host crashes during the reunion (after its drafts; after it stored the new epoch)\n");
+    if (app.isEmpty() || !QFileInfo::exists(app) || !net::DeviceIdentity::available()) {
+        check(true, QStringLiteral("(the program's file or the TLS pack is not here: the process checks are skipped)"));
+        return;
+    }
+    Cluster c;
+    check(makeCluster(tmp + "/rc", app, "Reunion", c, {{"QB_LS_KILL_AT", "adopt-drafted"}}), QStringLiteral("three service processes run (the host's with a crash switch)"));
+    if (c.dev.size() < 3)
+        return;
+    ProcDev &A = c[0], &B = c[1], &C = c[2];
+    Win10 wa, wb, wc;
+    check(wa.open(A, c.m.folder) && wb.open(B, c.replicaB) && wc.open(C, c.replicaC), QStringLiteral("a window of each"));
+    check(waitFor([&] { return wb.c->replicaReady() && wc.c->replicaReady() && treeHash(c.replicaB) == treeHash(c.m.folder) && treeHash(c.replicaC) == treeHash(c.m.folder); }, 60000),
+          QStringLiteral("both copies are complete"));
+    waitFor([] { return false; }, 12000);
+    auto block = [&](bool on) {
+        const QStringList forA = {B.id + "\n" + C.id + "\n", A.id + "\n"};
+        for (int i = 0; i < 3; ++i) {
+            QFile f(c[i].lsdir + "/ls-block.txt");
+            if (on && f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                f.write(forA.at(i == 0 ? 0 : 1).toUtf8());
+            else if (!on)
+                QFile::remove(f.fileName());
+        }
+    };
+    block(true);
+    check(typeInto(wa, c.m.folder, c.m.ch2, QStringLiteral("Typed on the old host after the split.")) &&
+              waitFor([&] { return readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"); }, 20000),
+          QStringLiteral("the old host accepts its own window's edit after the split"));
+    check(waitFor([&] { return wb.c->isHost() && wb.c->epoch() == 2 && wc.c->hostDeviceId() == B.id && wc.c->epoch() == 2; }, 100000), QStringLiteral("B and C elect B (epoch 2)"));
+    wa.c->detach();
+    wa.link->close();
+    block(false);
+    check(died(A, 60000), QStringLiteral("at the reunion the old host crashes after it kept its edits as drafts (before it stored the new epoch)"));
+    RecoveryDrafts drafts(c.m.folder + "/livesync-local");
+    const int n1 = int(drafts.list().size());
+    check(n1 >= 1, QStringLiteral("the drafts were written before the crash"), QString::number(n1));
+    check(restartProc(c, A, {{"QB_LS_KILL_AT", "adopt-persisted"}}) && died(A, 60000),
+          QStringLiteral("restarted, it hosts epoch 1 again until it meets the newer epoch, and crashes after it stored it"));
+    RecoveryDrafts again(c.m.folder + "/livesync-local");
+    check(int(again.list().size()) == n1, QStringLiteral("the same drafts, not a second set"), QStringLiteral("%1 / %2").arg(again.list().size()).arg(n1));
+    check(restartProc(c, A), QStringLiteral("(A's program is started again)"));
+    Win10 wa2;
+    const bool opened2 = wa2.open(A, c.m.folder);
+    check(opened2 && waitFor([&] { return !wa2.c->isHost() && wa2.c->epoch() == 2 && wa2.c->hostDeviceId() == B.id; }, 30000),
+          QStringLiteral("restarted again, it follows the new host and never hosts epoch 1 again"),
+          QStringLiteral("A host=%1 epoch=%2").arg(wa2.c->isHost()).arg(wa2.c->epoch()));
+    check(waitFor([&] { return wa2.c->replicaReady() && treeHash(c.m.folder) == treeHash(c.replicaB); }, 60000), QStringLiteral("its files are made again from the new host's"),
+          "A-B " + treeDiff(c.m.folder, c.replicaB));
+    check(!readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split") && !readAll(c.replicaB + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"),
+          QStringLiteral("nothing was merged"));
+    bool forCh2 = false;
+    for (const Draft &d : RecoveryDrafts(c.m.folder + "/livesync-local").list())
+        forCh2 = forCh2 || d.document == c.m.ch2;
+    check(forCh2, QStringLiteral("the edit after the split is kept as a recovery draft"));
     stopCluster(c);
 }
 
@@ -794,6 +968,10 @@ int main(int argc, char **argv)
         testFailover(tmp, program);
     if (want("partition"))
         testPartition(tmp, program);
+    if (want("handover"))
+        testHandover(tmp, program);
+    if (want("crash"))
+        testReunionCrash(tmp, program);
     std::printf("\n%d check(s), %d failure(s)\n", total, failures);
     return failures;
 }

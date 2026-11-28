@@ -211,10 +211,12 @@ private:
     void failHost(Proj *p, const QString &why);
     void startClientPart(Proj *p);
     void makeAuthority(Proj *p);
-    bool activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray &locks = QJsonArray(), bool afterHandover = false);
+    bool activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray &locks = QJsonArray(), bool tableLost = false);
     void retireHost(Proj *p);
     void followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch);
     bool authSend(const QString &uuid, const QString &deviceId, const QJsonObject &m);
+    // this device handed `epoch` on by a planned hand-over whose proof starts from `seq` (its files are the new host's start)
+    bool handedOnFromHere(const Proj *p, qint64 epoch, qint64 seq) const;
     Membership membershipFor(const RegistryEntry &e) const;
     void publishAccess(Proj *p);
     void refreshHostInfo(Proj *p);

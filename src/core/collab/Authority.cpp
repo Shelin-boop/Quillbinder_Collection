@@ -498,6 +498,7 @@ void Authority::start()
             if (!persist())
                 return;
             QString e;
+            m_cfg.backend->lockTableLost(); // (the table was in memory only: the editors ask for their locks again)
             if (!m_cfg.backend->startHosting(m_rec.epoch, QJsonArray(), &e))
                 emit failed(e);
             return;
