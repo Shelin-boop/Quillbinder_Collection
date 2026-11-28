@@ -218,16 +218,7 @@ QStringList ServiceControl::addresses() const
 
 QString ServiceControl::protocolText() const { return m_svc->isRunning() ? tr("Live Sync 1, TLS 1.3") : QString(); }
 
-void ServiceControl::removeDevice(const QString &deviceId)
-{
-    if (!m_svc->peers())
-        return;
-    for (const collab::net::PeerRecord &r : m_svc->peers()->peers())
-        if (r.deviceId() == deviceId) {
-            m_svc->peers()->remove(r.pin);
-            break;
-        }
-}
+void ServiceControl::removeDevice(const QString &deviceId) { m_svc->removeDevice(deviceId); }
 
 QList<DiscoveredDevice> ServiceControl::discovered() const
 {

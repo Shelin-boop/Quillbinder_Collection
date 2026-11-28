@@ -61,6 +61,9 @@ public:
     bool send(const Frame &frame) override;
     qint64 bytesWaiting() const override;
     void close(const QString &code = QString()) override;
+    // deletes this link once its socket has sent what was still to be written and is closed (at the latest after 5 s); a link
+    // deleted at once would drop the last words of a refusal (NOT_PAIRED) together with its socket
+    void deleteWhenDone();
 
     // for the tests
     void setTimeouts(int handshakeMs, int helloMs);
@@ -108,6 +111,8 @@ public:
     static constexpr int kMaxLinks = 32;
     static constexpr int kMaxUnauthenticated = 4;
     static constexpr int kAttemptsPerMinute = 10;
+    // a link that is ready but sends no first frame within this time is closed (TIMEOUT)
+    static constexpr int kFirstFrameMs = 10000;
 
     TlsServer(DeviceIdentity *self, TrustPolicy trust, QObject *parent = nullptr);
     ~TlsServer() override;
@@ -120,9 +125,11 @@ public:
     // the links that are not closed
     int linkCount() const;
     void setClock(std::function<qint64()> nowMs) { clock = std::move(nowMs); }
+    void setFirstFrameTimeout(int ms) { firstFrameMs = ms; } // (a test's shorter time; for links that come in later)
 
 signals:
-    // a link whose handshake is under way (its state changes tell the rest); the server keeps it as a child
+    // a link whose handshake is under way (its state changes tell the rest); the server keeps it as a child and deletes it (later)
+    // when it has closed, so whoever keeps it holds a QPointer or a child of it
     void newLink(qb::collab::net::TlsLink *link);
     // a connection was refused by a limit (the code is the one a log would show: TOO_MANY, TOO_MANY_UNAUTH, RATE_LIMIT)
     void refused(const QString &address, const QString &code);
@@ -135,6 +142,7 @@ private:
     QList<TlsLink *> links;
     QHash<QString, QList<qint64>> attempts;
     std::function<qint64()> clock;
+    int firstFrameMs = kFirstFrameMs;
 };
 
 } // namespace net

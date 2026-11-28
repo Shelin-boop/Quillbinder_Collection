@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <QUuid>
 
 namespace qb {
@@ -82,7 +83,7 @@ void Registry::reload()
         } else {
             for (const QJsonValue &v : d.object().value(QStringLiteral("projects")).toArray()) {
                 const RegistryEntry e = RegistryEntry::fromJson(v.toObject());
-                if (!e.uuid.isEmpty())
+                if (isUuid(e.uuid)) // (an id of another form would become a path: such an entry is not used)
                     list << e;
             }
         }
@@ -128,6 +129,11 @@ bool Registry::save(const QList<RegistryEntry> &next, QString *error)
 
 bool Registry::upsert(const RegistryEntry &entry, QString *error)
 {
+    if (!isUuid(entry.uuid)) {
+        if (error)
+            *error = QStringLiteral("the project id is not valid");
+        return false;
+    }
     reload(); // another program of this device may have written since
     RegistryEntry e = entry;
     e.folder = clean(e.folder);
@@ -196,6 +202,12 @@ void Registry::releaseHost(const QString &uuid)
 }
 
 QString Registry::newUuid() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
+
+bool Registry::isUuid(const QString &id)
+{
+    static const QRegularExpression form(QStringLiteral("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"));
+    return id.size() == 36 && form.match(id).hasMatch();
+}
 
 } // namespace collab
 } // namespace qb

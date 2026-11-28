@@ -15,6 +15,10 @@ design; the suite is `ls6` (`docs/dev-notes/test-suites.md`).
   open the same epoch.
 - **Chain**: every device keeps the whole chain; steps identical to stored ones are not verified again. Verification is against the
   current membership, so a proof signed by a device that has since been removed does not verify (accepted limit).
+- **A list that comes with a chain** (`onAuthority`, second audit AU-12): the chain is verified against the membership the device holds,
+  never against the list in the same message; a newer list is taken only when the host of the verified chain or the current host signed it
+  (when the chain does not verify, only the current host's list is tried, then the chain again: a hand-over to a device that only that
+  list names). Pitfall: taking the list first let any member sign a list in which it may host and verify its own failover against it.
 - **Split**: a host in the minority keeps hosting (decision). Two devices: the other takes over alone. A host that comes back after a
   crash is the host of its epoch until it hears the newer chain (peers send their chain on connect).
 - **Reunion** (`Authority::adopt`): backup (backend), then drafts (`makeSplitDrafts`, id from project, fork, document and author, so a

@@ -121,6 +121,31 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   hosts itself. A failed `Service::start` closes its listener and discovery again.
 - Pitfall: `QB_LS5_SCREENS_FULL` is gone, the second half of the screens test always runs.
 
+## The second audit's fixes (0.99.0)
+
+- **Revoking a device** (AU-11): `Service::removeDevice` removes the pin and calls `setAccess(None)` for every registry entry that names the
+  device; `setAccess` publishes the list (`publishAccess` keeps an old member this device never paired with only while it is in the access
+  list, which `activateHost` fills from the signed list), then `HostSession::refreshRoles` (locks of a device that may not edit are
+  released with `LOCK_REVOKED` "access"; a connection whose role changed is closed so that it joins again and learns its role; None gets
+  `NO_ACCESS` first) and closes the direct links. `memberTrust` gives `Member` for a hosted project only to keys in its access list, so a
+  removed device gets `Pairing` while the window is open. Pitfall: while the pairing window is open, any key, also a removed device's
+  own reconnects, is taken for a pairing attempt and uses the window's turns (the suite closes the window first).
+- **Project ids are names, not paths** (AU-14): `Registry::isUuid` (the form of `newUuid`) is checked where an id comes in: the list of a
+  paired device (`fetchRemoteProjects`), `joinProject`, the registry's load and `upsert`; an id is used in `replicas/<uuid>/` and in
+  `host-<uuid>.lock`. `joinProject` takes `replicas/<uuid>/<title>.quillbinder` only when it is inside the copies' folder and new or empty,
+  else `<title> 2.quillbinder` and so on: the first full sync removes every file the host does not list.
+- **Stop Sharing** (AU-17): `Authority::endSharing` (host only) writes and sends a last list of devices with the host alone (version + 1,
+  signed; `MEMBERSHIP`, no new message type) to every member `authSend` can reach, before `stopProject` sends BYE on the same links. A
+  member that takes a verified list without itself (`onMembership`, or a list with a chain in `onAuthority`) emits `sharingEnded`; it can
+  no longer start an election (`mayHost` of a non-member is false, and the list is on disk, so a restart decides the same), and the
+  service runs the Leave path one turn later (the message came inside the session it ends). Limit: a member that is not connected then
+  is not told (the host keeps nothing); with two devices it would take over hosting of its own copy.
+- **Incoming links are freed** (AU-19): `TlsServer` connects each link's `closed` to `TlsLink::deleteWhenDone` (deleted once its socket
+  has flushed and closed, at the latest after 5 s: a link deleted at once took its socket with it, and the client saw HANDSHAKE_FAILED
+  instead of NOT_PAIRED) and closes a Ready link without a first frame after `kFirstFrameMs` (10 s, `setFirstFrameTimeout` in a test) with
+  TIMEOUT. Whoever keeps a link that came in holds a `QPointer` or is its child (the session's `ScopedLink`, the pairing session, the
+  blob hub); `endPairingWith` checks a `QPointer` too, since the listener may delete the link first.
+
 ## The networking behind the failover rules (work package 10)
 
 - **Direct links between members** (`Service::mesh*`): every device of a shared project keeps a TLS link to each other member that the

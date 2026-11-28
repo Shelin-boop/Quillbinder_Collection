@@ -59,6 +59,9 @@ public:
     void releaseHost(const QString &uuid);
 
     static QString newUuid();
+    // the form newUuid makes (36 characters: lower-case hex digits and four dashes). A project id is used in folder and file names,
+    // so one that comes from another device or from the file is taken only in this form.
+    static bool isUuid(const QString &id);
 
 signals:
     void changed();

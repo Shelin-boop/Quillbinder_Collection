@@ -559,8 +559,9 @@ void Service::publishAccess(Proj *p)
                 list << mb;
                 found = true;
             }
-        if (!found && old.id != m_id->deviceId() && !m_peers->contains(old.pin()))
-            list << old; // a member this device never paired with (it came with a failover): only a device that is paired here can be removed here
+        if (!found && old.id != m_id->deviceId() && !m_peers->contains(old.pin()) && p->entry.access.contains(old.id))
+            list << old; // a member this device never paired with (it came with a failover and is in the access list); a device whose
+                         // access was taken away (setAccess None, Remove) is left out
     }
     for (const Member &mb : m.members) {
         bool known = false;
@@ -651,6 +652,20 @@ void Service::makeAuthority(Proj *p)
             refreshHostInfo(q);
     });
     connect(a, &Authority::stateChanged, this, [this, uuid] { emit projectChanged(uuid); });
+    connect(a, &Authority::sharingEnded, this, [this, uuid] {
+        // the host stopped sharing (or took this device out): the copy stays as a project of its own, as after Leave (one turn
+        // later: the message came inside the session that this ends)
+        QTimer::singleShot(0, this, [this, uuid] {
+            Proj *q = m_projects.value(uuid);
+            if (!q || !q->auth || q->auth->isHost())
+                return;
+            const QString title = q->entry.title;
+            stopSharing(uuid);
+            emit notice(tr("\"%1\" is no longer shared with this device: the host stopped sharing it or took this device out. The copy on "
+                           "this device stays as a project of its own.")
+                            .arg(title));
+        });
+    });
     connect(a, &Authority::handoverFinished, this, [this, uuid](bool ok, const QString &why) {
         if (!ok && !why.isEmpty())
             emit notice(tr("Hosting was not handed over: %1").arg(why));
@@ -1148,6 +1163,12 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     if (!m_registry || !m_registry->find(uuid, &e))
         return false;
     const bool host = e.host;
+    // the others are told first, by a last signed list of devices that names only this device: they keep their copies as projects
+    // of their own and none of them takes over hosting (before, they got only BYE and one of them became the host 30 s later)
+    if (Proj *p = m_projects.value(uuid); host && p && p->auth && p->auth->isHost()) {
+        ServiceScope scope;
+        p->auth->endSharing();
+    }
     stopProject(uuid, false);
     if (host)
         removeAuthorityFiles(e.folder);
@@ -1173,8 +1194,39 @@ void Service::setAccess(const QString &uuid, const QString &deviceId, Role role)
     if (Proj *p = m_projects.value(uuid)) {
         p->entry = e;
         publishAccess(p);
+        if (p->host) {
+            ServiceScope scope;
+            p->host->refreshRoles(); // (before: a joined device kept its role until it connected again)
+        }
+        if (role == Role::None) {
+            const auto it = p->mesh.find(deviceId);
+            if (it != p->mesh.end()) {
+                QPointer<TlsLink> link = it->link, dialing = it->dialing;
+                if (link)
+                    link->close(QStringLiteral("NO_ACCESS"));
+                if (dialing)
+                    dialing->close(QStringLiteral("NO_ACCESS"));
+            }
+        }
     }
     emit projectChanged(uuid);
+}
+
+void Service::removeDevice(const QString &deviceId)
+{
+    if (!m_peers || !m_registry || deviceId.isEmpty())
+        return;
+    // the pairing first: from now on a connection of the device is not taken as a paired one
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.deviceId() == deviceId) {
+            m_peers->remove(r.pin);
+            break;
+        }
+    // then its access to every project of this device (before: only the pairing went, and the device stayed in the access list and in
+    // the signed list of devices, so it could go on editing and join again)
+    for (const RegistryEntry &e : m_registry->entries())
+        if (e.access.contains(deviceId))
+            setAccess(e.uuid, deviceId, Role::None);
 }
 
 // ---------------------------------------------------------------- joined projects
@@ -1198,6 +1250,9 @@ QString Service::joinProject(const QString &hostDeviceId, const QString &uuid, c
     };
     if (!m_running)
         return fail(tr("Live Sync is not running."));
+    // the id comes from another device and becomes a folder name: only the form of a project id is taken
+    if (!Registry::isUuid(uuid))
+        return fail(tr("The other device sent a project that cannot be joined."));
     RegistryEntry known;
     if (m_registry->find(uuid, &known) && !known.stopped)
         return known.folder;
@@ -1213,7 +1268,22 @@ QString Service::joinProject(const QString &hostDeviceId, const QString &uuid, c
     RegistryEntry e;
     e.uuid = uuid;
     e.host = false;
-    e.folder = replicaFolderFor(uuid, title);
+    // the copy's folder lies in the copies' folder and is new or empty: the first full sync removes every file the host does not
+    // list, so it must never be a folder that holds something (an earlier copy kept as a project of its own gets a new name beside it)
+    const QString inside = clean(m_cfg.replicasDir) + QLatin1Char('/');
+    const QString first = replicaFolderFor(uuid, title);
+    for (int n = 1; n <= 100 && e.folder.isEmpty(); ++n) {
+        QString f = first;
+        if (n > 1)
+            f.insert(f.size() - int(qstrlen(".quillbinder")), QStringLiteral(" %1").arg(n));
+        if (!clean(f).startsWith(inside))
+            break;
+        const QFileInfo fi(f);
+        if (!fi.exists() || (fi.isDir() && !fi.isSymLink() && QDir(f).isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)))
+            e.folder = clean(f);
+    }
+    if (e.folder.isEmpty())
+        return fail(tr("The folder for the copy could not be made."));
     e.title = title;
     e.hostDeviceId = hostDeviceId;
     e.hostName = rec.name;
@@ -1578,10 +1648,12 @@ net::TrustPolicy Service::memberTrust()
             return Trust::Paired;
         // a device of the signed list of a shared project: taken for the direct links of that project (and a join of a host it
         // never paired with); the first message says which, and anything else is refused there
+        // (in a project this device hosts, only while the device has access there: a removed device is no member any more and may
+        // pair again)
         for (const Proj *p : m_projects)
             if (p->auth)
                 for (const Member &mb : p->auth->membership().members)
-                    if (mb.pin() == pin)
+                    if (mb.pin() == pin && (!p->entry.host || p->entry.access.contains(mb.id)))
                         return Trust::Member;
         if (m_pairWindow.isOpen())
             return Trust::Pairing;
@@ -2131,7 +2203,7 @@ void Service::fetchRemoteProjects()
                 rp.address = address;
                 rp.port = port;
                 RegistryEntry known;
-                if (!rp.uuid.isEmpty() && !(m_registry->find(rp.uuid, &known) && !known.stopped))
+                if (Registry::isUuid(rp.uuid) && !(m_registry->find(rp.uuid, &known) && !known.stopped)) // (an id becomes a folder name)
                     m_remote << rp;
             }
             emit remoteProjectsChanged();
@@ -2336,10 +2408,12 @@ void Service::endPairingWith(TlsLink *link)
 {
     connect(link, &Link::closed, this, [this, link](const QString &) {
         QPointer<net::PairingSession> session = m_pairing;
-        QTimer::singleShot(0, this, [this, link, session] {
-            if (session && session->parent() == link)
+        QPointer<TlsLink> gone = link; // (a link that came in is deleted by the listener too, maybe first)
+        QTimer::singleShot(0, this, [gone, session] {
+            if (session && gone && session->parent() == gone)
                 delete session.data();
-            link->deleteLater();
+            if (gone)
+                gone->deleteWhenDone();
         });
     });
 }

@@ -22,6 +22,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -527,7 +528,7 @@ static void testMemLink()
 
 // ---------------------------------------------------------------------------------------------------------------------
 struct TlsEnd {
-    TlsLink *link = nullptr;
+    QPointer<TlsLink> link; // (the listener deletes a server link once it closed)
     QList<Frame> frames;
     QString closedCode;
     bool closed = false;
@@ -788,6 +789,69 @@ static void testTls(const QString &tmp)
         s.connectToHost(QStringLiteral("127.0.0.1"), server.port());
         pause(200);
         check(refusals.isEmpty(), QStringLiteral("after a minute the address may connect again"));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// the listener frees the links that closed and closes those that say nothing (second audit, AU-19)
+static void testListenerFrees(const QString &tmp)
+{
+    Rig rig;
+    PeerStore srvPeers(tmp + QStringLiteral("/f-srv")), cliPeers(tmp + QStringLiteral("/f-cli"));
+    PeerRecord rc;
+    rc.pin = rig.cli->pin();
+    rc.name = QStringLiteral("c");
+    srvPeers.add(rc);
+    PeerRecord rs;
+    rs.pin = rig.srv->pin();
+    rs.name = QStringLiteral("s");
+    cliPeers.add(rs);
+    TlsServer server(rig.srv.get(), TrustPolicy::paired(&srvPeers));
+    qint64 fake = 1000;
+    server.setClock([&] { return fake; }); // (a minute passes between the attempts: no RATE_LIMIT)
+    server.setFirstFrameTimeout(400);
+    server.listen(QHostAddress::LocalHost, 0);
+    auto serverLinks = [&] {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        return int(server.findChildren<TlsLink *>(Qt::FindDirectChildrenOnly).size());
+    };
+    check(TlsServer::kFirstFrameMs == 10000, QStringLiteral("a link that is ready has 10 s for its first frame"));
+    // devices that were never paired: every one is refused, and nothing of it stays
+    auto stranger = DeviceIdentity::createEphemeral(QStringLiteral("Stranger"));
+    PeerStore none(tmp + QStringLiteral("/f-none"));
+    int refused = 0;
+    for (int i = 0; i < 12; ++i) {
+        fake += 61000;
+        TlsEnd c;
+        std::unique_ptr<TlsLink> cl(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), stranger.get(), TrustPolicy::pinned(rig.srv->pin())));
+        c.watch(cl.get());
+        if (waitFor([&] { return c.closed; }) && c.closedCode == QLatin1String("NOT_PAIRED"))
+            ++refused;
+    }
+    check(refused == 12 && waitFor([&] { return serverLinks() == 0; }, 3000), QStringLiteral("12 connections of an unpaired key: all refused, none of them is kept"),
+          QStringLiteral("refused %1, links kept %2").arg(refused).arg(serverLinks()));
+    // a paired device that says nothing after the handshake
+    {
+        fake += 61000;
+        TlsEnd c;
+        std::unique_ptr<TlsLink> cl(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), rig.cli.get(), TrustPolicy::paired(&cliPeers)));
+        c.watch(cl.get());
+        check(waitFor([&] { return c.ready(); }), QStringLiteral("(a paired device reaches Ready and sends nothing)"));
+        check(waitFor([&] { return c.closed; }, 3000) && waitFor([&] { return serverLinks() == 0; }, 2000),
+              QStringLiteral("... the listener closes it when no first frame came in time, and frees it"), c.closedCode);
+    }
+    // one that speaks at once stays, and is freed once it closed
+    {
+        fake += 61000;
+        TlsEnd c;
+        std::unique_ptr<TlsLink> cl(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), rig.cli.get(), TrustPolicy::paired(&cliPeers)));
+        c.watch(cl.get());
+        waitFor([&] { return c.ready(); });
+        cl->sendJson({{QStringLiteral("t"), QStringLiteral("PING")}});
+        pause(1200);
+        check(c.ready() && serverLinks() == 1, QStringLiteral("a link whose first frame came in time stays open"));
+        cl->close();
+        check(waitFor([&] { return serverLinks() == 0; }, 3000), QStringLiteral("... and is freed once it closed"));
     }
 }
 
@@ -1091,6 +1155,7 @@ int main(int argc, char **argv)
     testMemLink();
     if (DeviceIdentity::available()) {
         testTls(tmp);
+        testListenerFrees(tmp);
         testPairing(tmp);
     }
     std::printf("\n%d failure(s)\n", failures);

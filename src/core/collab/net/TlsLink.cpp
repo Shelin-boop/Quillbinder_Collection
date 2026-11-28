@@ -442,6 +442,19 @@ void TlsLink::onSocketClosed()
 
 #endif // QB_HAVE_BOTAN_TLS
 
+void TlsLink::deleteWhenDone()
+{
+    if (!sock || sock->state() == QAbstractSocket::UnconnectedState) {
+        deleteLater();
+        return;
+    }
+    connect(sock, &QAbstractSocket::stateChanged, this, [this](QAbstractSocket::SocketState s) {
+        if (s == QAbstractSocket::UnconnectedState)
+            deleteLater();
+    });
+    QTimer::singleShot(5000, this, &QObject::deleteLater);
+}
+
 // ---- the listener ----
 
 TlsServer::TlsServer(DeviceIdentity *s, TrustPolicy t, QObject *parent) : QObject(parent), self(s), trust(std::move(t))
@@ -505,6 +518,18 @@ void TlsServer::onNew()
         auto *link = new TlsLink(s, TlsLink::Role::Server, self, trust, this);
         links.append(link);
         connect(link, &QObject::destroyed, this, [this, link] { links.removeAll(link); });
+        // A link that has closed is freed, and one that is ready but says nothing is closed (before, every link that came in stayed
+        // with its socket and TLS state for as long as the service ran, also those of devices that were never paired).
+        connect(link, &Link::closed, link, &TlsLink::deleteWhenDone);
+        auto *quiet = new QTimer(link);
+        quiet->setSingleShot(true);
+        quiet->setInterval(firstFrameMs);
+        connect(quiet, &QTimer::timeout, link, [link] { link->close(QStringLiteral("TIMEOUT")); });
+        connect(link, &Link::stateChanged, quiet, [quiet](Link::State st) {
+            if (st == Link::State::Ready)
+                quiet->start();
+        });
+        connect(link, &Link::frameReceived, quiet, &QTimer::stop, Qt::SingleShotConnection);
         emit newLink(link);
     }
 }

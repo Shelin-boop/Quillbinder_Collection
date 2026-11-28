@@ -9,7 +9,7 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|revoke|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -589,6 +589,202 @@ static void testLocks(const QString &tmp)
           QStringLiteral("a host that restarts gives the editors the grace again (its lock table was in memory only)"));
 }
 
+// ---------------------------------------------------------------- Remove and access None take effect at once (second audit, AU-11)
+
+static bool joinedAt(Dev &host, const QString &uuid, const QString &device, Role *role = nullptr)
+{
+    HostSession *hs = host.svc->hostSession(uuid);
+    if (!hs)
+        return false;
+    for (const HostSession::PeerSummary &s : hs->joinedPeers())
+        if (s.deviceId == device) {
+            if (role)
+                *role = s.role;
+            return true;
+        }
+    return false;
+}
+
+static bool lockOf(Dev &host, const QString &uuid, const QString &resource, const QString &device)
+{
+    HostSession *hs = host.svc->hostSession(uuid);
+    const Lock *l = hs ? hs->locks().find(resource) : nullptr;
+    return l && l->owner.device == device;
+}
+
+static void testRevoke(const QString &tmp)
+{
+    std::printf("== Remove and access None take a device's access away at once\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    {
+        Trio t;
+        if (!makeTrio(tmp + "/revoke", t)) {
+            check(false, QStringLiteral("three devices share a project"));
+            return;
+        }
+        const QString B = t.B->deviceId();
+        t.H->svc->closePairing(); // (makeTrio left the window open: while it is open any key is taken for a pairing attempt)
+        t.B->svc->clientSession(t.uuid)->lock({"doc:" + t.m.ch1});
+        check(waitFor([&] { return lockOf(*t.H, t.uuid, "doc:" + t.m.ch1, B); }), QStringLiteral("(B is joined and holds a lock)"));
+        t.H->svc->removeDevice(B);
+        check(!t.H->svc->peers()->contains(t.B->id->pin()), QStringLiteral("Remove: the pairing is gone"));
+        check(!t.H->svc->authority(t.uuid)->membership().isMember(B) && t.H->svc->authority(t.uuid)->membership().isMember(t.C->deviceId()),
+              QStringLiteral("... the host's signed list of devices no longer names B (C stays)"));
+        const QByteArray onDisk = readAll(t.folder + "/livesync/membership.json");
+        check(!onDisk.isEmpty() && !onDisk.contains(B.toUtf8()), QStringLiteral("... nor does membership.json"));
+        RegistryEntry e;
+        Registry reg(t.H->dir);
+        check(reg.find(t.uuid, &e) && !e.access.contains(B), QStringLiteral("... B is out of the project's access list"));
+        check(waitFor([&] { return !joinedAt(*t.H, t.uuid, B); }, 3000), QStringLiteral("... B's connection is closed at once"));
+        check(!lockOf(*t.H, t.uuid, "doc:" + t.m.ch1, B), QStringLiteral("... and its lock is gone"));
+        check(waitFor([&] { return !t.C->svc->authority(t.uuid)->membership().isMember(B); }, 5000), QStringLiteral("the other member gets the list without B"));
+        // B tries again (its service reconnects at once and after two seconds): it is not let in
+        const bool stayedOut = !waitFor([&] { return joinedAt(*t.H, t.uuid, B); }, 3500);
+        check(stayedOut && t.B->svc->clientSession(t.uuid) && t.B->svc->clientSession(t.uuid)->state() != ClientSession::State::Ready,
+              QStringLiteral("B cannot join again"));
+        // a removed device may pair again (before, it was still a member and got no pairing session); it left the project first, so
+        // that its own attempts to reconnect do not take the open window's turns
+        t.B->svc->stopSharing(t.uuid);
+        waitFor([] { return false; }, 300);
+        const bool again = pair(*t.H, *t.B);
+        t.H->svc->closePairing();
+        check(again && t.H->svc->peers()->contains(t.B->id->pin()), QStringLiteral("the removed device can pair again"));
+        t.B->svc->stop();
+    }
+    {
+        Trio t;
+        if (!makeTrio(tmp + "/access", t)) {
+            check(false, QStringLiteral("three devices share a project (access)"));
+            return;
+        }
+        const QString C = t.C->deviceId();
+        t.H->svc->closePairing();
+        t.C->svc->clientSession(t.uuid)->lock({"doc:" + t.m.ch2});
+        check(waitFor([&] { return lockOf(*t.H, t.uuid, "doc:" + t.m.ch2, C); }), QStringLiteral("(C is joined as an editor and holds a lock)"));
+        t.H->svc->setAccess(t.uuid, C, Role::Reader);
+        check(!lockOf(*t.H, t.uuid, "doc:" + t.m.ch2, C), QStringLiteral("access Reader: the editor's lock is revoked at once"));
+        Role r = Role::None;
+        check(waitFor([&] {
+                  ClientSession *c = t.C->svc->clientSession(t.uuid);
+                  return joinedAt(*t.H, t.uuid, C, &r) && r == Role::Reader && c && c->state() == ClientSession::State::Ready && c->role() == QLatin1String("reader");
+              }, 8000),
+              QStringLiteral("... and the joined device works on as a reader (it joined again and knows its role)"),
+              QStringLiteral("host role %1, client role %2").arg(int(r)).arg(t.C->svc->clientSession(t.uuid) ? t.C->svc->clientSession(t.uuid)->role() : QString()));
+        t.H->svc->setAccess(t.uuid, C, Role::None);
+        check(waitFor([&] { return !joinedAt(*t.H, t.uuid, C); }, 3000), QStringLiteral("access None: the joined device's connection is closed at once"));
+        check(!t.H->svc->authority(t.uuid)->membership().isMember(C), QStringLiteral("... it is out of the signed list of devices"));
+        const bool out = !waitFor([&] { return joinedAt(*t.H, t.uuid, C); }, 3500);
+        check(out && t.C->svc->clientSession(t.uuid) && t.C->svc->clientSession(t.uuid)->state() != ClientSession::State::Ready,
+              QStringLiteral("... and its next JOIN is refused"),
+              t.C->svc->clientSession(t.uuid) ? t.C->svc->clientSession(t.uuid)->failure() : QString());
+    }
+}
+
+// ---------------------------------------------------------------- a project id from another device is no path (second audit, AU-14)
+
+static void testJoinPath(const QString &tmp)
+{
+    std::printf("== a project id from a paired device never becomes a path\n");
+    check(Registry::isUuid(Registry::newUuid()) && !Registry::isUuid("../../../../Documents") && !Registry::isUuid(QString()) &&
+              !Registry::isUuid("11111111-2222-3333-4444-55555555555/") && !Registry::isUuid("11111111-2222-3333-4444-5555555555555"),
+          QStringLiteral("only the form of a project id counts as one"));
+    {
+        const QString dir = tmp + "/joinpath/reg";
+        QDir().mkpath(dir);
+        const QString good = Registry::newUuid();
+        writeAll(dir + "/registry.json", QJsonDocument(QJsonObject{{"v", 1}, {"projects", QJsonArray{
+            QJsonObject{{"uuid", "../../elsewhere"}, {"role", "client"}, {"folder", tmp + "/joinpath/elsewhere"}},
+            QJsonObject{{"uuid", good}, {"role", "client"}, {"folder", tmp + "/joinpath/fine"}}}}}).toJson());
+        Registry reg(dir);
+        check(reg.entries().size() == 1 && reg.entries().first().uuid == good, QStringLiteral("the registry does not use an entry whose id is no project id"));
+        RegistryEntry bad;
+        bad.uuid = "../x";
+        bad.folder = tmp + "/joinpath/x";
+        check(!reg.upsert(bad) && !reg.find("../x"), QStringLiteral("... and takes none"));
+    }
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    auto F = makeDev(tmp + "/joinpath", "Fakehost");
+    auto B = makeDev(tmp + "/joinpath", "Bee");
+    if (!pair(*F, *B)) {
+        check(false, QStringLiteral("(B pairs with a device)"));
+        return;
+    }
+    F->svc->stop();
+    // the paired device answers the list of projects with a path for an id
+    net::TrustPolicy trust;
+    const QByteArray pinB = B->id->pin();
+    trust.decide = [pinB](const QByteArray &pin, bool) { return pin == pinB ? net::PeerInfo::Trust::Paired : net::PeerInfo::Trust::Unknown; };
+    net::TlsServer fake(F->id.get(), trust);
+    fake.listen(QHostAddress::LocalHost, 0);
+    const QString good = Registry::newUuid();
+    QObject::connect(&fake, &net::TlsServer::newLink, &fake, [&](TlsLink *l) {
+        QObject::connect(l, &net::Link::frameReceived, l, [l, good](const net::Frame &f) {
+            bool ok = false;
+            const QJsonObject m = f.object(&ok);
+            if (ok && m.value("t").toString() == QLatin1String(proto::T::PROJECT_LIST))
+                l->send(net::Frame::json(proto::replyTo(m, QLatin1String(proto::T::PROJECTS), QJsonObject{{"projects", QJsonArray{
+                    QJsonObject{{"p", "../../../../../victim"}, {"title", "Victim"}}, QJsonObject{{"p", good}, {"title", "Fine"}}}}})));
+        });
+    });
+    B->svc->setPeerAddress(F->deviceId(), "127.0.0.1", fake.port());
+    bool listed = false;
+    QObject::connect(B->svc.get(), &Service::remoteProjectsChanged, B->svc.get(), [&] { listed = listed || !B->svc->remoteProjects().isEmpty(); });
+    B->svc->fetchRemoteProjects();
+    waitFor([&] { return listed; }, 8000);
+    QStringList ids;
+    for (const Service::RemoteProject &r : B->svc->remoteProjects())
+        ids << r.uuid;
+    check(ids == QStringList{good}, QStringLiteral("a listed project whose id is a path is left out of the list to join"), ids.join(','));
+    // joining with such an id: refused, and nothing is made outside the copies' folder
+    const QString victim = tmp + "/joinpath/victim/Victim.quillbinder";
+    writeAll(victim + "/keep.txt", "a project of the writer's own");
+    const QString relative = QDir(B->dir + "/replicas/x").relativeFilePath(tmp + "/joinpath/victim");
+    QString err;
+    const QString got = B->svc->joinProject(F->deviceId(), relative, "Victim", "127.0.0.1", fake.port(), &err);
+    check(got.isEmpty() && !err.isEmpty() && readAll(victim + "/keep.txt") == "a project of the writer's own",
+          QStringLiteral("joining a project whose id is a path is refused; the folder it names is not touched"), got + " | " + err);
+    // a copy's folder that holds something already (an earlier copy kept as a project of its own) is never taken for a new copy
+    const QString used = B->dir + "/replicas/" + good + "/Fine.quillbinder";
+    writeAll(used + "/kept.txt", "an earlier copy");
+    const QString got2 = B->svc->joinProject(F->deviceId(), good, "Fine", "127.0.0.1", fake.port(), &err);
+    check(!got2.isEmpty() && QDir::cleanPath(got2) != QDir::cleanPath(used) && got2.startsWith(B->dir + "/replicas/") && readAll(used + "/kept.txt") == "an earlier copy",
+          QStringLiteral("a copy is made in a new folder beside a folder that holds something"), got2);
+    B->svc->stopSharing(good);
+}
+
+// ---------------------------------------------------------------- Stop Sharing on the host (second audit, AU-17)
+
+static void testStopShare(const QString &tmp)
+{
+    std::printf("== Stop Sharing on the host ends the sharing for the others\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    Trio t;
+    if (!makeTrio(tmp + "/stopshare", t)) {
+        check(false, QStringLiteral("three devices share a project"));
+        return;
+    }
+    t.H->svc->closePairing();
+    QStringList notesB;
+    QObject::connect(t.B->svc.get(), &Service::notice, t.B->svc.get(), [&](const QString &n) { notesB << n; });
+    check(t.H->svc->stopSharing(t.uuid), QStringLiteral("the host stops sharing"));
+    auto endedAt = [&](Dev &d) {
+        RegistryEntry e;
+        Registry reg(d.dir);
+        return !d.svc->clientSession(t.uuid) && !d.svc->isHosting(t.uuid) && reg.find(t.uuid, &e) && e.stopped;
+    };
+    check(waitFor([&] { return endedAt(*t.B) && endedAt(*t.C); }, 8000),
+          QStringLiteral("both other devices end their part at once: no session, the registry marks the project as stopped"));
+    check(!Project::resolveProjectFile(t.replicaB).isEmpty() && !Project::resolveProjectFile(t.replicaC).isEmpty(),
+          QStringLiteral("... and keep their copies as projects of their own"));
+    check(notesB.join('|').contains(QStringLiteral("no longer shared")), QStringLiteral("... and say so"), notesB.join('|'));
+    // (with the authority's 30 s without the host, a device that may host would have taken over)
+    const bool noneHosts = !waitFor([&] { return t.B->svc->isHosting(t.uuid) || t.C->svc->isHosting(t.uuid); }, 3000);
+    check(noneHosts && !t.B->svc->authority(t.uuid) && !t.C->svc->authority(t.uuid), QStringLiteral("none of them is left to take over hosting"));
+}
+
 // ---------------------------------------------------------------- processes
 
 struct Cluster {
@@ -1029,6 +1225,12 @@ int main(int argc, char **argv)
         testNames(tmp);
     if (want("locks"))
         testLocks(tmp);
+    if (want("revoke"))
+        testRevoke(tmp);
+    if (want("joinpath"))
+        testJoinPath(tmp);
+    if (want("stopshare"))
+        testStopShare(tmp);
     if (want("failover"))
         testFailover(tmp, program);
     if (want("partition"))
