@@ -9,6 +9,7 @@ New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-q
 
 **The second audit's fixes (Live Sync)**
 
+- Fix (AU-20): **pairing errors are sentences**, not codes; a stopped code match or a failed commitment warns of a possible interception; the confirm step says to press Codes Match only if the other device shows these same six digits now.
 - Fix (AU-16): **the wallet's and the keys' passphrase questions work where Live Sync starts**: the dialogs are installed before the service starts (so a device that keeps its keys in the Quillbinder wallet no longer loses the Live Sync switch at every start), the background service process can ask too, and a hand-off of hosting to that process waits for its answer and tells you when it did not start.
 - Fix (AU-15): **with Live Sync off, opening a shared project starts nothing**: the folder opens read-only without the background service, and a service process started while the switch is off ends at once (it used to listen, announce itself and resume hosting).
 - Fix (AU-18): **one failed save on the host no longer blocks every commit until a restart**: the host recovers by itself (finishes the interrupted save, reads its state again, every 30 seconds) and goes on; the host says so in a notice, and every device shows Problem with the reason (no free space, could not save, host busy for a while) until the changes are taken.

@@ -16,6 +16,7 @@
 #include "ui/LiveSyncControl.h"
 #include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncPage.h"
+#include "ui/LiveSyncServiceControl.h"
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncUi.h"
 #include "ui/LiveSyncWallet.h"
@@ -650,6 +651,22 @@ static void testDialogs(FakeLiveSyncControl &fake)
               QStringLiteral("pairing: the other's name, the code in large digits, Codes Match and They Differ"));
         check(child<QLabel>(pd, "pairCode")->font().pointSizeF() > pd->font().pointSizeF() * 2, QStringLiteral("pairing: the digits are large"));
         shot(pd, QStringLiteral("pairing-code"));
+        check(child<QLabel>(pd, "pairState")->text().contains(QLatin1String("Codes Match only if the other device shows these same six digits now")),
+              QStringLiteral("(AU-20) the confirm step says to press Codes Match only if the other device shows the same six digits now"));
+        {
+            bool allSentences = true;
+            for (const char *code : {"PAIRING_BUSY", "PAIRING_LIMIT", "PAIRING_CLOSED", "MISMATCH", "COMMITMENT", "LINK", "STORE", "RATE", "BAD_FRAME", "NOT_PAIRED"}) {
+                const QString t = ServiceControl::pairingReasonText(QString::fromLatin1(code));
+                allSentences = allSentences && t.contains(QLatin1Char(' ')) && !t.contains(QString::fromLatin1(code));
+            }
+            check(allSentences, QStringLiteral("(AU-20) every pairing code of the steps has a sentence of its own, not the code"));
+            check(ServiceControl::pairingReasonText(QStringLiteral("COMMITMENT")).contains(QLatin1String("listen in"))
+                      && ServiceControl::pairingReasonText(QStringLiteral("MISMATCH")).contains(QLatin1String("listen in")),
+                  QStringLiteral("(AU-20) a failed commitment or code match warns of a possible interception"));
+            check(ServiceControl::pairingReasonText(QStringLiteral("SOMETHING_NEW")).contains(QLatin1String("SOMETHING_NEW"))
+                      && ServiceControl::pairingReasonText(QStringLiteral("A sentence already.")) == QLatin1String("A sentence already."),
+                  QStringLiteral("(AU-20) an unknown code is named, a sentence stays as it is"));
+        }
         child<QPushButton>(pd, "pairMatch")->click();
         check(fake.calls.contains(QStringLiteral("answer:1")), QStringLiteral("pairing: Codes Match confirms"));
         emit fake.pairingFinished(true, QStringLiteral("Studio PC can now share projects with you."));

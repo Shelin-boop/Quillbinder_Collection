@@ -348,7 +348,7 @@ void PairingDialog::showCode(const QString &otherName, const QString &code)
     m_differ->setEnabled(true);
     m_codeBox->show();
     adjustSize();
-    m_state->setText(tr("Compare these digits with those on the other device."));
+    m_state->setText(tr("Compare these digits with those on the other device. Press Codes Match only if the other device shows these same six digits now."));
     refreshState();
     show();
     raise();

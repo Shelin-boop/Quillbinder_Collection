@@ -22,6 +22,35 @@ namespace livesync {
 using collab::Role;
 using collab::Service;
 
+// 0.99.0 (AU-20): the codes the pairing steps end with, as sentences for the writer
+QString ServiceControl::pairingReasonText(const QString &code)
+{
+    if (code == QLatin1String("PAIRING_BUSY"))
+        return tr("The other device is pairing with another device right now. Try again in a minute.");
+    if (code == QLatin1String("PAIRING_LIMIT"))
+        return tr("The other device has had too many pairing attempts. Wait a few minutes and try again.");
+    if (code == QLatin1String("PAIRING_CLOSED"))
+        return tr("The pairing window of the other device is closed. Open its pairing window and try again.");
+    if (code == QLatin1String("MISMATCH") || code == QLatin1String("COMMITMENT"))
+        return tr("The pairing was stopped: the other device did not take part as it should. This can mean that someone on the "
+                  "network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a "
+                  "network you trust.");
+    if (code == QLatin1String("LINK"))
+        return tr("The connection to the other device broke before pairing finished. Check that both devices are on the same network and try again.");
+    if (code == QLatin1String("STORE"))
+        return tr("This device could not keep the pairing (its key store or data folder cannot be written). Check the free space and try again.");
+    if (code == QLatin1String("RATE"))
+        return tr("There were too many pairing attempts from this device. Wait a few minutes and try again.");
+    if (code == QLatin1String("BAD_FRAME"))
+        return tr("The other device sent something this device does not understand. Both devices need the same version of the program.");
+    if (code == QLatin1String("NOT_PAIRED"))
+        return tr("The other device does not know this device. Start the pairing again.");
+    // a sentence already (it has a space or lower-case letters): shown as it is; any other code: named, not hidden
+    if (code.contains(QLatin1Char(' ')) || code != code.toUpper())
+        return code;
+    return tr("Pairing did not finish (%1).").arg(code);
+}
+
 ServiceControl::ServiceControl(Service *external, QObject *parent) : LiveSyncControl(parent)
 {
     if (external) {
@@ -123,7 +152,7 @@ void ServiceControl::wire()
 {
     connect(m_svc, &Service::pairingCodeReady, this, [this](const QString &code, const QString &name, bool) { emit pairingCode(name, code); });
     connect(m_svc, &Service::pairingFinished, this, [this](bool ok, const QString &why) {
-        emit pairingFinished(ok, ok ? tr("The devices are paired.") : (why.isEmpty() ? tr("Pairing did not finish.") : why));
+        emit pairingFinished(ok, ok ? tr("The devices are paired.") : (why.isEmpty() ? tr("Pairing did not finish.") : pairingReasonText(why)));
         emit discoveredChanged();
     });
     connect(m_svc, &Service::discoveredChanged, this, &LiveSyncControl::discoveredChanged);
@@ -219,7 +248,7 @@ void ServiceControl::openPairingWindow()
 {
     QString why;
     if (!m_svc->openPairing(&why))
-        emit pairingFinished(false, why);
+        emit pairingFinished(false, pairingReasonText(why));
     emit pairingWindowChanged();
 }
 
