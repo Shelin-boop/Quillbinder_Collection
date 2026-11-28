@@ -983,6 +983,76 @@ static void testUnknownDevice()
     (void)epochBefore;
 }
 
+// -------------------------------------------------------------- a member forges the list of devices (second audit, AU-12)
+
+static QJsonArray chainJson(const QList<Proof> &chain)
+{
+    QJsonArray a;
+    for (const Proof &p : chain)
+        a.append(p.toJson());
+    return a;
+}
+
+static void testForgedMembership()
+{
+    World w({QStringLiteral("A"), QStringLiteral("R"), QStringLiteral("B")}, QStringLiteral("A"), {}, {QStringLiteral("R")});
+    Node *A = w.n(QStringLiteral("A")), *R = w.n(QStringLiteral("R")), *B = w.n(QStringLiteral("B"));
+    const QString P = QStringLiteral("proj-1");
+    // the reader's own list: it is an editor that may host, only it and the host are in it (two devices: no votes needed), it signed it
+    Membership forged;
+    forged.project = P;
+    forged.version = A->auth->membership().version + 1;
+    Member mr = *A->auth->membership().find(R->deviceId());
+    mr.editor = true;
+    mr.mayHost = true;
+    forged.members = {mr, *A->auth->membership().find(A->deviceId())};
+    forged.signWith(*R->id);
+    const Proof claim = makeFailover(P, A->auth->epoch(), A->auth->epoch() + 1, A->be->s, A->be->stateHash(), {}, *R->id);
+    QJsonArray chain = chainJson(A->auth->chain());
+    chain.append(claim.toJson());
+    const QJsonObject msg = proto::make(proto::T::AUTHORITY, P, {{QStringLiteral("chain"), chain}, {QStringLiteral("membership"), forged.toJson()}});
+    const int changesBefore = A->hostChanges.size();
+    A->auth->handleMessage(R->deviceId(), msg);
+    w.net.pump();
+    check(A->auth->isHost() && A->auth->epoch() == 1 && A->be->hosting && A->be->stopCount == 0 && A->hostChanges.size() == changesBefore,
+          "a reader sends the host its own failover with a list it signed itself: the host stays the host", A->hostChanges.join(QLatin1Char(',')));
+    const QJsonObject onDisk = QJsonDocument::fromJson(readFile(A->dir + QStringLiteral("/livesync/membership.json"))).object();
+    check(A->auth->membership().version == 1 && A->auth->membership().signer == A->deviceId() && !A->auth->membership().mayHost(R->deviceId()) &&
+              onDisk.value(QStringLiteral("signer")).toString() == A->deviceId(),
+          "... the forged list is not taken, nor written to membership.json", onDisk.value(QStringLiteral("signer")).toString().left(6));
+    check(A->unknown.contains(R->deviceId()) && !A->warnings.isEmpty(), "... and the claim is refused with the warning");
+    B->auth->handleMessage(R->deviceId(), msg);
+    w.net.pump();
+    check(B->auth->host() == A->deviceId() && B->auth->epoch() == 1 && B->auth->membership().version == 1 && B->be->following != R->deviceId(),
+          "a member that does not host takes neither the claim nor the list");
+    // the real chain with the reader's list
+    const QJsonArray real = chainJson(A->auth->chain());
+    B->auth->handleMessage(R->deviceId(), proto::make(proto::T::AUTHORITY, P, {{QStringLiteral("chain"), real}, {QStringLiteral("membership"), forged.toJson()}}));
+    check(B->auth->membership().version == 1 && !B->auth->membership().mayHost(R->deviceId()), "the real chain with a list the reader signed: the list is not taken");
+    // what goes on working: the host's newer list with its chain, and a hand-over to a device that only the host's newer list names
+    Membership good = A->auth->membership();
+    good.version = 2;
+    good.signWith(*A->id);
+    B->auth->handleMessage(A->deviceId(), proto::make(proto::T::AUTHORITY, P, {{QStringLiteral("chain"), real}, {QStringLiteral("membership"), good.toJson()}}));
+    check(B->auth->membership().version == 2 && B->auth->membership().signer == A->deviceId(), "the host's newer list that comes with its chain is taken");
+    auto D = DeviceIdentity::createEphemeral(QStringLiteral("D"));
+    Membership withD = good;
+    withD.version = 3;
+    Member md;
+    md.id = D->deviceId();
+    md.key = D->publicKeyDer();
+    md.name = QStringLiteral("D");
+    md.editor = true;
+    md.mayHost = true;
+    withD.members << md;
+    withD.signWith(*A->id);
+    QJsonArray toD = real;
+    toD.append(makeHandover(P, 1, 2, D->deviceId(), A->be->s, A->be->stateHash(), QString(), *A->id).toJson());
+    B->auth->handleMessage(A->deviceId(), proto::make(proto::T::AUTHORITY, P, {{QStringLiteral("chain"), toD}, {QStringLiteral("membership"), withD.toJson()}}));
+    check(B->auth->host() == D->deviceId() && B->auth->epoch() == 2 && B->auth->membership().version == 3,
+          "a hand-over to a device that only the host's newer list names: the list and the chain are taken", B->auth->host().left(6));
+}
+
 // -------------------------------------------------------------- reunion, drafts, handback
 
 static void testReunionAndHandback()
@@ -1157,6 +1227,7 @@ int main(int argc, char **argv)
     testFailoverMajority();
     testVoteSurvivesCrash();
     testUnknownDevice();
+    testForgedMembership();
     testReunionAndHandback();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;

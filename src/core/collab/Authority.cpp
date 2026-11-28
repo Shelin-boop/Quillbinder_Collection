@@ -693,18 +693,33 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
         }
         chain << p;
     }
-    // a newer membership that comes with the announcement: only when a member of ours signed it and it is the host's
+    // A newer membership that comes with the announcement. The chain is verified against the membership this device holds first:
+    // a list of devices is taken only when the host of that verified chain or the current host signed it. (Before, a member, a
+    // reader too, could send a chain that it extended itself together with a list signed by itself in which it may host: the list
+    // was taken first and the chain then checked against it.)
+    Membership next;
+    bool hasNext = false;
     if (m.contains(QStringLiteral("membership"))) {
-        Membership next;
         QString why;
-        if (Membership::fromJson(m.value(QStringLiteral("membership")).toObject(), &next, &why) && next.version > m_members.version &&
-            m_members.acceptsSuccessor(next, QString(), &why) && (next.signer == chain.last().host || next.signer == m_rec.host)) {
-            m_members = next;
-            if (persistMembership())
-                emit membershipChanged();
-        }
+        hasNext = Membership::fromJson(m.value(QStringLiteral("membership")).toObject(), &next, &why) && next.version > m_members.version;
     }
-    const ChainResult r = verifyChain(chain, m_members, m_rec.chain);
+    auto take = [&](const QString &signer) {
+        QString why;
+        if (!hasNext || signer.isEmpty() || !m_members.acceptsSuccessor(next, signer, &why))
+            return false;
+        m_members = next;
+        if (persistMembership())
+            emit membershipChanged();
+        return true;
+    };
+    ChainResult r = verifyChain(chain, m_members, m_rec.chain);
+    if (r.ok) {
+        if (!take(r.host))
+            take(m_rec.host);
+    } else if (take(m_rec.host)) {
+        // the current host's own new list may name the device the chain hands on to
+        r = verifyChain(chain, m_members, m_rec.chain);
+    }
     if (!r.ok) {
         refuse(from, m, QStringLiteral("UNKNOWN_DEVICE"), r.why, true);
         return;

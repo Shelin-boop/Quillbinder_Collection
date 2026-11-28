@@ -34,7 +34,9 @@ successors, proofs and chains (majority table 2:0, 3:2, 4:3, 5:3, votes of the l
 with all states and an abort, the handover killed at each of ten kill points (`Authority::setKillHook`: the object stops at a named
 point, the test makes a new one from the same folder) with the old host or the target down for 0 s and 45 s, a lost DONE, a retired
 host that restarts, failover of two devices (29 s no, 31 s yes) and of three to five (1:2, 2:1, 2:2, 2:3), a vote that survives a
-crash, unknown devices and forged proofs, reunion with drafts per document and author, the drafts store and ledger, the handback
+crash, unknown devices and forged proofs, a reader's own failover with a list it signed itself (refused at the host and at a member; the
+host's newer list with its chain and a hand-over to a device only that list names still taken; second audit AU-12, seen to fail without
+the fix), reunion with drafts per document and author, the drafts store and ledger, the handback
 after 60 s (not before, not without sync, not while busy). Seven of the checks were each seen to fail with its code taken out
 (majority, the stored RETIRED, the stored vote, the member test, 60 s, the drafts, 30 s, the hash test).
 ## ls10 (0.99.0: Live Sync, the networking behind the failover rules)
