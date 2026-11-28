@@ -9,7 +9,7 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|revoke|joinpath|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|revoke|joinpath|stopshare|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -754,6 +754,37 @@ static void testJoinPath(const QString &tmp)
     B->svc->stopSharing(good);
 }
 
+// ---------------------------------------------------------------- Stop Sharing on the host (second audit, AU-17)
+
+static void testStopShare(const QString &tmp)
+{
+    std::printf("== Stop Sharing on the host ends the sharing for the others\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    Trio t;
+    if (!makeTrio(tmp + "/stopshare", t)) {
+        check(false, QStringLiteral("three devices share a project"));
+        return;
+    }
+    t.H->svc->closePairing();
+    QStringList notesB;
+    QObject::connect(t.B->svc.get(), &Service::notice, t.B->svc.get(), [&](const QString &n) { notesB << n; });
+    check(t.H->svc->stopSharing(t.uuid), QStringLiteral("the host stops sharing"));
+    auto endedAt = [&](Dev &d) {
+        RegistryEntry e;
+        Registry reg(d.dir);
+        return !d.svc->clientSession(t.uuid) && !d.svc->isHosting(t.uuid) && reg.find(t.uuid, &e) && e.stopped;
+    };
+    check(waitFor([&] { return endedAt(*t.B) && endedAt(*t.C); }, 8000),
+          QStringLiteral("both other devices end their part at once: no session, the registry marks the project as stopped"));
+    check(!Project::resolveProjectFile(t.replicaB).isEmpty() && !Project::resolveProjectFile(t.replicaC).isEmpty(),
+          QStringLiteral("... and keep their copies as projects of their own"));
+    check(notesB.join('|').contains(QStringLiteral("no longer shared")), QStringLiteral("... and say so"), notesB.join('|'));
+    // (with the authority's 30 s without the host, a device that may host would have taken over)
+    const bool noneHosts = !waitFor([&] { return t.B->svc->isHosting(t.uuid) || t.C->svc->isHosting(t.uuid); }, 3000);
+    check(noneHosts && !t.B->svc->authority(t.uuid) && !t.C->svc->authority(t.uuid), QStringLiteral("none of them is left to take over hosting"));
+}
+
 // ---------------------------------------------------------------- processes
 
 struct Cluster {
@@ -1197,6 +1228,8 @@ int main(int argc, char **argv)
         testRevoke(tmp);
     if (want("joinpath"))
         testJoinPath(tmp);
+    if (want("stopshare"))
+        testStopShare(tmp);
     if (want("failover"))
         testFailover(tmp, program);
     if (want("partition"))

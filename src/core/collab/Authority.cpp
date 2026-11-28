@@ -674,6 +674,10 @@ void Authority::onMembership(const QString &from, const QJsonObject &m)
     m_members = next;
     if (persistMembership())
         emit membershipChanged();
+    if (!m_members.isMember(selfId())) {
+        m_election->cancel();
+        emit sharingEnded();
+    }
 }
 
 void Authority::onAuthority(const QString &from, const QJsonObject &m)
@@ -703,10 +707,12 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
         QString why;
         hasNext = Membership::fromJson(m.value(QStringLiteral("membership")).toObject(), &next, &why) && next.version > m_members.version;
     }
+    bool took = false;
     auto take = [&](const QString &signer) {
         QString why;
         if (!hasNext || signer.isEmpty() || !m_members.acceptsSuccessor(next, signer, &why))
             return false;
+        took = true;
         m_members = next;
         if (persistMembership())
             emit membershipChanged();
@@ -719,6 +725,11 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
     } else if (take(m_rec.host)) {
         // the current host's own new list may name the device the chain hands on to
         r = verifyChain(chain, m_members, m_rec.chain);
+    }
+    if (took && !m_members.isMember(selfId())) { // (a verified list without this device: as in onMembership)
+        m_election->cancel();
+        emit sharingEnded();
+        return;
     }
     if (!r.ok) {
         refuse(from, m, QStringLiteral("UNKNOWN_DEVICE"), r.why, true);
@@ -845,6 +856,34 @@ bool Authority::publishMembership(QList<Member> members, QString *error)
     for (const QString &d : m_online)
         if (m_members.isMember(d))
             sendTo(d, proto::make(proto::T::MEMBERSHIP, m_cfg.project, {{QStringLiteral("membership"), m_members.toJson()}}));
+    emit membershipChanged();
+    return true;
+}
+
+bool Authority::endSharing(QString *error)
+{
+    auto fail = [&](const QString &w) {
+        if (error)
+            *error = w;
+        return false;
+    };
+    const Member *self = m_members.find(selfId());
+    if (!isHost() || !m_cfg.identity || !self)
+        return fail(QStringLiteral("only the host ends the sharing"));
+    const QList<Member> before = m_members.members;
+    Membership last;
+    last.project = m_cfg.project;
+    last.version = m_members.version + 1;
+    last.members = {*self};
+    last.signWith(*m_cfg.identity);
+    QString why;
+    if (!last.signatureValid(&why) || !m_members.acceptsSuccessor(last, selfId(), &why))
+        return fail(why);
+    m_members = last;
+    persistMembership(); // (the service removes the authority's files right after)
+    for (const Member &mb : before)
+        if (mb.id != selfId())
+            sendTo(mb.id, proto::make(proto::T::MEMBERSHIP, m_cfg.project, {{QStringLiteral("membership"), m_members.toJson()}}));
     emit membershipChanged();
     return true;
 }

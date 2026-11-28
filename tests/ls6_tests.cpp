@@ -1053,6 +1053,46 @@ static void testForgedMembership()
           "a hand-over to a device that only the host's newer list names: the list and the chain are taken", B->auth->host().left(6));
 }
 
+// -------------------------------------------------------------- Stop Sharing ends the sharing for the others (second audit, AU-17)
+
+static void testSharingEnded()
+{
+    // two devices: without the end, the other one would take over alone 30 s after the host went
+    World w({QStringLiteral("A"), QStringLiteral("B")}, QStringLiteral("A"));
+    Node *A = w.n(QStringLiteral("A")), *B = w.n(QStringLiteral("B"));
+    int ended = 0;
+    QObject::connect(B->auth.get(), &Authority::sharingEnded, [&] { ++ended; });
+    QString err;
+    check(A->auth->endSharing(&err), "the host ends the sharing", err);
+    w.net.pump();
+    check(ended == 1 && !B->auth->membership().isMember(B->deviceId()) && B->auth->membership().signer == A->deviceId(),
+          "the other device verifies the host's last list (only the host is in it) and knows the sharing ended");
+    check(!B->auth->publishMembership({}, &err) && !B->auth->endSharing(&err), "a device that does not host cannot end it");
+    // the host's program goes (its project is no longer shared there)
+    A->up = false;
+    B->auth->peerDisconnected(A->deviceId());
+    w.net.step(40000);
+    check(!B->auth->isHost() && !B->be->hosting && B->be->startCount == 0, "40 s later the other device has not taken over hosting");
+    w.crashAndRestart(B);
+    w.net.step(40000);
+    check(!B->auth->isHost() && !B->be->hosting, "... nor after its program started again (the last list is kept)");
+    // a last list that the host did not sign changes nothing
+    World w3({QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C")}, QStringLiteral("A"));
+    Node *A3 = w3.n(QStringLiteral("A")), *B3 = w3.n(QStringLiteral("B")), *C3 = w3.n(QStringLiteral("C"));
+    int ended3 = 0;
+    QObject::connect(B3->auth.get(), &Authority::sharingEnded, [&] { ++ended3; });
+    Membership forged;
+    forged.project = QStringLiteral("proj-1");
+    forged.version = 2;
+    forged.members = {*A3->auth->membership().find(C3->deviceId())};
+    forged.signWith(*C3->id);
+    B3->auth->handleMessage(C3->deviceId(), proto::make(proto::T::MEMBERSHIP, QStringLiteral("proj-1"), {{QStringLiteral("membership"), forged.toJson()}}));
+    check(ended3 == 0 && B3->auth->membership().isMember(B3->deviceId()), "a last list signed by another member is not taken");
+    check(A3->auth->endSharing(&err), "(the host of three ends the sharing)", err);
+    w3.net.pump();
+    check(ended3 == 1 && !C3->auth->membership().isMember(C3->deviceId()), "both other devices learn it");
+}
+
 // -------------------------------------------------------------- reunion, drafts, handback
 
 static void testReunionAndHandback()
@@ -1228,6 +1268,7 @@ int main(int argc, char **argv)
     testVoteSurvivesCrash();
     testUnknownDevice();
     testForgedMembership();
+    testSharingEnded();
     testReunionAndHandback();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;

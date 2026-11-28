@@ -134,6 +134,12 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   paired device (`fetchRemoteProjects`), `joinProject`, the registry's load and `upsert`; an id is used in `replicas/<uuid>/` and in
   `host-<uuid>.lock`. `joinProject` takes `replicas/<uuid>/<title>.quillbinder` only when it is inside the copies' folder and new or empty,
   else `<title> 2.quillbinder` and so on: the first full sync removes every file the host does not list.
+- **Stop Sharing** (AU-17): `Authority::endSharing` (host only) writes and sends a last list of devices with the host alone (version + 1,
+  signed; `MEMBERSHIP`, no new message type) to every member `authSend` can reach, before `stopProject` sends BYE on the same links. A
+  member that takes a verified list without itself (`onMembership`, or a list with a chain in `onAuthority`) emits `sharingEnded`; it can
+  no longer start an election (`mayHost` of a non-member is false, and the list is on disk, so a restart decides the same), and the
+  service runs the Leave path one turn later (the message came inside the session it ends). Limit: a member that is not connected then
+  is not told (the host keeps nothing); with two devices it would take over hosting of its own copy.
 
 ## The networking behind the failover rules (work package 10)
 

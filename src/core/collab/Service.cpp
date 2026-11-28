@@ -650,6 +650,20 @@ void Service::makeAuthority(Proj *p)
             refreshHostInfo(q);
     });
     connect(a, &Authority::stateChanged, this, [this, uuid] { emit projectChanged(uuid); });
+    connect(a, &Authority::sharingEnded, this, [this, uuid] {
+        // the host stopped sharing (or took this device out): the copy stays as a project of its own, as after Leave (one turn
+        // later: the message came inside the session that this ends)
+        QTimer::singleShot(0, this, [this, uuid] {
+            Proj *q = m_projects.value(uuid);
+            if (!q || !q->auth || q->auth->isHost())
+                return;
+            const QString title = q->entry.title;
+            stopSharing(uuid);
+            emit notice(tr("\"%1\" is no longer shared with this device: the host stopped sharing it or took this device out. The copy on "
+                           "this device stays as a project of its own.")
+                            .arg(title));
+        });
+    });
     connect(a, &Authority::handoverFinished, this, [this, uuid](bool ok, const QString &why) {
         if (!ok && !why.isEmpty())
             emit notice(tr("Hosting was not handed over: %1").arg(why));
@@ -1131,6 +1145,12 @@ bool Service::stopSharing(const QString &uuid, QString *error)
     if (!m_registry || !m_registry->find(uuid, &e))
         return false;
     const bool host = e.host;
+    // the others are told first, by a last signed list of devices that names only this device: they keep their copies as projects
+    // of their own and none of them takes over hosting (before, they got only BYE and one of them became the host 30 s later)
+    if (Proj *p = m_projects.value(uuid); host && p && p->auth && p->auth->isHost()) {
+        ServiceScope scope;
+        p->auth->endSharing();
+    }
     stopProject(uuid, false);
     if (host)
         removeAuthorityFiles(e.folder);

@@ -215,6 +215,10 @@ public:
     QString selfId() const;
     // the host writes a new membership (version + 1, signed with this device's key) and tells the members
     bool publishMembership(QList<Member> members, QString *error = nullptr);
+    // Stop Sharing on the host: a last list of devices that names only the host (version + 1, signed) goes to every member it can
+    // reach. A member that verifies it is no member any more, so it never takes over hosting, and it keeps its copy as a project
+    // of its own (sharingEnded). False when this device does not host.
+    bool endSharing(QString *error = nullptr);
     // planned handover ("Transfer Hosting..."); false with a reason when it cannot start
     bool transferHosting(const QString &targetDeviceId, QString *why = nullptr);
     bool handoverRunning() const;
@@ -245,6 +249,9 @@ signals:
     // the old host (or a client that followed it) turned what was accepted after the split into drafts
     void reunited(int drafts, const QString &newHost);
     void membershipChanged();
+    // the current host's signed list of devices no longer names this device (the host stopped sharing, or took this device out):
+    // it takes no part in the project any more
+    void sharingEnded();
     void epochConflict(const QString &ours, const QString &theirs); // two hosts in one epoch (should not happen)
     void failed(const QString &what); // a file could not be written; the step was not taken
 
