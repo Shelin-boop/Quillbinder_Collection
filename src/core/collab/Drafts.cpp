@@ -1,6 +1,7 @@
 #include "core/collab/Drafts.h"
 
 #include "core/SafeSave.h"
+#include "core/crypto/Vault.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -19,10 +20,11 @@ constexpr int kLedgerKeep = 10000;
 
 QByteArray readAll(const QString &path)
 {
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
+    // through the vault: in an encrypted project the files were written sealed (safesave)
+    QByteArray data;
+    if (!vault::readFile(path, &data))
         return QByteArray();
-    return f.readAll();
+    return data;
 }
 
 bool writeBytes(const QString &path, const QByteArray &data, QString *error)
@@ -239,17 +241,13 @@ int makeSplitDrafts(RecoveryDrafts &store, const QString &folder, const QString 
         d.id = RecoveryDrafts::idFor(project, forkEpoch, forkSeq, it.key(), author);
         QByteArray text, notes;
         if (!it->textPath.isEmpty()) {
-            QFile f(folder + QLatin1Char('/') + it->textPath);
-            if (f.open(QIODevice::ReadOnly)) {
-                text = f.readAll();
+            if (vault::readFile(folder + QLatin1Char('/') + it->textPath, &text)) {
                 d.hasText = true;
                 d.textPath = it->textPath;
             }
         }
         if (!it->notesPath.isEmpty()) {
-            QFile f(folder + QLatin1Char('/') + it->notesPath);
-            if (f.open(QIODevice::ReadOnly)) {
-                notes = f.readAll();
+            if (vault::readFile(folder + QLatin1Char('/') + it->notesPath, &notes)) {
                 d.hasNotes = true;
                 d.notesPath = it->notesPath;
             }
@@ -266,13 +264,13 @@ int makeSplitDrafts(RecoveryDrafts &store, const QString &folder, const QString 
 bool CommitLedger::load()
 {
     m_list.clear();
-    QFile f(m_path);
-    if (!f.exists())
+    if (!QFileInfo::exists(m_path))
         return true;
-    if (!f.open(QIODevice::ReadOnly))
+    QByteArray raw;
+    if (!vault::readFile(m_path, &raw))
         return false;
     QJsonParseError err;
-    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &err);
+    const QJsonDocument doc = QJsonDocument::fromJson(raw, &err);
     if (err.error != QJsonParseError::NoError || !doc.isObject())
         return false;
     for (const QJsonValue &v : doc.object().value(QStringLiteral("commits")).toArray())

@@ -1,6 +1,7 @@
 #include "core/collab/Authority.h"
 
 #include "core/SafeSave.h"
+#include "core/crypto/Vault.h"
 #include "core/collab/Election.h"
 #include "core/collab/Handover.h"
 #include "core/collab/net/DeviceIdentity.h"
@@ -29,11 +30,12 @@ bool isWhole(const QJsonValue &v) { return v.isDouble() && v.toDouble() >= 0 && 
 
 QByteArray readFile(const QString &path, bool *exists)
 {
-    QFile f(path);
-    *exists = f.exists();
-    if (!f.exists() || !f.open(QIODevice::ReadOnly))
+    // through the vault: in an encrypted project the file was written sealed (safesave)
+    *exists = QFileInfo::exists(path);
+    QByteArray data;
+    if (!*exists || !vault::readFile(path, &data))
         return QByteArray();
-    return f.readAll();
+    return data;
 }
 } // namespace
 

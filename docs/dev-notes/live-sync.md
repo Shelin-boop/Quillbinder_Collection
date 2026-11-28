@@ -150,3 +150,9 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   second start made a new session without the grace).
 - **Test switches** (test builds only): `QB_LS_BLOCK` (a file `ls-block.txt` in the data folder lists the devices this one cannot
   reach), `QB_LS_ADDRESS`, `QB_LS_TRACE`, `QB_LS_KILL_AT=<step>` (the service process ends at a named step of the authority).
+
+## 0.99.0: the second audit's fixes (storage, start, switch, pairing)
+
+- **Every Live Sync file in a project folder is read through `vault::readFile`** (authority, membership, ledger, recovery drafts, the
+  replica's state): the folder of an encrypted project is in the vault while it is hosted or joined, so `safesave` seals them.
+  A plain `QFile` read of one of them is a bug that shows only after a restart (ls5 `an encrypted project, hosted`).

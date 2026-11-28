@@ -896,6 +896,124 @@ static void testEncryptedHost(const QString &tmp)
           QStringLiteral("the list of documents the host's Project wrote is encrypted too"));
     QByteArray idx = readAll(Project::resolveProjectFile(m.folder));
     check(vault::isSealedData(idx.left(64)) && !idx.contains("<Item"), QStringLiteral("the project file is still encrypted"));
+
+    // AU-13: Live Sync's own files are sealed too; after a restart they are read through the vault
+    hw.project.reset();
+    hw.client.reset();
+    H->svc->stop();
+    H->svc.reset();
+    Service::Config cfg;
+    cfg.dir = H->dir;
+    cfg.identity = H->id.get();
+    cfg.deviceName = H->name;
+    cfg.address = QHostAddress::LocalHost;
+    cfg.port = 0;
+    cfg.discovery = false;
+    H->svc = std::make_unique<Service>(cfg);
+    QStringList notes;
+    QObject::connect(H->svc.get(), &Service::notice, H->svc.get(), [&](const QString &t) { notes << t; });
+    QString serr;
+    check(H->svc->start(&serr), QStringLiteral("(AU-13) the service starts again on the same data folder"), serr);
+    check(waitFor([&] { return H->svc->isHosting(uuid); }, 10000), QStringLiteral("(AU-13) it hosts the encrypted project again after the restart"), notes.join(QLatin1Char('|')));
+    // the recovery drafts and the commit ledger of the project are read back through the vault
+    {
+        RecoveryDrafts store(m.folder + "/livesync-local");
+        Draft d;
+        d.id = RecoveryDrafts::idFor(QStringLiteral("p"), 1, 5, m.ch1, QStringLiteral("dev"));
+        d.project = QStringLiteral("p");
+        d.document = m.ch1;
+        d.hasText = true;
+        d.reason = QStringLiteral("split");
+        check(store.add(d, "Draftword", QByteArray(), &serr), QStringLiteral("(AU-13) a draft is kept in the encrypted project"), serr);
+        check(vault::isSealedData(readAll(m.folder + "/livesync-local/recovery/" + d.id + "/draft.json").left(64)), QStringLiteral("(AU-13) the draft lies sealed on disk"));
+        RecoveryDrafts again(m.folder + "/livesync-local");
+        check(again.list().size() == 1 && again.damaged() == 0 && again.text(d.id) == "Draftword", QStringLiteral("(AU-13) the draft is listed and its text read back decrypted"));
+        AuthoredCommit c;
+        c.seq = 7;
+        c.epoch = 1;
+        c.paths = {QStringLiteral("content/") + m.ch1 + QStringLiteral("/text.md")};
+        RecoveryDrafts split(m.folder + "/livesync-local/split");
+        check(makeSplitDrafts(split, m.folder, QStringLiteral("p"), QStringLiteral("dev"), {c}, 1, 7, QStringLiteral("split"), 0, &serr) == 1,
+              QStringLiteral("(AU-13) a split's draft is made from the sealed text file"), serr);
+        const QList<Draft> sl = split.list();
+        check(sl.size() == 1 && split.text(sl.first().id).contains("Secretword") && !vault::isSealedData(split.text(sl.first().id).left(64)),
+              QStringLiteral("(AU-13) the split's draft holds the decrypted text, not ciphertext"));
+        CommitLedger led(m.folder + "/livesync-local/ledger.json");
+        check(led.add(c, &serr), QStringLiteral("(AU-13) a ledger entry is kept"), serr);
+        CommitLedger led2(m.folder + "/livesync-local/ledger.json");
+        check(vault::isSealedData(readAll(m.folder + "/livesync-local/ledger.json").left(64)) && led2.load() && led2.size() == 1,
+              QStringLiteral("(AU-13) the sealed ledger loads again"));
+    }
+}
+
+// ---------------------------------------------------------------- 7b. Live Sync switched off (AU-15)
+
+static void testSwitchOff(const QString &tmp, const QString &app)
+{
+    std::printf("== Live Sync is off: no service for a shared project\n");
+    if (app.isEmpty() || !QFileInfo::exists(app) || !net::DeviceIdentity::available()) {
+        check(true, QStringLiteral("(the program's file is not here or this build has no Botan TLS: the switch checks are skipped)"));
+        return;
+    }
+    const QString xdg = tmp + "/off-xdg";
+    const QString lsdir = xdg + "/Quillbinder/livesync";
+    QDir().mkpath(lsdir);
+    qputenv("XDG_DATA_HOME", xdg.toUtf8());
+    qunsetenv("QB_LS_SWITCH_ON"); // (the suite's switch stands in for "Live Sync is on": here it is off, as the settings say)
+    Made m = makeProject(tmp + "/offproj", "OffShared");
+    {
+        Registry reg(lsdir);
+        RegistryEntry e;
+        e.uuid = Registry::newUuid();
+        e.folder = m.folder;
+        e.title = "OffShared";
+        e.hostName = "Off";
+        e.epoch = 1;
+        reg.upsert(e);
+    }
+    const QString name = LocalLink::serverName(lsdir);
+    // a service process started while the switch is off ends at once and listens on nothing
+    QProcess proc;
+    proc.setProcessChannelMode(QProcess::ForwardedChannels);
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert("XDG_DATA_HOME", xdg);
+    env.insert("QB_TEST_KEYSTORE", "file:" + tmp + "/off-keys.json");
+    env.insert("QT_QPA_PLATFORM", "offscreen");
+    env.insert("QB_LS_PORT", "0");
+    env.insert("QB_LS_NO_DISCOVERY", "1");
+    env.insert("QB_NO_UPDATE_CHECK", "1");
+    env.remove("QB_LS_SWITCH_ON");
+    env.insert("QB_LS_IDLE_MS", "60000"); // (a service that runs would stay a minute: the idle end is not what ends this one)
+    proc.setProcessEnvironment(env);
+    proc.start(app, {"--live-sync-service"});
+    check(proc.waitForStarted(5000), QStringLiteral("(AU-15) a service process starts with the switch off"));
+    const bool ended = proc.waitForFinished(8000);
+    check(ended && proc.exitStatus() == QProcess::NormalExit && proc.exitCode() == 0 && !LocalServer::isServed(name, 300),
+          QStringLiteral("(AU-15) and ends at once, listening on nothing"), QString::number(proc.exitCode()));
+    if (proc.state() != QProcess::NotRunning)
+        proc.kill();
+    // a window opens the shared folder without starting a service: read-only
+    ui::setInProcessLiveSyncService(nullptr);
+    qputenv("QB_LS5_NESTED", "1"); // (a program of the wrong kind that starts "its" service would start this suite again: that copy ends at once)
+    {
+        MainWindow w;
+        w.resize(1000, 700);
+        w.show();
+        const QString file = Project::resolveProjectFile(m.folder);
+        check(w.openProject(file) && w.project(), QStringLiteral("(AU-15) the window opens the shared folder with Live Sync off"));
+        check(w.project() && w.project()->isFollower() && w.project()->follower()->isReadOnly(), QStringLiteral("(AU-15) it is read-only (a copy that follows nothing)"));
+        check(!LocalServer::isServed(name, 300), QStringLiteral("(AU-15) no service was started for it"));
+        QString err;
+        const QByteArray before = readAll(m.folder + "/content/" + m.ch1 + "/text.md");
+        if (w.project()) {
+            w.project()->docs()->text(m.ch1)->setPlainText(QStringLiteral("Not allowed to reach the disk."));
+            w.project()->save(&err);
+        }
+        check(readAll(m.folder + "/content/" + m.ch1 + "/text.md") == before, QStringLiteral("(AU-15) a save writes nothing into the shared folder"));
+        w.closeProject();
+    }
+    qunsetenv("QB_LS5_NESTED");
+    qputenv("QB_LS_SWITCH_ON", "1");
 }
 
 // ---------------------------------------------------------------- 8. the service as a process

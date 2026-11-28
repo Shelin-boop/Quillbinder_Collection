@@ -415,10 +415,10 @@ static bool writeReplicaState(const QString &folder, const QString &uuid, qint64
 // the state a copy reached (its livesync-replica.json); false when there is none or the copy was not complete
 static bool readReplicaState(const QString &folder, const QString &uuid, qint64 *seq, QHash<QString, qint64> *revs)
 {
-    QFile f(folder + QStringLiteral("/livesync-replica.json"));
-    if (!f.open(QIODevice::ReadOnly))
+    QByteArray raw;
+    if (!vault::readFile(folder + QStringLiteral("/livesync-replica.json"), &raw))
         return false;
-    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    const QJsonObject o = QJsonDocument::fromJson(raw).object();
     if (o.value(QStringLiteral("p")).toString() != uuid || !o.value(QStringLiteral("ready")).toBool())
         return false;
     *seq = qint64(o.value(QStringLiteral("seq")).toDouble());
