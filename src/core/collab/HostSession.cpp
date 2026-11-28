@@ -262,7 +262,32 @@ void HostSession::pruneLog()
 
 // ---------------------------------------------------------------- connections
 
-void HostSession::setLockGrace(qint64 ms) { m_lockGraceUntil = ms > 0 && m_clock ? m_clock->now() + ms : 0; }
+namespace {
+constexpr int kGraceQueueMax = 256; // requests kept while the grace runs; more are answered HOST_BUSY
+}
+
+void HostSession::setLockGrace(qint64 ms)
+{
+    m_lockGraceUntil = ms > 0 && m_clock ? m_clock->now() + ms : 0;
+    if (!m_lockGraceUntil)
+        endLockGrace();
+}
+
+bool HostSession::inLockGrace() const { return m_lockGraceUntil && m_clock && m_clock->now() < m_lockGraceUntil; }
+
+void HostSession::endLockGrace()
+{
+    m_lockGraceUntil = 0;
+    const QList<GraceWait> waiting = m_graceQueue;
+    m_graceQueue.clear();
+    for (const GraceWait &w : waiting) // in the order they came; a device that is gone meanwhile is not answered
+        if (Peer *p = peerByOwner(w.owner)) {
+            if (w.edit)
+                onEditRequest(p, w.message);
+            else
+                onLockRequest(p, w.message);
+        }
+}
 
 int HostSession::adoptLocks(const QJsonArray &table)
 {
@@ -699,6 +724,8 @@ void HostSession::tick()
 {
     if (!m_started)
         return;
+    if (m_lockGraceUntil && m_clock && m_clock->now() >= m_lockGraceUntil)
+        endLockGrace();
     bool changed = false;
     for (const Lock &l : m_locks.expire()) {
         changed = true;
@@ -1153,8 +1180,12 @@ void HostSession::onLockRequest(Peer *p, const QJsonObject &m)
         sendError(p, QStringLiteral("HOST_BUSY"), re);
         return;
     }
-    if (m_lockGraceUntil && m_clock && m_clock->now() < m_lockGraceUntil && !m.contains(QStringLiteral("bases"))) {
-        sendError(p, QStringLiteral("HOST_BUSY"), re); // (the grace after a failover: only the devices that held locks come back first)
+    if (inLockGrace() && !m.contains(QStringLiteral("bases"))) {
+        // the grace after a failover: the devices that held locks come back first; this request is answered when it is over
+        if (m_graceQueue.size() >= kGraceQueueMax)
+            sendError(p, QStringLiteral("HOST_BUSY"), re);
+        else
+            m_graceQueue.append(GraceWait{p->owner, m, false});
         return;
     }
     QStringList resources;
@@ -1256,8 +1287,15 @@ void HostSession::onEditRequest(Peer *p, const QJsonObject &m)
     }
     const QList<Lock> blockers = m_locks.blockers(resource, p->owner);
     if (blockers.isEmpty()) { // nobody holds it: it is simply given
-        if (!m_acceptLocks || (m_lockGraceUntil && m_clock && m_clock->now() < m_lockGraceUntil)) {
+        if (!m_acceptLocks) {
             sendError(p, QStringLiteral("HOST_BUSY"), re);
+            return;
+        }
+        if (inLockGrace()) { // (as a lock request in the grace after a failover: answered when it is over)
+            if (m_graceQueue.size() >= kGraceQueueMax)
+                sendError(p, QStringLiteral("HOST_BUSY"), re);
+            else
+                m_graceQueue.append(GraceWait{p->owner, m, true});
             return;
         }
         const LockTable::Attempt a = m_locks.acquire(p->owner, p->name, {resource});

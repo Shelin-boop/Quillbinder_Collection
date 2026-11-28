@@ -93,9 +93,12 @@ public:
     // while false no new lock is granted (HOST_BUSY): a planned handover drains
     void setAcceptingLocks(bool on) { m_acceptLocks = on; }
     // After a failover the table starts empty and the devices that were editing ask for their locks again (a request that names
-    // the revision it was based on). For `ms` milliseconds a first request for another lock waits (HOST_BUSY), so that nobody
-    // takes a document from a device that is still on its way back.
+    // the revision it was based on, granted at once). For `ms` milliseconds any other lock request (also an edit request for a
+    // free resource) waits and is answered when the time is over, so that nobody takes a document from a device that is still on
+    // its way back. Requests that come back once the time is over are answered as usual.
     void setLockGrace(qint64 ms);
+    bool inLockGrace() const;
+    int waitingForGrace() const { return int(m_graceQueue.size()); }
     // After a planned handover: the old host's lock table moves along; the owners keep their locks (the same lease, this
     // epoch's generation). Returns how many were taken over.
     int adoptLocks(const QJsonArray &table);
@@ -216,6 +219,13 @@ private:
     bool m_started = false;
     bool m_acceptLocks = true;
     qint64 m_lockGraceUntil = 0;
+    struct GraceWait {
+        Owner owner;
+        QJsonObject message;
+        bool edit = false;
+    };
+    QList<GraceWait> m_graceQueue; // requests that wait for the end of the grace (at most kGraceQueueMax)
+    void endLockGrace();
     bool m_acceptCommits = true;
     bool m_broken = false;
     QString m_indexPath;
