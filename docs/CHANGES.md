@@ -9,6 +9,7 @@ New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-q
 
 **The second audit's fixes (Live Sync)**
 
+- Fix (AU-18): **one failed save on the host no longer blocks every commit until a restart**: the host recovers by itself (finishes the interrupted save, reads its state again, every 30 seconds) and goes on; the host says so in a notice, and every device shows Problem with the reason (no free space, could not save, host busy for a while) until the changes are taken.
 - Fix (AU-13): **an encrypted shared project** works after a restart. Live Sync's own files in it (the record of who hosts, the list of members, the ledger of own commits, the recovery drafts) were written encrypted but read as plain files, so hosting failed with "membership.json is damaged" and the drafts were not listed (or held ciphertext). All are read through the vault now, and the drafts of a split copy the decrypted text.
 
 - **Navigate > Inspect lists the tabs that are shown, when it opens**: a tab that appears later (Live Sync's while Live Sync is on, Handwriting's while it is on, the tab of a tool from an add-on installed while the program runs) is in the list, and a hidden tab is not; the list was made once when the window opened (suite `v0940c`).

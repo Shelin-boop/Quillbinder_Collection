@@ -160,6 +160,10 @@ signals:
     void locksChanged();
     // a message that was refused with this code (for the log and the tests)
     void refused(const QString &deviceId, const QString &code);
+    // 0.99.0 (AU-18): a save failed and the host takes no more commits until it has recovered (why: the drive's text), and the
+    // moment it takes them again
+    void storageFailed(const QString &why);
+    void storageRecovered();
 
 private:
     struct Peer;
@@ -235,6 +239,8 @@ private:
     void endLockGrace();
     bool m_acceptCommits = true;
     bool m_broken = false;
+    qint64 m_nextRecover = 0; // 0.99.0 (AU-18): the earliest time (the clock's now()) of the next try to recover after a failed save
+    bool tryRecoverStorage();
     QString m_indexPath;
     QHash<QString, qint64> m_revs;
     QHash<QString, StoredResult> m_ops;

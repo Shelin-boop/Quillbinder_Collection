@@ -41,6 +41,7 @@ struct HostSession::Peer {
 };
 
 namespace {
+constexpr qint64 kRecoverEveryMs = 30000; // (AU-18) between two tries to recover after a failed save
 QJsonObject toObject(const QHash<QString, qint64> &h)
 {
     QJsonObject o;
@@ -169,6 +170,26 @@ bool HostSession::start(QString *error)
         return fail(err);
     m_manifest = mf;
     m_started = true;
+    return true;
+}
+
+// 0.99.0 (AU-18): after a failed save the host used to refuse every commit until the program was restarted. Now, at most every 30
+// seconds (when a request comes in), the interrupted save is finished or undone as at an opening and the state is read again; the
+// host takes commits again when that works.
+bool HostSession::tryRecoverStorage()
+{
+    if (!m_broken)
+        return true;
+    if (m_clock->now() < m_nextRecover)
+        return false;
+    m_nextRecover = m_clock->now() + kRecoverEveryMs;
+    QString why;
+    if (!start(&why)) {
+        emit storageFailed(why);
+        return false;
+    }
+    m_broken = false;
+    emit storageRecovered();
     return true;
 }
 
@@ -840,7 +861,7 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
         commitResult(p, m, QStringLiteral("error"), QStringLiteral("HOST_BUSY"));
         return;
     }
-    if (m_broken) {
+    if (m_broken && !tryRecoverStorage()) {
         commitResult(p, m, QStringLiteral("error"), QStringLiteral("STORAGE_FAILED"));
         return;
     }
@@ -1079,8 +1100,11 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
     if (!staged || !batch.commit(&err)) {
         if (!staged)
             batch.drop();
-        else // a commit that failed may have left a journal (kept for the next opening): no more commits until then
+        else { // a commit that failed may have left a journal (kept for the next opening): no more commits until it is dealt with
             m_broken = true;
+            m_nextRecover = m_clock->now() + kRecoverEveryMs; // (AU-18) the journal is finished and the state read again, every 30 s
+            emit storageFailed(err);
+        }
         commitResult(p, m, QStringLiteral("error"), QStringLiteral("STORAGE_FAILED"), QJsonArray{rejectJson(QString(), QStringLiteral("STORAGE_FAILED"), QString(), err)});
         return;
     }

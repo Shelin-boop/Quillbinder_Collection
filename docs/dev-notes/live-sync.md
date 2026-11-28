@@ -156,3 +156,7 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
 - **Every Live Sync file in a project folder is read through `vault::readFile`** (authority, membership, ledger, recovery drafts, the
   replica's state): the folder of an encrypted project is in the vault while it is hosted or joined, so `safesave` seals them.
   A plain `QFile` read of one of them is a bug that shows only after a restart (ls5 `an encrypted project, hosted`).
+- **A failed commit batch** sets `HostSession::m_broken`; a request that arrives after 30 s (clock `now()`) runs `start()` again
+  (finishes or undoes the journal, reads state.json, rebuilds the log, scans the manifest) and clears it. `storageFailed(why)` /
+  `storageRecovered()` become notices of the service; the clients' `problem` answers (NO_SPACE, STORAGE_FAILED, HOST_BUSY from the
+  third in a row) set `Proj::storageProblem`, which shows as the state Problem until a commit goes through (ls4 and the screens).

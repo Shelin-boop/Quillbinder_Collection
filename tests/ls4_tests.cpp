@@ -1417,6 +1417,31 @@ static void testSecurity(const QString &tmp)
     settle();
     check(lastOf(*raw, "COMMIT_RESULT").value("status").toString() == "ok" && w.host->seq() == 1, QStringLiteral("the next request works (the failed one left nothing behind)"), QJsonDocument(lastOf(*raw, "COMMIT_RESULT")).toJson(QJsonDocument::Compact));
     check(!QFileInfo::exists(w.hostFolder + "/content/docB/text.md.qbstage") && !QFileInfo::exists(w.hostFolder + "/settings/journal.json"), QStringLiteral("no temporary file or journal is left"));
+    // AU-18: a save that failed after its journal was due blocks commits only until the host has recovered (every 30 s), and says so
+    {
+        int failedSignals = 0, recoveredSignals = 0;
+        QObject::connect(w.host.get(), &HostSession::storageFailed, w.host.get(), [&](const QString &) { ++failedSignals; });
+        QObject::connect(w.host.get(), &HostSession::storageRecovered, w.host.get(), [&] { ++recoveredSignals; });
+        const qint64 rev = w.host->manifest().revs.value("doc:docB");
+        const qint64 seq0 = w.host->seq();
+        upload(*raw, "after the full drive");
+        qputenv("QB_TEST_WRITE_FAILS", "28|No space left on device|settings/journal.json");
+        raw->send(rawCommit(newId(), QJsonArray{putUnit("content/docB/text.md", "after the full drive", rev, "doc:docB")}));
+        settle();
+        qunsetenv("QB_TEST_WRITE_FAILS");
+        check(lastOf(*raw, "COMMIT_RESULT").value("code").toString() == "STORAGE_FAILED" && failedSignals == 1 && w.host->seq() == seq0,
+              QStringLiteral("(AU-18) a save that fails when its journal is written: STORAGE_FAILED, and the host says so"));
+        raw->send(rawCommit(newId(), QJsonArray{putUnit("content/docB/text.md", "after the full drive", rev, "doc:docB")}));
+        settle();
+        check(lastOf(*raw, "COMMIT_RESULT").value("code").toString() == "STORAGE_FAILED" && recoveredSignals == 0,
+              QStringLiteral("(AU-18) within the 30 seconds the host takes no commit"));
+        w.clock.advance(31000);
+        raw->send(rawCommit(newId(), QJsonArray{putUnit("content/docB/text.md", "after the full drive", rev, "doc:docB")}));
+        settle();
+        check(lastOf(*raw, "COMMIT_RESULT").value("status").toString() == "ok" && w.host->seq() == seq0 + 1 && recoveredSignals == 1,
+              QStringLiteral("(AU-18) after 30 seconds the host has recovered by itself and takes the commit"), QJsonDocument(lastOf(*raw, "COMMIT_RESULT")).toJson(QJsonDocument::Compact));
+        check(hostText(w, "docB") == "after the full drive", QStringLiteral("(AU-18) the change is in the host's folder"));
+    }
     // a message of a type the host does not take
     raw->send(make("WELCOME", QString::fromLatin1(kUuid), QJsonObject{{"proto", 1}}));
     raw->send(make("SNAPSHOT_OP", QString::fromLatin1(kUuid)));

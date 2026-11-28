@@ -58,6 +58,8 @@ struct Service::Proj {
     int tries = 0;
     int addressTurn = 0;
     QString problem;                       // why it does not run (a host that could not start ...)
+    QString storageProblem;                // 0.99.0 (AU-18): why the host takes no changes now (its drive is full ...); gone with the next commit
+    int storageTries = 0;                  // how many times in a row the host's answer was the same kind of "not now"
     QSet<QString> online;                  // device ids of the joined peers (a host)
     QHash<QString, QString> peerNames;     // device id -> name
     QHash<QString, QString> lastNote;
@@ -1027,6 +1029,22 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
         scheduleState(uuid);
     });
     connect(p->host.get(), &HostSession::committed, this, [this, uuid] { emit projectChanged(uuid); });
+    // 0.99.0 (AU-18): the host says so when a save fails and when it takes changes again
+    connect(p->host.get(), &HostSession::storageFailed, this, [this, uuid](const QString &why) {
+        const Proj *q = m_projects.value(uuid);
+        if (q && !q->lastNote.value(QStringLiteral("storage")).isEmpty() && q->lastNote.value(QStringLiteral("storage")) == why)
+            return; // (the same reason again at the next try: said once)
+        if (Proj *w = m_projects.value(uuid))
+            w->lastNote.insert(QStringLiteral("storage"), why);
+        emit notice(tr("This device, the host of \"%1\", could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.")
+                        .arg(q ? q->entry.title : QString(), why));
+    });
+    connect(p->host.get(), &HostSession::storageRecovered, this, [this, uuid] {
+        Proj *q = m_projects.value(uuid);
+        if (q)
+            q->lastNote.remove(QStringLiteral("storage"));
+        emit notice(tr("Saving works again for \"%1\": the changes that waited are taken now.").arg(q ? q->entry.title : QString()));
+    });
     refreshHostInfo(p);
     // the loopback session: this device's windows are clients of its own host
     ClientSession::Config cc;
@@ -1354,6 +1372,10 @@ void Service::wireClient(Proj *p)
         scheduleState(uuid);
     });
     connect(c, &ClientSession::committed, this, [this, uuid](const QString &opId, qint64 seq) {
+        if (Proj *q = m_projects.value(uuid)) { // (AU-18) the host takes changes again
+            q->storageProblem.clear();
+            q->storageTries = 0;
+        }
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "committed"}, {"seq", double(seq)}}));
         scheduleState(uuid);
     });
@@ -1366,6 +1388,17 @@ void Service::wireClient(Proj *p)
         scheduleState(uuid);
     });
     connect(c, &ClientSession::problem, this, [this, uuid](const QString &opId, const QString &code) {
+        // 0.99.0 (AU-18): a host that cannot take changes is a problem the writer sees, with its reason, on every device. "Busy" is
+        // usual for a few seconds (a backup, a handover): it counts as a problem only when it goes on.
+        if (Proj *q = m_projects.value(uuid)) {
+            ++q->storageTries;
+            if (code == QLatin1String("NO_SPACE"))
+                q->storageProblem = tr("The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.");
+            else if (code == QLatin1String("STORAGE_FAILED"))
+                q->storageProblem = tr("The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.");
+            else if (code == QLatin1String("HOST_BUSY") && q->storageTries >= 3)
+                q->storageProblem = tr("The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.");
+        }
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "problem"}, {"code", code}}));
         scheduleState(uuid);
     });
@@ -2396,7 +2429,7 @@ void Service::emitState(const QString &uuid)
 
 ShareState Service::shareStateOf(const Proj &p) const
 {
-    if (!p.problem.isEmpty() || !p.client)
+    if (!p.problem.isEmpty() || !p.storageProblem.isEmpty() || !p.client)
         return ShareState::Problem;
     switch (p.client->state()) {
     case ClientSession::State::Ready:
@@ -2447,7 +2480,7 @@ QJsonObject Service::stateJson(const QString &uuid) const
     o.insert(QStringLiteral("hostDeviceId"), p->entry.hostDeviceId);
     o.insert(QStringLiteral("epoch"), double(p->auth ? p->auth->epoch() : p->entry.epoch));
     o.insert(QStringLiteral("state"), int(shareStateOf(*p)));
-    o.insert(QStringLiteral("problem"), p->problem.isEmpty() && c && c->state() == ClientSession::State::Failed ? c->failure() : p->problem);
+    o.insert(QStringLiteral("problem"), !p->problem.isEmpty() ? p->problem : !p->storageProblem.isEmpty() ? p->storageProblem : c && c->state() == ClientSession::State::Failed ? c->failure() : QString());
     o.insert(QStringLiteral("ready"), c && c->state() == ClientSession::State::Ready && c->replicaReady());
     o.insert(QStringLiteral("seq"), c ? double(c->seq()) : 0.0);
     const QString why = readOnlyReason(*p);
@@ -2720,7 +2753,7 @@ ProjectStatus ServiceStatus::project(const QString &uuid) const
     s.hostName = p->entry.hostName;
     s.epoch = p->client ? p->client->epoch() : p->entry.epoch;
     s.state = m_s->shareStateOf(*p);
-    s.problemText = p->problem.isEmpty() && p->client && p->client->state() == ClientSession::State::Failed ? p->client->failure() : p->problem;
+    s.problemText = !p->problem.isEmpty() ? p->problem : !p->storageProblem.isEmpty() ? p->storageProblem : p->client && p->client->state() == ClientSession::State::Failed ? p->client->failure() : QString();
     s.pendingChanges = p->client ? int(p->client->outbox().pending().size()) : 0;
     s.draftCount = p->client ? int(p->client->outbox().drafts().size()) : 0;
     const QString why = m_s->readOnlyReason(*p);
