@@ -414,6 +414,38 @@ static void testMesh(const QString &tmp)
         check(!bogus && after.size() >= before.size(), QStringLiteral("a presence message with a wrong signature teaches no address"));
         delete l;
     }
+    // member trust holds for the project whose signed list names the device: C hosts a second project that only the host shares
+    {
+        const Made q = makeProject(tmp + "/mesh/second", "Second");
+        QString err;
+        const QString uq = t.C->svc->shareProject(q.folder, &err);
+        check(!uq.isEmpty() && t.C->svc->hostSession(uq), QStringLiteral("(C hosts a second project, shared with the host only)"), err);
+        if (!uq.isEmpty()) {
+            t.C->svc->setAccess(uq, t.H->deviceId(), Role::Editor);
+            auto attempt = [&](const QJsonObject &first, QStringList *seen) {
+                TlsLink *l = TlsLink::connectTo("127.0.0.1", t.C->svc->port(), t.B->id.get(), net::TrustPolicy::pinned(t.C->id->pin()));
+                QObject::connect(l, &net::Link::frameReceived, l, [seen](const net::Frame &f) {
+                    bool ok = false;
+                    const QJsonObject o = f.object(&ok);
+                    *seen << o.value("t").toString() + ":" + o.value("code").toString();
+                });
+                waitFor([&] { return l->state() == net::Link::State::Ready || l->state() == net::Link::State::Closed; }, 5000);
+                l->send(net::Frame::json(first));
+                waitFor([&] { return l->state() == net::Link::State::Closed; }, 3000);
+                const bool closed = l->state() == net::Link::State::Closed;
+                delete l;
+                return closed;
+            };
+            QStringList seen;
+            const QJsonObject rec{{"device", t.B->deviceId()}, {"name", "Bee"}, {"port", 9}, {"addrs", QJsonArray{"127.0.0.1"}}, {"at", 1.0}};
+            const bool closed = attempt(proto::make(proto::T::PRESENCE, uq, {{"rec", rec}}), &seen);
+            check(closed && !t.C->svc->directLinks(uq).contains(t.B->deviceId()), QStringLiteral("a member of one project gets no direct link for another project of that device"),
+                  seen.join(','));
+            seen.clear();
+            const bool closed2 = attempt(proto::make(proto::T::HELLO, uq, {{"protoMin", proto::kProtocol}, {"protoMax", proto::kProtocol}, {"name", "Bee"}, {"session", "s-test"}}), &seen);
+            check(closed2 && !seen.join(',').contains("WELCOME"), QStringLiteral("... and cannot join it (refused before the host's greeting)"), seen.join(','));
+        }
+    }
     // (the test's second link with B's key replaced the first one at C, as two links between the same devices do, and is gone now)
     auto linked = [&] { return t.B->svc->directLinks(t.uuid).contains(t.C->deviceId()) && t.C->svc->directLinks(t.uuid).contains(t.B->deviceId()); };
     check(waitFor(linked, 20000), QStringLiteral("a direct link that closed is opened again"));
@@ -451,6 +483,9 @@ static void testNames(const QString &tmp)
               return mb && mb->name == "Bumblebee";
           }, 8000),
           QStringLiteral("the signed list of devices carries it to C"));
+    t.B->svc->setDeviceName(QStringLiteral("Bee\nline\x01two"));
+    check(waitFor([&] { return t.C->svc->statusModel()->lockInfo(t.uuid, "doc:" + t.m.ch1).holderName == "Beelinetwo"; }, 8000),
+          QStringLiteral("a name with control characters reaches the others without them"), t.C->svc->statusModel()->lockInfo(t.uuid, "doc:" + t.m.ch1).holderName.toUtf8().toHex());
     t.H->svc->setDeviceName(QStringLiteral("Hostess"));
     check(waitFor([&] { return t.C->svc->statusModel()->project(t.uuid).hostName == "Hostess"; }, 8000), QStringLiteral("the host's new name reaches a client's session"));
     check(waitFor([&] { return t.B->svc->statusModel()->project(t.uuid).hostName == "Hostess"; }, 8000), QStringLiteral("... and the other client's"));
@@ -527,6 +562,13 @@ static void testLocks(const QString &tmp)
           QStringLiteral("a device that asks for its lock again in the grace time gets it at once, before a request that came earlier"));
     check(waitFor([&] { return !deniedH.isEmpty(); }, 9000) && deniedH.first().endsWith("LOCK_HELD") && !ch->holds("doc:" + t.m.ch2),
           QStringLiteral("... and the waiting request is refused when the grace is over (the document is held)"), deniedH.join(","));
+    // a host that restarts has lost its lock table too: the editors get the same grace
+    t.C->svc->stop();
+    QString err2;
+    const bool again = t.C->svc->start(&err2) && waitFor([&] { return t.C->svc->hostSession(t.uuid) != nullptr; }, 10000);
+    check(again, QStringLiteral("(the new host's service starts again)"), err2);
+    check(again && t.C->svc->isHosting(t.uuid) && t.C->svc->hostSession(t.uuid)->inLockGrace(),
+          QStringLiteral("a host that restarts gives the editors the grace again (its lock table was in memory only)"));
 }
 
 // ---------------------------------------------------------------- processes
