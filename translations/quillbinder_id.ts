@@ -71,6 +71,152 @@
     </message>
 </context>
 <context>
+    <name>LiveSync</name>
+    <message>
+        <source>Not shared</source>
+        <translation>Tidak dibagikan</translation>
+    </message>
+    <message>
+        <source>Up to date</source>
+        <translation>Mutakhir</translation>
+    </message>
+    <message>
+        <source>Sending changes...</source>
+        <translation>Mengirim perubahan...</translation>
+    </message>
+    <message>
+        <source>Not connected (draft kept)</source>
+        <translation>Tidak terhubung (draf disimpan)</translation>
+    </message>
+    <message>
+        <source>Problem</source>
+        <translation>Masalah</translation>
+    </message>
+    <message>
+        <source>Stop sharing &quot;%1&quot;? The other devices keep their copies as projects of their own that no longer follow this one.</source>
+        <translation>Hentikan berbagi &quot;%1&quot;? Perangkat lain menyimpan salinannya sebagai proyek tersendiri yang tidak lagi mengikuti proyek ini.</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? The copy on this device stays as a project of its own that no longer follows the host. Changes not sent yet are kept as recovery drafts.</source>
+        <translation>Keluar dari &quot;%1&quot;? Salinan di perangkat ini tetap ada sebagai proyek tersendiri yang tidak lagi mengikuti host. Perubahan yang belum terkirim disimpan sebagai draf pemulihan.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) are connected now.</source>
+        <translation>
+            <numerusform>%n perangkat lain terhubung sekarang.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n change(s) are not confirmed yet.</source>
+        <translation>
+            <numerusform>%n perubahan belum dikonfirmasi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Hentikan Berbagi</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Keluar</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting</source>
+        <translation>Alihkan Hosting</translation>
+    </message>
+    <message>
+        <source>Hand hosting of this project to:</source>
+        <translation>Serahkan hosting proyek ini kepada:</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Editor</translation>
+    </message>
+    <message>
+        <source>Reader</source>
+        <translation>Pembaca</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Tidak ada</translation>
+    </message>
+    <message>
+        <source>No backup yet</source>
+        <translation>Belum ada cadangan</translation>
+    </message>
+    <message>
+        <source>Backup running</source>
+        <translation>Cadangan sedang berjalan</translation>
+    </message>
+    <message>
+        <source>Backup done</source>
+        <translation>Cadangan selesai</translation>
+    </message>
+    <message>
+        <source>Backup waiting</source>
+        <translation>Cadangan menunggu</translation>
+    </message>
+    <message>
+        <source>Backup incomplete</source>
+        <translation>Cadangan tidak lengkap</translation>
+    </message>
+    <message>
+        <source>Backup failed</source>
+        <translation>Cadangan gagal</translation>
+    </message>
+    <message>
+        <source>Last successful backup: %1</source>
+        <translation>Cadangan berhasil terakhir: %1</translation>
+    </message>
+    <message>
+        <source>a document</source>
+        <translation>sebuah dokumen</translation>
+    </message>
+    <message>
+        <source>the binder&apos;s structure</source>
+        <translation>struktur binder</translation>
+    </message>
+    <message>
+        <source>the project&apos;s settings</source>
+        <translation>pengaturan proyek</translation>
+    </message>
+    <message>
+        <source>an object</source>
+        <translation>sebuah objek</translation>
+    </message>
+    <message>
+        <source>a mind map</source>
+        <translation>sebuah peta pikiran</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>seluruh proyek</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Host</translation>
+    </message>
+</context>
+<context>
+    <name>LiveSyncWallet</name>
+    <message>
+        <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
+        <translation>Perangkat ini tidak punya tempat untuk menyimpan kunci: sistem tidak memiliki penyimpanan kunci dan build ini tidak memiliki dompet.</translation>
+    </message>
+    <message>
+        <source>Keys are kept in the Quillbinder wallet: a file in the program&apos;s data folder, locked with a master passphrase that is asked once each time you start Quillbinder.</source>
+        <translation>Kunci disimpan di dompet Quillbinder: sebuah berkas di folder data program, dikunci dengan frasa sandi utama yang ditanyakan sekali setiap kali Anda memulai Quillbinder.</translation>
+    </message>
+    <message>
+        <source>Keys are kept in the system&apos;s key store (%1); where a device has none, Quillbinder keeps them in its own wallet, locked with a master passphrase.</source>
+        <translation>Kunci disimpan di penyimpanan kunci sistem (%1); jika perangkat tidak memilikinya, Quillbinder menyimpannya di dompetnya sendiri, dikunci dengan frasa sandi utama.</translation>
+    </message>
+    <message>
+        <source>This device has a wallet already.</source>
+        <translation>Perangkat ini sudah memiliki dompet.</translation>
+    </message>
+</context>
+<context>
     <name>LogConsole</name>
     <message>
         <source>Internal Log Console</source>
@@ -1908,6 +2054,10 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>disk mungkin penuh</translation>
     </message>
     <message>
+        <source>%1 is not part of a shared project&apos;s files and was not written.</source>
+        <translation>%1 bukan bagian dari berkas proyek yang dibagikan dan tidak ditulis.</translation>
+    </message>
+    <message>
         <source>The file %1 of an earlier save is in the way and could not be moved aside.</source>
         <translation>Berkas %1 dari penyimpanan sebelumnya menghalangi dan tidak dapat dipindahkan.</translation>
     </message>
@@ -2174,6 +2324,10 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>Opsi proyek ini: %1 diambil dari berkas.</translation>
     </message>
     <message>
+        <source>Snapshots of a shared project are made by the device that hosts it, which cannot be reached now.</source>
+        <translation>Snapshot proyek yang dibagikan dibuat oleh perangkat yang menjadi host-nya, yang saat ini tidak dapat dijangkau.</translation>
+    </message>
+    <message>
         <source>The list of snapshot titles is damaged and could not be kept: %1</source>
         <translation>Daftar judul snapshot rusak dan tidak dapat disimpan: %1</translation>
     </message>
@@ -2196,6 +2350,10 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
     <message>
         <source>The snapshot&apos;s file could not be read whole (%1 of %2 bytes).</source>
         <translation>Berkas snapshot tidak dapat dibaca seluruhnya (%1 dari %2 byte).</translation>
+    </message>
+    <message>
+        <source>The snapshots of a shared project are deleted on the device that hosts it.</source>
+        <translation>Snapshot proyek yang dibagikan dihapus di perangkat yang menjadi host-nya.</translation>
     </message>
     <message>
         <source>Some snapshots could not be deleted:
@@ -7649,6 +7807,10 @@ Tindakan ini tidak dapat dibatalkan secara keseluruhan.%3</translation>
         <translation>Gambar %1 tidak dapat disimpan: %2</translation>
     </message>
     <message>
+        <source>The key is locked. Close the project and open it again to enter the passphrase.</source>
+        <translation>Kunci terkunci. Tutup proyek dan buka lagi untuk memasukkan frasa sandi.</translation>
+    </message>
+    <message>
         <source>%1 (notes)</source>
         <translation>%1 (catatan)</translation>
     </message>
@@ -8231,8 +8393,8 @@ Halaman (250 kata): %5</translation>
         <translation>Lupakan frasa sandi</translation>
     </message>
     <message>
-        <source>Quillbinder forgets the passphrase on this device and locks your key. It will ask for the passphrase again when it needs it. Continue?</source>
-        <translation>Quillbinder melupakan frasa sandi di perangkat ini dan mengunci kunci Anda. Frasa sandi akan ditanyakan lagi saat diperlukan. Lanjutkan?</translation>
+        <source>Quillbinder forgets the passphrase on this device and locks your key. It will ask for the passphrase again when it needs it. An encrypted project that is open stays unlocked until it is closed. Continue?</source>
+        <translation>Quillbinder melupakan frasa sandi di perangkat ini dan mengunci kunci Anda. Frasa sandi akan ditanyakan lagi saat diperlukan. Proyek terenkripsi yang sedang terbuka tetap terbuka kuncinya sampai ditutup. Lanjutkan?</translation>
     </message>
     <message>
         <source>The passphrase is forgotten on this device.</source>
@@ -10643,6 +10805,53 @@ Pintasan yang Anda atur sendiri tidak berubah.</translation>
     </message>
 </context>
 <context>
+    <name>qb::LiveSyncGlue</name>
+    <message>
+        <source>The Live Sync service did not answer.</source>
+        <translation>Layanan Live Sync tidak menjawab.</translation>
+    </message>
+    <message>
+        <source>The host refused the snapshot job (%1).</source>
+        <translation>Host menolak tugas snapshot (%1).</translation>
+    </message>
+    <message>
+        <source>it is being edited on %1</source>
+        <translation>sedang diedit di %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is now edited on another device. Your unsaved changes there are kept as a draft.</source>
+        <translation>&quot;%1&quot; sekarang diedit di perangkat lain. Perubahan Anda yang belum tersimpan di sana disimpan sebagai draf.</translation>
+    </message>
+    <message>
+        <source>Some changes were not accepted by the host and were kept as a draft: %1</source>
+        <translation>Beberapa perubahan tidak diterima oleh host dan disimpan sebagai draf: %1</translation>
+    </message>
+    <message>
+        <source>The connection to the Live Sync service was lost. Your changes are kept on this device.</source>
+        <translation>Koneksi ke layanan Live Sync terputus. Perubahan Anda disimpan di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>the lock was not granted in time</source>
+        <translation>kunci edit tidak diberikan tepat waktu</translation>
+    </message>
+    <message>
+        <source>Not connected. Your changes are kept on this device.</source>
+        <translation>Tidak terhubung. Perubahan Anda disimpan di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be edited here now: %2</source>
+        <translation>&quot;%1&quot; tidak dapat diedit di sini sekarang: %2</translation>
+    </message>
+    <message>
+        <source>the lock was refused</source>
+        <translation>kunci edit ditolak</translation>
+    </message>
+    <message>
+        <source>A change from another device could not be taken in; close and open the project again. (%1)</source>
+        <translation>Perubahan dari perangkat lain tidak dapat diterima; tutup dan buka lagi proyeknya. (%1)</translation>
+    </message>
+</context>
+<context>
     <name>qb::MainWindow</name>
     <message>
         <source>Other</source>
@@ -11181,6 +11390,18 @@ Pintasan yang Anda atur sendiri tidak berubah.</translation>
     <message>
         <source>&amp;Empty Trash…</source>
         <translation>K&amp;osongkan Tempat Sampah…</translation>
+    </message>
+    <message>
+        <source>Unlock the Key</source>
+        <translation>Buka Kunci</translation>
+    </message>
+    <message>
+        <source>The %1 of &quot;%2&quot; cannot be read because the key is locked.
+
+It is shown empty and cannot be edited, so that the file is not overwritten. Close the project and open it again, then enter the passphrase.</source>
+        <translation>%1 pada &quot;%2&quot; tidak dapat dibaca karena kunci terkunci.
+
+Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa. Tutup proyek dan buka lagi, lalu masukkan frasa sandi.</translation>
     </message>
     <message numerus="yes">
         <source>Snapshot taken of %Ln document(s).</source>
@@ -14679,8 +14900,12 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Antarmuka Kecil</translation>
     </message>
     <message>
-        <source>Menu: all the menus of the program</source>
-        <translation>Menu: semua menu program</translation>
+        <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu)</source>
+        <translation>Menu: semua menu program (tekan Alt, atau Alt dan huruf sebuah menu)</translation>
+    </message>
+    <message>
+        <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu). %1 switches the small interface off and on</source>
+        <translation>Menu: semua menu program (tekan Alt, atau Alt dan huruf sebuah menu). %1 mematikan dan menyalakan antarmuka kecil</translation>
     </message>
     <message>
         <source>Style: choose a style for the paragraph</source>
@@ -14705,6 +14930,88 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
     <message>
         <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
         <translation>Rekam Saja dimatikan: fungsi ini memerlukan pengaya Transkripsi Ucapan, yang belum terpasang. Pengelola Pengaya dapat menambahkannya.</translation>
+    </message>
+    <message>
+        <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
+        <translation>Proyek ini dibagikan dengan Live Sync, tetapi layanan Live Sync di perangkat ini tidak berjalan. Proyek tidak dibuka, agar tidak ada yang berubah di luar Live Sync.</translation>
+    </message>
+    <message>
+        <source>This folder is no longer shared by Live Sync on this device.</source>
+        <translation>Folder ini tidak lagi dibagikan oleh Live Sync di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>Live Sync cannot take this project now: %1</source>
+        <translation>Live Sync tidak dapat menerima proyek ini sekarang: %1</translation>
+    </message>
+    <message>
+        <source>Close and Stop Hosting</source>
+        <translation>Tutup dan Hentikan Hosting</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n perangkat lain sedang mengerjakan &quot;%1&quot; melalui perangkat ini. Menutup jendela terakhir menghentikan hosting: mereka tidak dapat mengubah proyek sampai proyek di-host lagi. Nyalakan &quot;Tetap menjadi host saat jendela terakhir ditutup&quot; di Berkas &gt; Opsi &gt; Live Sync untuk melanjutkan hosting.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>The document of this draft is not in the project any more.</source>
+        <translation>Dokumen untuk draf ini sudah tidak ada di proyek.</translation>
+    </message>
+    <message>
+        <source>%1 (draft)</source>
+        <translation>%1 (draf)</translation>
+    </message>
+    <message>
+        <source>The copy could not be made.</source>
+        <translation>Salinan tidak dapat dibuat.</translation>
+    </message>
+    <message>
+        <source>The copy could not be saved: %1</source>
+        <translation>Salinan tidak dapat disimpan: %1</translation>
+    </message>
+    <message>
+        <source>The draft is kept as the new document &quot;%1&quot;.</source>
+        <translation>Draf disimpan sebagai dokumen baru &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>The draft cannot be shown: no temporary file.</source>
+        <translation>Draf tidak dapat ditampilkan: tidak ada berkas sementara.</translation>
+    </message>
+    <message>
+        <source>The draft cannot be shown: %1</source>
+        <translation>Draf tidak dapat ditampilkan: %1</translation>
+    </message>
+    <message>
+        <source>Recovery draft of &quot;%1&quot;</source>
+        <translation>Draf pemulihan &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>The draft is shown for reading only: &quot;%1&quot; cannot be changed here now (%2).</source>
+        <translation>Draf ditampilkan hanya untuk dibaca: &quot;%1&quot; tidak dapat diubah di sini sekarang (%2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be taken over now: %2.</source>
+        <translation>&quot;%1&quot; tidak dapat diambil alih sekarang: %2.</translation>
+    </message>
+    <message>
+        <source>Before taking over a recovery draft</source>
+        <translation>Sebelum mengambil alih draf pemulihan</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: the snapshot of the present text could not be made (%1).</source>
+        <translation>Tidak ada yang diubah: snapshot teks saat ini tidak dapat dibuat (%1).</translation>
+    </message>
+    <message>
+        <source>The draft&apos;s text could not be saved: %1</source>
+        <translation>Teks draf tidak dapat disimpan: %1</translation>
+    </message>
+    <message>
+        <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
+        <translation>Teks draf kini menjadi teks &quot;%1&quot;; snapshot teks sebelumnya disimpan. Draf tetap ada di daftar.</translation>
     </message>
 </context>
 <context>
@@ -15121,20 +15428,28 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Di K&amp;iri</translation>
     </message>
     <message>
+        <source>On Le&amp;ft With Arrow</source>
+        <translation>Di Kiri d&amp;engan Panah</translation>
+    </message>
+    <message>
         <source>On &amp;Right</source>
         <translation>Di &amp;Kanan</translation>
+    </message>
+    <message>
+        <source>On Ri&amp;ght With Arrow</source>
+        <translation>Di Kanan den&amp;gan Panah</translation>
     </message>
     <message>
         <source>&amp;Above</source>
         <translation>Di &amp;Atas</translation>
     </message>
     <message>
-        <source>&amp;Below</source>
-        <translation>Di &amp;Bawah</translation>
+        <source>Abo&amp;ve With Arrow</source>
+        <translation>Di Atas dengan &amp;Panah</translation>
     </message>
     <message>
-        <source>%1 With Arrow</source>
-        <translation>%1 dengan Panah</translation>
+        <source>&amp;Below</source>
+        <translation>Di &amp;Bawah</translation>
     </message>
     <message>
         <source>&amp;Connect</source>
@@ -15777,6 +16092,14 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Gabungkan</translation>
     </message>
     <message>
+        <source>Font Size</source>
+        <translation>Ukuran Font</translation>
+    </message>
+    <message>
+        <source>Clear Formatting</source>
+        <translation>Hapus Pemformatan</translation>
+    </message>
+    <message>
         <source>Bold</source>
         <translation>Tebal</translation>
     </message>
@@ -15843,6 +16166,10 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
     <message>
         <source>Zoom &amp;Out</source>
         <translation>Per&amp;kecil</translation>
+    </message>
+    <message>
+        <source>Belo&amp;w With Arrow</source>
+        <translation>Di Ba&amp;wah dengan Panah</translation>
     </message>
     <message>
         <source>&amp;Bold</source>
@@ -17077,6 +17404,10 @@ Lanjutkan?</translation>
     <message>
         <source>Encryption</source>
         <translation>Enkripsi</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
     </message>
     <message>
         <source>Extras</source>
@@ -22696,6 +23027,203 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     </message>
 </context>
 <context>
+    <name>qb::collab</name>
+    <message>
+        <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
+        <translation>Perangkat yang tidak dikenal mencoba mengambil alih hosting &quot;%1&quot;. Upayanya ditolak.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Follower</name>
+    <message>
+        <source>this device has read-only access to the project</source>
+        <translation>perangkat ini hanya memiliki akses baca ke proyek</translation>
+    </message>
+    <message>
+        <source>it is being edited on %1</source>
+        <translation>sedang diedit di %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Gate</name>
+    <message>
+        <source>%1 belongs to a shared project and cannot be written on this device.</source>
+        <translation>%1 termasuk proyek yang dibagikan dan tidak dapat ditulis di perangkat ini.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::HostBackup</name>
+    <message>
+        <source>There is not enough free space on the host for the backup.</source>
+        <translation>Ruang kosong di host tidak cukup untuk cadangan.</translation>
+    </message>
+    <message>
+        <source>The project was being saved all the time; no whole copy could be made.</source>
+        <translation>Proyek terus disimpan selama ini; tidak ada salinan utuh yang dapat dibuat.</translation>
+    </message>
+    <message>
+        <source>The host could not make a copy of the project to back up.</source>
+        <translation>Host tidak dapat membuat salinan proyek untuk dicadangkan.</translation>
+    </message>
+    <message>
+        <source>The backup was made, but the backup folder cannot take it now. It waits on the host.</source>
+        <translation>Cadangan sudah dibuat, tetapi folder cadangan tidak dapat menampungnya sekarang. Cadangan menunggu di host.</translation>
+    </message>
+    <message>
+        <source>Some files could not be read, so the backup is incomplete.</source>
+        <translation>Beberapa berkas tidak dapat dibaca, sehingga cadangan tidak lengkap.</translation>
+    </message>
+    <message>
+        <source>The host could not write the backup.</source>
+        <translation>Host tidak dapat menulis cadangan.</translation>
+    </message>
+    <message>
+        <source>The host was closed while the backup ran.</source>
+        <translation>Host ditutup saat cadangan berjalan.</translation>
+    </message>
+    <message>
+        <source>The host cannot back up this project now.</source>
+        <translation>Host tidak dapat mencadangkan proyek ini sekarang.</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>Sebuah cadangan sedang berjalan.</translation>
+    </message>
+    <message>
+        <source>The document is being edited on %1.</source>
+        <translation>Dokumen sedang diedit di %1.</translation>
+    </message>
+    <message>
+        <source>Rolling back needs the document&apos;s edit lock.</source>
+        <translation>Mengembalikan versi lama memerlukan kunci edit dokumen.</translation>
+    </message>
+    <message>
+        <source>This device may only read the project.</source>
+        <translation>Perangkat ini hanya boleh membaca proyek.</translation>
+    </message>
+    <message>
+        <source>The host could not do it: %1</source>
+        <translation>Host tidak dapat melakukannya: %1</translation>
+    </message>
+    <message>
+        <source>The host refused the snapshot job (%1).</source>
+        <translation>Host menolak tugas snapshot (%1).</translation>
+    </message>
+    <message>
+        <source>The device that hosts the project cannot be reached now.</source>
+        <translation>Perangkat yang menjadi host proyek tidak dapat dijangkau sekarang.</translation>
+    </message>
+    <message>
+        <source>The host did not answer in time.</source>
+        <translation>Host tidak menjawab tepat waktu.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Service</name>
+    <message>
+        <source>Hosting &quot;%1&quot; could not start: %2</source>
+        <translation>Hosting &quot;%1&quot; tidak dapat dimulai: %2</translation>
+    </message>
+    <message>
+        <source>The list of devices of &quot;%1&quot; could not be saved: %2</source>
+        <translation>Daftar perangkat &quot;%1&quot; tidak dapat disimpan: %2</translation>
+    </message>
+    <message>
+        <source>Hosting was not handed over: %1</source>
+        <translation>Hosting tidak diserahkan: %1</translation>
+    </message>
+    <message>
+        <source>A snapshot job that was cut off could not be finished: %1</source>
+        <translation>Tugas snapshot yang terputus tidak dapat diselesaikan: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync tidak berjalan.</translation>
+    </message>
+    <message>
+        <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
+        <translation>Hanya proyek dalam format Quillbinder sendiri yang dapat dibagikan.</translation>
+    </message>
+    <message>
+        <source>This device is not paired with the host.</source>
+        <translation>Perangkat ini tidak dipasangkan dengan host.</translation>
+    </message>
+    <message>
+        <source>The folder for the copy could not be made.</source>
+        <translation>Folder untuk salinan tidak dapat dibuat.</translation>
+    </message>
+    <message>
+        <source>The copy of &quot;%1&quot; cannot be used: %2</source>
+        <translation>Salinan &quot;%1&quot; tidak dapat dipakai: %2</translation>
+    </message>
+    <message>
+        <source>The host&apos;s list of devices cannot be used: %1</source>
+        <translation>Daftar perangkat milik host tidak dapat dipakai: %1</translation>
+    </message>
+    <message>
+        <source>The host is not paired with this device any more.</source>
+        <translation>Host tidak lagi dipasangkan dengan perangkat ini.</translation>
+    </message>
+    <message>
+        <source>Only the host can change the order.</source>
+        <translation>Hanya host yang dapat mengubah urutan.</translation>
+    </message>
+    <message>
+        <source>This draft holds no text of a document.</source>
+        <translation>Draf ini tidak berisi teks dokumen.</translation>
+    </message>
+    <message>
+        <source>The project of this draft is not shared on this device any more.</source>
+        <translation>Proyek untuk draf ini tidak lagi dibagikan di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>The draft is not there any more.</source>
+        <translation>Draf itu sudah tidak ada.</translation>
+    </message>
+    <message>
+        <source>the project is not available</source>
+        <translation>proyek tidak tersedia</translation>
+    </message>
+    <message>
+        <source>this device has read-only access to the project</source>
+        <translation>perangkat ini hanya memiliki akses baca ke proyek</translation>
+    </message>
+    <message>
+        <source>Live Sync stopped for this project</source>
+        <translation>Live Sync dihentikan untuk proyek ini</translation>
+    </message>
+    <message>
+        <source>this device is not connected to the host</source>
+        <translation>perangkat ini tidak terhubung ke host</translation>
+    </message>
+    <message>
+        <source>the project is being brought up to date</source>
+        <translation>proyek sedang dimutakhirkan</translation>
+    </message>
+    <message>
+        <source>The device that hosts the project cannot be reached now.</source>
+        <translation>Perangkat yang menjadi host proyek tidak dapat dijangkau sekarang.</translation>
+    </message>
+    <message>
+        <source>Hosting cannot be handed over now: %1</source>
+        <translation>Hosting tidak dapat diserahkan sekarang: %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::ServiceClient</name>
+    <message>
+        <source>the connection to the Live Sync service was lost</source>
+        <translation>koneksi ke layanan Live Sync terputus</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::ServiceStatus</name>
+    <message>
+        <source>The backup could not be asked for: this device is not connected to the host.</source>
+        <translation>Cadangan tidak dapat diminta: perangkat ini tidak terhubung ke host.</translation>
+    </message>
+</context>
+<context>
     <name>qb::commands</name>
     <message>
         <source>A shortcut needs Ctrl, Alt or Meta (or a function key): “%1” alone is needed for writing.</source>
@@ -22747,6 +23275,17 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>PDF (.pdf)</source>
         <translation>PDF (.pdf)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::crypto</name>
+    <message>
+        <source>The Quillbinder wallet</source>
+        <translation>Dompet Quillbinder</translation>
+    </message>
+    <message>
+        <source>no key store</source>
+        <translation>tidak ada penyimpanan kunci</translation>
     </message>
 </context>
 <context>
@@ -23304,6 +23843,783 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     </message>
 </context>
 <context>
+    <name>qb::livesync::DraftsDialog</name>
+    <message>
+        <source>Recovery Drafts</source>
+        <translation>Draf Pemulihan</translation>
+    </message>
+    <message>
+        <source>Changes that were kept on this device because they could not be sent. They are never deleted by themselves.</source>
+        <translation>Perubahan yang disimpan di perangkat ini karena tidak dapat dikirim. Draf tidak pernah dihapus dengan sendirinya.</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Waktu</translation>
+    </message>
+    <message>
+        <source>Document</source>
+        <translation>Dokumen</translation>
+    </message>
+    <message>
+        <source>Why</source>
+        <translation>Sebab</translation>
+    </message>
+    <message>
+        <source>There are no recovery drafts.</source>
+        <translation>Tidak ada draf pemulihan.</translation>
+    </message>
+    <message>
+        <source>What happened to the draft</source>
+        <translation>Apa yang terjadi pada draf</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>Bandingkan</translation>
+    </message>
+    <message>
+        <source>Keep as Copy</source>
+        <translation>Simpan sebagai Salinan</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Ambil Alih</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Hapus</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Take over this draft? The document is locked for you, a snapshot of its present text is made first, and the draft&apos;s text replaces it.</source>
+        <translation>Ambil alih draf ini? Dokumen dikunci untuk Anda, snapshot teksnya saat ini dibuat lebih dulu, lalu teks draf menggantikannya.</translation>
+    </message>
+    <message>
+        <source>Delete Draft</source>
+        <translation>Hapus Draf</translation>
+    </message>
+    <message>
+        <source>Delete this draft? Its text cannot be brought back.</source>
+        <translation>Hapus draf ini? Teksnya tidak dapat dikembalikan.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::HostedProjectsDialog</name>
+    <message>
+        <source>Hosted Projects</source>
+        <translation>Proyek yang Di-host</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Proyek</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Perangkat</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Akses</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Keadaan</translation>
+    </message>
+    <message>
+        <source>The order of the list is the order in which devices take over hosting if this one is lost.</source>
+        <translation>Urutan daftar ini adalah urutan perangkat mengambil alih hosting jika perangkat ini hilang.</translation>
+    </message>
+    <message>
+        <source>Move Up</source>
+        <translation>Naikkan</translation>
+    </message>
+    <message>
+        <source>Move Down</source>
+        <translation>Turunkan</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting...</source>
+        <translation>Alihkan Hosting...</translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Hentikan Berbagi</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>This device hosts no shared project.</source>
+        <translation>Perangkat ini tidak men-host proyek yang dibagikan.</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Tidak terhubung</translation>
+    </message>
+    <message>
+        <source>Access of %1</source>
+        <translation>Akses %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::JoinDialog</name>
+    <message>
+        <source>Join a Project</source>
+        <translation>Gabung ke Proyek</translation>
+    </message>
+    <message>
+        <source>Projects shared by your paired devices. Joining makes a full copy on this device, kept up to date while you are connected.</source>
+        <translation>Proyek yang dibagikan oleh perangkat Anda yang berpasangan. Bergabung membuat salinan lengkap di perangkat ini, yang dijaga tetap mutakhir selama Anda terhubung.</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Proyek</translation>
+    </message>
+    <message>
+        <source>Shared by</source>
+        <translation>Dibagikan oleh</translation>
+    </message>
+    <message>
+        <source>Pair a Device...</source>
+        <translation>Pasangkan Perangkat...</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Gabung</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Copying the project...</source>
+        <translation>Menyalin proyek...</translation>
+    </message>
+    <message>
+        <source>The project is here. Opening it...</source>
+        <translation>Proyek sudah ada di sini. Membukanya...</translation>
+    </message>
+    <message>
+        <source>The project could not be joined: %1</source>
+        <translation>Tidak dapat bergabung ke proyek: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync mati. Nyalakan dulu di Berkas &gt; Opsi &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>%1 (not reachable)</source>
+        <translation>%1 (tidak dapat dijangkau)</translation>
+    </message>
+    <message>
+        <source>Pair first</source>
+        <translation>Pasangkan dulu</translation>
+    </message>
+    <message>
+        <source>Pair this device first (Pair a Device...); then its projects are listed here.</source>
+        <translation>Pasangkan perangkat ini dulu (Pasangkan Perangkat...); setelah itu proyeknya terdaftar di sini.</translation>
+    </message>
+    <message>
+        <source>No shared projects found. Pair the device that shares the project first.</source>
+        <translation>Tidak ada proyek yang dibagikan. Pasangkan dulu perangkat yang membagikan proyek.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncBars</name>
+    <message>
+        <source>Not connected. Your changes are kept on this device.</source>
+        <translation>Tidak terhubung. Perubahan Anda disimpan di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>Read-only: %1</source>
+        <translation>Hanya baca: %1</translation>
+    </message>
+    <message>
+        <source>%1 asks to edit &quot;%2&quot;.</source>
+        <translation>%1 meminta untuk mengedit &quot;%2&quot;.</translation>
+    </message>
+    <message>
+        <source>Save and Hand Over</source>
+        <translation>Simpan dan Serahkan</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>Tolak</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>perangkat lain</translation>
+    </message>
+    <message>
+        <source>%1 has not answered. You can take over &quot;%2&quot;; the changes %1 has not saved stay on %1 as a recovery draft.</source>
+        <translation>%1 belum menjawab. Anda dapat mengambil alih &quot;%2&quot;; perubahan yang belum disimpan %1 tetap ada di %1 sebagai draf pemulihan.</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Ambil Alih</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is being worked on on %2.</source>
+        <translation>&quot;%1&quot; sedang dikerjakan di %2.</translation>
+    </message>
+    <message>
+        <source>Asked %1 to let you edit &quot;%2&quot;...</source>
+        <translation>Meminta %1 agar Anda dapat mengedit &quot;%2&quot;...</translation>
+    </message>
+    <message>
+        <source>Read-only: held by %1, who has not been reachable since %2.</source>
+        <translation>Hanya baca: dipegang oleh %1, yang tidak dapat dijangkau sejak %2.</translation>
+    </message>
+    <message>
+        <source>a while</source>
+        <translation>beberapa saat</translation>
+    </message>
+    <message>
+        <source>Read-only: being edited on %1.</source>
+        <translation>Hanya baca: sedang diedit di %1.</translation>
+    </message>
+    <message>
+        <source>Ask to Edit</source>
+        <translation>Minta Mengedit</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncControl</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync tidak berjalan.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncPage</name>
+    <message>
+        <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>
+        <translation>Live Sync menjaga satu proyek tetap sama di beberapa perangkat Anda dalam jaringan yang sama, selama perangkat itu terhubung. Fitur ini mati sampai Anda menyalakannya. Isi dikirim terenkripsi antarperangkat Anda yang berpasangan; berkas proyek yang tidak terenkripsi tetap dapat dibaca di setiap perangkat, begitu juga cadangan ZIP proyek semacam itu: pakai enkripsi bawaan perangkat Anda dan drive cadangan terenkripsi.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync</source>
+        <translation>Nyalakan Live Sync</translation>
+    </message>
+    <message>
+        <source>This device&apos;s name:</source>
+        <translation>Nama perangkat ini:</translation>
+    </message>
+    <message>
+        <source>Keep hosting when the last window is closed</source>
+        <translation>Tetap menjadi host saat jendela terakhir ditutup</translation>
+    </message>
+    <message>
+        <source>Paired Devices</source>
+        <translation>Perangkat Berpasangan</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nama</translation>
+    </message>
+    <message>
+        <source>Last seen</source>
+        <translation>Terakhir terlihat</translation>
+    </message>
+    <message>
+        <source>Pair a Device...</source>
+        <translation>Pasangkan Perangkat...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Hapus</translation>
+    </message>
+    <message>
+        <source>Connect by Address...</source>
+        <translation>Hubungkan lewat Alamat...</translation>
+    </message>
+    <message>
+        <source>More Ways to Connect</source>
+        <translation>Cara Lain untuk Terhubung</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Rincian</translation>
+    </message>
+    <message>
+        <source>Connect by Address</source>
+        <translation>Hubungkan lewat Alamat</translation>
+    </message>
+    <message>
+        <source>Address of the other device (name or number, and a port if it is not the usual one):</source>
+        <translation>Alamat perangkat lain (nama atau angka, dan port jika bukan yang biasa):</translation>
+    </message>
+    <message>
+        <source>Remove Device</source>
+        <translation>Hapus Perangkat</translation>
+    </message>
+    <message>
+        <source>Remove &quot;%1&quot;? It loses access to every project of this device at once, and has to be paired again to take part.</source>
+        <translation>Hapus &quot;%1&quot;? Perangkat itu langsung kehilangan akses ke setiap proyek di perangkat ini, dan harus dipasangkan lagi agar dapat ikut serta.</translation>
+    </message>
+    <message>
+        <source>No address yet.</source>
+        <translation>Belum ada alamat.</translation>
+    </message>
+    <message>
+        <source>Addresses of this device: %1. Port: %2.</source>
+        <translation>Alamat perangkat ini: %1. Port: %2.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync to see them.</source>
+        <translation>Nyalakan Live Sync untuk melihatnya.</translation>
+    </message>
+    <message>
+        <source>Fingerprint: %1</source>
+        <translation>Sidik jari: %1</translation>
+    </message>
+    <message>
+        <source>Protocol: %1</source>
+        <translation>Protokol: %1</translation>
+    </message>
+    <message>
+        <source>Round trips: %1</source>
+        <translation>Waktu bolak-balik: %1</translation>
+    </message>
+    <message>
+        <source>Nothing to show.</source>
+        <translation>Tidak ada yang ditampilkan.</translation>
+    </message>
+    <message>
+        <source>Online now</source>
+        <translation>Online sekarang</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Tidak pernah</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncTab</name>
+    <message>
+        <source>Participants</source>
+        <translation>Peserta</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Perangkat</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Keadaan</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <translation>Mengedit</translation>
+    </message>
+    <message>
+        <source>Request Backup</source>
+        <translation>Minta Cadangan</translation>
+    </message>
+    <message>
+        <source>Recovery Drafts...</source>
+        <translation>Draf Pemulihan...</translation>
+    </message>
+    <message>
+        <source>Selected Document</source>
+        <translation>Dokumen yang Dipilih</translation>
+    </message>
+    <message>
+        <source>Ask to Edit</source>
+        <translation>Minta Mengedit</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Ambil Alih</translation>
+    </message>
+    <message>
+        <source>Stop Editing</source>
+        <translation>Berhenti Mengedit</translation>
+    </message>
+    <message>
+        <source>This project is not shared.</source>
+        <translation>Proyek ini tidak dibagikan.</translation>
+    </message>
+    <message>
+        <source>Host: %1
+Your role: %2
+State: %3</source>
+        <translation>Host: %1
+Peran Anda: %2
+Keadaan: %3</translation>
+    </message>
+    <message>
+        <source>this device</source>
+        <translation>perangkat ini</translation>
+    </message>
+    <message>
+        <source>Read-only: %1</source>
+        <translation>Hanya baca: %1</translation>
+    </message>
+    <message>
+        <source>(this device)</source>
+        <translation>(perangkat ini)</translation>
+    </message>
+    <message>
+        <source>(host)</source>
+        <translation>(host)</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Not connected since %1</source>
+        <translation>Tidak terhubung sejak %1</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Tidak terhubung</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n recovery draft(s) on this device</source>
+        <translation>
+            <numerusform>%n draf pemulihan di perangkat ini</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No recovery drafts.</source>
+        <translation>Tidak ada draf pemulihan.</translation>
+    </message>
+    <message>
+        <source>No document is selected.</source>
+        <translation>Tidak ada dokumen yang dipilih.</translation>
+    </message>
+    <message>
+        <source>Nobody is editing &quot;%1&quot;.</source>
+        <translation>Tidak ada yang mengedit &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>You are editing &quot;%1&quot;.</source>
+        <translation>Anda sedang mengedit &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is held by %2, who has not been reachable since %3.</source>
+        <translation>&quot;%1&quot; dipegang oleh %2, yang tidak dapat dijangkau sejak %3.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is being edited on %2.</source>
+        <translation>&quot;%1&quot; sedang diedit di %2.</translation>
+    </message>
+    <message>
+        <source>There was no answer.</source>
+        <translation>Tidak ada jawaban.</translation>
+    </message>
+    <message>
+        <source>The request was declined.</source>
+        <translation>Permintaan ditolak.</translation>
+    </message>
+    <message>
+        <source>You asked; waiting for the answer.</source>
+        <translation>Anda sudah meminta; menunggu jawaban.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncUi</name>
+    <message>
+        <source>Share This Project...</source>
+        <translation>Bagikan Proyek Ini...</translation>
+    </message>
+    <message>
+        <source>Join a Project...</source>
+        <translation>Gabung ke Proyek...</translation>
+    </message>
+    <message>
+        <source>Request Backup</source>
+        <translation>Minta Cadangan</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting...</source>
+        <translation>Alihkan Hosting...</translation>
+    </message>
+    <message>
+        <source>Hosted Projects...</source>
+        <translation>Proyek yang Di-host...</translation>
+    </message>
+    <message>
+        <source>Recovery Drafts...</source>
+        <translation>Draf Pemulihan...</translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Hentikan Berbagi</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>An unknown device tried to take over hosting of &quot;%1&quot;. It was refused.</source>
+        <translation>Perangkat yang tidak dikenal mencoba mengambil alih hosting &quot;%1&quot;. Upayanya ditolak.</translation>
+    </message>
+    <message>
+        <source>Live Sync, %1</source>
+        <translation>Live Sync, %1</translation>
+    </message>
+    <message>
+        <source>Live Sync: %1</source>
+        <translation>Live Sync: %1</translation>
+    </message>
+    <message>
+        <source>Host: %1</source>
+        <translation>Host: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n change(s) waiting to be sent</source>
+        <translation>
+            <numerusform>%n perubahan menunggu dikirim</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Keluar</translation>
+    </message>
+    <message>
+        <source>You are editing this document</source>
+        <translation>Anda sedang mengedit dokumen ini</translation>
+    </message>
+    <message>
+        <source>Not reachable since %1</source>
+        <translation>Tidak dapat dijangkau sejak %1</translation>
+    </message>
+    <message>
+        <source>Not reachable</source>
+        <translation>Tidak dapat dijangkau</translation>
+    </message>
+    <message>
+        <source>Being edited on %1</source>
+        <translation>Sedang diedit di %1</translation>
+    </message>
+    <message>
+        <source>Share This Project</source>
+        <translation>Bagikan Proyek Ini</translation>
+    </message>
+    <message>
+        <source>This project cannot be shared: %1</source>
+        <translation>Proyek ini tidak dapat dibagikan: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync tidak berjalan.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::PairingDialog</name>
+    <message>
+        <source>Pair a Device</source>
+        <translation>Pasangkan Perangkat</translation>
+    </message>
+    <message>
+        <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
+        <translation>Untuk memasangkan dua perangkat, buka jendela pemasangan di salah satunya (jendela itu tetap terbuka selama dua menit), lalu pilih perangkat itu di sini pada perangkat yang lain. Keduanya menampilkan enam angka yang sama: bandingkan, lalu konfirmasi.</translation>
+    </message>
+    <message>
+        <source>Devices with an open pairing window</source>
+        <translation>Perangkat dengan jendela pemasangan terbuka</translation>
+    </message>
+    <message>
+        <source>Open the Pairing Window on This Device</source>
+        <translation>Buka Jendela Pemasangan di Perangkat Ini</translation>
+    </message>
+    <message>
+        <source>Pair With Selected Device</source>
+        <translation>Pasangkan dengan Perangkat yang Dipilih</translation>
+    </message>
+    <message>
+        <source>Connect by Address...</source>
+        <translation>Hubungkan lewat Alamat...</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>Kode pemasangan</translation>
+    </message>
+    <message>
+        <source>Codes Match</source>
+        <translation>Kode Cocok</translation>
+    </message>
+    <message>
+        <source>They Differ</source>
+        <translation>Kode Berbeda</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Waiting for the other device...</source>
+        <translation>Menunggu perangkat lain...</translation>
+    </message>
+    <message>
+        <source>Connect by Address</source>
+        <translation>Hubungkan lewat Alamat</translation>
+    </message>
+    <message>
+        <source>Address of the other device (name or number, and a port if it is not the usual one):</source>
+        <translation>Alamat perangkat lain (nama atau angka, dan port jika bukan yang biasa):</translation>
+    </message>
+    <message>
+        <source>Waiting for the other device to confirm...</source>
+        <translation>Menunggu perangkat lain mengonfirmasi...</translation>
+    </message>
+    <message>
+        <source>Pairing stopped: the codes differ. Someone else may be between the devices; do not pair them.</source>
+        <translation>Pemasangan dihentikan: kodenya berbeda. Mungkin ada pihak lain di antara kedua perangkat; jangan pasangkan.</translation>
+    </message>
+    <message>
+        <source>Close the Pairing Window</source>
+        <translation>Tutup Jendela Pemasangan</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync mati. Nyalakan dulu di Berkas &gt; Opsi &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>The pairing window of this device is open. On the other device, pick this one.</source>
+        <translation>Jendela pemasangan perangkat ini terbuka. Di perangkat lain, pilih perangkat ini.</translation>
+    </message>
+    <message>
+        <source>No device with an open pairing window was found. Open the window on the other device, or connect by address.</source>
+        <translation>Tidak ditemukan perangkat dengan jendela pemasangan terbuka. Buka jendelanya di perangkat lain, atau hubungkan lewat alamat.</translation>
+    </message>
+    <message>
+        <source>Pick the device to pair with.</source>
+        <translation>Pilih perangkat yang akan dipasangkan.</translation>
+    </message>
+    <message>
+        <source>Pairing with %1</source>
+        <translation>Memasangkan dengan %1</translation>
+    </message>
+    <message>
+        <source>Compare these digits with those on the other device.</source>
+        <translation>Bandingkan angka-angka ini dengan yang ada di perangkat lain.</translation>
+    </message>
+    <message>
+        <source>Paired. %1</source>
+        <translation>Berhasil dipasangkan. %1</translation>
+    </message>
+    <message>
+        <source>Pairing failed. %1</source>
+        <translation>Pemasangan gagal. %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The devices are paired.</source>
+        <translation>Perangkat sudah dipasangkan.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish.</source>
+        <translation>Pemasangan tidak selesai.</translation>
+    </message>
+    <message>
+        <source>Another program of this device runs Live Sync&apos;s service.</source>
+        <translation>Program lain di perangkat ini menjalankan layanan Live Sync.</translation>
+    </message>
+    <message>
+        <source>Live Sync 1, TLS 1.3</source>
+        <translation>Live Sync 1, TLS 1.3</translation>
+    </message>
+    <message>
+        <source>The device is not found in the network any more.</source>
+        <translation>Perangkat tidak ditemukan lagi di jaringan.</translation>
+    </message>
+    <message>
+        <source>The project is not offered by that device any more.</source>
+        <translation>Proyek tidak lagi ditawarkan oleh perangkat itu.</translation>
+    </message>
+    <message>
+        <source>Connecting...</source>
+        <translation>Menghubungkan...</translation>
+    </message>
+    <message>
+        <source>The host did not let this device in.</source>
+        <translation>Host tidak mengizinkan perangkat ini masuk.</translation>
+    </message>
+    <message>
+        <source>Copying the project...</source>
+        <translation>Menyalin proyek...</translation>
+    </message>
+    <message>
+        <source>The copy did not finish in time.</source>
+        <translation>Penyalinan tidak selesai tepat waktu.</translation>
+    </message>
+    <message>
+        <source>Hosting cannot be handed over now: %1</source>
+        <translation>Hosting tidak dapat diserahkan sekarang: %1</translation>
+    </message>
+    <message>
+        <source>made after the split</source>
+        <translation>dibuat setelah pemisahan</translation>
+    </message>
+    <message>
+        <source>not sent before the takeover</source>
+        <translation>belum terkirim sebelum pengambilalihan</translation>
+    </message>
+    <message>
+        <source>The draft could not be deleted.</source>
+        <translation>Draf tidak dapat dihapus.</translation>
+    </message>
+    <message>
+        <source>This draft cannot be used.</source>
+        <translation>Draf ini tidak dapat dipakai.</translation>
+    </message>
+    <message>
+        <source>Open the project &quot;%1&quot; in a window first: the draft&apos;s text is taken into it from there.</source>
+        <translation>Buka dulu proyek &quot;%1&quot; di sebuah jendela: teks draf diambil ke dalamnya dari sana.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::WalletPassphraseDialog</name>
+    <message>
+        <source>Create the Quillbinder Wallet</source>
+        <translation>Buat Dompet Quillbinder</translation>
+    </message>
+    <message>
+        <source>Unlock the Quillbinder Wallet</source>
+        <translation>Buka Kunci Dompet Quillbinder</translation>
+    </message>
+    <message>
+        <source>This device has no system key store, so Quillbinder keeps its keys in its own wallet, a file locked with a master passphrase. Choose the passphrase now; it is asked once each time you start Quillbinder. It is never stored, and nobody can recover it for you: if you lose it, the keys in the wallet are lost.</source>
+        <translation>Perangkat ini tidak memiliki penyimpanan kunci sistem, jadi Quillbinder menyimpan kuncinya di dompetnya sendiri, sebuah berkas yang dikunci dengan frasa sandi utama. Pilih frasa sandinya sekarang; frasa sandi ini ditanyakan sekali setiap kali Anda memulai Quillbinder. Frasa sandi tidak pernah disimpan, dan tidak seorang pun dapat memulihkannya untuk Anda: jika hilang, kunci di dalam dompet ikut hilang.</translation>
+    </message>
+    <message>
+        <source>Type the master passphrase of the Quillbinder wallet. It is asked once each time you start Quillbinder.</source>
+        <translation>Ketik frasa sandi utama dompet Quillbinder. Frasa sandi ini ditanyakan sekali setiap kali Anda memulai Quillbinder.</translation>
+    </message>
+    <message>
+        <source>Passphrase:</source>
+        <translation>Frasa sandi:</translation>
+    </message>
+    <message>
+        <source>Once more:</source>
+        <translation>Sekali lagi:</translation>
+    </message>
+    <message>
+        <source>The two entries are not the same.</source>
+        <translation>Kedua isian tidak sama.</translation>
+    </message>
+    <message>
+        <source>This passphrase is accepted.</source>
+        <translation>Frasa sandi ini diterima.</translation>
+    </message>
+</context>
+<context>
     <name>qb::objects::Store</name>
     <message>
         <source>The templates of the objects (%1) could not be read; the standard templates are used. The file stays as it is until the templates are changed.</source>
@@ -23485,6 +24801,34 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>fits in RAM</source>
         <translation>muat di RAM</translation>
+    </message>
+    <message>
+        <source>The language of the voice pack is not valid.</source>
+        <translation>Bahasa paket suara tidak valid.</translation>
+    </message>
+    <message>
+        <source>The voice pack cannot be read as a zip file.</source>
+        <translation>Paket suara tidak dapat dibaca sebagai berkas zip.</translation>
+    </message>
+    <message>
+        <source>The voice pack holds a file that does not belong to it (%1), so it was not installed.</source>
+        <translation>Paket suara berisi berkas yang bukan miliknya (%1), sehingga tidak dipasang.</translation>
+    </message>
+    <message>
+        <source>The voice pack is empty.</source>
+        <translation>Paket suara kosong.</translation>
+    </message>
+    <message>
+        <source>%1 could not be made.</source>
+        <translation>%1 tidak dapat dibuat.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>%1 tidak dapat ditulis.</translation>
+    </message>
+    <message>
+        <source>The voice pack has no file.</source>
+        <translation>Paket suara tidak memiliki berkas.</translation>
     </message>
     <message>
         <source>This model does not have this voice.</source>
@@ -23691,6 +25035,41 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>That window has no project open any more.</source>
         <translation>Jendela itu tidak lagi memiliki proyek yang terbuka.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ui::LiveSyncStatusWindow</name>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Hosted projects</source>
+        <translation>Proyek yang di-host</translation>
+    </message>
+    <message>
+        <source>Projects hosted for other devices</source>
+        <translation>Proyek yang di-host untuk perangkat lain</translation>
+    </message>
+    <message>
+        <source>Open Project</source>
+        <translation>Buka Proyek</translation>
+    </message>
+    <message>
+        <source>Stop Hosting and Quit</source>
+        <translation>Hentikan Hosting dan Keluar</translation>
+    </message>
+    <message numerus="yes">
+        <source>Hosting %n project(s) for other devices</source>
+        <translation>
+            <numerusform>Meng-host %n proyek untuk perangkat lain</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%n device(s) connected)</source>
+        <translation>
+            <numerusform>%1 (%n perangkat terhubung)</numerusform>
+        </translation>
     </message>
 </context>
 <context>

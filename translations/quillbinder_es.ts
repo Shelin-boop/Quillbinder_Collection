@@ -71,6 +71,154 @@
     </message>
 </context>
 <context>
+    <name>LiveSync</name>
+    <message>
+        <source>Not shared</source>
+        <translation>Sin compartir</translation>
+    </message>
+    <message>
+        <source>Up to date</source>
+        <translation>Al día</translation>
+    </message>
+    <message>
+        <source>Sending changes...</source>
+        <translation>Enviando cambios...</translation>
+    </message>
+    <message>
+        <source>Not connected (draft kept)</source>
+        <translation>Sin conexión (borrador conservado)</translation>
+    </message>
+    <message>
+        <source>Problem</source>
+        <translation>Problema</translation>
+    </message>
+    <message>
+        <source>Stop sharing &quot;%1&quot;? The other devices keep their copies as projects of their own that no longer follow this one.</source>
+        <translation>¿Dejar de compartir «%1»? Los demás dispositivos conservan sus copias como proyectos propios que ya no siguen a este.</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? The copy on this device stays as a project of its own that no longer follows the host. Changes not sent yet are kept as recovery drafts.</source>
+        <translation>¿Abandonar «%1»? La copia de este dispositivo queda como un proyecto propio que ya no sigue al anfitrión. Los cambios aún no enviados se conservan como borradores de recuperación.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) are connected now.</source>
+        <translation>
+            <numerusform>Ahora hay %n otro dispositivo conectado.</numerusform>
+            <numerusform>Ahora hay %n otros dispositivos conectados.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n change(s) are not confirmed yet.</source>
+        <translation>
+            <numerusform>Aún no se ha confirmado %n cambio.</numerusform>
+            <numerusform>Aún no se han confirmado %n cambios.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Dejar de compartir</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Abandonar</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting</source>
+        <translation>Transferir el alojamiento</translation>
+    </message>
+    <message>
+        <source>Hand hosting of this project to:</source>
+        <translation>Transferir el alojamiento de este proyecto a:</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Editor</translation>
+    </message>
+    <message>
+        <source>Reader</source>
+        <translation>Lector</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Ninguno</translation>
+    </message>
+    <message>
+        <source>No backup yet</source>
+        <translation>Aún sin copia de seguridad</translation>
+    </message>
+    <message>
+        <source>Backup running</source>
+        <translation>Copia de seguridad en curso</translation>
+    </message>
+    <message>
+        <source>Backup done</source>
+        <translation>Copia de seguridad hecha</translation>
+    </message>
+    <message>
+        <source>Backup waiting</source>
+        <translation>Copia de seguridad en espera</translation>
+    </message>
+    <message>
+        <source>Backup incomplete</source>
+        <translation>Copia de seguridad incompleta</translation>
+    </message>
+    <message>
+        <source>Backup failed</source>
+        <translation>Copia de seguridad fallida</translation>
+    </message>
+    <message>
+        <source>Last successful backup: %1</source>
+        <translation>Última copia de seguridad correcta: %1</translation>
+    </message>
+    <message>
+        <source>a document</source>
+        <translation>un documento</translation>
+    </message>
+    <message>
+        <source>the binder&apos;s structure</source>
+        <translation>la estructura del archivador</translation>
+    </message>
+    <message>
+        <source>the project&apos;s settings</source>
+        <translation>los ajustes del proyecto</translation>
+    </message>
+    <message>
+        <source>an object</source>
+        <translation>un objeto</translation>
+    </message>
+    <message>
+        <source>a mind map</source>
+        <translation>un mapa mental</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>todo el proyecto</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Anfitrión</translation>
+    </message>
+</context>
+<context>
+    <name>LiveSyncWallet</name>
+    <message>
+        <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
+        <translation>Este dispositivo no tiene dónde guardar claves: el sistema no tiene almacén de claves y esta versión no incluye monedero.</translation>
+    </message>
+    <message>
+        <source>Keys are kept in the Quillbinder wallet: a file in the program&apos;s data folder, locked with a master passphrase that is asked once each time you start Quillbinder.</source>
+        <translation>Las claves se guardan en el monedero de Quillbinder: un archivo de la carpeta de datos del programa, bloqueado con una frase de contraseña maestra que se pide una vez cada vez que inicias Quillbinder.</translation>
+    </message>
+    <message>
+        <source>Keys are kept in the system&apos;s key store (%1); where a device has none, Quillbinder keeps them in its own wallet, locked with a master passphrase.</source>
+        <translation>Las claves se guardan en el almacén de claves del sistema (%1); si un dispositivo no tiene ninguno, Quillbinder las guarda en su propio monedero, bloqueado con una frase de contraseña maestra.</translation>
+    </message>
+    <message>
+        <source>This device has a wallet already.</source>
+        <translation>Este dispositivo ya tiene un monedero.</translation>
+    </message>
+</context>
+<context>
     <name>LogConsole</name>
     <message>
         <source>Internal Log Console</source>
@@ -1914,6 +2062,10 @@ Se conserva en %3 y la próxima copia de seguridad la colocará en su sitio.</tr
         <translation>puede que el disco esté lleno</translation>
     </message>
     <message>
+        <source>%1 is not part of a shared project&apos;s files and was not written.</source>
+        <translation>%1 no forma parte de los archivos de un proyecto compartido y no se escribió.</translation>
+    </message>
+    <message>
         <source>The file %1 of an earlier save is in the way and could not be moved aside.</source>
         <translation>El archivo %1 de un guardado anterior estorba y no se pudo apartar.</translation>
     </message>
@@ -2190,6 +2342,10 @@ Se conserva en %3 y la próxima copia de seguridad la colocará en su sitio.</tr
         <translation>Opciones de este proyecto: %1 tomado del archivo.</translation>
     </message>
     <message>
+        <source>Snapshots of a shared project are made by the device that hosts it, which cannot be reached now.</source>
+        <translation>Las instantáneas de un proyecto compartido las toma el dispositivo anfitrión, al que ahora no se puede llegar.</translation>
+    </message>
+    <message>
         <source>The list of snapshot titles is damaged and could not be kept: %1</source>
         <translation>La lista de títulos de instantáneas está dañada y no se pudo conservar: %1</translation>
     </message>
@@ -2212,6 +2368,10 @@ Se conserva en %3 y la próxima copia de seguridad la colocará en su sitio.</tr
     <message>
         <source>The snapshot&apos;s file could not be read whole (%1 of %2 bytes).</source>
         <translation>No se pudo leer completo el archivo de la instantánea (%1 de %2 bytes).</translation>
+    </message>
+    <message>
+        <source>The snapshots of a shared project are deleted on the device that hosts it.</source>
+        <translation>Las instantáneas de un proyecto compartido se eliminan en el dispositivo anfitrión.</translation>
     </message>
     <message>
         <source>Some snapshots could not be deleted:
@@ -7685,6 +7845,10 @@ Esto no se puede deshacer en conjunto.%3</translation>
         <translation>No se pudo guardar una imagen de %1: %2</translation>
     </message>
     <message>
+        <source>The key is locked. Close the project and open it again to enter the passphrase.</source>
+        <translation>La clave está bloqueada. Cierra el proyecto y ábrelo de nuevo para escribir la frase de contraseña.</translation>
+    </message>
+    <message>
         <source>%1 (notes)</source>
         <translation>%1 (notas)</translation>
     </message>
@@ -8271,8 +8435,8 @@ Páginas (250 palabras): %5</translation>
         <translation>Olvidar la frase de contraseña</translation>
     </message>
     <message>
-        <source>Quillbinder forgets the passphrase on this device and locks your key. It will ask for the passphrase again when it needs it. Continue?</source>
-        <translation>Quillbinder olvida la frase de contraseña en este dispositivo y bloquea tu clave. Volverá a pedirla cuando la necesite. ¿Continuar?</translation>
+        <source>Quillbinder forgets the passphrase on this device and locks your key. It will ask for the passphrase again when it needs it. An encrypted project that is open stays unlocked until it is closed. Continue?</source>
+        <translation>Quillbinder olvida la frase de contraseña en este dispositivo y bloquea tu clave. Volverá a pedirla cuando la necesite. Un proyecto cifrado que esté abierto permanece desbloqueado hasta que se cierre. ¿Continuar?</translation>
     </message>
     <message>
         <source>The passphrase is forgotten on this device.</source>
@@ -10686,6 +10850,53 @@ Los atajos que hayas definido tú se mantienen.</translation>
     </message>
 </context>
 <context>
+    <name>qb::LiveSyncGlue</name>
+    <message>
+        <source>The Live Sync service did not answer.</source>
+        <translation>El servicio de Live Sync no respondió.</translation>
+    </message>
+    <message>
+        <source>The host refused the snapshot job (%1).</source>
+        <translation>El anfitrión rechazó la tarea de instantánea (%1).</translation>
+    </message>
+    <message>
+        <source>it is being edited on %1</source>
+        <translation>se está editando en %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is now edited on another device. Your unsaved changes there are kept as a draft.</source>
+        <translation>«%1» se está editando ahora en otro dispositivo. Tus cambios sin guardar allí se conservan como borrador.</translation>
+    </message>
+    <message>
+        <source>Some changes were not accepted by the host and were kept as a draft: %1</source>
+        <translation>El anfitrión no aceptó algunos cambios y se conservaron como borrador: %1</translation>
+    </message>
+    <message>
+        <source>The connection to the Live Sync service was lost. Your changes are kept on this device.</source>
+        <translation>Se perdió la conexión con el servicio de Live Sync. Tus cambios se conservan en este dispositivo.</translation>
+    </message>
+    <message>
+        <source>the lock was not granted in time</source>
+        <translation>el bloqueo no se concedió a tiempo</translation>
+    </message>
+    <message>
+        <source>Not connected. Your changes are kept on this device.</source>
+        <translation>Sin conexión. Tus cambios se conservan en este dispositivo.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be edited here now: %2</source>
+        <translation>«%1» no se puede editar aquí ahora: %2</translation>
+    </message>
+    <message>
+        <source>the lock was refused</source>
+        <translation>el bloqueo fue rechazado</translation>
+    </message>
+    <message>
+        <source>A change from another device could not be taken in; close and open the project again. (%1)</source>
+        <translation>No se pudo incorporar un cambio de otro dispositivo; cierra el proyecto y ábrelo de nuevo. (%1)</translation>
+    </message>
+</context>
+<context>
     <name>qb::MainWindow</name>
     <message>
         <source>Other</source>
@@ -11224,6 +11435,18 @@ Los atajos que hayas definido tú se mantienen.</translation>
     <message>
         <source>&amp;Empty Trash…</source>
         <translation>&amp;Vaciar papelera…</translation>
+    </message>
+    <message>
+        <source>Unlock the Key</source>
+        <translation>Desbloquear la clave</translation>
+    </message>
+    <message>
+        <source>The %1 of &quot;%2&quot; cannot be read because the key is locked.
+
+It is shown empty and cannot be edited, so that the file is not overwritten. Close the project and open it again, then enter the passphrase.</source>
+        <translation>No se puede leer %1 de «%2» porque la clave está bloqueada.
+
+Se muestra vacío y no se puede editar, para que el archivo no se sobrescriba. Cierra el proyecto y ábrelo de nuevo; después escribe la frase de contraseña.</translation>
     </message>
     <message numerus="yes">
         <source>Snapshot taken of %Ln document(s).</source>
@@ -14765,8 +14988,12 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
         <translation>Interfaz pequeña</translation>
     </message>
     <message>
-        <source>Menu: all the menus of the program</source>
-        <translation>Menú: todos los menús del programa</translation>
+        <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu)</source>
+        <translation>Menú: todos los menús del programa (pulsa Alt, o Alt y la letra de un menú)</translation>
+    </message>
+    <message>
+        <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu). %1 switches the small interface off and on</source>
+        <translation>Menú: todos los menús del programa (pulsa Alt, o Alt y la letra de un menú). %1 activa y desactiva la interfaz reducida</translation>
     </message>
     <message>
         <source>Style: choose a style for the paragraph</source>
@@ -14791,6 +15018,89 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
     <message>
         <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
         <translation>Solo grabar está desactivado: necesita el complemento Speech Transcription, que no está instalado. El Gestor de complementos puede añadirlo.</translation>
+    </message>
+    <message>
+        <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
+        <translation>Este proyecto está compartido con Live Sync, pero el servicio de Live Sync de este dispositivo no se inició. El proyecto no se abrió, para que nada cambie fuera de Live Sync.</translation>
+    </message>
+    <message>
+        <source>This folder is no longer shared by Live Sync on this device.</source>
+        <translation>Live Sync ya no comparte esta carpeta en este dispositivo.</translation>
+    </message>
+    <message>
+        <source>Live Sync cannot take this project now: %1</source>
+        <translation>Live Sync no puede asumir este proyecto ahora: %1</translation>
+    </message>
+    <message>
+        <source>Close and Stop Hosting</source>
+        <translation>Cerrar y dejar de alojar</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n otro dispositivo está trabajando en «%1» a través de este. Al cerrar la última ventana se deja de alojar: no podrá cambiar el proyecto hasta que vuelva a alojarse. Activa «Seguir alojando al cerrar la última ventana» en Archivo &gt; Opciones &gt; Live Sync para seguir alojando.</numerusform>
+            <numerusform>%n otros dispositivos están trabajando en «%1» a través de este. Al cerrar la última ventana se deja de alojar: no podrán cambiar el proyecto hasta que vuelva a alojarse. Activa «Seguir alojando al cerrar la última ventana» en Archivo &gt; Opciones &gt; Live Sync para seguir alojando.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>The document of this draft is not in the project any more.</source>
+        <translation>El documento de este borrador ya no está en el proyecto.</translation>
+    </message>
+    <message>
+        <source>%1 (draft)</source>
+        <translation>%1 (borrador)</translation>
+    </message>
+    <message>
+        <source>The copy could not be made.</source>
+        <translation>No se pudo hacer la copia.</translation>
+    </message>
+    <message>
+        <source>The copy could not be saved: %1</source>
+        <translation>No se pudo guardar la copia: %1</translation>
+    </message>
+    <message>
+        <source>The draft is kept as the new document &quot;%1&quot;.</source>
+        <translation>El borrador se conserva como el documento nuevo «%1».</translation>
+    </message>
+    <message>
+        <source>The draft cannot be shown: no temporary file.</source>
+        <translation>No se puede mostrar el borrador: no hay archivo temporal.</translation>
+    </message>
+    <message>
+        <source>The draft cannot be shown: %1</source>
+        <translation>No se puede mostrar el borrador: %1</translation>
+    </message>
+    <message>
+        <source>Recovery draft of &quot;%1&quot;</source>
+        <translation>Borrador de recuperación de «%1»</translation>
+    </message>
+    <message>
+        <source>The draft is shown for reading only: &quot;%1&quot; cannot be changed here now (%2).</source>
+        <translation>El borrador se muestra solo para leer: «%1» no se puede cambiar aquí ahora (%2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be taken over now: %2.</source>
+        <translation>«%1» no se puede asumir ahora: %2.</translation>
+    </message>
+    <message>
+        <source>Before taking over a recovery draft</source>
+        <translation>Antes de asumir un borrador de recuperación</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: the snapshot of the present text could not be made (%1).</source>
+        <translation>No se cambió nada: no se pudo tomar la instantánea del texto actual (%1).</translation>
+    </message>
+    <message>
+        <source>The draft&apos;s text could not be saved: %1</source>
+        <translation>No se pudo guardar el texto del borrador: %1</translation>
+    </message>
+    <message>
+        <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
+        <translation>El texto del borrador es ahora el texto de «%1»; se conserva una instantánea del texto anterior. El borrador sigue en la lista.</translation>
     </message>
 </context>
 <context>
@@ -15208,20 +15518,28 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
         <translation>A la &amp;izquierda</translation>
     </message>
     <message>
+        <source>On Le&amp;ft With Arrow</source>
+        <translation>A la iz&amp;quierda con flecha</translation>
+    </message>
+    <message>
         <source>On &amp;Right</source>
         <translation>A la &amp;derecha</translation>
+    </message>
+    <message>
+        <source>On Ri&amp;ght With Arrow</source>
+        <translation>A la de&amp;recha con flecha</translation>
     </message>
     <message>
         <source>&amp;Above</source>
         <translation>&amp;Encima</translation>
     </message>
     <message>
-        <source>&amp;Below</source>
-        <translation>&amp;Debajo</translation>
+        <source>Abo&amp;ve With Arrow</source>
+        <translation>Enci&amp;ma con flecha</translation>
     </message>
     <message>
-        <source>%1 With Arrow</source>
-        <translation>%1 con flecha</translation>
+        <source>&amp;Below</source>
+        <translation>&amp;Debajo</translation>
     </message>
     <message>
         <source>&amp;Connect</source>
@@ -15864,6 +16182,14 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
         <translation>Unir</translation>
     </message>
     <message>
+        <source>Font Size</source>
+        <translation>Tamaño de fuente</translation>
+    </message>
+    <message>
+        <source>Clear Formatting</source>
+        <translation>Borrar formato</translation>
+    </message>
+    <message>
         <source>Bold</source>
         <translation>Negrita</translation>
     </message>
@@ -15930,6 +16256,10 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
     <message>
         <source>Zoom &amp;Out</source>
         <translation>&amp;Reducir</translation>
+    </message>
+    <message>
+        <source>Belo&amp;w With Arrow</source>
+        <translation>Deba&amp;jo con flecha</translation>
     </message>
     <message>
         <source>&amp;Bold</source>
@@ -17173,6 +17503,10 @@ Go on?</source>
     <message>
         <source>Encryption</source>
         <translation>Cifrado</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
     </message>
     <message>
         <source>Extras</source>
@@ -22819,6 +23153,203 @@ O descargar la versión actual desde la página del proyecto.</translation>
     </message>
 </context>
 <context>
+    <name>qb::collab</name>
+    <message>
+        <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
+        <translation>Un dispositivo desconocido intentó asumir el alojamiento de &apos;%1&apos;. Fue rechazado.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Follower</name>
+    <message>
+        <source>this device has read-only access to the project</source>
+        <translation>este dispositivo tiene acceso de solo lectura al proyecto</translation>
+    </message>
+    <message>
+        <source>it is being edited on %1</source>
+        <translation>se está editando en %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Gate</name>
+    <message>
+        <source>%1 belongs to a shared project and cannot be written on this device.</source>
+        <translation>%1 pertenece a un proyecto compartido y no se puede escribir en este dispositivo.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::HostBackup</name>
+    <message>
+        <source>There is not enough free space on the host for the backup.</source>
+        <translation>No hay espacio libre suficiente en el anfitrión para la copia de seguridad.</translation>
+    </message>
+    <message>
+        <source>The project was being saved all the time; no whole copy could be made.</source>
+        <translation>El proyecto se estuvo guardando todo el tiempo; no se pudo hacer una copia completa.</translation>
+    </message>
+    <message>
+        <source>The host could not make a copy of the project to back up.</source>
+        <translation>El anfitrión no pudo hacer una copia del proyecto para respaldarlo.</translation>
+    </message>
+    <message>
+        <source>The backup was made, but the backup folder cannot take it now. It waits on the host.</source>
+        <translation>Se hizo la copia de seguridad, pero la carpeta de copias de seguridad no puede recibirla ahora. Espera en el anfitrión.</translation>
+    </message>
+    <message>
+        <source>Some files could not be read, so the backup is incomplete.</source>
+        <translation>No se pudieron leer algunos archivos, así que la copia de seguridad está incompleta.</translation>
+    </message>
+    <message>
+        <source>The host could not write the backup.</source>
+        <translation>El anfitrión no pudo escribir la copia de seguridad.</translation>
+    </message>
+    <message>
+        <source>The host was closed while the backup ran.</source>
+        <translation>El anfitrión se cerró mientras se hacía la copia de seguridad.</translation>
+    </message>
+    <message>
+        <source>The host cannot back up this project now.</source>
+        <translation>El anfitrión no puede hacer ahora una copia de seguridad de este proyecto.</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>Ya hay una copia de seguridad en curso.</translation>
+    </message>
+    <message>
+        <source>The document is being edited on %1.</source>
+        <translation>El documento se está editando en %1.</translation>
+    </message>
+    <message>
+        <source>Rolling back needs the document&apos;s edit lock.</source>
+        <translation>Para volver atrás se necesita el bloqueo de edición del documento.</translation>
+    </message>
+    <message>
+        <source>This device may only read the project.</source>
+        <translation>Este dispositivo solo puede leer el proyecto.</translation>
+    </message>
+    <message>
+        <source>The host could not do it: %1</source>
+        <translation>El anfitrión no pudo hacerlo: %1</translation>
+    </message>
+    <message>
+        <source>The host refused the snapshot job (%1).</source>
+        <translation>El anfitrión rechazó la tarea de instantánea (%1).</translation>
+    </message>
+    <message>
+        <source>The device that hosts the project cannot be reached now.</source>
+        <translation>Ahora no se puede llegar al dispositivo que aloja el proyecto.</translation>
+    </message>
+    <message>
+        <source>The host did not answer in time.</source>
+        <translation>El anfitrión no respondió a tiempo.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Service</name>
+    <message>
+        <source>Hosting &quot;%1&quot; could not start: %2</source>
+        <translation>No se pudo iniciar el alojamiento de «%1»: %2</translation>
+    </message>
+    <message>
+        <source>The list of devices of &quot;%1&quot; could not be saved: %2</source>
+        <translation>No se pudo guardar la lista de dispositivos de «%1»: %2</translation>
+    </message>
+    <message>
+        <source>Hosting was not handed over: %1</source>
+        <translation>No se transfirió el alojamiento: %1</translation>
+    </message>
+    <message>
+        <source>A snapshot job that was cut off could not be finished: %1</source>
+        <translation>No se pudo terminar una tarea de instantánea interrumpida: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync no se está ejecutando.</translation>
+    </message>
+    <message>
+        <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
+        <translation>Solo se pueden compartir proyectos en el formato propio de Quillbinder.</translation>
+    </message>
+    <message>
+        <source>This device is not paired with the host.</source>
+        <translation>Este dispositivo no está emparejado con el anfitrión.</translation>
+    </message>
+    <message>
+        <source>The folder for the copy could not be made.</source>
+        <translation>No se pudo crear la carpeta para la copia.</translation>
+    </message>
+    <message>
+        <source>The copy of &quot;%1&quot; cannot be used: %2</source>
+        <translation>La copia de «%1» no se puede usar: %2</translation>
+    </message>
+    <message>
+        <source>The host&apos;s list of devices cannot be used: %1</source>
+        <translation>La lista de dispositivos del anfitrión no se puede usar: %1</translation>
+    </message>
+    <message>
+        <source>The host is not paired with this device any more.</source>
+        <translation>El anfitrión ya no está emparejado con este dispositivo.</translation>
+    </message>
+    <message>
+        <source>Only the host can change the order.</source>
+        <translation>Solo el anfitrión puede cambiar el orden.</translation>
+    </message>
+    <message>
+        <source>This draft holds no text of a document.</source>
+        <translation>Este borrador no contiene el texto de ningún documento.</translation>
+    </message>
+    <message>
+        <source>The project of this draft is not shared on this device any more.</source>
+        <translation>El proyecto de este borrador ya no está compartido en este dispositivo.</translation>
+    </message>
+    <message>
+        <source>The draft is not there any more.</source>
+        <translation>El borrador ya no existe.</translation>
+    </message>
+    <message>
+        <source>the project is not available</source>
+        <translation>el proyecto no está disponible</translation>
+    </message>
+    <message>
+        <source>this device has read-only access to the project</source>
+        <translation>este dispositivo tiene acceso de solo lectura al proyecto</translation>
+    </message>
+    <message>
+        <source>Live Sync stopped for this project</source>
+        <translation>Live Sync se detuvo para este proyecto</translation>
+    </message>
+    <message>
+        <source>this device is not connected to the host</source>
+        <translation>este dispositivo no está conectado al anfitrión</translation>
+    </message>
+    <message>
+        <source>the project is being brought up to date</source>
+        <translation>el proyecto se está poniendo al día</translation>
+    </message>
+    <message>
+        <source>The device that hosts the project cannot be reached now.</source>
+        <translation>Ahora no se puede llegar al dispositivo que aloja el proyecto.</translation>
+    </message>
+    <message>
+        <source>Hosting cannot be handed over now: %1</source>
+        <translation>Ahora no se puede transferir el alojamiento: %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::ServiceClient</name>
+    <message>
+        <source>the connection to the Live Sync service was lost</source>
+        <translation>se perdió la conexión con el servicio de Live Sync</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::ServiceStatus</name>
+    <message>
+        <source>The backup could not be asked for: this device is not connected to the host.</source>
+        <translation>No se pudo pedir la copia de seguridad: este dispositivo no está conectado al anfitrión.</translation>
+    </message>
+</context>
+<context>
     <name>qb::commands</name>
     <message>
         <source>A shortcut needs Ctrl, Alt or Meta (or a function key): “%1” alone is needed for writing.</source>
@@ -22870,6 +23401,17 @@ O descargar la versión actual desde la página del proyecto.</translation>
     <message>
         <source>PDF (.pdf)</source>
         <translation>PDF (.pdf)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::crypto</name>
+    <message>
+        <source>The Quillbinder wallet</source>
+        <translation>El monedero de Quillbinder</translation>
+    </message>
+    <message>
+        <source>no key store</source>
+        <translation>sin almacén de claves</translation>
     </message>
 </context>
 <context>
@@ -23428,6 +23970,785 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     </message>
 </context>
 <context>
+    <name>qb::livesync::DraftsDialog</name>
+    <message>
+        <source>Recovery Drafts</source>
+        <translation>Borradores de recuperación</translation>
+    </message>
+    <message>
+        <source>Changes that were kept on this device because they could not be sent. They are never deleted by themselves.</source>
+        <translation>Cambios que se conservaron en este dispositivo porque no se pudieron enviar. Nunca se eliminan por sí solos.</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Hora</translation>
+    </message>
+    <message>
+        <source>Document</source>
+        <translation>Documento</translation>
+    </message>
+    <message>
+        <source>Why</source>
+        <translation>Motivo</translation>
+    </message>
+    <message>
+        <source>There are no recovery drafts.</source>
+        <translation>No hay borradores de recuperación.</translation>
+    </message>
+    <message>
+        <source>What happened to the draft</source>
+        <translation>Qué pasó con el borrador</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>Comparar</translation>
+    </message>
+    <message>
+        <source>Keep as Copy</source>
+        <translation>Conservar como copia</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Asumir</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Take over this draft? The document is locked for you, a snapshot of its present text is made first, and the draft&apos;s text replaces it.</source>
+        <translation>¿Asumir este borrador? El documento se bloquea para ti, antes se toma una instantánea de su texto actual y el texto del borrador lo sustituye.</translation>
+    </message>
+    <message>
+        <source>Delete Draft</source>
+        <translation>Eliminar borrador</translation>
+    </message>
+    <message>
+        <source>Delete this draft? Its text cannot be brought back.</source>
+        <translation>¿Eliminar este borrador? Su texto no se podrá recuperar.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::HostedProjectsDialog</name>
+    <message>
+        <source>Hosted Projects</source>
+        <translation>Proyectos alojados</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Proyecto</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Acceso</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <source>The order of the list is the order in which devices take over hosting if this one is lost.</source>
+        <translation>El orden de la lista es el orden en que los dispositivos asumen el alojamiento si se pierde este.</translation>
+    </message>
+    <message>
+        <source>Move Up</source>
+        <translation>Subir</translation>
+    </message>
+    <message>
+        <source>Move Down</source>
+        <translation>Bajar</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting...</source>
+        <translation>Transferir el alojamiento...</translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Dejar de compartir</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>This device hosts no shared project.</source>
+        <translation>Este dispositivo no aloja ningún proyecto compartido.</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Conectado</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Access of %1</source>
+        <translation>Acceso de %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::JoinDialog</name>
+    <message>
+        <source>Join a Project</source>
+        <translation>Unirse a un proyecto</translation>
+    </message>
+    <message>
+        <source>Projects shared by your paired devices. Joining makes a full copy on this device, kept up to date while you are connected.</source>
+        <translation>Proyectos compartidos por tus dispositivos emparejados. Al unirte se hace una copia completa en este dispositivo, que se mantiene al día mientras estés conectado.</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Proyecto</translation>
+    </message>
+    <message>
+        <source>Shared by</source>
+        <translation>Compartido por</translation>
+    </message>
+    <message>
+        <source>Pair a Device...</source>
+        <translation>Emparejar un dispositivo...</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Unirse</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Copying the project...</source>
+        <translation>Copiando el proyecto...</translation>
+    </message>
+    <message>
+        <source>The project is here. Opening it...</source>
+        <translation>El proyecto ya está aquí. Abriéndolo...</translation>
+    </message>
+    <message>
+        <source>The project could not be joined: %1</source>
+        <translation>No se pudo unir al proyecto: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync está desactivado. Primero actívalo en Archivo &gt; Opciones &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>%1 (not reachable)</source>
+        <translation>%1 (no disponible)</translation>
+    </message>
+    <message>
+        <source>Pair first</source>
+        <translation>Emparejar primero</translation>
+    </message>
+    <message>
+        <source>Pair this device first (Pair a Device...); then its projects are listed here.</source>
+        <translation>Primero empareja este dispositivo (Emparejar un dispositivo...); después sus proyectos aparecen aquí.</translation>
+    </message>
+    <message>
+        <source>No shared projects found. Pair the device that shares the project first.</source>
+        <translation>No se encontró ningún proyecto compartido. Primero empareja el dispositivo que comparte el proyecto.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncBars</name>
+    <message>
+        <source>Not connected. Your changes are kept on this device.</source>
+        <translation>Sin conexión. Tus cambios se conservan en este dispositivo.</translation>
+    </message>
+    <message>
+        <source>Read-only: %1</source>
+        <translation>Solo lectura: %1</translation>
+    </message>
+    <message>
+        <source>%1 asks to edit &quot;%2&quot;.</source>
+        <translation>%1 pide editar «%2».</translation>
+    </message>
+    <message>
+        <source>Save and Hand Over</source>
+        <translation>Guardar y ceder</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>Rechazar</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>otro dispositivo</translation>
+    </message>
+    <message>
+        <source>%1 has not answered. You can take over &quot;%2&quot;; the changes %1 has not saved stay on %1 as a recovery draft.</source>
+        <translation>%1 no ha respondido. Puedes asumir «%2»; los cambios que %1 no ha guardado quedan en %1 como borrador de recuperación.</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Asumir</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is being worked on on %2.</source>
+        <translation>«%1» está siendo editado en %2.</translation>
+    </message>
+    <message>
+        <source>Asked %1 to let you edit &quot;%2&quot;...</source>
+        <translation>Se pidió a %1 que te deje editar «%2»...</translation>
+    </message>
+    <message>
+        <source>Read-only: held by %1, who has not been reachable since %2.</source>
+        <translation>Solo lectura: lo tiene %1, al que no se puede llegar desde %2.</translation>
+    </message>
+    <message>
+        <source>a while</source>
+        <translation>un tiempo</translation>
+    </message>
+    <message>
+        <source>Read-only: being edited on %1.</source>
+        <translation>Solo lectura: se está editando en %1.</translation>
+    </message>
+    <message>
+        <source>Ask to Edit</source>
+        <translation>Pedir editar</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncControl</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync no se está ejecutando.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncPage</name>
+    <message>
+        <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>
+        <translation>Live Sync mantiene un proyecto igual en varios de tus dispositivos de la misma red mientras estén conectados. Está desactivado hasta que lo actives. El contenido viaja cifrado entre tus dispositivos emparejados; los archivos de un proyecto sin cifrar siguen siendo legibles en cada dispositivo, y lo mismo vale para las copias de seguridad ZIP de ese proyecto: usa el cifrado de tu propio dispositivo y una unidad de copias de seguridad cifrada.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync</source>
+        <translation>Activar Live Sync</translation>
+    </message>
+    <message>
+        <source>This device&apos;s name:</source>
+        <translation>Nombre de este dispositivo:</translation>
+    </message>
+    <message>
+        <source>Keep hosting when the last window is closed</source>
+        <translation>Seguir alojando al cerrar la última ventana</translation>
+    </message>
+    <message>
+        <source>Paired Devices</source>
+        <translation>Dispositivos emparejados</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <source>Last seen</source>
+        <translation>Visto por última vez</translation>
+    </message>
+    <message>
+        <source>Pair a Device...</source>
+        <translation>Emparejar un dispositivo...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Quitar</translation>
+    </message>
+    <message>
+        <source>Connect by Address...</source>
+        <translation>Conectar por dirección...</translation>
+    </message>
+    <message>
+        <source>More Ways to Connect</source>
+        <translation>Más formas de conectar</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Detalles</translation>
+    </message>
+    <message>
+        <source>Connect by Address</source>
+        <translation>Conectar por dirección</translation>
+    </message>
+    <message>
+        <source>Address of the other device (name or number, and a port if it is not the usual one):</source>
+        <translation>Dirección del otro dispositivo (nombre o número, y un puerto si no es el habitual):</translation>
+    </message>
+    <message>
+        <source>Remove Device</source>
+        <translation>Quitar dispositivo</translation>
+    </message>
+    <message>
+        <source>Remove &quot;%1&quot;? It loses access to every project of this device at once, and has to be paired again to take part.</source>
+        <translation>¿Quitar «%1»? Pierde de golpe el acceso a todos los proyectos de este dispositivo y tendrá que emparejarse de nuevo para participar.</translation>
+    </message>
+    <message>
+        <source>No address yet.</source>
+        <translation>Aún no hay dirección.</translation>
+    </message>
+    <message>
+        <source>Addresses of this device: %1. Port: %2.</source>
+        <translation>Direcciones de este dispositivo: %1. Puerto: %2.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync to see them.</source>
+        <translation>Activa Live Sync para verlas.</translation>
+    </message>
+    <message>
+        <source>Fingerprint: %1</source>
+        <translation>Huella digital: %1</translation>
+    </message>
+    <message>
+        <source>Protocol: %1</source>
+        <translation>Protocolo: %1</translation>
+    </message>
+    <message>
+        <source>Round trips: %1</source>
+        <translation>Viajes de ida y vuelta: %1</translation>
+    </message>
+    <message>
+        <source>Nothing to show.</source>
+        <translation>Nada que mostrar.</translation>
+    </message>
+    <message>
+        <source>Online now</source>
+        <translation>Conectado ahora</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nunca</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncTab</name>
+    <message>
+        <source>Participants</source>
+        <translation>Participantes</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <translation>Edición</translation>
+    </message>
+    <message>
+        <source>Request Backup</source>
+        <translation>Pedir copia de seguridad</translation>
+    </message>
+    <message>
+        <source>Recovery Drafts...</source>
+        <translation>Borradores de recuperación...</translation>
+    </message>
+    <message>
+        <source>Selected Document</source>
+        <translation>Documento seleccionado</translation>
+    </message>
+    <message>
+        <source>Ask to Edit</source>
+        <translation>Pedir editar</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Asumir</translation>
+    </message>
+    <message>
+        <source>Stop Editing</source>
+        <translation>Dejar de editar</translation>
+    </message>
+    <message>
+        <source>This project is not shared.</source>
+        <translation>Este proyecto no está compartido.</translation>
+    </message>
+    <message>
+        <source>Host: %1
+Your role: %2
+State: %3</source>
+        <translation>Anfitrión: %1
+Tu papel: %2
+Estado: %3</translation>
+    </message>
+    <message>
+        <source>this device</source>
+        <translation>este dispositivo</translation>
+    </message>
+    <message>
+        <source>Read-only: %1</source>
+        <translation>Solo lectura: %1</translation>
+    </message>
+    <message>
+        <source>(this device)</source>
+        <translation>(este dispositivo)</translation>
+    </message>
+    <message>
+        <source>(host)</source>
+        <translation>(anfitrión)</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Conectado</translation>
+    </message>
+    <message>
+        <source>Not connected since %1</source>
+        <translation>Sin conexión desde %1</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n recovery draft(s) on this device</source>
+        <translation>
+            <numerusform>%n borrador de recuperación en este dispositivo</numerusform>
+            <numerusform>%n borradores de recuperación en este dispositivo</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No recovery drafts.</source>
+        <translation>No hay borradores de recuperación.</translation>
+    </message>
+    <message>
+        <source>No document is selected.</source>
+        <translation>No hay ningún documento seleccionado.</translation>
+    </message>
+    <message>
+        <source>Nobody is editing &quot;%1&quot;.</source>
+        <translation>Nadie está editando «%1».</translation>
+    </message>
+    <message>
+        <source>You are editing &quot;%1&quot;.</source>
+        <translation>Estás editando «%1».</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is held by %2, who has not been reachable since %3.</source>
+        <translation>«%1» lo tiene %2, al que no se puede llegar desde %3.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is being edited on %2.</source>
+        <translation>«%1» se está editando en %2.</translation>
+    </message>
+    <message>
+        <source>There was no answer.</source>
+        <translation>No hubo respuesta.</translation>
+    </message>
+    <message>
+        <source>The request was declined.</source>
+        <translation>La petición fue rechazada.</translation>
+    </message>
+    <message>
+        <source>You asked; waiting for the answer.</source>
+        <translation>Lo pediste; esperando la respuesta.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncUi</name>
+    <message>
+        <source>Share This Project...</source>
+        <translation>Compartir este proyecto...</translation>
+    </message>
+    <message>
+        <source>Join a Project...</source>
+        <translation>Unirse a un proyecto...</translation>
+    </message>
+    <message>
+        <source>Request Backup</source>
+        <translation>Pedir copia de seguridad</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting...</source>
+        <translation>Transferir el alojamiento...</translation>
+    </message>
+    <message>
+        <source>Hosted Projects...</source>
+        <translation>Proyectos alojados...</translation>
+    </message>
+    <message>
+        <source>Recovery Drafts...</source>
+        <translation>Borradores de recuperación...</translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Dejar de compartir</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>An unknown device tried to take over hosting of &quot;%1&quot;. It was refused.</source>
+        <translation>Un dispositivo desconocido intentó asumir el alojamiento de «%1». Fue rechazado.</translation>
+    </message>
+    <message>
+        <source>Live Sync, %1</source>
+        <translation>Live Sync, %1</translation>
+    </message>
+    <message>
+        <source>Live Sync: %1</source>
+        <translation>Live Sync: %1</translation>
+    </message>
+    <message>
+        <source>Host: %1</source>
+        <translation>Anfitrión: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n change(s) waiting to be sent</source>
+        <translation>
+            <numerusform>%n cambio esperando a ser enviado</numerusform>
+            <numerusform>%n cambios esperando a ser enviados</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Abandonar</translation>
+    </message>
+    <message>
+        <source>You are editing this document</source>
+        <translation>Estás editando este documento</translation>
+    </message>
+    <message>
+        <source>Not reachable since %1</source>
+        <translation>Sin conexión desde %1</translation>
+    </message>
+    <message>
+        <source>Not reachable</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Being edited on %1</source>
+        <translation>Se está editando en %1</translation>
+    </message>
+    <message>
+        <source>Share This Project</source>
+        <translation>Compartir este proyecto</translation>
+    </message>
+    <message>
+        <source>This project cannot be shared: %1</source>
+        <translation>Este proyecto no se puede compartir: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync no se está ejecutando.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::PairingDialog</name>
+    <message>
+        <source>Pair a Device</source>
+        <translation>Emparejar un dispositivo</translation>
+    </message>
+    <message>
+        <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
+        <translation>Para emparejar dos dispositivos, abre la ventana de emparejamiento en uno de ellos (permanece abierta dos minutos) y elige ese dispositivo aquí, en el otro. Ambos muestran las mismas seis cifras: compáralas y confirma.</translation>
+    </message>
+    <message>
+        <source>Devices with an open pairing window</source>
+        <translation>Dispositivos con la ventana de emparejamiento abierta</translation>
+    </message>
+    <message>
+        <source>Open the Pairing Window on This Device</source>
+        <translation>Abrir la ventana de emparejamiento en este dispositivo</translation>
+    </message>
+    <message>
+        <source>Pair With Selected Device</source>
+        <translation>Emparejar con el dispositivo seleccionado</translation>
+    </message>
+    <message>
+        <source>Connect by Address...</source>
+        <translation>Conectar por dirección...</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>Código de emparejamiento</translation>
+    </message>
+    <message>
+        <source>Codes Match</source>
+        <translation>Los códigos coinciden</translation>
+    </message>
+    <message>
+        <source>They Differ</source>
+        <translation>Son distintos</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Waiting for the other device...</source>
+        <translation>Esperando al otro dispositivo...</translation>
+    </message>
+    <message>
+        <source>Connect by Address</source>
+        <translation>Conectar por dirección</translation>
+    </message>
+    <message>
+        <source>Address of the other device (name or number, and a port if it is not the usual one):</source>
+        <translation>Dirección del otro dispositivo (nombre o número, y un puerto si no es el habitual):</translation>
+    </message>
+    <message>
+        <source>Waiting for the other device to confirm...</source>
+        <translation>Esperando a que el otro dispositivo confirme...</translation>
+    </message>
+    <message>
+        <source>Pairing stopped: the codes differ. Someone else may be between the devices; do not pair them.</source>
+        <translation>El emparejamiento se detuvo: los códigos son distintos. Puede que alguien más esté entre los dispositivos; no los emparejes.</translation>
+    </message>
+    <message>
+        <source>Close the Pairing Window</source>
+        <translation>Cerrar la ventana de emparejamiento</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync está desactivado. Primero actívalo en Archivo &gt; Opciones &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>The pairing window of this device is open. On the other device, pick this one.</source>
+        <translation>La ventana de emparejamiento de este dispositivo está abierta. En el otro dispositivo, elige este.</translation>
+    </message>
+    <message>
+        <source>No device with an open pairing window was found. Open the window on the other device, or connect by address.</source>
+        <translation>No se encontró ningún dispositivo con la ventana de emparejamiento abierta. Abre la ventana en el otro dispositivo o conecta por dirección.</translation>
+    </message>
+    <message>
+        <source>Pick the device to pair with.</source>
+        <translation>Elige el dispositivo con el que emparejar.</translation>
+    </message>
+    <message>
+        <source>Pairing with %1</source>
+        <translation>Emparejando con %1</translation>
+    </message>
+    <message>
+        <source>Compare these digits with those on the other device.</source>
+        <translation>Compara estas cifras con las del otro dispositivo.</translation>
+    </message>
+    <message>
+        <source>Paired. %1</source>
+        <translation>Emparejados. %1</translation>
+    </message>
+    <message>
+        <source>Pairing failed. %1</source>
+        <translation>Falló el emparejamiento. %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The devices are paired.</source>
+        <translation>Los dispositivos están emparejados.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish.</source>
+        <translation>El emparejamiento no terminó.</translation>
+    </message>
+    <message>
+        <source>Another program of this device runs Live Sync&apos;s service.</source>
+        <translation>Otro programa de este dispositivo ejecuta el servicio de Live Sync.</translation>
+    </message>
+    <message>
+        <source>Live Sync 1, TLS 1.3</source>
+        <translation>Live Sync 1, TLS 1.3</translation>
+    </message>
+    <message>
+        <source>The device is not found in the network any more.</source>
+        <translation>El dispositivo ya no se encuentra en la red.</translation>
+    </message>
+    <message>
+        <source>The project is not offered by that device any more.</source>
+        <translation>Ese dispositivo ya no ofrece el proyecto.</translation>
+    </message>
+    <message>
+        <source>Connecting...</source>
+        <translation>Conectando...</translation>
+    </message>
+    <message>
+        <source>The host did not let this device in.</source>
+        <translation>El anfitrión no dejó entrar a este dispositivo.</translation>
+    </message>
+    <message>
+        <source>Copying the project...</source>
+        <translation>Copiando el proyecto...</translation>
+    </message>
+    <message>
+        <source>The copy did not finish in time.</source>
+        <translation>La copia no terminó a tiempo.</translation>
+    </message>
+    <message>
+        <source>Hosting cannot be handed over now: %1</source>
+        <translation>Ahora no se puede transferir el alojamiento: %1</translation>
+    </message>
+    <message>
+        <source>made after the split</source>
+        <translation>hecho tras la separación</translation>
+    </message>
+    <message>
+        <source>not sent before the takeover</source>
+        <translation>no enviado antes del relevo</translation>
+    </message>
+    <message>
+        <source>The draft could not be deleted.</source>
+        <translation>No se pudo eliminar el borrador.</translation>
+    </message>
+    <message>
+        <source>This draft cannot be used.</source>
+        <translation>Este borrador no se puede usar.</translation>
+    </message>
+    <message>
+        <source>Open the project &quot;%1&quot; in a window first: the draft&apos;s text is taken into it from there.</source>
+        <translation>Primero abre el proyecto «%1» en una ventana: el texto del borrador se incorpora allí.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::WalletPassphraseDialog</name>
+    <message>
+        <source>Create the Quillbinder Wallet</source>
+        <translation>Crear el monedero de Quillbinder</translation>
+    </message>
+    <message>
+        <source>Unlock the Quillbinder Wallet</source>
+        <translation>Desbloquear el monedero de Quillbinder</translation>
+    </message>
+    <message>
+        <source>This device has no system key store, so Quillbinder keeps its keys in its own wallet, a file locked with a master passphrase. Choose the passphrase now; it is asked once each time you start Quillbinder. It is never stored, and nobody can recover it for you: if you lose it, the keys in the wallet are lost.</source>
+        <translation>Este dispositivo no tiene almacén de claves del sistema, así que Quillbinder guarda sus claves en un monedero propio, un archivo bloqueado con una frase de contraseña maestra. Elige la frase de contraseña ahora; se pide una vez cada vez que inicias Quillbinder. Nunca se guarda y nadie puede recuperarla por ti: si la pierdes, las claves del monedero se pierden.</translation>
+    </message>
+    <message>
+        <source>Type the master passphrase of the Quillbinder wallet. It is asked once each time you start Quillbinder.</source>
+        <translation>Escribe la frase de contraseña maestra del monedero de Quillbinder. Se pide una vez cada vez que inicias Quillbinder.</translation>
+    </message>
+    <message>
+        <source>Passphrase:</source>
+        <translation>Frase de contraseña:</translation>
+    </message>
+    <message>
+        <source>Once more:</source>
+        <translation>Una vez más:</translation>
+    </message>
+    <message>
+        <source>The two entries are not the same.</source>
+        <translation>Las dos entradas no coinciden.</translation>
+    </message>
+    <message>
+        <source>This passphrase is accepted.</source>
+        <translation>Se acepta esta frase de contraseña.</translation>
+    </message>
+</context>
+<context>
     <name>qb::objects::Store</name>
     <message>
         <source>The templates of the objects (%1) could not be read; the standard templates are used. The file stays as it is until the templates are changed.</source>
@@ -23609,6 +24930,34 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     <message>
         <source>fits in RAM</source>
         <translation>cabe en la RAM</translation>
+    </message>
+    <message>
+        <source>The language of the voice pack is not valid.</source>
+        <translation>El idioma del paquete de voces no es válido.</translation>
+    </message>
+    <message>
+        <source>The voice pack cannot be read as a zip file.</source>
+        <translation>El paquete de voces no se puede leer como archivo zip.</translation>
+    </message>
+    <message>
+        <source>The voice pack holds a file that does not belong to it (%1), so it was not installed.</source>
+        <translation>El paquete de voces contiene un archivo que no le pertenece (%1), así que no se instaló.</translation>
+    </message>
+    <message>
+        <source>The voice pack is empty.</source>
+        <translation>El paquete de voces está vacío.</translation>
+    </message>
+    <message>
+        <source>%1 could not be made.</source>
+        <translation>No se pudo crear %1.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>No se pudo escribir %1.</translation>
+    </message>
+    <message>
+        <source>The voice pack has no file.</source>
+        <translation>El paquete de voces no tiene ningún archivo.</translation>
     </message>
     <message>
         <source>This model does not have this voice.</source>
@@ -23815,6 +25164,43 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     <message>
         <source>That window has no project open any more.</source>
         <translation>Esa ventana ya no tiene ningún proyecto abierto.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ui::LiveSyncStatusWindow</name>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Hosted projects</source>
+        <translation>Proyectos alojados</translation>
+    </message>
+    <message>
+        <source>Projects hosted for other devices</source>
+        <translation>Proyectos alojados para otros dispositivos</translation>
+    </message>
+    <message>
+        <source>Open Project</source>
+        <translation>Abrir proyecto</translation>
+    </message>
+    <message>
+        <source>Stop Hosting and Quit</source>
+        <translation>Dejar de alojar y salir</translation>
+    </message>
+    <message numerus="yes">
+        <source>Hosting %n project(s) for other devices</source>
+        <translation>
+            <numerusform>Alojando %n proyecto para otros dispositivos</numerusform>
+            <numerusform>Alojando %n proyectos para otros dispositivos</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%n device(s) connected)</source>
+        <translation>
+            <numerusform>%1 (%n dispositivo conectado)</numerusform>
+            <numerusform>%1 (%n dispositivos conectados)</numerusform>
+        </translation>
     </message>
 </context>
 <context>

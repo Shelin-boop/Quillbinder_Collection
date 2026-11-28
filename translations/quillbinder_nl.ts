@@ -71,6 +71,154 @@
     </message>
 </context>
 <context>
+    <name>LiveSync</name>
+    <message>
+        <source>Not shared</source>
+        <translation>Niet gedeeld</translation>
+    </message>
+    <message>
+        <source>Up to date</source>
+        <translation>Bijgewerkt</translation>
+    </message>
+    <message>
+        <source>Sending changes...</source>
+        <translation>Wijzigingen worden verzonden...</translation>
+    </message>
+    <message>
+        <source>Not connected (draft kept)</source>
+        <translation>Niet verbonden (herstelconcept bewaard)</translation>
+    </message>
+    <message>
+        <source>Problem</source>
+        <translation>Probleem</translation>
+    </message>
+    <message>
+        <source>Stop sharing &quot;%1&quot;? The other devices keep their copies as projects of their own that no longer follow this one.</source>
+        <translation>Het delen van &quot;%1&quot; stoppen? De andere apparaten houden hun kopieën als eigen projecten die dit project niet meer volgen.</translation>
+    </message>
+    <message>
+        <source>Leave &quot;%1&quot;? The copy on this device stays as a project of its own that no longer follows the host. Changes not sent yet are kept as recovery drafts.</source>
+        <translation>&quot;%1&quot; verlaten? De kopie op dit apparaat blijft een eigen project dat de host niet meer volgt. Wijzigingen die nog niet zijn verzonden, worden bewaard als herstelconcepten.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) are connected now.</source>
+        <translation>
+            <numerusform>%n ander apparaat is nu verbonden.</numerusform>
+            <numerusform>%n andere apparaten zijn nu verbonden.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n change(s) are not confirmed yet.</source>
+        <translation>
+            <numerusform>%n wijziging is nog niet bevestigd.</numerusform>
+            <numerusform>%n wijzigingen zijn nog niet bevestigd.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Delen stoppen</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Verlaten</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting</source>
+        <translation>Hosting overdragen</translation>
+    </message>
+    <message>
+        <source>Hand hosting of this project to:</source>
+        <translation>Hosting van dit project overdragen aan:</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Bewerker</translation>
+    </message>
+    <message>
+        <source>Reader</source>
+        <translation>Lezer</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Geen</translation>
+    </message>
+    <message>
+        <source>No backup yet</source>
+        <translation>Nog geen back-up</translation>
+    </message>
+    <message>
+        <source>Backup running</source>
+        <translation>Back-up bezig</translation>
+    </message>
+    <message>
+        <source>Backup done</source>
+        <translation>Back-up klaar</translation>
+    </message>
+    <message>
+        <source>Backup waiting</source>
+        <translation>Back-up wacht</translation>
+    </message>
+    <message>
+        <source>Backup incomplete</source>
+        <translation>Back-up onvolledig</translation>
+    </message>
+    <message>
+        <source>Backup failed</source>
+        <translation>Back-up mislukt</translation>
+    </message>
+    <message>
+        <source>Last successful backup: %1</source>
+        <translation>Laatste geslaagde back-up: %1</translation>
+    </message>
+    <message>
+        <source>a document</source>
+        <translation>een document</translation>
+    </message>
+    <message>
+        <source>the binder&apos;s structure</source>
+        <translation>de structuur van de binder</translation>
+    </message>
+    <message>
+        <source>the project&apos;s settings</source>
+        <translation>de instellingen van het project</translation>
+    </message>
+    <message>
+        <source>an object</source>
+        <translation>een object</translation>
+    </message>
+    <message>
+        <source>a mind map</source>
+        <translation>een mindmap</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>het hele project</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Host</translation>
+    </message>
+</context>
+<context>
+    <name>LiveSyncWallet</name>
+    <message>
+        <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
+        <translation>Dit apparaat heeft geen plek om sleutels te bewaren: het systeem heeft geen sleutelopslag en deze build heeft geen wallet.</translation>
+    </message>
+    <message>
+        <source>Keys are kept in the Quillbinder wallet: a file in the program&apos;s data folder, locked with a master passphrase that is asked once each time you start Quillbinder.</source>
+        <translation>Sleutels worden bewaard in de Quillbinder-wallet: een bestand in de gegevensmap van het programma, vergrendeld met een hoofdwachtzin waar eenmaal per start van Quillbinder om wordt gevraagd.</translation>
+    </message>
+    <message>
+        <source>Keys are kept in the system&apos;s key store (%1); where a device has none, Quillbinder keeps them in its own wallet, locked with a master passphrase.</source>
+        <translation>Sleutels worden bewaard in de sleutelopslag van het systeem (%1); waar een apparaat die niet heeft, bewaart Quillbinder ze in een eigen wallet, vergrendeld met een hoofdwachtzin.</translation>
+    </message>
+    <message>
+        <source>This device has a wallet already.</source>
+        <translation>Dit apparaat heeft al een wallet.</translation>
+    </message>
+</context>
+<context>
     <name>LogConsole</name>
     <message>
         <source>Internal Log Console</source>
@@ -1914,6 +2062,10 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
         <translation>de schijf is mogelijk vol</translation>
     </message>
     <message>
+        <source>%1 is not part of a shared project&apos;s files and was not written.</source>
+        <translation>%1 maakt geen deel uit van de bestanden van een gedeeld project en is niet geschreven.</translation>
+    </message>
+    <message>
         <source>The file %1 of an earlier save is in the way and could not be moved aside.</source>
         <translation>Het bestand %1 van een eerdere keer opslaan zit in de weg en kon niet opzij worden gezet.</translation>
     </message>
@@ -2190,6 +2342,10 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
         <translation>Opties van dit project: %1 overgenomen uit het bestand.</translation>
     </message>
     <message>
+        <source>Snapshots of a shared project are made by the device that hosts it, which cannot be reached now.</source>
+        <translation>Momentopnamen van een gedeeld project worden gemaakt door het apparaat dat het host. Dat apparaat is nu niet bereikbaar.</translation>
+    </message>
+    <message>
         <source>The list of snapshot titles is damaged and could not be kept: %1</source>
         <translation>De lijst met titels van momentopnamen is beschadigd en kon niet worden bewaard: %1</translation>
     </message>
@@ -2212,6 +2368,10 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
     <message>
         <source>The snapshot&apos;s file could not be read whole (%1 of %2 bytes).</source>
         <translation>Het bestand van de momentopname kon niet helemaal worden gelezen (%1 van %2 bytes).</translation>
+    </message>
+    <message>
+        <source>The snapshots of a shared project are deleted on the device that hosts it.</source>
+        <translation>De momentopnamen van een gedeeld project worden verwijderd op het apparaat dat het host.</translation>
     </message>
     <message>
         <source>Some snapshots could not be deleted:
@@ -7685,6 +7845,10 @@ Dit kan niet als geheel ongedaan worden gemaakt.%3</translation>
         <translation>Een afbeelding van %1 kon niet worden opgeslagen: %2</translation>
     </message>
     <message>
+        <source>The key is locked. Close the project and open it again to enter the passphrase.</source>
+        <translation>De sleutel is vergrendeld. Sluit het project en open het opnieuw om de wachtzin in te voeren.</translation>
+    </message>
+    <message>
         <source>%1 (notes)</source>
         <translation>%1 (notities)</translation>
     </message>
@@ -8271,8 +8435,8 @@ Pagina&apos;s (250 woorden): %5</translation>
         <translation>De wachtzin vergeten</translation>
     </message>
     <message>
-        <source>Quillbinder forgets the passphrase on this device and locks your key. It will ask for the passphrase again when it needs it. Continue?</source>
-        <translation>Quillbinder vergeet de wachtzin op dit apparaat en vergrendelt je sleutel. Hij vraagt opnieuw om de wachtzin wanneer hij die nodig heeft. Doorgaan?</translation>
+        <source>Quillbinder forgets the passphrase on this device and locks your key. It will ask for the passphrase again when it needs it. An encrypted project that is open stays unlocked until it is closed. Continue?</source>
+        <translation>Quillbinder vergeet de wachtzin op dit apparaat en vergrendelt je sleutel. Het vraagt opnieuw om de wachtzin wanneer het die nodig heeft. Een versleuteld project dat open is, blijft ontgrendeld tot het wordt gesloten. Doorgaan?</translation>
     </message>
     <message>
         <source>The passphrase is forgotten on this device.</source>
@@ -10686,6 +10850,53 @@ Sneltoetsen die je zelf hebt ingesteld, blijven zoals ze zijn.</translation>
     </message>
 </context>
 <context>
+    <name>qb::LiveSyncGlue</name>
+    <message>
+        <source>The Live Sync service did not answer.</source>
+        <translation>De Live Sync-service heeft niet geantwoord.</translation>
+    </message>
+    <message>
+        <source>The host refused the snapshot job (%1).</source>
+        <translation>De host heeft de momentopname-opdracht geweigerd (%1).</translation>
+    </message>
+    <message>
+        <source>it is being edited on %1</source>
+        <translation>het wordt bewerkt op %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is now edited on another device. Your unsaved changes there are kept as a draft.</source>
+        <translation>&quot;%1&quot; wordt nu op een ander apparaat bewerkt. Je niet-opgeslagen wijzigingen daar blijven bewaard als herstelconcept.</translation>
+    </message>
+    <message>
+        <source>Some changes were not accepted by the host and were kept as a draft: %1</source>
+        <translation>Sommige wijzigingen zijn niet door de host geaccepteerd en bewaard als herstelconcept: %1</translation>
+    </message>
+    <message>
+        <source>The connection to the Live Sync service was lost. Your changes are kept on this device.</source>
+        <translation>De verbinding met de Live Sync-service is verbroken. Je wijzigingen blijven op dit apparaat bewaard.</translation>
+    </message>
+    <message>
+        <source>the lock was not granted in time</source>
+        <translation>de vergrendeling is niet op tijd toegekend</translation>
+    </message>
+    <message>
+        <source>Not connected. Your changes are kept on this device.</source>
+        <translation>Niet verbonden. Je wijzigingen blijven op dit apparaat bewaard.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be edited here now: %2</source>
+        <translation>&quot;%1&quot; kan nu hier niet worden bewerkt: %2</translation>
+    </message>
+    <message>
+        <source>the lock was refused</source>
+        <translation>de vergrendeling is geweigerd</translation>
+    </message>
+    <message>
+        <source>A change from another device could not be taken in; close and open the project again. (%1)</source>
+        <translation>Een wijziging van een ander apparaat kon niet worden verwerkt; sluit het project en open het opnieuw. (%1)</translation>
+    </message>
+</context>
+<context>
     <name>qb::MainWindow</name>
     <message>
         <source>Other</source>
@@ -11224,6 +11435,18 @@ Sneltoetsen die je zelf hebt ingesteld, blijven zoals ze zijn.</translation>
     <message>
         <source>&amp;Empty Trash…</source>
         <translation>&amp;Prullenbak legen…</translation>
+    </message>
+    <message>
+        <source>Unlock the Key</source>
+        <translation>Sleutel ontgrendelen</translation>
+    </message>
+    <message>
+        <source>The %1 of &quot;%2&quot; cannot be read because the key is locked.
+
+It is shown empty and cannot be edited, so that the file is not overwritten. Close the project and open it again, then enter the passphrase.</source>
+        <translation>De %1 van &quot;%2&quot; kan niet worden gelezen omdat de sleutel is vergrendeld.
+
+Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt overschreven. Sluit het project en open het opnieuw en voer dan de wachtzin in.</translation>
     </message>
     <message numerus="yes">
         <source>Snapshot taken of %Ln document(s).</source>
@@ -14765,8 +14988,12 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Kleine interface</translation>
     </message>
     <message>
-        <source>Menu: all the menus of the program</source>
-        <translation>Menu: alle menu’s van het programma</translation>
+        <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu)</source>
+        <translation>Menu: alle menu's van het programma (druk op Alt, of op Alt en de letter van een menu)</translation>
+    </message>
+    <message>
+        <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu). %1 switches the small interface off and on</source>
+        <translation>Menu: alle menu's van het programma (druk op Alt, of op Alt en de letter van een menu). %1 schakelt de kleine interface uit en aan</translation>
     </message>
     <message>
         <source>Style: choose a style for the paragraph</source>
@@ -14791,6 +15018,89 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
         <translation>Alleen opnemen is uit: het heeft de add-on Spraaktranscriptie nodig, die niet is geïnstalleerd. Het Add-onbeheer kan hem toevoegen.</translation>
+    </message>
+    <message>
+        <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
+        <translation>Dit project wordt gedeeld met Live Sync, maar de Live Sync-service van dit apparaat is niet gestart. Het project is niet geopend, zodat er buiten Live Sync niets wordt gewijzigd.</translation>
+    </message>
+    <message>
+        <source>This folder is no longer shared by Live Sync on this device.</source>
+        <translation>Deze map wordt op dit apparaat niet meer door Live Sync gedeeld.</translation>
+    </message>
+    <message>
+        <source>Live Sync cannot take this project now: %1</source>
+        <translation>Live Sync kan dit project nu niet verwerken: %1</translation>
+    </message>
+    <message>
+        <source>Close and Stop Hosting</source>
+        <translation>Sluiten en hosting stoppen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n ander apparaat werkt via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt de hosting: het project kan niet worden gewijzigd totdat het weer wordt gehost. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
+            <numerusform>%n andere apparaten werken via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt de hosting: zij kunnen het project niet wijzigen totdat het weer wordt gehost. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>The document of this draft is not in the project any more.</source>
+        <translation>Het document van dit concept staat niet meer in het project.</translation>
+    </message>
+    <message>
+        <source>%1 (draft)</source>
+        <translation>%1 (concept)</translation>
+    </message>
+    <message>
+        <source>The copy could not be made.</source>
+        <translation>De kopie kon niet worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>The copy could not be saved: %1</source>
+        <translation>De kopie kon niet worden opgeslagen: %1</translation>
+    </message>
+    <message>
+        <source>The draft is kept as the new document &quot;%1&quot;.</source>
+        <translation>Het herstelconcept is bewaard als het nieuwe document &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>The draft cannot be shown: no temporary file.</source>
+        <translation>Het concept kan niet worden getoond: geen tijdelijk bestand.</translation>
+    </message>
+    <message>
+        <source>The draft cannot be shown: %1</source>
+        <translation>Het concept kan niet worden getoond: %1</translation>
+    </message>
+    <message>
+        <source>Recovery draft of &quot;%1&quot;</source>
+        <translation>Herstelconcept van &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>The draft is shown for reading only: &quot;%1&quot; cannot be changed here now (%2).</source>
+        <translation>Het concept wordt alleen-lezen getoond: &quot;%1&quot; kan nu hier niet worden gewijzigd (%2).</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; cannot be taken over now: %2.</source>
+        <translation>Het concept kan nu niet in &quot;%1&quot; worden overgenomen: %2.</translation>
+    </message>
+    <message>
+        <source>Before taking over a recovery draft</source>
+        <translation>Vóór het overnemen van een herstelconcept</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: the snapshot of the present text could not be made (%1).</source>
+        <translation>Er is niets gewijzigd: de momentopname van de huidige tekst kon niet worden gemaakt (%1).</translation>
+    </message>
+    <message>
+        <source>The draft&apos;s text could not be saved: %1</source>
+        <translation>De tekst van het concept kon niet worden opgeslagen: %1</translation>
+    </message>
+    <message>
+        <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
+        <translation>De tekst van het concept is nu de tekst van &quot;%1&quot;; een momentopname van de tekst daarvoor is bewaard. Het concept blijft in de lijst.</translation>
     </message>
 </context>
 <context>
@@ -15208,20 +15518,28 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Aan de &amp;linkerkant</translation>
     </message>
     <message>
+        <source>On Le&amp;ft With Arrow</source>
+        <translation>Aan de lin&amp;kerkant met pijl</translation>
+    </message>
+    <message>
         <source>On &amp;Right</source>
         <translation>Aan de &amp;rechterkant</translation>
+    </message>
+    <message>
+        <source>On Ri&amp;ght With Arrow</source>
+        <translation>Aan de rec&amp;hterkant met pijl</translation>
     </message>
     <message>
         <source>&amp;Above</source>
         <translation>&amp;Erboven</translation>
     </message>
     <message>
-        <source>&amp;Below</source>
-        <translation>Eron&amp;der</translation>
+        <source>Abo&amp;ve With Arrow</source>
+        <translation>Er&amp;boven met pijl</translation>
     </message>
     <message>
-        <source>%1 With Arrow</source>
-        <translation>%1 met pijl</translation>
+        <source>&amp;Below</source>
+        <translation>Eron&amp;der</translation>
     </message>
     <message>
         <source>&amp;Connect</source>
@@ -15864,6 +16182,14 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Samenvoegen</translation>
     </message>
     <message>
+        <source>Font Size</source>
+        <translation>Lettergrootte</translation>
+    </message>
+    <message>
+        <source>Clear Formatting</source>
+        <translation>Opmaak wissen</translation>
+    </message>
+    <message>
         <source>Bold</source>
         <translation>Vet</translation>
     </message>
@@ -15930,6 +16256,10 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>Zoom &amp;Out</source>
         <translation>&amp;Uitzoomen</translation>
+    </message>
+    <message>
+        <source>Belo&amp;w With Arrow</source>
+        <translation>Ero&amp;nder met pijl</translation>
     </message>
     <message>
         <source>&amp;Bold</source>
@@ -17173,6 +17503,10 @@ Doorgaan?</translation>
     <message>
         <source>Encryption</source>
         <translation>Versleuteling</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
     </message>
     <message>
         <source>Extras</source>
@@ -22819,6 +23153,203 @@ Of download de huidige versie van de pagina van het project.</translation>
     </message>
 </context>
 <context>
+    <name>qb::collab</name>
+    <message>
+        <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
+        <translation>Een onbekend apparaat probeerde de hosting van '%1' over te nemen. Het is geweigerd.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Follower</name>
+    <message>
+        <source>this device has read-only access to the project</source>
+        <translation>dit apparaat heeft alleen leestoegang tot het project</translation>
+    </message>
+    <message>
+        <source>it is being edited on %1</source>
+        <translation>het wordt bewerkt op %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Gate</name>
+    <message>
+        <source>%1 belongs to a shared project and cannot be written on this device.</source>
+        <translation>%1 hoort bij een gedeeld project en kan op dit apparaat niet worden geschreven.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::HostBackup</name>
+    <message>
+        <source>There is not enough free space on the host for the backup.</source>
+        <translation>Er is op de host niet genoeg vrije ruimte voor de back-up.</translation>
+    </message>
+    <message>
+        <source>The project was being saved all the time; no whole copy could be made.</source>
+        <translation>Het project werd voortdurend opgeslagen; er kon geen volledige kopie worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>The host could not make a copy of the project to back up.</source>
+        <translation>De host kon geen kopie van het project maken om een back-up van te maken.</translation>
+    </message>
+    <message>
+        <source>The backup was made, but the backup folder cannot take it now. It waits on the host.</source>
+        <translation>De back-up is gemaakt, maar de back-upmap kan hem nu niet opnemen. Hij wacht op de host.</translation>
+    </message>
+    <message>
+        <source>Some files could not be read, so the backup is incomplete.</source>
+        <translation>Sommige bestanden konden niet worden gelezen, dus de back-up is onvolledig.</translation>
+    </message>
+    <message>
+        <source>The host could not write the backup.</source>
+        <translation>De host kon de back-up niet schrijven.</translation>
+    </message>
+    <message>
+        <source>The host was closed while the backup ran.</source>
+        <translation>De host werd gesloten terwijl de back-up liep.</translation>
+    </message>
+    <message>
+        <source>The host cannot back up this project now.</source>
+        <translation>De host kan van dit project nu geen back-up maken.</translation>
+    </message>
+    <message>
+        <source>A backup is running already.</source>
+        <translation>Er loopt al een back-up.</translation>
+    </message>
+    <message>
+        <source>The document is being edited on %1.</source>
+        <translation>Het document wordt bewerkt op %1.</translation>
+    </message>
+    <message>
+        <source>Rolling back needs the document&apos;s edit lock.</source>
+        <translation>Terugzetten vereist de bewerkvergrendeling van het document.</translation>
+    </message>
+    <message>
+        <source>This device may only read the project.</source>
+        <translation>Dit apparaat mag het project alleen lezen.</translation>
+    </message>
+    <message>
+        <source>The host could not do it: %1</source>
+        <translation>De host kon het niet doen: %1</translation>
+    </message>
+    <message>
+        <source>The host refused the snapshot job (%1).</source>
+        <translation>De host heeft de momentopname-opdracht geweigerd (%1).</translation>
+    </message>
+    <message>
+        <source>The device that hosts the project cannot be reached now.</source>
+        <translation>Het apparaat dat het project host, is nu niet bereikbaar.</translation>
+    </message>
+    <message>
+        <source>The host did not answer in time.</source>
+        <translation>De host heeft niet op tijd geantwoord.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::Service</name>
+    <message>
+        <source>Hosting &quot;%1&quot; could not start: %2</source>
+        <translation>Het hosten van &quot;%1&quot; kon niet starten: %2</translation>
+    </message>
+    <message>
+        <source>The list of devices of &quot;%1&quot; could not be saved: %2</source>
+        <translation>De lijst met apparaten van &quot;%1&quot; kon niet worden opgeslagen: %2</translation>
+    </message>
+    <message>
+        <source>Hosting was not handed over: %1</source>
+        <translation>De hosting is niet overgedragen: %1</translation>
+    </message>
+    <message>
+        <source>A snapshot job that was cut off could not be finished: %1</source>
+        <translation>Een momentopname-opdracht die was afgebroken, kon niet worden voltooid: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync draait niet.</translation>
+    </message>
+    <message>
+        <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
+        <translation>Alleen projecten in de eigen indeling van Quillbinder kunnen worden gedeeld.</translation>
+    </message>
+    <message>
+        <source>This device is not paired with the host.</source>
+        <translation>Dit apparaat is niet gekoppeld met de host.</translation>
+    </message>
+    <message>
+        <source>The folder for the copy could not be made.</source>
+        <translation>De map voor de kopie kon niet worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>The copy of &quot;%1&quot; cannot be used: %2</source>
+        <translation>De kopie van &quot;%1&quot; kan niet worden gebruikt: %2</translation>
+    </message>
+    <message>
+        <source>The host&apos;s list of devices cannot be used: %1</source>
+        <translation>De lijst met apparaten van de host kan niet worden gebruikt: %1</translation>
+    </message>
+    <message>
+        <source>The host is not paired with this device any more.</source>
+        <translation>De host is niet meer met dit apparaat gekoppeld.</translation>
+    </message>
+    <message>
+        <source>Only the host can change the order.</source>
+        <translation>Alleen de host kan de volgorde wijzigen.</translation>
+    </message>
+    <message>
+        <source>This draft holds no text of a document.</source>
+        <translation>Dit concept bevat geen tekst van een document.</translation>
+    </message>
+    <message>
+        <source>The project of this draft is not shared on this device any more.</source>
+        <translation>Het project van dit concept wordt op dit apparaat niet meer gedeeld.</translation>
+    </message>
+    <message>
+        <source>The draft is not there any more.</source>
+        <translation>Het concept is er niet meer.</translation>
+    </message>
+    <message>
+        <source>the project is not available</source>
+        <translation>het project is niet beschikbaar</translation>
+    </message>
+    <message>
+        <source>this device has read-only access to the project</source>
+        <translation>dit apparaat heeft alleen leestoegang tot het project</translation>
+    </message>
+    <message>
+        <source>Live Sync stopped for this project</source>
+        <translation>Live Sync is voor dit project gestopt</translation>
+    </message>
+    <message>
+        <source>this device is not connected to the host</source>
+        <translation>dit apparaat is niet met de host verbonden</translation>
+    </message>
+    <message>
+        <source>the project is being brought up to date</source>
+        <translation>het project wordt bijgewerkt</translation>
+    </message>
+    <message>
+        <source>The device that hosts the project cannot be reached now.</source>
+        <translation>Het apparaat dat het project host, is nu niet bereikbaar.</translation>
+    </message>
+    <message>
+        <source>Hosting cannot be handed over now: %1</source>
+        <translation>De hosting kan nu niet worden overgedragen: %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::ServiceClient</name>
+    <message>
+        <source>the connection to the Live Sync service was lost</source>
+        <translation>de verbinding met de Live Sync-service is verbroken</translation>
+    </message>
+</context>
+<context>
+    <name>qb::collab::ServiceStatus</name>
+    <message>
+        <source>The backup could not be asked for: this device is not connected to the host.</source>
+        <translation>De back-up kon niet worden aangevraagd: dit apparaat is niet met de host verbonden.</translation>
+    </message>
+</context>
+<context>
     <name>qb::commands</name>
     <message>
         <source>A shortcut needs Ctrl, Alt or Meta (or a function key): “%1” alone is needed for writing.</source>
@@ -22870,6 +23401,17 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>PDF (.pdf)</source>
         <translation>PDF (.pdf)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::crypto</name>
+    <message>
+        <source>The Quillbinder wallet</source>
+        <translation>De Quillbinder-wallet</translation>
+    </message>
+    <message>
+        <source>no key store</source>
+        <translation>geen sleutelopslag</translation>
     </message>
 </context>
 <context>
@@ -23428,6 +23970,785 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     </message>
 </context>
 <context>
+    <name>qb::livesync::DraftsDialog</name>
+    <message>
+        <source>Recovery Drafts</source>
+        <translation>Herstelconcepten</translation>
+    </message>
+    <message>
+        <source>Changes that were kept on this device because they could not be sent. They are never deleted by themselves.</source>
+        <translation>Wijzigingen die op dit apparaat zijn bewaard omdat ze niet konden worden verzonden. Ze worden nooit uit zichzelf verwijderd.</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Tijd</translation>
+    </message>
+    <message>
+        <source>Document</source>
+        <translation>Document</translation>
+    </message>
+    <message>
+        <source>Why</source>
+        <translation>Reden</translation>
+    </message>
+    <message>
+        <source>There are no recovery drafts.</source>
+        <translation>Er zijn geen herstelconcepten.</translation>
+    </message>
+    <message>
+        <source>What happened to the draft</source>
+        <translation>Wat er met het concept is gebeurd</translation>
+    </message>
+    <message>
+        <source>Compare</source>
+        <translation>Vergelijken</translation>
+    </message>
+    <message>
+        <source>Keep as Copy</source>
+        <translation>Als kopie bewaren</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Overnemen</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>Take over this draft? The document is locked for you, a snapshot of its present text is made first, and the draft&apos;s text replaces it.</source>
+        <translation>Dit concept overnemen? Het document wordt voor jou vergrendeld, er wordt eerst een momentopname van de huidige tekst gemaakt en de tekst van het concept vervangt die.</translation>
+    </message>
+    <message>
+        <source>Delete Draft</source>
+        <translation>Concept verwijderen</translation>
+    </message>
+    <message>
+        <source>Delete this draft? Its text cannot be brought back.</source>
+        <translation>Dit concept verwijderen? De tekst ervan kan niet worden teruggehaald.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::HostedProjectsDialog</name>
+    <message>
+        <source>Hosted Projects</source>
+        <translation>Gehoste projecten</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Project</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Apparaat</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Toegang</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>The order of the list is the order in which devices take over hosting if this one is lost.</source>
+        <translation>De volgorde van de lijst is de volgorde waarin apparaten de hosting overnemen als dit apparaat wegvalt.</translation>
+    </message>
+    <message>
+        <source>Move Up</source>
+        <translation>Omhoog</translation>
+    </message>
+    <message>
+        <source>Move Down</source>
+        <translation>Omlaag</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting...</source>
+        <translation>Hosting overdragen...</translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Delen stoppen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>This device hosts no shared project.</source>
+        <translation>Dit apparaat host geen gedeeld project.</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Niet verbonden</translation>
+    </message>
+    <message>
+        <source>Access of %1</source>
+        <translation>Toegang van %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::JoinDialog</name>
+    <message>
+        <source>Join a Project</source>
+        <translation>Deelnemen aan een project</translation>
+    </message>
+    <message>
+        <source>Projects shared by your paired devices. Joining makes a full copy on this device, kept up to date while you are connected.</source>
+        <translation>Projecten die door je gekoppelde apparaten worden gedeeld. Deelnemen maakt een volledige kopie op dit apparaat, die bijgewerkt blijft zolang je verbonden bent.</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Project</translation>
+    </message>
+    <message>
+        <source>Shared by</source>
+        <translation>Gedeeld door</translation>
+    </message>
+    <message>
+        <source>Pair a Device...</source>
+        <translation>Een apparaat koppelen...</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Deelnemen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>Copying the project...</source>
+        <translation>Het project wordt gekopieerd...</translation>
+    </message>
+    <message>
+        <source>The project is here. Opening it...</source>
+        <translation>Het project is er. Het wordt geopend...</translation>
+    </message>
+    <message>
+        <source>The project could not be joined: %1</source>
+        <translation>Deelnemen aan het project is niet gelukt: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync staat uit. Zet het eerst aan in Bestand &gt; Opties &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>%1 (not reachable)</source>
+        <translation>%1 (niet bereikbaar)</translation>
+    </message>
+    <message>
+        <source>Pair first</source>
+        <translation>Eerst koppelen</translation>
+    </message>
+    <message>
+        <source>Pair this device first (Pair a Device...); then its projects are listed here.</source>
+        <translation>Koppel dit apparaat eerst (Een apparaat koppelen...); dan staan zijn projecten hier.</translation>
+    </message>
+    <message>
+        <source>No shared projects found. Pair the device that shares the project first.</source>
+        <translation>Geen gedeelde projecten gevonden. Koppel eerst het apparaat dat het project deelt.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncBars</name>
+    <message>
+        <source>Not connected. Your changes are kept on this device.</source>
+        <translation>Niet verbonden. Je wijzigingen blijven op dit apparaat bewaard.</translation>
+    </message>
+    <message>
+        <source>Read-only: %1</source>
+        <translation>Alleen-lezen: %1</translation>
+    </message>
+    <message>
+        <source>%1 asks to edit &quot;%2&quot;.</source>
+        <translation>%1 vraagt om &quot;%2&quot; te mogen bewerken.</translation>
+    </message>
+    <message>
+        <source>Save and Hand Over</source>
+        <translation>Opslaan en overdragen</translation>
+    </message>
+    <message>
+        <source>Decline</source>
+        <translation>Weigeren</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>een ander apparaat</translation>
+    </message>
+    <message>
+        <source>%1 has not answered. You can take over &quot;%2&quot;; the changes %1 has not saved stay on %1 as a recovery draft.</source>
+        <translation>%1 heeft niet geantwoord. Je kunt &quot;%2&quot; overnemen; de wijzigingen die %1 niet heeft opgeslagen, blijven op %1 bewaard als herstelconcept.</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Overnemen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is being worked on on %2.</source>
+        <translation>Er wordt op %2 aan &quot;%1&quot; gewerkt.</translation>
+    </message>
+    <message>
+        <source>Asked %1 to let you edit &quot;%2&quot;...</source>
+        <translation>Aan %1 gevraagd of je &quot;%2&quot; mag bewerken...</translation>
+    </message>
+    <message>
+        <source>Read-only: held by %1, who has not been reachable since %2.</source>
+        <translation>Alleen-lezen: vastgehouden door %1, dat sinds %2 niet bereikbaar is.</translation>
+    </message>
+    <message>
+        <source>a while</source>
+        <translation>een tijdje</translation>
+    </message>
+    <message>
+        <source>Read-only: being edited on %1.</source>
+        <translation>Alleen-lezen: wordt bewerkt op %1.</translation>
+    </message>
+    <message>
+        <source>Ask to Edit</source>
+        <translation>Bewerken aanvragen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncControl</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync draait niet.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncPage</name>
+    <message>
+        <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>
+        <translation>Live Sync zorgt dat één project op meerdere van je apparaten in hetzelfde netwerk gelijk blijft, zolang ze verbonden zijn. Het staat uit totdat je het aanzet. Inhoud reist versleuteld tussen je gekoppelde apparaten; de bestanden van een project dat niet is versleuteld, blijven op elk apparaat leesbaar, en dat geldt ook voor ZIP-back-ups van zo'n project: gebruik de eigen versleuteling van je apparaat en een versleutelde back-upschijf.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync</source>
+        <translation>Live Sync aanzetten</translation>
+    </message>
+    <message>
+        <source>This device&apos;s name:</source>
+        <translation>Naam van dit apparaat:</translation>
+    </message>
+    <message>
+        <source>Keep hosting when the last window is closed</source>
+        <translation>Hosting voortzetten wanneer het laatste venster wordt gesloten</translation>
+    </message>
+    <message>
+        <source>Paired Devices</source>
+        <translation>Gekoppelde apparaten</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Naam</translation>
+    </message>
+    <message>
+        <source>Last seen</source>
+        <translation>Laatst gezien</translation>
+    </message>
+    <message>
+        <source>Pair a Device...</source>
+        <translation>Een apparaat koppelen...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Connect by Address...</source>
+        <translation>Verbinden via adres...</translation>
+    </message>
+    <message>
+        <source>More Ways to Connect</source>
+        <translation>Meer manieren om te verbinden</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <source>Connect by Address</source>
+        <translation>Verbinden via adres</translation>
+    </message>
+    <message>
+        <source>Address of the other device (name or number, and a port if it is not the usual one):</source>
+        <translation>Adres van het andere apparaat (naam of nummer, en een poort als het niet de gebruikelijke is):</translation>
+    </message>
+    <message>
+        <source>Remove Device</source>
+        <translation>Apparaat verwijderen</translation>
+    </message>
+    <message>
+        <source>Remove &quot;%1&quot;? It loses access to every project of this device at once, and has to be paired again to take part.</source>
+        <translation>&quot;%1&quot; verwijderen? Het verliest meteen de toegang tot elk project van dit apparaat en moet opnieuw worden gekoppeld om mee te doen.</translation>
+    </message>
+    <message>
+        <source>No address yet.</source>
+        <translation>Nog geen adres.</translation>
+    </message>
+    <message>
+        <source>Addresses of this device: %1. Port: %2.</source>
+        <translation>Adressen van dit apparaat: %1. Poort: %2.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync to see them.</source>
+        <translation>Zet Live Sync aan om ze te zien.</translation>
+    </message>
+    <message>
+        <source>Fingerprint: %1</source>
+        <translation>Vingerafdruk: %1</translation>
+    </message>
+    <message>
+        <source>Protocol: %1</source>
+        <translation>Protocol: %1</translation>
+    </message>
+    <message>
+        <source>Round trips: %1</source>
+        <translation>Heen-en-terugtijden: %1</translation>
+    </message>
+    <message>
+        <source>Nothing to show.</source>
+        <translation>Niets om te tonen.</translation>
+    </message>
+    <message>
+        <source>Online now</source>
+        <translation>Nu online</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nooit</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncTab</name>
+    <message>
+        <source>Participants</source>
+        <translation>Deelnemers</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Apparaat</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Editing</source>
+        <translation>Bewerken</translation>
+    </message>
+    <message>
+        <source>Request Backup</source>
+        <translation>Back-up aanvragen</translation>
+    </message>
+    <message>
+        <source>Recovery Drafts...</source>
+        <translation>Herstelconcepten...</translation>
+    </message>
+    <message>
+        <source>Selected Document</source>
+        <translation>Geselecteerd document</translation>
+    </message>
+    <message>
+        <source>Ask to Edit</source>
+        <translation>Bewerken aanvragen</translation>
+    </message>
+    <message>
+        <source>Take Over</source>
+        <translation>Overnemen</translation>
+    </message>
+    <message>
+        <source>Stop Editing</source>
+        <translation>Bewerken stoppen</translation>
+    </message>
+    <message>
+        <source>This project is not shared.</source>
+        <translation>Dit project wordt niet gedeeld.</translation>
+    </message>
+    <message>
+        <source>Host: %1
+Your role: %2
+State: %3</source>
+        <translation>Host: %1
+Jouw rol: %2
+Status: %3</translation>
+    </message>
+    <message>
+        <source>this device</source>
+        <translation>dit apparaat</translation>
+    </message>
+    <message>
+        <source>Read-only: %1</source>
+        <translation>Alleen-lezen: %1</translation>
+    </message>
+    <message>
+        <source>(this device)</source>
+        <translation>(dit apparaat)</translation>
+    </message>
+    <message>
+        <source>(host)</source>
+        <translation>(host)</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Not connected since %1</source>
+        <translation>Niet verbonden sinds %1</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Niet verbonden</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n recovery draft(s) on this device</source>
+        <translation>
+            <numerusform>%n herstelconcept op dit apparaat</numerusform>
+            <numerusform>%n herstelconcepten op dit apparaat</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No recovery drafts.</source>
+        <translation>Geen herstelconcepten.</translation>
+    </message>
+    <message>
+        <source>No document is selected.</source>
+        <translation>Er is geen document geselecteerd.</translation>
+    </message>
+    <message>
+        <source>Nobody is editing &quot;%1&quot;.</source>
+        <translation>Niemand bewerkt &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>You are editing &quot;%1&quot;.</source>
+        <translation>Je bewerkt &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is held by %2, who has not been reachable since %3.</source>
+        <translation>&quot;%1&quot; wordt vastgehouden door %2, dat sinds %3 niet bereikbaar is.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is being edited on %2.</source>
+        <translation>&quot;%1&quot; wordt bewerkt op %2.</translation>
+    </message>
+    <message>
+        <source>There was no answer.</source>
+        <translation>Er kwam geen antwoord.</translation>
+    </message>
+    <message>
+        <source>The request was declined.</source>
+        <translation>Het verzoek is geweigerd.</translation>
+    </message>
+    <message>
+        <source>You asked; waiting for the answer.</source>
+        <translation>Je hebt het gevraagd; wachten op het antwoord.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::LiveSyncUi</name>
+    <message>
+        <source>Share This Project...</source>
+        <translation>Dit project delen...</translation>
+    </message>
+    <message>
+        <source>Join a Project...</source>
+        <translation>Deelnemen aan een project...</translation>
+    </message>
+    <message>
+        <source>Request Backup</source>
+        <translation>Back-up aanvragen</translation>
+    </message>
+    <message>
+        <source>Transfer Hosting...</source>
+        <translation>Hosting overdragen...</translation>
+    </message>
+    <message>
+        <source>Hosted Projects...</source>
+        <translation>Gehoste projecten...</translation>
+    </message>
+    <message>
+        <source>Recovery Drafts...</source>
+        <translation>Herstelconcepten...</translation>
+    </message>
+    <message>
+        <source>Stop Sharing</source>
+        <translation>Delen stoppen</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>An unknown device tried to take over hosting of &quot;%1&quot;. It was refused.</source>
+        <translation>Een onbekend apparaat probeerde de hosting van &quot;%1&quot; over te nemen. Het is geweigerd.</translation>
+    </message>
+    <message>
+        <source>Live Sync, %1</source>
+        <translation>Live Sync, %1</translation>
+    </message>
+    <message>
+        <source>Live Sync: %1</source>
+        <translation>Live Sync: %1</translation>
+    </message>
+    <message>
+        <source>Host: %1</source>
+        <translation>Host: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n change(s) waiting to be sent</source>
+        <translation>
+            <numerusform>%n wijziging wacht om te worden verzonden</numerusform>
+            <numerusform>%n wijzigingen wachten om te worden verzonden</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Verlaten</translation>
+    </message>
+    <message>
+        <source>You are editing this document</source>
+        <translation>Je bewerkt dit document</translation>
+    </message>
+    <message>
+        <source>Not reachable since %1</source>
+        <translation>Niet bereikbaar sinds %1</translation>
+    </message>
+    <message>
+        <source>Not reachable</source>
+        <translation>Niet bereikbaar</translation>
+    </message>
+    <message>
+        <source>Being edited on %1</source>
+        <translation>Wordt bewerkt op %1</translation>
+    </message>
+    <message>
+        <source>Share This Project</source>
+        <translation>Dit project delen</translation>
+    </message>
+    <message>
+        <source>This project cannot be shared: %1</source>
+        <translation>Dit project kan niet worden gedeeld: %1</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync draait niet.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::PairingDialog</name>
+    <message>
+        <source>Pair a Device</source>
+        <translation>Een apparaat koppelen</translation>
+    </message>
+    <message>
+        <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
+        <translation>Om twee apparaten te koppelen open je op één ervan het koppelvenster (het blijft twee minuten open) en kies je dat apparaat hier op het andere. Beide tonen dezelfde zes cijfers: vergelijk ze en bevestig.</translation>
+    </message>
+    <message>
+        <source>Devices with an open pairing window</source>
+        <translation>Apparaten met een open koppelvenster</translation>
+    </message>
+    <message>
+        <source>Open the Pairing Window on This Device</source>
+        <translation>Het koppelvenster op dit apparaat openen</translation>
+    </message>
+    <message>
+        <source>Pair With Selected Device</source>
+        <translation>Koppelen met geselecteerd apparaat</translation>
+    </message>
+    <message>
+        <source>Connect by Address...</source>
+        <translation>Verbinden via adres...</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>Koppelcode</translation>
+    </message>
+    <message>
+        <source>Codes Match</source>
+        <translation>Codes komen overeen</translation>
+    </message>
+    <message>
+        <source>They Differ</source>
+        <translation>Ze verschillen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>Waiting for the other device...</source>
+        <translation>Wachten op het andere apparaat...</translation>
+    </message>
+    <message>
+        <source>Connect by Address</source>
+        <translation>Verbinden via adres</translation>
+    </message>
+    <message>
+        <source>Address of the other device (name or number, and a port if it is not the usual one):</source>
+        <translation>Adres van het andere apparaat (naam of nummer, en een poort als het niet de gebruikelijke is):</translation>
+    </message>
+    <message>
+        <source>Waiting for the other device to confirm...</source>
+        <translation>Wachten tot het andere apparaat bevestigt...</translation>
+    </message>
+    <message>
+        <source>Pairing stopped: the codes differ. Someone else may be between the devices; do not pair them.</source>
+        <translation>Het koppelen is gestopt: de codes verschillen. Misschien zit iemand anders tussen de apparaten; koppel ze niet.</translation>
+    </message>
+    <message>
+        <source>Close the Pairing Window</source>
+        <translation>Het koppelvenster sluiten</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync staat uit. Zet het eerst aan in Bestand &gt; Opties &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>The pairing window of this device is open. On the other device, pick this one.</source>
+        <translation>Het koppelvenster van dit apparaat is open. Kies op het andere apparaat dit apparaat.</translation>
+    </message>
+    <message>
+        <source>No device with an open pairing window was found. Open the window on the other device, or connect by address.</source>
+        <translation>Er is geen apparaat met een open koppelvenster gevonden. Open het venster op het andere apparaat, of verbind via adres.</translation>
+    </message>
+    <message>
+        <source>Pick the device to pair with.</source>
+        <translation>Kies het apparaat om mee te koppelen.</translation>
+    </message>
+    <message>
+        <source>Pairing with %1</source>
+        <translation>Koppelen met %1</translation>
+    </message>
+    <message>
+        <source>Compare these digits with those on the other device.</source>
+        <translation>Vergelijk deze cijfers met die op het andere apparaat.</translation>
+    </message>
+    <message>
+        <source>Paired. %1</source>
+        <translation>Gekoppeld. %1</translation>
+    </message>
+    <message>
+        <source>Pairing failed. %1</source>
+        <translation>Koppelen mislukt. %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The devices are paired.</source>
+        <translation>De apparaten zijn gekoppeld.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish.</source>
+        <translation>Het koppelen is niet voltooid.</translation>
+    </message>
+    <message>
+        <source>Another program of this device runs Live Sync&apos;s service.</source>
+        <translation>Een ander programma van dit apparaat draait de service van Live Sync.</translation>
+    </message>
+    <message>
+        <source>Live Sync 1, TLS 1.3</source>
+        <translation>Live Sync 1, TLS 1.3</translation>
+    </message>
+    <message>
+        <source>The device is not found in the network any more.</source>
+        <translation>Het apparaat wordt niet meer in het netwerk gevonden.</translation>
+    </message>
+    <message>
+        <source>The project is not offered by that device any more.</source>
+        <translation>Het project wordt niet meer door dat apparaat aangeboden.</translation>
+    </message>
+    <message>
+        <source>Connecting...</source>
+        <translation>Verbinden...</translation>
+    </message>
+    <message>
+        <source>The host did not let this device in.</source>
+        <translation>De host heeft dit apparaat niet binnengelaten.</translation>
+    </message>
+    <message>
+        <source>Copying the project...</source>
+        <translation>Het project wordt gekopieerd...</translation>
+    </message>
+    <message>
+        <source>The copy did not finish in time.</source>
+        <translation>Het kopiëren is niet op tijd voltooid.</translation>
+    </message>
+    <message>
+        <source>Hosting cannot be handed over now: %1</source>
+        <translation>De hosting kan nu niet worden overgedragen: %1</translation>
+    </message>
+    <message>
+        <source>made after the split</source>
+        <translation>gemaakt na de splitsing</translation>
+    </message>
+    <message>
+        <source>not sent before the takeover</source>
+        <translation>niet verzonden vóór de overname</translation>
+    </message>
+    <message>
+        <source>The draft could not be deleted.</source>
+        <translation>Het concept kon niet worden verwijderd.</translation>
+    </message>
+    <message>
+        <source>This draft cannot be used.</source>
+        <translation>Dit concept kan niet worden gebruikt.</translation>
+    </message>
+    <message>
+        <source>Open the project &quot;%1&quot; in a window first: the draft&apos;s text is taken into it from there.</source>
+        <translation>Open eerst het project &quot;%1&quot; in een venster: de tekst van het concept wordt vanuit dat venster in het project overgenomen.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::WalletPassphraseDialog</name>
+    <message>
+        <source>Create the Quillbinder Wallet</source>
+        <translation>De Quillbinder-wallet maken</translation>
+    </message>
+    <message>
+        <source>Unlock the Quillbinder Wallet</source>
+        <translation>De Quillbinder-wallet ontgrendelen</translation>
+    </message>
+    <message>
+        <source>This device has no system key store, so Quillbinder keeps its keys in its own wallet, a file locked with a master passphrase. Choose the passphrase now; it is asked once each time you start Quillbinder. It is never stored, and nobody can recover it for you: if you lose it, the keys in the wallet are lost.</source>
+        <translation>Dit apparaat heeft geen sleutelopslag van het systeem, dus Quillbinder bewaart zijn sleutels in een eigen wallet, een bestand dat is vergrendeld met een hoofdwachtzin. Kies nu de wachtzin; er wordt eenmaal per start van Quillbinder om gevraagd. Hij wordt nooit opgeslagen en niemand kan hem voor je terughalen: als je hem kwijtraakt, zijn de sleutels in de wallet verloren.</translation>
+    </message>
+    <message>
+        <source>Type the master passphrase of the Quillbinder wallet. It is asked once each time you start Quillbinder.</source>
+        <translation>Typ de hoofdwachtzin van de Quillbinder-wallet. Er wordt eenmaal per start van Quillbinder om gevraagd.</translation>
+    </message>
+    <message>
+        <source>Passphrase:</source>
+        <translation>Wachtzin:</translation>
+    </message>
+    <message>
+        <source>Once more:</source>
+        <translation>Nogmaals:</translation>
+    </message>
+    <message>
+        <source>The two entries are not the same.</source>
+        <translation>De twee invoeren zijn niet gelijk.</translation>
+    </message>
+    <message>
+        <source>This passphrase is accepted.</source>
+        <translation>Deze wachtzin wordt geaccepteerd.</translation>
+    </message>
+</context>
+<context>
     <name>qb::objects::Store</name>
     <message>
         <source>The templates of the objects (%1) could not be read; the standard templates are used. The file stays as it is until the templates are changed.</source>
@@ -23609,6 +24930,34 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>fits in RAM</source>
         <translation>past in RAM</translation>
+    </message>
+    <message>
+        <source>The language of the voice pack is not valid.</source>
+        <translation>De taal van het stempakket is niet geldig.</translation>
+    </message>
+    <message>
+        <source>The voice pack cannot be read as a zip file.</source>
+        <translation>Het stempakket kan niet als zipbestand worden gelezen.</translation>
+    </message>
+    <message>
+        <source>The voice pack holds a file that does not belong to it (%1), so it was not installed.</source>
+        <translation>Het stempakket bevat een bestand dat er niet bij hoort (%1), dus het is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The voice pack is empty.</source>
+        <translation>Het stempakket is leeg.</translation>
+    </message>
+    <message>
+        <source>%1 could not be made.</source>
+        <translation>%1 kon niet worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>%1 kon niet worden geschreven.</translation>
+    </message>
+    <message>
+        <source>The voice pack has no file.</source>
+        <translation>Het stempakket bevat geen bestand.</translation>
     </message>
     <message>
         <source>This model does not have this voice.</source>
@@ -23815,6 +25164,43 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>That window has no project open any more.</source>
         <translation>Dat venster heeft geen project meer geopend.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ui::LiveSyncStatusWindow</name>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Hosted projects</source>
+        <translation>Gehoste projecten</translation>
+    </message>
+    <message>
+        <source>Projects hosted for other devices</source>
+        <translation>Projecten die voor andere apparaten worden gehost</translation>
+    </message>
+    <message>
+        <source>Open Project</source>
+        <translation>Project openen</translation>
+    </message>
+    <message>
+        <source>Stop Hosting and Quit</source>
+        <translation>Hosting stoppen en afsluiten</translation>
+    </message>
+    <message numerus="yes">
+        <source>Hosting %n project(s) for other devices</source>
+        <translation>
+            <numerusform>Hosting van %n project voor andere apparaten</numerusform>
+            <numerusform>Hosting van %n projecten voor andere apparaten</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%n device(s) connected)</source>
+        <translation>
+            <numerusform>%1 (%n apparaat verbonden)</numerusform>
+            <numerusform>%1 (%n apparaten verbonden)</numerusform>
+        </translation>
     </message>
 </context>
 <context>
