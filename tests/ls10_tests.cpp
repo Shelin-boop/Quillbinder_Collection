@@ -399,19 +399,23 @@ static void testMesh(const QString &tmp)
         delete l;
     }
     {
-        const auto before = t.C->svc->addressesOf(t.B->deviceId());
-        // C's own link to B: an attacker with C's key is not needed, B signs wrongly on purpose
-        QJsonObject rec{{"device", t.B->deviceId()}, {"name", "Bee"}, {"port", 9}, {"addrs", QJsonArray{"10.9.9.9"}}, {"at", double(QDateTime::currentSecsSinceEpoch() + 5000)}, {"sig", "AAAA"}};
-        TlsLink *l = TlsLink::connectTo("127.0.0.1", t.C->svc->port(), t.B->id.get(), net::TrustPolicy::pinned(t.C->id->pin()));
+        // a second link between two members replaces the first only at the end the tie-break favours (the receiving device's id is
+        // the higher one): the forged message is sent that way, so that it is read and not dropped as a duplicate
+        Dev &to = t.B->deviceId() > t.C->deviceId() ? *t.B : *t.C;
+        Dev &as = &to == t.B.get() ? *t.C : *t.B;
+        const auto before = to.svc->addressesOf(as.deviceId());
+        QJsonObject rec{{"device", as.deviceId()}, {"name", as.name}, {"port", 9}, {"addrs", QJsonArray{"10.9.9.9"}}, {"at", double(QDateTime::currentSecsSinceEpoch() + 5000)}, {"sig", "AAAA"}};
+        TlsLink *l = TlsLink::connectTo("127.0.0.1", to.svc->port(), as.id.get(), net::TrustPolicy::pinned(to.id->pin()));
         waitFor([&] { return l->state() == net::Link::State::Ready; }, 5000);
         l->send(net::Frame::json(proto::make(proto::T::PRESENCE, t.uuid, {{"rec", rec}})));
-        QThread::msleep(500);
-        waitFor([&] { return false; }, 500);
-        const auto after = t.C->svc->addressesOf(t.B->deviceId());
+        waitFor([] { return false; }, 1000);
+        const bool read = l->state() == net::Link::State::Ready; // (taken as the direct link: its first message was read)
+        const auto after = to.svc->addressesOf(as.deviceId());
         bool bogus = false;
         for (const auto &a : after)
             bogus = bogus || a.first == QLatin1String("10.9.9.9") || a.second == 9;
-        check(!bogus && after.size() >= before.size(), QStringLiteral("a presence message with a wrong signature teaches no address"));
+        check(read && !bogus && after.size() >= before.size(), QStringLiteral("a presence message with a wrong signature teaches no address"),
+              QStringLiteral("read=%1 bogus=%2").arg(read).arg(bogus));
         delete l;
     }
     // member trust holds for the project whose signed list names the device: C hosts a second project that only the host shares
