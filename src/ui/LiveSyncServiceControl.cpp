@@ -1,5 +1,6 @@
 #include "ui/LiveSyncServiceControl.h"
 
+#include "core/TestSwitches.h"
 #include "core/collab/Authority.h"
 #include "core/collab/net/PeerStore.h"
 #include "ui/AppSettings.h"
@@ -60,8 +61,19 @@ ServiceControl::ServiceControl(Service *external, QObject *parent) : LiveSyncCon
         cfg.deviceName = prefDeviceName();
         cfg.backupDir = [] { return AppSettings::instance().backupDir; }; // the writer's backup folder and number kept, as they are then
         cfg.backupKeep = [] { return AppSettings::instance().backupKeep; };
+        // the suites' switches (test builds only), as the service process reads them: several programs on one machine, each a
+        // device with a port of its own, without discovery, knowing the others' addresses (the system test's family S-F)
+        if (QB_TEST_ENV_SET("QB_LS_PORT"))
+            cfg.port = quint16(QB_TEST_ENV("QB_LS_PORT").toUInt());
+        if (QB_TEST_ENV_SET("QB_LS_NO_DISCOVERY"))
+            cfg.discovery = false;
         m_svc = new Service(cfg, this);
         m_owned = true;
+        if (QB_TEST_ENV_SET("QB_LS_PEERS")) // "<device id>=<address>:<port>;..."
+            for (const QString &part : QB_TEST_ENV("QB_LS_PEERS").split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+                const QString id = part.section(QLatin1Char('='), 0, 0), where = part.section(QLatin1Char('='), 1);
+                m_svc->setPeerAddress(id, where.section(QLatin1Char(':'), 0, 0), quint16(where.section(QLatin1Char(':'), 1).toUInt()));
+            }
     }
     wire();
     if (m_owned) // the last window is closed and the program ends: hosting may go on in a service process

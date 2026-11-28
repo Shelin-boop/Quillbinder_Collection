@@ -175,6 +175,8 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   second start made a new session without the grace).
 - **Test switches** (test builds only): `QB_LS_BLOCK` (a file `ls-block.txt` in the data folder lists the devices this one cannot
   reach), `QB_LS_ADDRESS`, `QB_LS_TRACE`, `QB_LS_KILL_AT=<step>` (the service process ends at a named step of the authority).
+  `QB_LS_PORT`, `QB_LS_NO_DISCOVERY` and `QB_LS_PEERS` are read by the service process and, since the system test's family S-F, by
+  the program's own service as well (`ServiceControl`), so that several programs on one machine are devices of their own.
 
 ## 0.99.0: the second audit's fixes (storage, start, switch, pairing)
 

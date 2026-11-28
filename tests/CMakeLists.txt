@@ -453,6 +453,7 @@ add_executable(qb_crashsafe_tests crashsafe_tests.cpp crashsafe/cs.h crashsafe/c
                crashsafe/cs_sys_writing2.cpp crashsafe/cs_sys_views.cpp crashsafe/cs_sys_more.cpp
                crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
                crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp
+               crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
@@ -470,6 +471,11 @@ if(UNIX AND NOT APPLE)
   target_link_libraries(qbfault PRIVATE dl pthread)
   set_target_properties(qbfault PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib")
   add_dependencies(qb_crashsafe_tests qbfault)
+  # 0.99.0: the driver of real programs for the family S-F (LD_PRELOAD into quillbinder; Qt only, no symbol of the program)
+  add_library(qbdriver MODULE crashsafe/driver.cpp)
+  target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
+  set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib" AUTOMOC OFF)
+  add_dependencies(qb_crashsafe_tests qbdriver)
 endif()
 endif()
 

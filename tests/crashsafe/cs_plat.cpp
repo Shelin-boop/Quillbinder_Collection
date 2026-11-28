@@ -431,6 +431,9 @@ QString notOnThisPlatform(const QString &caseId)
         {QStringLiteral("X-11"), QStringLiteral("fault injection by LD_PRELOAD")},
         {QStringLiteral("X-12"), QStringLiteral("fault injection by LD_PRELOAD")},
     };
+    // 0.99.0: Live Sync between real programs clicks in them through the driver, a library loaded by LD_PRELOAD
+    if (caseId.startsWith(QLatin1String("S-F")))
+        return QStringLiteral("the driver of real programs (LD_PRELOAD)");
     return list.value(caseId);
 #else
     Q_UNUSED(caseId);

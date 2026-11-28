@@ -233,6 +233,15 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-Y03"), QStringLiteral("Texts that have not arrived yet"), 60, 60, QString(), caseSY03, true},
         {QStringLiteral("S-Y03e"), QStringLiteral("Texts that have not arrived yet (encrypted project)"), 88, 88, QString(), caseSY03, true},
         {QStringLiteral("S-Y04"), QStringLiteral("A writing week on two computers"), 360, 360, QString(), caseSY04, false},
+        // ---- Live Sync (0.99.0): real programs, each device with its own data folder, on this machine's own address
+        {QStringLiteral("S-F01"), QStringLiteral("Live Sync: pair, share, both write, close and open again"), 90, 170, QString(), caseSF01, false},
+        {QStringLiteral("S-F02"), QStringLiteral("Live Sync: Ask to Edit, Decline, Take Over"), 100, 100, QString(), caseSF02, false},
+        {QStringLiteral("S-F03"), QStringLiteral("Live Sync: the host killed during a stream of commits"), 220, 500, QString(), caseSF03, false},
+        {QStringLiteral("S-F04"), QStringLiteral("Live Sync: failover, the old host's return, the handback"), 230, 300, QString(), caseSF04, false},
+        {QStringLiteral("S-F05"), QStringLiteral("Live Sync: Remove a device, Stop Sharing"), 165, 165, QString(), caseSF05, false},
+        {QStringLiteral("S-F06"), QStringLiteral("Live Sync off: nothing starts, nothing listens"), 60, 60, QString(), caseSF06, false},
+        {QStringLiteral("S-F07"), QStringLiteral("Live Sync: an encrypted project hosted again after a restart"), 160, 160, QString(), caseSF07, false},
+        {QStringLiteral("S-F08"), QStringLiteral("Live Sync: a recovery draft compared, kept as a copy, taken over"), 110, 110, QString(), caseSF08, false},
         // ---- endurance
         {QStringLiteral("S-E01"), QStringLiteral("A writing day in Scrivener format"), 600, 3600, QString(), caseSE01, true},
         {QStringLiteral("S-E02"), QStringLiteral("A writing day in Quillbinder format"), 300, 1200, QString(), caseSE02, true},
@@ -264,6 +273,9 @@ const std::vector<Case> &cases()
         {QStringLiteral("U-24"), QStringLiteral("The focus line in every part and every theme"), 90, 90, QString(), caseU24, false},
         {QStringLiteral("U-25"), QStringLiteral("Link contrast in every theme"), 45, 45, QString(), caseU25, false},
         {QStringLiteral("U-26"), QStringLiteral("The menu walk: depth and names"), 90, 90, QString(), caseU26, false},
+        {QStringLiteral("U-27"), QStringLiteral("The mind map's format bar on several notes at once"), 30, 30, QString(), caseU27, false},
+        {QStringLiteral("U-28"), QStringLiteral("Navigate > Inspect lists a tab added later"), 30, 30, QString(), caseU28, false},
+        {QStringLiteral("U-29"), QStringLiteral("The welcome project in the dark theme"), 40, 40, QString(), caseU29, false},
         // ---- whole program (6.4)
         {QStringLiteral("X-01"), QStringLiteral("Real start, real keys"), 240, 240, QString(), caseX01, false},
         {QStringLiteral("X-02"), QStringLiteral("Killed while typing"), 360, 360, QString(), caseX02, false},
