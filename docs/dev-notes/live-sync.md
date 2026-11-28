@@ -2,7 +2,7 @@
 
 Live Sync keeps one project the same on several devices of one network while they are connected. It is built into the program
 (`src/core/collab/`, compiled into `qbcore`), off by default, and with it off nothing of it runs. This note says how the parts fit and
-why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls8`
+why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
 ## The parts
@@ -120,3 +120,31 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   starts finds the socket taken and sends `W_STOP`; only a service process (`quitWhenIdle`) answers "stopping" and ends, then the program
   hosts itself. A failed `Service::start` closes its listener and discovery again.
 - Pitfall: `QB_LS5_SCREENS_FULL` is gone, the second half of the screens test always runs.
+
+## The networking behind the failover rules (work package 10)
+
+- **Direct links between members** (`Service::mesh*`): every device of a shared project keeps a TLS link to each other member that the
+  main link (client to host) does not cover; a host, also one that was cut off, dials out too. They carry the authority's messages
+  (votes, proofs, announcements: `authSend` falls back to them) and signed `PRESENCE` messages. A key that is in the signed list of a
+  project gets `Trust::Member` (`memberTrust`): it may open a direct link for that project and join a project this device hosts whose
+  list names it, nothing else (no project list; `route` and `meshAccept` check the project). Two links between the same pair: the one
+  the lower device id opened stays, decided the same way at both ends; a test that opens a second link must send towards the device
+  with the higher id, or its message is dropped with the duplicate.
+- **Addresses and names** (`presenceRecord` / `onPresence`): every 3 s each device sends its addresses, port and name, signed with its
+  key; the host passes the records on (with the address it saw), so clients learn each other's and a new host's address without
+  discovery (`m_addrs`, used by `connectClient` and `meshDial`). Only the device itself speaks for its record (the signature), an older
+  record is ignored, names lose control characters. A new name reaches the host's peers and lock table (`HostSession::renameDevice`),
+  the signed list (the host publishes it again) and the registry's host name.
+- **Locks**: a planned hand-over carries the table (PREPARED and COMMIT, the digest in the proof); `LockTable::adopt` keeps owner and
+  lease with this epoch's generation, so editors keep their locks. A host without the table (an election, a restart: the hook
+  `lockTableLost`) starts empty with a 5 s grace: re-requests that name their base revision are granted at once, other lock and edit
+  requests wait in `HostSession::m_graceQueue` and are answered when it ends (before, they were refused with `HOST_BUSY`, which a window
+  shows as a refusal).
+- **Reunion**: an old host that meets a newer epoch makes its copy again by manifest (`livesync-replica.json` written not ready) unless
+  the stored chain holds its own planned hand-over from that state (`handedOnFromHere`); decided from stored data, so a crash between
+  the steps decides the same way. Pitfall found by the crash test: a copy that became host and ended right after storing ACTIVE started
+  from the folder's old `livesync/state.json` (an older hosting of the same folder) with a lower seq, so its next commits were taken as
+  already seen by the others; `beginHost` now starts it from its copy's state. Hosting is no longer started twice at a restart (the
+  second start made a new session without the grace).
+- **Test switches** (test builds only): `QB_LS_BLOCK` (a file `ls-block.txt` in the data folder lists the devices this one cannot
+  reach), `QB_LS_ADDRESS`, `QB_LS_TRACE`, `QB_LS_KILL_AT=<step>` (the service process ends at a named step of the authority).
