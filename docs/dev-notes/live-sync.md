@@ -130,6 +130,10 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   `NO_ACCESS` first) and closes the direct links. `memberTrust` gives `Member` for a hosted project only to keys in its access list, so a
   removed device gets `Pairing` while the window is open. Pitfall: while the pairing window is open, any key, also a removed device's
   own reconnects, is taken for a pairing attempt and uses the window's turns (the suite closes the window first).
+- **Project ids are names, not paths** (AU-14): `Registry::isUuid` (the form of `newUuid`) is checked where an id comes in: the list of a
+  paired device (`fetchRemoteProjects`), `joinProject`, the registry's load and `upsert`; an id is used in `replicas/<uuid>/` and in
+  `host-<uuid>.lock`. `joinProject` takes `replicas/<uuid>/<title>.quillbinder` only when it is inside the copies' folder and new or empty,
+  else `<title> 2.quillbinder` and so on: the first full sync removes every file the host does not list.
 
 ## The networking behind the failover rules (work package 10)
 

@@ -41,14 +41,15 @@ after 60 s (not before, not without sync, not while busy). Seven of the checks w
 (majority, the stored RETIRED, the stored vote, the member test, 60 s, the drafts, 30 s, the hash test).
 ## ls10 (0.99.0: Live Sync, the networking behind the failover rules)
 
-`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|failover|partition|handover|crash>[,...]`
+`qb_ls10_tests` (under xvfb; about 4.5 minutes; needs the Botan TLS pack and the program `build/quillbinder`; `QB_LS10_PART=<mesh|names|locks|revoke|joinpath|failover|partition|handover|crash>[,...]`
 runs one part, `QB_LS10_TRACE=1` traces the service processes). In one process: direct links between two clients that paired only with
 the host, a non-member refused, a member of one project refused for another (link and join), no project list for a member, a forged
 presence message ignored; names that reach existing sessions (peers, locks, the signed list, the host's name) without control
 characters; a hand-over that keeps every lock (same lease, new epoch), the grace (a request waits, a returning editor first, the waiting
 one then refused; after a failover only what clashes with the locks held before waits), the grace after a host's restart; Remove and access None at once (part `revoke`, second audit AU-11: the signed list and membership.json
 without the device, its connection and lock gone, no new join, pairing again, Reader loses its locks and joins again as a reader; seen to
-fail without the fix). With three service processes on localhost: a failover of three devices (votes over
+fail without the fix); a project id from a paired device that is a path (part `joinpath`, AU-14: not listed, not joined, not kept in the
+registry, a copy's folder that holds something not reused; seen to fail without the fix). With three service processes on localhost: a failover of three devices (votes over
 the direct links, the third follows by the signed address, re-locks in the new epoch), a 2:1 partition with the old host alone (it keeps
 hosting, reunion with drafts per document, folders equal, nothing merged, the handback after a minute), a planned hand-over while an
 editor holds a lock, and crashes (`QB_LS_KILL_AT`): the next target right after it stored ACTIVE, the old host during the reunion after

@@ -9,7 +9,7 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|revoke|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|revoke|joinpath|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -681,6 +681,79 @@ static void testRevoke(const QString &tmp)
     }
 }
 
+// ---------------------------------------------------------------- a project id from another device is no path (second audit, AU-14)
+
+static void testJoinPath(const QString &tmp)
+{
+    std::printf("== a project id from a paired device never becomes a path\n");
+    check(Registry::isUuid(Registry::newUuid()) && !Registry::isUuid("../../../../Documents") && !Registry::isUuid(QString()) &&
+              !Registry::isUuid("11111111-2222-3333-4444-55555555555/") && !Registry::isUuid("11111111-2222-3333-4444-5555555555555"),
+          QStringLiteral("only the form of a project id counts as one"));
+    {
+        const QString dir = tmp + "/joinpath/reg";
+        QDir().mkpath(dir);
+        const QString good = Registry::newUuid();
+        writeAll(dir + "/registry.json", QJsonDocument(QJsonObject{{"v", 1}, {"projects", QJsonArray{
+            QJsonObject{{"uuid", "../../elsewhere"}, {"role", "client"}, {"folder", tmp + "/joinpath/elsewhere"}},
+            QJsonObject{{"uuid", good}, {"role", "client"}, {"folder", tmp + "/joinpath/fine"}}}}}).toJson());
+        Registry reg(dir);
+        check(reg.entries().size() == 1 && reg.entries().first().uuid == good, QStringLiteral("the registry does not use an entry whose id is no project id"));
+        RegistryEntry bad;
+        bad.uuid = "../x";
+        bad.folder = tmp + "/joinpath/x";
+        check(!reg.upsert(bad) && !reg.find("../x"), QStringLiteral("... and takes none"));
+    }
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available())
+        return;
+    auto F = makeDev(tmp + "/joinpath", "Fakehost");
+    auto B = makeDev(tmp + "/joinpath", "Bee");
+    if (!pair(*F, *B)) {
+        check(false, QStringLiteral("(B pairs with a device)"));
+        return;
+    }
+    F->svc->stop();
+    // the paired device answers the list of projects with a path for an id
+    net::TrustPolicy trust;
+    const QByteArray pinB = B->id->pin();
+    trust.decide = [pinB](const QByteArray &pin, bool) { return pin == pinB ? net::PeerInfo::Trust::Paired : net::PeerInfo::Trust::Unknown; };
+    net::TlsServer fake(F->id.get(), trust);
+    fake.listen(QHostAddress::LocalHost, 0);
+    const QString good = Registry::newUuid();
+    QObject::connect(&fake, &net::TlsServer::newLink, &fake, [&](TlsLink *l) {
+        QObject::connect(l, &net::Link::frameReceived, l, [l, good](const net::Frame &f) {
+            bool ok = false;
+            const QJsonObject m = f.object(&ok);
+            if (ok && m.value("t").toString() == QLatin1String(proto::T::PROJECT_LIST))
+                l->send(net::Frame::json(proto::replyTo(m, QLatin1String(proto::T::PROJECTS), QJsonObject{{"projects", QJsonArray{
+                    QJsonObject{{"p", "../../../../../victim"}, {"title", "Victim"}}, QJsonObject{{"p", good}, {"title", "Fine"}}}}})));
+        });
+    });
+    B->svc->setPeerAddress(F->deviceId(), "127.0.0.1", fake.port());
+    bool listed = false;
+    QObject::connect(B->svc.get(), &Service::remoteProjectsChanged, B->svc.get(), [&] { listed = listed || !B->svc->remoteProjects().isEmpty(); });
+    B->svc->fetchRemoteProjects();
+    waitFor([&] { return listed; }, 8000);
+    QStringList ids;
+    for (const Service::RemoteProject &r : B->svc->remoteProjects())
+        ids << r.uuid;
+    check(ids == QStringList{good}, QStringLiteral("a listed project whose id is a path is left out of the list to join"), ids.join(','));
+    // joining with such an id: refused, and nothing is made outside the copies' folder
+    const QString victim = tmp + "/joinpath/victim/Victim.quillbinder";
+    writeAll(victim + "/keep.txt", "a project of the writer's own");
+    const QString relative = QDir(B->dir + "/replicas/x").relativeFilePath(tmp + "/joinpath/victim");
+    QString err;
+    const QString got = B->svc->joinProject(F->deviceId(), relative, "Victim", "127.0.0.1", fake.port(), &err);
+    check(got.isEmpty() && !err.isEmpty() && readAll(victim + "/keep.txt") == "a project of the writer's own",
+          QStringLiteral("joining a project whose id is a path is refused; the folder it names is not touched"), got + " | " + err);
+    // a copy's folder that holds something already (an earlier copy kept as a project of its own) is never taken for a new copy
+    const QString used = B->dir + "/replicas/" + good + "/Fine.quillbinder";
+    writeAll(used + "/kept.txt", "an earlier copy");
+    const QString got2 = B->svc->joinProject(F->deviceId(), good, "Fine", "127.0.0.1", fake.port(), &err);
+    check(!got2.isEmpty() && QDir::cleanPath(got2) != QDir::cleanPath(used) && got2.startsWith(B->dir + "/replicas/") && readAll(used + "/kept.txt") == "an earlier copy",
+          QStringLiteral("a copy is made in a new folder beside a folder that holds something"), got2);
+    B->svc->stopSharing(good);
+}
+
 // ---------------------------------------------------------------- processes
 
 struct Cluster {
@@ -1122,6 +1195,8 @@ int main(int argc, char **argv)
         testLocks(tmp);
     if (want("revoke"))
         testRevoke(tmp);
+    if (want("joinpath"))
+        testJoinPath(tmp);
     if (want("failover"))
         testFailover(tmp, program);
     if (want("partition"))

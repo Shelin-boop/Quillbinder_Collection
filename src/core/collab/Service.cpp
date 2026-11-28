@@ -1212,6 +1212,9 @@ QString Service::joinProject(const QString &hostDeviceId, const QString &uuid, c
     };
     if (!m_running)
         return fail(tr("Live Sync is not running."));
+    // the id comes from another device and becomes a folder name: only the form of a project id is taken
+    if (!Registry::isUuid(uuid))
+        return fail(tr("The other device sent a project that cannot be joined."));
     RegistryEntry known;
     if (m_registry->find(uuid, &known) && !known.stopped)
         return known.folder;
@@ -1227,7 +1230,22 @@ QString Service::joinProject(const QString &hostDeviceId, const QString &uuid, c
     RegistryEntry e;
     e.uuid = uuid;
     e.host = false;
-    e.folder = replicaFolderFor(uuid, title);
+    // the copy's folder lies in the copies' folder and is new or empty: the first full sync removes every file the host does not
+    // list, so it must never be a folder that holds something (an earlier copy kept as a project of its own gets a new name beside it)
+    const QString inside = clean(m_cfg.replicasDir) + QLatin1Char('/');
+    const QString first = replicaFolderFor(uuid, title);
+    for (int n = 1; n <= 100 && e.folder.isEmpty(); ++n) {
+        QString f = first;
+        if (n > 1)
+            f.insert(f.size() - int(qstrlen(".quillbinder")), QStringLiteral(" %1").arg(n));
+        if (!clean(f).startsWith(inside))
+            break;
+        const QFileInfo fi(f);
+        if (!fi.exists() || (fi.isDir() && !fi.isSymLink() && QDir(f).isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)))
+            e.folder = clean(f);
+    }
+    if (e.folder.isEmpty())
+        return fail(tr("The folder for the copy could not be made."));
     e.title = title;
     e.hostDeviceId = hostDeviceId;
     e.hostName = rec.name;
@@ -2132,7 +2150,7 @@ void Service::fetchRemoteProjects()
                 rp.address = address;
                 rp.port = port;
                 RegistryEntry known;
-                if (!rp.uuid.isEmpty() && !(m_registry->find(rp.uuid, &known) && !known.stopped))
+                if (Registry::isUuid(rp.uuid) && !(m_registry->find(rp.uuid, &known) && !known.stopped)) // (an id becomes a folder name)
                     m_remote << rp;
             }
             emit remoteProjectsChanged();
