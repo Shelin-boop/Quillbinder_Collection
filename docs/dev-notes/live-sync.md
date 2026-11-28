@@ -139,7 +139,9 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   lease with this epoch's generation, so editors keep their locks. A host without the table (an election, a restart: the hook
   `lockTableLost`) starts empty with a 5 s grace: re-requests that name their base revision are granted at once, other lock and edit
   requests wait in `HostSession::m_graceQueue` and are answered when it ends (before, they were refused with `HOST_BUSY`, which a window
-  shows as a refusal).
+  shows as a refusal). After an election only requests that clash with what the copy last knew to be locked wait (`setLockGrace(ms,
+  held)`; nothing locked: no grace); a restarted host knows nothing, so every request waits. Pitfall: a grace for everything froze
+  `ls5`'s failover, which runs on a manual clock (its first lock was never given).
 - **Reunion**: an old host that meets a newer epoch makes its copy again by manifest (`livesync-replica.json` written not ready) unless
   the stored chain holds its own planned hand-over from that state (`handedOnFromHere`); decided from stored data, so a crash between
   the steps decides the same way. Pitfall found by the crash test: a copy that became host and ended right after storing ACTIVE started
