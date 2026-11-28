@@ -1,4 +1,6 @@
 #include "ui/Inspector.h"
+#include "ui/MessageLine.h"
+#include "core/SafeSave.h"
 #include "core/TestSwitches.h"
 #include "ui/HintLabel.h"
 #include "ui/Ask.h"
@@ -293,6 +295,9 @@ Inspector::Inspector(QWidget *parent) : QWidget(parent)
     m_commentTimer.setSingleShot(true);
     m_commentTimer.setInterval(400);
     connect(&m_commentTimer, &QTimer::timeout, this, &Inspector::refreshComments);
+    m_messages = new MessageLine(this);
+    m_messages->setObjectName(QStringLiteral("inspectorMessageLine"));
+    lay->addWidget(m_messages);
     showTab(Notes);
 }
 
@@ -431,15 +436,15 @@ void Inspector::setSynopsisImage(const QString &file)
         return;
     const QString dir = m_project->contentDir(m_item->id);
     if (!m_item->synopsisImage.isEmpty())
-        QFile::remove(dir + QLatin1Char('/') + m_item->synopsisImage);
+        safesave::removeFile(dir + QLatin1Char('/') + m_item->synopsisImage); // 0.99.0: through the gate (Live Sync)
     if (file.isEmpty()) {
         m_item->synopsisImage.clear();
     } else {
         QDir().mkpath(dir);
         const QString suffix = QFileInfo(file).suffix().toLower();
         const QString name = QStringLiteral("card.") + (suffix.isEmpty() ? QStringLiteral("png") : suffix);
-        QFile::remove(dir + QLatin1Char('/') + name);
-        if (!QFile::copy(file, dir + QLatin1Char('/') + name))
+        safesave::removeFile(dir + QLatin1Char('/') + name);
+        if (!safesave::copyFile(file, dir + QLatin1Char('/') + name)) // (0.99.0: encrypted in an encrypted project)
             return;
         m_item->synopsisImage = name;
     }
@@ -465,7 +470,7 @@ void Inspector::refreshNotesTab()
     m_synopsis->setVisible(!showImage);
     m_synopsisImage->setVisible(showImage);
     if (showImage && !m_item->synopsisImage.isEmpty()) {
-        QPixmap pm(m_project->contentDir(m_item->id) + QLatin1Char('/') + m_item->synopsisImage);
+        const QPixmap pm = QPixmap::fromImage(vault::readImage(m_project->contentDir(m_item->id) + QLatin1Char('/') + m_item->synopsisImage));
         m_synopsisImage->setPixmap(pm.scaled(m_synopsisImage->size().expandedTo(QSize(200, 120)), Qt::KeepAspectRatio,
                                              Qt::SmoothTransformation));
         m_synopsisImage->setToolTip(tr("Drop another image here to replace it; right-click for more."));
@@ -2001,7 +2006,23 @@ bool Inspector::focusNotes()
     return true;
 }
 
-// The one name of a tab: the tab button's tooltip and the entry of Navigate > Inspect (0.94.0)
+// 0.99.0: the short name in title case that Navigate > Inspect shows (the tooltips are long sentences; each begins with
+// the same words)
+QString Inspector::tabName(Tab t)
+{
+    switch (t) {
+    case Notes: return tr("Synopsis and Notes");
+    case Bookmarks: return tr("Bookmarks");
+    case Metadata: return tr("Metadata");
+    case Snapshots: return tr("Snapshots");
+    case Comments: return tr("Comments and Footnotes");
+    case MindMap: return tr("Mind Map");
+    case Objects: return tr("Objects");
+    }
+    return {};
+}
+
+// The tab button's tooltip (0.94.0 also the entry of Navigate > Inspect)
 QString Inspector::tabToolTip(Tab t)
 {
     switch (t) {
@@ -2064,6 +2085,22 @@ bool Inspector::showExtraTab(const QString &key)
         return false;
     showTab(Tab(int(Objects) + 1 + i)); // the tools' pages follow the program's
     return true;
+}
+
+void Inspector::setExtraTabVisible(const QString &key, bool visible)
+{
+    const int i = int(m_extraKeys.indexOf(key));
+    if (i < 0)
+        return;
+    m_extraButtons[i]->setVisible(visible);
+    if (!visible && currentExtraTab() == key)
+        showTab(Notes);
+}
+
+bool Inspector::extraTabVisible(const QString &key) const
+{
+    const int i = int(m_extraKeys.indexOf(key));
+    return i >= 0 && !m_extraButtons[i]->isHidden();
 }
 
 QString Inspector::currentExtraTab() const

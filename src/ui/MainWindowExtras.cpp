@@ -63,12 +63,12 @@ void MainWindow::createExtraActions()
         return ac;
     };
     // ---- Format > Font (0.94.0; before: Format > Font)
-    connect(act(QStringLiteral("installFonts"), tr("&Install Font Files…"), QStringLiteral("font")), &QAction::triggered, this,
+    connect(act(QStringLiteral("installFonts"), tr("I&nstall Font Files…"), QStringLiteral("font")), &QAction::triggered, this,
             [this] { installFonts(); });
-    connect(act(QStringLiteral("fontFolder"), tr("Open &Font Folder"), QStringLiteral("folder-open")), &QAction::triggered, this, [] {
+    connect(act(QStringLiteral("fontFolder"), tr("&Open Font Folder"), QStringLiteral("folder-open")), &QAction::triggered, this, [] {
         QDesktopServices::openUrl(QUrl::fromLocalFile(fontinstall::userFontDir()));
     });
-    connect(act(QStringLiteral("fontManager"), tr("Open Font &Manager of the Desktop"), QStringLiteral("preferences-desktop-font")),
+    connect(act(QStringLiteral("fontManager"), tr("Open Font Manager of &the Desktop"), QStringLiteral("preferences-desktop-font")),
             &QAction::triggered, this, [this] {
                 QString which;
                 if (!fontinstall::openFontManager(&which))
@@ -87,7 +87,7 @@ void MainWindow::createExtraActions()
     });
     // ---- icons
     connect(act(QStringLiteral("resetIcon"), tr("&Reset Icon to Default")), &QAction::triggered, this, [this] { setIconFor(QString()); });
-    connect(act(QStringLiteral("iconFromText"), tr("Icon from &Text…")), &QAction::triggered, this, [this] {
+    connect(act(QStringLiteral("iconFromText"), tr("Icon From &Text…")), &QAction::triggered, this, [this] {
         if (!m_project)
             return;
         IconFromTextDialog dlg(m_project.get(), this);
@@ -102,6 +102,7 @@ void MainWindow::createExtraActions()
             setIconFor(dlg.chosen());
     });
     createProfileActions(); // 0.95.0: View > Profiles and the switches of the Profiles and Labels toolbars
+    createReadAloudActions(); // 0.99.0 (item 114): the switch of the Read Aloud toolbar
     // ---- icon bar
     QAction *showBar = act(QStringLiteral("showIconBar"), tr("&Icon Bar"));
     showBar->setCheckable(true);
@@ -401,8 +402,8 @@ void MainWindow::showDeveloperGuide()
             .replace(QLatin1String("{{VERSION}}"), QLatin1String(QB_APP_VERSION))
             .replace(QLatin1String("{{RUNTIME}}"), QLatin1String(QB_RUNTIME_ID))
             .replace(QLatin1String("{{SUFFIX}}"), QLatin1String(QB_PROJECT_SUFFIX)) // (0.94.0: the moved part of the manual uses them)
-            .replace(QLatin1String("{{FILE}}"), QLatin1String(QB_PROJECT_FILE_SUFFIX))
-            .replace(QLatin1String("{{LABEL}}"), QLatin1String(QB_APP_VERSION_LABEL));
+            .replace(QLatin1String("{{FILE}}"), QLatin1String(QB_PROJECT_FILE_SUFFIX));
+        text = applyLabel(text);
         tb->setMarkdown(escapePlaceholders(text));
         l->addWidget(tb);
     }

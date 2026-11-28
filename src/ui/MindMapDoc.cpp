@@ -400,11 +400,11 @@ bool hasMap(Project *project, const QString &itemId)
     if (MindMapDoc *d = registry().value(project).value(itemId))
         return !d->board.isEmpty();
     // a file can hold only a background color (0.21.1): a map has notes or shapes
-    QFile f(mindmap::pathFor(project->contentDir(itemId)));
-    if (!f.open(QIODevice::ReadOnly))
+    QByteArray bytes; // (0.99.0: decrypted in an encrypted project)
+    if (!vault::readFile(mindmap::pathFor(project->contentDir(itemId)), &bytes))
         return false;
     static const QRegularExpression item(QStringLiteral("<(Note|Shape)[\\s/>]"));
-    return item.match(QString::fromUtf8(f.readAll())).hasMatch();
+    return item.match(QString::fromUtf8(bytes)).hasMatch();
 }
 
 bool saveAll(Project *project, QString *error)
@@ -447,7 +447,8 @@ int writeUnsaved(Project *project, const QString &dir, QString *error, CopyTally
     for (const QPointer<MindMapDoc> &d : registry().value(project)) {
         if (!d || !d->isDirty())
             continue;
-        const QString name = text::safeFileName(d->unsavedTitle());
+        // 0.99.0: an encrypted project's emergency copy names the board by its document's number, not by the title
+        const QString name = text::safeFileName(project->isEncrypted() ? QStringLiteral("mind map ") + d->itemId() : d->unsavedTitle());
         QString base = name;
         for (int k = 2; used.contains(base.toLower()); ++k)
             base = QStringLiteral("%1 (%2)").arg(name).arg(k);

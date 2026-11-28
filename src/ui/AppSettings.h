@@ -43,6 +43,8 @@ public:
     int autosaveSeconds = 2;
     bool openLastProject = true;
     QString language = QStringLiteral("en"); // 0.70.0: "en" or "de"; takes effect at the next start (ui/Language.h)
+    int aiThreads = 0;                       // 0.99.0: the AI's CPU cores for every AI function; 0 = the default (app/aiThreads)
+    int aiUnloadMinutes = 10;                // 0.99.0: a model unused this long is unloaded (app/aiUnloadMinutes)
     bool groupDigits = true;                 // 0.90.1 (UR-18): 44,825 rather than 44825 (app/groupDigits)
     QStringList recentProjects;
     QString lastProjectDir;
@@ -223,7 +225,13 @@ public:
     QStringList toolbarHidden;
     // 0.95.0: the Profiles ("profiles") and Labels ("labels") toolbars that are switched on; both are off at first (toolbars/extraShown)
     QStringList toolbarExtraShown;
-    int toolbarIconSize = 22;                     // main toolbar: 16 | 22 | 32
+    // 0.99.0: the size of every bar: 16 (Small) | 22 (Normal) | 32 (Large); Normal, on Android Large (a finger)
+    static constexpr int defaultToolbarIconSize(bool android) { return android ? 32 : 22; }
+#ifdef Q_OS_ANDROID
+    int toolbarIconSize = defaultToolbarIconSize(true);
+#else
+    int toolbarIconSize = defaultToolbarIconSize(false);
+#endif
     QString toolbarStyle = QStringLiteral("icons"); // icons | beside | under
 
 signals:

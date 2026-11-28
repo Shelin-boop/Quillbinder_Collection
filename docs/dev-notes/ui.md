@@ -2,6 +2,235 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.99.0: the format bar and the mind map (`NoteFormatTarget`)
+
+- `src/ui/NoteFormatTarget.h` is the interface; `MindMapController` implements it, `NoteFormatTarget::forWidget(focusWidget)`
+  finds it from the widget with the keyboard (a `MindMapView`). Keys are the bar's action keys; the mind map enables only
+  bold, italic, underline, strike, textColor(Auto), the four alignments, fontBigger/Smaller, size, clearFormat (a note has no
+  font, highlight, list or superscript). In editing, the toggles act on the selected words, the rest on the whole note.
+- `MainWindow` asks it first (`noteTargetNow()`: the mind map with the keyboard, kept while the keyboard is on a bar or in a
+  popup; the `fmt` lambda and `updateFormatBar`), and follows `MindMapController::formatStateChanged`. The font, size, line and
+  style fields stay greyed for notes (their handlers are in `MainWindowBars.cpp` and act on the editor).
+
+## 0.99.0: pitfalls found by the first full test
+
+- Read Aloud's toolbar is shown from the start at the end of the first row, so suites that count the eight old grip bars
+  (v0910, v0911) switch it off first; Profiles and Labels are hidden by default.
+- A child widget that connects to `QApplication::focusChanged` (the focus frame) lives on after `~MainWindow`'s body: cut the
+  connection in the destructor (`FocusLine::stopListening`), as `m_focusLinks` does (suite v0930b).
+- `readaloud/` keys are program-only in `settingslayer::programOnly`; the page's boxes are marked with `optstore::mark`.
+## 0.99.0: texts with numbers (the translation check)
+
+- A number in a sentence goes into a plural text: `tr("%n word(s)", "", n)`, never `text::plural()` or two texts for the
+  unit word ("words"/"characters" after `%1`). The translators write the plural forms of their language; the English
+  source reads "%n word(s)". English has no translation file, so `Language.cpp` installs `EnglishPlurals` when the
+  application object is made (first, so every language file is asked before it): "(s)" and "(es)" go for 1 and become "s"
+  and "es" otherwise, "dictionar(y|ies)" the same. Irregular words are written with that form, not "(s)".
+- Two numbers in one sentence (a count and a size, "%1 of %2 words"): only the one the unit follows goes into `%n`; the other
+  is `%1`. A target that may be negative (a cutting target) cannot be `%n` (a negative `n` means "no plural"): the sentence
+  has the unit word inside it, one text per unit ("%1 of %2 words", "%1 of %2 characters").
+- A sentence is never put together from pieces: no "and"/"them"/"it" as separate texts. A list is
+  `QLocale().createSeparatedList(...)`; a verb that agrees with the count (is/are) is two texts, or the sentence is
+  written so that it needs none.
+- The menu audit (`tests/m13_tests.cpp`) checks the Alt letters of the English source texts: `fixMnemonics` keeps the
+  source text of an entry it moved in the properties `qbMnemonicFrom` / `qbMnemonicFixed`.
+
+## 0.99.0: Read Aloud (item 114)
+
+`core/ReadAloud.*` (no windows): `Settings`/`Config` (group `readaloud`, per device), the model choice, the voices, the sentence
+splitter and `Session`; `ui/ReadAloudController.*` (the toolbar and the Voice menu), `ui/ReadAloudPage.*` (File > Options > Read
+Aloud), `ui/MainWindowReadAloud.cpp` (the switch and the bar in the first row after Tools).
+
+- **The order of the models is one table**: `kModelOrder` in `core/ReadAloud.cpp` (Pocket TTS first where it has the language, then
+  Qwen3-TTS 0.6B, 1.7B Q4, 1.7B Q8). The default is the first that is installed, fits and (when measured) reaches real time.
+- **Sound**: through the AI engine, not the Media Playback add-on (the program has no Qt Multimedia). `Output` (core) is
+  implemented by `EngineOutput` over the version 2 table's `output_*` functions (`src/tools/QbAi.h`, `engines/qbai/output.cpp`:
+  miniaudio's device part, f32 mono, a mutex-guarded queue read by the device callback, silence while paused or empty, `played`
+  counts the frames the callback took). miniaudio.h is vendored in `engines/qbai/third_party/miniaudio` (v0.11.26, README with
+  its origin; libmtmd's copy has hidden symbols and cannot be reused); backends load at run time, so no link dependency. The
+  program holds the version 1 table: the output code asks `Engine::apiFor(2)`. Without a sound device miniaudio falls back to its
+  silent "null" backend (so v0990h's real-engine check passes in a container); `open` fails with "no sound output ..." when even
+  that fails. The fake engine counts frames (`qbai_fake_out_stats`, `qbai_fake_out_set_scale` for a faster clock). The real device
+  was not heard (no sound hardware in the build environment).
+- **Qwen's voices** (changed in 0.99.0, see runtime-and-addons.md "The designed voices"): reference clips `<models>/read-aloud-voices/<lang>/<voice>-<style>.wav` + `.txt`
+  (`qwenClipFile(language, voice, style)`; the flat `<voice>-<style>.wav` of the first trial builds is the fallback); until a pack is
+  installed the voice and style are greyed "Voice not installed yet.".
+- **Pitfalls**: `Model::load` asks the main thread (ModelMemory), so nothing may wait for the worker on the main thread (the
+  destructor keeps processing events); the worker may make sentences up to `ahead` past the playing one, and when all written
+  sentences are played it counts as the next (else a reading that fell behind never goes on); the sound's clock and the
+  sentences' lengths differ by rounding, so a sentence counts as played 30 ms before its end. The speed test result is kept per
+  model and device (`readaloud/rtf/...`). The program's language for "Automatic language" is `QLocale().name()`.
+- The editor marks the sentence by an extra selection (`TextEditor::setReadingRange`, joined to the search marks).
+
+## 0.99.0: Alt letters (AU-03)
+
+A hidden menu bar has no mnemonics, and a text field types an Alt letter that no shortcut took (shortcuts are tried before the key
+reaches the field, so a key that arrives is unused). `MainWindow::eventFilter` (on the application, `MainWindowSmall.cpp`) holds
+back an Alt+letter that carries its own letter in the text (AltGr characters, which differ from the key, pass; so does a key with
+the group switch), opens the menu bar menu with that mnemonic at the round button in the small interface (`openSmallMenu`), and
+opens the button's menu on a plain Alt (press and release, no other key or mouse button in between). Ctrl+Alt+S is the small
+interface's shortcut. Mind map: each "With Arrow" entry has its own text, so each has its own letter.
+
+## 0.99.0: small interface (item 122)
+
+- `MainWindowSmall.cpp` (`MainWindow::setSmallInterface`), the rules and the panel in `ui/SmallInterface.*`. The mode is a
+  program setting (`window/smallInterface`, written by `setSmallInterface` and by `saveWindowSettings`, read at the start and by
+  `reloadFromProfile`), so a profile holds it with no code of its own (`Profiles::ownsKey` takes every key but the excluded
+  ones). Android keeps `window/smallInterfaceChoice` ("full", "small", "auto") instead; `smallui::resolve(choice, physical
+  pixels)` is the rule (the longer side below 1920 or the shorter below 1080), `MainWindow::applySmallRule(size)` applies it
+  and is called with the real screen at the start and at a change of the choice (the tests call it with sizes).
+- Nothing of the full interface is thrown away while the mode runs: the bars are only hidden (`applyBarVisibility` hides them
+  and returns while `m_small`), the menu bar is hidden, the binder and the inspector are moved into the two `SlidePanel`s (the
+  panel's holder takes them with `setContent`: a widget that the window put back into its splitter since is taken again, a
+  pitfall found by the second switch on) and come back through `arrangePanes()`. `arrangePanes`, `applyPaneSizes`,
+  `capturePaneSizes`, `updatePaneRow` and `fitPanesToScreen` do nothing while `m_small`, so the sizes of the full interface
+  (`m_wideSizes`, the upright shares) stay as they were; `paneSizes()` does not read the splitter then. The switches Show
+  Binder and Show Inspector are disabled meanwhile and put back to the values they had (`m_smallBinderChecked` ...); a profile
+  switch updates those values first.
+- The round bar is a plain `QToolBar` (`smallBar`) that is in the window's layout only while the mode runs (`placeSmallBar`
+  adds it to the bottom or the right edge by the window's shape and takes it out again with `removeToolBar`), so the window's
+  saved state never knows it. Buttons: `QToolButton`s with the action as default action (new, bold, italic, binder, notes,
+  record) or a menu (the style menu and the label and icon menus of the Documents menu are the existing `QMenu`s; the menu
+  button lists `menuBar()->actions()` menus, filled when it opens). Size: the larger of 9 mm at the screen's physical DPI
+  (divided by the pixel ratio) and the toolbar icon size plus 14, at most a sixth of the window's short side; the look is a
+  style sheet of palette() colors, so the theme and `:focus` (a 3 px line) follow.
+- Record only: the speech add-on got the command `speech-transcription.record-only` (starts or stops a recording that never
+  loads a model, whatever "When the microphone starts" says). The main window makes `tool:speech-transcription.record-only`
+  for it like for every command; the button follows its presence (grayed with the reason when the add-on is missing or has no
+  such command) and the checked state of `tool:speech-transcription.record`.
+- The focus line is a layer that follows its target by Move and Resize events of the target only; a panel that slides moves its
+  children without such events, so `SlidePanel::settled` makes the window call `FocusLine::refresh()`.
+- Keys not to forget: the other View items that change panes or bars (Layout, Toolbars) are disabled while the mode runs;
+  commands that show the inspector by themselves (a click on a comment mark) act on the hidden inspector in the closed panel
+  (`m_inspector->show()` has no effect there) and are not redirected to the notes panel.
+## Handwriting recognizer (0.99.0, item 112, part 2)
+
+- Files: `src/ui/handwriting/OnnxRecognizer.*` (the session, the input, the registry, the install part) and `WordLayer.*` (codec, greedy
+  CTC, word lists, the word layer; no ONNX Runtime and no widgets, so the checks feed it frames of their own). `installOnnxRecognizer()`
+  (called by `MainWindow`) sets `Recognizer::current()` (only when none is set) and `Recognizer::setInstaller()`.
+- **ONNX Runtime**: `QLibrary(ai::onnxRuntimeLibrary())`, `OrtGetApiBase`, then `GetApi(v)` for the header's version down to 16 (the
+  structure only grows). The header and its two includes are in `src/third_party/onnxruntime/` (MIT, README.txt) because the pack's
+  header is only there after `tools/get-onnxruntime.sh`. The library is opened once and never closed. CPU provider only; arena and
+  memory pattern off (every line has its own width). Input name and output name are asked of the session.
+- **Input**: the line picture on white, gray, scaled to height 96 (Qt's smooth scaling, not Lanczos), 16 px white left and right,
+  white on the right up to a multiple of 8, three equal planes, value = 1 - pixel / 255. Output (1, 1623, 1, T), log-softmax per step
+  (a step is 8 px of the input), blank 0, greedy; the codec JSON maps a label to a text (NFD, combining marks kept); NFC after decoding.
+  A word's box comes from its first and last step: `x = (8 t - 16) / scale`.
+- **Which strokes are one line** is the surface's rule (`InkCanvas::addStroke`): the same ruled row of the grid, or, without rows, a
+  stroke whose middle lies within 0.4 line heights of the line's box so far.
+- **Word layer** (constants at the top of `WordLayer.cpp`): a word is split at the model's spaces; punctuation around the letters stays;
+  words with digits or fewer than two letters are left as read. Candidates: list words whose folded form is within
+  `allowedDistance(length)` (1 to 3 letters 1, to 5 2, to 8 3, more 4), at most 300 (nearest, then most frequent). Score = CTC forward
+  (natural log) over the word's steps (from the middle of the gap before to the middle of the gap after) divided by 1.5, plus 0.5 times the
+  Zipf value of the list; the raw reading competes with Zipf 1 (not when it is listed itself). Letters count in either case (the case of
+  the raw reading is applied to the choice: capital, all capitals); every combining mark counts as one group (`Token::mark`), which
+  includes the umlaut (a helper's choice: a superset of "all accents count as an umlaut"). Split: tried only when the best single
+  reading is the raw one; at every letter, both parts at least two letters and each best reading listed; the sum minus a penalty of 5
+  must beat the raw score. Two languages: `readBest` keeps the larger total (the main language wins a tie). The total is the sum of the
+  words' best scores, so a language whose list fits more words wins.
+- **Memory**: `recognize()` asks `ModelMemory::requestLoad` on the main thread (it may unload other models), the worker loads the session
+  and the word lists under the mutex and posts `modelLoaded` / `modelUsed` / `cancelLoad` back (a queued call: the worker never waits
+  for the main thread, so the destructor can wait for it). The unloader (`unloadIfIdle`) uses `tryLock`: false while a line is read.
+- Not done: the model sometimes puts a space inside a word (chil dren); the layer does not join words across a space.
+
+## 0.99.0: handwriting (item 112, part 1)
+
+- Code: `src/ui/handwriting/` (a GLOB of qbui, so a new file needs no CMake change) and `src/ui/PenInput.*`. **`PenInput`**
+  is the one object that knows the pen (in range, tip down, side button, last seen / lifted by its clock): Linux and Windows feed it
+  from Qt's tablet events (`feedTablet`, the barrel button is Qt's right or middle button); Android's own code feeds `feed()`
+  later. `PenInput::now()` is also the clock of the whole writing area; the checks replace it (`setClock`) and call
+  `InkCanvas::advance()` themselves, so no check waits for real time (the 30 ms timer only calls `advance()`).
+- **`Recognizer.h`** is the interface of the later recognizer: `Request` (strokes in the line picture's coordinates, the
+  picture, the languages), `Result` (words with alternatives), `recognize(request, done)` (the callback may come later),
+  `memoryId()` for `ModelMemory::requestLoad/modelLoaded`, `Recognizer::setCurrent()` and the `Installer` functions (install,
+  status, remove) that File > Options > Handwriting calls from its Install button. `FakeRecognizer` returns a fixed text per line.
+- **`InkCanvas`** is the one writing area: a pad (own ground and grid) in the inspector tab, or an overlay child of the main
+  window (no ground, a faint tint, `setMask` of the editor area, plus the pad's rectangle and the gap between them in "both"; the
+  inspector's tab row and the strip stay free, because the mask leaves them out). `HandwritingController::relayoutNow()`
+  moves it (an event filter on the window, the editor area, the page and the splitter schedules it). A **pointer** (pen id -1,
+  mouse -2, touches by id) has an `Action`: Writing, Select, Scroll or Ignored, decided at the press from the pen/finger rules; a
+  short tap on text (not beside unread ink) places the cursor and leaves no ink; `deleteWordsUnder()` handles the scratch over text.
+  `Ink.h`: `isScratchOut` (four sweeps, three times longer than wide) and `HandProtection` (plain numbers: the rest zone,
+  the palm size, the edge strip), tested without widgets.
+- The text of a line goes to the strip at the **start of the fade** (`textReady(..., startedMs)`), and the chips fade in with
+  `WordStrip::tokenAlpha`. Nothing is inserted by itself. The held cursor (`HandwritingController::held()`) is a copy of a
+  `QTextCursor`, which moves with the text; it is set by a pen/finger tap through the canvas and by the editor losing the
+  keyboard (the application event filter, `FocusOut`).
+- **Pin**: the canvas is made transparent for mouse events (`WA_TransparentForMouseEvents`: Qt's child lookup skips it for mouse,
+  touch and tablet events) and the application event filter takes the release on a text field's viewport as the place.
+  A pinned text is a ghost label with a check and a cross, a place marker is a thin red frame. The text goes back to the strip
+  with `setText`.
+- The button is the bar item `handwriting` (a special on the Tools bar; `QWidgetAction::setVisible` follows `buttonShown`), the
+  inspector tab `handwriting` is added with `addExtraTab` and its button hidden while the mode is off
+  (`Inspector::setExtraTabVisible`). The settings are per device (`QSettings` group `handwriting`, `HandwritingConfig`), not
+  in `AppSettings` and not in a project; the Options page is `HandwritingPage` (a page of General's list, after AI Models), applied from `OptionsDialog::apply()`.
+- Android: the defaults come from `HandwritingConfig::isAndroid()` (`forceAndroid` for the checks); the keyboard switch is the
+  `#ifdef Q_OS_ANDROID` block in `HandwritingController::applyMode()` (`setAutoSipEnabled(false)`, `mobile::followKeyboard()`
+  when off). Android's own palm rejection and its stylus events (feeding `PenInput`) belong to the Android part.
+- Pitfalls: a test cannot set a touch's contact size, so the palm size is tested on `HandProtection` itself; the layer is a
+  child of the main window, never of the splitter (a child of a QSplitter becomes a pane); the touch position is read from
+  `scenePosition()`, because a synthetic event has no local position.
+
+## 0.99.0: toolbar sizes (item 116)
+
+- One size for every bar: `AppSettings::toolbarIconSize` (settings `toolbars/iconSize`; 16 Small, 22 Normal, 32 Large;
+  `toolbars::nearestSize/sizeName/boxFontFactor` in `ToolbarConfig`). `MainWindow::applyToolbarSize()` (MainWindowBars.cpp)
+  sets the icon size of all seven bars, the icon bar, Profiles and Labels and of the buttons among the controls
+  (`m_barButtons`, the color buttons too), and the font of the boxes (style list, font, size, line spacing, quick search, the
+  theme picker, the profile button) to the program's font times the factor (0.9 | 1.0 | 1.3). It runs at the start of
+  `rebuildToolBars()` (which every settings change and every profile switch reach: `applySettings()`, the settings reloader)
+  and again at its end, because the buttons are made again; `m_appliedBarSize` stops repeated work. The format bars no longer
+  have 18 px of their own: a row keeps one height.
+- The choices: `toolbarSizeSmall/Normal/Large` in `m_toolbarSizeMenu` (one `QActionGroup`); the menu is in View > Toolbars (after
+  the bar switches, before Reset Toolbar Places) and in `fillBarsMenu()` through `menuAction()`, so that both show the same
+  checked choice. Customize Toolbars' combo (`toolbarIconSize`) and File > Options > Appearance use the same three values.
+- The default is `AppSettings::defaultToolbarIconSize(android)`: 22, and 32 under `Q_OS_ANDROID` (the header picks the branch;
+  `v0990c` checks both values through the function).
+- Customize Toolbars: the button `toolbarReset` was "Standard Set" and now says "Reset" (same behavior: no question; the
+  window's Apply or OK makes it count).
+## 0.99.0: menu names
+
+- One name per command: the Appearance menus (`LookMenu.cpp`) and the toolbar buttons' menus use the command's own text; an
+  alias made by `menuAlias` is only for a short name inside a submenu of its own topic (Open, Split) and starts with a capital.
+  "From" and "With" are capitalized (APA title case); a command ends in "…" only when a window opens first and asks.
+- `fixMnemonics` (MainWindowBars.cpp) now also gives a letter to commands without one: an action with an object name that has
+  no ":" and does not start with "qb", and the menus that carry the property `qbWantsMnemonic` (Label and Status: their
+  titles are the project's words). Data lists (styles `style:...`, documents, files, themes) stay without.
+- Format > Style (`fillStyleMenu`) lists `stylelist::shown`; with more than ten entries it is `stylelist::addTo`'s scrolling
+  list, which shows no shortcuts (the commands `style:...` stay on the window, so Ctrl+Alt+0 to 9 work as before).
+- `fillItemMenu` adds Convert and Merge only when the command is enabled (it must run after `updateActions`).
+- Find Command (`CommandFinder.cpp`) skips menus by object name (`goToMenu`, `openQuickRefMenu`, `historyBackMenu`,
+  `historyForwardMenu`): they are filled with binder titles when they open. A new menu of that kind needs its name in the list.
+- The misspelled word's menu: `lookmenu::add(menu, part, parent, before)` puts Appearance in front of the separator that
+  precedes "More Commands" (the hook finds the short menu through the parent of the menu named `spellingMore`).
+- Mind map Format > Note Style: the styles are the entries; Redefine and Delete ask in a small `QInputDialog` list (a
+  submenu with the styles would be the fourth level). Menus go three levels deep at most (suite `v0990g`).
+- `Inspector::tabName` is the short name for Navigate > Inspect; `tabToolTip` stays the tab buttons' long text.
+## 0.99.0 beta: table keys, the focus line, the contrast of links (item 118)
+
+- **Table keys** (`TextEditor::tableLeaveKey`, `TextEditorTables.cpp`, called from `keyPressEvent` right after the Tab
+  handling): Qt always keeps a paragraph before and after a table, so "leaving" is a move into it; a paragraph is made
+  (`insertBlock` at `lastPosition()+1` / before `firstPosition()`) only where none is there. Up/Down first try
+  `movePosition` inside the same cell, so a cell of several lines is walked through before the table is left.
+- **The focus line** (`FocusLine`, one child of the main window above everything, transparent for the mouse): it follows
+  `QApplication::focusChanged`, finds the part by walking up from the widget with the keyboard (`partOf`: binder,
+  inspector, then per editor pane copyholder, corkboard, outliner, text view) and draws 4 bars of 2 px inside the part's
+  rectangle in `Role::Highlight`. Parts are moved and resized: it listens to the window's and the part's Resize/Move/Show/Hide.
+  A field in a toolbar or a dialog has no part: no line.
+- **Contrast** (`Theme.cpp`): `resolvedColors` ends by `fitContrast` for the links that are not the writer's own: the
+  nearest color toward black or white that reaches 4.5 : 1 on all of `linkPairs()` of that link (the interface link on the
+  window, lists, binder, outliner, inspector, notes, tool tips and header bar; the text link on the editor paper). The
+  other papers that show links (index cards, synopsis, notes, composition mode, Combined Text, quick reference, the
+  copyholder) get their own link color: `TextEditor::syncPaperProperty` tells the document its paper (`qbPaper`, the
+  editor's `QPalette::Base`, on every palette change) and `SpellHighlighter` shows links with `theme::linkOn(paper)` (the
+  text link moved to 4.5 : 1 on that paper; the writer's own link color is kept). `paperLinkPairs()` lists those papers for
+  the tests and the note. `contrastIssues` (own colors only, links and `textPairs()`) feeds the note in Appearance.
+- **Cancel in Compile** (`compile/Progress.*`, `CompileDialog.cpp`): `progress::documentDone(done, total)` is called at the
+  start of each document of `Compiler::build` (not held back to 100 ms) and lets the handler run events (all, so the Cancel
+  button and Esc arrive; the window is modal); `requestCancel/cancelled` is the flag, cleared when a `Scope` starts. The
+  output goes to `.<name>.part-<id>.<ext>` beside the file and `safesave::copyFile` puts it in place at the end;
+  `CommandExporter` starts its program in a group of its own (`setsid`) and kills the group on Cancel and on the timeout.
+
 ## 0.94.0 beta: one place per topic in the menus, Find Command, the first start's page, the application menu entry
 
 - **Menus** (`MainWindowBars.cpp`, `createMenus`): `m_layoutMenu` is now View > Layout (`paneLayoutMenu`): the positions

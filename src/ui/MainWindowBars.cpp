@@ -2,6 +2,8 @@
 // with the project (styles) or the data folder (layouts).
 #include "ui/ThemePicker.h"
 #include "ui/MainWindow.h"
+#include "ui/handwriting/HandwritingController.h"
+#include "ui/ReadAloudController.h"
 #include "ui/UndoNames.h"
 #include "core/Backup.h"
 #include "core/Portable.h"
@@ -35,6 +37,7 @@
 #include "ui/ThemeDialogs.h"
 #include "ui/BarDock.h"
 #include "ui/GripBar.h"
+#include "ui/LiveSyncUi.h"
 #include "ui/ToolbarConfig.h"
 #include "ui/Windows.h"
 
@@ -118,8 +121,17 @@ void fixMnemonics(QMenu *m)
         const int tab = int(text.indexOf(QLatin1Char('\t')));
         const QString main = tab < 0 ? text : text.left(tab);
         const int p = mnemonicPos(main);
-        if (p < 0)
+        if (p < 0) {
+            // 0.99.0: a command without a letter gets one (a command has an object name; names with ":" are data lists
+            // such as styles, and the names of documents, files and themes have none), and so do the Label and Status
+            // menus, whose titles come from the project
+            const QString name = a->objectName();
+            const bool command = (!name.isEmpty() && !name.contains(QLatin1Char(':')) && !name.startsWith(QLatin1String("qb"))) ||
+                                 a->property("qbWantsMnemonic").toBool();
+            if (command && !main.trimmed().isEmpty())
+                clashing << a;
             continue;
+        }
         const QChar c = main.at(p).toLower();
         if (used.contains(c))
             clashing << a;
@@ -153,8 +165,14 @@ void fixMnemonics(QMenu *m)
         if (best >= 0)
             used.insert(label.at(best).toLower());
         fixed += rest;
-        if (fixed != text)
+        if (fixed != text) {
+            // 0.99.0: the text as it was written in the source, for the menu audit (tests/m13_tests.cpp: no clash before this fix)
+            // (a text that this function wrote last keeps the source text it came from)
+            if (a->property("qbMnemonicFixed").toString() != text)
+                a->setProperty("qbMnemonicFrom", text);
+            a->setProperty("qbMnemonicFixed", fixed);
             a->setText(fixed);
+        }
     }
 }
 
@@ -238,7 +256,7 @@ void MainWindow::createMenus()
     menuAlias(exp, QStringLiteral("exportFiles"), tr("&Files…"));
     menuAlias(exp, QStringLiteral("saveCopyScrivener"), tr("&Scrivener Project…"));
     menuAlias(exp, QStringLiteral("saveCopyQuillbinder"), tr("&%1 Project…").arg(QStringLiteral(QB_APP_NAME)));
-    QMenu *cmp = file->addMenu(tr("Compare and &Transfer"));
+    QMenu *cmp = file->addMenu(tr("Compare an&d Transfer"));
     cmp->setObjectName(QStringLiteral("compareMenu"));
     add(cmp, {"compareFile", "", "compareByChapter", "compareStepByStep"});
     add(file, {"compile", "", "printSettings", "printPreview", "print", "", "showProjectFolder", "convertFile", "",
@@ -246,16 +264,16 @@ void MainWindow::createMenus()
 
     // ---- Edit
     QMenu *edit = mb->addMenu(tr("&Edit"));
-    add(edit, {"undo", "redo", "", "cut", "copy", "paste", "pastePlain", "pasteKeep", "", "selectAll"});
+    // 0.99.0: "Select Annotation or Note" stands right after Select All (the submenu "Select" had one entry)
+    add(edit, {"undo", "redo", "", "cut", "copy", "paste", "pastePlain", "pasteKeep", "", "selectAll", "selectAnnotation"});
     connect(edit, &QMenu::aboutToShow, this, &MainWindow::updateUndoNames); // 0.90.1: the names of the steps (UR-12)
-    QMenu *select = edit->addMenu(tr("&Select"));
-    add(select, {"selectAnnotation"});
     edit->addSeparator();
-    QMenu *find = edit->addMenu(icons::action(QStringLiteral("edit-find")), tr("&Find"));
+    QMenu *find = edit->addMenu(icons::action(QStringLiteral("edit-find")), tr("F&ind"));
     add(find, {"find", "replace", "findNext", "findPrev", "useSelectionForFind", "", "projectSearch", "projectReplace", "",
                "findFormat", "findFormatNext", "findFormatPrev"});
     QMenu *move = edit->addMenu(tr("&Move"));
     add(move, {"moveUp", "moveDown", "moveLeft", "moveRight"});
+    move->setToolTipsVisible(true); // 0.99.0: "Out of the folder", "Into the item above"
     // commands of the writing tools (add-ons); the menu is there without them as well
     QMenu *writing = edit->addMenu(icons::action(QStringLiteral("tools-wizard")), tr("&Writing Tools"));
     writing->setObjectName(QStringLiteral("writingToolsMenu"));
@@ -282,7 +300,7 @@ void MainWindow::createMenus()
                 e->insertPlainText(tag);
         });
     }
-    QMenu *ph = insert->addMenu(tr("&Placeholders"));
+    QMenu *ph = insert->addMenu(tr("Plac&eholders"));
     const QList<QPair<QString, QString>> placeholders = {{tr("Project title"), QStringLiteral("<$projecttitle>")},
                                                          {tr("Author"), QStringLiteral("<$author>")},
                                                          {tr("Author's last name"), QStringLiteral("<$surname>")},
@@ -319,10 +337,14 @@ void MainWindow::createMenus()
     rebuildLayoutActions(); // (the commands are in the menu before the list of commands is made; made again after the toolbars)
     add(view, {"", "showBinder", "showCollections", "showInspector", "binderScrivenerKeys", ""});
     QMenu *bars = view->addMenu(tr("Tool&bars"));
-    // 0.91.0: the rows' switches, a switch per toolbar, the standard places
-    add(bars, {"showToolbar", "showFormatBar", "showIconBar", "", "showBarMain", "showBarThemes", "showBarProfiles", "showBarSearch",
-               "showBarTools", "showBarStyle", "showBarCharacter", "showBarParagraph", "showBarLabels", "", "resetToolbarPlaces", "",
-               "customizeToolbars", "customizeIconBar"});
+    m_barsMenuBar = bars;
+    // 0.99.0 (P13): grouped by the row they belong to; Show Toolbar with its bars, Show Format Bar with its bars, then the
+    // icon bar and the labels bar; the Toolbar Size submenu (item 116) after the switches, before Reset Toolbar Places
+    add(bars, {"showToolbar", "showBarMain", "showBarThemes", "showBarProfiles", "showBarSearch", "showBarTools", "showBarReadAloud", "",
+               "showFormatBar", "showBarStyle", "showBarCharacter", "showBarParagraph", "", "showIconBar", "showBarLabels", ""});
+    bars->addAction(m_toolbarSizeMenu->menuAction()); // 0.99.0: Small, Normal, Large for every bar
+    bars->addAction(m_handwriting->showButtonAction()); // 0.99.0 (item 112): the handwriting button is off by default
+    add(bars, {"resetToolbarPlaces", "", "customizeToolbars", "customizeIconBar"});
     QMenu *themes = view->addMenu(tr("&Themes")); // 0.94.0: before, under Window;
     themes->setObjectName(QStringLiteral("themeMenu"));
     // filled when opened: add-ons and the theme list can add and remove themes at any time
@@ -350,11 +372,11 @@ void MainWindow::createMenus()
     profilesMenu->setObjectName(QStringLiteral("profileMenu"));
     connect(profilesMenu, &QMenu::aboutToShow, this, [this, profilesMenu] { fillProfilesMenu(profilesMenu); });
     fillProfilesMenu(profilesMenu);
-    QMenu *te = view->addMenu(tr("&Text Editing"));
-    add(te, {"pageView", "pageSetup", "", "showRuler", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
-    QMenu *cork = view->addMenu(tr("&Corkboard Options"));
+    QMenu *te = view->addMenu(tr("Te&xt Editing"));
+    add(te, {"pageView", "pageSetup", "", "showRuler", "showFormatBar", "showInvisibles", "typewriter", "scrivTitles", "fixedWidth"});
+    QMenu *cork = view->addMenu(tr("Cor&kboard Options"));
     add(cork, {"stamps", "", "corkFreeform", "corkLabels", "corkCommit", "", "selectionAffectsOther", "selectionAffectsCopyholder"});
-    QMenu *outl = view->addMenu(tr("&Outliner Options"));
+    QMenu *outl = view->addMenu(tr("Out&liner Options"));
     outl->setObjectName(QStringLiteral("outlinerOptionsMenu"));
     auto fillOutlinerMenu = [this, outl] {
         outl->clear();
@@ -369,11 +391,18 @@ void MainWindow::createMenus()
     };
     fillOutlinerMenu();
     connect(outl, &QMenu::aboutToShow, this, fillOutlinerMenu);
-    QMenu *labelIn = view->addMenu(tr("Use Label Color &In"));
+    QMenu *labelIn = view->addMenu(tr("&Use Label Color In"));
     menuAlias(labelIn, QStringLiteral("labelBinder"), tr("&Binder"));
     menuAlias(labelIn, QStringLiteral("labelIcons"), tr("I&cons"));
     menuAlias(labelIn, QStringLiteral("tintCards"), tr("&Index Cards"));
-    add(view, {"", "zoomIn", "zoomOut", "zoomReset", "zoomInspectorPerTab", "", "composition", "fullScreen"});
+    add(view, {"", "zoomIn", "zoomOut", "zoomReset", "zoomInspectorPerTab", "", "composition", "fullScreen", ""});
+    // 0.99.0 (item 122): the small interface; on Android the choice Full, Small or Automatic (the other systems: a check item)
+#ifdef Q_OS_ANDROID
+    QMenu *smallMenu = view->addMenu(tr("S&mall Interface"));
+    add(smallMenu, {"smallChoiceFull", "smallChoiceSmall", "smallChoiceAuto"});
+#else
+    add(view, {"smallInterface"});
+#endif
 
     // ---- Navigate
     QMenu *nav = mb->addMenu(tr("&Navigate"));
@@ -400,10 +429,10 @@ void MainWindow::createMenus()
     connect(goTo, &QMenu::aboutToShow, this, [this, goTo] { fillGoToMenu(goTo); });
     nav->addSeparator();
     QMenu *open = nav->addMenu(tr("&Open"));
-    menuAlias(open, QStringLiteral("openInEditor"), tr("in &Editor"));
-    menuAlias(open, QStringLiteral("openOther"), tr("in &Other Editor"));
-    menuAlias(open, QStringLiteral("openCopyholder"), tr("in &Copyholder"));
-    menuAlias(open, QStringLiteral("quickRef"), tr("as &Quick Reference"));
+    menuAlias(open, QStringLiteral("openInEditor"), tr("In &Editor"));
+    menuAlias(open, QStringLiteral("openOther"), tr("In &Other Editor"));
+    menuAlias(open, QStringLiteral("openCopyholder"), tr("In &Copyholder"));
+    menuAlias(open, QStringLiteral("quickRef"), tr("As &Quick Reference"));
     QMenu *openQr = nav->addMenu(icons::action(QStringLiteral("window-new")), tr("Open &Quick Reference"));
     openQr->setObjectName(QStringLiteral("openQuickRefMenu"));
     openQr->addAction(QString()); // placeholder so the empty menu can open
@@ -443,21 +472,36 @@ void MainWindow::createMenus()
     createMediaMenu(nav);
     QMenu *ed = nav->addMenu(tr("&Editor"));
     add(ed, {"lock", "", "closeCopyholder", "", "focusEditor", "switchEditor"});
-    QMenu *affects = nav->addMenu(tr("&Binder Selection Affects"));
+    QMenu *affects = nav->addMenu(tr("Binder &Selection Affects"));
     for (QAction *ac : m_affectsGroup->actions())
         affects->addAction(ac);
     QMenu *inspect = nav->addMenu(tr("&Inspect"));
     add(inspect, {"goSynopsis", "goNotes", "", "inspect0", "inspect1", "inspect5", "inspect6", "inspect2", "inspect3", "inspect4"});
-    // 0.94.0: the tabs of the writing tools (speech, translator) are in the list as well, under their tooltips
-    if (m_inspector)
-        for (const QString &key : m_inspector->extraTabs()) {
-            QAction *ac = inspect->addAction(m_inspector->extraTabToolTip(key));
-            connect(ac, &QAction::triggered, this, [this, key] {
-                a[QStringLiteral("showInspector")]->setChecked(true);
-                m_inspector->showExtraTab(key);
-            });
-        }
+    // 0.94.0: the tabs of the writing tools (speech, translator) are in the list as well, under their tooltips;
+    // 0.99.0: listed on opening (before the separator below), so that a tab added after the menu was made (Live Sync,
+    // a tool of an add-on installed later) is there too; a hidden tab (Live Sync while it is off, Handwriting while
+    // it is off) is not listed
+    const int extraAt = int(inspect->actions().size());
     add(inspect, {"", "fixMindMap", "releaseMindMap"});
+    QAction *extraEnd = inspect->actions().value(extraAt);
+    connect(inspect, &QMenu::aboutToShow, this, [this, inspect, extraEnd] {
+        if (m_inspector && extraEnd) {
+            for (QAction *old : inspect->actions())
+                if (old->property("qbExtraTab").isValid())
+                    delete old;
+            for (const QString &key : m_inspector->extraTabs()) {
+                if (!m_inspector->extraTabVisible(key))
+                    continue;
+                auto *ac = new QAction(m_inspector->extraTabToolTip(key), inspect);
+                ac->setProperty("qbExtraTab", key);
+                connect(ac, &QAction::triggered, this, [this, key] {
+                    a[QStringLiteral("showInspector")]->setChecked(true);
+                    m_inspector->showExtraTab(key);
+                });
+                inspect->insertAction(extraEnd, ac);
+            }
+        }
+    });
     connect(inspect, &QMenu::aboutToShow, this, [this] {
         const bool item = m_project && m_inspector->item();
         a[QStringLiteral("goSynopsis")]->setEnabled(item);
@@ -469,7 +513,7 @@ void MainWindow::createMenus()
     QMenu *proj = mb->addMenu(tr("&Project"));
     proj->setProperty("qbNeedsProject", true);
     add(proj, {"newText", "newFolder"});
-    m_templateMenu = proj->addMenu(icons::action(QStringLiteral("folder-templates")), tr("New From &Template"));
+    m_templateMenu = proj->addMenu(icons::action(QStringLiteral("folder-templates")), tr("&New From Template"));
     connect(m_templateMenu, &QMenu::aboutToShow, this, [this] {
         m_templateMenu->clear();
         BinderItem *tf = m_project ? m_project->item(m_project->templatesFolderId) : nullptr;
@@ -502,16 +546,18 @@ void MainWindow::createMenus()
     add(snaps, {"snapshot", "snapshotTitle", "showSnapshots"});
     add(docs, {"", "rename", "duplicate", "group", "trash", ""});
     QMenu *splitMenu = docs->addMenu(tr("S&plit"));
-    menuAlias(splitMenu, QStringLiteral("split"), tr("at &Selection"));
-    menuAlias(splitMenu, QStringLiteral("splitTitle"), tr("with Selection as &Title"));
+    menuAlias(splitMenu, QStringLiteral("split"), tr("At &Selection"));
+    menuAlias(splitMenu, QStringLiteral("splitTitle"), tr("With Selection as &Title"));
     menuAlias(docs, QStringLiteral("merge"), tr("&Merge"));
     QMenu *convert = docs->addMenu(tr("Con&vert"));
     add(convert, {"toFolder", "toText", "sheetToObject", "", "defaultFormatting"});
     docs->addSeparator();
-    m_iconMenu = docs->addMenu(icons::action(QStringLiteral("preferences-desktop-icons")), tr("Change &Icon"));
-    m_defaultTemplateMenu = docs->addMenu(tr("Default &Template for Subdocuments"));
+    m_iconMenu = docs->addMenu(icons::action(QStringLiteral("preferences-desktop-icons")), tr("&Change Icon"));
+    m_defaultTemplateMenu = docs->addMenu(tr("Default Template &for Subdocuments"));
     m_labelMenu = docs->addMenu(tr("&Label"));
     m_statusMenu = docs->addMenu(tr("&Status"));
+    m_labelMenu->menuAction()->setProperty("qbWantsMnemonic", true); // (their titles are the project's own words, 0.99.0)
+    m_statusMenu->menuAction()->setProperty("qbWantsMnemonic", true);
     // 0.64.2: the project's own names for labels and status, already when the Documents menu opens (before,
     // the submenus showed them only after they had been opened once)
     connect(docs, &QMenu::aboutToShow, this, [this] {
@@ -524,8 +570,14 @@ void MainWindow::createMenus()
         m_statusMenu->clear();
         if (!m_project)
             return;
-        m_labelMenu->setTitle(m_project->labelTitle);
-        m_statusMenu->setTitle(m_project->statusTitle);
+        // (0.99.0: not when only the Alt letter makes the difference: the menu above has just given the titles one)
+        for (auto [menu, title] : {std::pair<QMenu *, QString>{m_labelMenu, m_project->labelTitle},
+                                   std::pair<QMenu *, QString>{m_statusMenu, m_project->statusTitle}}) {
+            QString now = menu->title();
+            now.remove(QLatin1Char('&'));
+            if (now != title)
+                menu->setTitle(title);
+        }
         auto addLabel = [this](int id, const QString &name, const QColor &c) {
             QAction *ac = m_labelMenu->addAction(name);
             if (c.isValid()) {
@@ -594,8 +646,8 @@ void MainWindow::createMenus()
     createFontMenu(fontMenu); // 0.94.0: the commands for fonts that are not on the computer yet (before: Navigate > Fonts)
     QMenu *paraMenu = format->addMenu(tr("&Paragraph"));
     add(paraMenu, {"paragraph", "", "alignLeft", "alignCenter", "alignRight", "alignJustify", ""});
-    QMenu *lineMenu = paraMenu->addMenu(tr("&Line Spacing"));
-    add(lineMenu, {"line100", "line115", "line120", "line150", "line200", ""});
+    QMenu *lineMenu = paraMenu->addMenu(tr("Line &Spacing"));
+    add(lineMenu, {"line100", "line109", "line115", "line120", "line150", "line200", ""});
     lineMenu->addAction(tr("Other…"), this, [this] { a[QStringLiteral("paragraph")]->trigger(); });
     add(paraMenu, {"indentMore", "indentLess", "", "resetParagraph"});
     m_styleMenu = format->addMenu(tr("&Style"));
@@ -659,7 +711,7 @@ void MainWindow::createMenus()
     // 0.94.0: one place per topic: the add-ons and the check for updates, the program's own files and the developer's
     // help in submenus; Find Command searches all menus
     add(help, {"findCommand", "", "manual", "quickStart", "welcome", "placeholders", "keyboardShortcuts", "", "mindMapHelp", ""});
-    QMenu *addons = help->addMenu(icons::action(QStringLiteral("preferences-plugin")), tr("&Add-ons and Updates"));
+    QMenu *addons = help->addMenu(icons::action(QStringLiteral("preferences-plugin")), tr("Add-&ons and Updates"));
     addons->setObjectName(QStringLiteral("addonsMenu"));
     add(addons, {"addonManager", "installPackage", "", "updateCheckNow", "updateCheckAuto"});
     add(help, {"integrate"});
@@ -711,9 +763,7 @@ void MainWindow::createToolBars()
         bar->setMovable(true);
         bar->setFloatable(false);
         bar->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
-        if (toolbars::isFormatBar(b))
-            bar->setIconSize(QSize(18, 18));
-        m_bars[int(b)] = bar;
+        m_bars[int(b)] = bar; // (0.99.0: every bar has the one size of applyToolbarSize(), the format bars too)
     }
     m_toolbar = m_bars[int(toolbars::Bar::Main)];
     m_formatBar = m_bars[int(toolbars::Bar::Format)];
@@ -759,7 +809,7 @@ void MainWindow::createToolBars()
     searchBtn->setDefaultAction(a[QStringLiteral("projectSearch")]);
     auto *searchMenu = new QMenu(searchBtn);
     searchMenu->addAction(a[QStringLiteral("projectSearch")]);
-    menuAlias(searchMenu, QStringLiteral("find"), tr("Search in &Document…"));
+    searchMenu->addAction(a[QStringLiteral("find")]); // 0.99.0: the Find command itself, not "Search in Document…"
     searchMenu->addSeparator();
     for (const char *k : {"projectReplace", "replace", "findFormat"})
         searchMenu->addAction(a[QLatin1String(k)]);
@@ -830,6 +880,24 @@ void MainWindow::createToolBars()
 
     // the theme list with its filter (0.90.2)
     wrap(QStringLiteral("themePicker"), new ThemePicker);
+    // 0.99.0 (item 112): the handwriting button (four looks); on the Tools bar, shown only when it is switched on
+    wrap(QStringLiteral("handwriting"), m_handwriting->button());
+    m_handwriting->setBarAction(m_barItems.value(QStringLiteral("handwriting")));
+    // a Tools bar the writer arranged before has no such button: switching it on puts it at the end of that bar
+    connect(m_handwriting->showButtonAction(), &QAction::toggled, this, [this](bool on) {
+        if (!on)
+            return;
+        for (toolbars::Bar b : toolbars::allBars())
+            if (toolbars::configured(b).contains(QStringLiteral("handwriting")))
+                return;
+        AppSettings &st = AppSettings::instance();
+        if (st.toolbarTools.isEmpty())
+            st.toolbarTools = toolbars::standard(toolbars::Bar::Tools);
+        else
+            st.toolbarTools << QStringLiteral("handwriting");
+        st.notifyChanged();
+        rebuildToolBars();
+    });
     // on a crowded toolbar (large icons, text beside them, a narrow window) it gives way to the quick search (only
     // where the writer put both on one bar: since 0.91.0 they stand on bars of their own)
     for (toolbars::Bar b : toolbars::allBars())
@@ -1086,6 +1154,7 @@ void MainWindow::rebuildToolBars()
     }
     signature += QString::number(s.toolbarIconSize) + s.toolbarStyle;
     applyBarVisibility(); // (the editor for the buttons switches a bar off when it is left empty)
+    applyToolbarSize();   // (also for a changed size alone, and for the bars made after the first call)
     if (signature == m_builtBars)
         return;
     m_builtBars = signature;
@@ -1133,19 +1202,73 @@ void MainWindow::rebuildToolBars()
     const Qt::ToolButtonStyle style = s.toolbarStyle == QLatin1String("beside") ? Qt::ToolButtonTextBesideIcon
                                       : s.toolbarStyle == QLatin1String("under") ? Qt::ToolButtonTextUnderIcon
                                                                                  : Qt::ToolButtonIconOnly;
-    const QSize size(s.toolbarIconSize, s.toolbarIconSize);
-    // the icon size and the text beside or under the icons are those of the main toolbars (the first row's)
+    // the text beside or under the icons is that of the main toolbars (the first row's); the size is every bar's
     for (toolbars::Bar b : all)
-        if (!toolbars::isFormatBar(b)) {
-            m_bars[int(b)]->setIconSize(size);
+        if (!toolbars::isFormatBar(b))
             m_bars[int(b)]->setToolButtonStyle(style);
-        }
-    for (QToolButton *b : m_barButtons) {
-        b->setIconSize(size);
+    for (QToolButton *b : m_barButtons)
         b->setToolButtonStyle(style);
-    }
+    m_appliedBarSize = 0; // (the buttons were made again: their icon size is set anew)
+    applyToolbarSize();
     installToolbarDropTargets();
     placeToolButtons();
+    if (m_liveSyncUi)
+        m_liveSyncUi->syncToolbarButton(); // (0.99.0) the Live Sync button comes back after a rebuilt bar, only while Live Sync is on
+}
+
+// 0.99.0: one size for all bars (View > Toolbars > Toolbar Size, the bars' right-click menu, Customize Toolbars): the icons
+// of every bar and of the buttons among the controls, and the font of the boxes (style list, font, size, line spacing, quick
+// search, theme list, profile button). The system's display scaling stays on top of it (the pixel sizes are device independent).
+void MainWindow::applyToolbarSize()
+{
+    const int side = qBound(16, AppSettings::instance().toolbarIconSize, 48);
+    // the commands of the size menu show the one in use (their handlers ignore this call: setToolbarSize checks the size)
+    if (m_toolbarSizeGroup)
+        for (QAction *ac : m_toolbarSizeGroup->actions())
+            if (ac->data().toInt() == toolbars::nearestSize(side) && !ac->isChecked())
+                ac->setChecked(true);
+    if (side == m_appliedBarSize)
+        return;
+    m_appliedBarSize = side;
+    const QSize size(side, side);
+    QList<QToolBar *> bars;
+    for (toolbars::Bar b : toolbars::allBars())
+        bars << m_bars[int(b)];
+    bars << m_iconBar << m_profileBar << m_labelBar << m_readAloudBar;
+    for (QToolBar *bar : std::as_const(bars))
+        if (bar)
+            bar->setIconSize(size);
+    for (QToolButton *b : std::as_const(m_barButtons))
+        b->setIconSize(size);
+    // the buttons inside the widgets of the bars (the theme picker's, the profile button) follow, too
+    for (QToolBar *bar : std::as_const(bars))
+        if (bar)
+            for (QToolButton *b : bar->findChildren<QToolButton *>())
+                if (b->objectName() != QLatin1String("qt_toolbar_ext_button"))
+                    b->setIconSize(size);
+    // the boxes: the program's font times the size's factor (the same for every bar, so that a row keeps one height)
+    QFont font = QApplication::font();
+    if (font.pointSizeF() > 0)
+        font.setPointSizeF(font.pointSizeF() * toolbars::boxFontFactor(side));
+    QList<QWidget *> boxes = {m_styleCombo, m_fontCombo, m_sizeSpin, m_lineCombo, m_quickSearch, m_profileButton};
+    if (QAction *tp = m_barItems.value(QStringLiteral("themePicker")))
+        if (auto *wa = qobject_cast<QWidgetAction *>(tp))
+            boxes << wa->defaultWidget();
+    for (QWidget *w : std::as_const(boxes))
+        if (w)
+            w->setFont(font);
+}
+
+// What the size commands do: the size is kept (per device) and shown on every bar at once
+void MainWindow::setToolbarSize(int side)
+{
+    AppSettings &s = AppSettings::instance();
+    if (s.toolbarIconSize == side)
+        return;
+    s.toolbarIconSize = side;
+    s.save();
+    s.notifyChanged();
+    applyToolbarSize();
 }
 
 // 0.91.0: the standard places: Main, Themes, Search, Tools in the first row at the top; Style and Font, Character and
@@ -1157,6 +1280,8 @@ void MainWindow::placeToolBars()
         all << m_bars[int(b)];
         if (b == toolbars::Bar::Themes)
             all << m_profileBar;
+        if (b == toolbars::Bar::Tools)
+            all << m_readAloudBar; // 0.99.0 (item 114): the end of the first row
     }
     all << m_iconBar << m_labelBar;
     // (the icon bar shows or not as it did: its switch is not set before the window's state was read)
@@ -1193,6 +1318,16 @@ void MainWindow::applyBarVisibility()
 {
     if (!a.contains(QStringLiteral("showToolbar")) || !a.contains(QStringLiteral("showFormatBar")))
         return;
+    if (m_small) {
+        // the small interface: the bars only stay away while it runs (their switches and places are not touched)
+        for (toolbars::Bar bar : toolbars::allBars())
+            if (m_bars[int(bar)])
+                m_bars[int(bar)]->hide();
+        for (QToolBar *bar : {m_profileBar, m_labelBar, m_readAloudBar})
+            if (bar)
+                bar->hide();
+        return;
+    }
     const AppSettings &s = AppSettings::instance();
     const bool mainRow = a[QStringLiteral("showToolbar")]->isChecked();
     const bool formatRow = a[QStringLiteral("showFormatBar")]->isChecked();
@@ -1219,23 +1354,33 @@ void MainWindow::applyBarVisibility()
         if (bar)
             bar->setVisible(inRow && own);
     }
+    // 0.99.0 (item 114): the Read Aloud toolbar (first row; shown at first on Linux and Windows, hidden on Android)
+    if (QAction *one = a.value(QStringLiteral("showBarReadAloud"))) {
+        const bool own = readaloud::Config::instance().get().barShown;
+        one->setChecked(own);
+        one->setEnabled(mainRow);
+        if (m_readAloudBar)
+            m_readAloudBar->setVisible(mainRow && own);
+    }
     m_applyingBars = false;
 }
 
 // What a right-click on a toolbar (bar: its number) or on the free space beside the toolbars (bar < 0) offers.
 void MainWindow::fillBarsMenu(QMenu *menu, int bar)
 {
-    menu->addAction(a[QStringLiteral("showToolbar")]);
-    menu->addAction(a[QStringLiteral("showFormatBar")]);
-    menu->addAction(a[QStringLiteral("showIconBar")]);
+    // 0.99.0 (P13): the same groups as View > Toolbars
+    for (const char *k : {"showToolbar", "showBarMain", "showBarThemes", "showBarProfiles", "showBarSearch", "showBarTools", "showBarReadAloud"})
+        menu->addAction(a[QLatin1String(k)]);
     menu->addSeparator();
-    for (toolbars::Bar b : toolbars::allBars()) {
-        menu->addAction(a[toolbars::barCommand(b)]);
-        if (b == toolbars::Bar::Themes)
-            menu->addAction(a[QStringLiteral("showBarProfiles")]);
-    }
+    for (const char *k : {"showFormatBar", "showBarStyle", "showBarCharacter", "showBarParagraph"})
+        menu->addAction(a[QLatin1String(k)]);
+    menu->addSeparator();
+    menu->addAction(a[QStringLiteral("showIconBar")]);
     menu->addAction(a[QStringLiteral("showBarLabels")]);
     menu->addSeparator();
+    if (m_toolbarSizeMenu)
+        menu->addAction(m_toolbarSizeMenu->menuAction()); // 0.99.0
+    menu->addAction(m_handwriting->showButtonAction());   // 0.99.0 (item 112)
     menu->addAction(a[QStringLiteral("resetToolbarPlaces")]);
     menu->addSeparator();
     if (bar < 0)
@@ -1243,6 +1388,7 @@ void MainWindow::fillBarsMenu(QMenu *menu, int bar)
     else
         menu->addAction(a[QStringLiteral("customizeToolbars")]->icon(), tr("Customize This Toolbar…"), this,
                         [this, bar] { customizeToolbars(bar); });
+    menu->addAction(a[QStringLiteral("customizeIconBar")]);
 }
 
 QMenu *MainWindow::createPopupMenu()

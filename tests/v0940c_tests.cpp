@@ -163,33 +163,39 @@ static void names(MainWindow &w)
     emit inspect->aboutToShow();
     const QStringList it = texts(inspect);
     auto *inspector = w.findChild<Inspector *>();
-    QStringList want;
+    QStringList want, wantTips; // 0.99.0: the menu uses the short names (Inspector::tabName); the tooltips are the long ones
     for (Inspector::Tab t : {Inspector::Notes, Inspector::Bookmarks, Inspector::Metadata, Inspector::Snapshots, Inspector::Comments,
-                             Inspector::MindMap, Inspector::Objects})
-        want << plain(Inspector::tabToolTip(t));
-    for (const QString &key : inspector->extraTabs())
+                             Inspector::MindMap, Inspector::Objects}) {
+        want << plain(Inspector::tabName(t));
+        wantTips << plain(Inspector::tabToolTip(t));
+    }
+    for (const QString &key : inspector->extraTabs()) {
+        if (!inspector->extraTabVisible(key)) // 0.99.0: a hidden tab (Live Sync or Handwriting while off) is not listed
+            continue;
         want << plain(inspector->extraTabToolTip(key));
+        wantTips << plain(inspector->extraTabToolTip(key));
+    }
     bool all = true;
     for (const QString &t : want)
         all = all && it.contains(t);
-    check(all && want.size() >= 7, QStringLiteral("Navigate > Inspect lists every inspector tab under its tooltip's name"),
+    check(all && want.size() >= 7, QStringLiteral("Navigate > Inspect lists every inspector tab under its name"),
           it.join(QStringLiteral(" | ")));
-    check(!it.contains(QStringLiteral("Notes")) && it.contains(QStringLiteral("Synopsis and notes")),
-          QStringLiteral("the first tab is \"Synopsis and notes\", not \"Notes\""));
+    check(!it.contains(QStringLiteral("Notes")) && it.contains(QStringLiteral("Synopsis and Notes")),
+          QStringLiteral("the first tab is \"Synopsis and Notes\", not \"Notes\""));
     // the tab buttons of the inspector carry the same names
     QStringList tips;
     for (QToolButton *b : inspector->findChildren<QToolButton *>())
         if (b->isCheckable() && !b->toolTip().isEmpty())
             tips << plain(b->toolTip());
     bool same = true;
-    for (const QString &t : want)
+    for (const QString &t : wantTips)
         same = same && tips.contains(t);
     check(same, QStringLiteral("... the names of the tab buttons' tooltips"), tips.join(QStringLiteral(" | ")));
     // each entry shows its tab
     inspector->showTab(Inspector::Notes);
     int shown = 0;
     for (QAction *a : inspect->actions())
-        if (plain(a->text()) == plain(Inspector::tabToolTip(Inspector::Snapshots))) {
+        if (plain(a->text()) == plain(Inspector::tabName(Inspector::Snapshots))) {
             a->trigger();
             shown = inspector->currentTab() == int(Inspector::Snapshots);
         }
@@ -201,6 +207,29 @@ static void names(MainWindow &w)
         settle(200);
         pop->grab().save(outDir + QLatin1String("/menu-inspect-open.png"));
         pop->hide();
+    }
+    // 0.99.0: a tab added after the menu was made (as Live Sync's is) is listed when the menu opens, once, and shows its tab
+    {
+        auto *late = new QWidget;
+        inspector->addExtraTab(QStringLiteral("v0940c-late"), late, QIcon(), QStringLiteral("Late Test Tab"));
+        settle(100); // Qt shows a button added to a shown row a moment later, as before the menu opens in use
+        emit inspect->aboutToShow();
+        emit inspect->aboutToShow();
+        const QStringList now = texts(inspect);
+        check(now.count(QStringLiteral("Late Test Tab")) == 1,
+              QStringLiteral("a tab added after the menu was made is listed once when the menu opens"), now.join(QStringLiteral(" | ")));
+        bool showsIt = false;
+        for (QAction *a : inspect->actions())
+            if (plain(a->text()) == QLatin1String("Late Test Tab")) {
+                a->trigger();
+                showsIt = late->isVisibleTo(inspector);
+            }
+        check(showsIt, QStringLiteral("... and its entry shows that tab"));
+        inspector->showTab(Inspector::Notes);
+        inspector->setExtraTabVisible(QStringLiteral("v0940c-late"), false);
+        emit inspect->aboutToShow();
+        check(!texts(inspect).contains(QStringLiteral("Late Test Tab")),
+              QStringLiteral("a hidden tab is not listed (as Live Sync's while it is off)"), texts(inspect).join(QStringLiteral(" | ")));
     }
 
     // the timestamp command: one action, one name, in Insert and in Navigate > Media

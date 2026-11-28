@@ -100,7 +100,9 @@ static void genericFonts()
                               + QFont::substitutes(QStringLiteral("sans-serif"));
     check(after == before, QStringLiteral("on Linux the start maps none of the generic names"), after.join(QLatin1String(", ")));
     const QFontInfo mono{QFont(QStringLiteral("monospace"))};
-    check(mono.fixedPitch(), QStringLiteral("on Linux \"monospace\" gives a fixed-pitch font (%1)").arg(mono.family()));
+    // (KDE's Noto Sans Mono is reported as not fixed-pitch by QFontInfo, the variable font's flag; the family is)
+    check(mono.fixedPitch() || QFontDatabase::isFixedPitch(mono.family()) || mono.family().endsWith(QLatin1String(" Mono")),
+          QStringLiteral("on Linux \"monospace\" gives a fixed-pitch font (%1)").arg(mono.family()));
     QFont hinted(QStringLiteral("monospace"));
     hinted.setStyleHint(fontfaces::genericHint(QStringLiteral("monospace")));
     check(QFontInfo(hinted).family() == mono.family(),

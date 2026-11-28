@@ -4,6 +4,9 @@
 #include "ui/Ask.h"
 #include "ui/LinkOpen.h"
 #include "ui/MainWindow.h"
+#include "ui/LiveSyncControl.h"
+#include "ui/ProjectCryptoUi.h"
+#include "core/crypto/Vault.h"
 #include <memory>
 #include <QSet>
 #include "ui/ManualWindow.h"
@@ -57,12 +60,15 @@
 #include "ui/BinderPanel.h"
 #include "ui/BookmarkList.h"
 #include "ui/CompileDialog.h"
+#include "ui/FocusLine.h"
 #include "ui/Corkboard.h"
 #include "ui/CrashDialogs.h"
 #include "ui/Commands.h"
 #include "ui/ToolHost.h"
 #include "ui/DocMirror.h"
 #include "ui/Inspector.h"
+#include "ui/handwriting/HandwritingController.h"
+#include "ui/handwriting/OnnxRecognizer.h"
 #include "ui/MindMapController.h"
 #include "ui/MindMapDoc.h"
 #include "ui/MindMapUi.h"
@@ -70,6 +76,7 @@
 #include "ui/ColorPickButton.h"
 #include "ui/ViewMemory.h"
 #include "ui/MindMapView.h"
+#include "ui/NoteFormatTarget.h"
 #include "core/Objects.h"
 #include "ui/Layouts.h"
 #include "ui/OptionsDialog.h"
@@ -133,6 +140,7 @@
 #include <QPrintPreviewDialog>
 #include "ui/FooterStatus.h"
 #include "ui/MessageLine.h"
+#include "core/ModelMemory.h"
 #include <QPrinter>
 #include <QProcess>
 #include <QPushButton>
@@ -152,6 +160,8 @@
 #include <QUrl>
 
 namespace qb {
+
+static NoteFormatTarget *noteTargetNow(); // the mind map the format bar acts on (0.99.0)
 
 namespace {
 // A double click on the divider between the two editors makes them equally large.
@@ -278,19 +288,44 @@ MainWindow::MainWindow()
     m_mainSplit->setChildrenCollapsible(false);
     initPaneSplitters(); // 0.93.0: the row of the binder and the inspector for an upright window
     setCentralWidget(m_mainSplit);
+    // 0.99.0 (item 112): handwriting: the button, the modes and the one writing area; a mode needs a recognizer, so the first use
+    // (and every use while none is installed) opens File > Options > Handwriting
+    handwriting::installOnnxRecognizer(this); // 0.99.0 (part 2): the recognizer and the Install button of the page
+    m_handwriting = new handwriting::HandwritingController(this, m_inspector);
+    connect(m_handwriting, &handwriting::HandwritingController::settingsRequested, this,
+            [this] { OptionsDialog::run(this, [](OptionsDialog &d) { d.showSection(OptionsDialog::SGeneral, tr("Handwriting")); }); });
+    QTimer::singleShot(0, this, [this] { m_handwriting->applyStored(); });
     m_active = m_panes[0];
     connectPane(m_panes[0]);
     connectPane(m_panes[1]);
     dnd::installFileProvider(); // documents dragged to the file manager become files
+    QTimer::singleShot(0, this, [this] { liveSyncInstallUi(); }); // 0.99.0 (Live Sync): after the bars exist
     new SplitEqualizer(m_editorSplit); // a double click on the divider gives both editors the same room
 
     m_panes[1]->setStateSuffix(QStringLiteral("1"));
     commands::clear();
     toolhost::host().setWindow(this);
+    // 0.99.0: "Model change in progress" in the message line while an AI model unloads or loads (core/ModelMemory.h)
+    {
+        auto &mm = modelmem::ModelMemory::instance();
+        auto show = [this](bool on) {
+            // both lines are cleared; the text goes where the writer looks: under the inspector, else under the binder
+            if (messageLine())
+                messageLine()->setStatus(QString());
+            if (m_inspector && m_inspector->messageLine())
+                m_inspector->messageLine()->setStatus(QString());
+            if (on && modelLine())
+                modelLine()->setStatus(tr("Model change in progress"));
+        };
+        connect(&mm, &modelmem::ModelMemory::changeActiveChanged, this, show);
+        show(mm.changeActive());
+        mm.startWatching();   // the idle timer and the system's low-memory signal (once)
+    }
     createActions();
     createExtraActions();
     createToolActions();
     createPaneActions(); // 0.93.0: View > Layout
+    createSmallActions(); // 0.99.0 (item 122): View > Small Interface
     createMenus();
     commands::addFromMenuBar(menuBar());
     for (QAction *ac : actions()) // commands that sit in no menu
@@ -300,6 +335,8 @@ MainWindow::MainWindow()
     createFormatBar();
     createIconBar();
     createProfileBars(); // 0.95.0
+    createReadAloudBar(); // 0.99.0 (item 114)
+    createSmallInterface(); // 0.99.0 (item 122): the round buttons and the slide-in panels
     // the fields on the toolbars (quick search, style, font, size ...) in the color of the
     // menus and toolbars, not of lists (0.60.3)
     for (QToolBar *bar : m_bars)
@@ -321,6 +358,8 @@ MainWindow::MainWindow()
     connect(m_binder, &BinderPanel::selectionChanged, this, [this](const QList<BinderItem *> &items) {
         if (!m_project || m_updatingUi)
             return;
+        if (m_liveSyncUi) // 0.99.0 (Live Sync): the tab and the bars follow the chosen document
+            liveSyncSelected(items.size() == 1 ? items.first()->id : QString());
         EditorPane *target = binderTarget();
         if (m_quickSearchMark && !m_binder->showsSearchResults()) {
             // the matches of a quick search are marked until another document is chosen
@@ -475,7 +514,13 @@ MainWindow::MainWindow()
                                     : qobject_cast<CompositionWindow *>(ed->window()) ? lookmenu::Part::Composition
                                                                                         : lookmenu::Part::Editor;
         laps.lap("notes+links");
-        lookmenu::add(menu, part, this);
+        // 0.99.0: on a misspelled word the Appearance menu sits in the short menu right after Ignore, not three
+        // levels down in "More Commands"
+        QMenu *top = menu->objectName() == QLatin1String("spellingMore") ? qobject_cast<QMenu *>(menu->parentWidget()) : nullptr;
+        if (top && top->actions().contains(menu->menuAction()) && top->actions().indexOf(menu->menuAction()) > 0)
+            lookmenu::add(top, part, this, top->actions().at(top->actions().indexOf(menu->menuAction()) - 1));
+        else
+            lookmenu::add(menu, part, this);
         laps.lap("appearance");
         laps.print("right-click menu, program entries");
     });
@@ -553,6 +598,9 @@ MainWindow::MainWindow()
             refreshInspector();
     });
 
+    // 0.99.0 (UR-04): the line around the part that has the keyboard
+    m_focusLine = new FocusLine(this, m_binder, m_inspector, [this] { return QList<EditorPane *>{m_panes[0], m_panes[1]}; });
+
     QSettings s;
     restoreGeometry(s.value(QStringLiteral("window/geometry")).toByteArray());
     restoreState(s.value(QStringLiteral("window/state")).toByteArray());
@@ -585,6 +633,10 @@ MainWindow::MainWindow()
         if (auto *bar = qobject_cast<GripBar *>(m_labelBar)) { // 0.95.0: the Labels toolbar after the icon bar
             gripBars << bar;
             rowTwo << bar->objectName();
+        }
+        if (auto *bar = qobject_cast<GripBar *>(m_readAloudBar)) { // 0.99.0 (item 114): Read Aloud at the end of the first row
+            gripBars << bar;
+            rowOne << bar->objectName();
         }
         m_barDock = new BarDock(this, gripBars, {rowOne, rowTwo});
         m_barDock->load();
@@ -620,6 +672,23 @@ MainWindow::MainWindow()
         const bool shown = !m_iconBar->isHidden();
         a[QStringLiteral("showIconBar")]->setChecked(shown);
         m_iconBar->setVisible(shown);
+    }
+    // 0.99.0 (item 122): the small interface: Linux and Windows only what the writer switched on (a profile keeps it); Android
+    // the choice (Full, Small, Automatic: below 1920 x 1080 physical pixels)
+    {
+#ifdef Q_OS_ANDROID
+        m_smallChoice = smallui::choiceFromKey(s.value(QLatin1String(smallui::kKeyChoice)).toString());
+        for (auto [key, c] : {std::pair<const char *, smallui::Choice>{"smallChoiceFull", smallui::Choice::Full},
+                              {"smallChoiceSmall", smallui::Choice::Small},
+                              {"smallChoiceAuto", smallui::Choice::Automatic}})
+            if (QAction *ac = a.value(QLatin1String(key)))
+                ac->setChecked(c == m_smallChoice);
+        applySmallRule(smallui::physicalSize(QGuiApplication::primaryScreen()));
+#else
+        if (s.value(QLatin1String(smallui::kKeyOn), false).toBool())
+            setSmallInterface(true);
+#endif
+        placeSmallBar(); // (a window state of a run in the small interface may have put the bar in the layout)
     }
     // 0.70.0 (audit A S-01, B S-1): a sign of the save state that is always there. Since 0.93.0 it sits in the empty
     // stretch of the first editor's footer bar (FooterStatus), together with the warning link and the short messages;
@@ -694,6 +763,19 @@ void MainWindow::clearStatusNote()
 }
 
 MessageLine *MainWindow::messageLine() const { return m_binder ? m_binder->messageLine() : nullptr; }
+
+MessageLine *MainWindow::modelLine() const
+{
+    if (m_inspector && m_inspector->messageLine() && m_inspector->isVisibleTo(window()))
+        return m_inspector->messageLine();
+    return messageLine();
+}
+
+void MainWindow::showModelMessage(const QString &text, int ms)
+{
+    if (MessageLine *l = modelLine())
+        l->post(text, ms);
+}
 
 void MainWindow::showMessage(const QString &text, int ms, const QString &linkText, std::function<void()> action, const QString &tip)
 {
@@ -901,10 +983,13 @@ MainWindow::~MainWindow()
     // 0.93.0 (Android's system test, a crash at the window's end): the keyboard focus changes while the window's own
     // widgets are deleted (after this body, with the members already gone), and the application's focus signal then
     // reached the undo watcher of a window half destroyed. Every connection to the application's signals is cut first.
+    DocumentStore::setUnlockHandler(nullptr);
     m_ending = true;
     for (const QMetaObject::Connection &c : std::as_const(m_focusLinks))
         disconnect(c);
     m_focusLinks.clear();
+    if (m_focusLine)
+        m_focusLine->stopListening(); // 0.99.0: the focus line is a child that is deleted after this body
     for (const QMetaObject::Connection &c : std::as_const(m_undoWatch))
         disconnect(c);
     m_undoWatch.clear();
@@ -1052,7 +1137,7 @@ void MainWindow::createActions()
     connect(act(QStringLiteral("newProject"), tr("&New Project…"), QStringLiteral("document-new"),
                 QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N)),
             &QAction::triggered, this, [this] { showStartDialog(false); });
-    connect(act(QStringLiteral("openProject"), tr("&Open Project…"), QStringLiteral("document-open"), QKeySequence::Open),
+    connect(act(QStringLiteral("openProject"), tr("Open Pro&ject…"), QStringLiteral("document-open"), QKeySequence::Open),
             &QAction::triggered, this, [this] {
                 const QString f = QFileDialog::getOpenFileName(this, tr("Open Project"), AppSettings::instance().lastProjectDir,
                                                                projectFileFilter());
@@ -1131,7 +1216,7 @@ void MainWindow::createActions()
             &QAction::triggered, this, withProject([this] { importFiles(); }));
     connect(act(QStringLiteral("importWebPage"), tr("Import &Web Page…"), QStringLiteral("text-html")),
             &QAction::triggered, this, withProject([this] { importWebPage(); }));
-    connect(act(QStringLiteral("importSplit"), tr("Import and &Split…")), &QAction::triggered, this, withProject([this] {
+    connect(act(QStringLiteral("importSplit"), tr("&Import and Split…")), &QAction::triggered, this, withProject([this] {
         ImportSplitDialog dlg(m_project.get(), this);
         if (dlg.exec() != QDialog::Accepted || dlg.file().isEmpty())
             return;
@@ -1157,7 +1242,7 @@ void MainWindow::createActions()
     }));
     connect(act(QStringLiteral("exportFiles"), tr("&Export Files…"), QStringLiteral("document-export")),
             &QAction::triggered, this, withProject([this] { exportItems(m_project.get(), actionItems(), this); }));
-    connect(act(QStringLiteral("compile"), tr("&Compile…"), QStringLiteral("document-export"),
+    connect(act(QStringLiteral("compile"), tr("Compi&le…"), QStringLiteral("document-export"),
                 QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_E)),
             &QAction::triggered, this, withProject([this] {
                 m_project->save();
@@ -1166,10 +1251,10 @@ void MainWindow::createActions()
             }));
     connect(act(QStringLiteral("convertFile"), tr("Convert &Markdown ⇄ RTF File…"), QStringLiteral("view-refresh")),
             &QAction::triggered, this, [this] { convertFileTool(); });
-    connect(act(QStringLiteral("printSettings"), tr("Print Se&ttings…"), QStringLiteral("printer")), &QAction::triggered,
+    connect(act(QStringLiteral("printSettings"), tr("Print Settin&gs…"), QStringLiteral("printer")), &QAction::triggered,
             this, withProject([this] { showPrintSettings(); }));
     a[QStringLiteral("printSettings")]->setToolTip(tr("Paper, header and footer, and how texts, index cards and the outliner are printed"));
-    connect(act(QStringLiteral("printPreview"), tr("Print Pre&view…"), QStringLiteral("document-print-preview")),
+    connect(act(QStringLiteral("printPreview"), tr("Print Pre&view"), QStringLiteral("document-print-preview")),
             &QAction::triggered, this, [this] { printPreview(); });
     connect(act(QStringLiteral("print"), tr("&Print Current Document…"), QStringLiteral("document-print"), QKeySequence::Print),
             &QAction::triggered, this, [this] { printDocument(); });
@@ -1234,13 +1319,13 @@ void MainWindow::createActions()
             this, route([](QTextEdit *e) { e->copy(); }, [](QPlainTextEdit *e) { e->copy(); }, [](QLineEdit *e) { e->copy(); }));
     connect(act(QStringLiteral("paste"), tr("&Paste"), QStringLiteral("edit-paste"), QKeySequence::Paste), &QAction::triggered,
             this, route([](QTextEdit *e) { e->paste(); }, [](QPlainTextEdit *e) { e->paste(); }, [](QLineEdit *e) { e->paste(); }));
-    connect(act(QStringLiteral("pastePlain"), tr("Paste and &Match Style"), QString(), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_V)),
+    connect(act(QStringLiteral("pastePlain"), tr("Paste and Match &Style"), QString(), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_V)),
             &QAction::triggered, this, [this] {
                 if (TextEditor *e = editor())
                     e->pasteMatchingStyle();
             });
     // 0.60.1: text from a word processor or a web page with its fonts, sizes, colors and paragraphs
-    connect(act(QStringLiteral("pasteKeep"), tr("Paste with &Formatting"), QString(),
+    connect(act(QStringLiteral("pasteKeep"), tr("Paste With &Formatting"), QString(),
                 QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_V)),
             &QAction::triggered, this, [this] {
                 if (TextEditor *e = editor())
@@ -1251,7 +1336,7 @@ void MainWindow::createActions()
             route([](QTextEdit *e) { e->selectAll(); }, [](QPlainTextEdit *e) { e->selectAll(); }, [](QLineEdit *e) { e->selectAll(); }));
     connect(act(QStringLiteral("find"), tr("&Find…"), QStringLiteral("edit-find"), QKeySequence::Find), &QAction::triggered,
             this, [this] { m_active->showFindBar(false); });
-    connect(act(QStringLiteral("replace"), tr("Find and &Replace…"), QStringLiteral("edit-find-replace"),
+    connect(act(QStringLiteral("replace"), tr("Find &and Replace…"), QStringLiteral("edit-find-replace"),
                 QKeySequence(Qt::CTRL | Qt::Key_H)),
             &QAction::triggered, this, [this] { m_active->showFindBar(true); });
     connect(act(QStringLiteral("findNext"), tr("Find &Next"), QString(), QKeySequence(Qt::Key_F3)), &QAction::triggered, this,
@@ -1281,7 +1366,7 @@ void MainWindow::createActions()
                 else
                     m_binder->showSearch(true);
             }));
-    connect(act(QStringLiteral("docLink"), tr("Link to &Document…"), QStringLiteral("insert-link"),
+    connect(act(QStringLiteral("docLink"), tr("&Link to Document…"), QStringLiteral("insert-link"),
                 QKeySequence(Qt::CTRL | Qt::Key_L)),
             &QAction::triggered, this, withProject([this] {
                 TextEditor *e = editor();
@@ -1316,13 +1401,13 @@ void MainWindow::createActions()
                     e->insertLink(objects::linkTo(id), o->name);
             }));
     // the objects of the project (0.20): a window of their own, and their templates and colors
-    connect(act(QStringLiteral("objectsWindow"), tr("&Objects…"), QStringLiteral("qb-objects")), &QAction::triggered, this,
+    connect(act(QStringLiteral("objectsWindow"), tr("&Objects"), QStringLiteral("qb-objects")), &QAction::triggered, this,
             withProject([this] {
                 const QString cur = m_inspector->objectsPanel()->currentObject();
                 if (ObjectsWindow *ow = ObjectsWindow::open(m_project.get(), cur, this))
                     shareShortcuts(ow); // Ctrl+B and the like in the text of objects (0.21.1)
             }));
-    connect(act(QStringLiteral("objectTemplates"), tr("Object &Templates and Colors…")), &QAction::triggered, this,
+    connect(act(QStringLiteral("objectTemplates"), tr("&Object Templates and Colors…")), &QAction::triggered, this,
             withProject([this] { ObjectTemplatesDialog::run(m_project.get(), m_inspector->objectsPanel()->category(), this); }));
     connect(act(QStringLiteral("hyperlink"), tr("Insert &Web Link…"), QStringLiteral("insert-link")), &QAction::triggered, this,
             [this] {
@@ -1340,12 +1425,15 @@ void MainWindow::createActions()
     connect(act(QStringLiteral("moveDown"), tr("Move &Down"), QStringLiteral("arrow-down"),
                 QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Down)),
             &QAction::triggered, this, [this] { moveSelection(0, 1); });
-    connect(act(QStringLiteral("moveLeft"), tr("Move &Left (out of the folder)"), QStringLiteral("arrow-left"),
+    connect(act(QStringLiteral("moveLeft"), tr("Move &Left"), QStringLiteral("arrow-left"),
                 QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Left)),
             &QAction::triggered, this, [this] { moveSelection(-1, 0); });
-    connect(act(QStringLiteral("moveRight"), tr("Move &Right (into the item above)"), QStringLiteral("arrow-right"),
+    connect(act(QStringLiteral("moveRight"), tr("Move &Right"), QStringLiteral("arrow-right"),
                 QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Right)),
             &QAction::triggered, this, [this] { moveSelection(1, 0); });
+    // 0.99.0: the menu names say the direction; the tooltips say what it does (0.94.0 had it in the names)
+    a[QStringLiteral("moveLeft")]->setToolTip(tr("Out of the folder"));
+    a[QStringLiteral("moveRight")]->setToolTip(tr("Into the item above"));
 
     // ---- view
     m_viewGroup = new QActionGroup(this);
@@ -1386,13 +1474,13 @@ void MainWindow::createActions()
             &QAction::triggered, this, [this] { setSplit(Qt::Vertical, true); });
     connect(act(QStringLiteral("splitV"), tr("Split &Vertically"), QStringLiteral("view-split-left-right")),
             &QAction::triggered, this, [this] { setSplit(Qt::Horizontal, true); });
-    QAction *sb = act(QStringLiteral("showBinder"), tr("Show &Binder"), QStringLiteral("view-list-tree"),
+    QAction *sb = act(QStringLiteral("showBinder"), tr("S&how Binder"), QStringLiteral("view-list-tree"),
                       QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_B));
     sb->setCheckable(true);
     sb->setChecked(true);
     connect(sb, &QAction::toggled, m_binder, &QWidget::setVisible);
     // 0.94.0: the keys of the binder (Return makes a new document, Space opens a Quick Reference window)
-    QAction *sk = act(QStringLiteral("binderScrivenerKeys"), tr("Quick-Add &Keys in the Binder"));
+    QAction *sk = act(QStringLiteral("binderScrivenerKeys"), tr("&Quick-Add Keys in the Binder"));
     sk->setCheckable(true);
     sk->setChecked(AppSettings::instance().binderScrivenerKeys); // (the setting's key keeps its old name)
     sk->setToolTip(tr("Return adds a new document below; Space opens a Quick Reference window"));
@@ -1406,10 +1494,10 @@ void MainWindow::createActions()
     si->setCheckable(true);
     si->setChecked(true);
     connect(si, &QAction::toggled, m_inspector, &QWidget::setVisible);
-    QAction *cols = act(QStringLiteral("showCollections"), tr("Show &Collections"), QStringLiteral("bookmarks"));
+    QAction *cols = act(QStringLiteral("showCollections"), tr("Sho&w Collections"), QStringLiteral("bookmarks"));
     cols->setCheckable(true);
     connect(cols, &QAction::toggled, m_binder, &BinderPanel::setCollectionsVisible);
-    connect(act(QStringLiteral("composition"), tr("&Composition Mode"), QStringLiteral("view-fullscreen"),
+    connect(act(QStringLiteral("composition"), tr("Composition &Mode"), QStringLiteral("view-fullscreen"),
                 QKeySequence(Qt::Key_F11)),
             &QAction::triggered, this, [this] { enterComposition(); });
     QAction *pv = act(QStringLiteral("pageView"), tr("&Page View"), QStringLiteral("view-pages-continuous"));
@@ -1431,7 +1519,7 @@ void MainWindow::createActions()
         for (EditorPane *p : m_panes)
             p->textView()->setTypewriter(on);
     });
-    QAction *titles = act(QStringLiteral("scrivTitles"), tr("Show &Titles in Combined Text"));
+    QAction *titles = act(QStringLiteral("scrivTitles"), tr("Show Titles in &Combined Text"));
     titles->setCheckable(true);
     connect(titles, &QAction::toggled, this, [this](bool on) {
         if (m_updatingUi)
@@ -1442,7 +1530,7 @@ void MainWindow::createActions()
             if (p->mode() == ViewMode::Combined)
                 p->showItems(p->items(), false, int(ViewMode::Combined));
     });
-    QAction *fixed = act(QStringLiteral("fixedWidth"), tr("&Fixed Width Editor"));
+    QAction *fixed = act(QStringLiteral("fixedWidth"), tr("Fixed &Width Editor"));
     fixed->setCheckable(true);
     connect(fixed, &QAction::toggled, this, [this](bool on) {
         if (m_updatingUi)
@@ -1452,14 +1540,14 @@ void MainWindow::createActions()
         for (EditorPane *p : m_panes)
             p->textView()->applySettings();
     });
-    connect(act(QStringLiteral("zoomIn"), tr("Zoom &In"), QStringLiteral("zoom-in"), QKeySequence::ZoomIn),
+    connect(act(QStringLiteral("zoomIn"), tr("Zoom I&n"), QStringLiteral("zoom-in"), QKeySequence::ZoomIn),
             &QAction::triggered, this, withProject([this] { m_project->docs()->setZoom(m_project->docs()->zoom() + 0.1); }));
-    connect(act(QStringLiteral("zoomOut"), tr("Zoom &Out"), QStringLiteral("zoom-out"), QKeySequence::ZoomOut),
+    connect(act(QStringLiteral("zoomOut"), tr("&Zoom Out"), QStringLiteral("zoom-out"), QKeySequence::ZoomOut),
             &QAction::triggered, this, withProject([this] { m_project->docs()->setZoom(m_project->docs()->zoom() - 0.1); }));
     // 0.21: back to the default text zoom of File > Options > Editing, and the inspector's zoom per tab
     connect(act(QStringLiteral("zoomReset"), tr("&Reset Zoom"), QStringLiteral("zoom-original"), QKeySequence(Qt::CTRL | Qt::Key_0)),
             &QAction::triggered, this, withProject([this] { m_project->docs()->setZoom(zoom::defaultFactor(QLatin1String(zoom::kEditor))); }));
-    QAction *perTab = act(QStringLiteral("zoomInspectorPerTab"), tr("Zoom Inspector &Tabs Separately"));
+    QAction *perTab = act(QStringLiteral("zoomInspectorPerTab"), tr("Zoom Insp&ector Tabs Separately"));
     perTab->setCheckable(true);
     perTab->setChecked(zoom::perTab());
     connect(perTab, &QAction::toggled, this, [](bool on) { zoom::setPerTab(on); });
@@ -1505,9 +1593,9 @@ void MainWindow::createActions()
     // the project's settings in a file of their own, and back (0.40.2)
     connect(act(QStringLiteral("settingsExport"), tr("Sa&ve Project Settings to File…"), QStringLiteral("document-export")),
             &QAction::triggered, this, withProject([this] { exportProjectSettings(); }));
-    connect(act(QStringLiteral("settingsImport"), tr("&Load Project Settings from File…"), QStringLiteral("document-import")),
+    connect(act(QStringLiteral("settingsImport"), tr("&Load Project Settings From File…"), QStringLiteral("document-import")),
             &QAction::triggered, this, withProject([this] { importProjectSettings(); }));
-    connect(act(QStringLiteral("targets"), tr("Project &Targets…"), QStringLiteral("flag"),
+    connect(act(QStringLiteral("targets"), tr("&Project Targets…"), QStringLiteral("flag"),
                 QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_T)),
             &QAction::triggered, this, withProject([this] {
                 auto *d = new TargetsDialog(m_project.get(), this);
@@ -1530,7 +1618,7 @@ void MainWindow::createActions()
                 });
                 d->show();
             }));
-    connect(act(QStringLiteral("statistics"), tr("Project S&tatistics…"), QStringLiteral("view-statistics")),
+    connect(act(QStringLiteral("statistics"), tr("P&roject Statistics"), QStringLiteral("view-statistics")),
             &QAction::triggered, this, withProject([this] {
                 // 0.90.1 (the usability review of 0.90.0, UR-08): the counting took almost 3 s on a large project
                 // without a sign; the busy cursor shows that it runs
@@ -1540,7 +1628,7 @@ void MainWindow::createActions()
                 QApplication::restoreOverrideCursor();
                 d.exec();
             }));
-    connect(act(QStringLiteral("history"), tr("&Writing History…"), QStringLiteral("view-calendar")), &QAction::triggered,
+    connect(act(QStringLiteral("history"), tr("&Writing History"), QStringLiteral("view-calendar")), &QAction::triggered,
             this, withProject([this] {
                 HistoryDialog d(m_project.get(), this);
                 d.exec();
@@ -1555,11 +1643,10 @@ void MainWindow::createActions()
                 for (BinderItem *it : inTrash)
                     if (it->hasSnapshots)
                         snaps += int(snapshots::list(m_project.get(), it->id).size());
-                const QString docs = text::plural(int(inTrash.size()), tr("document"), tr("documents"));
-                const QString question = snaps == 0 ? tr("Delete %1 in the Trash forever? This cannot be undone.").arg(docs)
-                                                    : tr("Delete %1 in the Trash forever, together with their %n snapshot(s)? "
-                                                         "This cannot be undone.", nullptr, snaps)
-                                                          .arg(docs);
+                QString question = tr("Delete %Ln document(s) in the Trash forever?", "", int(inTrash.size()));
+                if (snaps > 0)
+                    question += QLatin1Char(' ') + tr("Their %Ln snapshot(s) go with them.", "", snaps);
+                question += QLatin1Char(' ') + tr("This cannot be undone.");
                 if (ask::question(this, tr("Empty Trash"), question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Empty Trash"))
                     != QMessageBox::Yes)
                     return;
@@ -1570,9 +1657,9 @@ void MainWindow::createActions()
                     noteSaveFailed(err); // the files stay until a save works (the project file still lists them)
             }));
     // Project > Delete Old Snapshots (0.61.1)
-    connect(act(QStringLiteral("deleteSnapshots"), tr("Delete Old &Snapshots…"), QStringLiteral("edit-clear")), &QAction::triggered,
+    connect(act(QStringLiteral("deleteSnapshots"), tr("&Delete Old Snapshots…"), QStringLiteral("edit-clear")), &QAction::triggered,
             this, withProject([this] { deleteOldSnapshots(true); }));
-    connect(act(QStringLiteral("showProjectFolder"), tr("Show Project in File &Manager"), QStringLiteral("folder-open")),
+    connect(act(QStringLiteral("showProjectFolder"), tr("Show Project in &File Manager"), QStringLiteral("folder-open")),
             &QAction::triggered, this, withProject([this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_project->displayFolder())); }));
 
     // ---- documents
@@ -1647,11 +1734,11 @@ void MainWindow::createActions()
             &QAction::triggered, this, withProject([this] { groupItems(actionItems()); }));
     a[QStringLiteral("group")]->setToolTip(tr("Put the selected documents into a new folder, at the place of the first one"));
     // 0.94.0 (item 67): a sheet document (a character or place sheet) becomes an Object; the binder item then shows it
-    connect(act(QStringLiteral("sheetToObject"), tr("&Sheet to Object"), QStringLiteral("user-identity")), &QAction::triggered, this,
+    connect(act(QStringLiteral("sheetToObject"), tr("Convert &Sheet to Object"), QStringLiteral("user-identity")), &QAction::triggered, this,
             withProject([this] { sheetsToObjects(actionItems()); }));
     a[QStringLiteral("sheetToObject")]->setToolTip(
         tr("Make an Object (Window > Objects) of the selected sheet documents: the title is the name, the text goes into Other, a picture becomes the picture. The binder item then shows the Object; the document keeps its text."));
-    connect(act(QStringLiteral("toText"), tr("Convert to F&ile"), QStringLiteral("text-x-generic")),
+    connect(act(QStringLiteral("toText"), tr("Convert to Te&xt Document"), QStringLiteral("text-x-generic")),
             &QAction::triggered, this, withProject([this] {
                 for (BinderItem *it : actionItems())
                     if (it->type == ItemType::Folder)
@@ -1699,7 +1786,7 @@ void MainWindow::createActions()
                 if (n)
                     setWindowTitle(windowTitle()); // no status bar: inspector shows the new snapshot
             }));
-    connect(act(QStringLiteral("snapshotTitle"), tr("Take Snapshot with &Title…"), QStringLiteral("camera-photo"),
+    connect(act(QStringLiteral("snapshotTitle"), tr("Take Snapshot With &Title…"), QStringLiteral("camera-photo"),
                 QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_5)),
             &QAction::triggered, this, withProject([this] {
                 m_inspector->showTab(Inspector::Snapshots);
@@ -1714,7 +1801,7 @@ void MainWindow::createActions()
             &QAction::triggered, this, withProject([this] {
                 addToProjectBookmarks(actionItems());
             }));
-    connect(act(QStringLiteral("reveal"), tr("Reveal in &Binder"), QStringLiteral("go-jump"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R)),
+    connect(act(QStringLiteral("reveal"), tr("&Reveal in Binder"), QStringLiteral("go-jump"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R)),
             &QAction::triggered, this, [this] {
                 if (BinderItem *it = m_active->currentItem()) {
                     m_binder->show();
@@ -1734,6 +1821,23 @@ void MainWindow::createActions()
         QAction *ac = act(key, text, icon, ks);
         ac->setCheckable(checkable);
         connect(ac, &QAction::triggered, this, [this, fn, key] {
+            // the notes of a mind map (0.99.0): what a note can hold; the color asks first
+            if (NoteFormatTarget *nt = noteTargetNow()) {
+                if (nt->noteFormatEnabled(key)) {
+                    QVariant v;
+                    bool go = true;
+                    if (key == QLatin1String("textColor")) {
+                        const QColor now = nt->noteFormatState().textColor;
+                        const QColor c = QColorDialog::getColor(now.isValid() ? now : Qt::black, this);
+                        go = c.isValid();
+                        v = c;
+                    }
+                    if (go)
+                        nt->noteFormatApply(key, v);
+                }
+                updateFormatBar();
+                return;
+            }
             // the text of an object (0.21.1): only the commands it can hold
             if (ObjectTextEdit *o = objectTextTarget()) {
                 objectFormat(key, o);
@@ -1754,7 +1858,7 @@ void MainWindow::createActions()
         });
         return ac;
     };
-    fmt(QStringLiteral("bold"), tr("&Bold"), QStringLiteral("format-text-bold"), QKeySequence::Bold, [](TextEditor *e) { e->toggleBold(); }, true);
+    fmt(QStringLiteral("bold"), tr("Bo&ld"), QStringLiteral("format-text-bold"), QKeySequence::Bold, [](TextEditor *e) { e->toggleBold(); }, true);
     fmt(QStringLiteral("italic"), tr("&Italic"), QStringLiteral("format-text-italic"), QKeySequence::Italic,
         [](TextEditor *e) { e->toggleItalic(); }, true);
     fmt(QStringLiteral("underline"), tr("&Underline"), QStringLiteral("format-text-underline"), QKeySequence::Underline,
@@ -1805,7 +1909,7 @@ void MainWindow::createActions()
         [](TextEditor *e) { e->changeLeftIndent(units::toPx(units::metric() ? 1.0 : 0.5)); });
     fmt(QStringLiteral("indentLess"), tr("&Decrease Indent"), QStringLiteral("format-indent-less"), QKeySequence(),
         [](TextEditor *e) { e->changeLeftIndent(-units::toPx(units::metric() ? 1.0 : 0.5)); });
-    fmt(QStringLiteral("resetParagraph"), tr("&Reset Paragraph Formatting"), QString(), QKeySequence(),
+    fmt(QStringLiteral("resetParagraph"), tr("Reset Paragraph &Formatting"), QString(), QKeySequence(),
         [](TextEditor *e) { e->resetParagraphFormatting(); });
     connect(act(QStringLiteral("styleNew"), tr("&New Style From Selection…")), &QAction::triggered, this,
             withProject([this] { newStyleFromSelection(); }));
@@ -1818,10 +1922,10 @@ void MainWindow::createActions()
             withProject([this] { saveStylesAsDefault(); }));
     fmt(QStringLiteral("copyFormat"), tr("Cop&y Formatting"), QString(), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_C),
         [](TextEditor *e) { e->copyFormatting(); });
-    fmt(QStringLiteral("pasteFormat"), tr("Paste Formattin&g"), QString(), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_V),
+    fmt(QStringLiteral("pasteFormat"), tr("Apply Copied Formattin&g"), QString(), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_V),
         [](TextEditor *e) { e->pasteFormatting(); });
-    for (double sp : {1.0, 1.15, 1.2, 1.5, 2.0})
-        fmt(QStringLiteral("line%1").arg(qRound(sp * 100)), QLocale().toString(sp, 'f', sp == 1.15 ? 2 : 1), QString(),
+    for (double sp : {1.0, 1.09, 1.15, 1.2, 1.5, 2.0}) // 0.99.0: 1.09 as in the format bar's list
+        fmt(QStringLiteral("line%1").arg(qRound(sp * 100)), QLocale().toString(sp, 'f', qRound(sp * 100) % 10 ? 2 : 1), QString(),
             QKeySequence(), [sp](TextEditor *e) { e->setLineSpacing(sp); });
     {
         QAction *r = act(QStringLiteral("showRuler"), tr("Show &Ruler"), QString(), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_R));
@@ -1884,8 +1988,8 @@ void MainWindow::createActions()
         QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_A), [](TextEditor *e) { e->addInlineNote(NoteKind::InlineAnnotation); });
     fmt(QStringLiteral("inlineFootnote"), tr("&Inline Footnote"), QStringLiteral("format-text-superscript"),
         QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_F), [](TextEditor *e) { e->addInlineNote(NoteKind::InlineFootnote); });
-    fmt(QStringLiteral("image"), tr("&Image From File…"), QStringLiteral("insert-image"), QKeySequence(), [this](TextEditor *e) {
-        const QString f = QFileDialog::getOpenFileName(this, tr("Insert Image"), QDir::homePath(),
+    fmt(QStringLiteral("image"), tr("&Picture From File…"), QStringLiteral("insert-image"), QKeySequence(), [this](TextEditor *e) {
+        const QString f = QFileDialog::getOpenFileName(this, tr("Insert Picture"), QDir::homePath(),
                                                        tr("Images (*.png *.jpg *.jpeg *.gif *.bmp *.webp)"));
         if (!f.isEmpty())
             e->insertImageFile(f);
@@ -1898,7 +2002,7 @@ void MainWindow::createActions()
     fmt(QStringLiteral("tableColLeft"), tr("Insert Column &Left"), QString(), QKeySequence(), [](TextEditor *e) { e->tableInsertColumns(false); });
     fmt(QStringLiteral("tableColRight"), tr("Insert Column &Right"), QString(), QKeySequence(), [](TextEditor *e) { e->tableInsertColumns(true); });
     fmt(QStringLiteral("tableDeleteRows"), tr("Delete R&ows"), QString(), QKeySequence(), [](TextEditor *e) { e->tableRemoveRows(); });
-    fmt(QStringLiteral("tableDeleteCols"), tr("Delete C&olumns"), QString(), QKeySequence(), [](TextEditor *e) { e->tableRemoveColumns(); });
+    fmt(QStringLiteral("tableDeleteCols"), tr("D&elete Columns"), QString(), QKeySequence(), [](TextEditor *e) { e->tableRemoveColumns(); });
     fmt(QStringLiteral("tableDelete"), tr("Delete &Table"), QString(), QKeySequence(), [](TextEditor *e) { e->tableRemove(); });
     fmt(QStringLiteral("tableMerge"), tr("&Merge Cells"), QString(), QKeySequence(), [](TextEditor *e) { e->tableMergeCells(); });
     fmt(QStringLiteral("tableSplit"), tr("&Split Cell"), QString(), QKeySequence(), [](TextEditor *e) { e->tableSplitCell(); });
@@ -1927,7 +2031,7 @@ void MainWindow::createActions()
             QMessageBox::warning(this, tr("Bibliography/Citations"),
                                  tr("\"%1\" could not be started. Check the program under File > Options > General > Citations.").arg(program));
     });
-    fmt(QStringLiteral("insertTime"), tr("Current &Time"), QStringLiteral("chronometer"), QKeySequence(),
+    fmt(QStringLiteral("insertTime"), tr("C&urrent Time"), QStringLiteral("chronometer"), QKeySequence(),
         [](TextEditor *e) { e->insertPlainText(QTime::currentTime().toString(QStringLiteral("HH:mm"))); });
 
     // ---- navigate
@@ -1956,9 +2060,9 @@ void MainWindow::createActions()
     };
     connect(act(QStringLiteral("prevDoc"), tr("&Previous Document"), QStringLiteral("go-up"), QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_Up)),
             &QAction::triggered, this, [sibling] { sibling(false); });
-    connect(act(QStringLiteral("nextDoc"), tr("&Next Document"), QStringLiteral("go-down"), QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_Down)),
+    connect(act(QStringLiteral("nextDoc"), tr("Next &Document"), QStringLiteral("go-down"), QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_Down)),
             &QAction::triggered, this, [sibling] { sibling(true); });
-    connect(act(QStringLiteral("enclosingGroup"), tr("Enclosing &Group"), QStringLiteral("go-parent-folder")),
+    connect(act(QStringLiteral("enclosingGroup"), tr("En&closing Group"), QStringLiteral("go-parent-folder")),
             &QAction::triggered, this, [this] {
                 m_active->goToEnclosingGroup();
                 refreshInspector();
@@ -1998,16 +2102,16 @@ void MainWindow::createActions()
     a[QStringLiteral("welcome")]->setToolTip(tr("A short project that shows what %1 has beyond the usual: icon bar, zoom per "
                                                 "part, mind maps, objects and more")
                                                  .arg(QLatin1String(QB_APP_NAME)));
-    connect(act(QStringLiteral("licenses"), tr("Third-Party &Licenses…")), &QAction::triggered, this,
+    connect(act(QStringLiteral("licenses"), tr("Third-Party &Licenses")), &QAction::triggered, this,
             [this] { showThirdPartyLicenses(this); });
-    connect(act(QStringLiteral("placeholders"), tr("List of All Place&holders…")), &QAction::triggered, this,
+    connect(act(QStringLiteral("placeholders"), tr("List of All Place&holders")), &QAction::triggered, this,
             [this] { showPlaceholders(); });
     connect(act(QStringLiteral("pluginFolder"), tr("Open &Plugin Folder")), &QAction::triggered, this, [] {
         const QString d = dataDir() + QLatin1String("/plugins");
         QDir().mkpath(d);
         QDesktopServices::openUrl(QUrl::fromLocalFile(d));
     });
-    QAction *integrate = act(QStringLiteral("integrate"), tr("Add to &Application Menu"));
+    QAction *integrate = act(QStringLiteral("integrate"), tr("Add to &Application Menu…"));
     connect(integrate, &QAction::triggered, this, [this] {
         if (appmenu::hasEntry()) {
             removeFromApplicationMenu();
@@ -2048,16 +2152,16 @@ void MainWindow::createActions()
             });
     connect(act(QStringLiteral("addonManager"), tr("Add-on &Manager…"), QStringLiteral("preferences-plugin")),
             &QAction::triggered, this, &MainWindow::showAddonManager);
-    connect(act(QStringLiteral("about"), tr("&About %1").arg(QLatin1String(QB_APP_NAME)), QStringLiteral("help-about")),
+    connect(act(QStringLiteral("about"), tr("A&bout %1").arg(QLatin1String(QB_APP_NAME)), QStringLiteral("help-about")),
             &QAction::triggered, this, [this] { showAbout(); });
-    connect(act(QStringLiteral("systemInfo"), tr("&System Information…"), QStringLiteral("dialog-information")),
+    connect(act(QStringLiteral("systemInfo"), tr("&System Information"), QStringLiteral("dialog-information")),
             &QAction::triggered, this, [this] {
                 SystemInfoDialog dlg(m_project.get(), this);
                 dlg.exec();
             });
     a[QStringLiteral("systemInfo")]->setToolTip(tr("Program, versions and computer at a glance, to copy into a problem report"));
     // 0.93.0: where to report a problem: the repository's issue forms (a security problem goes privately: SECURITY.md)
-    connect(act(QStringLiteral("reportProblem"), tr("Report a Problem…"), QStringLiteral("help-hint")),
+    connect(act(QStringLiteral("reportProblem"), tr("Report a Problem"), QStringLiteral("help-hint")),
             &QAction::triggered, this, [] {
                 QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/Shelin-boop/Quillbinder_Collection/issues/new/choose")));
             });
@@ -2070,7 +2174,7 @@ void MainWindow::createActions()
             &QAction::triggered, this, [this] { OptionsDialog::run(this, {}, OptionsDialog::Keyboard); });
 
     // ---- edit: select
-    fmt(QStringLiteral("selectAnnotation"), tr("Select &Annotation or Note"), QString(), QKeySequence(), [](TextEditor *e) {
+    fmt(QStringLiteral("selectAnnotation"), tr("Select Annotation &or Note"), QString(), QKeySequence(), [](TextEditor *e) {
         const QString id = e->noteIdAt(e->textCursor().position());
         if (!id.isEmpty())
             e->selectNote(id);
@@ -2101,8 +2205,28 @@ void MainWindow::createActions()
                 applyBarVisibility();
             });
         }
-        connect(act(QStringLiteral("resetToolbarPlaces"), tr("&Reset Toolbar Places")), &QAction::triggered, this,
+        connect(act(QStringLiteral("resetToolbarPlaces"), tr("Reset Toolbar &Places")), &QAction::triggered, this,
                 [this] { resetToolbarPlaces(); });
+        // 0.99.0: Toolbar Size: one size for every bar (a group of three choices)
+        m_toolbarSizeMenu = new QMenu(tr("Toolbar &Size"), this);
+        m_toolbarSizeMenu->setObjectName(QStringLiteral("toolbarSizeMenu"));
+        m_toolbarSizeGroup = new QActionGroup(this);
+        m_toolbarSizeGroup->setExclusive(true);
+        for (int side : {toolbars::kSmall, toolbars::kNormal, toolbars::kLarge}) {
+            const QString name = side == toolbars::kSmall ? tr("&Small") : side == toolbars::kNormal ? tr("&Normal") : tr("&Large");
+            QAction *one = act(side == toolbars::kSmall ? QStringLiteral("toolbarSizeSmall")
+                                 : side == toolbars::kNormal ? QStringLiteral("toolbarSizeNormal") : QStringLiteral("toolbarSizeLarge"), name);
+            one->setCheckable(true);
+            one->setData(side);
+            one->setActionGroup(m_toolbarSizeGroup);
+            m_toolbarSizeMenu->addAction(one);
+            connect(one, &QAction::triggered, this, [this, side] { setToolbarSize(side); });
+        }
+        {
+            const int now = toolbars::nearestSize(AppSettings::instance().toolbarIconSize);
+            for (QAction *one : m_toolbarSizeGroup->actions())
+                one->setChecked(one->data().toInt() == now);
+        }
         QAction *fs = act(QStringLiteral("fullScreen"), tr("&Full Screen"), QStringLiteral("view-fullscreen"),
                           QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_F11));
         fs->setCheckable(true);
@@ -2183,7 +2307,7 @@ void MainWindow::createActions()
         // (a word start first) that no tab before it has, in any script (the menu repairs a clash when it opens)
         auto used = std::make_shared<QSet<QChar>>();
         auto named = [used](Inspector::Tab tab, QChar letter) {
-            QString name = Inspector::tabToolTip(tab);
+            QString name = Inspector::tabName(tab);
             int i = -1;
             const int at = int(name.indexOf(letter, 0, Qt::CaseInsensitive));
             if (at >= 0 && !used->contains(name.at(at).toLower()))
@@ -2255,7 +2379,7 @@ void MainWindow::createActions()
     }
 
     // ---- format bar: the project's default text formatting
-    connect(act(QStringLiteral("defaultTextFormatting"), tr("Default Text &Formatting…"), QStringLiteral("configure")),
+    connect(act(QStringLiteral("defaultTextFormatting"), tr("Pr&oject Formatting Settings…"), QStringLiteral("configure")),
             &QAction::triggered, this, withProject([this] {
                 ProjectSettingsDialog dlg(m_project.get(), ProjectSettingsDialog::Formatting, this);
                 dlg.exec();
@@ -2351,6 +2475,8 @@ QString MainWindow::aboutText()
         .arg(QLatin1String(QB_APP_NAME), version, QLatin1String(qVersion()), QLatin1String(QB_APP_HOMEPAGE));
 }
 
+TextEditor *MainWindow::handwritingEditor() const { return m_active ? m_active->currentEditor() : nullptr; }
+
 TextEditor *MainWindow::editor() const
 {
     // focus in a notes editor or similar wins
@@ -2362,6 +2488,28 @@ TextEditor *MainWindow::editor() const
     if (auto *last = qobject_cast<TextEditor *>(m_lastTextField.data()); last && last->isVisible() && last->isEnabled())
         return last;
     return m_active ? m_active->currentEditor() : nullptr;
+}
+
+// The mind map the format bar acts on (0.99.0): the one that has the keyboard, also while the keyboard is on a bar or in
+// a popup; any other text field takes it away.
+static QPointer<MindMapController> s_noteCtl;
+static NoteFormatTarget *noteTargetNow()
+{
+    QWidget *f = QApplication::focusWidget();
+    if (f) {
+        if (auto *t = NoteFormatTarget::forWidget(f)) {
+            s_noteCtl = dynamic_cast<MindMapController *>(t);
+            return t;
+        }
+        bool keep = f->window() && (f->window()->windowType() == Qt::Popup || qobject_cast<QMenu *>(f->window()));
+        for (QWidget *w = f; w && !keep; w = w->parentWidget())
+            keep = qobject_cast<QToolBar *>(w) != nullptr;
+        if (!keep)
+            s_noteCtl = nullptr;
+    }
+    if (s_noteCtl && s_noteCtl->view() && s_noteCtl->view()->isVisible())
+        return s_noteCtl.data();
+    return nullptr;
 }
 
 ObjectTextEdit *MainWindow::objectTextTarget() const
@@ -2535,6 +2683,44 @@ void MainWindow::updateFormatBar()
 {
     checkFontOffer();
     updateScriptActions();
+    if (NoteFormatTarget *nt = noteTargetNow()) {
+        // the notes of a mind map (0.99.0): the controls that mean something for a note, the state of the selection
+        if (auto *mc = dynamic_cast<MindMapController *>(nt))
+            connect(mc, &MindMapController::formatStateChanged, this, &MainWindow::updateFormatBar, Qt::UniqueConnection);
+        for (const char *k : {"bold", "italic", "underline", "strike", "superscript", "subscript", "highlight", "alignLeft",
+                              "alignCenter", "alignRight", "alignJustify", "bullets", "numbers", "indent", "outdent",
+                              "clearFormat", "comment", "footnote", "annotation", "inlineFootnote", "image", "textColor",
+                              "textColorAuto", "showFonts", "fontBigger", "fontSmaller", "paragraph", "indentMore", "indentLess",
+                              "resetParagraph", "copyFormat", "line100", "line109", "line115", "line120", "line150", "line200",
+                              "insertDate", "insertTime", "pastePlain", "pasteKeep", "pasteFormat", "styleNew", "styleRedefine",
+                              "insertTable", "tableRowAbove", "tableRowBelow", "tableColLeft", "tableColRight", "tableDeleteRows",
+                              "tableDeleteCols", "tableDelete", "tableMerge", "tableSplit", "tableCellColor", "tableCellColorClear",
+                              "tableProperties", "picture"})
+            a[QLatin1String(k)]->setEnabled(nt->noteFormatEnabled(QLatin1String(k)));
+        for (QAction *ac : m_styleActions)
+            ac->setEnabled(false);
+        m_styleCombo->setEnabled(false);
+        m_fontCombo->setEnabled(false);
+        m_sizeSpin->setEnabled(false);
+        m_lineCombo->setEnabled(false);
+        for (QToolButton *b : m_paraButtons)
+            if (b)
+                b->setEnabled(false);
+        const NoteFormatState st = nt->noteFormatState();
+        m_updatingUi = true;
+        a[QStringLiteral("bold")]->setChecked(st.bold == 1);
+        a[QStringLiteral("italic")]->setChecked(st.italic == 1);
+        a[QStringLiteral("underline")]->setChecked(st.underline == 1);
+        a[QStringLiteral("strike")]->setChecked(st.strike == 1);
+        a[QStringLiteral("superscript")]->setChecked(false);
+        a[QStringLiteral("subscript")]->setChecked(false);
+        a[QStringLiteral("alignLeft")]->setChecked(st.align == 0);
+        a[QStringLiteral("alignCenter")]->setChecked(st.align == 1);
+        a[QStringLiteral("alignRight")]->setChecked(st.align == 2);
+        a[QStringLiteral("alignJustify")]->setChecked(st.align == 3);
+        m_updatingUi = false;
+        return;
+    }
     if (ObjectTextEdit *o = objectTextTarget()) {
         // the text of an object (0.21.1): bold, italic, underline, strikethrough, colors
         static const QSet<QString> objectKeys = {QStringLiteral("bold"), QStringLiteral("italic"), QStringLiteral("underline"),
@@ -2544,7 +2730,7 @@ void MainWindow::updateFormatBar()
                               "alignCenter", "alignRight", "alignJustify", "bullets", "numbers", "indent", "outdent",
                               "clearFormat", "comment", "footnote", "annotation", "inlineFootnote", "image", "textColor",
                               "textColorAuto", "showFonts", "fontBigger", "fontSmaller", "paragraph", "indentMore", "indentLess",
-                              "resetParagraph", "copyFormat", "line100", "line115", "line120", "line150", "line200",
+                              "resetParagraph", "copyFormat", "line100", "line109", "line115", "line120", "line150", "line200",
                               "insertDate", "insertTime", "pastePlain", "pasteKeep", "pasteFormat", "styleNew", "styleRedefine",
                               "insertTable", "tableRowAbove", "tableRowBelow", "tableColLeft", "tableColRight", "tableDeleteRows",
                               "tableDeleteCols", "tableDelete", "tableMerge", "tableSplit", "tableCellColor", "tableCellColorClear",
@@ -2573,7 +2759,7 @@ void MainWindow::updateFormatBar()
                           "alignCenter", "alignRight", "alignJustify", "bullets", "numbers", "indent", "outdent",
                           "clearFormat", "comment", "footnote", "annotation", "inlineFootnote", "image", "textColor",
                           "textColorAuto", "showFonts", "fontBigger", "fontSmaller", "paragraph", "indentMore", "indentLess",
-                          "resetParagraph", "copyFormat", "line100", "line115", "line120", "line150", "line200",
+                          "resetParagraph", "copyFormat", "line100", "line109", "line115", "line120", "line150", "line200",
                           "insertDate", "insertTime", "pastePlain", "pasteKeep"})
         a[QLatin1String(k)]->setEnabled(enabled);
     for (QAction *ac : m_styleActions)
@@ -3114,10 +3300,28 @@ bool MainWindow::openProject(const QString &path)
     if (m_project && QFileInfo(m_project->indexPath()) == QFileInfo(file))
         return true;
     // lock check: another window, or another computer through a sync program (0.64: who, since when)
-    if (!confirmLock(QFileInfo(file).absolutePath() + QLatin1String("/settings/lock")))
+    // 0.99.0 (Live Sync): a shared project has the service's locks instead; the sync program's lock is not used
+    const bool liveShared = liveSyncShared(file);
+    if (!liveShared && !confirmLock(QFileInfo(file).absolutePath() + QLatin1String("/settings/lock")))
         return false;
-    // saved by a newer version with something this version would lose
-    const QString needs = Project::neededVersion(file);
+    // 0.99.0 (item 113): an encrypted project is unlocked first (the passphrase kept on this device, else asked), or the
+    // writer is told that the key is not here (with Import Keys); nothing in the project is changed until then. A
+    // conversion of its files that was cut off is finished first (the project opens also when that fails).
+    const QString folder = QFileInfo(file).absolutePath();
+    if (!ui::unlockForFolder(this, folder, tr("Open Project")))
+        return false;
+    QString conversionNote;
+    if (!ui::finishConversion(this, folder, &conversionNote) && !conversionNote.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
+        QMessageBox box(QMessageBox::Warning, tr("Open Project"), conversionNote, QMessageBox::Ok, this);
+        box.setObjectName(QStringLiteral("conversionNotFinished"));
+        box.exec();
+    }
+    // saved by a newer version with something this version would lose (an encrypted project file: read decrypted)
+    QString needs;
+    {
+        vault::Scope encrypted(folder);
+        needs = Project::neededVersion(file);
+    }
     if (!needs.isEmpty() && Project::compareVersionText(needs, QStringLiteral(QB_APP_VERSION)) > 0) {
         QMessageBox box(QMessageBox::Warning, tr("Open Project"),
                         tr("This project was saved by a newer version of %1. It uses things that version %2 does not know "
@@ -3135,8 +3339,14 @@ bool MainWindow::openProject(const QString &path)
     }
     if (m_project && !closeProject())
         return false;
+    if (!m_project)
+        m_offFollower.reset();
+    if (liveShared && !liveSyncService() && !livesync::switchOn()) // 0.99.0 (AU-15): Live Sync is off: no service is started
+        liveSyncOpenWithoutService();
+    else if (liveShared && !liveSyncBegin(file)) // 0.99.0 (Live Sync): the window is a follower of the service
+        return false;
     QString err;
-    auto p = Project::open(file, &err);
+    auto p = Project::open(file, &err, liveSyncFollower());
     if (!p && QFile::exists(Project::spareCopyOf(file))) {
         // the project file is damaged: the copy kept when the project last opened (0.20)
         QMessageBox box(QMessageBox::Warning, tr("Open Project"),
@@ -3157,7 +3367,7 @@ bool MainWindow::openProject(const QString &path)
             QMessageBox::warning(this, tr("Open Project"), err);
             return false;
         }
-        p = Project::open(file, &err);
+        p = Project::open(file, &err, liveSyncFollower());
         if (p) {
             p->openNotice = tr("The project was opened from the copy of its project file. The damaged file is kept as %1.").arg(keptAs);
             QString folder;
@@ -3168,12 +3378,16 @@ bool MainWindow::openProject(const QString &path)
         }
     }
     if (!p) {
+        liveSyncEnd();
         QMessageBox::warning(this, tr("Open Project"), err);
         return false;
     }
     QString notice = p->openNotice;
-    if (!adoptProject(std::move(p)))
+    if (!adoptProject(std::move(p))) {
+        liveSyncEnd();
         return false;
+    }
+    liveSyncAdopted();
     // object files that could not be read (0.20): they stay as they are, the writer is told
     if (m_project && !m_project->objects()->warnings().isEmpty())
         notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + m_project->objects()->warnings().join(QLatin1Char('\n'));
@@ -3193,6 +3407,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         return false;
     m_project = std::move(p);
     Project *proj = m_project.get();
+    ui::connectWindow(this); // 0.99.0: File > Options > Encryption and Import Keys act on this window's project
     // 0.93.0 (to-do item 39): documents that no editor shows are unloaded a moment after others were read (the
     // store decides which; this tells it which are shown, in every window and place, and that a dialog is open)
     proj->docs()->setShownProbe([](QSet<const QTextDocument *> *shown) {
@@ -3216,16 +3431,15 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     look::activate(proj, look::settle(proj, isNew));
     // 0.62: the project's own settings (File > Options, "This project") over the program's
     settingslayer::activate(settingslayer::fileFor(proj->settingsDir()));
-    takeLocks();             // 0.64: names this computer, renewed every few minutes
+    if (!m_liveSync)         // (0.99.0: a shared project has Live Sync's locks instead)
+        takeLocks();         // 0.64: names this computer, renewed every few minutes
     connectSyncSafety(proj); // versions kept on conflicts, texts not arrived yet
     proj->setAutosaveDelay(qMax(1, AppSettings::instance().autosaveSeconds) * 1000);
     // a project imported from Scrivener by a version before 0.14.0 still has Scrivener's style
     // marks ("<$Scr_H::1>Title<!$Scr_H::1>") as text: taken out before anything shows it (0.21.2)
     if (const int fixed = ScrivenerImporter::removeLeftoverMarkers(proj); fixed > 0) {
         QTimer::singleShot(0, this, [this, fixed] {
-            showStatusNote(fixed == 1 ? tr("Scrivener's style marks were taken out of 1 document.")
-                                                : tr("Scrivener's style marks were taken out of %1 documents.").arg(fixed),
-                                     15000);
+            showStatusNote(tr("Scrivener's style marks were taken out of %Ln document(s).", "", fixed), 15000);
         });
     }
     // 0.81.2: custom metadata values an earlier import kept in Scrivener's form (a box "Yes", a date with its time)
@@ -3269,12 +3483,28 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     refreshStyleUi();
     rebuildScriptActions();
     connect(proj, &Project::titleChanged, this, &MainWindow::updateWindowTitle);
+    // 0.99.0 (audit AU-01): a read that finds the key locked asks for the passphrase (the box of the project's opening)
+    DocumentStore::setUnlockHandler([this](const QString &folder) {
+        return ui::unlockForFolder(this, folder, tr("Unlock the Key"));
+    });
     // a text file that is there but cannot be read: shown empty, read-only, never saved over (0.20)
     connect(proj->docs(), &DocumentStore::unreadableFile, this,
             [this](const QString &id, bool notes, const QString &path, const QString &err) {
                 BinderItem *it = m_project ? m_project->item(id) : nullptr;
                 const QString title = it ? it->title : id;
                 QTimer::singleShot(0, this, [this, title, notes, path, err] {
+                    if (err == DocumentStore::lockedKeyText()) {
+                        // 0.99.0 (audit AU-01): the key is locked: no advice about permissions or the drive
+                        QMessageBox box(QMessageBox::Warning, tr("Document Cannot Be Read"),
+                                        tr("The %1 of \"%2\" cannot be read because the key is locked.\n\nIt is shown empty "
+                                           "and cannot be edited, so that the file is not overwritten. Close the project and "
+                                           "open it again, then enter the passphrase.")
+                                            .arg(notes ? tr("notes") : tr("text"), title),
+                                        QMessageBox::Ok, this);
+                        box.setObjectName(QStringLiteral("lockedDocumentNotice"));
+                        box.exec();
+                        return;
+                    }
                     QMessageBox box(QMessageBox::Warning, tr("Document Cannot Be Read"),
                                     tr("The %1 of \"%2\" cannot be read (%3):\n%4\n\nIt is shown empty and cannot be "
                                        "edited, so that the file is not overwritten. Check the file's permissions or the "
@@ -3576,6 +3806,7 @@ bool MainWindow::closeProject()
             tellBackupProblem(ok, err, tr("when the project closed"));
         tellBackupCleanup(notes, true);
     }
+    liveSyncEnd(); // 0.99.0 (Live Sync): what was captured is handed over, the locks are given up
     releaseLocks();
     for (QWidget *w : QApplication::topLevelWidgets())
         if (auto *qr = qobject_cast<QuickRefWindow *>(w))
@@ -3836,6 +4067,10 @@ void MainWindow::showStartDialog(bool recentFirst)
 
 void MainWindow::closeEvent(QCloseEvent *e)
 {
+    if (!liveSyncConfirmClose()) { // 0.99.0 (Live Sync): closing the last window ends the hosting
+        e->ignore();
+        return;
+    }
     if (!closeProject()) {
         e->ignore();
         return;
@@ -3887,9 +4122,15 @@ void MainWindow::saveForTermination()
             if (!rep.dir.isEmpty())
                 std::fprintf(stderr, "%s: %d of %d files are in %s%s\n", QB_APP_NAME, rep.tally.written,
                              rep.tally.wanted, qPrintable(rep.dir), rep.complete() ? "" : " (INCOMPLETE)");
-            writeEmergencyNotice(tr("When the program was ended (by logging out, shutting down or a command), the "
-                                    "project \"%1\" could not be saved: %2")
-                                     .arg(m_project->title(), err),
+            // 0.99.0: in an encrypted project the notice (a plain file) names neither the title nor the error, which may
+            // name documents
+            writeEmergencyNotice(m_project->isEncrypted()
+                                     ? tr("When the program was ended (by logging out, shutting down or a command), an "
+                                          "encrypted project could not be saved. (Its name and the reason are left out of "
+                                          "this note, because it is a plain file.)")
+                                     : tr("When the program was ended (by logging out, shutting down or a command), the "
+                                          "project \"%1\" could not be saved: %2")
+                                           .arg(m_project->title(), err),
                                  rep);
         }
         // 0.81.0 (audit of 0.80.0, S-03): no time for the backup of the closing here; the next opening makes it
@@ -4060,8 +4301,9 @@ BinderItem *MainWindow::newItem(ItemType type, const QString &templateId)
         if (texts > 0 && scripts == texts)
             m_project->setScriptMode(it, true);
     }
-    // show it and let the user type the title
-    m_binder->show();
+    // show it and let the user type the title (the small interface keeps the text in sight: no binder panel for it)
+    if (!m_small)
+        m_binder->show();
     m_updatingUi = true;
     m_binder->select({it}, false);
     m_updatingUi = false;
@@ -4530,9 +4772,10 @@ void MainWindow::fillItemMenu(QMenu *menu)
     menu->addAction(a[QStringLiteral("group")]);
     menu->addAction(a[QStringLiteral("trash")]);
     menu->addSeparator();
-    menu->addAction(a[QStringLiteral("toFolder")]);
-    menu->addAction(a[QStringLiteral("toText")]);
-    menu->addAction(a[QStringLiteral("sheetToObject")]);
+    // 0.99.0: a right-click menu shows only what can act (the Documents menu keeps them, grayed)
+    for (const char *k : {"toFolder", "toText", "sheetToObject"})
+        if (a[QLatin1String(k)]->isEnabled())
+            menu->addAction(a[QLatin1String(k)]);
     menu->addMenu(m_labelMenu);
     menu->addMenu(m_statusMenu);
     menu->addAction(a[QStringLiteral("includeCompile")]);
@@ -4550,7 +4793,8 @@ void MainWindow::fillItemMenu(QMenu *menu)
         }
     }
     menu->addAction(a[QStringLiteral("snapshot")]);
-    menu->addAction(a[QStringLiteral("merge")]);
+    if (a[QStringLiteral("merge")]->isEnabled())
+        menu->addAction(a[QStringLiteral("merge")]);
     menu->addAction(a[QStringLiteral("exportFiles")]);
     if (m_project) {
         const auto items = actionItems();
@@ -4849,6 +5093,8 @@ void MainWindow::restoreBackup()
             row->setText(0, QLocale().toString(fi.lastModified(), QStringLiteral("yyyy-MM-dd HH:mm")));
             row->setText(1, QLocale().formattedDataSize(fi.size()));
             QString state = fi.completeBaseName().contains(QLatin1String(" (incomplete")) ? tr("incomplete") : tr("complete");
+            if (fi.fileName().endsWith(QLatin1String(".zip.gpg"))) // 0.99.0
+                state += tr(", encrypted");
             if (olderKind)
                 state += tr(" (in the folder \"%1\")").arg(olderFolder);
             if (waitingSet.contains(files.at(i)))
@@ -4942,6 +5188,11 @@ bool MainWindow::restoreBackupFile(const QString &zip)
     if (!m_project)
         return false;
     const QString parent = QFileInfo(m_project->displayFolder()).absolutePath();
+    // 0.99.0 (item 113): an encrypted backup needs a key of it unlocked here (asked), or the message with Import Keys
+    if (!ui::unlockForFile(this, zip, tr("Restore From Backup"))) {
+        m_lastRestoreText = tr("The backup could not be restored: %1").arg(crypto::errorText(crypto::Error::Locked));
+        return false;
+    }
     QString projectFile, err;
     const QString dest = backup::restore(zip, parent, &projectFile, &err);
     m_lastRestored = projectFile;
@@ -5077,7 +5328,7 @@ void MainWindow::printDocument()
         QMessageBox::warning(this, tr("Print"), err.isEmpty() ? tr("Printing did not work.") : err);
         return;
     }
-    showStatusNote(tr("Printed: %1 (%2)").arg(printing::describe(job), text::plural(pages, tr("page"), tr("pages"))), 6000);
+    showStatusNote(tr("Printed: %1 (%Ln page(s))", "", pages).arg(printing::describe(job)), 6000);
 }
 
 void MainWindow::printPreview(const PrintSettings *settings)
@@ -5293,7 +5544,7 @@ void MainWindow::addToApplicationMenu(bool moveAppImage, bool quiet)
     QStringList problems;
     if (!r.moveError.isEmpty())
         problems << tr("The AppImage could not be moved to %1 (%2). The menu entry starts it where it is; if you move the "
-                       "file yourself, choose Help > Remove from Application Menu and then Add to Application Menu again.")
+                       "file yourself, choose Help > Remove From Application Menu and then Add to Application Menu again.")
                         .arg(QDir::toNativeSeparators(appmenu::applicationsFolder()), r.moveError);
     if (!r.iconCopied)
         problems << tr("The program's icon could not be copied, so the menu entry shows no icon.");
@@ -5314,13 +5565,13 @@ void MainWindow::removeFromApplicationMenu()
     showStatusNote(tr("%1 is no longer in the application menu.").arg(QLatin1String(QB_APP_NAME)), 8000);
 }
 
-// Help > Add to Application Menu / Remove from Application Menu follows the state of the entry
+// Help > Add to Application Menu / Remove From Application Menu follows the state of the entry
 void MainWindow::updateApplicationMenuAction()
 {
     QAction *ac = a.value(QStringLiteral("integrate"));
     if (!ac)
         return;
-    ac->setText(appmenu::hasEntry() ? tr("Remove from &Application Menu") : tr("Add to &Application Menu"));
+    ac->setText(appmenu::hasEntry() ? tr("Remove From &Application Menu") : tr("Add to &Application Menu…"));
 }
 
 // ------------------------------------------------------------------ options carried out here (0.21)
@@ -5419,7 +5670,7 @@ QStringList MainWindow::editedSinceManualSave() const
 void MainWindow::notifySnapshots(int count)
 {
     if (count > 0 && AppSettings::instance().snapshotNotify)
-        showStatusNote(tr("Snapshot taken of %1.").arg(text::plural(count, tr("document"), tr("documents"))), 5000);
+        showStatusNote(tr("Snapshot taken of %Ln document(s).", "", count), 5000);
 }
 
 void MainWindow::noteInput(const QDateTime &when)

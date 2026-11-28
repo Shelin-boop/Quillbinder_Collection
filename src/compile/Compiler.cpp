@@ -1,4 +1,5 @@
 #include "compile/Compiler.h"
+#include "core/crypto/Vault.h"
 #include "compile/Progress.h"
 
 #include "text/Script.h"
@@ -935,9 +936,18 @@ Manuscript Compiler::build()
     bool pendingBreak = false;
     bool first = true;
     CompileEntry::Part lastPart = CompileEntry::Front;
+    int docsTotal = 0;
+    for (const CompileEntry &e : list)
+        if (e.included)
+            ++docsTotal;
+    int docsDone = 0;
     for (const CompileEntry &e : list) {
         if (!e.included)
             continue;
+        // 0.99.0 (UR-09): "12 of 148", and Cancel stops here, after the document before (the caller drops the result)
+        progress::documentDone(docsDone++, docsTotal);
+        if (progress::cancelled())
+            break;
         BinderItem *item = e.item;
         const SectionLayout *layout = m_format.layout(layoutNameFor(e));
         SectionLayout fallback;
@@ -1043,6 +1053,9 @@ Manuscript Compiler::build()
         if (layout->name == QLatin1String("Title Page"))
             pendingBreak = true;
     }
+    progress::documentDone(docsTotal, docsTotal); // (the last one is done too)
+    if (progress::cancelled())
+        return m; // 0.99.0 (UR-09): cancelled; the caller drops this partial manuscript
     if (m_settings.objectSheets)
         appendObjectSheets(m);
     if (!m.paragraphs.isEmpty())
@@ -1176,7 +1189,7 @@ void Compiler::appendObjectSheets(Manuscript &m)
                 }
                 case objects::FieldType::Picture: {
                     const QString file = o->text(f.id);
-                    const QImage img(file.isEmpty() ? QString() : store->picturePath(file));
+                    const QImage img = file.isEmpty() ? QImage() : vault::readImage(store->picturePath(file));
                     if (img.isNull())
                         continue;
                     Run r;
@@ -1530,7 +1543,7 @@ void Compiler::finish(Manuscript &m)
     o.date = m_settings.date.isEmpty() ? QDate::currentDate().toString(Qt::ISODate) : m_settings.date;
     if (BinderItem *cover = m_project->item(m_settings.coverId))
         if (cover->type == ItemType::Image)
-            o.cover = QImage(m_project->mediaFilePath(cover));
+            o.cover = vault::readImage(m_project->mediaFilePath(cover)); // (0.99.0: decrypted in an encrypted project)
     if (!m_settings.language.isEmpty())
         m.language = m_settings.language;
     if (!m_settings.subtitle.isEmpty())

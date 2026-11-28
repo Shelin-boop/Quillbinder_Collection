@@ -1,5 +1,7 @@
 #include "ui/IconDialogs.h"
+#include "core/crypto/Vault.h"
 #include "ui/Ask.h"
+#include <QPixmap>
 #include <QMenu>
 #include "core/IconCatalog.h"
 #include "core/ItemIcons.h"
@@ -63,7 +65,7 @@ QStringList standardIconBar()
 
 IconFromTextDialog::IconFromTextDialog(Project *project, QWidget *parent) : QDialog(parent), m_project(project)
 {
-    setWindowTitle(tr("Icon from Text"));
+    setWindowTitle(tr("Icon From Text"));
     auto *lay = new QVBoxLayout(this);
     auto *form = new QFormLayout;
     m_text = new QLineEdit(this);
@@ -261,7 +263,7 @@ void ManageIconsDialog::reload(const QString &select)
 {
     m_list->clear();
     for (const QString &n : icons::customNames(m_project)) {
-        auto *it = new QListWidgetItem(QIcon(icons::customPath(m_project, n)), n, m_list);
+        auto *it = new QListWidgetItem(QIcon(QPixmap::fromImage(vault::readImage(icons::customPath(m_project, n)))), n, m_list);
         if (n == select)
             m_list->setCurrentItem(it);
     }

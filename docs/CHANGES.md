@@ -3,6 +3,343 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.99.0 beta (2026-11-27)
+
+New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-qt6.12-r2`).
+
+**The second audit's fixes (Live Sync)**
+
+- Fix (AU-20): **pairing errors are sentences**, not codes; a stopped code match or a failed commitment warns of a possible interception; the confirm step says to press Codes Match only if the other device shows these same six digits now.
+- Fix (AU-16): **the wallet's and the keys' passphrase questions work where Live Sync starts**: the dialogs are installed before the service starts (so a device that keeps its keys in the Quillbinder wallet no longer loses the Live Sync switch at every start), the background service process can ask too, and a hand-off of hosting to that process waits for its answer and tells you when it did not start.
+- Fix (AU-15): **with Live Sync off, opening a shared project starts nothing**: the folder opens read-only without the background service, and a service process started while the switch is off ends at once (it used to listen, announce itself and resume hosting).
+- Fix (AU-18): **one failed save on the host no longer blocks every commit until a restart**: the host recovers by itself (finishes the interrupted save, reads its state again, every 30 seconds) and goes on; the host says so in a notice, and every device shows Problem with the reason (no free space, could not save, host busy for a while) until the changes are taken.
+- Fix (AU-13): **an encrypted shared project** works after a restart. Live Sync's own files in it (the record of who hosts, the list of members, the ledger of own commits, the recovery drafts) were written encrypted but read as plain files, so hosting failed with "membership.json is damaged" and the drafts were not listed (or held ciphertext). All are read through the vault now, and the drafts of a split copy the decrypted text.
+- Fix (audit AU-11): **Remove and access None take a device's access away at once**, as the manual says. The device leaves the project's access list and its signed list of devices (which is published without it), its connections and direct links are closed and its locks revoked; a joined device whose access changes to Reader loses its locks and joins again as a reader. A removed device can be paired again. (Before, Remove only deleted the pairing: the device stayed a member, could go on editing, join again and take over hosting, and could not pair again; an access change took effect only at the next connection.)
+- Fix (audit AU-12): **a member can no longer take over a shared project with a list of devices it signed itself**. A device checks the chain of hosts it is sent against the list of devices it already holds, and takes a newer list only when the host of that checked chain or the current host signed it. (Before, a reader could send its own failover with a list in which it may host; the host stopped hosting and replaced its files from the reader's.)
+- Fix (audit AU-14): **a project id from another device is never used as a path**. Only an id of the form Quillbinder makes (36 characters of hex digits and dashes) is listed, joined or kept in the registry, and a new copy's folder lies in the copies' folder and is new or empty (an earlier copy kept as a project of its own gets a new folder beside it). (Before, a paired device could send an id such as `../../Documents` and Join made, and then emptied, a folder of the writer's own.)
+- Fix (audit AU-17): **Stop Sharing on the host ends the sharing for the others**, as its confirmation says. The host sends a last signed list of devices that names only itself; each connected device verifies it, says so, keeps its copy as a project of its own and never takes over hosting (also after a restart). (Before, the others only lost the connection, and a device that may host took over about 30 seconds later.) A device that is not connected at that moment is not told; Leave ends it there.
+- Fix (audit AU-19): **connections that come in are freed when they close**, and one that says nothing within 10 seconds of its handshake is closed. (Before, every incoming connection, also each refused one of a device that was never paired, stayed in memory with its socket and its TLS state for as long as Live Sync ran.) A refusal's last message (NOT_PAIRED) is still sent before the connection goes.
+
+- **Navigate > Inspect lists the tabs that are shown, when it opens**: a tab that appears later (Live Sync's while Live Sync is on, Handwriting's while it is on, the tab of a tool from an add-on installed while the program runs) is in the list, and a hidden tab is not; the list was made once when the window opened (suite `v0940c`).
+- **Live Sync, the devices talk to each other** (off by default; no change for a writer with it off): the devices of a shared project keep direct links to each other (the same TLS and pinning; a device in the project's signed list is trusted for that project only), so with three or more devices the votes for a new host travel without the lost host, and an old host that was cut off meets the new one when the network is whole again: it follows the newer host, keeps what it accepted after the split as recovery drafts per document, makes its copy again from the new host's files (nothing merged), and the device first in the order takes hosting back after a minute in step. Each device tells its addresses and name in a signed message, so the others find a new host without discovery or a typed address, and a changed device name shows on the other devices at once. **Transfer Hosting** keeps the locks of the documents being edited (the same lease); after a takeover or a restart of the host the editors get their documents back first: another device's first key in a document that was being edited waits a few seconds instead of being refused (other documents can be edited at once after a takeover). Fixed: a device that crashed right after it took over a planned hand-over started from an older state of its folder, and its next changes did not reach the others. Suite `ls10` (with three real programs and crash tests).
+- **Live Sync button only while Live Sync is on**: with Live Sync off the main toolbar holds exactly the buttons it held before Live Sync (the Standard Set, Customize Toolbars and View > Toolbars are unchanged); switching Live Sync on adds the button at the end of the toolbar, switching it off removes it, and a toolbar layout you saved keeps working either way.
+- **Live Sync, finished** (off by default; no change for a writer with it off): the service now runs the host's backups and snapshot jobs: **Request Backup** (the toolbar menu and the inspector tab, for the host's own window and for other devices) starts the host's backup and shows its state, and the snapshot commands of a window of a shared project (take, rename, delete, roll back) are done by the host, also for the host's own windows; a snapshot job never writes an older project file over a newer one, and a job that was cut off by a restart is published when the host starts again. **Recovery Drafts**: **Compare** opens the Compare view with the draft's text and the document, **Keep as Copy** makes a new document beside the original, **Take Over** locks the document, keeps a snapshot of its present text and then writes the draft's text as a change, **Delete** asks; drafts of a refused change are listed with the document's title and can be deleted like the others; nothing is deleted by itself. A **Decline** leaves an edit request open (the holder's bar stays and the asker's waiting time starts again); the bar goes when the holder hands over, lets the document go, the asker gives up, or the asker takes over, and a holder's unsaved text is kept as a draft when the lock is taken over. **Keep hosting when the last window is closed** now hands the hosted projects to a Live Sync service process (`quillbinder --live-sync-service`, with its small status window) and a program that starts later takes them back; with the choice off, closing the last window of a project that others are working on asks first. Fixed: a window could lose the first state the service sent after its answer to the attach (it then showed "not ready" for good), and two windows of one program could lose the follower of the first one. Suite `ls9`; the second half of the screens test of `ls5` (parallel edits, Decline, Take Over with the protective snapshot and the draft) is part of the normal run.
+- **Live Sync, backups and snapshots of a shared project** (off with Live Sync; no change for a writer otherwise): only the device that hosts a project makes its backups. A backup is made from a copy of the project that is whole at one commit (hard links where the file system has them, else copies; commits go on while it is packed), packed and checked by the usual backup code; Live Sync's own folders are never in it (the ZIP code leaves them out as well). Another device can **Request Backup** and sees running, done, waiting, incomplete or failed with the reason, and the time of the last success; a backup that could not be made is never shown as done, and older complete backups stay. A backup is restored only as a new project (a backup id of its own, no identity of the shared project). Snapshots of a shared project are jobs of the host: take, rename, delete and roll back are done by the host with the same locks (a roll back needs the asker's lock and first keeps the text as a snapshot of its own), and the snapshot files reach every copy as one commit. A protective snapshot is also made before a takeover. `Snapshots.cpp` writes through the write gate. Suite `ls8` (92 checks), with a security sweep over the network code (an unpaired device, a wrong certificate, paths that leave the project, a replayed message, an oversize frame, a hostile manifest, event and blob), and a measurement mode (`qb_ls8_tests --measure <folder>`: three programs over TLS on localhost).
+- **Live Sync, the interface** (off by default; with it off no button, tab, mark or bar shows): **File > Options > Live Sync** (the switch, this device's name, hosting after the last window closes, the paired devices with Pair a Device and Remove, More Ways to Connect, Details), a **Live Sync** toolbar button with five states (icon shape, color and text) and its menu, an inspector tab (host, role, state, who edits what, last backup, drafts, Ask to Edit / Take Over / Stop Editing), marks in the binder (padlock, pen, dimmed padlock), bars above the editor (read-only with Ask to Edit, a request with Save and Hand Over / Decline, the waiting time with Take Over, not connected), and the windows for pairing (the six digits, Codes Match / They Differ), joining, hosted projects (access, priority, backup, Stop Sharing, Transfer Hosting) and recovery drafts, none of which blocks the program. **The Quillbinder wallet's passphrase windows** (create with the passphrase typed twice and a strength check as the key wizard does; unlock once per session), and a line on the Live Sync and Encryption pages saying where the keys are kept. The manual has a chapter "Live Sync" (with what is not encrypted for plain projects and ZIP backups and the advice to use device encryption), the quick start a line. The inspector's picture removal and the project look go through the write gate (suite `ls7`, the menu audit of `m13`).
+- Fix: **the welcome project's mind map is readable in dark themes**. Its notes had pastel fills but took the board's light text (1 : 1 on the fill), their borders and two line colors fell below 3 : 1; the notes now carry dark text and a dark border of their own and the two colored lines are lighter, in the English project and the ten translations (suite `welcdark`).
+- Mind map: **the format bar works on notes**, through a small interface (`NoteFormatTarget`): the whole text of every selected note (bold, italic, underline, strikethrough, text color, size, alignment, clear formatting; mixed states shown neutral), or the selected words of a note being edited; one undo step per change. Several selected notes change together from the right-click menu as well. A note with a fill and no text color of its own takes black or white text (and border) by contrast against the fill (at least 4.5:1), so light text no longer sits on a pastel fill of a dark board.
+- Live Sync, groundwork (no change for a writer while Live Sync is off, which is the default): the program can find other Quillbinder devices on the local network with a small multicast DNS of its own (a strict reader that refuses oversized, looping or malformed packets, a responder, a browser; only an opaque instance id, the port and the addresses are published, never a device or machine name) and accepts a manual address as well; on Android a multicast lock is held while it looks.
+- **Live Sync, first part (nothing a writer sees yet)**: the transport and trust of the coming Live Sync, built into the program and off: a device identity (an ECDSA P-256 key kept in the key store, a self-signed certificate, the device id and the pin from the public key), TLS 1.3 links with Botan (both sides show a certificate, trusted only by their pin), the frames and their limits, the list of paired devices, the pairing exchange with its six-digit code and its 120-second window, and a fake network for the tests. The encryption pack gets the Botan modules `x509`, `tls13` and `argon2` (Linux and Windows scripts; the pack is built again).
+- **The Quillbinder wallet** (groundwork; the window that asks for its passphrase comes with Live Sync's pages): where the system has no key store, the key store's fallback is one file in the data folder, sealed with AES-256/GCM under a key made from a master passphrase by Argon2id. It is asked once per session, never stored, and holds the device key of Live Sync and, there, the encryption passphrase. The system's key store stays first where it exists; without a way to ask for the passphrase the answer is "no key store", as before.
+- Fix (audit AU-03): **Alt and a letter** no longer types the letter into the text when no command uses it. In the small interface (no menu bar), Alt and the letter of a menu opens that menu at the round menu button, and Alt alone opens the button's menu. **View > Small Interface** has the shortcut **Ctrl+Alt+S**, named in the menu button's tip. In the mind map, the four "With Arrow" entries of **New Connected Note** have Alt letters of their own.
+- **Read Aloud: the voices of Qwen3-TTS are made** (German ships with the other six languages). Six voices in three styles for each of English, German, Spanish, French, Portuguese, Italian and Russian were designed from written descriptions with Qwen3-TTS VoiceDesign (no real person's voice) and are offered as one small **voice pack** per language (release `models-5`, kind `voicepack` in the catalog). Installing a Qwen3-TTS model also installs the pack of the Read Aloud language, and choosing another language installs its pack; the zip is checked (SHA-256, only the expected file names, nothing outside its folder) and unpacked into `read-aloud-voices/<language>/`; the clips of the first trial builds in the flat folder still count as a fallback. Deleting the last Qwen3-TTS model deletes the packs. German and Russian can now be read. Read Aloud starts in the system language only when a model and a voice can be had for it, else in English. (Workflow `models-5.yml`: the dispatch input `voices` adds the packs to the existing release and its catalog; `tools/models/design-voices.py` and `design-voices.cpp`.)
+- Fix: **Forget the passphrase** no longer locks the key while an encrypted project is open (it is locked when the project closes), so saves make no false "changed elsewhere" copies; a document read with the key locked asks for the passphrase.
+- System test (no change for a writer): the cases of the new functions (handwriting, encryption, the model rule, the small
+  interface, Read Aloud, toolbar sizes, Cancel in Compile, the focus line, link contrast, the menu walk), four kill cases and
+  encrypted variants of the data-safety cases.
+- Texts with numbers and texts built from pieces are now whole sentences, so every language can translate them correctly; the menus' access letters are unique. Counts go into plural texts (`%n word(s)`), English writes them through a small translator that is installed first (`language::englishPlural`); the Translation Helper's notice about missing parts is one sentence for one part and one for several; the manual names the pages of File > Options as they are (General > AI Models, Extras > Add-ons and Plugins).
+- Build files only (no change for a writer): the encryption libraries are linked on Windows and Android by the shared build
+  file too, and the Linux workflows fetch the encryption, AI engine and ONNX Runtime packs before they configure.
+- Showing a document no longer marks it as changed; it is only saved when you change it. (Before, every shown document,
+  its empty notes too, was marked changed by the link-color pass and kept in memory and written again at the next save.)
+- Live Sync, the last writers routed through the gate (no change for a writer; Live Sync stays off): the removal of a mind map's file
+  (an emptied board), the removal of an object's file and of pictures that go with it, the copy that keeps a damaged object schema
+  aside, and the folder a failed import removes now go through `safesave` and `pathsafety`, so a shared project's follower captures
+  them like every other write (suite `lsroute`).
+- Live Sync, the core's write gate (no change for a writer; Live Sync stays off and nothing it adds runs): a window of a shared
+  project will be a "follower" that never writes the shared files. `Project::open` takes a follower; the writes that reach
+  `safesave`, `savebatch`, the vault and the remove helpers are then captured as plain bytes in a change set instead of reaching the
+  disk (a path of no class is refused). New in the core: the path classes, the project file turned into operations by item id and
+  section (`IndexDiff`) and applied again (`OpApply`, to the XML and to a project in memory), the reasons a document cannot be
+  changed here (`DocumentStore::whyNotEditable`), `DocumentStore::reload`, and files that the authority's save adds to its batch.
+  Suite `ls3`, with a source audit that lists every place of the program that writes or removes files.
+- Live Sync, the protocol (no change for a writer; Live Sync stays off and nothing it adds runs): the messages between devices
+  (their envelope, types, error codes and a strict validator), the host's side of a shared project (connections, the lock
+  table with leases of 3, 10 and 30 seconds and fencing by epoch and generation, edit requests, commits written in one batch
+  with the host's state and a commit log, replay and resync) and the client's side (a replica made by manifest and kept by
+  events, an outbox on disk that is sent after a break, drafts for changes that can no longer be sent, the locks of a
+  device). A lock is never given up by itself while a document is shown; another device asks, the holder hands over or
+  declines (a decline starts the 20 seconds again and tells the asker), and a takeover is possible only after 20 seconds with
+  no answer, after a protective copy of the text. Everything waits on an injectable clock. Suite `ls4`, with one run of two
+  programs over TLS on localhost.
+- Live Sync, the service and the windows (no change for a writer; Live Sync stays off until a project is shared): the service of a
+  device (`quillbinder --live-sync-service`, a program without a window that ends by itself ten seconds after the last window
+  unless it keeps hosting) holds the device's identity, listener, pairing and the sessions of every shared project, and the
+  registry of what is shared or joined. A window of a shared project opens the folder as a follower, hands what its saves would
+  have written to the service through a local socket, takes a document's lock at the first key (the keys of the next 1.5 seconds
+  wait for it), applies what other devices changed into the open documents without overwriting unsaved text, and hands its
+  changes over and gives its locks up when the project closes. The host keeps its own project: when it applies a commit it
+  recomputes word and character counts, modified times and the list of documents with its normal code. A small status window
+  shows what the service hosts after the last window closed. The service also carries out the decisions of who hosts: it founds
+  the project's authority when a project is shared, publishes the list of devices when access changes, hands hosting over on
+  "Transfer Hosting" (the old host stays connected until it follows the new one), takes over after a host has been lost for about
+  half a minute (two devices; the copy must be complete), writes every commit a device made into a ledger, tells the authority
+  who is connected, and shows a warning in the project's status when an unknown device announces hosting. The list of paired
+  devices now keeps each device's public key (needed for the signed list; a device paired before this version is paired again to
+  be a member). The program that has Live Sync switched on runs the service itself (Live Sync's screens use it: pairing,
+  sharing, joining, access, hosting hand-over, edit requests, drafts list); a project shared from a window opens again as a
+  follower; the editors' lock gate is per project; the old sync-lock marks stay off while a project is shared. Suite `ls5`.
+- Live Sync, who hosts a shared project (no change for a writer; Live Sync stays off): the list of a project's devices in
+  the order of their priority, signed with the host's device key; proofs of authority (the founding, a planned handover signed
+  by the old host, a failover with the signed votes of a majority) and a chain of them that every device can verify; the
+  planned handover of hosting (old host: active, draining, prepared, retired; target: follower, prepared, active), written to
+  disk before each message that depends on it, so that a crash at any step leaves one host and never two in one epoch; failover
+  after about 30 seconds without the host (two devices: the other alone; three or more: only with more than half of all
+  devices); a device that is no member, or whose proof does not hold, is refused with a warning; when two hosts meet again the
+  newer one stays, the old one becomes a client and everything it accepted after the split is kept as one recovery draft per
+  document and author (never merged); then hosting goes back to the highest-priority device after it was in sync for 60
+  seconds. Suite `ls6`, with every handover step killed in turn and a clock moved by hand.
+- **0.99.0 is a security update on every system** (Linux, Windows and Android). The update window says "recommended
+  (security)" for a Quillbinder with an older version and offers no "Ignore This Version", also when a newer version has
+  come out since (every version after the installed one, up to the newest, counts).
+- **The data of the AI functions, the release `models-5`** (items 112 and 114; developer tool, no change to the program's code):
+  the workflow `models-5.yml` makes the handwriting line model (PP-OCRv6 small, converted to ONNX), ten word lists (wordfreq's
+  100,000 most frequent words of en, de, es, fr, pt, it, pl, nl, and as many as there are for id and tr), Pocket TTS in five
+  languages with the preset voices whose license is stated (never one without), and Qwen3-TTS 0.6B and 1.7B with the 12 Hz
+  tokenizer, each file with its SHA-256 and the license texts, and writes `catalog.json`. `resources/ai/models.json` lists the same
+  models; the Qwen files carry their checksums already, the rest get theirs from the first run. The designed voices are not
+  in it yet.
+- **The system test runs on GitHub in shards** (item 124; developer tool, no change to the program): the workflow "Linux system test" builds the program once and runs the cases on several machines side by side (a run file names shards, profile and cases), the summaries are joined on the pre-release `linux-st`; the harness is ready for Windows (`TerminateProcess`, `SendInput`, the program's `.exe`), Linux unchanged.
+- **The word after the version number is one setting per system** (Linux "beta"; Windows and Android "experimental"), so
+  that the first normal release, 1.0.0, changes only numbers and one word per system. The names of the files, the tag,
+  the title of a release, the update file and the download page follow it, and a release without a word gets plain names
+  (`Quillbinder-1.0.0-x86_64.AppImage`, tag `v1.0.0`).
+- **Read Aloud (item 114).** A toolbar **Read Aloud** (shown at first on Linux and Windows, hidden on Android; View > Toolbars >
+  Read Aloud) with Play/Pause, Stop and a Voice button whose menu has the groups Voice (Female 1 to 3, Male 1 to 3), Style
+  (Calm, Neutral, Action) and Speed (Slow, Medium, Fast) and "Read Aloud Settings..."; a choice the model cannot make is greyed
+  with the reason. Play reads the marked text, else from the cursor to the end, and marks the sentence being read; the first
+  click, and every click while no engine or model is installed, opens the new page **File > Options > Read Aloud** (language,
+  model with its size and fit, device, speed test, install part of the AI engine). Pocket TTS reads with its licensed preset
+  voices (no style); Qwen3-TTS with reference clips that come later (greyed until then). Speed stretches the finished audio with
+  the pitch kept. Only a few sentences are made ahead; the memory rule and the unload time are those of all AI models. The
+  sound is only played, never saved, and needs no other add-on: the AI Engine plays it itself (a sound output in libqbai with
+  miniaudio, public domain / MIT-0, loading the system's sound libraries at run time; no new library dependency).
+- **Handwriting (part 1 of item 112): everything but the recognizer.** A button on the Tools bar (hidden at first on Linux
+  and Windows; shown on Android) with four looks (off, editor, inspector, both): a tap switches between off and the last mode,
+  a long press or right-click opens the four choices. One writing area for the three modes: the inspector's new tab
+  **Handwriting** (a pad with a grid), a see-through layer over the editor's text, or a layer over the editor, the pane line
+  and the inspector's pad. A pen writes, a short pen tap puts the cursor, the pen's side button selects, fingers scroll and tap;
+  without a pen one finger writes and two scroll; scratching words out deletes them. Hand protection (a rest zone while the pen
+  writes, large contacts, a strip at the screen's edge). A line is read right after the pause, the ink stays about 3 seconds and
+  fades over about 2, and the text appears in a strip with **Insert**, **Pin**, **Space**, **Backspace** and **Enter**; a tap on
+  a word shows its other readings, writing over it corrects it. Grid styles (ruled, writing lines, squares, dots, none) with a
+  size slider and a live sample. **File > Options > Handwriting** (a page of the General section's list) holds the install part, the languages (Russian greyed
+  out), writing, grid, hand protection, pen and finger, and learning the hand (corrected lines kept only on the device, with an
+  off switch and a delete). The recognizer itself (and the install behind the page's Install button) follows in a later part: until
+  then the first use of the button opens the page.
+- **Handwriting (part 2 of item 112): the recognizer and the word layer.** A line of ink is drawn alone, scaled to 96 px height
+  with 16 px of white at both sides, and read by the PP-OCRv6 small model (ONNX; the program opens ONNX Runtime from the
+  installed Handwriting Engine with QLibrary and asks for `OrtGetApiBase` only; CPU, the cores of the AI setting, low
+  priority, the model in the memory registry with the idle unload). The characters come from a greedy CTC decode (NFC after
+  decoding). The **word layer** then corrects each word: listed words within 1 to 4 edits (compared without diacritics) are
+  scored by how well the frames fit them (CTC forward over the word's frames, softened by 1.5) plus 0.5 times the word's
+  frequency; the raw reading competes as an unknown word, so a name stays as read; a word is split in two only when no single
+  word fits, with a clear penalty; each line is read with the main and the fallback language and the better total is kept; a
+  tap on a word shows the next candidates and the raw reading. The word lists (ten languages, from wordfreq, CC BY-SA 4.0) and the
+  model are downloads; the Install button of the page opens the install panel (engine, line model, word lists). The header
+  `onnxruntime_c_api.h` of ONNX Runtime 1.32.0 (MIT) is kept in `src/third_party/onnxruntime/` so that a plain build needs no
+  pack. New suite `v0990o`.
+  then the first use of the button opens the page. The pad's six buttons sit in two rows of three, so that the
+  hidden Handwriting tab no longer keeps the inspector at least 510 px wide.
+- **One size for all toolbars: Small, Normal, Large.** **View > Toolbars > Toolbar Size** (also in the right-click menu of
+  every bar, and in **Customize Toolbars**, where "Medium" is now "Normal") sets the icons of every bar at once: the main
+  toolbars, the format bars (they were fixed at 18 px), the icon bar, Labels and Profiles. The lists and fields on the bars
+  (style, font, size, line spacing, quick search, themes) grow and shrink with the size, so that the bars of a row keep one
+  height. Normal is 22 px; Android starts with Large (32 px). The size belongs to the profile in use. The button
+  "Standard Set" of Customize Toolbars is now called **Reset**.
+- **The small interface** (item 122): **View > Small Interface** gives the text the whole window and puts a few round
+  buttons at its edge (a column at the right in a wide window, a row at the bottom in an upright one): the menu (all menus
+  of the menu bar and the way back), a new document, bold, italic, a style choice, the binder, labels and icons, record
+  only and the document's notes. The binder and the notes are slide-in panels (from the left and the right, or a sheet in
+  an upright window). The toolbars and the menu bar are hidden while it runs; switching it off gives the full interface back
+  exactly as it was. Off at first on Linux and Windows and switched by hand only; a profile keeps it. On Android it is
+  automatic below 1920 x 1080 physical pixels, with the choice Full, Small or Automatic. The buttons are at least 9 mm wide
+  and high and follow the theme and the toolbar size. **Record Only** needs the speech add-on, which has a new command
+  "Record Only" (also in Edit > Writing Tools); without it the button is grayed and says why.
+- **The update file and the download page follow the label of their system.** The update file names the label of the
+  system it is made for (`beta` for Linux, `experimental` for Windows and Android), and the download page leaves out
+  the sentence "This is a ... version" when a release has no label.
+
+New functions and fixes (Linux first).
+
+- **Speech Transcription 1.10** (items 110, 117; UR-11; add-on `plugins/tools/speech-transcription`, `addons/speech-transcription`).
+  0.95.0 had changed the add-on's language lists without raising its number; the number is now 1.10. The recognition runs in
+  the program's **AI Engine** (tool interface 1.3: `aiEngine`, `aiPickDevice`, `aiPanel`, `aiModelFile`; the model registry,
+  `ToolModels::unloadModel`, `modelMessage`, low-priority threads): the add-on carries **no whisper.cpp of its own** any more
+  (its `libwhisper.so.1` had the same name as the engine's). Because of that **1.10 needs Quillbinder 0.99.0** (`minApp`
+  0.99.0): the update file offers it only to a program of 0.99.0 or later, and to an older program only together with the
+  update of the program itself (a 0.95.0 installation without that update keeps 1.9). The device list shows **Automatic**, the
+  processor and **the graphics cards of the engine** (NVIDIA, AMD, Intel through Vulkan). The fields for threads and for the
+  time to free the model are gone: the page points to **File > Options > General > AI Models**. The accuracy choice
+  "Careful" stays: the C interface of the AI engine is now **version 2** (`tools/QbAi.h`; version 1 is its prefix, the program
+  accepts engine packages of both): `qbai_transcribe_params` gets beam search (`beam_size`), the no-speech limit
+  (`no_speech_max`), `suppress_nst`, `no_timestamps` and `no_context`, and the table gets `detect_language` (the probabilities of
+  languages for a piece), so the silence guard and the choice between the two spoken languages work as in 1.9. A model of the program's list ("whisper-<id>", installed
+  with the AI panel at the top of the options page) is used when no model of the add-on's own download is installed. New: the
+  button **Insert at Cursor** in the Transcriptions tab (the marked part or all of the text, at the cursor of the text being
+  edited, one undo step) and the option **Write into the text as I speak** (off at first; the transcription is still kept in
+  the tab). For Android (written here, compiled by the Android probe): Record only is the default, the microphone permission
+  is asked before recording (Qt's `QMicrophonePermission`; Linux and Windows answer "granted"), and `keepRunning("recording")`
+  surrounds a recording. Suite `v0990m`. The Windows add-on still carries its own whisper.cpp (the Windows packages are made
+  by the Windows part).
+- **Translation Helper 1.6** (item 126; add-on `addons/translation-proofreading`). With tool interface 1.3 (the program 0.99.0)
+  the add-on registers its models with the program's model list: it asks before every load (a refusal comes back with its
+  reason), reports loaded, used and unloaded models with their sizes ("ram"), and unloads them when the program asks
+  (`ToolModels::unloadModel`; a model a job uses now stays). The cores come from the shared setting (`aiThreads()`), the
+  message "Model change in progress" goes around each load and unload, and its own fields "Processor threads" and
+  "Unload models after" are gone from its options page, which names **File > Options > General > AI Models** instead
+  (the interface has no call that opens that page, so the text stands alone). The 15 minutes of 1.5 are the program's 10.
+  With a program of interface 1.2 the add-on works as 1.5 did (own timer, own fields). CTranslate2 4.9.1 in the Linux
+  engine (Windows and Android: 4.9.0); SentencePiece stays 0.2.1. The texts are in the eleven languages. The official
+  entry names version 1.6.
+- **One rule for the memory of every AI function** (Speech Transcription, Translation Helper, Read Aloud and Handwriting; tool
+  interface 1.3). The program keeps the list of the loaded AI models. A model unused for 10 minutes is unloaded (the time is
+  set in **File > Options > General > AI Models**). Before a model loads, when more than half of the memory it goes into (the
+  computer's RAM, or a graphics card's memory as its driver reports it) is in use, the model of Quillbinder unused longest
+  goes first; when the new model would still bring that memory over 80 %, it is not loaded, the message line under the inspector says why, and
+  the function can offer the next smaller model or the processor. The system's own low-memory signals unload idle models at
+  once (Linux: a pressure trigger on `/proc/pressure/memory` when it can be opened; Windows: the low-memory resource
+  notification; Android: the memory figures before each load). The AI's threads run at a low priority.
+- **Message line "Model change in progress"**: a slim line at the bottom of the inspector (no room while empty; the line under
+  the binder when the inspector is hidden), from the start of an unload or a load until the new model is ready, also at a
+  first load. The reason a model was not loaded (the 80 % rule) is shown there too. The binder's line keeps its other messages.
+- **File > Options > General > AI Models**: the CPU cores for the AI (one setting for every AI function; default three
+  quarters of the cores rounded down, with 6 cores or fewer the cores minus 1, at least 1), "Unload a model after 10 minutes
+  unused", and a line with the memory in use and the loaded models. Kept per computer, not in a project. The add-ons' own
+  fields for threads and unloading are replaced by this page in a later version.
+- **Tool interface 1.3** (for add-ons): `aiThreads`, `modelMessage`, `keepRunning` (for Android's foreground service; nothing on
+  Linux and Windows), `lowerThreadPriority`, the model registry (`requestModelLoad`, `modelLoaded`, `modelUsed`,
+  `modelUnloaded`, `reportDeviceMemory`) and a third interface `ToolModels` through which the program asks a tool to unload a
+  model. Tools of 1.0 to 1.2 keep working unchanged.
+
+- **The AI engine packages**: the engines of the AI functions that run on the computer come as two packages of their own,
+  installed from the settings page of a function that needs them and never by default: **AI Engine** (ggml with its compute
+  modules for every processor generation and, in the published package, Vulkan for NVIDIA, AMD and Intel graphics cards;
+  whisper.cpp for speech recognition, Pocket TTS through llama.cpp and Qwen3-TTS through qwentts.cpp for reading aloud, Sonic
+  for the speed of speech) and **Handwriting Engine** (ONNX Runtime). The program has no link-time dependency on them: it
+  opens the engine through a small C interface of its own (libqbai) when a function is first used. A settings page offers
+  **Install the Engine** (this version's package from the project's release page, checked as every add-on: only with the
+  project's signature) and **Install from File...** (for a computer without a connection), and the function's models from a
+  catalog built into the program (the release `models-5`, published later), each with its languages, size, memory need and
+  license; a download shows its progress, every file is checked against its SHA-256, a stopped download goes on where it
+  stopped, and models can be deleted. The network is used only when one of these buttons is pressed. Devices: **Automatic**
+  takes a graphics card when the model fits into its free memory (as its driver reports it), else the computer's memory and
+  the processor; a card or the processor can be chosen. Every model is registered with the rule for the AI's memory. Speech is
+  only played, never saved.
+- **Tool interface 1.3** also gives add-ons the program's engine (`aiEngine`, the device rule `aiPickDevice`,
+  `aiDeviceChoices`, the install panel `aiPanel`, `aiModelFile`), so that Speech Transcription 1.10 uses the same engine.
+
+- **Encryption: the encrypted project and the encrypted backups** (item 113, part 2). Two switches per project (File > Options >
+  Encryption). **Encrypted backups**: each backup is `<name>.zip.gpg`, encrypted to the writer's key and the recovery key; the
+  device needs only the public keys to make one, so a stolen device or a leaked sync folder does not open it; also for projects
+  in Scrivener format. Restore From Backup asks for the passphrase when the key is locked and then restores as before; the
+  backup list, the number of backups kept and Move Old Backups count them with the plain ones, which stay readable; every
+  encrypted backup is checked by decrypting it again when the key is unlocked (else by its structure). **Encrypted project**:
+  every file of the project folder is encrypted on its own (texts, notes, the project file, snapshots, conflict copies, the save
+  journal and its waiting files, settings, objects, mind maps, pictures and media), so sync programs, the lock and the conflict
+  copies work per file as before; only the lock and a small plain marker (`encryption.json`, the two keys' fingerprints) stay
+  plain. Quillbinder's own format only: the switch is greyed for a Scrivener project with the reason, and an encrypted project
+  is not saved in Scrivener format. Turning it on or off converts the whole project once with a progress window; a crash in the
+  middle leaves every file either old or new, the project opens, and the next opening finishes the conversion. An encrypted
+  project opens with the passphrase kept on the device (asked once and then remembered), or says that the key is not on this
+  device and offers Import Keys, without changing anything; a damaged encrypted file is reported for its document and the rest
+  opens. Pictures, PDF files and media are shown from decrypted copies in a private folder in memory, removed when the project
+  closes.
+
+- **Encryption: the findings of the review** (item 113). Save As and Save a Copy of an encrypted project stay encrypted; a computer
+  without both public keys, a marker that cannot be read, or a conversion while another computer has the project open are
+  refused; no handwriting learning, plain temporary files or title in a conflict copy, interrupted-save copy or emergency
+  copy while an encrypted project is open (they carry the document's number); smaller fixes and manual sentences (Encryption
+  section of the manual).
+- **Encryption: the key wizard, Import Keys, Export Keys and File > Options > Encryption** (item 113, part 3). **Create
+  Keys** proposes six random words as the passphrase (an own one is allowed, a weak one refused), makes the writer's key and
+  the recovery key and writes the folder "Quillbinder Keys yyyy-mm-dd" at a place the writer picks (a USB stick; the project,
+  backup and sync folders are refused): the two secret files each locked by their own passphrase, the two public files and
+  a README.txt in the program's language without any secret (what each file is, where to keep it, how to open files in
+  Kleopatra, Gpg4win or with gpg, how to add the key on another device). The recovery passphrase is shown once, to be written
+  on paper, and is stored in no file. The wizard checks by asking for two of its words, reading the files back and opening a
+  test file with each key, and offers a second copy of the folder. **Import Keys** takes the folder on another device with the
+  passphrase typed once; **Import a Key File** takes a key file of the writer's own (version 4 Curve25519 only); **Export
+  Keys** writes the folder again; **Forget the passphrase on this device** clears the key store entry. The page shows the keys
+  of the device with their fingerprints and the two switches of the open project (Encrypted backups, Encrypted project, the
+  second greyed for a Scrivener project with the reason). The manual has a page on opening the files without Quillbinder and on
+  what encryption protects; design decision 5 is rewritten (optional encryption at rest, OpenPGP).
+
+- **The groundwork of the built-in encryption** (no function in the menus yet): OpenPGP keys of version 4 on Curve25519 (an
+  Ed25519 key with a Cv25519 subkey) are made, exported and imported as `.asc` files; texts and files are encrypted to the
+  writer's key and the recovery key (AES-256 with the integrity check of OpenPGP, no newer packet kinds), and GnuPG 2.4 and
+  2.5, and so Kleopatra and Gpg4win, open them without Quillbinder; files GnuPG makes and keys GnuPG makes work in
+  Quillbinder too. Keys of other kinds (RSA, versions 5 and 6, post-quantum, other curves) are refused with a message. A
+  passphrase generator gives six words of the EFF's word list (English); a passphrase of the writer's own that is too short
+  or too easy to guess is refused. The passphrase can be kept in the system's key store (KWallet or the Secret Service,
+  Windows Credential Manager, Android Keystore) through QtKeychain 0.18.0; the program gets no new library for any of it.
+
+- **Third-party parts for the built-in encryption and the AI add-ons are prepared** (no function of the program yet): three new
+  ready-made packs of libraries for the Linux build (Botan, RNP, json-c, bzip2 and zlib; ONNX Runtime; ggml, whisper.cpp,
+  llama.cpp, qwentts.cpp and Sonic), the daily security watch follows each new part, and `THIRD-PARTY.md` and Help > Third-Party
+  Licenses (at the next AppImage) name the parts that go into the program.
+
+### Fixes found by the first full test
+
+- **Options > Read Aloud**: the language, model and device boxes now tell in their tool tips where they are kept (fixed to the
+  program: the voice models belong to this computer), like the other option pages.
+- **The focus frame** no longer listens to the application's focus signal while the window is being closed.
+- The checks of the toolbar rows (suites v0910, v0911), the spelling menu (v0403) and the View > Toolbars list (v0990g) now
+  know the Read Aloud toolbar and the Appearance menu in the short spelling menu.
+
+### Menus and names
+
+The menu walk (UR-06, UR-15, item 118): names that said the same thing in two ways, menus that were too long or too deep,
+and commands without an Alt letter. Renamed commands (old -> new):
+
+- Navigate > Inspect: the long tooltips are gone from the menu: "Synopsis and Notes", "Bookmarks", "Metadata", "Snapshots",
+  "Comments and Footnotes", "Mind Map", "Objects" (the tab buttons keep their tooltips).
+- Paste Formatting -> **Apply Copied Formatting** (Ctrl+Alt+V as before); Paste with Formatting -> **Paste With Formatting**.
+- Appearance menus use the View names: Fixed Width Editor, Label Color in Binder, Label Color in Icons, Status Stamps, Label
+  Color in Index Cards. The Search button's menu shows **Find...** (the Find command itself).
+- Navigate > Open: In Editor, In Other Editor, In Copyholder, As Quick Reference; Documents > Split: At Selection, With
+  Selection as Title; Edit > Move: Move Left and Move Right (the tooltips say "Out of the folder" and "Into the item above").
+- Default Text Formatting... -> **Project Formatting Settings...** (menu and format bar); Image From File... -> **Picture
+  From File...** (its window: "Insert Picture"); Convert to File -> **Convert to Text Document**; Sheet to Object ->
+  **Convert Sheet to Object**.
+- One capitals rule: Load Project Settings From File..., Icon From Text..., Remove From Application Menu, Take Snapshot
+  With Title..., Paste With Formatting.
+- No "..." on commands that only show something: Report a Problem, Third-Party Licenses, System Information, List of All
+  Placeholders, Project Statistics, Writing History, Print Preview (also the mind map's), Window > Objects. **Add to Application
+  Menu...** asks, so it has it. The Appearance menus write the one character instead of three periods.
+
+Shape of the menus:
+
+- Format > Style lists the styles of the style list (as the format bar and the right-click menu do); with more than ten
+  styles it is the scrolling list. All styles stay in the Styles Panel.
+- The right-click menu of a binder item leaves out Convert to Folder, Convert to Text Document, Convert Sheet to Object and
+  Merge when they cannot act (the Documents menu keeps them grayed).
+- Edit > Select (one entry) is gone: **Select Annotation or Note** follows Select All.
+- View > Toolbars and the toolbars' right-click menu are in groups; **Show Format Bar** is also in View > Text Editing.
+- On a misspelled word, Appearance is in the short menu right after Ignore. In the mind map, Format > Note Style lists the
+  note styles directly; Redefine and Delete ask which style.
+- Every command has an Alt letter (also Label and Status, whose names are the project's); Find Command no longer lists the
+  entries of Go To, Open Quick Reference, Back To and Forward To.
+- The line spacing menu has 1.09 as the format bar's list has. F1 in Project Statistics opens section 10 of the manual.
+
+New suite `v0990g` checks all of it.
+
+Three usability points (Linux first).
+
+- **Tables no longer catch the keyboard**: **Ctrl+Return** and **Down** in the last row leave the table below it, **Up** in
+  the first row leaves it above (an empty paragraph is made there where none is beside the table; one step for Undo). In a
+  cell of several lines Up and Down first go through its lines.
+- **A clear line shows the part with the keyboard**: 2 px in the theme's highlight color around the binder, the editor, the
+  corkboard, the outliner, the inspector or the copyholder, in every theme, one at a time.
+- **Compile can be cancelled**: the progress window has a **Cancel** button (and **Esc**) and shows "12 of 148" (the
+  documents done and their total). Cancel stops after the document being made, makes no file, leaves an older file of that
+  name as it was (the output is written under a temporary name beside it and moved into place at the end), stops outside
+  converters (LibreOffice, Pandoc) with what they started, and says so in the message line.
+- **Link colors reach 4.5 : 1**: the links in the text and in the interface of every built-in theme, on every paper and
+  background the theme shows them on, each text area with the link color of its own paper (editor, index cards, synopsis, notes, composition mode; the standard olive paper had 4.05 : 1). Own colors are never changed; **File >
+  Options > Appearance** shows a note, which blocks nothing, when own colors fall below 4.5 : 1 (it names the pair and the
+  ratio).
+
 ## 0.95.0 beta (2026-11-26)
 
 New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-qt6.12-r2`).

@@ -12,6 +12,14 @@
 #include <QStringList>
 
 #include "core/TestSwitches.h"
+// 0.99.0: the program's own code writes through the vault (core/crypto/Vault.h: an encrypted project's files are
+// encrypted). The add-ons' plugins use this file header-only and link no part of the program: their build sets
+// QB_SAFESAVE_HEADER_ONLY (plugins/tools, plugins/importers), and they write only into folders of their own.
+#ifndef QB_SAFESAVE_HEADER_ONLY
+#include "core/collab/Gate.h"
+#include "core/crypto/Vault.h"
+#define QB_SAFESAVE_VAULT 1
+#endif
 
 #ifdef Q_OS_UNIX
 #include <cerrno>
@@ -23,9 +31,8 @@
 namespace qb {
 namespace safesave {
 
-// Writes data; a short write (a full disk after part of it: Qt reports no error then) cancels the file,
-// so the commit below fails and nothing is replaced.
-inline qint64 write(QSaveFile &f, const QByteArray &data)
+// The bytes as they are (a copy of a file that is already in the form its place needs)
+inline qint64 writeRaw(QSaveFile &f, const QByteArray &data)
 {
     const qint64 n = f.write(data);
     if (n != data.size())
@@ -33,8 +40,46 @@ inline qint64 write(QSaveFile &f, const QByteArray &data)
     return n;
 }
 
+// Writes data; a short write (a full disk after part of it: Qt reports no error then) cancels the file,
+// so the commit below fails and nothing is replaced.
+// 0.99.0: a file of an encrypted project (core/crypto/Vault.h) is written encrypted, whole in one call; the size of
+// the text is returned when it was written. A failed encryption cancels the file.
+inline qint64 write(QSaveFile &f, const QByteArray &data)
+{
+#ifdef QB_SAFESAVE_VAULT
+    // 0.99.0 (Live Sync): a file of a shared project's folder on a follower's window is captured, not written (collab/Gate.h)
+    if (collab::gate().active()) {
+        switch (collab::gate().write(f.fileName(), data)) {
+        case collab::Verdict::Captured:
+            f.cancelWriting();
+            collab::gate().noteCapturedSave(&f);
+            return data.size();
+        case collab::Verdict::Refused:
+            f.cancelWriting();
+            return -1;
+        case collab::Verdict::Pass:
+            break;
+        }
+    }
+    if (vault::active() && vault::seals(f.fileName())) {
+        QByteArray sealed = data;
+        if (!vault::seal(f.fileName(), sealed)) {
+            f.cancelWriting();
+            return -1;
+        }
+        return writeRaw(f, sealed) == sealed.size() ? data.size() : -1;
+    }
+#endif
+    return writeRaw(f, data);
+}
+
 inline bool commit(QSaveFile &f)
 {
+#ifdef QB_SAFESAVE_VAULT
+    // a captured write (see write above) is done: the file was cancelled on purpose (so it reports an error)
+    if (f.error() != QFileDevice::NoError && collab::gate().takeCapturedSave(&f))
+        return true;
+#endif
     if (!f.isOpen() || f.error() != QFileDevice::NoError)
         return false;
     if (!f.flush() || f.error() != QFileDevice::NoError) {
@@ -80,8 +125,29 @@ inline bool writeFile(const QString &path, const QByteArray &data, QString *erro
             *error = QStringLiteral("%1: %2").arg(path, fake.at(1));
         return false;
     }
+    // 0.99.0: a file of an encrypted project is written encrypted (core/crypto/Vault.h)
+    QByteArray sealed = data;
+#ifdef QB_SAFESAVE_VAULT
+    // 0.99.0 (Live Sync): captured for a follower's folder (collab/Gate.h)
+    if (collab::gate().active()) {
+        const collab::Verdict v = collab::gate().write(path, data);
+        if (v == collab::Verdict::Captured)
+            return true;
+        if (v == collab::Verdict::Refused) {
+            if (error)
+                *error = QStringLiteral("%1: not written (a path of no class in a shared project)").arg(path);
+            return false;
+        }
+    }
+    QString sealError;
+    if (!vault::seal(path, sealed, &sealError)) {
+        if (error)
+            *error = sealError;
+        return false;
+    }
+#endif
     QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly) || write(f, data) != data.size() || !commit(f)) {
+    if (!f.open(QIODevice::WriteOnly) || writeRaw(f, sealed) != sealed.size() || !commit(f)) {
         if (error)
             *error = QStringLiteral("%1: %2").arg(path,
                                                  f.errorString().isEmpty() || f.errorString() == QLatin1String("Unknown error")
@@ -97,6 +163,26 @@ inline bool writeFile(const QString &path, const QByteArray &data, QString *erro
 // removed the target first and then copied, so a failed copy left no file at all.
 inline bool copyFile(const QString &from, const QString &to, QString *error = nullptr)
 {
+#ifdef QB_SAFESAVE_VAULT
+    // 0.99.0 (Live Sync): a copy into a follower's folder is captured (collab/Gate.h)
+    if (collab::gate().active()) {
+        const collab::Verdict v = collab::gate().copy(from, to, error);
+        if (v == collab::Verdict::Captured)
+            return true;
+        if (v == collab::Verdict::Refused) {
+            if (error && error->isEmpty())
+                *error = QStringLiteral("%1: not written (a path of no class in a shared project)").arg(to);
+            return false;
+        }
+    }
+    // 0.99.0: into or out of an encrypted project, the copy is encrypted or decrypted as its place needs
+    {
+        bool handled = false;
+        const bool ok = vault::copy(from, to, error, &handled);
+        if (handled)
+            return ok;
+    }
+#endif
     QFile in(from);
     if (!in.open(QIODevice::ReadOnly)) {
         if (error)
@@ -115,7 +201,7 @@ inline bool copyFile(const QString &from, const QString &to, QString *error = nu
         const QByteArray piece = in.read(4 << 20);
         if (piece.isEmpty())
             break;
-        if (write(out, piece) != piece.size())
+        if (writeRaw(out, piece) != piece.size())
             break;
         copied += piece.size();
     }
@@ -144,6 +230,22 @@ inline bool copyChecked(const QString &from, const QString &to, QString *error =
     }
     return copyFile(from, to, error);
 }
+
+#ifdef QB_SAFESAVE_VAULT
+// 0.99.0 (Live Sync): a file removed. For a follower's folder the removal is captured (collab/Gate.h) and nothing is removed;
+// else QFile::remove. True when the file is gone or was captured as removed.
+inline bool removeFile(const QString &path)
+{
+    if (collab::gate().active()) {
+        const collab::Verdict v = collab::gate().remove(path);
+        if (v == collab::Verdict::Captured)
+            return true;
+        if (v == collab::Verdict::Refused)
+            return false;
+    }
+    return QFile::remove(path);
+}
+#endif
 
 } // namespace safesave
 } // namespace qb

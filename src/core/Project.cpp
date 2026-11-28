@@ -5,6 +5,8 @@
 #include "core/FailureKind.h"
 #include "core/SafeSave.h"
 #include "core/SaveBatch.h"
+#include "core/crypto/ProjectCrypto.h"
+#include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
 #include "core/Paths.h"
 #include "core/Timing.h"
@@ -32,9 +34,22 @@
 #include <QTextDocument>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QTextStream>
 #include <QTimer>
 #include <QXmlStreamReader>
 #include <cmath>
+
+namespace qb {
+namespace {
+// 0.99.0 (encryption review M1): the folders of projects with plain files and encrypted backups that were added to the
+// vault only to read a late encrypted file (not written encrypted); removed with their project
+QHash<const Project *, QString> &strayVault()
+{
+    static QHash<const Project *, QString> h;
+    return h;
+}
+} // namespace
+} // namespace qb
 
 namespace qb {
 
@@ -128,11 +143,21 @@ Project::Project(QObject *parent) : QObject(parent)
 
 Project::~Project()
 {
+    if (m_follower)
+        collab::gate().detach(m_follower);
     delete m_docs;
     m_docs = nullptr;
     delete m_model;
     m_model = nullptr;
     delete m_root;
+    // 0.99.0: an encrypted project's folder leaves the vault (and the decrypted copies of its media go)
+    if (!m_vaultFolder.isEmpty())
+        vault::remove(m_vaultFolder);
+    {
+        const auto stray = strayVault().take(this);
+        if (!stray.isEmpty())
+            vault::remove(stray);
+    }
 }
 
 QString Project::resolveProjectFile(const QString &path)
@@ -212,7 +237,7 @@ std::unique_ptr<Project> Project::create(const QString &parentDir, const QString
     return p;
 }
 
-std::unique_ptr<Project> Project::open(const QString &path, QString *error)
+std::unique_ptr<Project> Project::open(const QString &path, QString *error, collab::Follower *follower)
 {
     const QString file = resolveProjectFile(path);
     if (file.isEmpty()) {
@@ -223,8 +248,47 @@ std::unique_ptr<Project> Project::open(const QString &path, QString *error)
     std::unique_ptr<Project> p(new Project);
     p->m_indexFile = file;
     p->m_folder = QFileInfo(file).absolutePath();
-    // 0.65.0 (audit F19): a save that was cut off is finished, or dropped as a whole, before anything is read
+    // 0.99.0 (Live Sync): a follower's window never writes the shared files; attached before anything is read or written
+    if (follower)
+        p->setFollower(follower);
+    // 0.99.0 (item 113): an encrypted project opens only when this device can decrypt it; before anything is read or
+    // written (a refusal changes nothing in the folder). Its folder is then in the vault (core/crypto/Vault.h): every
+    // read decrypts, every write encrypts.
     {
+        const crypto::ProjectSettings cs = crypto::settingsOf(p->m_folder);
+        // (0.99.0, encryption review H3 and M3: also refused when a public key is missing, when the marker is damaged, and
+        // when it is missing beside an encrypted project file)
+        const crypto::Access a = crypto::accessFor(p->m_folder);
+        if (a != crypto::Access::Plain && a != crypto::Access::Ready) {
+            if (error)
+                *error = a == crypto::Access::NeedsPassphrase ? crypto::errorText(crypto::Error::Locked)
+                                                              : crypto::accessText(a, p->m_folder);
+            return nullptr;
+        }
+        if (a == crypto::Access::Ready && cs.isEncryptedFolder()) {
+            vault::add(p->m_folder, cs.recipients.list(), vault::projectPlainNames(),
+                       cs.converting != QLatin1String("decrypt"));
+            p->m_vaultFolder = p->m_folder;
+            p->m_vaultRecipients = cs.recipients.list();
+            if (!cs.converting.isEmpty()) {
+                const QString told = cs.converting == QLatin1String("encrypt")
+                                         ? tr("The encryption of this project's files was not finished; some files are still "
+                                              "plain. It is finished at the next opening.")
+                                         : tr("The decryption of this project's files was not finished; some files are still "
+                                              "encrypted. It is finished at the next opening.");
+                p->openNotice = p->openNotice.isEmpty() ? told : p->openNotice + QStringLiteral("\n\n") + told;
+            }
+        } else if (cs.encryptedBackups && cs.recipients.isComplete() && crypto::unlockedHere(cs.recipients)) {
+            // 0.99.0 (encryption review M1): a project whose files are plain but whose backups are encrypted (switch 1 only,
+            // or its encryption was just turned off): a late encrypted file that another computer wrote is read decrypted;
+            // what is written stays plain
+            vault::add(p->m_folder, cs.recipients.list(), vault::projectPlainNames(), false);
+            strayVault().insert(p.get(), p->m_folder);
+        }
+    }
+    // 0.65.0 (audit F19): a save that was cut off is finished, or dropped as a whole, before anything is read
+    // (0.99.0: not by a follower: only the authority finishes or drops a save, and removes what a cut-off write left)
+    if (!follower) {
         const savebatch::Recovery r = savebatch::recover(p->m_folder, p->journalFile(), p->settingsDir());
         if (r.any())
             p->m_saveRecovery = r.text();
@@ -253,10 +317,12 @@ std::unique_ptr<Project> Project::open(const QString &path, QString *error)
     QDir().mkpath(p->m_folder + QLatin1String("/settings"));
     // the project file that just opened: the spare copy if it is ever damaged (0.20); written only
     // when it differs, so opening alone changes no file a sync program would carry (0.64)
+    if (!p->m_loadedIndex.isEmpty() && follower)
+        p->m_loadedIndex.clear(); // (0.99.0: the spare copy is the authority's)
     if (!p->m_loadedIndex.isEmpty()) {
-        QFile old(spareCopyOf(file));
-        const bool same = old.open(QIODevice::ReadOnly) && old.readAll() == p->m_loadedIndex;
-        old.close();
+        // (0.99.0: the texts compared, an encrypted copy decrypted)
+        QByteArray spareNow;
+        const bool same = vault::readFile(spareCopyOf(file), &spareNow) && spareNow == p->m_loadedIndex;
         // 0.81.0 (audit of 0.80.0, U-02): the copies of the two openings before stay as spare-copy-2 and
         // spare-copy-3, so that a project file that reads well but is wrong (an older version a sync program brought)
         // does not take the only way back
@@ -279,11 +345,12 @@ std::unique_ptr<Project> Project::open(const QString &path, QString *error)
     // ui state (before the document store, which takes zoom and page view from it): this
     // computer's own file, else the one of versions before 0.64
     // (0.81.0: by the computer's key; 0.64 to 0.80 by its name)
-    QFile ui(QFileInfo::exists(p->uiStateFile())      ? p->uiStateFile()
-             : QFileInfo::exists(p->oldUiStateFile()) ? p->oldUiStateFile()
-                                                       : QDir(p->settingsDir()).filePath(QStringLiteral("ui.json")));
-    if (ui.open(QIODevice::ReadOnly))
-        p->uiState = QJsonDocument::fromJson(ui.readAll()).toVariant().toMap();
+    const QString uiFile = QFileInfo::exists(p->uiStateFile())      ? p->uiStateFile()
+                           : QFileInfo::exists(p->oldUiStateFile()) ? p->oldUiStateFile()
+                                                                     : QDir(p->settingsDir()).filePath(QStringLiteral("ui.json"));
+    QByteArray uiBytes;
+    if (vault::readFile(uiFile, &uiBytes))
+        p->uiState = QJsonDocument::fromJson(uiBytes).toVariant().toMap();
     p->m_docs = new DocumentStore(p.get());
     // snapshots flags
     for (BinderItem *it : p->allItems()) {
@@ -741,10 +808,11 @@ int Project::compareVersionText(const QString &a, const QString &b)
 
 QString Project::neededVersion(const QString &projectFile)
 {
-    QFile f(projectFile);
-    if (!f.open(QIODevice::ReadOnly))
+    // (0.99.0: an encrypted project file is read through the vault: a folder that is not in it gives "")
+    QByteArray bytes;
+    if (!vault::readFile(projectFile, &bytes))
         return QString();
-    QXmlStreamReader xml(&f);
+    QXmlStreamReader xml(bytes);
     while (!xml.atEnd())
         if (xml.readNext() == QXmlStreamReader::StartElement)
             return xml.attributes().value(QLatin1String("needs")).toString(); // the root element
@@ -804,6 +872,8 @@ void Project::notifySettingsChanged()
 
 void Project::markIndexDirty()
 {
+    if (m_remoteApply > 0)
+        return; // (0.99.0: a remote commit applied to the window is no change of the writer's)
     m_indexDirty = true;
     binderChangedSinceSync = true;
     scheduleSave();
@@ -857,12 +927,11 @@ QString Project::oldUiStateFile() const
 bool Project::writeUiState()
 {
     const QByteArray data = QJsonDocument::fromVariant(uiState).toJson();
-    QFile old(uiStateFile());
-    if (old.open(QIODevice::ReadOnly) && old.readAll() == data) {
+    QByteArray before;
+    if (vault::readFile(uiStateFile(), &before) && before == data) {
         m_uiDirty = false;
         return true; // the same as before: nothing for a sync program to carry
     }
-    old.close();
     // 0.65.0 (audit F16): the mark is cleared only once the file is written, so a failed write is tried again
     QSaveFile ui(uiStateFile());
     const bool ok = ui.open(QIODevice::WriteOnly) && safesave::write(ui, data) == data.size() && safesave::commit(ui);
@@ -880,7 +949,7 @@ QString Project::journalFile() const { return settingsDir() + QStringLiteral("/j
 // Why the journal has one fixed name: docs/design-decisions.md, entry 1.
 bool Project::finishInterruptedSave(QString *error)
 {
-    if (!QFile::exists(journalFile()))
+    if (m_follower || !QFile::exists(journalFile()))
         return true;
     const savebatch::Recovery r = savebatch::recover(m_folder, journalFile(), settingsDir());
     // 0.93.0: a journal that cannot be read and could not be set aside is tried again at every save, and told once
@@ -976,7 +1045,10 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
     }
     const QString base = parent.isEmpty() ? dataDir() + QStringLiteral("/Emergency") : parent;
     // 0.93.0: a folder that is there is never used again (its files would be replaced): the new one gets a number
-    const QString name = text::safeFileName(m_title) + QStringLiteral(" ")
+    // 0.99.0: an encrypted project's emergency copy hides the titles: the folder is named by its date, the files by the
+    // documents' numbers, and the README names no title
+    const bool hide = isEncrypted();
+    const QString name = (hide ? QString() : text::safeFileName(m_title) + QStringLiteral(" "))
                          + QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH-mm-ss"));
     QString dir;
     if (QDir().mkpath(base)) {
@@ -993,6 +1065,19 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
         return rep;
     }
     rep.dir = dir;
+    // 0.99.0: the emergency copy of an encrypted project is encrypted too (to the same keys), all but its README
+    struct VaultScope {
+        QString dir;
+        ~VaultScope()
+        {
+            if (!dir.isEmpty())
+                vault::remove(dir);
+        }
+    } emergencyVault;
+    if (!m_vaultRecipients.isEmpty()) {
+        vault::add(dir, m_vaultRecipients, {QStringLiteral("README.txt")});
+        emergencyVault.dir = dir;
+    }
     QString firstError;
     if (m_docs)
         m_docs->writeUnsaved(dir, &firstError, &rep.tally);
@@ -1004,7 +1089,7 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
     // changes of the binder are not lost
     // The copy must not open as a project (and must never share the original's backup ID): the file's name ends in ".copy"
     const QString indexName = QFileInfo(m_indexFile).fileName();
-    const QString copyName = indexName + QStringLiteral(".copy");
+    const QString copyName = (hide ? QStringLiteral("project-file") : indexName) + QStringLiteral(".copy");
     {
         QString why;
         const bool ok = safesave::writeFile(QDir(dir).filePath(copyName), indexBytes(), &why);
@@ -1016,21 +1101,41 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
         rep.dir.clear();
         return rep;
     }
-    QString readme = tr("The project \"%1\" (%2) could not be saved. This folder holds what was not saved yet: texts and "
-                        "notes as RTF files (Word, LibreOffice and %3 open them), mind map boards, changed objects (in the "
-                        "folder \"objects\") and the project file as it was in memory (the binder, titles and labels), as "
-                        "%4. Copy what you need back into the project.\n\n")
-                         .arg(m_title, QDir::toNativeSeparators(displayFile()), QLatin1String(QB_APP_NAME), copyName);
-    if (scrivenerPath.isEmpty())
-        readme += tr("To put the project file back: close the project, rename the project file %1 in the project folder %2 "
-                     "(so that it is kept), copy the file %3 of this folder there and rename it to %1. Then open the "
-                     "project again. (The copy's name ends in .copy so that this folder is not taken for a project.)\n\n")
-                      .arg(indexName, QDir::toNativeSeparators(m_folder), copyName);
+    QString readme;
+    if (hide)
+        readme = tr("The project could not be saved. This folder holds what was not saved yet: texts and notes as RTF files "
+                    "(named by the number of the document: the folder content/<number> of the project holds the "
+                    "document), mind map boards, changed objects (in the folder \"objects\") and the project file as it was "
+                    "in memory (the binder, titles and labels), as %1. Copy what you need back into the project. (Titles and "
+                    "names are left out of this note and of the names in this folder, because the project is encrypted.)\n\n")
+                     .arg(copyName);
     else
+        readme = tr("The project \"%1\" (%2) could not be saved. This folder holds what was not saved yet: texts and "
+                    "notes as RTF files (Word, LibreOffice and %3 open them), mind map boards, changed objects (in the "
+                    "folder \"objects\") and the project file as it was in memory (the binder, titles and labels), as "
+                    "%4. Copy what you need back into the project.\n\n")
+                     .arg(m_title, QDir::toNativeSeparators(displayFile()), QLatin1String(QB_APP_NAME), copyName);
+    if (scrivenerPath.isEmpty()) {
+        if (hide)
+            readme += tr("To put the project file back: close the project, rename the project file in the project folder (so "
+                         "that it is kept), copy the file %1 of this folder there and give it the old file's name. Then "
+                         "open the project again. (The copy's name ends in .copy so that this folder is not taken for a "
+                         "project.)\n\n")
+                          .arg(copyName);
+        else
+            readme += tr("To put the project file back: close the project, rename the project file %1 in the project folder "
+                         "%2 (so that it is kept), copy the file %3 of this folder there and rename it to %1. Then open the "
+                         "project again. (The copy's name ends in .copy so that this folder is not taken for a project.)\n\n")
+                          .arg(indexName, QDir::toNativeSeparators(m_folder), copyName);
+    } else {
         readme += tr("The project is in Scrivener format: the file %1 belongs to its working copy (%2), not to the .scriv "
                      "folder. The binder is written into the .scriv with the next save that works; do not copy this file "
                      "over anything by hand.\n\n")
                       .arg(copyName, QDir::toNativeSeparators(m_folder));
+    }
+    if (!m_vaultRecipients.isEmpty())
+        readme += tr("The project is encrypted, and so are the files of this copy (OpenPGP, to your key and the recovery "
+                     "key; only this note is plain): Kleopatra, Gpg4win or GnuPG decrypt them with your key.\n\n");
     if (rep.complete())
         readme += tr("This copy is complete: all %1 files were written.\n").arg(rep.tally.wanted);
     else
@@ -1100,6 +1205,8 @@ bool Project::restoreSpareCopy(const QString &projectFile, QString *keptAs, QStr
 
 int Project::recoverUnlistedDocuments(QString *folderTitle)
 {
+    if (m_follower)
+        return 0; // (0.99.0: a follower writes nothing of its own; the authority's opening does this)
     QDir content(m_folder + QLatin1String("/content"));
     BinderItem *folder = nullptr;
     int n = 0;
@@ -1133,6 +1240,8 @@ int Project::recoverUnlistedDocuments(QString *folderTitle)
 
 bool Project::writeUnsavedInto(const QString &folder, const QString &indexFileName, QString *error)
 {
+    // 0.99.0: the copy of an encrypted project's folder is encrypted (its marker came with the copy)
+    vault::Scope encrypted(folder);
     bool ok = true;
     QString first;
     if (m_docs && !m_docs->writeDirtyInto(folder, &first))
@@ -1273,11 +1382,10 @@ bool Project::saveImpl(QString *error, bool quick)
             if (!saveIndex(error))
                 ok = false;
             // the list of documents with their titles and files (0.65.0): only when it changed
-            if (ok && binderChanged && scrivenerPath.isEmpty()) {
+            if (ok && binderChanged && scrivenerPath.isEmpty() && !m_follower) { // (0.99.0: the host computes the list)
                 const QByteArray list = titleListText().toUtf8();
-                QFile cur(titleListFile());
-                if (!(cur.open(QIODevice::ReadOnly) && cur.readAll() == list)) {
-                    cur.close();
+                QByteArray cur;
+                if (!(vault::readFile(titleListFile(), &cur) && cur == list)) {
                     QString why;
                     if (!savebatch::put(titleListFile(), list, &why, tr("list of documents")) && error)
                         *error = why; // not a reason to stop the save: the program never reads it
@@ -1289,6 +1397,9 @@ bool Project::saveImpl(QString *error, bool quick)
                     scheduleSave();
             });
         }
+        // 0.99.0 (Live Sync): the authority's own files of this commit (its state and log) go into the same batch
+        if (ok && extraBatchFiles && !extraBatchFiles(batch, error))
+            ok = false;
     }
     if (!ok)
         batch.drop();
@@ -1839,9 +1950,20 @@ bool Project::saveIndex(QString *error)
     // what the file holds now (0.65.0, audit F14; 0.92.0)
     QByteArray shaOnDisk;
     if (m_indexMark.known && QFileInfo::exists(m_indexFile)) {
-        QFile cur(m_indexFile);
-        if (cur.open(QIODevice::ReadOnly))
-            shaOnDisk = QCryptographicHash::hash(cur.readAll(), QCryptographicHash::Sha256);
+        // (0.99.0: of the text: an encrypted file is decrypted; one that cannot be decrypted counts as another version)
+        QByteArray cur;
+        QString why;
+        crypto::Error kind = crypto::Error::None;
+        if (vault::readFile(m_indexFile, &cur, &why, &kind))
+            shaOnDisk = QCryptographicHash::hash(cur, QCryptographicHash::Sha256);
+        else if (kind != crypto::Error::Io && kind != crypto::Error::Locked && kind != crypto::Error::NoSecretKey)
+            shaOnDisk = QByteArray("undecryptable"); // (0.99.0, audit AU-01: a locked or missing key is no comparison)
+    }
+    // 0.99.0 (Live Sync): a follower's file on disk is the replica's, which only the service writes; what the window knows
+    // is what it read or last handed over (captured), so nothing counts as "changed elsewhere" here
+    if (m_follower) {
+        indexElsewhere = false;
+        shaOnDisk = m_indexSha;
     }
     if (!shaOnDisk.isEmpty() && !m_indexSha.isEmpty()) {
         if (shaOnDisk != m_indexSha) {
@@ -1920,6 +2042,15 @@ bool Project::loadIndex(QString *error)
     QString msg;
     int line = 0, col = 0;
     m_loadedIndex = f.readAll();
+    // 0.99.0: an encrypted project file is decrypted; one that cannot be is damaged (the spare copy is offered)
+    {
+        QString why;
+        if (!vault::unseal(m_indexFile, m_loadedIndex, &why)) {
+            if (error)
+                *error = tr("The project file is damaged (%1).").arg(why);
+            return false;
+        }
+    }
     m_indexMark = syncsafe::stampOf(m_indexFile);
     m_indexSha = QCryptographicHash::hash(m_loadedIndex, QCryptographicHash::Sha256);
     {
@@ -2035,6 +2166,14 @@ bool Project::loadIndex(QString *error)
             m_trash = c;
     }
 
+    readSections(rootEl);
+    return true;
+}
+
+// 0.99.0 (Live Sync): the parts of the project file that are no items, read from the root element (loadIndex above, and
+// applySectionsFromIndex for a remote commit)
+void Project::readSections(const QDomElement &rootEl)
+{
     const QDomElement lab = rootEl.firstChildElement(QStringLiteral("Labels"));
     labelTitle = lab.attribute(QStringLiteral("title"), tr("Label"));
     labels.clear();
@@ -2218,7 +2357,105 @@ bool Project::loadIndex(QString *error)
         if (w.date.isValid())
             history.append(w);
     }
+}
+
+bool Project::applySectionsFromIndex(const QByteArray &indexXml, QString *error)
+{
+    QDomDocument dom;
+    QString msg;
+    if (!dom.setContent(indexXml, &msg) || dom.documentElement().tagName() != QLatin1String("QuillbinderProject")) {
+        if (error)
+            *error = tr("The project file is damaged (%1).").arg(msg);
+        return false;
+    }
+    readSections(dom.documentElement());
+    emit settingsChanged();
     return true;
+}
+
+void Project::setFollower(collab::Follower *follower)
+{
+    if (m_follower && m_follower != follower)
+        collab::gate().detach(m_follower);
+    m_follower = follower;
+    if (follower)
+        collab::gate().attach(follower, m_folder);
+}
+
+void Project::acknowledgeIndexOnDisk()
+{
+    QByteArray cur;
+    m_indexMark = syncsafe::stampOf(m_indexFile);
+    if (vault::readFile(m_indexFile, &cur))
+        m_indexSha = QCryptographicHash::hash(cur, QCryptographicHash::Sha256);
+}
+
+bool Project::canChange(const QString &resource) const { return !m_follower || m_follower->canChange(resource); }
+
+void Project::beginRemoteApply()
+{
+    if (m_remoteApply++ == 0 && m_follower)
+        m_follower->capture().setSuspended(true);
+}
+
+void Project::endRemoteApply()
+{
+    if (m_remoteApply > 0 && --m_remoteApply == 0 && m_follower)
+        m_follower->capture().setSuspended(false);
+}
+
+QString Project::itemToXml(const BinderItem *item)
+{
+    QDomDocument dom;
+    QDomElement holder = dom.createElement(QStringLiteral("H"));
+    dom.appendChild(holder);
+    writeItem(dom, holder, item);
+    QDomElement e = holder.firstChildElement(QStringLiteral("Item"));
+    const QDomElement ch = e.firstChildElement(QStringLiteral("Children"));
+    if (!ch.isNull())
+        e.removeChild(ch);
+    QString out;
+    QTextStream ts(&out);
+    e.save(ts, 0);
+    return out;
+}
+
+BinderItem *Project::itemFromXml(const QString &xml)
+{
+    QDomDocument dom;
+    if (!dom.setContent(xml) || dom.documentElement().tagName() != QLatin1String("Item"))
+        return nullptr;
+    return readOneItem(dom.documentElement(), nullptr);
+}
+
+void Project::copyItemFields(BinderItem *to, const BinderItem &from)
+{
+    to->type = from.type;
+    to->title = from.title;
+    to->label = from.label;
+    to->status = from.status;
+    to->includeInCompile = from.includeInCompile;
+    to->sectionType = from.sectionType;
+    to->keywords = from.keywords;
+    to->custom = from.custom;
+    to->created = from.created;
+    to->modified = from.modified;
+    to->icon = from.icon;
+    to->synopsis = from.synopsis;
+    to->synopsisImage = from.synopsisImage;
+    to->fileExt = from.fileExt;
+    to->originalFileName = from.originalFileName;
+    to->sourceUrl = from.sourceUrl;
+    to->target = from.target;
+    to->targetChars = from.targetChars;
+    to->defaultTemplate = from.defaultTemplate;
+    to->scriptMode = from.scriptMode;
+    to->autoTitle = from.autoTitle;
+    to->bookmarks = from.bookmarks;
+    to->corkboardPos = from.corkboardPos;
+    to->corkArrangement = from.corkArrangement;
+    to->wordCount = from.wordCount;
+    to->charCount = from.charCount;
 }
 
 } // namespace qb

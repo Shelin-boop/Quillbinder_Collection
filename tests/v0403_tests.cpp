@@ -524,8 +524,11 @@ static void spellingChecks(MainWindow &w, Project *p)
                 appearance = appearance || (a->menu() && a->text().contains(QLatin1String("Appearance")));
             }
         bool pasteOnTop = false;
-        for (QAction *a : m->actions())
+        for (QAction *a : m->actions()) {
             pasteOnTop = pasteOnTop || a->text().contains(QLatin1String("Paste"));
+            // 0.99.0: the Appearance menu sits in the short menu itself, right after Ignore
+            appearance = appearance || (a->menu() && a->text().contains(QLatin1String("Appearance")));
+        }
         shot(m, QStringLiteral("04-short-spelling-menu"));
         const QRect firstRect = first ? m->actionGeometry(first) : QRect();
         const QPoint menuTop = m->mapToGlobal(QPoint(0, 0));
@@ -999,7 +1002,7 @@ int main(int argc, char **argv)
     QDir().mkpath(outDir);
 
     check(Project::compareVersionText(QLatin1String(QB_APP_VERSION), QStringLiteral("0.40.3")) >= 0
-              && QLatin1String(QB_APP_VERSION_SHOWN).endsWith(QLatin1String(" " QB_APP_VERSION_LABEL)),
+              && QLatin1String(QB_APP_VERSION_SHOWN) == QLatin1String(sizeof(QB_APP_VERSION_LABEL) > 1 ? QB_APP_VERSION " " QB_APP_VERSION_LABEL : QB_APP_VERSION),
           QStringLiteral("version 0.40.3 or newer, shown with its label"), QStringLiteral(QB_APP_VERSION_SHOWN));
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
     QIcon::setThemeSearchPaths(QIcon::themeSearchPaths() << QStringLiteral(":/icons"));

@@ -8,6 +8,7 @@
 #include <QWidget>
 
 class QTextDocument;
+namespace qb { class MessageLine; }
 class QIcon;
 
 class QButtonGroup;
@@ -46,6 +47,9 @@ public:
     void setItem(BinderItem *item);
     void setEditor(TextEditor *editor);
     BinderItem *item() const { return m_item; }
+    // 0.99.0: the slim line at the bottom of the pane (MessageLine; no room while empty): "Model change in progress" and
+    // the reason a model was not loaded
+    MessageLine *messageLine() const { return m_messages; }
     // 0.92.0: the item whose mind map the Mind Map tab keeps showing ("" = the selected item's, as before). Only
     // that tab is fixed; the other tabs follow the selected document.
     void setFixedMindMapId(const QString &id);
@@ -61,8 +65,13 @@ public:
     // of the row; their numbers follow Objects in the order they were added.
     void addExtraTab(const QString &key, QWidget *page, const QIcon &icon, const QString &toolTip);
     bool showExtraTab(const QString &key);
+    // 0.99.0: a tool tab's button can be hidden (the Handwriting tab shows only while a handwriting mode is on); a hidden tab
+    // that is shown goes back to the Notes tab
+    void setExtraTabVisible(const QString &key, bool visible);
+    bool extraTabVisible(const QString &key) const;
     QString currentExtraTab() const;     // key of the tool tab shown; empty when a tab of the program is shown
     QStringList extraTabs() const { return m_extraKeys; }
+    static QString tabName(Tab t);                     // the short name of a tab: the entry of Navigate > Inspect (0.99.0)
     static QString tabToolTip(Tab t);                  // the one name of a tab (tooltip and Navigate > Inspect)
     QString extraTabToolTip(const QString &key) const;
     void focusNote(const QString &noteId);
@@ -205,6 +214,7 @@ private:
     QList<int> sizesToSave(QSplitter *sp);
     // the part of each tab zoomed last (0.21.1)
     QHash<int, QString> m_lastZoomPart;
+    MessageLine *m_messages = nullptr;
     QWidget *m_tabsRow = nullptr, *m_bottomRow = nullptr;
     QLabel *m_zoomTitle = nullptr;
     // mind map

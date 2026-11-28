@@ -7,15 +7,15 @@ cmake_minimum_required(VERSION 3.16)
 # ---------------------------------------------------------------------------
 set(APP_NAME "Quillbinder")
 set(APP_ID   "quillbinder")
-set(APP_VERSION "0.95.0")
+set(APP_VERSION "0.99.0")
 # 0.93.0: a version line per system (working rules, section 8). The first two numbers (the functional level) are the same
 # on every system; the last number counts each system's own fixes, so that a system is released as soon as its own
 # tests pass. "APP_VERSION" is the Linux line (the AppImage, the update package; every script that reads it for
 # Linux keeps reading it); the Windows and the Android builds use their own line below: the build takes it as
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
 # APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
-set(APP_VERSION_WINDOWS "0.95.0")
-set(APP_VERSION_ANDROID "0.95.0")
+set(APP_VERSION_WINDOWS "0.99.0")
+set(APP_VERSION_ANDROID "0.99.0")
 if(WIN32)
   set(APP_VERSION "${APP_VERSION_WINDOWS}")
 elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
@@ -27,7 +27,19 @@ endif()
 # A word shown after the version number in Help > About, System Information and the
 # AppImage's file name ("alpha", "beta"; empty for a normal release). It is never part
 # of version comparisons: the program, the loader and the packages compare APP_VERSION only.
+# 0.99.0: the label is one setting per system, like the version line: "APP_VERSION_LABEL" is Linux's (the AppImage's
+# file names, the tag v<version>[-<label>], the update file; every Linux script and the shared tools read it from the
+# line below, which must stay in the first column); the Windows and Android builds take their own label as
+# APP_VERSION_LABEL, so that the program, AppInfo.h and the shown version see one label. A normal release has an
+# empty label (names without a word after the number: Quillbinder-1.0.0-x86_64.AppImage, tag v1.0.0).
 set(APP_VERSION_LABEL "beta")
+set(APP_VERSION_LABEL_WINDOWS "experimental")
+set(APP_VERSION_LABEL_ANDROID "experimental")
+if(WIN32)
+  set(APP_VERSION_LABEL "${APP_VERSION_LABEL_WINDOWS}")
+elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
+  set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")
+endif()
 if(APP_VERSION_LABEL)
   set(APP_VERSION_SHOWN "${APP_VERSION} ${APP_VERSION_LABEL}")
 else()
@@ -173,6 +185,78 @@ if(NOT Qt6_VERSION VERSION_EQUAL QB_QT_VERSION)
                       "(tools/get-qt.sh, or -DQB_QT_DIR=<folder of Qt ${QB_QT_VERSION}>)")
 endif()
 find_package(ZLIB REQUIRED)
+# 0.99.0 (to-do item 113): the built-in encryption, OpenPGP through RNP with Botan, linked statically from a prefix
+# (QB_CRYPTO_DIR, default build/crypto) so that the program gets no new shared library. The prefix comes from
+# tools/get-crypto.sh on Linux, packaging/windows/win-crypto.sh on Windows (MSVC .lib files) and
+# packaging/android/android-crypto.sh on Android (the NDK's static .a files, one prefix per ABI).
+# Linux: RNP takes the system's zlib (already the program's; the pack's own libz.a is for shared objects only) and the
+# pack's bzip2; the archives' symbols are not exported by the program (--exclude-libs), so that no library the program
+# loads binds to them. Windows: RNP_STATIC (the headers say dllimport without it), vcpkg's zlib (find_package above),
+# and the system libraries Botan and RNP call. Android: the NDK's own zlib (-lz) and the same --exclude-libs.
+# Without the libraries the layer builds without RNP and every call says "no encryption" (src/core/crypto/OpenPgp.h);
+# the suite v0990e then fails.
+set(QB_HAVE_RNP OFF)
+if(NOT QB_CRYPTO_DIR)
+  if(DEFINED ENV{QB_CRYPTO_DIR})
+    set(QB_CRYPTO_DIR "$ENV{QB_CRYPTO_DIR}")
+  else()
+    set(QB_CRYPTO_DIR "${CMAKE_SOURCE_DIR}/build/crypto")
+  endif()
+endif()
+set(QB_CRYPTO_DIR "${QB_CRYPTO_DIR}" CACHE PATH "The encryption libraries (RNP, Botan), tools/get-crypto.sh")
+set(QB_CRYPTO_ARCHIVES rnp sexpp botan-3 json-c bz2)
+set(QB_CRYPTO_FILES "")
+set(QB_CRYPTO_MISSING "")
+foreach(lib ${QB_CRYPTO_ARCHIVES})
+  # the file names per system: lib<name>.a (Linux, Android); MSVC's .lib files with or without the "lib" prefix
+  if(WIN32)
+    set(_names "lib${lib}.lib" "${lib}.lib" "${lib}-static.lib")
+  else()
+    set(_names "lib${lib}.a")
+  endif()
+  set(_found "")
+  foreach(n ${_names})
+    if(NOT _found AND EXISTS "${QB_CRYPTO_DIR}/lib/${n}")
+      set(_found "${QB_CRYPTO_DIR}/lib/${n}")
+    endif()
+  endforeach()
+  if(_found)
+    list(APPEND QB_CRYPTO_FILES "${_found}")
+  else()
+    list(APPEND QB_CRYPTO_MISSING "${lib}")
+  endif()
+endforeach()
+if(NOT QB_CRYPTO_MISSING AND EXISTS "${QB_CRYPTO_DIR}/include/rnp/rnp.h")
+  set(QB_HAVE_RNP ON)
+endif()
+if(QB_HAVE_RNP)
+  add_library(qb_rnp INTERFACE)
+  target_include_directories(qb_rnp SYSTEM INTERFACE "${QB_CRYPTO_DIR}/include")
+  if(WIN32)
+    target_compile_definitions(qb_rnp INTERFACE RNP_STATIC)
+    target_link_libraries(qb_rnp INTERFACE ${QB_CRYPTO_FILES} ZLIB::ZLIB bcrypt advapi32 crypt32 user32 ws2_32)
+  else()
+    find_package(Threads REQUIRED)
+    # (as link items, not link options: they reach the programs through the static qbcore too; "-lz" once more after the
+    # archives, because CMake keeps only the first place of the zlib that qbcore names before them; on Android it is the
+    # NDK's zlib)
+    target_link_libraries(qb_rnp INTERFACE ${QB_CRYPTO_FILES} -lz Threads::Threads
+                          "-Wl,--exclude-libs,librnp.a:libsexpp.a:libbotan-3.a:libjson-c.a:libbz2.a")
+  endif()
+  message(STATUS "Encryption: RNP and Botan from ${QB_CRYPTO_DIR}")
+  # Live Sync (0.99.0): Botan's own headers (TLS 1.3, X.509, Argon2) for src/core/collab and the wallet; a pack built
+  # without the modules x509 and tls13 (tools/get-crypto.sh) has no tls.h: then those parts build as "not available"
+  if(EXISTS "${QB_CRYPTO_DIR}/include/botan-3/botan/tls.h" AND EXISTS "${QB_CRYPTO_DIR}/include/botan-3/botan/argon2.h")
+    set(QB_HAVE_BOTAN_TLS ON)
+    target_include_directories(qb_rnp SYSTEM INTERFACE "${QB_CRYPTO_DIR}/include/botan-3")
+    message(STATUS "Live Sync: Botan TLS 1.3, X.509 and Argon2 are in the pack")
+  else()
+    message(WARNING "The encryption pack has no Botan TLS or Argon2 (tools/get-crypto.sh builds them): Live Sync and the wallet are not in this build")
+  endif()
+else()
+  message(WARNING "The encryption libraries are missing in ${QB_CRYPTO_DIR} (${QB_CRYPTO_MISSING}; tools/get-crypto.sh on "
+                  "Linux): this build has no encryption, and the suite v0990e fails")
+endif()
 find_package(PkgConfig)
 # Not on Android (A0): pkg-config there would find the build machine's own Hunspell; the Android build names
 # its Hunspell with QB_HUNSPELL_INCLUDE and QB_HUNSPELL_LIB (packaging/android/android-hunspell.sh).
@@ -207,12 +291,49 @@ configure_file(src/app/AppInfo.h.in ${CMAKE_BINARY_DIR}/generated/AppInfo.h @ONL
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS
   src/core/*.cpp src/core/*.h src/text/*.cpp src/text/*.h
   src/compile/*.cpp src/compile/*.h src/import/*.cpp src/import/*.h)
+# 0.99.0: the files of one system each (SystemMemory<System>.cpp, KeepAlive*.cpp): only the system's own is compiled
+list(FILTER CORE_SOURCES EXCLUDE REGEX "src/core/(SystemMemory(Linux|Win|Android)|KeepAlive(None|Android))\\.cpp$|src/core/collab/net/MulticastLock(None|Android)\\.cpp$")
+if(ANDROID)
+  list(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/core/SystemMemoryAndroid.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/core/KeepAliveAndroid.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/collab/net/MulticastLockAndroid.cpp)
+elseif(WIN32)
+  list(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/core/SystemMemoryWin.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/core/KeepAliveNone.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/collab/net/MulticastLockNone.cpp)
+else()
+  list(APPEND CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/core/SystemMemoryLinux.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/core/KeepAliveNone.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/collab/net/MulticastLockNone.cpp)
+endif()
 add_library(qbcore STATIC ${CORE_SOURCES}
   # package signatures (0.65.0): Monocypher's Ed25519 check, unchanged third-party C code
   src/core/third_party/monocypher/monocypher.c src/core/third_party/monocypher/monocypher-ed25519.c)
 target_include_directories(qbcore PUBLIC src ${CMAKE_BINARY_DIR}/generated)
-target_link_libraries(qbcore PUBLIC Qt6::Core Qt6::Gui Qt6::Xml ZLIB::ZLIB)
+target_link_libraries(qbcore PUBLIC Qt6::Core Qt6::Gui Qt6::Xml Qt6::Network ZLIB::ZLIB) # (Network: Live Sync, src/core/collab)
 target_link_libraries(qbcore PRIVATE Qt6::GuiPrivate)
+# 0.99.0: the encryption layer (src/core/crypto): RNP (above), the system's key store through QtKeychain 0.18.0
+# (src/third_party/qtkeychain, static, with this Qt; on Linux through Qt D-Bus, which the AppImage carries for Qt GUI)
+# and the word list of the passphrase generator (a resource of the library)
+if(QB_HAVE_RNP)
+  target_link_libraries(qbcore PRIVATE qb_rnp)
+  target_compile_definitions(qbcore PRIVATE QB_HAVE_RNP=1)
+  if(QB_HAVE_BOTAN_TLS)
+    target_compile_definitions(qbcore PRIVATE QB_HAVE_BOTAN_TLS=1)
+    # Botan 3 needs C++20; the program is C++17: only the files that include Botan's own headers are compiled as C++20
+    set_source_files_properties(
+      src/core/crypto/Wallet.cpp src/core/collab/net/DeviceIdentity.cpp src/core/collab/net/TlsLink.cpp
+      src/core/collab/net/Pairing.cpp
+      PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/std:c++20,-std=c++20>;$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-fvisibility=hidden>;$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-fvisibility-inlines-hidden>")
+    # (hidden: the inline parts of Botan's headers that these files instantiate must not be exported by a program that
+    # exports its symbols for plugins; qb_v0990e_tests checks that no Botan name is exported)
+  endif()
+endif()
+option(QB_KEYCHAIN "The system's key store through QtKeychain (off: a build that keeps no passphrase)" ON)
+if(QB_KEYCHAIN)
+  add_subdirectory(src/third_party/qtkeychain)
+  target_link_libraries(qbcore PRIVATE qb_qtkeychain)
+  target_compile_definitions(qbcore PRIVATE QB_HAVE_QTKEYCHAIN=1)
+endif()
+qt_add_resources(qbcore qb_crypto_words PREFIX "/qb-crypto" BASE src/core/crypto/words
+  FILES src/core/crypto/words/eff_large_wordlist.txt)
 
 # User interface library (shared by the program and the UI tests).
 file(GLOB_RECURSE UI_SOURCES CONFIGURE_DEPENDS src/ui/*.cpp src/ui/*.h)
@@ -335,6 +456,12 @@ endif()
 option(QB_BUILD_TOOL_PLUGINS "Build the writing tools" ON)
 if(QB_BUILD_TOOL_PLUGINS)
   add_subdirectory(plugins/tools)
+endif()
+
+# 0.99.0: libqbai, the wrapper inside the AI engine package (addons/ai-engine): built when the engine's libraries are there
+# (tools/get-ai-engine.sh). The program does not link it (it opens it with QLibrary); Linux only in this part.
+if(UNIX AND NOT APPLE AND NOT ANDROID)
+  add_subdirectory(engines/qbai)
 endif()
 
 # Importers (src/import/ImporterApi.h): .doc files and web pages, add-ons as well (addons/import-*).

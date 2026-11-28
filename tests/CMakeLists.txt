@@ -59,6 +59,7 @@ target_compile_definitions(qb_m13_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURR
 # document icons, search results marked in the editor (QT_QPA_PLATFORM=offscreen ./qb_fixes_tests /tmp/shots)
 add_executable(qb_fixes_tests fixes_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_fixes_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_fixes_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Printing (milestone M14): File > Print Settings, Print Preview, Print Current Document for texts, index cards,
 # the outliner, pictures, PDF files and web pages; the printouts go into PDF files checked with poppler-utils
@@ -442,20 +443,24 @@ target_compile_definitions(qb_w4c_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 # The system test (crash safety and usability): only on the writer's request, started by tools/run-system-test.sh
 # (all cases) or tools/run-crashsafe.sh (some); not in tools/run-all-tests.sh or tests/check-counts.txt.
 # Specification: the project document claude/quillbinder-test-procedure-crashsafe.md. Linux only (0.90.0: in main).
-if(NOT WIN32)
-add_executable(qb_crashsafe_tests crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
+# 0.99.0: the Windows run builds it too, with -DQB_SYSTEM_TEST_WINDOWS=ON (crashsafe/cs_plat.cpp holds what differs).
+option(QB_SYSTEM_TEST_WINDOWS "Build the system test's program on Windows" OFF)
+if(NOT WIN32 OR QB_SYSTEM_TEST_WINDOWS)
+add_executable(qb_crashsafe_tests crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
                crashsafe/cs_cases.cpp crashsafe/cs_process.cpp crashsafe/cs_sync.cpp
                crashsafe/cs_list.cpp crashsafe/cs_component.cpp crashsafe/cs_component2.cpp crashsafe/cs_component3.cpp
                crashsafe/cs_sys_common.cpp crashsafe/cs_sys_projects.cpp crashsafe/cs_sys_writing.cpp
                crashsafe/cs_sys_writing2.cpp crashsafe/cs_sys_views.cpp crashsafe/cs_sys_more.cpp
                crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
-               crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp
+               crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
 target_link_libraries(qb_crashsafe_tests PRIVATE qbui Qt6::Test Qt6::Network)
 # line numbers in the crash reports of the system test (addr2line); the program itself is unchanged
-target_compile_options(qb_crashsafe_tests PRIVATE -g1)
+if(NOT MSVC)
+  target_compile_options(qb_crashsafe_tests PRIVATE -g1)
+endif()
 target_compile_definitions(qb_crashsafe_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}" QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 # Fault injection for the system test (LD_PRELOAD; section 3.2 of the procedure): Linux only.
@@ -538,3 +543,172 @@ add_executable(qb_v0950g_tests v0950g_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_
 target_include_directories(qb_v0950g_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
 target_link_libraries(qb_v0950g_tests PRIVATE qbui Qt6::Test Qt6::Network)
 target_compile_definitions(qb_v0950g_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+
+# 0.99.0, item 116: one size (Small, Normal, Large) for all toolbars and the font of their boxes: the choices in View > Toolbars, a bar's right-click menu and Customize Toolbars, a row of one height, kept, a profile switch, Reset (xvfb-run -a ./qb_v0990c_tests /tmp/shots)
+add_executable(qb_v0990c_tests v0990c_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0990c_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0: tool interface 1.3, the one rule for the AI models (memory, idle time, the system's low-memory signal), the message
+# line "Model change in progress", File > Options > General > AI Models (items F3, F4, 115) (xvfb-run -a ./qb_v0990b_tests /tmp/shots).
+# A tool of 1.3 (tool13/) and one of 1.2 (tool12/, with the header of 1.2) are loaded from <build>/tests/tool13-plugins and tool12-plugins.
+add_library(qb-test-tool13 MODULE tool13/ModelTool.cpp)
+target_link_libraries(qb-test-tool13 PRIVATE Qt6::Core)
+target_include_directories(qb-test-tool13 PRIVATE ${CMAKE_SOURCE_DIR}/src)
+set_target_properties(qb-test-tool13 PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool13-plugins AUTOMOC ON)
+add_library(qb-test-tool12 MODULE tool12/Tool12.cpp tool12/ToolApi12.h)
+target_link_libraries(qb-test-tool12 PRIVATE Qt6::Core)
+set_target_properties(qb-test-tool12 PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool12-plugins)
+add_executable(qb_v0990b_tests v0990b_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990b_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0990b_tests qb-test-tool13 qb-test-tool12)
+# 0.99.0 (the menu walk, UR-06, UR-15, item 118): the names of commands and the shape of the menus (xvfb-run -a ./qb_v0990g_tests /tmp/shots)
+add_executable(qb_v0990g_tests v0990g_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990g_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990g_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0, item 118 (part d): the keys that leave a table, the line around the part with the keyboard, Compile can be cancelled, the link contrast of every built-in theme (xvfb-run -a ./qb_v0990d_tests /tmp/shots)
+add_executable(qb_v0990d_tests v0990d_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0990d_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990d_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+
+# 0.99.0: the AI engine packages: the C interface (tools/QbAi.h), core/AiEngine.*, the device choice, ModelMemory's registration,
+# cancelling, the catalog (core/AiCatalog.*), installing the engine and models (ui/AiDownloads.*, ui/AiInstallPanel.*), tool
+# interface 1.3's engine functions, the package recipes (xvfb-run -a ./qb_v0990h_tests /tmp/shots). A fake libqbai
+# (fakeqbai/) is built as <build>/tests/fake-ai-engine/libqbai.so.1; the real smoke test uses <build>/qbai/libqbai.so.1.
+add_library(qb-fake-qbai SHARED fakeqbai/FakeQbAi.cpp)
+target_include_directories(qb-fake-qbai PRIVATE ${CMAKE_SOURCE_DIR}/src)
+set_target_properties(qb-fake-qbai PROPERTIES OUTPUT_NAME qbai VERSION 1.0.0 SOVERSION 1 CXX_VISIBILITY_PRESET hidden
+  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/fake-ai-engine)
+add_executable(qb_v0990h_tests v0990h_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990h_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0990h_tests qb-fake-qbai)
+if(TARGET qbai)
+  add_dependencies(qb_v0990h_tests qbai)
+endif()
+
+# 0.99.0: Speech Transcription 1.10 (the recognition through the program's AI engine, the device list with the cards, the shared AI settings,
+# Insert at Cursor, Write into the text as I speak, keepRunning, the minApp in the update file) with the fake engine of v0990h; needs the add-on's
+# two libraries in <build>/tool-plugins (xvfb-run -a ./qb_v0990m_tests /tmp/shots)
+add_executable(qb_v0990m_tests v0990m_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990m_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990m_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0990m_tests qb-fake-qbai)
+if(TARGET qb-speech-impl)
+  add_dependencies(qb_v0990m_tests qb-speech qb-speech-impl)
+endif()
+# 0.99.0 (item 122): the small interface: a few round buttons, the binder and the notes as slide-in panels, the rule for Android, record only, profiles (xvfb-run -a -s "-screen 0 1920x1080x24" ./qb_v0990l_tests /tmp/shots)
+add_executable(qb_v0990l_tests v0990l_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0990l_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990l_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0 (item 112, handwriting part 2: the recognizer and the word layer): the model's input, the codec, greedy CTC, the word layer
+# on frames made here, the install part, and with the real model and word lists the accuracy with and without the word layer
+# (xvfb-run -a ./qb_v0990o_tests /tmp/shots)
+add_executable(qb_v0990o_tests v0990o_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990o_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990o_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0 (item 112, handwriting part 1: everything but the recognizer): the button with its four looks, the modes and the one writing
+# area, pen and finger, hand protection, scratching out, the ink's fade, the strip with Insert and Pin, the grid, the Options page
+# (xvfb-run -a ./qb_v0990j_tests /tmp/shots)
+add_executable(qb_v0990j_tests v0990j_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990j_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990j_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0, item 113 (part 1): the OpenPGP layer of the built-in encryption: keys, the key ring, round trips, damaged files,
+# foreign keys, the passphrase generator and check, the key store, what the program links, GnuPG both ways (each gpg on the
+# PATH and those QB_TEST_GPG_EXTRA names) (xvfb-run -a ./qb_v0990e_tests /tmp/shots). Exports its symbols like the program,
+# so that the check of what is exported means the same.
+add_executable(qb_v0990e_tests v0990e_tests.cpp)
+target_link_libraries(qb_v0990e_tests PRIVATE qbcore)
+set_target_properties(qb_v0990e_tests PROPERTIES ENABLE_EXPORTS ON)
+
+# 0.99.0, item 113 (part 3): the key wizard (Create Keys), the key folder with its README.txt, the refused places, the check,
+# the second copy, Import Keys, Import a Key File (gpg's v4 Curve25519 key taken, RSA refused), Export Keys, File > Options >
+# Encryption with its switches and "Forget the passphrase" (xvfb-run -a ./qb_v0990k_tests /tmp/shots)
+add_executable(qb_v0990k_tests v0990k_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990k_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990k_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0 (item 113, part 2): the encrypted project and the encrypted backups: the vault, the walk over an encrypted
+# project, conversions (also cut off), keys locked or missing, damaged files, backups of both formats, GnuPG, the
+# window's unlock dialog, the speed of the encrypted autosave (xvfb-run -a ./qb_v0990f_tests /tmp/shots)
+add_executable(qb_v0990f_tests v0990f_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990f_tests PRIVATE qbui Qt6::Test)
+
+# 0.99.0 (item 114): Read Aloud: the toolbar and its Voice menu, the first click, reading (marked text, from the cursor, the marked
+# sentence), voices and styles, the settings page, the memory rule, cancel, nothing written to disk; with the fake libqbai of
+# v0990h (xvfb-run -a ./qb_v0990n_tests /tmp/shots)
+add_executable(qb_v0990n_tests v0990n_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0990n_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0990n_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0990n_tests qb-fake-qbai)
+# 0.99.0, Live Sync work package 2: discovery (the small multicast DNS writer and strict reader, responder, browser, manual
+# address, multicast lock; real multicast on the loopback interface) (./qb_ls2_tests /tmp/shots)
+add_executable(qb_ls2_tests ls2_tests.cpp)
+target_link_libraries(qb_ls2_tests PRIVATE qbcore Qt6::Core Qt6::Network)
+target_compile_definitions(qb_ls2_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# 0.99.0, Live Sync work package 1: the Quillbinder wallet (the key store's fallback), the device identity, frames, the peer
+# store, the in-memory link, TLS 1.3 with pins and the listener's limits, pairing with its window (no display needed)
+# (./qb_ls1_tests /tmp/shots)
+add_executable(qb_ls1_tests ls1_tests.cpp)
+target_link_libraries(qb_ls1_tests PRIVATE qbcore Qt6::Network)
+# 0.99.0: the welcome project's contrast, its mind maps too (xvfb-run -a ./qb_welcdark_tests /tmp/shots)
+add_executable(qb_welcdark_tests welcdark_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_welcdark_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_welcdark_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# 0.99.0, Live Sync work package 3 (the core write gate): follower mode, the gate in safesave/savebatch/the vault/the
+# removes, capture, the project file as operations and their application, path classes, the reasons a document cannot be
+# changed, DocumentStore::reload, the authority's extra batch files, the source audit and "Live Sync off changes nothing"
+# (xvfb-run -a ./qb_ls3_tests /tmp/shots)
+add_executable(qb_ls3_tests ls3_tests.cpp)
+target_link_libraries(qb_ls3_tests PRIVATE qbcore Qt6::Test)
+target_compile_definitions(qb_ls3_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+# 0.99.0, Live Sync work package 4 (the protocol): messages, locks with edit requests, manifest, blobs, outbox, host and client
+# sessions over a fake network with a clock moved by hand, and one run of two programs over TLS on localhost (no display)
+# (./qb_ls4_tests /tmp/shots)
+add_executable(qb_ls4_tests ls4_tests.cpp)
+target_link_libraries(qb_ls4_tests PRIVATE qbcore Qt6::Network)
+
+# 0.99.0, Live Sync work package 5 (the service and the windows): the registry, the gate's service scope, change sets as units, the
+# local link, the status model, two services on localhost, a window of a shared project and a real service process
+# (xvfb-run -a ./qb_ls5_tests /tmp/shots)
+add_executable(qb_ls5_tests ls5_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_ls5_tests PRIVATE qbui Qt6::Test Qt6::Network)
+target_compile_definitions(qb_ls5_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0 (Live Sync, work package 9: the integration finished) (xvfb-run -a ./qb_ls9_tests /tmp/shots)
+add_executable(qb_ls9_tests ls9_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_ls9_tests PRIVATE qbui Qt6::Test Qt6::Network)
+target_compile_definitions(qb_ls9_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0 (Live Sync, work package 10: the networking behind the failover rules: direct links, names, locks across a hand-over, three
+# and more devices, real programs) (xvfb-run -a ./qb_ls10_tests /tmp/shots)
+add_executable(qb_ls10_tests ls10_tests.cpp)
+target_link_libraries(qb_ls10_tests PRIVATE qbcore Qt6::Network)
+target_compile_definitions(qb_ls10_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.99.0 (the format bar's controls act on the notes of a mind map, NoteFormatTarget; several notes at once) (xvfb-run -a ./qb_mmfmt_tests /tmp/shots)
+add_executable(qb_mmfmt_tests mmfmt_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_mmfmt_tests PRIVATE qbui Qt6::Test)
+
+# 0.99.0, Live Sync work package 6 (who hosts): membership and proofs signed with the device key, the planned handover killed at
+# every step, failover with a majority, unknown devices refused, reunion with recovery drafts, handback (no display)
+# (./qb_ls6_tests /tmp/shots)
+add_executable(qb_ls6_tests ls6_tests.cpp)
+target_link_libraries(qb_ls6_tests PRIVATE qbcore Qt6::Network)
+
+# 0.99.0, Live Sync work package 7 (the interface): the options page, the toolbar button and its menu, the inspector tab, the
+# binder's marks, the bars, the pairing / join / hosted projects / recovery drafts windows, the wallet's passphrase dialogs,
+# "off shows nothing", and the two files routed through the write gate (xvfb-run -a ./qb_ls7_tests /tmp/shots)
+add_executable(qb_ls7_tests ls7_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_ls7_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_ls7_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# 0.99.0, Live Sync: the last writers into a project folder (the mind map file's removal, an object's files, a failed
+# import's folder) go through the gate (xvfb-run -a ./qb_lsroute_tests /tmp/shots)
+add_executable(qb_lsroute_tests lsroute_tests.cpp)
+target_link_libraries(qb_lsroute_tests PRIVATE qbcore Qt6::Test)
+
+# 0.99.0, Live Sync work package 8 (backups and snapshots as jobs of the host): a backup made from a copy that is whole at one commit
+# while commits go on, the state a client sees, failures that are told, snapshot jobs with their locks and their replication,
+# restore as a new project, a security sweep over the network code, and (--measure) the time from a change to the copy on another
+# device with three programs over TLS (xvfb-run -a ./qb_ls8_tests /tmp/shots)
+add_executable(qb_ls8_tests ls8_tests.cpp)
+target_link_libraries(qb_ls8_tests PRIVATE qbcore Qt6::Network)

@@ -1,10 +1,13 @@
 #include "SaveBatch.h"
 
+#include "collab/Gate.h"
+
 #include "FailureKind.h"
 #include "PathSafety.h"
 #include "SafeSave.h"
 #include "SyncSafety.h"
 #include "TestSwitches.h"
+#include "crypto/Vault.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -255,6 +258,9 @@ Batch::~Batch()
 
 bool Batch::contains(const QString &target) const
 {
+    for (const collab::FileChange &c : m_captured)
+        if (QDir::cleanPath(m_folder + QLatin1Char('/') + c.path) == QDir::cleanPath(target))
+            return true;
     for (const Item &i : m_items)
         if (i.target == target)
             return true;
@@ -264,13 +270,45 @@ bool Batch::contains(const QString &target) const
 bool Batch::stage(const QString &target, const QByteArray &data, const QString &title, const QString &place,
                   QString *error)
 {
+    // 0.99.0 (Live Sync): a file of a follower's folder is kept as it is (plain), before any encryption, and handed to the
+    // follower's capture by the commit; nothing waits on disk for it
+    if (collab::gate().active()) {
+        const collab::Gate::Decision d = collab::gate().decide(target);
+        if (d.verdict == collab::Verdict::Refused) {
+            collab::gate().write(target, data); // (counts it; aborts in strict mode)
+            if (error)
+                *error = QObject::tr("%1 is not part of a shared project's files and was not written.")
+                             .arg(QDir::toNativeSeparators(target));
+            return false;
+        }
+        if (d.verdict == collab::Verdict::Captured) {
+            collab::FileChange c;
+            c.kind = collab::FileChange::Put;
+            c.path = d.relative;
+            c.data = data;
+            c.sha256 = QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex();
+            c.info = d.info;
+            m_follower = d.follower;
+            for (collab::FileChange &o : m_captured)
+                if (o.path == c.path) {
+                    o = c; // staged again in the same save: the newer content counts
+                    return true;
+                }
+            m_captured << c;
+            return true;
+        }
+    }
+    // 0.99.0: a file of an encrypted project waits encrypted (core/crypto/Vault.h); the journal names the bytes on disk
+    QByteArray onDisk = data;
+    if (!vault::seal(target, onDisk, error))
+        return false;
     Item item;
     item.target = target;
     item.staged = target + QLatin1String(kStageSuffix);
     item.title = title;
     item.place = place;
-    item.sha = shaOf(data);
-    item.size = data.size();
+    item.sha = shaOf(onDisk);
+    item.size = onDisk.size();
     bool exists = false;
     item.before = shaOfFile(target, &exists);
     QDir().mkpath(QFileInfo(target).absolutePath());
@@ -293,7 +331,7 @@ bool Batch::stage(const QString &target, const QByteArray &data, const QString &
         }
         g_keptAside << aside;
     }
-    if (!writeSynced(item.staged, data, error))
+    if (!writeSynced(item.staged, onDisk, error))
         return false;
     if (exists)
         QFile::setPermissions(item.staged, QFile::permissions(target));
@@ -405,6 +443,22 @@ bool Batch::commit(QString *error)
         }
         dirs.insert(QFileInfo(i.target).absolutePath());
     }
+    // 0.99.0 (Live Sync): the files captured for a follower become one change set now that the save is complete
+    // (closed when this commit ends, after the follow-up steps, which may remove a file of the other storage format)
+    struct CloseSet {
+        collab::Follower *f;
+        ~CloseSet()
+        {
+            if (f)
+                f->capture().flush();
+        }
+    } closeSet{nullptr};
+    if (m_follower && !m_captured.isEmpty()) {
+        const QList<collab::FileChange> files = m_captured;
+        m_captured.clear();
+        m_follower->capture().add(files);
+        closeSet.f = m_follower;
+    }
     // 0.93.0: every file is in place: what records that (stamps, what was read, sha) runs now, whatever the sync says
     m_placedAll = true;
     {
@@ -468,6 +522,7 @@ void Batch::drop()
         for (const Item &i : std::as_const(m_items))
             QFile::remove(i.staged);
     m_items.clear();
+    m_captured.clear();
     m_after.clear();
     m_placedSteps.clear();
     m_done = true;
@@ -644,9 +699,15 @@ Recovery recover(const QString &folder, const QString &journal, const QString &s
             unreadable = f.errorString();
         } else {
             QJsonParseError pe;
-            const QJsonDocument d = QJsonDocument::fromJson(f.readAll(), &pe);
+            QByteArray bytes = f.readAll();
+            // 0.99.0: the journal of an encrypted project is encrypted too
+            QString sealWhy;
+            const bool opened = f.error() == QFileDevice::NoError && vault::unseal(journal, bytes, &sealWhy);
+            const QJsonDocument d = QJsonDocument::fromJson(bytes, &pe);
             if (f.error() != QFileDevice::NoError)
                 unreadable = f.errorString();
+            else if (!opened)
+                unreadable = sealWhy;
             else if (pe.error != QJsonParseError::NoError)
                 unreadable = QObject::tr("it is not complete or damaged (%1)").arg(pe.errorString());
             else if (!d.isObject() || !d.object().value(QStringLiteral("files")).isArray())
@@ -717,7 +778,9 @@ Recovery recover(const QString &folder, const QString &journal, const QString &s
             // the target changed since the save began (another computer through a sync folder): both stay
             const QString dir = settingsDir + QStringLiteral("/conflicts");
             QDir().mkpath(dir);
-            QString base = name.isEmpty() ? QFileInfo(rel).completeBaseName() : name;
+            // 0.99.0: in an encrypted project the copy is named by the file's place (the document's number), not by its title
+            QString base = vault::placeOf(target).reads() ? QString(rel).replace(QLatin1Char('/'), QLatin1Char('-')).left(rel.lastIndexOf(QLatin1Char('.')))
+                                                          : (name.isEmpty() ? QFileInfo(rel).completeBaseName() : name);
             for (const QChar c : {QLatin1Char('/'), QLatin1Char('\\'), QLatin1Char(':'), QLatin1Char('*'), QLatin1Char('?'),
                                   QLatin1Char('"'), QLatin1Char('<'), QLatin1Char('>'), QLatin1Char('|')})
                 base.replace(c, QLatin1Char('-'));

@@ -1,9 +1,14 @@
 #include "ui/OptionsDialog.h"
+#include "ui/handwriting/HandwritingPage.h"
+#include "ui/ReadAloudPage.h"
+#include "ui/EncryptionPage.h"
+#include "ui/LiveSyncPage.h"
 #include "ui/ProfileDialogs.h"
 #include "ui/Profiles.h"
 #include "ui/OptionStorage.h"
 #include "core/TestSwitches.h"
 #include "ui/HintLabel.h"
+#include "ui/ToolbarConfig.h"
 #include "ui/Language.h"
 #include "ui/Ask.h"
 #include "compile/PluginManager.h"
@@ -29,6 +34,7 @@
 #include "ui/SpellChecker.h"
 #include "ui/ThemeDialogs.h"
 #include "ui/ToolHost.h"
+#include "core/ModelMemory.h"
 #include "ui/MainWindow.h"
 #include "core/SettingsLayer.h"
 #include "ui/Zoom.h"
@@ -57,6 +63,8 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QLocale>
+#include <QThread>
+#include <QTimer>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
@@ -293,6 +301,8 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
         {tr("Behaviors"), QStringLiteral("view-choose")},       {tr("Appearance"), QStringLiteral("format-text-color")},
         {tr("Corrections"), QStringLiteral("edit-find-replace")}, {tr("Keyboard"), QStringLiteral("configure-shortcuts")},
         {tr("Sharing"), QStringLiteral("document-export")},     {tr("Backup"), QStringLiteral("backup")},
+        {tr("Encryption"), QStringLiteral("lock")},
+        {tr("Live Sync"), QStringLiteral("view-refresh")},
         {tr("Extras"), QStringLiteral("qb-mindmap")}};
     for (const auto &s : sections) {
         auto *li = new QListWidgetItem(icons::action(s.second), s.first, m_pages);
@@ -312,6 +322,8 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     m_stack->addWidget(m_keyboard);
     m_stack->addWidget(sharingSection());
     m_stack->addWidget(backupSection());
+    m_stack->addWidget(encryptionSection());
+    m_stack->addWidget(new livesync::LiveSyncPage(this)); // 0.99.0 (Live Sync)
     m_stack->addWidget(extrasSection());
     // writing tools with a section of their own (0.61): an icon after Extras each
     toolhost::host().attachTools();
@@ -412,12 +424,10 @@ void OptionsDialog::updateScopeInfo()
     m_scopeReset->setVisible(m_optScope == ThisProject);
     m_scopeReset->setEnabled(n > 0);
     if (m_optScope == ThisProject)
-        m_scopeInfo->setText(n ? tr("What you change here is kept with this project. Its own settings: <a href=\"show\">%1</a>.")
-                                     .arg(text::plural(n, tr("setting"), tr("settings")))
+        m_scopeInfo->setText(n ? tr("What you change here is kept with this project. Its own settings: <a href=\"show\">%Ln setting(s)</a>.", "", n)
                                : tr("What you change here is kept with this project; it has no settings of its own yet."));
     else if (look::project() && n > 0 && settingslayer::projectFirst())
-        m_scopeInfo->setText(tr("The open project has <a href=\"show\">%1</a> of its own, which it keeps.")
-                                 .arg(text::plural(n, tr("setting"), tr("settings"))));
+        m_scopeInfo->setText(tr("The open project has <a href=\"show\">%Ln setting(s)</a> of its own, which it keeps.", "", n));
     else
         m_scopeInfo->setText(look::project() && !settingslayer::projectFirst()
                                  ? tr("Projects' own settings are not used (General > Which settings come first).")
@@ -663,6 +673,91 @@ QWidget *OptionsDialog::generalSection()
                       "Help > List of All Placeholders shows them all."),
                    author));
     pages.append({tr("Author Information"), author});
+
+    // 0.99.0: AI Models: one place for the cores and the time unused of every AI function, and the memory in use
+    {
+        QWidget *ai = page(&f);
+        const int cores = qMax(1, QThread::idealThreadCount());
+        const int defThreads = modelmem::ModelMemory::defaultThreads(cores);
+        m_aiThreads = new QSpinBox(ai);
+        m_aiThreads->setObjectName(QStringLiteral("optAiThreads"));
+        m_aiThreads->setRange(1, cores);
+        m_aiThreads->setValue(s.aiThreads > 0 ? qMin(s.aiThreads, cores) : defThreads);
+        m_aiThreads->setToolTip(tr("The processor cores that Speech Transcription, Translation Helper, Read Aloud and "
+                                   "Handwriting use. Default for this computer: %1 of %2.").arg(defThreads).arg(cores));
+        auto *threadsRow = new QHBoxLayout;
+        threadsRow->addWidget(m_aiThreads);
+        auto *defBtn = new QPushButton(tr("Default (%1)").arg(defThreads), ai);
+        defBtn->setObjectName(QStringLiteral("optAiThreadsDefault"));
+        connect(defBtn, &QPushButton::clicked, m_aiThreads, [this, defThreads] { m_aiThreads->setValue(defThreads); });
+        threadsRow->addWidget(defBtn);
+        threadsRow->addStretch(1);
+        f->addRow(tr("CPU cores for the AI:"), threadsRow);
+        f->addRow(hint(tr("One setting for every AI function. The default is three quarters of the cores (rounded down); "
+                          "a computer with 6 cores or fewer keeps one core free. The AI's work runs at a low priority."),
+                       ai));
+        m_aiUnload = new QSpinBox(ai);
+        m_aiUnload->setObjectName(QStringLiteral("optAiUnload"));
+        m_aiUnload->setRange(1, 24 * 60);
+        m_aiUnload->setValue(s.aiUnloadMinutes);
+        auto *unloadRow = new QHBoxLayout;
+        unloadRow->addWidget(new QLabel(tr("Unload a model after"), ai));
+        unloadRow->addWidget(m_aiUnload);
+        unloadRow->addWidget(new QLabel(tr("minutes unused"), ai));
+        unloadRow->addStretch(1);
+        f->addRow(unloadRow);
+        f->addRow(hint(tr("A model that is not used is unloaded after this time. Before a model loads, when more than half "
+                          "of the memory it needs (the computer's memory or a graphics card's) is in use, the model "
+                          "unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is "
+                          "not loaded, and the message line under the inspector says why. When the system reports a "
+                          "shortage of memory, idle models are unloaded at once."),
+                       ai));
+        m_aiMemory = new QLabel(ai);
+        m_aiMemory->setObjectName(QStringLiteral("optAiMemory"));
+        m_aiMemory->setTextFormat(Qt::PlainText);
+        m_aiMemory->setWordWrap(true);
+        m_aiMemory->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        f->addRow(tr("Memory in use:"), m_aiMemory);
+        auto refresh = [this] {
+            auto &mm = modelmem::ModelMemory::instance();
+            auto size = [](qint64 b) { return QLocale().formattedDataSize(b, 1, QLocale::DataSizeSIFormat); };
+            QStringList lines;
+            for (const QString &w : mm.devices()) {
+                const modelmem::DeviceFigures d = mm.device(w);
+                const QString label = w == QLatin1String("ram") ? tr("RAM") : tr("Graphics card %1").arg(w.mid(4));
+                if (!d.valid()) {
+                    lines << tr("%1: not known").arg(label);
+                    continue;
+                }
+                lines << tr("%1: %2 of %3 in use (%4 %)")
+                             .arg(label, size(d.total - d.available), size(d.total))
+                             .arg(int(100.0 * double(d.total - d.available) / double(d.total) + 0.5));
+            }
+            const QList<modelmem::LoadedModel> loaded = mm.models();
+            if (loaded.isEmpty()) {
+                lines << tr("No model is loaded.");
+            } else {
+                lines << tr("Loaded models:");
+                for (const modelmem::LoadedModel &m : loaded)
+                    lines << QStringLiteral("  %1, %2, %3").arg(m.name, size(m.bytes),
+                                                               m.where == QLatin1String("ram") ? tr("RAM") : m.where.mid(4));
+            }
+            m_aiMemory->setText(lines.join(QLatin1Char('\n')));
+        };
+        refresh();
+        auto *timer = new QTimer(ai);
+        timer->setInterval(2000);
+        connect(timer, &QTimer::timeout, ai, refresh);
+        timer->start();
+        connect(&modelmem::ModelMemory::instance(), &modelmem::ModelMemory::modelsChanged, ai, refresh);
+        pages.append({tr("AI Models"), ai});
+    }
+    // 0.99.0 (item 112): File > Options > Handwriting, a page of its own in the list (like AI Models); kept per device
+    m_handwriting = new handwriting::HandwritingPage;
+    pages.append({tr("Handwriting"), m_handwriting});
+    // 0.99.0 (item 114): File > Options > Read Aloud (the engine and the models, the language, the device); kept per device
+    m_readAloud = new readaloud::ReadAloudPage;
+    pages.append({tr("Read Aloud"), m_readAloud});
 
     // the writing tools' sections (the scratch pad's folder and the like): a page each
     toolhost::host().attachTools();
@@ -1337,6 +1432,12 @@ QWidget *OptionsDialog::appearanceSection()
     m_ownInfo->setObjectName(QStringLiteral("ownInfo"));
     m_ownInfo->setWordWrap(true);
     left->addWidget(m_ownInfo);
+    // 0.99.0 (UR-17): a note (it blocks nothing) when colors of the writer's own fall below 4.5 : 1
+    m_contrastNote = new QLabel(w);
+    m_contrastNote->setObjectName(QStringLiteral("contrastNote"));
+    m_contrastNote->setWordWrap(true);
+    m_contrastNote->hide();
+    left->addWidget(m_contrastNote);
     m_resetLook = new QPushButton(tr("Reset Colors and Fonts to the Theme"), w);
     m_resetLook->setObjectName(QStringLiteral("resetLook"));
     left->addWidget(m_resetLook, 0, Qt::AlignLeft);
@@ -1457,9 +1558,9 @@ QWidget *OptionsDialog::appearancePage(int which)
         m_toolbarIcons = new QComboBox(page);
         m_toolbarIcons->setObjectName(QStringLiteral("optToolbarIcons"));
         m_toolbarIcons->addItem(tr("Small (16 px)"), 16);
-        m_toolbarIcons->addItem(tr("Medium (22 px)"), 22);
+        m_toolbarIcons->addItem(tr("Normal (22 px)"), 22);
         m_toolbarIcons->addItem(tr("Large (32 px)"), 32);
-        m_toolbarIcons->setCurrentIndex(qMax(0, m_toolbarIcons->findData(s.toolbarIconSize)));
+        m_toolbarIcons->setCurrentIndex(qMax(0, m_toolbarIcons->findData(toolbars::nearestSize(s.toolbarIconSize))));
         row->addWidget(m_toolbarIcons);
         row->addStretch(1);
         options->addLayout(row);
@@ -1722,9 +1823,28 @@ void OptionsDialog::refreshLook()
     m_preview->setFonts(fonts);
     const int own = ownChanges();
     m_ownInfo->setText(own == 0 ? tr("Colors and fonts are those of the theme.")
-                                : tr("%1 of your own on top of the theme (shown in bold below).")
-                                      .arg(text::plural(own, tr("change"), tr("changes"))));
+                                : tr("%Ln change(s) of your own on top of the theme (shown in bold below).", "", own));
     m_resetLook->setEnabled(own > 0);
+    // 0.99.0 (UR-17): the worst pair below 4.5 : 1 that has a color of the writer's own (WCAG 2.x); only a note
+    QSet<theme::Role> ownRoles;
+    for (auto it = m_ownColors.constBegin(); it != m_ownColors.constEnd(); ++it) {
+        theme::Role r;
+        if (theme::roleFromKey(it.key(), &r) && it.value().isValid())
+            ownRoles.insert(r);
+    }
+    const QList<theme::ContrastIssue> issues = theme::contrastIssues(m_shown, ownRoles);
+    if (issues.isEmpty()) {
+        m_contrastNote->clear();
+        m_contrastNote->hide();
+    } else {
+        const theme::ContrastIssue &w = issues.first();
+        QString note = tr("Note: your colors %1 on %2 have a contrast of %3 : 1. Text is easier to read from 4.5 : 1.")
+                           .arg(theme::roleLabel(w.fg), theme::roleLabel(w.bg), QLocale().toString(w.ratio, 'f', 2));
+        if (issues.size() > 1)
+            note += QLatin1Char(' ') + tr("%Ln more pair(s) below it too.", "", int(issues.size()) - 1);
+        m_contrastNote->setText(note);
+        m_contrastNote->show();
+    }
 }
 
 void OptionsDialog::selectTheme(const QString &id)
@@ -2160,6 +2280,14 @@ QWidget *OptionsDialog::backupSection()
                       "From Backup, or unpack it and open the project inside."),
                    w));
     return w;
+}
+
+// ==================================================================== Encryption (0.99.0)
+
+QWidget *OptionsDialog::encryptionSection()
+{
+    m_encryption = new EncryptionPage;
+    return m_encryption;
 }
 
 // ==================================================================== Extras
@@ -2722,6 +2850,15 @@ void OptionsDialog::accept()
 
 void OptionsDialog::apply()
 {
+    if (m_handwriting)
+        m_handwriting->apply();
+    if (m_readAloud)
+        m_readAloud->apply();
+    if (m_encryption) {
+        QStringList errors;
+        if (!m_encryption->apply(&errors))
+            QMessageBox::warning(this, tr("Encryption"), errors.join(QLatin1Char('\n')));
+    }
     for (const auto &sec : m_toolSections)
         sec->apply();
     QTimer::singleShot(0, &toolhost::host(), [] { toolhost::host().notifySettingsChanged(); });
@@ -2742,6 +2879,9 @@ void OptionsDialog::apply()
     // General
     s.openLastProject = m_openLast->isChecked();
     s.groupDigits = m_groupDigits->isChecked();
+    // 0.99.0: the default is stored as 0, so that it follows the computer
+    s.aiThreads = m_aiThreads->value() == modelmem::ModelMemory::defaultThreads() ? 0 : m_aiThreads->value();
+    s.aiUnloadMinutes = m_aiUnload->value();
     s.useDesktopPortal = m_portal->isChecked();
     s.recentCount = m_recentCount->value();
     while (s.recentProjects.size() > s.recentCount)

@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QDateTime>
 #include <QMainWindow>
+#include "ui/SmallInterface.h"
 #include <QHash>
 #include <QSet>
 #include <QPointer>
@@ -37,6 +38,13 @@ class QCompleter;
 class QStandardItemModel;
 
 namespace qb {
+namespace livesync {
+class LiveSyncUi;
+struct DraftAction;
+}
+namespace collab {
+class Service;
+}
 namespace script {
 struct Format;
 }
@@ -49,6 +57,10 @@ class UpdateChecker;
 class StylesPanel;
 class FormatFindWindow;
 class Inspector;
+class FocusLine;
+class LiveSyncGlue;
+namespace handwriting { class HandwritingController; }
+namespace readaloud { class Controller; }
 class TextEditor;
 class CompositionWindow;
 class QuickRefWindow;
@@ -65,6 +77,12 @@ public:
     // 0.94.0: the section of the user manual for what is on the screen now (F1): the view of the active pane, the
     // binder, the inspector's tab; empty: the start of the manual
     QString manualSection() const;
+    // 0.99.0 (handwriting, item 112): the parts the writing layer lies over
+    QWidget *editorAreaWidget() const { return m_editorArea; }
+    handwriting::HandwritingController *handwriting() const { return m_handwriting; }
+    readaloud::Controller *readAloud() const { return m_readAloud; }   // 0.99.0 (item 114)
+    QToolBar *readAloudBar() const { return m_readAloudBar; }
+    TextEditor *handwritingEditor() const;   // the text editor of the active pane (null when none)
     MainWindow();
     ~MainWindow() override;
 
@@ -134,6 +152,8 @@ public:
     // restored and opened (the checks call restoreBackupFile; lastRestoredProject() names what was opened)
     void restoreBackup();
     bool restoreBackupFile(const QString &zip);
+    // 0.99.0 (item 113): why an encrypted project gets no copy in Scrivener format
+    static QString encryptedScrivenerText();
     // 0.93.0: File > Back Up > Move Old Backups Into the Backup Folder (the backups of the project's own folder of
     // 0.70.0 to 0.90.4); lastMoveOldText() is the report (the checks)
     void moveOldBackups();
@@ -144,6 +164,8 @@ public:
     // 0.70.0 (audit A S-01, B U-2, S-1): the state shown in the status bar ("Saved", "Not saved yet", "Not saved:
     // the last save failed at ..."); the time the saves began to fail (invalid: they work)
     QString saveStateText() const;
+    // 0.99.0 (UR-04): the line around the part that has the keyboard
+    FocusLine *focusLine() const { return m_focusLine; }
     EditorPane *editorPane(int i) const { return m_panes[i ? 1 : 0]; } // 0.93.0: the first (left or upper) editor, or the second
     QDateTime saveFailedSince() const { return m_saveFailedSince; }
     // 0.81.0 (audit of 0.80.0, S-08): the reason of a failed save in plain words
@@ -189,6 +211,18 @@ public:
     void setUprightBinderLeft(bool left);
     void resetPaneLayout();                       // View > Layout > Reset Layout: the shown shape's start values
     void followWindowShape();                     // arranges the panes for the window's shape now
+    // ---- the small interface (MainWindowSmall.cpp, 0.99.0, item 122): a few round buttons, the binder and the notes as
+    // slide-in panels; off at first on Linux and Windows. Leaving it brings the full interface back as it was.
+    bool smallInterface() const { return m_small; }
+    void setSmallInterface(bool on);
+    void setSmallChoice(smallui::Choice choice);   // Android: Full, Small or Automatic (the others: Full or Small)
+    smallui::Choice smallChoice() const;
+    void applySmallRule(const QSize &physicalPixels);   // the rule for a screen of this size (Android: at start and at a change of the choice)
+    int smallTargetPx() const { return m_smallTargetPx; }   // the side of a round button in pixels
+    QToolBar *smallBar() const { return m_smallBar; }
+    QWidget *smallButton(const QString &name) const;   // "new", "bold", "italic", "style", "binder", "labels", "record", "notes", "menu"
+    smallui::SlidePanel *smallPanel(bool notes) const { return notes ? m_smallNotes : m_smallBinder; }
+    void showSmallPanel(bool notes, bool on, bool keepTab = false);
     QSplitter *paneSplitter() const { return m_mainSplit; }
     QSplitter *sideSplitter() const { return m_sideSplit; }
     QList<int> paneSizes() const;                 // {binder, editor, inspector} of the wide shape (stored or shown)
@@ -244,6 +278,7 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *e) override;
+    bool eventFilter(QObject *o, QEvent *e) override; // Alt letters (0.99.0, AU-03): MainWindowSmall.cpp
     void changeEvent(QEvent *e) override;
     void resizeEvent(QResizeEvent *e) override;
     void moveEvent(QMoveEvent *e) override;
@@ -294,6 +329,10 @@ public:
     void showMessage(const QString &text, int ms = 0, const QString &linkText = QString(), std::function<void()> action = nullptr,
                      const QString &tip = QString());
     MessageLine *messageLine() const;
+    // 0.99.0: the line for "Model change in progress" and a refused model: the one under the inspector while it is shown,
+    // else the one under the binder
+    MessageLine *modelLine() const;
+    void showModelMessage(const QString &text, int ms = 0);
     // 0.94.0 (items 76, 67): commands of the binder with an undo step of their own (Edit > Undo with the keyboard in the binder)
     // Documents > Group: the selected items into a new folder at the place of the first one; the folder's title is ready to type
     BinderItem *groupItems(const QList<BinderItem *> &items);
@@ -331,6 +370,8 @@ private:
     // 0.95.0 (items 95 and 97, MainWindowProfiles.cpp): profiles, the Profiles toolbar and the Labels toolbar
     void createProfileActions();
     void createProfileBars();
+    void createReadAloudActions();   // 0.99.0 (item 114)
+    void createReadAloudBar();
     void rebuildLabelBar();
     void fillProfilesMenu(QMenu *menu);
     void saveWindowSettings();
@@ -356,6 +397,9 @@ private:
     void applyBarVisibility();
     void resetToolbarPlaces();
     void fillBarsMenu(QMenu *menu, int bar);
+    // 0.99.0: one size (Small, Normal, Large) for all bars and the font of their boxes
+    void applyToolbarSize();
+    void setToolbarSize(int side);
 
 public:
     QMenu *createPopupMenu() override;
@@ -524,21 +568,70 @@ private:
     // 0.93.0: the window's connections to the application's focus signal; ~MainWindow cuts them first, as the focus
     // changes while the window's own widgets are deleted, and a window half gone must not answer
     QList<QMetaObject::Connection> m_focusLinks;
+    FocusLine *m_focusLine = nullptr; // 0.99.0 (UR-04)
     bool m_ending = false;
     // a long text field of the Objects sheet with the cursor (0.21.1): bold, italic,
     // underline, strikethrough, text color and highlight act on it
     ObjectTextEdit *objectTextTarget() const;
     bool objectFormat(const QString &key, ObjectTextEdit *o);
 
+    std::shared_ptr<collab::Follower> m_offFollower; // 0.99.0 (AU-15): a shared project opened with Live Sync off (read-only, no service); before m_project: it outlives it
     std::unique_ptr<Project> m_project;
+    // 0.99.0 (Live Sync, MainWindowLiveSync.cpp): this window's project is shared; the window is a follower of the service
+    friend class LiveSyncGlue;
+    LiveSyncGlue *m_liveSync = nullptr;
+    livesync::LiveSyncUi *m_liveSyncUi = nullptr; // the button, the tab, the bars and the marks (0.99.0)
+    bool m_liveSyncReopening = false;
+    QPointer<QObject> m_liveSyncService; // the in-process service this window belongs to (a program has one; the tests have several)
+    collab::Service *liveSyncService() const;
+    void liveSyncInstallUi();
+    void liveSyncSelected(const QString &docId);
+    bool liveSyncShared(const QString &projectFile) const;
+    bool liveSyncBegin(const QString &projectFile);
+    void liveSyncOpenWithoutService(); // (AU-15) the switch is off: the shared folder opens read-only, nothing is started
+    collab::Follower *liveSyncFollower() const;
+    void liveSyncAdopted();
+    bool liveSyncConfirmClose(); // the last window of a hosted project with devices online, hosting not kept: asks first
+    void liveSyncDraftAction(livesync::DraftAction *action); // Compare, Keep as Copy, Take Over of a recovery draft
+    void liveSyncEnd();
     BinderPanel *m_binder = nullptr;
     Inspector *m_inspector = nullptr;
+    readaloud::Controller *m_readAloud = nullptr;   // 0.99.0 (item 114): the Read Aloud toolbar and its reading
+    QToolBar *m_readAloudBar = nullptr;
+    handwriting::HandwritingController *m_handwriting = nullptr;   // 0.99.0: the button, the modes, the writing area
     QSplitter *m_mainSplit = nullptr;
     QSplitter *m_editorSplit = nullptr;
     // the panes placed by the window's shape (MainWindowPanes.cpp)
     QSplitter *m_sideSplit = nullptr;               // upright: the binder and the inspector beside each other
     QWidget *m_editorArea = nullptr;
     bool m_upright = false;                         // the arrangement shown now
+    // the small interface (MainWindowSmall.cpp)
+    bool m_small = false;
+    QToolBar *m_smallBar = nullptr;
+    smallui::SlidePanel *m_smallBinder = nullptr;
+    smallui::SlidePanel *m_smallNotes = nullptr;
+    QHash<QString, QPointer<QWidget>> m_smallButtons;
+    QAction *m_smallRecordAction = nullptr;
+    QMenu *m_smallMenu = nullptr;
+    QMenu *m_smallLabelsMenu = nullptr;
+    QMenu *m_barsMenuBar = nullptr;                 // View > Toolbars
+    bool m_smallIconBarShown = false, m_smallMenuBarShown = true;
+    bool m_smallBinderChecked = true, m_smallInspectorChecked = true;
+    smallui::Choice m_smallChoice = smallui::Choice::Automatic;
+    int m_smallTargetPx = 0;
+    bool m_smallQuiet = false;                      // a profile switch sets the switches of the panes: no panel opens for it
+    void createSmallActions();
+    void createSmallInterface();
+    void restyleSmallButtons();
+    void buildSmallButtons();
+    void fillSmallMenu();
+    void openSmallMenu(QAction *top);               // the round button's menu, with the submenu of a menu bar menu opened
+    bool m_altAlone = false;                        // Alt pressed and nothing since
+    void placeSmallBar();
+    void refitSmallPanels();
+    void updateSmallRecord();
+    QRect smallArea() const;
+    smallui::SlidePanel::Edge smallEdge(bool notes) const;
     bool m_shapeCheckQueued = false;
     QString m_wideOrder = QStringLiteral("BEI");
     bool m_uprightEditorFirst = true;               // "Editor in the Middle": the editor's row is the upper one
@@ -643,6 +736,9 @@ private:
     QHash<QString, QAction *> m_barItems;   // controls of the bars (id -> widget action)
     QString m_builtBars;                    // what the bars were built from
     QList<QToolButton *> m_barButtons;      // buttons among the controls (icon size, text)
+    QMenu *m_toolbarSizeMenu = nullptr;     // View > Toolbars > Toolbar Size (0.99.0); also in the bars' right-click menu
+    QActionGroup *m_toolbarSizeGroup = nullptr;
+    int m_appliedBarSize = 0;               // the size the bars show now
     QList<QAction *> m_barOwned;            // separators and spaces of the bars
     QList<QAction *> m_scriptActions;       // "script:<element>", one per element of the script format
     QMenu *m_scriptMenu = nullptr, *m_scriptElementMenu = nullptr, *m_scriptFormatMenu = nullptr;
