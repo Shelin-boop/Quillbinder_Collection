@@ -9,7 +9,7 @@
 // and after it stored the new epoch; QB_LS_KILL_AT=<step> ends a test build's service process there).
 //
 //   QB_SAMPLE=0 QB_SUITES=ls10 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls10_tests /tmp/shots)
-//   QB_LS10_PART=<mesh|names|locks|failover|partition|handover|crash> runs one part. Exit code = number of failed checks.
+//   QB_LS10_PART=<mesh|names|locks|failover|partition|handover|crash>[,...] runs those parts. Exit code = number of failed checks.
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
@@ -805,7 +805,8 @@ static void testPartition(const QString &tmp, const QString &app)
     QElapsedTimer since;
     since.start();
     // the old host keeps hosting its side; its window edits after the split
-    check(waitFor([&] { return wa.c->isHost() && wb.c->stateCode() != int(ShareState::UpToDate); }, 20000), QStringLiteral("the cut: A still hosts, B is not connected to it"));
+    check(waitFor([&] { return wa.c->isHost() && wb.c->stateCode() != int(ShareState::UpToDate) && wc.c->stateCode() != int(ShareState::UpToDate); }, 20000),
+          QStringLiteral("the cut: A still hosts, B and C are not connected to it"));
     check(typeInto(wa, c.m.folder, c.m.ch2, QStringLiteral("Typed on the old host after the split.")) &&
               waitFor([&] { return readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"); }, 20000),
           QStringLiteral("the old host still accepts its own window's edit"));
@@ -954,6 +955,9 @@ static void testReunionCrash(const QString &tmp, const QString &app)
         }
     };
     block(true);
+    // (the cut takes effect at the services' next turn: only then is an edit one made after the split)
+    check(waitFor([&] { return wa.c->isHost() && wb.c->stateCode() != int(ShareState::UpToDate) && wc.c->stateCode() != int(ShareState::UpToDate); }, 20000),
+          QStringLiteral("the cut: A still hosts, B and C are not connected to it"));
     check(typeInto(wa, c.m.folder, c.m.ch2, QStringLiteral("Typed on the old host after the split.")) &&
               waitFor([&] { return readAll(c.m.folder + "/content/" + c.m.ch2 + "/text.md").contains("old host after the split"); }, 20000),
           QStringLiteral("the old host accepts its own window's edit after the split"));
@@ -1002,8 +1006,8 @@ int main(int argc, char **argv)
     QTemporaryDir tmpDir;
     const QString tmp = tmpDir.path();
     const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
-    const QString only = qEnvironmentVariable("QB_LS10_PART");
-    auto want = [&](const char *n) { return only.isEmpty() || only == QLatin1String(n); };
+    const QStringList only = qEnvironmentVariable("QB_LS10_PART").split(QLatin1Char(','), Qt::SkipEmptyParts); // (one part or several)
+    auto want = [&](const char *n) { return only.isEmpty() || only.contains(QLatin1String(n)); };
     if (want("mesh"))
         testMesh(tmp);
     if (want("names"))
@@ -1018,6 +1022,6 @@ int main(int argc, char **argv)
         testHandover(tmp, program);
     if (want("crash"))
         testReunionCrash(tmp, program);
-    std::printf("\n%d check(s), %d failure(s)\n", total, failures);
+    std::printf("\n%d check(s)\n%d failure(s)\n", total, failures); // (the runner reads a line that starts with "<n> failure(s)")
     return failures;
 }
