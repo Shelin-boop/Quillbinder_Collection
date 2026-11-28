@@ -202,6 +202,10 @@
 <context>
     <name>LiveSyncWallet</name>
     <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
         <translation>Este dispositivo no tiene dónde guardar claves: el sistema no tiene almacén de claves y esta versión no incluye monedero.</translation>
     </message>
@@ -15020,6 +15024,10 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
         <translation>Solo grabar está desactivado: necesita el complemento Speech Transcription, que no está instalado. El Gestor de complementos puede añadirlo.</translation>
     </message>
     <message>
+        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
+        <translation>Live Sync está desactivado en este dispositivo. Actívalo en Archivo &gt; Opciones &gt; Live Sync para trabajar en este proyecto compartido</translation>
+    </message>
+    <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
         <translation>Este proyecto está compartido con Live Sync, pero el servicio de Live Sync de este dispositivo no se inició. El proyecto no se abrió, para que nada cambie fuera de Live Sync.</translation>
     </message>
@@ -23255,6 +23263,10 @@ O descargar la versión actual desde la página del proyecto.</translation>
         <translation>No se pudo guardar la lista de dispositivos de «%1»: %2</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
+        <translation>«%1» ya no se comparte con este dispositivo: el anfitrión dejó de compartirlo o quitó este dispositivo. La copia de este dispositivo sigue como un proyecto independiente.</translation>
+    </message>
+    <message>
         <source>Hosting was not handed over: %1</source>
         <translation>No se transfirió el alojamiento: %1</translation>
     </message>
@@ -23263,12 +23275,24 @@ O descargar la versión actual desde la página del proyecto.</translation>
         <translation>No se pudo terminar una tarea de instantánea interrumpida: %1</translation>
     </message>
     <message>
+        <source>This device, the host of &quot;%1&quot;, could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
+        <translation>Este dispositivo, el anfitrión de «%1», no pudo guardar un cambio (%2). Los cambios de todos los dispositivos esperan; Live Sync lo intenta de nuevo cada 30 segundos y continúa por sí solo cuando se pueda guardar.</translation>
+    </message>
+    <message>
+        <source>Saving works again for &quot;%1&quot;: the changes that waited are taken now.</source>
+        <translation>Ya se puede guardar de nuevo en «%1»: ahora se incorporan los cambios que esperaban.</translation>
+    </message>
+    <message>
         <source>Live Sync is not running.</source>
         <translation>Live Sync no se está ejecutando.</translation>
     </message>
     <message>
         <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
         <translation>Solo se pueden compartir proyectos en el formato propio de Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The other device sent a project that cannot be joined.</source>
+        <translation>El otro dispositivo envió un proyecto al que no se puede unir.</translation>
     </message>
     <message>
         <source>This device is not paired with the host.</source>
@@ -23285,6 +23309,18 @@ O descargar la versión actual desde la página del proyecto.</translation>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
         <translation>La lista de dispositivos del anfitrión no se puede usar: %1</translation>
+    </message>
+    <message>
+        <source>The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.</source>
+        <translation>El anfitrión no tiene espacio libre, así que ahora no puede recibir tus cambios. Se conservan en este dispositivo y se envían cuando el anfitrión vuelva a tener espacio.</translation>
+    </message>
+    <message>
+        <source>The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.</source>
+        <translation>El anfitrión no pudo guardar los cambios (su unidad notificó un error). Los tuyos se conservan en este dispositivo y se envían cuando el anfitrión pueda guardar de nuevo.</translation>
+    </message>
+    <message>
+        <source>The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.</source>
+        <translation>El anfitrión lleva un rato ocupado y no ha recibido tus cambios. Se conservan en este dispositivo y se envían en cuanto sea posible.</translation>
     </message>
     <message>
         <source>The host is not paired with this device any more.</source>
@@ -24634,8 +24670,8 @@ Estado: %3</translation>
         <translation>Emparejando con %1</translation>
     </message>
     <message>
-        <source>Compare these digits with those on the other device.</source>
-        <translation>Compara estas cifras con las del otro dispositivo.</translation>
+        <source>Compare these digits with those on the other device. Press Codes Match only if the other device shows these same six digits now.</source>
+        <translation>Compara estas cifras con las del otro dispositivo. Pulsa Los códigos coinciden solo si el otro dispositivo muestra ahora estas mismas seis cifras.</translation>
     </message>
     <message>
         <source>Paired. %1</source>
@@ -24648,6 +24684,54 @@ Estado: %3</translation>
 </context>
 <context>
     <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The other device is pairing with another device right now. Try again in a minute.</source>
+        <translation>El otro dispositivo se está emparejando ahora con otro dispositivo. Inténtalo de nuevo en un minuto.</translation>
+    </message>
+    <message>
+        <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
+        <translation>El otro dispositivo ha tenido demasiados intentos de emparejamiento. Espera unos minutos e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
+        <translation>La ventana de emparejamiento del otro dispositivo está cerrada. Abre su ventana de emparejamiento e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
+        <translation>El emparejamiento se detuvo: el otro dispositivo no participó como debía. Esto puede significar que alguien de la red intenta espiar. No se emparejó nada. No lo intentes de nuevo en esta red; empareja los dispositivos en una red de confianza.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke before pairing finished. Check that both devices are on the same network and try again.</source>
+        <translation>La conexión con el otro dispositivo se cortó antes de terminar el emparejamiento. Comprueba que ambos dispositivos estén en la misma red e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written). Check the free space and try again.</source>
+        <translation>Este dispositivo no pudo conservar el emparejamiento (no se puede escribir en su almacén de claves o en su carpeta de datos). Comprueba el espacio libre e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>There were too many pairing attempts from this device. Wait a few minutes and try again.</source>
+        <translation>Hubo demasiados intentos de emparejamiento desde este dispositivo. Espera unos minutos e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The other device sent something this device does not understand. Both devices need the same version of the program.</source>
+        <translation>El otro dispositivo envió algo que este dispositivo no entiende. Ambos dispositivos necesitan la misma versión del programa.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device. Start the pairing again.</source>
+        <translation>El otro dispositivo no conoce a este dispositivo. Inicia de nuevo el emparejamiento.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish (%1).</source>
+        <translation>El emparejamiento no terminó (%1).</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not keep hosting after the last window was closed: its service did not start. The other devices cannot reach the projects of this device until you start the program again.</source>
+        <translation>Live Sync no pudo seguir alojando tras cerrarse la última ventana: su servicio no se inició. Los otros dispositivos no pueden acceder a los proyectos de este dispositivo hasta que vuelvas a iniciar el programa.</translation>
+    </message>
     <message>
         <source>The devices are paired.</source>
         <translation>Los dispositivos están emparejados.</translation>

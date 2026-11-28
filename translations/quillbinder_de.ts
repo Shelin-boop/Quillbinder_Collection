@@ -202,6 +202,10 @@
 <context>
     <name>LiveSyncWallet</name>
     <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
         <translation>Dieses Gerät hat keinen Ort für Schlüssel: Das System hat keinen Schlüsselspeicher, und dieses Programm hat keine Wallet.</translation>
     </message>
@@ -15020,6 +15024,10 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>„Nur aufnehmen“ ist aus: Es braucht die Erweiterung Sprachtranskription, die nicht installiert ist. Die Erweiterungsverwaltung kann sie hinzufügen.</translation>
     </message>
     <message>
+        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
+        <translation>Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Einstellungen &gt; Live Sync ein, um an diesem geteilten Projekt zu arbeiten</translation>
+    </message>
+    <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
         <translation>Dieses Projekt wird mit Live Sync geteilt, aber der Live-Sync-Dienst dieses Geräts wurde nicht gestartet. Das Projekt wurde nicht geöffnet, damit außerhalb von Live Sync nichts verändert wird.</translation>
     </message>
@@ -23255,6 +23263,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die Geräteliste von „%1“ konnte nicht gespeichert werden: %2</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
+        <translation>„%1“ wird nicht mehr mit diesem Gerät geteilt: Der Host hat das Teilen beendet oder dieses Gerät entfernt. Die Kopie auf diesem Gerät bleibt als eigenes Projekt bestehen.</translation>
+    </message>
+    <message>
         <source>Hosting was not handed over: %1</source>
         <translation>Das Hosting wurde nicht übergeben: %1</translation>
     </message>
@@ -23263,12 +23275,24 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Ein abgebrochener Auftrag für eine Momentaufnahme konnte nicht beendet werden: %1</translation>
     </message>
     <message>
+        <source>This device, the host of &quot;%1&quot;, could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
+        <translation>Dieses Gerät, der Host von „%1“, konnte eine Änderung nicht speichern (%2). Änderungen von allen Geräten warten; Live Sync versucht es alle 30 Sekunden erneut und macht von selbst weiter, wenn das Speichern gelingt.</translation>
+    </message>
+    <message>
+        <source>Saving works again for &quot;%1&quot;: the changes that waited are taken now.</source>
+        <translation>Das Speichern für „%1“ funktioniert wieder: Die wartenden Änderungen werden jetzt übernommen.</translation>
+    </message>
+    <message>
         <source>Live Sync is not running.</source>
         <translation>Live Sync läuft nicht.</translation>
     </message>
     <message>
         <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
         <translation>Nur Projekte im eigenen Format von Quillbinder können geteilt werden.</translation>
+    </message>
+    <message>
+        <source>The other device sent a project that cannot be joined.</source>
+        <translation>Das andere Gerät hat ein Projekt gesendet, dem nicht beigetreten werden kann.</translation>
     </message>
     <message>
         <source>This device is not paired with the host.</source>
@@ -23285,6 +23309,18 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
         <translation>Die Geräteliste des Hosts kann nicht verwendet werden: %1</translation>
+    </message>
+    <message>
+        <source>The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.</source>
+        <translation>Der Host hat keinen freien Speicherplatz mehr und kann Ihre Änderungen jetzt nicht übernehmen. Sie bleiben auf diesem Gerät und werden gesendet, wenn der Host wieder Platz hat.</translation>
+    </message>
+    <message>
+        <source>The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.</source>
+        <translation>Der Host konnte Änderungen nicht speichern (sein Laufwerk hat einen Fehler gemeldet). Ihre bleiben auf diesem Gerät und werden gesendet, wenn der Host wieder speichern kann.</translation>
+    </message>
+    <message>
+        <source>The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.</source>
+        <translation>Der Host ist seit einer Weile beschäftigt und hat Ihre Änderungen nicht übernommen. Sie bleiben auf diesem Gerät und werden gesendet, sobald es möglich ist.</translation>
     </message>
     <message>
         <source>The host is not paired with this device any more.</source>
@@ -24634,8 +24670,8 @@ Zustand: %3</translation>
         <translation>Kopplung mit %1</translation>
     </message>
     <message>
-        <source>Compare these digits with those on the other device.</source>
-        <translation>Vergleichen Sie diese Ziffern mit denen auf dem anderen Gerät.</translation>
+        <source>Compare these digits with those on the other device. Press Codes Match only if the other device shows these same six digits now.</source>
+        <translation>Vergleichen Sie diese Ziffern mit denen auf dem anderen Gerät. Drücken Sie „Codes stimmen überein“ nur, wenn das andere Gerät jetzt dieselben sechs Ziffern zeigt.</translation>
     </message>
     <message>
         <source>Paired. %1</source>
@@ -24648,6 +24684,54 @@ Zustand: %3</translation>
 </context>
 <context>
     <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The other device is pairing with another device right now. Try again in a minute.</source>
+        <translation>Das andere Gerät koppelt gerade mit einem anderen Gerät. Versuchen Sie es in einer Minute erneut.</translation>
+    </message>
+    <message>
+        <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
+        <translation>Beim anderen Gerät gab es zu viele Kopplungsversuche. Warten Sie einige Minuten und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
+        <translation>Das Kopplungsfenster des anderen Geräts ist geschlossen. Öffnen Sie dort das Kopplungsfenster und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
+        <translation>Die Kopplung wurde abgebrochen: Das andere Gerät hat nicht wie vorgesehen mitgewirkt. Das kann bedeuten, dass jemand im Netzwerk versucht mitzuhören. Es wurde nichts gekoppelt. Versuchen Sie es in diesem Netzwerk nicht erneut; koppeln Sie die Geräte in einem Netzwerk, dem Sie vertrauen.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke before pairing finished. Check that both devices are on the same network and try again.</source>
+        <translation>Die Verbindung zum anderen Gerät ist abgebrochen, bevor die Kopplung abgeschlossen war. Prüfen Sie, ob beide Geräte im selben Netzwerk sind, und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written). Check the free space and try again.</source>
+        <translation>Dieses Gerät konnte die Kopplung nicht speichern (in seinen Schlüsselspeicher oder Datenordner kann nicht geschrieben werden). Prüfen Sie den freien Speicherplatz und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>There were too many pairing attempts from this device. Wait a few minutes and try again.</source>
+        <translation>Von diesem Gerät gab es zu viele Kopplungsversuche. Warten Sie einige Minuten und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
+        <source>The other device sent something this device does not understand. Both devices need the same version of the program.</source>
+        <translation>Das andere Gerät hat etwas gesendet, das dieses Gerät nicht versteht. Beide Geräte brauchen dieselbe Version des Programms.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device. Start the pairing again.</source>
+        <translation>Das andere Gerät kennt dieses Gerät nicht. Starten Sie die Kopplung erneut.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish (%1).</source>
+        <translation>Die Kopplung wurde nicht abgeschlossen (%1).</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not keep hosting after the last window was closed: its service did not start. The other devices cannot reach the projects of this device until you start the program again.</source>
+        <translation>Live Sync konnte das Hosting nicht fortsetzen, nachdem das letzte Fenster geschlossen wurde: Der Dienst wurde nicht gestartet. Die anderen Geräte können die Projekte dieses Geräts nicht erreichen, bis Sie das Programm erneut starten.</translation>
+    </message>
     <message>
         <source>The devices are paired.</source>
         <translation>Die Geräte sind gekoppelt.</translation>

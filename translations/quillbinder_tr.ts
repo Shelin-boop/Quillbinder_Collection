@@ -102,11 +102,15 @@
     </message>
     <message numerus="yes">
         <source>%n other device(s) are connected now.</source>
-        <translation><numerusform>Şu anda %n başka cihaz bağlı.</numerusform></translation>
+        <translation>
+            <numerusform>Şu anda %n başka cihaz bağlı.</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n change(s) are not confirmed yet.</source>
-        <translation><numerusform>%n değişiklik henüz onaylanmadı.</numerusform></translation>
+        <translation>
+            <numerusform>%n değişiklik henüz onaylanmadı.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Stop Sharing</source>
@@ -195,6 +199,10 @@
 </context>
 <context>
     <name>LiveSyncWallet</name>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
     <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
         <translation>Bu cihazda anahtarları saklayacak bir yer yok: sistemde anahtar deposu yok ve bu derlemede cüzdan yok.</translation>
@@ -14928,6 +14936,10 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Yalnızca Kaydet kapalı: Konuşmayı Yazıya Dökme eklentisi gerekir ve kurulu değil. Eklenti Yöneticisi onu ekleyebilir.</translation>
     </message>
     <message>
+        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
+        <translation>Live Sync bu cihazda kapalı. Bu paylaşılan projede çalışmak için Dosya &gt; Seçenekler &gt; Live Sync altında açın</translation>
+    </message>
+    <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
         <translation>Bu proje Live Sync ile paylaşılıyor, ancak bu cihazın Live Sync hizmeti başlamadı. Hiçbir şey Live Sync dışında değişmesin diye proje açılmadı.</translation>
     </message>
@@ -14945,7 +14957,9 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
     </message>
     <message numerus="yes">
         <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
-        <translation><numerusform>&quot;%1&quot; projesinde %n başka cihaz bu cihaz üzerinden çalışıyor. Son pencereyi kapatmak barındırmayı durdurur: proje yeniden barındırılana kadar projeyi değiştiremezler. Barındırmayı sürdürmek için Dosya &gt; Seçenekler &gt; Live Sync altında &quot;Son pencere kapatıldığında barındırmayı sürdür&quot; seçeneğini açın.</numerusform></translation>
+        <translation>
+            <numerusform>&quot;%1&quot; projesinde %n başka cihaz bu cihaz üzerinden çalışıyor. Son pencereyi kapatmak barındırmayı durdurur: proje yeniden barındırılana kadar projeyi değiştiremezler. Barındırmayı sürdürmek için Dosya &gt; Seçenekler &gt; Live Sync altında &quot;Son pencere kapatıldığında barındırmayı sürdür&quot; seçeneğini açın.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Close</source>
@@ -23123,6 +23137,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>&quot;%1&quot; projesinin cihaz listesi kaydedilemedi: %2</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
+        <translation>&quot;%1&quot; artık bu cihazla paylaşılmıyor: ana cihaz paylaşımı durdurdu veya bu cihazı çıkardı. Bu cihazdaki kopya kendi başına bir proje olarak kalır.</translation>
+    </message>
+    <message>
         <source>Hosting was not handed over: %1</source>
         <translation>Barındırma devredilmedi: %1</translation>
     </message>
@@ -23131,12 +23149,24 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Yarıda kesilen bir anlık görüntü işi tamamlanamadı: %1</translation>
     </message>
     <message>
+        <source>This device, the host of &quot;%1&quot;, could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
+        <translation>Bu cihaz, &quot;%1&quot; projesinin ana cihazı, bir değişikliği kaydedemedi (%2). Tüm cihazların değişiklikleri bekler; Live Sync her 30 saniyede bir yeniden dener ve kaydetme çalışınca kendiliğinden devam eder.</translation>
+    </message>
+    <message>
+        <source>Saving works again for &quot;%1&quot;: the changes that waited are taken now.</source>
+        <translation>&quot;%1&quot; için kaydetme yeniden çalışıyor: bekleyen değişiklikler şimdi alınıyor.</translation>
+    </message>
+    <message>
         <source>Live Sync is not running.</source>
         <translation>Live Sync çalışmıyor.</translation>
     </message>
     <message>
         <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
         <translation>Yalnızca Quillbinder&apos;ın kendi biçimindeki projeler paylaşılabilir.</translation>
+    </message>
+    <message>
+        <source>The other device sent a project that cannot be joined.</source>
+        <translation>Diğer cihaz, katılınamayan bir proje gönderdi.</translation>
     </message>
     <message>
         <source>This device is not paired with the host.</source>
@@ -23153,6 +23183,18 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
         <translation>Ana cihazın cihaz listesi kullanılamıyor: %1</translation>
+    </message>
+    <message>
+        <source>The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.</source>
+        <translation>Ana cihazda boş yer kalmadı, bu yüzden değişikliklerinizi şu anda alamıyor. Değişiklikler bu cihazda tutulur ve ana cihazda yer açılınca gönderilir.</translation>
+    </message>
+    <message>
+        <source>The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.</source>
+        <translation>Ana cihaz değişiklikleri kaydedemedi (sürücüsü bir hata bildirdi). Değişiklikleriniz bu cihazda tutulur ve ana cihaz yeniden kaydedebildiğinde gönderilir.</translation>
+    </message>
+    <message>
+        <source>The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.</source>
+        <translation>Ana cihaz bir süredir meşgul ve değişikliklerinizi almadı. Değişiklikler bu cihazda tutulur ve mümkün olunca gönderilir.</translation>
     </message>
     <message>
         <source>The host is not paired with this device any more.</source>
@@ -24282,7 +24324,9 @@ Durum: %3</translation>
     </message>
     <message numerus="yes">
         <source>%n recovery draft(s) on this device</source>
-        <translation><numerusform>Bu cihazda %n kurtarma taslağı</numerusform></translation>
+        <translation>
+            <numerusform>Bu cihazda %n kurtarma taslağı</numerusform>
+        </translation>
     </message>
     <message>
         <source>No recovery drafts.</source>
@@ -24373,7 +24417,9 @@ Durum: %3</translation>
     </message>
     <message numerus="yes">
         <source>%n change(s) waiting to be sent</source>
-        <translation><numerusform>Gönderilmeyi bekleyen %n değişiklik</numerusform></translation>
+        <translation>
+            <numerusform>Gönderilmeyi bekleyen %n değişiklik</numerusform>
+        </translation>
     </message>
     <message>
         <source>Leave</source>
@@ -24495,8 +24541,8 @@ Durum: %3</translation>
         <translation>%1 ile eşleştirme</translation>
     </message>
     <message>
-        <source>Compare these digits with those on the other device.</source>
-        <translation>Bu rakamları diğer cihazdakilerle karşılaştırın.</translation>
+        <source>Compare these digits with those on the other device. Press Codes Match only if the other device shows these same six digits now.</source>
+        <translation>Bu rakamları diğer cihazdakilerle karşılaştırın. Kodlar Aynı düğmesine yalnızca diğer cihaz şu anda aynı altı rakamı gösteriyorsa basın.</translation>
     </message>
     <message>
         <source>Paired. %1</source>
@@ -24509,6 +24555,54 @@ Durum: %3</translation>
 </context>
 <context>
     <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The other device is pairing with another device right now. Try again in a minute.</source>
+        <translation>Diğer cihaz şu anda başka bir cihazla eşleştirme yapıyor. Bir dakika sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
+        <translation>Diğer cihazda çok fazla eşleştirme denemesi yapıldı. Birkaç dakika bekleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
+        <translation>Diğer cihazın eşleştirme penceresi kapalı. Onun eşleştirme penceresini açıp yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
+        <translation>Eşleştirme durduruldu: diğer cihaz olması gerektiği gibi katılmadı. Bu, ağdaki birinin dinlemeye çalıştığı anlamına gelebilir. Hiçbir şey eşleştirilmedi. Bu ağda yeniden denemeyin; cihazları güvendiğiniz bir ağda eşleştirin.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke before pairing finished. Check that both devices are on the same network and try again.</source>
+        <translation>Diğer cihazla bağlantı, eşleştirme bitmeden koptu. İki cihazın da aynı ağda olduğunu denetleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written). Check the free space and try again.</source>
+        <translation>Bu cihaz eşleştirmeyi saklayamadı (anahtar deposuna veya veri klasörüne yazılamıyor). Boş yeri denetleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>There were too many pairing attempts from this device. Wait a few minutes and try again.</source>
+        <translation>Bu cihazdan çok fazla eşleştirme denemesi yapıldı. Birkaç dakika bekleyip yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The other device sent something this device does not understand. Both devices need the same version of the program.</source>
+        <translation>Diğer cihaz, bu cihazın anlamadığı bir şey gönderdi. İki cihazda da programın aynı sürümü gerekir.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device. Start the pairing again.</source>
+        <translation>Diğer cihaz bu cihazı tanımıyor. Eşleştirmeyi yeniden başlatın.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish (%1).</source>
+        <translation>Eşleştirme tamamlanmadı (%1).</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not keep hosting after the last window was closed: its service did not start. The other devices cannot reach the projects of this device until you start the program again.</source>
+        <translation>Live Sync, son pencere kapatıldıktan sonra barındırmayı sürdüremedi: hizmeti başlamadı. Programı yeniden başlatana kadar diğer cihazlar bu cihazın projelerine ulaşamaz.</translation>
+    </message>
     <message>
         <source>The devices are paired.</source>
         <translation>Cihazlar eşleştirildi.</translation>
@@ -25051,11 +25145,15 @@ Durum: %3</translation>
     </message>
     <message numerus="yes">
         <source>Hosting %n project(s) for other devices</source>
-        <translation><numerusform>Diğer cihazlar için %n proje barındırılıyor</numerusform></translation>
+        <translation>
+            <numerusform>Diğer cihazlar için %n proje barındırılıyor</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%1 (%n device(s) connected)</source>
-        <translation><numerusform>%1 (%n cihaz bağlı)</numerusform></translation>
+        <translation>
+            <numerusform>%1 (%n cihaz bağlı)</numerusform>
+        </translation>
     </message>
 </context>
 <context>

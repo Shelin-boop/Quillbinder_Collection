@@ -204,6 +204,10 @@
 <context>
     <name>LiveSyncWallet</name>
     <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
         <translation>На этом устройстве негде хранить ключи: в системе нет хранилища ключей, а в этой сборке нет кошелька.</translation>
     </message>
@@ -15108,6 +15112,10 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
         <translation>«Только запись» отключена: для неё нужно дополнение «Speech Transcription», которое не установлено. Его можно добавить в менеджере дополнений.</translation>
     </message>
     <message>
+        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
+        <translation>Live Sync выключен на этом устройстве. Включите его в разделе Файл &gt; Параметры &gt; Live Sync, чтобы работать над этим общим проектом</translation>
+    </message>
+    <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
         <translation>Этот проект используется совместно через Live Sync, но служба Live Sync на этом устройстве не запустилась. Проект не открыт, чтобы ничто не менялось вне Live Sync.</translation>
     </message>
@@ -23381,6 +23389,10 @@ Or download the current version from the project&apos;s page.</source>
         <translation>Не удалось сохранить список устройств проекта «%1»: %2</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
+        <translation>Проект «%1» больше не общий для этого устройства: хост прекратил доступ к нему или исключил это устройство. Копия на этом устройстве остаётся отдельным проектом.</translation>
+    </message>
+    <message>
         <source>Hosting was not handed over: %1</source>
         <translation>Хостинг не передан: %1</translation>
     </message>
@@ -23389,12 +23401,24 @@ Or download the current version from the project&apos;s page.</source>
         <translation>Прерванное задание на снимок не удалось завершить: %1</translation>
     </message>
     <message>
+        <source>This device, the host of &quot;%1&quot;, could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
+        <translation>Это устройство, хост проекта «%1», не смогло сохранить изменение (%2). Изменения со всех устройств ждут; Live Sync повторяет попытку каждые 30 секунд и продолжит сам, когда сохранение заработает.</translation>
+    </message>
+    <message>
+        <source>Saving works again for &quot;%1&quot;: the changes that waited are taken now.</source>
+        <translation>Сохранение для проекта «%1» снова работает: ожидавшие изменения теперь принимаются.</translation>
+    </message>
+    <message>
         <source>Live Sync is not running.</source>
         <translation>Live Sync не запущен.</translation>
     </message>
     <message>
         <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
         <translation>Общими могут быть только проекты в собственном формате Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The other device sent a project that cannot be joined.</source>
+        <translation>Другое устройство прислало проект, к которому нельзя присоединиться.</translation>
     </message>
     <message>
         <source>This device is not paired with the host.</source>
@@ -23411,6 +23435,18 @@ Or download the current version from the project&apos;s page.</source>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
         <translation>Список устройств хоста нельзя использовать: %1</translation>
+    </message>
+    <message>
+        <source>The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.</source>
+        <translation>На хосте не осталось свободного места, поэтому сейчас он не может принять ваши изменения. Они хранятся на этом устройстве и будут отправлены, когда на хосте снова появится место.</translation>
+    </message>
+    <message>
+        <source>The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.</source>
+        <translation>Хост не смог сохранить изменения (его диск сообщил об ошибке). Ваши изменения хранятся на этом устройстве и будут отправлены, когда хост снова сможет сохранять.</translation>
+    </message>
+    <message>
+        <source>The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.</source>
+        <translation>Хост долго занят и не принимает ваши изменения. Они хранятся на этом устройстве и будут отправлены, когда это станет возможно.</translation>
     </message>
     <message>
         <source>The host is not paired with this device any more.</source>
@@ -24763,8 +24799,8 @@ State: %3</source>
         <translation>Сопряжение с %1</translation>
     </message>
     <message>
-        <source>Compare these digits with those on the other device.</source>
-        <translation>Сравните эти цифры с цифрами на другом устройстве.</translation>
+        <source>Compare these digits with those on the other device. Press Codes Match only if the other device shows these same six digits now.</source>
+        <translation>Сравните эти цифры с цифрами на другом устройстве. Нажмите «Коды совпадают», только если другое устройство сейчас показывает те же шесть цифр.</translation>
     </message>
     <message>
         <source>Paired. %1</source>
@@ -24777,6 +24813,54 @@ State: %3</source>
 </context>
 <context>
     <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The other device is pairing with another device right now. Try again in a minute.</source>
+        <translation>Другое устройство сейчас сопрягается с другим устройством. Повторите попытку через минуту.</translation>
+    </message>
+    <message>
+        <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
+        <translation>У другого устройства было слишком много попыток сопряжения. Подождите несколько минут и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
+        <translation>Окно сопряжения другого устройства закрыто. Откройте на нём окно сопряжения и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
+        <translation>Сопряжение остановлено: другое устройство вело себя не так, как должно. Возможно, кто-то в сети пытается подслушать. Ничего не сопряжено. Не повторяйте попытку в этой сети; сопрягайте устройства в сети, которой вы доверяете.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke before pairing finished. Check that both devices are on the same network and try again.</source>
+        <translation>Соединение с другим устройством прервалось до завершения сопряжения. Проверьте, что оба устройства в одной сети, и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written). Check the free space and try again.</source>
+        <translation>Это устройство не смогло сохранить сопряжение (в его хранилище ключей или папку данных нельзя записать). Проверьте свободное место и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>There were too many pairing attempts from this device. Wait a few minutes and try again.</source>
+        <translation>С этого устройства было слишком много попыток сопряжения. Подождите несколько минут и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>The other device sent something this device does not understand. Both devices need the same version of the program.</source>
+        <translation>Другое устройство прислало то, что это устройство не понимает. На обоих устройствах нужна одна и та же версия программы.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device. Start the pairing again.</source>
+        <translation>Другое устройство не знает это устройство. Начните сопряжение заново.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish (%1).</source>
+        <translation>Сопряжение не завершено (%1).</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not keep hosting after the last window was closed: its service did not start. The other devices cannot reach the projects of this device until you start the program again.</source>
+        <translation>Live Sync не смог продолжить хостинг после закрытия последнего окна: его служба не запустилась. Другие устройства не смогут подключиться к проектам этого устройства, пока вы снова не запустите программу.</translation>
+    </message>
     <message>
         <source>The devices are paired.</source>
         <translation>Устройства сопряжены.</translation>

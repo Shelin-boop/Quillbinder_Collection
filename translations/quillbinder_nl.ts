@@ -202,6 +202,10 @@
 <context>
     <name>LiveSyncWallet</name>
     <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
         <translation>Dit apparaat heeft geen plek om sleutels te bewaren: het systeem heeft geen sleutelopslag en deze build heeft geen wallet.</translation>
     </message>
@@ -14989,11 +14993,11 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     </message>
     <message>
         <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu)</source>
-        <translation>Menu: alle menu's van het programma (druk op Alt, of op Alt en de letter van een menu)</translation>
+        <translation>Menu: alle menu&apos;s van het programma (druk op Alt, of op Alt en de letter van een menu)</translation>
     </message>
     <message>
         <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu). %1 switches the small interface off and on</source>
-        <translation>Menu: alle menu's van het programma (druk op Alt, of op Alt en de letter van een menu). %1 schakelt de kleine interface uit en aan</translation>
+        <translation>Menu: alle menu&apos;s van het programma (druk op Alt, of op Alt en de letter van een menu). %1 schakelt de kleine interface uit en aan</translation>
     </message>
     <message>
         <source>Style: choose a style for the paragraph</source>
@@ -15018,6 +15022,10 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
         <translation>Alleen opnemen is uit: het heeft de add-on Spraaktranscriptie nodig, die niet is geïnstalleerd. Het Add-onbeheer kan hem toevoegen.</translation>
+    </message>
+    <message>
+        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
+        <translation>Live Sync staat uit op dit apparaat. Zet het aan in Bestand &gt; Opties &gt; Live Sync om aan dit gedeelde project te werken</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -23156,7 +23164,7 @@ Of download de huidige versie van de pagina van het project.</translation>
     <name>qb::collab</name>
     <message>
         <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
-        <translation>Een onbekend apparaat probeerde de hosting van '%1' over te nemen. Het is geweigerd.</translation>
+        <translation>Een onbekend apparaat probeerde de hosting van &apos;%1&apos; over te nemen. Het is geweigerd.</translation>
     </message>
 </context>
 <context>
@@ -23255,6 +23263,10 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>De lijst met apparaten van &quot;%1&quot; kon niet worden opgeslagen: %2</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
+        <translation>&quot;%1&quot; wordt niet meer met dit apparaat gedeeld: de host is gestopt met delen of heeft dit apparaat verwijderd. De kopie op dit apparaat blijft bestaan als een eigen project.</translation>
+    </message>
+    <message>
         <source>Hosting was not handed over: %1</source>
         <translation>De hosting is niet overgedragen: %1</translation>
     </message>
@@ -23263,12 +23275,24 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>Een momentopname-opdracht die was afgebroken, kon niet worden voltooid: %1</translation>
     </message>
     <message>
+        <source>This device, the host of &quot;%1&quot;, could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
+        <translation>Dit apparaat, de host van &quot;%1&quot;, kon een wijziging niet opslaan (%2). Wijzigingen van alle apparaten wachten; Live Sync probeert het elke 30 seconden opnieuw en gaat vanzelf verder als opslaan lukt.</translation>
+    </message>
+    <message>
+        <source>Saving works again for &quot;%1&quot;: the changes that waited are taken now.</source>
+        <translation>Opslaan werkt weer voor &quot;%1&quot;: de wijzigingen die wachtten worden nu verwerkt.</translation>
+    </message>
+    <message>
         <source>Live Sync is not running.</source>
         <translation>Live Sync draait niet.</translation>
     </message>
     <message>
         <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
         <translation>Alleen projecten in de eigen indeling van Quillbinder kunnen worden gedeeld.</translation>
+    </message>
+    <message>
+        <source>The other device sent a project that cannot be joined.</source>
+        <translation>Het andere apparaat stuurde een project waaraan niet kan worden deelgenomen.</translation>
     </message>
     <message>
         <source>This device is not paired with the host.</source>
@@ -23285,6 +23309,18 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
         <translation>De lijst met apparaten van de host kan niet worden gebruikt: %1</translation>
+    </message>
+    <message>
+        <source>The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.</source>
+        <translation>De host heeft geen vrije ruimte meer en kan je wijzigingen nu dus niet opnemen. Ze blijven op dit apparaat bewaard en worden verzonden als de host weer ruimte heeft.</translation>
+    </message>
+    <message>
+        <source>The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.</source>
+        <translation>De host kon wijzigingen niet opslaan (de schijf meldde een fout). Die van jou blijven op dit apparaat bewaard en worden verzonden als de host weer kan opslaan.</translation>
+    </message>
+    <message>
+        <source>The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.</source>
+        <translation>De host is al een tijdje bezig en heeft je wijzigingen niet opgenomen. Ze blijven op dit apparaat bewaard en worden verzonden zodra het kan.</translation>
     </message>
     <message>
         <source>The host is not paired with this device any more.</source>
@@ -24232,7 +24268,7 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <name>qb::livesync::LiveSyncPage</name>
     <message>
         <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>
-        <translation>Live Sync zorgt dat één project op meerdere van je apparaten in hetzelfde netwerk gelijk blijft, zolang ze verbonden zijn. Het staat uit totdat je het aanzet. Inhoud reist versleuteld tussen je gekoppelde apparaten; de bestanden van een project dat niet is versleuteld, blijven op elk apparaat leesbaar, en dat geldt ook voor ZIP-back-ups van zo'n project: gebruik de eigen versleuteling van je apparaat en een versleutelde back-upschijf.</translation>
+        <translation>Live Sync zorgt dat één project op meerdere van je apparaten in hetzelfde netwerk gelijk blijft, zolang ze verbonden zijn. Het staat uit totdat je het aanzet. Inhoud reist versleuteld tussen je gekoppelde apparaten; de bestanden van een project dat niet is versleuteld, blijven op elk apparaat leesbaar, en dat geldt ook voor ZIP-back-ups van zo&apos;n project: gebruik de eigen versleuteling van je apparaat en een versleutelde back-upschijf.</translation>
     </message>
     <message>
         <source>Turn on Live Sync</source>
@@ -24634,8 +24670,8 @@ Status: %3</translation>
         <translation>Koppelen met %1</translation>
     </message>
     <message>
-        <source>Compare these digits with those on the other device.</source>
-        <translation>Vergelijk deze cijfers met die op het andere apparaat.</translation>
+        <source>Compare these digits with those on the other device. Press Codes Match only if the other device shows these same six digits now.</source>
+        <translation>Vergelijk deze cijfers met die op het andere apparaat. Druk alleen op Codes komen overeen als het andere apparaat nu dezelfde zes cijfers toont.</translation>
     </message>
     <message>
         <source>Paired. %1</source>
@@ -24648,6 +24684,54 @@ Status: %3</translation>
 </context>
 <context>
     <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The other device is pairing with another device right now. Try again in a minute.</source>
+        <translation>Het andere apparaat is nu bezig met koppelen met een ander apparaat. Probeer het over een minuut opnieuw.</translation>
+    </message>
+    <message>
+        <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
+        <translation>Het andere apparaat heeft te veel koppelpogingen gehad. Wacht een paar minuten en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
+        <translation>Het koppelvenster van het andere apparaat is gesloten. Open het koppelvenster ervan en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
+        <translation>Het koppelen is gestopt: het andere apparaat deed niet mee zoals het hoort. Dit kan betekenen dat iemand op het netwerk probeert mee te luisteren. Er is niets gekoppeld. Probeer het niet opnieuw op dit netwerk; koppel de apparaten op een netwerk dat je vertrouwt.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke before pairing finished. Check that both devices are on the same network and try again.</source>
+        <translation>De verbinding met het andere apparaat is verbroken voordat het koppelen klaar was. Controleer of beide apparaten op hetzelfde netwerk zitten en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written). Check the free space and try again.</source>
+        <translation>Dit apparaat kon de koppeling niet bewaren (er kan niet worden geschreven in de sleutelopslag of de gegevensmap). Controleer de vrije ruimte en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>There were too many pairing attempts from this device. Wait a few minutes and try again.</source>
+        <translation>Er waren te veel koppelpogingen vanaf dit apparaat. Wacht een paar minuten en probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>The other device sent something this device does not understand. Both devices need the same version of the program.</source>
+        <translation>Het andere apparaat stuurde iets wat dit apparaat niet begrijpt. Beide apparaten hebben dezelfde versie van het programma nodig.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device. Start the pairing again.</source>
+        <translation>Het andere apparaat kent dit apparaat niet. Begin het koppelen opnieuw.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish (%1).</source>
+        <translation>Het koppelen is niet voltooid (%1).</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not keep hosting after the last window was closed: its service did not start. The other devices cannot reach the projects of this device until you start the program again.</source>
+        <translation>Live Sync kon niet blijven hosten nadat het laatste venster was gesloten: de service is niet gestart. De andere apparaten kunnen de projecten van dit apparaat niet bereiken totdat je het programma opnieuw start.</translation>
+    </message>
     <message>
         <source>The devices are paired.</source>
         <translation>De apparaten zijn gekoppeld.</translation>

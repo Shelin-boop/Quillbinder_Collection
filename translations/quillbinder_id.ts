@@ -200,6 +200,10 @@
 <context>
     <name>LiveSyncWallet</name>
     <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
         <translation>Perangkat ini tidak punya tempat untuk menyimpan kunci: sistem tidak memiliki penyimpanan kunci dan build ini tidak memiliki dompet.</translation>
     </message>
@@ -14932,6 +14936,10 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Rekam Saja dimatikan: fungsi ini memerlukan pengaya Transkripsi Ucapan, yang belum terpasang. Pengelola Pengaya dapat menambahkannya.</translation>
     </message>
     <message>
+        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
+        <translation>Live Sync dimatikan di perangkat ini. Nyalakan di Berkas &gt; Opsi &gt; Live Sync untuk mengerjakan proyek yang dibagikan ini</translation>
+    </message>
+    <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
         <translation>Proyek ini dibagikan dengan Live Sync, tetapi layanan Live Sync di perangkat ini tidak berjalan. Proyek tidak dibuka, agar tidak ada yang berubah di luar Live Sync.</translation>
     </message>
@@ -23129,6 +23137,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Daftar perangkat &quot;%1&quot; tidak dapat disimpan: %2</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
+        <translation>&quot;%1&quot; tidak lagi dibagikan dengan perangkat ini: host berhenti membagikannya atau mengeluarkan perangkat ini. Salinan di perangkat ini tetap menjadi proyek tersendiri.</translation>
+    </message>
+    <message>
         <source>Hosting was not handed over: %1</source>
         <translation>Hosting tidak diserahkan: %1</translation>
     </message>
@@ -23137,12 +23149,24 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Tugas snapshot yang terputus tidak dapat diselesaikan: %1</translation>
     </message>
     <message>
+        <source>This device, the host of &quot;%1&quot;, could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
+        <translation>Perangkat ini, host &quot;%1&quot;, tidak dapat menyimpan perubahan (%2). Perubahan dari semua perangkat menunggu; Live Sync mencoba lagi setiap 30 detik dan berlanjut dengan sendirinya saat penyimpanan berhasil.</translation>
+    </message>
+    <message>
+        <source>Saving works again for &quot;%1&quot;: the changes that waited are taken now.</source>
+        <translation>Penyimpanan berfungsi lagi untuk &quot;%1&quot;: perubahan yang menunggu kini diambil.</translation>
+    </message>
+    <message>
         <source>Live Sync is not running.</source>
         <translation>Live Sync tidak berjalan.</translation>
     </message>
     <message>
         <source>Only projects in Quillbinder&apos;s own format can be shared.</source>
         <translation>Hanya proyek dalam format Quillbinder sendiri yang dapat dibagikan.</translation>
+    </message>
+    <message>
+        <source>The other device sent a project that cannot be joined.</source>
+        <translation>Perangkat lain mengirim proyek yang tidak dapat diikuti.</translation>
     </message>
     <message>
         <source>This device is not paired with the host.</source>
@@ -23159,6 +23183,18 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
         <translation>Daftar perangkat milik host tidak dapat dipakai: %1</translation>
+    </message>
+    <message>
+        <source>The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.</source>
+        <translation>Host kehabisan ruang kosong, sehingga tidak dapat menerima perubahan Anda sekarang. Perubahan disimpan di perangkat ini dan dikirim saat host punya ruang lagi.</translation>
+    </message>
+    <message>
+        <source>The host could not save changes (its drive reported an error). Yours are kept on this device and sent when the host can save again.</source>
+        <translation>Host tidak dapat menyimpan perubahan (drive-nya melaporkan galat). Perubahan Anda disimpan di perangkat ini dan dikirim saat host dapat menyimpan lagi.</translation>
+    </message>
+    <message>
+        <source>The host has been busy for a while and has not taken your changes. They are kept on this device and sent when it can.</source>
+        <translation>Host sedang sibuk beberapa saat dan belum menerima perubahan Anda. Perubahan disimpan di perangkat ini dan dikirim saat memungkinkan.</translation>
     </message>
     <message>
         <source>The host is not paired with this device any more.</source>
@@ -24505,8 +24541,8 @@ Keadaan: %3</translation>
         <translation>Memasangkan dengan %1</translation>
     </message>
     <message>
-        <source>Compare these digits with those on the other device.</source>
-        <translation>Bandingkan angka-angka ini dengan yang ada di perangkat lain.</translation>
+        <source>Compare these digits with those on the other device. Press Codes Match only if the other device shows these same six digits now.</source>
+        <translation>Bandingkan angka ini dengan angka di perangkat lain. Tekan Kode Cocok hanya jika perangkat lain sekarang menampilkan enam angka yang sama.</translation>
     </message>
     <message>
         <source>Paired. %1</source>
@@ -24519,6 +24555,54 @@ Keadaan: %3</translation>
 </context>
 <context>
     <name>qb::livesync::ServiceControl</name>
+    <message>
+        <source>The other device is pairing with another device right now. Try again in a minute.</source>
+        <translation>Perangkat lain sedang menjalani pemasangan dengan perangkat yang lain saat ini. Coba lagi satu menit lagi.</translation>
+    </message>
+    <message>
+        <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
+        <translation>Perangkat lain sudah menerima terlalu banyak percobaan pemasangan. Tunggu beberapa menit lalu coba lagi.</translation>
+    </message>
+    <message>
+        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
+        <translation>Jendela pemasangan perangkat lain tertutup. Buka jendela pemasangannya lalu coba lagi.</translation>
+    </message>
+    <message>
+        <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
+        <translation>Pemasangan dihentikan: perangkat lain tidak berperan sebagaimana mestinya. Ini bisa berarti ada seseorang di jaringan yang mencoba menyadap. Tidak ada yang dipasangkan. Jangan coba lagi di jaringan ini; pasangkan perangkat di jaringan yang Anda percayai.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke before pairing finished. Check that both devices are on the same network and try again.</source>
+        <translation>Koneksi ke perangkat lain terputus sebelum pemasangan selesai. Pastikan kedua perangkat berada di jaringan yang sama lalu coba lagi.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written). Check the free space and try again.</source>
+        <translation>Perangkat ini tidak dapat menyimpan pemasangan (penyimpanan kunci atau folder datanya tidak dapat ditulisi). Periksa ruang kosong lalu coba lagi.</translation>
+    </message>
+    <message>
+        <source>There were too many pairing attempts from this device. Wait a few minutes and try again.</source>
+        <translation>Terlalu banyak percobaan pemasangan dari perangkat ini. Tunggu beberapa menit lalu coba lagi.</translation>
+    </message>
+    <message>
+        <source>The other device sent something this device does not understand. Both devices need the same version of the program.</source>
+        <translation>Perangkat lain mengirim sesuatu yang tidak dipahami perangkat ini. Kedua perangkat memerlukan program versi yang sama.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device. Start the pairing again.</source>
+        <translation>Perangkat lain tidak mengenal perangkat ini. Mulai lagi pemasangannya.</translation>
+    </message>
+    <message>
+        <source>Pairing did not finish (%1).</source>
+        <translation>Pemasangan tidak selesai (%1).</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not keep hosting after the last window was closed: its service did not start. The other devices cannot reach the projects of this device until you start the program again.</source>
+        <translation>Live Sync tidak dapat terus menjadi host setelah jendela terakhir ditutup: layanannya tidak dimulai. Perangkat lain tidak dapat menjangkau proyek di perangkat ini sampai Anda memulai program lagi.</translation>
+    </message>
     <message>
         <source>The devices are paired.</source>
         <translation>Perangkat sudah dipasangkan.</translation>
