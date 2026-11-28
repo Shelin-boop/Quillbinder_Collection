@@ -170,6 +170,8 @@ static void names(MainWindow &w)
         wantTips << plain(Inspector::tabToolTip(t));
     }
     for (const QString &key : inspector->extraTabs()) {
+        if (!inspector->extraTabVisible(key)) // 0.99.0: a hidden tab (Live Sync or Handwriting while off) is not listed
+            continue;
         want << plain(inspector->extraTabToolTip(key));
         wantTips << plain(inspector->extraTabToolTip(key));
     }
@@ -205,6 +207,28 @@ static void names(MainWindow &w)
         settle(200);
         pop->grab().save(outDir + QLatin1String("/menu-inspect-open.png"));
         pop->hide();
+    }
+    // 0.99.0: a tab added after the menu was made (as Live Sync's is) is listed when the menu opens, once, and shows its tab
+    {
+        auto *late = new QWidget;
+        inspector->addExtraTab(QStringLiteral("v0940c-late"), late, QIcon(), QStringLiteral("Late Test Tab"));
+        emit inspect->aboutToShow();
+        emit inspect->aboutToShow();
+        const QStringList now = texts(inspect);
+        check(now.count(QStringLiteral("Late Test Tab")) == 1,
+              QStringLiteral("a tab added after the menu was made is listed once when the menu opens"), now.join(QStringLiteral(" | ")));
+        bool showsIt = false;
+        for (QAction *a : inspect->actions())
+            if (plain(a->text()) == QLatin1String("Late Test Tab")) {
+                a->trigger();
+                showsIt = late->isVisibleTo(inspector);
+            }
+        check(showsIt, QStringLiteral("... and its entry shows that tab"));
+        inspector->showTab(Inspector::Notes);
+        inspector->setExtraTabVisible(QStringLiteral("v0940c-late"), false);
+        emit inspect->aboutToShow();
+        check(!texts(inspect).contains(QStringLiteral("Late Test Tab")),
+              QStringLiteral("a hidden tab is not listed (as Live Sync's while it is off)"), texts(inspect).join(QStringLiteral(" | ")));
     }
 
     // the timestamp command: one action, one name, in Insert and in Navigate > Media

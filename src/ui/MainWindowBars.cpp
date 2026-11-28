@@ -477,16 +477,31 @@ void MainWindow::createMenus()
         affects->addAction(ac);
     QMenu *inspect = nav->addMenu(tr("&Inspect"));
     add(inspect, {"goSynopsis", "goNotes", "", "inspect0", "inspect1", "inspect5", "inspect6", "inspect2", "inspect3", "inspect4"});
-    // 0.94.0: the tabs of the writing tools (speech, translator) are in the list as well, under their tooltips
-    if (m_inspector)
-        for (const QString &key : m_inspector->extraTabs()) {
-            QAction *ac = inspect->addAction(m_inspector->extraTabToolTip(key));
-            connect(ac, &QAction::triggered, this, [this, key] {
-                a[QStringLiteral("showInspector")]->setChecked(true);
-                m_inspector->showExtraTab(key);
-            });
-        }
+    // 0.94.0: the tabs of the writing tools (speech, translator) are in the list as well, under their tooltips;
+    // 0.99.0: listed on opening (before the separator below), so that a tab added after the menu was made (Live Sync,
+    // a tool of an add-on installed later) is there too; a hidden tab (Live Sync while it is off, Handwriting while
+    // it is off) is not listed
+    const int extraAt = int(inspect->actions().size());
     add(inspect, {"", "fixMindMap", "releaseMindMap"});
+    QAction *extraEnd = inspect->actions().value(extraAt);
+    connect(inspect, &QMenu::aboutToShow, this, [this, inspect, extraEnd] {
+        if (m_inspector && extraEnd) {
+            for (QAction *old : inspect->actions())
+                if (old->property("qbExtraTab").isValid())
+                    delete old;
+            for (const QString &key : m_inspector->extraTabs()) {
+                if (!m_inspector->extraTabVisible(key))
+                    continue;
+                auto *ac = new QAction(m_inspector->extraTabToolTip(key), inspect);
+                ac->setProperty("qbExtraTab", key);
+                connect(ac, &QAction::triggered, this, [this, key] {
+                    a[QStringLiteral("showInspector")]->setChecked(true);
+                    m_inspector->showExtraTab(key);
+                });
+                inspect->insertAction(extraEnd, ac);
+            }
+        }
+    });
     connect(inspect, &QMenu::aboutToShow, this, [this] {
         const bool item = m_project && m_inspector->item();
         a[QStringLiteral("goSynopsis")]->setEnabled(item);
