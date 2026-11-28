@@ -62,8 +62,10 @@ public:
     QList<DraftInfo> drafts(const QString &uuid) const override;
     // "Keep hosting when the last window is closed": the program is about to end with projects hosted for other devices, so the
     // hosting goes to a Live Sync service process (`quillbinder --live-sync-service`), which shows its small status window. False when
-    // there was nothing to hand over. `program` is the program's file (default: this one).
-    bool handOffHosting(const QString &program = QString());
+    // there was nothing to hand over or the service process did not answer (then *problem says so). `program` is the program's file (default: this one).
+    bool handOffHosting(const QString &program = QString(), QString *problem = nullptr);
+    // the sentence for a pairing's end code (PAIRING_BUSY, MISMATCH, COMMITMENT ...); a sentence stays as it is
+    static QString pairingReasonText(const QString &code);
     // a program that starts while such a service process runs asks it to end, then hosts in its own process again
     bool takeBackFromServiceProcess(int timeoutMs = 10000);
     void compareDraft(const QString &id) override { draftAction(DraftAction::Compare, id); }

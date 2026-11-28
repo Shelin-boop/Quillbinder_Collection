@@ -3,6 +3,7 @@
 #include "core/collab/Authority.h"
 #include "core/collab/net/PeerStore.h"
 #include "ui/AppSettings.h"
+#include "ui/LiveSyncWallet.h"
 #include "ui/MainWindowLiveSync.h"
 
 #include "core/collab/LocalLink.h"
@@ -12,6 +13,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QNetworkInterface>
+#include <QMessageBox>
 #include <QProcess>
 
 namespace qb {
@@ -34,18 +36,37 @@ ServiceControl::ServiceControl(Service *external, QObject *parent) : LiveSyncCon
     }
     wire();
     if (m_owned) // the last window is closed and the program ends: hosting may go on in a service process
-        connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { handOffHosting(); });
+        connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
+            QString problem;
+            if (!handOffHosting(QString(), &problem) && !problem.isEmpty() && !qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+                QMessageBox::warning(nullptr, tr("Live Sync"), problem);
+        });
 }
 
-bool ServiceControl::handOffHosting(const QString &program)
+bool ServiceControl::handOffHosting(const QString &program, QString *problem)
 {
     if (!m_svc || !m_svc->isRunning() || !m_svc->keepHosting() || m_svc->hostedCount() == 0)
         return false;
     const QString app = program.isEmpty() ? QCoreApplication::applicationFilePath() : program;
     if (ui::inProcessLiveSyncService() == m_svc)
         ui::setInProcessLiveSyncService(nullptr);
+    const QString name = collab::LocalLink::serverName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
     m_svc->stop(); // its listener, its socket and the projects' claims are free for the service process
-    return QProcess::startDetached(app, {QStringLiteral("--live-sync-service")});
+    // 0.99.0 (AU-16): a process that was started is not yet a service that runs: its answer on the device's socket is the success
+    bool served = false;
+    if (QProcess::startDetached(app, {QStringLiteral("--live-sync-service")})) {
+        QElapsedTimer t;
+        t.start();
+        while (!(served = collab::LocalServer::isServed(name, 200)) && t.elapsed() < 20000) {
+            QEventLoop l;
+            QTimer::singleShot(100, &l, &QEventLoop::quit);
+            l.exec();
+        }
+    }
+    if (!served && problem)
+        *problem = tr("Live Sync could not keep hosting after the last window was closed: its service did not start. The other devices "
+                      "cannot reach the projects of this device until you start the program again.");
+    return served;
 }
 
 bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)

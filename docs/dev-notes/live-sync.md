@@ -164,3 +164,6 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   `QB_LS_SWITCH_ON=1` (test builds only; `livesync::switchOn()`), because they have no settings of their own.
 - **Shared project, switch off, no service**: `MainWindow::liveSyncOpenWithoutService()` opens the project with a read-only
   `collab::Follower` of its own (the gate keeps every write away); it is released when the next project opens.
+- **The wallet's and the keys' questions come before the service starts**: `programLiveSyncControl()` and the service process call
+  `installWalletDialogs()` and `unlockSharedProjects()` first. `handOffHosting` counts the process as started only when it answers
+  on the device's socket (up to 20 s).

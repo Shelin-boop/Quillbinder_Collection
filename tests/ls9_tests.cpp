@@ -33,6 +33,7 @@
 #include "ui/BinderPanel.h"
 #include "ui/CompareDialog.h"
 #include "ui/EditorPane.h"
+#include "core/crypto/Wallet.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncServiceControl.h"
@@ -665,6 +666,15 @@ static void testKeepHosting(const QString &tmp, const QString &app)
     check(!uuid.isEmpty() && svc.isHosting(uuid), QStringLiteral("it hosts a project"), err);
     livesync::ServiceControl control(&svc);
     const QString name = svc.localName();
+    // AU-16: a process that is started but does not become a service is a failed hand-off, and it says so
+    {
+        QString problem;
+        check(!control.handOffHosting(QStringLiteral("/bin/false"), &problem) && !problem.isEmpty(),
+              QStringLiteral("(AU-16) a hand-off whose process does not start the service is reported, not counted as success"));
+        QString again;
+        check(svc.start(&again) && svc.isHosting(uuid), QStringLiteral("this program's service starts again after the failed hand-off"), again);
+        svc.setKeepHosting(true);
+    }
     check(control.handOffHosting(app), QStringLiteral("with the last window closed and the choice on, the hosting is handed to a service process"));
     check(!svc.isRunning() && !svc.isHosting(uuid), QStringLiteral("this program's service no longer hosts"));
     check(waitFor([&] { return LocalServer::isServed(name, 200); }, 30000), QStringLiteral("a service process answers on the device's socket"));
@@ -721,6 +731,24 @@ static void testKeepHosting(const QString &tmp, const QString &app)
     svc.stop();
 }
 
+// ---------------------------------------------------------------- 5. the program's start (AU-16)
+
+static void testProgramStart(const QString &tmp)
+{
+    std::printf("== the program starts Live Sync: the wallet's questions work first\n");
+    if (!net::DeviceIdentity::available()) {
+        check(true, QStringLiteral("(no Botan TLS: skipped)"));
+        return;
+    }
+    qputenv("XDG_DATA_HOME", (tmp + "/start-xdg").toUtf8());
+    livesync::setPrefEnabled(true);
+    check(!crypto::Wallet::hasUnlockHandler(), QStringLiteral("(AU-16) before the program starts Live Sync nobody can be asked for the wallet's passphrase"));
+    ui::programLiveSyncControl();
+    check(crypto::Wallet::hasUnlockHandler(), QStringLiteral("(AU-16) the wallet's dialogs are installed before the service starts"));
+    check(livesync::liveSyncControl().enabled(), QStringLiteral("the service started"));
+    livesync::liveSyncControl().setEnabled(false); // (the service ends: the next parts start their own on the same socket)
+}
+
 // ---------------------------------------------------------------- main
 
 int main(int argc, char **argv)
@@ -729,6 +757,7 @@ int main(int argc, char **argv)
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_NO_UPDATE_CHECK", "1");
     qputenv("QB_LS_STRICT", "0");
+    qputenv("QB_LS_SWITCH_ON", "1"); // (AU-15) a service process ends at once with the switch off; these suites have no settings of their own
     qputenv("QB_TEST_KEYSTORE", ("file:" + home.path() + "/keys.json").toUtf8());
     qputenv("QB_NO_DIALOGS", "1");
     qputenv("QB_NO_WELCOME", "1");
@@ -743,6 +772,8 @@ int main(int argc, char **argv)
     const QString program = QStringLiteral(QB_TEST_BUILD_DIR "/quillbinder");
     const QString only = qEnvironmentVariable("QB_LS9_PART");
     auto want = [&](const char *n) { return only.isEmpty() || only == QLatin1String(n); };
+    if (want("start"))
+        testProgramStart(tmp);
     if (want("wiring"))
         testWiring(tmp);
     if (want("asks"))
@@ -756,4 +787,3 @@ int main(int argc, char **argv)
     std::printf("\n%d check(s)\n%d failure(s)\n", total, failures); // (the runner reads a line that starts with "<n> failure(s)")
     return failures;
 }
-    qputenv("QB_LS_SWITCH_ON", "1"); // (AU-15) a service process ends at once with the switch off; these suites have no settings of their own

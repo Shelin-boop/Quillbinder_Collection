@@ -34,6 +34,10 @@ private:
 // call from another thread than the program's main one waits for the dialog on the main thread.
 void installWalletDialogs();
 
+// 0.99.0 (AU-16): before the service starts (in the program or as a process of its own): the passphrase of every encrypted
+// project of the registry in `dataDir` that is not kept in a key store is asked for now, with the box of the project's opening
+void unlockSharedProjects(const QString &dataDir);
+
 // the line for the Live Sync and the Encryption pages: where this device keeps its keys (the system's key store or the
 // Quillbinder wallet). Does not ask the key store for anything (no dialog of KWallet).
 QString keyPlaceText();

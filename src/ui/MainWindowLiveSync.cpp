@@ -15,6 +15,7 @@
 #include "ui/LiveSyncControl.h"
 #include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncUi.h"
+#include "ui/LiveSyncWallet.h"
 #include "import/Compare.h"
 #include "import/CompareFiles.h"
 #include "ui/MainWindow.h"
@@ -460,6 +461,11 @@ livesync::LiveSyncControl *programLiveSyncControl()
     if (!control && !livesync::hasLiveSyncControl()) {
         control = new livesync::ServiceControl(nullptr, qApp);
         livesync::setLiveSyncControl(control);
+        // 0.99.0 (AU-16): the wallet's and the keys' passphrase questions work before the service starts (it needs the device's key)
+        if (livesync::prefEnabled()) {
+            livesync::installWalletDialogs();
+            livesync::unlockSharedProjects(collab::net::DeviceIdentity::standardDir());
+        }
         control->startIfEnabled();
     }
     return control;

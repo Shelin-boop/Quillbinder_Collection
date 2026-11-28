@@ -3,11 +3,14 @@
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/Passphrase.h"
 #include "core/crypto/Wallet.h"
+#include "core/collab/Registry.h"
 #include "ui/HintLabel.h"
+#include "ui/ProjectCryptoUi.h"
 
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -116,6 +119,16 @@ void installWalletDialogs()
             QCoreApplication::instance(), [&] { ok = askOnMainThread(creating, passphrase); }, Qt::BlockingQueuedConnection);
         return ok;
     });
+}
+
+void unlockSharedProjects(const QString &dataDir)
+{
+    if (!QFileInfo::exists(dataDir + QStringLiteral("/registry.json")))
+        return;
+    const collab::Registry reg(dataDir);
+    for (const collab::RegistryEntry &e : reg.entries())
+        if (!e.stopped && QFileInfo(e.folder).isDir())
+            ui::unlockForFolder(nullptr, e.folder, QCoreApplication::translate("LiveSyncWallet", "Live Sync"));
 }
 
 QString keyPlaceText()
