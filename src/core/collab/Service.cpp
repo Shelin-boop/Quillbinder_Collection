@@ -664,6 +664,13 @@ void Service::makeAuthority(Proj *p)
 
 bool Service::activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray &locks, bool tableLost)
 {
+    // what this device's copy last knew to be locked (the old host's table as it was sent round); a restarted host knows nothing
+    bool tableKnown = false;
+    QStringList heldBefore;
+    if (tableLost && p->client && !p->client->isLoopback()) {
+        tableKnown = true;
+        heldBefore = p->client->heldLocks() + p->client->othersLocks().keys();
+    }
     QString w;
     const bool ok = beginHost(p, epoch, &w);
     if (!ok) {
@@ -676,6 +683,8 @@ bool Service::activateHost(Proj *p, qint64 epoch, QString *why, const QJsonArray
         ServiceScope scope;
         if (!locks.isEmpty())
             p->host->adoptLocks(locks);
+        else if (tableLost && tableKnown)
+            p->host->setLockGrace(kLockGraceMs, heldBefore); // (only requests that clash with those wait)
         else if (tableLost)
             p->host->setLockGrace(kLockGraceMs);
     }

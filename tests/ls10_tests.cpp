@@ -566,6 +566,20 @@ static void testLocks(const QString &tmp)
           QStringLiteral("a device that asks for its lock again in the grace time gets it at once, before a request that came earlier"));
     check(waitFor([&] { return !deniedH.isEmpty(); }, 9000) && deniedH.first().endsWith("LOCK_HELD") && !ch->holds("doc:" + t.m.ch2),
           QStringLiteral("... and the waiting request is refused when the grace is over (the document is held)"), deniedH.join(","));
+    // after a failover the new host knows what was locked (its copy saw the old table): only a request that clashes with that waits
+    ch->unlock({"doc:" + t.m.ch3});
+    check(waitFor([&] { return !hs->locks().find("doc:" + t.m.ch3); }, 5000), QStringLiteral("(the old host's device gave chapter three up)"));
+    host->setLockGrace(4000, {"doc:" + t.m.ch1});
+    ch->lock({"doc:" + t.m.ch3});
+    check(waitFor([&] { return ch->holds("doc:" + t.m.ch3); }, 1500) && host->inLockGrace(),
+          QStringLiteral("in a failover's grace a document nobody held is granted at once"), QString::number(host->waitingForGrace()));
+    ch->lock({"project"});
+    waitFor([] { return false; }, 500);
+    check(!ch->holds("project") && host->waitingForGrace() == 1, QStringLiteral("... while a request that clashes with a lock held before waits"),
+          QString::number(host->waitingForGrace()));
+    waitFor([&] { return !host->inLockGrace() && host->waitingForGrace() == 0; }, 8000);
+    host->setLockGrace(4000, {});
+    check(!host->inLockGrace(), QStringLiteral("a failover where nothing was locked has no grace"));
     // a host that restarts has lost its lock table too: the editors get the same grace
     t.C->svc->stop();
     QString err2;

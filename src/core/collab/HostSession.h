@@ -93,11 +93,16 @@ public:
     // while false no new lock is granted (HOST_BUSY): a planned handover drains
     void setAcceptingLocks(bool on) { m_acceptLocks = on; }
     // After a failover the table starts empty and the devices that were editing ask for their locks again (a request that names
-    // the revision it was based on, granted at once). For `ms` milliseconds any other lock request (also an edit request for a
-    // free resource) waits and is answered when the time is over, so that nobody takes a document from a device that is still on
-    // its way back. Requests that come back once the time is over are answered as usual.
+    // the revision it was based on, granted at once). For `ms` milliseconds another lock request (also an edit request for a free
+    // resource) that clashes with one of `held` waits and is answered when the time is over, so that nobody takes a document from a
+    // device that is still on its way back. `held` is what this device last knew to be locked (its copy's view of the old host's
+    // table); requests that clash with none of it are answered at once. Without the list (a restart: the table was in memory
+    // only) every such request waits.
+    void setLockGrace(qint64 ms, const QStringList &held);
     void setLockGrace(qint64 ms);
     bool inLockGrace() const;
+    // the grace holds a request for these resources back
+    bool graceHolds(const QStringList &resources) const;
     int waitingForGrace() const { return int(m_graceQueue.size()); }
     // After a planned handover: the old host's lock table moves along; the owners keep their locks (the same lease, this
     // epoch's generation). Returns how many were taken over.
@@ -219,6 +224,8 @@ private:
     bool m_started = false;
     bool m_acceptLocks = true;
     qint64 m_lockGraceUntil = 0;
+    bool m_graceAll = true;    // the table before is not known: every request waits
+    QStringList m_graceHeld;   // else: what was locked then
     struct GraceWait {
         Owner owner;
         QJsonObject message;
