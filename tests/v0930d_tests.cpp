@@ -424,7 +424,10 @@ static void keepChecks(const QString &W)
         const Rects r2 = rects(w);
         check(r2.editor.top() < r2.binder.top() && r2.binder.right() <= r2.inspector.left() + 1,
               QStringLiteral("Reset Layout (upright): editor in the middle, binder left"));
-        check(near(r2.editor.height(), int(r2.editor.height() + r2.binder.height()) * 62 / 100, 40),
+        // 62 % for the editor, unless the side row's least height (its fonts: larger on KDE's Noto) leaves less
+        const int total2 = r2.editor.height() + r2.binder.height();
+        const int sideMin2 = std::max(w.findChild<BinderPanel *>()->minimumSizeHint().height(), w.findChild<Inspector *>()->minimumSizeHint().height());
+        check(near(r2.editor.height(), std::min(total2 * 62 / 100, total2 - sideMin2), 40),
               QStringLiteral("Reset Layout (upright): the start heights"), QStringLiteral("editor %1, side %2").arg(r2.editor.height()).arg(r2.binder.height()));
         resizeTo(w, 1300, 820);
         check(orderOf(w) == QLatin1String("EIB"), QStringLiteral("the wide order is still the one chosen"));

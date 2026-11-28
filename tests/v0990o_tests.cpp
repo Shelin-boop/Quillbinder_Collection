@@ -682,7 +682,8 @@ int main(int argc, char **argv)
     bool have = QFileInfo::exists(runtime);
     for (const QString &n : need)
         have = have && QFileInfo::exists(models + QLatin1Char('/') + n);
-    const QString fontFile = QStringLiteral("/usr/share/fonts/truetype/google-fonts/ofl/comicrelief/ComicRelief-Regular.ttf");
+    // the font file: QB_HW_FONT (a build machine without admin rights keeps it in its own folder), else Google's fonts package
+    const QString fontFile = qEnvironmentVariable("QB_HW_FONT", QStringLiteral("/usr/share/fonts/truetype/google-fonts/ofl/comicrelief/ComicRelief-Regular.ttf"));
     const int fid = QFileInfo::exists(fontFile) ? QFontDatabase::addApplicationFont(fontFile) : -1;
     if (!have) {
         std::printf("SKIPPED  the real-model checks: the model files (%s) or the ONNX Runtime pack (%s) are not there\n", qPrintable(models), qPrintable(runtime));
