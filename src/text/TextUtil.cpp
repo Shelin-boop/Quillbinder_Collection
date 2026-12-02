@@ -37,7 +37,13 @@ void applyNoteDisplay(QTextCharFormat &cf)
         if (!c.isValid())
             c = defaultCommentColor();
         cf.setBackground(tint(c, 170));
-        cf.clearForeground();
+        // a light mark (the default is yellow) stays light on a dark editor, so the text on it must be dark whatever the theme's
+        // text color is (0.100.0: the light text of the dark theme on the yellow mark had a contrast of 1.8 : 1); the text color of a
+        // note is never saved (DirectFormat::charSpec skips pieces with a note kind)
+        if (c.lightnessF() > 0.6)
+            cf.setForeground(QColor(20, 20, 20));
+        else
+            cf.clearForeground();
         break;
     case NoteKind::LinkedFootnote:
         cf.setBackground(tint(QColor(150, 150, 150), 90));
