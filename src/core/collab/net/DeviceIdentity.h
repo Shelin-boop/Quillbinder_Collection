@@ -43,6 +43,12 @@ public:
 
     QString name() const { return deviceName; }
     QString instanceId() const { return instance; }
+    // 0.100.0 (AU-23): a random key of this device that it gives to each device it pairs with. The id this device announces on the
+    // network is made from it and the hour (announcedId), so that it changes every hour and cannot be followed from network to
+    // network; only a device that holds the key can tell whose id it is.
+    QByteArray discoveryKey() const { return dsk; }
+    // 16 lower-case hex digits: HMAC-SHA-256 of the hour number under the key, shortened
+    static QString announcedId(const QByteArray &discoveryKey, qint64 hour);
     QString deviceId() const;
     QByteArray pin() const { return pinBytes; }
     QByteArray certificateDer() const { return certDer; }
@@ -62,7 +68,7 @@ private:
     DeviceIdentity();
     std::unique_ptr<Impl> d;
     QString deviceName, instance;
-    QByteArray pinBytes, certDer, spki;
+    QByteArray pinBytes, certDer, spki, dsk;
 };
 
 } // namespace net

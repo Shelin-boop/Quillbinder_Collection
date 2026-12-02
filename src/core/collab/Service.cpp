@@ -254,7 +254,10 @@ bool Service::start(QString *error)
     if (m_cfg.discovery) {
         m_discovery.reset(Discovery::createUdp());
         if (m_discovery && m_discovery->start() && m_server)
-            m_discovery->publish(m_id->instanceId(), m_server->port(), m_pairWindow.isOpen());
+            {
+                m_announced = announcedNow();
+                m_discovery->publish(m_announced, m_server->port(), m_pairWindow.isOpen());
+            }
         if (m_discovery) {
             connect(m_discovery.get(), &Discovery::peerFound, this, &Service::discoveredChanged);
             connect(m_discovery.get(), &Discovery::peerChanged, this, &Service::discoveredChanged);
@@ -289,6 +292,7 @@ bool Service::start(QString *error)
                 p->auth->heardFrom(d); // a connected device was heard of: the connection is the heartbeat
         }
         meshTick();
+        refreshAnnouncedId();
     });
     m_presence.start();
     // the projects of the registry resume
@@ -1552,7 +1556,7 @@ void Service::connectClient(Proj *p)
         where << std::make_pair(p->entry.lastAddress, quint16(p->entry.lastPort ? p->entry.lastPort : net::TlsServer::kPreferredPort));
     if (m_discovery)
         for (const mdns::PeerInfo &pi : m_discovery->peers())
-            if (pi.id == rec.instanceId)
+            if (peerAnnounces(rec, pi.id))
                 for (const QHostAddress &a : pi.addresses)
                     where << std::make_pair(a.toString(), pi.port);
     for (const auto &a : m_addrs.value(rec.deviceId())) // (what the signed presence messages of the host named)
@@ -1921,7 +1925,7 @@ void Service::meshDial(Proj *p, const Member &mb)
         for (const net::PeerRecord &r : m_peers->peers())
             if (r.deviceId() == mb.id)
                 for (const mdns::PeerInfo &pi : m_discovery->peers())
-                    if (pi.id == r.instanceId)
+                    if (peerAnnounces(r, pi.id))
                         for (const QHostAddress &a : pi.addresses)
                             where << std::make_pair(a.toString(), pi.port);
     const qint64 now = m_clock->now();
@@ -2140,13 +2144,36 @@ QString Service::fingerprint() const
     return parts.join(QLatin1Char(' '));
 }
 
+qint64 Service::announceHour() const { return (m_clock ? m_clock->wallMs() : QDateTime::currentMSecsSinceEpoch()) / 3600000; }
+
+QString Service::announcedNow() const
+{
+    // a device paired before 0.100.0 knows this device only by its instance id: while there is one, that id is announced as before
+    // (pairing the two again ends it); otherwise the id of this hour
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.discoveryKey.isEmpty())
+            return m_id->instanceId();
+    return net::DeviceIdentity::announcedId(m_id->discoveryKey(), announceHour());
+}
+
+void Service::refreshAnnouncedId()
+{
+    if (!m_discovery || !m_server || !m_discovery->published())
+        return;
+    const QString now = announcedNow();
+    if (now == m_announced)
+        return;
+    m_announced = now;
+    m_discovery->publish(now, m_server->port(), m_pairWindow.isOpen()); // (the old id says goodbye)
+}
+
 QList<Service::DiscoveredPeer> Service::discovered() const
 {
     QList<DiscoveredPeer> l;
     if (!m_discovery)
         return l;
     for (const mdns::PeerInfo &pi : m_discovery->peers()) {
-        if (pi.id == m_id->instanceId())
+        if (pi.id == m_announced)
             continue;
         DiscoveredPeer d;
         d.key = pi.id;
@@ -2155,7 +2182,7 @@ QList<Service::DiscoveredPeer> Service::discovered() const
         if (!pi.addresses.isEmpty())
             d.address = pi.addresses.first().toString();
         for (const net::PeerRecord &r : m_peers->peers())
-            if (r.instanceId == pi.id) {
+            if (peerAnnounces(r, pi.id)) {
                 d.paired = true;
                 d.name = r.name;
             }
@@ -2177,7 +2204,7 @@ void Service::fetchRemoteProjects()
         }
         if (m_discovery)
             for (const mdns::PeerInfo &pi : m_discovery->peers())
-                if (pi.id == r.instanceId && !pi.addresses.isEmpty()) {
+                if (peerAnnounces(r, pi.id) && !pi.addresses.isEmpty()) {
                     address = pi.addresses.first().toString();
                     port = pi.port;
                 }

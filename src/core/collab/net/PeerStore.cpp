@@ -1,5 +1,6 @@
 // The paired devices: see PeerStore.h.
 #include "core/collab/net/PeerStore.h"
+#include "core/collab/net/DeviceIdentity.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -45,6 +46,7 @@ void PeerStore::reload()
                 r.instanceId = o.value(QStringLiteral("instance")).toString();
                 r.publicKey = QByteArray::fromBase64(o.value(QStringLiteral("key")).toString().toLatin1());
                 r.pairedAt = o.value(QStringLiteral("pairedAt")).toInteger();
+                r.discoveryKey = QByteArray::fromBase64(o.value(QStringLiteral("dsk")).toString().toLatin1());
                 read.append(r);
             }
         }
@@ -55,6 +57,16 @@ void PeerStore::reload()
         return;
     }
     list = read;
+}
+
+bool PeerRecord::announces(const QString &id, qint64 hour) const
+{
+    if (discoveryKey.isEmpty())
+        return !instanceId.isEmpty() && id == instanceId;
+    for (qint64 h = hour - 1; h <= hour + 1; ++h)
+        if (id == DeviceIdentity::announcedId(discoveryKey, h))
+            return true;
+    return false;
 }
 
 bool PeerStore::contains(const QByteArray &pin) const { return find(pin); }
@@ -81,6 +93,8 @@ bool PeerStore::save(const QList<PeerRecord> &next, QString *error) const
         o[QStringLiteral("instance")] = r.instanceId;
         o[QStringLiteral("key")] = QString::fromLatin1(r.publicKey.toBase64());
         o[QStringLiteral("pairedAt")] = r.pairedAt;
+        if (!r.discoveryKey.isEmpty())
+            o[QStringLiteral("dsk")] = QString::fromLatin1(r.discoveryKey.toBase64());
         a.append(o);
     }
     QJsonObject root;

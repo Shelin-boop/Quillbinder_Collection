@@ -158,6 +158,8 @@ bool Discovery::publish(const QString &id, quint16 port, bool pairingOpen)
 {
     if (!m_running || !mdns::validInstanceId(id) || port == 0)
         return false;
+    if (m_published && id != m_id)
+        sendAnnouncement(0); // another id from now on (it changes every hour): the old one says goodbye
     m_id = id;
     m_port = port;
     m_pairing = pairingOpen;
