@@ -1,8 +1,8 @@
 #pragma once
 // 0.99.0: the program's side of the AI engine packages (decision 3 of the 0.99.0 run).
 //
-// "ai-engine" (one per system: ggml with its CPU modules and Vulkan, whisper.cpp, llama.cpp with libmtmd, qwentts.cpp, Sonic and
-// our wrapper libqbai) and "handwriting-engine" (ONNX Runtime) are add-on packages, installed by the program's package
+// "ai-engine" (one per system: ggml with its CPU modules and Vulkan, whisper.cpp, qwentts.cpp, Sonic and
+// our wrapper libqbai; llama.cpp and Pocket TTS left in 0.100.0) and "handwriting-engine" (ONNX Runtime) are add-on packages, installed by the program's package
 // installer from the settings pages that need them (ui/AiInstallPanel.h) and never by default. The program has no link-time
 // dependency on either: Engine opens libqbai with QLibrary when an AI function is first used, checks the interface version
 // (tools/QbAi.h) and hands its table to the program's functions (Model) and to add-ons (ToolHost::aiEngine, tool interface
@@ -121,18 +121,24 @@ private:
 // What a model consists of: the engine's kind (enum qbai_model_kind) and its files.
 struct ModelFiles {
     int kind = 0;
-    QString model;               // whisper .bin, the Pocket TTS .gguf, the Qwen talker .gguf
-    QString extra;               // the mmproj (Pocket TTS), the 12 Hz tokenizer (Qwen); empty for whisper
+    QString model;               // whisper .bin, the Qwen talker .gguf
+    QString extra;               // the 12 Hz tokenizer (Qwen); empty for whisper
     QString name;                // what the writer sees (the message line)
     qint64 memoryBytes = 0;      // the catalog's figure; 0: the engine's estimate (qbai_api::model_memory)
 };
 
 struct Voice {
-    QString preset;              // Pocket TTS's voice or a Qwen CustomVoice speaker ("": the model's default)
+    QString preset;              // a Qwen CustomVoice speaker ("": the model's default)
     QVector<float> clip;         // a reference clip (Qwen Base), mono
     int clipRate = 0;
     QString clipText;            // what is said in the clip
     QString instruct;            // Qwen CustomVoice: a style
+};
+
+// 0.100.0: what the writer can set on a reading (interface version 3 of the engine; an older engine ignores what it lacks)
+struct SynthOptions {
+    double temperature = 0;      // > 0: the sampling temperature ("liveliness"); 0: the engine's own default (nothing is passed)
+    qint64 seed = -1;            // >= 0: a fixed seed ("the same reading every time"); -1: random
 };
 
 // One model of a program function (Read Aloud, ...). It registers with ModelMemory under its id ("read-aloud:<model>") before it
@@ -168,7 +174,7 @@ public:
     // of the engine), else all of it in *pcm. `cancel` stops it (checked by the engine).
     bool synthesize(const QString &text, const QString &language, const Voice &voice,
                     const std::function<bool(const float *, qint64)> &chunk, const std::atomic_bool *cancel,
-                    QVector<float> *pcm, QString *error);
+                    QVector<float> *pcm, QString *error, const SynthOptions &options = SynthOptions());
     // ASR: mono PCM at 16 kHz; `segment` gets each piece of text as it is found (on the calling thread).
     bool transcribe(const QVector<float> &pcm16k, const QString &language, bool translate,
                     const std::function<void(const QString &, qint64, qint64)> &segment, const std::atomic_bool *cancel,
@@ -201,6 +207,9 @@ private:
 
 // Sonic: the speed changed (0.5 .. 4.0), the pitch kept. false without an engine.
 bool stretch(const QVector<float> &in, int rate, double speed, QVector<float> *out, QString *error);
+// 0.100.0: speed and pitch (0.5 .. 2.0; 1.0 = unchanged) in one pass; an engine of interface version 2 can only do the speed, so a
+// pitch other than 1.0 then fails with a reason.
+bool stretch(const QVector<float> &in, int rate, double speed, double pitch, QVector<float> *out, QString *error);
 
 } // namespace ai
 } // namespace qb

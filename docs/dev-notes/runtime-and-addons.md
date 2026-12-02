@@ -94,8 +94,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 ## 0.99.0: the AI engine packages
 
 - **Two packages, add-ons of their own** (decision 3): `addons/ai-engine` (ggml 1.x with its CPU modules and, from the
-  GitHub pack, the Vulkan module; whisper.cpp, libllama and libmtmd (Pocket TTS), libqwentts (Qwen3-TTS), libsonic and our
-  libqbai) and `addons/handwriting-engine` (ONNX Runtime's `libonnxruntime.so.1`, no wrapper: Handwriting opens it itself and
+  GitHub pack, the Vulkan module; whisper.cpp, libqwentts (Qwen3-TTS), libsonic and our
+  libqbai; since 0.100.0 without libllama and libmtmd: Pocket TTS is gone, interface version 3 adds the temperature and `stretch_pitch`) and `addons/handwriting-engine` (ONNX Runtime's `libonnxruntime.so.1`, no wrapper: Handwriting opens it itself and
   calls `OrtGetApiBase`; `ai::onnxRuntimeLibrary()` finds it). Payload `engine/lib` (every library with RUNPATH `$ORIGIN`, the
   compute modules beside them) and `engine/licenses` (the libraries' own license files from the pack, the texts of the code
   libmtmd and the CPU modules hold besides their own (stb_image, miniaudio, subprocess.h, xxHash, SHA-1/SHA-256, llamafile's

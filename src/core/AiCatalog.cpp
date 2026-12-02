@@ -54,8 +54,6 @@ int CatalogModel::engineKind() const
 {
     if (engine == QLatin1String("whisper"))
         return QBAI_ASR_WHISPER;
-    if (engine == QLatin1String("pocket-tts"))
-        return QBAI_TTS_POCKET;
     if (engine == QLatin1String("qwen3-tts"))
         return QBAI_TTS_QWEN;
     return 0;

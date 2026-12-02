@@ -559,7 +559,7 @@ int asrCancel(void *user)
 
 bool Model::synthesize(const QString &text, const QString &language, const Voice &voice,
                        const std::function<bool(const float *, qint64)> &chunk, const std::atomic_bool *cancel,
-                       QVector<float> *pcm, QString *error)
+                       QVector<float> *pcm, QString *error, const SynthOptions &options)
 {
     Busy busy(m_busy);   // from here ModelMemory's request to unload is refused
     const qbai_api *api = Engine::instance().api();
@@ -591,7 +591,8 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
     p.text = t.constData();
     p.language = lang.isEmpty() ? nullptr : lang.constData();
     p.voice = &v;
-    p.seed = -1;
+    p.seed = options.seed >= 0 ? options.seed : -1;
+    p.temperature = options.temperature > 0 ? float(options.temperature) : 0.0f;   // version 3: an older engine does not read it
     p.chunk = chunk ? synthChunk : nullptr;
     p.cancel = synthCancel;
     p.user = &call;
@@ -669,6 +670,11 @@ bool Model::transcribe(const QVector<float> &pcm16k, const QString &language, bo
 
 bool stretch(const QVector<float> &in, int rate, double speed, QVector<float> *out, QString *error)
 {
+    return stretch(in, rate, speed, 1.0, out, error);
+}
+
+bool stretch(const QVector<float> &in, int rate, double speed, double pitch, QVector<float> *out, QString *error)
+{
     Engine &engine = Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why)) {
@@ -678,7 +684,18 @@ bool stretch(const QVector<float> &in, int rate, double speed, QVector<float> *o
     }
     const qbai_api *api = engine.api();
     qbai_pcm pcm{};
-    const int rc = api->stretch(in.constData(), in.size(), rate, float(speed), &pcm);
+    int rc;
+    if (qFuzzyCompare(pitch, 1.0)) {
+        rc = api->stretch(in.constData(), in.size(), rate, float(speed), &pcm);
+    } else {
+        const qbai_api *v3 = engine.apiFor(3);
+        if (!v3 || v3->size < int(sizeof(qbai_api)) || !v3->stretch_pitch) {
+            if (error)
+                *error = QCoreApplication::translate("qb::ai", "The installed AI engine cannot change the pitch; install its newest version.");
+            return false;
+        }
+        rc = v3->stretch_pitch(in.constData(), in.size(), rate, float(speed), float(pitch), &pcm);
+    }
     if (rc != QBAI_OK) {
         if (error)
             *error = QString::fromUtf8(api->last_error());

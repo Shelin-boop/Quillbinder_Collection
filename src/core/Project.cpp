@@ -864,6 +864,15 @@ void Project::notifyBookmarksChanged()
     emit bookmarksChanged();
 }
 
+void Project::setPronunciations(const pronunciation::List &list)
+{
+    const pronunciation::List n = pronunciation::normalized(list);
+    if (n == pronunciations)
+        return;
+    pronunciations = n;
+    notifySettingsChanged();
+}
+
 void Project::notifySettingsChanged()
 {
     markIndexDirty();
@@ -1692,6 +1701,8 @@ QByteArray Project::indexBytes()
         for (auto it = m_items.constBegin(); it != m_items.constEnd() && !scripts; ++it)
             scripts = it.value() && it.value()->scriptMode;
         QString needs = scripts ? QStringLiteral("0.10.0") : QString();
+        if (!pronunciations.isEmpty() && compareVersionText(QStringLiteral("0.100.0"), needs) > 0)
+            needs = QStringLiteral("0.100.0");   // the pronunciation list: older versions take the section away
         if (!needsVersion.isEmpty() && compareVersionText(needsVersion, needs) > 0)
             needs = needsVersion; // set by a newer version for something this one does not know
         if (!needs.isEmpty())
@@ -1846,6 +1857,17 @@ QByteArray Project::indexBytes()
     rootEl.appendChild(tg);
 
     writeBookmarks(dom, rootEl, projectBookmarks, QStringLiteral("ProjectBookmarks"));
+
+    if (!pronunciations.isEmpty()) {   // 0.100.0: only when there are entries, so that other projects stay as they were
+        QDomElement pr = dom.createElement(QStringLiteral("Pronunciations"));
+        for (const pronunciation::Entry &e : pronunciations) {
+            QDomElement pe = dom.createElement(QStringLiteral("Pronunciation"));
+            pe.setAttribute(QStringLiteral("word"), e.word);
+            pe.setAttribute(QStringLiteral("spoken"), e.spoken);
+            pr.appendChild(pe);
+        }
+        rootEl.appendChild(pr);
+    }
 
     QDomElement cols = dom.createElement(QStringLiteral("Collections"));
     for (const Collection &c : collections) {
@@ -2281,6 +2303,13 @@ void Project::readSections(const QDomElement &rootEl)
     }
 
     projectBookmarks = readBookmarks(rootEl.firstChildElement(QStringLiteral("ProjectBookmarks")));
+
+    pronunciations.clear();
+    const QDomElement prs = rootEl.firstChildElement(QStringLiteral("Pronunciations"));
+    for (QDomElement pe = prs.firstChildElement(QStringLiteral("Pronunciation")); !pe.isNull();
+         pe = pe.nextSiblingElement(QStringLiteral("Pronunciation")))
+        pronunciations.append({pe.attribute(QStringLiteral("word")), pe.attribute(QStringLiteral("spoken"))});
+    pronunciations = pronunciation::normalized(pronunciations);
 
     collections.clear();
     const QDomElement cols = rootEl.firstChildElement(QStringLiteral("Collections"));

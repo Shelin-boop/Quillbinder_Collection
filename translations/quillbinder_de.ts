@@ -25385,16 +25385,8 @@ Zustand: %3</translation>
         <translation>Das Stimmpaket enthält keine Datei.</translation>
     </message>
     <message>
-        <source>This model does not have this voice.</source>
-        <translation>Dieses Modell hat diese Stimme nicht.</translation>
-    </message>
-    <message>
         <source>Voice not installed yet.</source>
         <translation>Stimme noch nicht installiert.</translation>
-    </message>
-    <message>
-        <source>This model has no style control.</source>
-        <translation>Dieses Modell hat keine Stilsteuerung.</translation>
     </message>
     <message>
         <source>The voice&apos;s reference clip cannot be read.</source>
@@ -25403,6 +25395,42 @@ Zustand: %3</translation>
     <message>
         <source>The installed AI engine cannot play sound; install its newest version.</source>
         <translation>Die installierte KI-Engine kann keinen Ton abspielen; installieren Sie ihre neueste Version.</translation>
+    </message>
+    <message>
+        <source>The speech model is not part of this version.</source>
+        <translation>Das Sprachmodell ist nicht Teil dieser Version.</translation>
+    </message>
+    <message>
+        <source>The speech model is not installed.</source>
+        <translation>Das Sprachmodell ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+        <source>This style is not in the style pack.</source>
+        <translation>Dieser Stil ist nicht im Stilpaket enthalten.</translation>
+    </message>
+    <message>
+        <source>The style pack cannot be read as a zip file.</source>
+        <translation>Das Stilpaket kann nicht als Zip-Datei gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The style pack holds a file that does not belong to it (%1), so it was not installed.</source>
+        <translation>Das Stilpaket enthält eine Datei, die nicht dazugehört (%1), daher wurde es nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The style pack is empty.</source>
+        <translation>Das Stilpaket ist leer.</translation>
+    </message>
+    <message>
+        <source>The language of the style pack is not valid.</source>
+        <translation>Die Sprache des Stilpakets ist nicht gültig.</translation>
+    </message>
+    <message>
+        <source>The style pack has no file.</source>
+        <translation>Das Stilpaket enthält keine Datei.</translation>
     </message>
 </context>
 <context>

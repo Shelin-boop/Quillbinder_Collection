@@ -141,8 +141,11 @@ def build(args):
 def models_json(args):
     defs, sources = load(args.defs), load(args.sources)
     kept = []   # the style packs (release models-6) already in the file stay: this mode writes the entries of models-5
+    offered = set()   # 0.100.0: the models of models-5 the program still offers (Pocket TTS and two Qwen3-TTS sizes left it)
     if os.path.isfile(args.target):
-        kept = [m for m in load(args.target).get("models", []) if "stylepack" in m.get("kinds", [])]
+        old = load(args.target).get("models", [])
+        kept = [m for m in old if "stylepack" in m.get("kinds", [])]
+        offered = {m["id"] for m in old if "stylepack" not in m.get("kinds", [])}
     measured = {}
     if args.catalog:
         for m in load(args.catalog)["models"]:
@@ -150,6 +153,8 @@ def models_json(args):
                 measured[f["asset"]] = f
     models = []
     for m in defs["models"]:
+        if offered and m["id"] not in offered:
+            continue
         files = []
         for f in m["files"]:
             item = {"name": f["name"], "asset": f["asset"]}

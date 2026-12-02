@@ -210,15 +210,7 @@ int main(int argc, char **argv)
         check(speedFactor(QStringLiteral("medium")) == 1.0 && speedFactor(QStringLiteral("slow")) < 0.9 && speedFactor(QStringLiteral("slow")) > 0.8
                   && speedFactor(QStringLiteral("fast")) > 1.1 && speedFactor(QStringLiteral("fast")) < 1.2,
               QStringLiteral("speed: Medium is the model's own pace, Slow and Fast about 15 % slower and faster"));
-        QStringList used;
-        bool never = true;
-        for (const QString &v : voiceIds()) {
-            used << pocketVoice(QStringLiteral("en"), v);
-            never = never && pocketVoice(QStringLiteral("en"), v) != QLatin1String("juergen") && !pocketVoice(QStringLiteral("fr"), v).isEmpty();
-        }
-        used.removeDuplicates();
-        check(used.size() == 6 && never, QStringLiteral("Pocket TTS: six different licensed preset voices (never the one without a license)"), used.join(QLatin1Char(' ')));
-        check(modelOrder().first() == QLatin1String("pocket-tts-") && modelOrder().size() == 4, QStringLiteral("the order of the models is one table"));
+        check(modelOrder() == QStringList({QStringLiteral("qwen3-tts-1.7b-q8")}) && modelId() == QLatin1String("qwen3-tts-1.7b-q8"), QStringLiteral("the table of the models: one model since 0.100.0"));
         check(languageHasModel(QStringLiteral("de")) && languageHasModel(QStringLiteral("ru")) && !languageHasModel(QStringLiteral("id"))
                   && !languageHasModel(QStringLiteral("tr")) && !languageHasModel(QStringLiteral("pl")) && !languageHasModel(QStringLiteral("nl")),
               QStringLiteral("id, tr, pl and nl have no model yet"));
@@ -242,7 +234,7 @@ int main(int argc, char **argv)
     }
 
     // ======================================================================== the fixtures
-    // the catalog: Pocket TTS English (a voice list without "george"), Pocket French (not installed), Qwen 0.6B, Qwen 1.7B (too big)
+    // the catalog: the one model (small here), Qwen 0.6B (another model of the checks), Qwen 1.7B Q4 (too big)
     auto modelJson = [](const QString &id, const QString &title, const QString &engine, const QStringList &langs, const QStringList &voices,
                         int memoryMB) {
         QJsonArray ls, vs;
@@ -254,16 +246,15 @@ int main(int argc, char **argv)
                                                 QJsonObject{{"name", "tok.gguf"}, {"asset", id + "--k"}, {"size", 500}, {"sha256", "00"}}}}};
     };
     const QJsonArray models{
-        modelJson(QStringLiteral("pocket-tts-en"), QStringLiteral("Pocket TTS English"), QStringLiteral("pocket-tts"), {QStringLiteral("en")},
-                  {QStringLiteral("alba"), QStringLiteral("anna"), QStringLiteral("azelma"), QStringLiteral("charles"), QStringLiteral("michael")}, 50),
-        modelJson(QStringLiteral("pocket-tts-fr"), QStringLiteral("Pocket TTS French"), QStringLiteral("pocket-tts"), {QStringLiteral("fr")}, {}, 50),
+        modelJson(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("Qwen3-TTS 1.7B Q8"), QStringLiteral("qwen3-tts"),
+                  {QStringLiteral("en"), QStringLiteral("de")}, {}, 50),
         modelJson(QStringLiteral("qwen3-tts-0.6b-q8"), QStringLiteral("Qwen3-TTS 0.6B"), QStringLiteral("qwen3-tts"),
                   {QStringLiteral("en"), QStringLiteral("de")}, {}, 80),
-        modelJson(QStringLiteral("qwen3-tts-1.7b-q4"), QStringLiteral("Qwen3-TTS 1.7B"), QStringLiteral("qwen3-tts"),
+        modelJson(QStringLiteral("qwen3-tts-1.7b-q4"), QStringLiteral("Qwen3-TTS 1.7B Q4"), QStringLiteral("qwen3-tts"),
                   {QStringLiteral("en"), QStringLiteral("de")}, {}, 100000000)};
     writeFile(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-5"}, {"models", models}}).toJson());
     const ai::Catalog &cat = ai::Catalog::builtIn();
-    check(cat.models.size() == 4, QStringLiteral("(the catalog of the checks is read)"), QString::number(cat.models.size()));
+    check(cat.models.size() == 3, QStringLiteral("(the catalog of the checks is read)"), QString::number(cat.models.size()));
     auto install = [&](const QString &id) {
         writeFile(ai::modelDir(id) + QStringLiteral("/talker.gguf"), QByteArray(2000, 'm'));
         writeFile(ai::modelDir(id) + QStringLiteral("/tok.gguf"), QByteArray(500, 't'));
@@ -278,8 +269,8 @@ int main(int argc, char **argv)
     {
         check(!engine.isInstalled(), QStringLiteral("(no engine is installed)"));
         const ai::CatalogModel *def = resolveModel(Settings(), {}, false);
-        check(def && def->id == QLatin1String("pocket-tts-en") && resolveModel(Settings(), {}, true) == nullptr,
-              QStringLiteral("the best candidate is named (Pocket TTS first for English), no model counts while none is installed"));
+        check(def && def->id == QLatin1String("qwen3-tts-1.7b-q8") && resolveModel(Settings(), {}, true) == nullptr,
+              QStringLiteral("the best candidate is named (the one model first), no model counts while none is installed"));
     }
 
     // ======================================================================== the window
@@ -338,7 +329,7 @@ int main(int argc, char **argv)
 
     // the engine and the models
     qputenv("QB_AI_ENGINE_LIB", fakeLib.toUtf8());
-    install(QStringLiteral("pocket-tts-en"));
+    install(QStringLiteral("qwen3-tts-1.7b-q8"));
     install(QStringLiteral("qwen3-tts-0.6b-q8"));
     install(QStringLiteral("qwen3-tts-1.7b-q4"));
     typedef void (*Stats)(int *, int *, int *, int *);
@@ -351,21 +342,21 @@ int main(int argc, char **argv)
     {
         Settings s;
         const ai::CatalogModel *def = resolveModel(s, devices, true);
-        check(def && def->id == QLatin1String("pocket-tts-en"), QStringLiteral("default for English: Pocket TTS (first in the order, installed, fits)"));
+        check(def && def->id == QLatin1String("qwen3-tts-1.7b-q8"), QStringLiteral("default for English: the one model (first in the order, installed, fits)"));
         s.language = QStringLiteral("de");
         def = resolveModel(s, devices, true);
-        check(def && def->id == QLatin1String("qwen3-tts-0.6b-q8"),
-              QStringLiteral("German has no Pocket TTS: Qwen3-TTS 0.6B; the 1.7B that does not fit is skipped"), def ? def->id : QString());
+        check(def && def->id == QLatin1String("qwen3-tts-1.7b-q8"),
+              QStringLiteral("German: the one model too (the 1.7B Q4 of the checks that does not fit comes last anyway)"), def ? def->id : QString());
         s.language = QStringLiteral("en");
-        rememberSpeed(QStringLiteral("pocket-tts-en"), QStringLiteral("auto"), 3.0);
+        rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("auto"), 3.0);
         def = resolveModel(s, devices, true);
         check(def && def->id == QLatin1String("qwen3-tts-0.6b-q8"), QStringLiteral("a model that is measured slower than real time gives way to the next that fits"));
-        rememberSpeed(QStringLiteral("pocket-tts-en"), QStringLiteral("auto"), 0.0);
+        rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("auto"), 0.0);
         s.model = QStringLiteral("qwen3-tts-0.6b-q8");
         def = resolveModel(s, devices, true);
         check(def && def->id == QLatin1String("qwen3-tts-0.6b-q8"), QStringLiteral("a model the writer chose is used"));
 
-        const ai::CatalogModel &pocket = *cat.model(QStringLiteral("pocket-tts-en"));
+        const ai::CatalogModel &pocket = *cat.model(QStringLiteral("qwen3-tts-1.7b-q8"));
         const ai::CatalogModel &big = *cat.model(QStringLiteral("qwen3-tts-1.7b-q4"));
         Fit f1 = fitOf(pocket, QStringLiteral("auto"), devices);
         check(f1.fits && f1.text == QLatin1String("fits on Big Card"), QStringLiteral("Automatic: the card whose free memory holds the model"), f1.text);
@@ -404,57 +395,67 @@ int main(int argc, char **argv)
         check(findAction(m, QStringLiteral("readAloud:female2"))->isChecked() && findAction(m, QStringLiteral("readAloud:calm"))->isChecked()
                   && findAction(m, QStringLiteral("readAloud:medium"))->isChecked(),
               QStringLiteral("the current choices are checked"));
-        bool styleGrey = true;
-        for (const QString &st : styleIds())
-            styleGrey = styleGrey && !findAction(m, QStringLiteral("readAloud:") + st)->isEnabled()
-                        && findAction(m, QStringLiteral("readAloud:") + st)->toolTip().contains(QLatin1String("no style control"));
-        check(styleGrey, QStringLiteral("Pocket TTS has no style control: Style is greyed with the reason"));
-        check(findAction(m, QStringLiteral("readAloud:female1"))->isEnabled() && !findAction(m, QStringLiteral("readAloud:male2"))->isEnabled()
-                  && findAction(m, QStringLiteral("readAloud:male2"))->toolTip().contains(QLatin1String("does not have this voice")),
-              QStringLiteral("a voice the model lacks is greyed with the reason"));
-        bool speedOn = true;
-        for (const QString &sp : speedIds())
-            speedOn = speedOn && findAction(m, QStringLiteral("readAloud:") + sp)->isEnabled();
-        check(speedOn, QStringLiteral("the speeds are always available"));
-        m->setActiveAction(nullptr);
-        m->popup(ctl->voiceButton()->mapToGlobal(QPoint(0, ctl->voiceButton()->height())));
-        settle(200);
-        m->grab().save(outDir + QStringLiteral("/voice-menu-pocket.png"));
-        m->hide();
-
-        findAction(m, QStringLiteral("readAloud:male1"))->trigger();
-        check(Config::instance().get().voice == QLatin1String("male1") && QSettings().value(QStringLiteral("readaloud/voice")).toString() == QLatin1String("male1"),
-              QStringLiteral("a choice is kept per device (the program's settings)"));
-        ctl->fillMenu();
-        findAction(ctl->voiceMenu(), QStringLiteral("readAloud:fast"))->trigger();
-        check(Config::instance().get().speed == QLatin1String("fast"), QStringLiteral("the speed choice"));
-
-        // Qwen3-TTS: no clips yet
-        s = Config::instance().get();
-        s.model = QStringLiteral("qwen3-tts-0.6b-q8");
-        s.voice = QStringLiteral("female1");
-        s.style = QStringLiteral("neutral");
-        Config::instance().set(s);
-        ctl->fillMenu();
-        bool allGrey = true;
-        for (const QString &v : voiceIds())
-            allGrey = allGrey && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + v)->isEnabled()
-                      && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + v)->toolTip() == QLatin1String("Voice not installed yet.");
-        check(allGrey, QStringLiteral("Qwen3-TTS before its voices exist: every voice greyed \"Voice not installed yet.\""));
-        writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.wav"), wavFile(24000, 24000));
-        writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.txt"), "A reference sentence.");
-        ctl->fillMenu();
-        check(findAction(ctl->voiceMenu(), QStringLiteral("readAloud:female1"))->isEnabled() && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:female2"))->isEnabled()
-                  && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:neutral"))->isEnabled() && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:calm"))->isEnabled(),
-              QStringLiteral("with the clip of Female 1 (Neutral): that voice and style are on, the others greyed"));
-        ctl->voiceMenu()->popup(ctl->voiceButton()->mapToGlobal(QPoint(0, ctl->voiceButton()->height())));
-        settle(200);
-        ctl->voiceMenu()->grab().save(outDir + QStringLiteral("/voice-menu-qwen.png"));
-        ctl->voiceMenu()->hide();
-        QVector<float> clip;
-        int rate = 0;
-        check(readWav(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.wav"), &clip, &rate) && rate == 24000 && clip.size() == 24000,
-              QStringLiteral("a reference clip (WAV) is read"));
+        // 0.100.0: Qwen3-TTS is the only model. Before any clip is installed every voice is greyed
+        {
+            s = Config::instance().get();
+            s.model.clear();
+            Config::instance().set(s);
+            ctl->fillMenu();
+            bool allGrey = true;
+            for (const QString &v : voiceIds())
+                allGrey = allGrey && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + v)->isEnabled()
+                          && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + v)->toolTip() == QLatin1String("Voice not installed yet.");
+            check(allGrey, QStringLiteral("before its voices exist: every voice greyed \"Voice not installed yet.\""));
+            writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.wav"), wavFile(24000, 24000));
+            writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.txt"), "A reference sentence.");
+            s = Config::instance().get();
+            s.voice = QStringLiteral("female1");   // the styles are offered for the chosen voice
+            Config::instance().set(s);
+            ctl->fillMenu();
+            check(findAction(ctl->voiceMenu(), QStringLiteral("readAloud:female1"))->isEnabled() && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:female2"))->isEnabled()
+                      && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:neutral"))->isEnabled() && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:calm"))->isEnabled(),
+                  QStringLiteral("with the clip of Female 1 (Neutral): that voice and style are on, the others greyed"));
+            ctl->voiceMenu()->popup(ctl->voiceButton()->mapToGlobal(QPoint(0, ctl->voiceButton()->height())));
+            settle(200);
+            ctl->voiceMenu()->grab().save(outDir + QStringLiteral("/voice-menu-qwen.png"));
+            ctl->voiceMenu()->hide();
+            QVector<float> clip;
+            int rate = 0;
+            check(readWav(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.wav"), &clip, &rate) && rate == 24000 && clip.size() == 24000,
+                  QStringLiteral("a reference clip (WAV) is read"));
+            // a voice pack of English with four voices (three styles each): the others are greyed with the reason
+            QFile::remove(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.wav"));
+            QFile::remove(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.txt"));
+            for (const QString &v : {QStringLiteral("female1"), QStringLiteral("female2"), QStringLiteral("female3"), QStringLiteral("male1")})
+                for (const QString &st : styleIds())
+                    writeFile(voicesDir(QStringLiteral("en")) + QLatin1Char('/') + v + QLatin1Char('-') + st + QStringLiteral(".wav"), wavFile(24000, 24000));
+            ctl->fillMenu();
+            bool voicesOn = true, stylesOn = true;
+            for (const QString &v : {QStringLiteral("female1"), QStringLiteral("female2"), QStringLiteral("female3"), QStringLiteral("male1")})
+                voicesOn = voicesOn && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + v)->isEnabled();
+            for (const QString &st : styleIds())
+                stylesOn = stylesOn && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + st)->isEnabled();
+            check(voicesOn && stylesOn && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:male2"))->isEnabled()
+                      && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:male2"))->toolTip() == QLatin1String("Voice not installed yet."),
+                  QStringLiteral("a pack with four voices: those and the three styles are on, a voice the pack lacks is greyed with the reason"));
+            bool speedOn = true;
+            for (const QString &sp : speedIds())
+                speedOn = speedOn && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + sp)->isEnabled();
+            check(speedOn, QStringLiteral("the speeds are always available"));
+            ctl->voiceMenu()->popup(ctl->voiceButton()->mapToGlobal(QPoint(0, ctl->voiceButton()->height())));
+            settle(200);
+            ctl->voiceMenu()->grab().save(outDir + QStringLiteral("/voice-menu-pack.png"));
+            ctl->voiceMenu()->hide();
+            findAction(ctl->voiceMenu(), QStringLiteral("readAloud:male1"))->trigger();
+            check(Config::instance().get().voice == QLatin1String("male1") && QSettings().value(QStringLiteral("readaloud/voice")).toString() == QLatin1String("male1"),
+                  QStringLiteral("a choice is kept per device (the program's settings)"));
+            ctl->fillMenu();
+            findAction(ctl->voiceMenu(), QStringLiteral("readAloud:fast"))->trigger();
+            check(Config::instance().get().speed == QLatin1String("fast"), QStringLiteral("the speed choice"));
+            QDir(voicesDir(QStringLiteral("en"))).removeRecursively();
+            writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.wav"), wavFile(24000, 24000));
+            writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.txt"), "A reference sentence.");
+        }
 
         // ---- 0.99.0: the voice packs (one folder per language; the flat place of the first builds only as a fallback)
         std::printf("== voice packs: a folder per language, the zip refused when it is not a pack\n");
@@ -532,7 +533,7 @@ int main(int argc, char **argv)
                         packs += 100;
                 }
             langs.sort();
-            check(packs == 7 && langs == QStringList({"de", "en", "es", "fr", "it", "pt", "ru"}) && own.ofKinds({QStringLiteral("tts")}).size() == 8
+            check(packs == 7 && langs == QStringList({"de", "en", "es", "fr", "it", "pt", "ru"}) && own.ofKinds({QStringLiteral("tts")}).size() == 1
                       && own.ofKinds({QStringLiteral("voicepack")}).size() == 7,
                   QStringLiteral("the catalog has seven voice packs, one per Qwen language, and they are no \"tts\" models"), QString::number(packs));
 
@@ -548,13 +549,7 @@ int main(int argc, char **argv)
                   QStringLiteral("a Russian system without a voice for Russian: English"));
             QLocale::setDefault(QLocale(QLocale::French, QLocale::France));
             check(!languageHasVoice(QStringLiteral("fr")) && effectiveLanguage(none) == QLatin1String("en"),
-                  QStringLiteral("(this catalog's Pocket French is not published) French has no voice: English"));
-            const ai::Catalog withPocket = ai::Catalog::fromJson(QJsonDocument(QJsonObject{
-                {"format", 1}, {"release", "models-5"},
-                {"models", QJsonArray{QJsonObject{{"id", "pocket-tts-fr"}, {"engine", "pocket-tts"}, {"kinds", QJsonArray{"tts"}}, {"languages", QJsonArray{"fr"}},
-                                                  {"files", QJsonArray{QJsonObject{{"name", "a"}, {"asset", "a"}, {"size", 1}, {"sha256", QString(64, QLatin1Char('a'))}}}}}}}}).toJson());
-            check(languageHasVoice(QStringLiteral("fr"), withPocket) && !languageHasVoice(QStringLiteral("id"), withPocket),
-                  QStringLiteral("Pocket TTS with its preset voices, published: a voice can be had"));
+                  QStringLiteral("(no French pack in this catalog) French has no voice: English"));
             const ai::Catalog withPack = ai::Catalog::fromJson(QJsonDocument(QJsonObject{
                 {"format", 1}, {"release", "models-5"},
                 {"models", QJsonArray{QJsonObject{{"id", "qwen3-tts-0.6b-q8"}, {"engine", "qwen3-tts"}, {"kinds", QJsonArray{"tts"}}, {"languages", QJsonArray{"ru"}},
@@ -565,7 +560,7 @@ int main(int argc, char **argv)
             QLocale::setDefault(keepLocale);
 
             // removing the last Qwen model removes the packs (no Qwen model is installed in this check)
-            const QStringList qwenIds = {QStringLiteral("qwen3-tts-0.6b-q8"), QStringLiteral("qwen3-tts-1.7b-q4")};
+            const QStringList qwenIds = {QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("qwen3-tts-0.6b-q8"), QStringLiteral("qwen3-tts-1.7b-q4")};
             const bool qwenWas = ai::isInstalled(*qwen);
             check(installVoicePack(good, QStringLiteral("ru"), &why) && (!qwenWas || (!removeVoicePacksIfNoQwen() && voicePackInstalled(QStringLiteral("ru")))),
                   QStringLiteral("a Qwen model is still installed: the packs stay"));
@@ -723,17 +718,17 @@ int main(int argc, char **argv)
         int loaded = 0, loads = 0, dev = 0, thr = 0;
         stats(&loaded, &loads, &dev, &thr);
         const int loadsBefore = loads;
-        check(mm.isLoaded(QStringLiteral("read-aloud:pocket-tts-en")) && loaded == 1, QStringLiteral("the model stays loaded after reading and is registered as \"read-aloud:pocket-tts-en\""));
-        check(mm.models().value(0).name == QLatin1String("Pocket TTS English") && mm.models().value(0).where.startsWith(QLatin1String("gpu:")),
+        check(mm.isLoaded(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8")) && loaded == 1, QStringLiteral("the model stays loaded after reading and is registered as \"read-aloud:qwen3-tts-1.7b-q8\""));
+        check(mm.models().value(0).name == QLatin1String("Qwen3-TTS 1.7B Q8") && mm.models().value(0).where.startsWith(QLatin1String("gpu:")),
               QStringLiteral("ModelMemory knows it by its title, on the card (Automatic)"), mm.models().value(0).where);
         qint64 clockMs = 0;
         mm.setClock([&] { return clockMs; });
         mm.setIdleMs(1000);
-        mm.modelUsed(QStringLiteral("read-aloud:pocket-tts-en"));
+        mm.modelUsed(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8"));
         clockMs += 5000;
         const QStringList gone = mm.unloadIdle();
         stats(&loaded, &loads, &dev, &thr);
-        check(gone.contains(QStringLiteral("read-aloud:pocket-tts-en")) && loaded == 0 && !mm.isLoaded(QStringLiteral("read-aloud:pocket-tts-en")),
+        check(gone.contains(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8")) && loaded == 0 && !mm.isLoaded(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8")),
               QStringLiteral("unused for the set time (here 1 s instead of 10 minutes): the model is unloaded"));
         mm.setIdleMs(-1);
         mm.setClock(nullptr);
@@ -768,8 +763,8 @@ int main(int argc, char **argv)
               QStringLiteral("then the rest follows as the sound plays, never more than 2 ahead"),
               QStringLiteral("generated %1 maxAhead %2 state %3").arg(session.generated()).arg(session.maxAhead()).arg(int(session.state())));
 
-        rememberSpeed(QStringLiteral("pocket-tts-en"), QStringLiteral("auto"), 2.5);
-        s.model = QStringLiteral("pocket-tts-en");
+        rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("auto"), 2.5);
+        s.model = QStringLiteral("qwen3-tts-1.7b-q8");
         setScale(0);
         check(session.start(text, 0, s, &e1), QStringLiteral("(starts again, the model is slower than real time)"), e1);
         check(session.lookAhead().ahead == 4 && session.lookAhead().prebuffer == 3, QStringLiteral("a model slower than real time: 4 ahead, 3 ready before the sound"));
@@ -777,7 +772,7 @@ int main(int argc, char **argv)
         settle(600);
         check(session.generated() == 4 && session.maxAhead() <= 4 && outWritten() >= 3 * 4800, QStringLiteral("it makes 4 ahead and no more; the sound started with 3 ready"),
               QStringLiteral("%1 %2").arg(session.generated()).arg(outWritten()));
-        rememberSpeed(QStringLiteral("pocket-tts-en"), QStringLiteral("auto"), 0.0);
+        rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("auto"), 0.0);
         // cancel while the worker is busy
         session.stop();
         check(session.state() == Session::Idle, QStringLiteral("stop() ends it"));
@@ -811,7 +806,7 @@ int main(int argc, char **argv)
         // an unknown voice of the model: told
         s.voice = QStringLiteral("male2");
         QString e2;
-        check(!session.start(text, 0, s, &e2) && e2.contains(QLatin1String("does not have this voice")), QStringLiteral("a voice the model lacks cannot start; the reason is told"), e2);
+        check(!session.start(text, 0, s, &e2) && e2.contains(QLatin1String("Voice not installed yet")), QStringLiteral("a voice without a clip cannot start; the reason is told"), e2);
         s.voice = QStringLiteral("female1");
         // the device choice reaches the model
         s.device = QStringLiteral("cpu");
@@ -868,7 +863,7 @@ int main(int argc, char **argv)
         QStringList lines;
         for (int i = 0; i < model->count(); ++i)
             lines << model->itemText(i) + (mmod->item(i)->isEnabled() ? QString() : QStringLiteral(" [grey]"));
-        check(model->itemText(0).startsWith(QLatin1String("Automatic (Pocket TTS English")) && lines.join(QLatin1Char('\n')).contains(QLatin1String("fits on Big Card"))
+        check(model->itemText(0).startsWith(QLatin1String("Automatic (Qwen3-TTS 1.7B Q8")) && lines.join(QLatin1Char('\n')).contains(QLatin1String("fits on Big Card"))
                   && lines.join(QLatin1Char('\n')).contains(QLatin1String("fits in RAM")) == false,
               QStringLiteral("models: Automatic with the default named; each shows its fit on this computer"), lines.join(QLatin1Char('|')));
         // German: the big model does not fit: greyed
@@ -890,7 +885,7 @@ int main(int argc, char **argv)
               QStringLiteral("... \"generates a few sentences ahead before it plays\", and the figure is kept"));
         shot(page, QStringLiteral("settings-page-slow"));
         qunsetenv("QBAI_FAKE_SLOW_MS");
-        model->setCurrentIndex(model->findData(QStringLiteral("pocket-tts-en")));
+        model->setCurrentIndex(model->findData(QStringLiteral("qwen3-tts-1.7b-q8")));
         check(waitFor([&] { return speed->text().startsWith(QLatin1String("Faster than real time")); }), QStringLiteral("a fast model: faster than real time"), speed->text());
         // device
         QStringList dv;
@@ -901,7 +896,7 @@ int main(int argc, char **argv)
         settle(300);
         bool smallGrey = false;
         for (int i = 0; i < model->count(); ++i)
-            if (model->itemData(i).toString() == QLatin1String("pocket-tts-en"))
+            if (model->itemData(i).toString() == QLatin1String("qwen3-tts-1.7b-q8"))
                 smallGrey = !mmod->item(i)->isEnabled();
         check(smallGrey, QStringLiteral("a fixed card with too little free memory greys the model"));
         device->setCurrentIndex(device->findData(QStringLiteral("auto")));

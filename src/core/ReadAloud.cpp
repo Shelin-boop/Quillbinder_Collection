@@ -1,10 +1,14 @@
 #include "core/ReadAloud.h"
 
 #include "core/ModelMemory.h"
+#include "core/ReadAloudAudio.h"
 #include "core/Zip.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QDirIterator>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -67,6 +71,15 @@ double speedFactor(const QString &id)
     return 1.0;
 }
 
+StylePoint stylePoint(const QString &styleId)
+{
+    if (styleId == QLatin1String("calm"))
+        return {3, 1};
+    if (styleId == QLatin1String("action"))
+        return {3, 5};
+    return {3, 3};
+}
+
 Settings Settings::defaults(bool android)
 {
     Settings s;
@@ -79,11 +92,47 @@ static QString pick(const QString &v, const QStringList &allowed, const QString 
     return allowed.contains(v) ? v : fallback;
 }
 
+void Settings::clamp()
+{
+    if (emotion < 1 || emotion > 5 || expression < 1 || expression > 5)
+        emotion = expression = 0;
+    temperature = temperature > 0 ? qBound(0.1, temperature, 2.0) : 0.0;
+    seed = seed >= 0 ? qMin<qint64>(seed, 2147483647) : -1;
+    pitch = qBound(0.5, pitch, 2.0);
+    sentencePauseMs = qBound(0, sentencePauseMs, 5000);
+    paragraphPauseMs = qBound(0, paragraphPauseMs, 5000);
+    innerPauseFactor = qBound(0.25, innerPauseFactor, 4.0);
+}
+
+// 0.100.0: what a setting of 0.99.0 may name that is gone now: Pocket TTS and the other sizes of Qwen3-TTS. The settings switch to the
+// one model (an empty name), and the speed measured for a gone model is forgotten.
+bool isRetiredModel(const QString &id)
+{
+    return id.startsWith(QLatin1String("pocket-tts-")) || id == QLatin1String("qwen3-tts-0.6b-q8") || id == QLatin1String("qwen3-tts-1.7b-q4");
+}
+
+static void migrateSettings(QSettings &q)
+{
+    // q is inside the group "readaloud"
+    const QString m = q.value(QStringLiteral("model")).toString();
+    const ai::Catalog &cat = ai::Catalog::builtIn();
+    if (!m.isEmpty() && !cat.model(m))   // (the catalog of this version has no Pocket TTS and only the one Qwen3-TTS)
+        q.setValue(QStringLiteral("model"), QString());
+    if (q.childGroups().contains(QStringLiteral("rtf"))) {
+        q.beginGroup(QStringLiteral("rtf"));
+        for (const QString &id : q.childGroups())
+            if (isRetiredModel(id) && !cat.model(id))
+                q.remove(id);
+        q.endGroup();
+    }
+}
+
 Settings Settings::load()
 {
     Settings s = defaults(Config::isAndroid());
     QSettings q;
     q.beginGroup(QStringLiteral("readaloud"));
+    migrateSettings(q);
     s.language = q.value(QStringLiteral("language"), s.language).toString();
     s.model = q.value(QStringLiteral("model"), s.model).toString();
     s.device = q.value(QStringLiteral("device"), s.device).toString();
@@ -92,7 +141,16 @@ Settings Settings::load()
     s.speed = pick(q.value(QStringLiteral("speed"), s.speed).toString(), speedIds(), s.speed);
     s.barShown = q.value(QStringLiteral("barShown"), s.barShown).toBool();
     s.settingsOpened = q.value(QStringLiteral("settingsOpened"), false).toBool();
+    s.emotion = q.value(QStringLiteral("emotion"), s.emotion).toInt();
+    s.expression = q.value(QStringLiteral("expression"), s.expression).toInt();
+    s.temperature = q.value(QStringLiteral("temperature"), s.temperature).toDouble();
+    s.seed = q.value(QStringLiteral("seed"), s.seed).toLongLong();
+    s.pitch = q.value(QStringLiteral("pitch"), s.pitch).toDouble();
+    s.sentencePauseMs = q.value(QStringLiteral("sentencePauseMs"), s.sentencePauseMs).toInt();
+    s.paragraphPauseMs = q.value(QStringLiteral("paragraphPauseMs"), s.paragraphPauseMs).toInt();
+    s.innerPauseFactor = q.value(QStringLiteral("innerPauseFactor"), s.innerPauseFactor).toDouble();
     q.endGroup();
+    s.clamp();
     return s;
 }
 
@@ -108,6 +166,14 @@ void Settings::save() const
     q.setValue(QStringLiteral("speed"), speed);
     q.setValue(QStringLiteral("barShown"), barShown);
     q.setValue(QStringLiteral("settingsOpened"), settingsOpened);
+    q.setValue(QStringLiteral("emotion"), emotion);
+    q.setValue(QStringLiteral("expression"), expression);
+    q.setValue(QStringLiteral("temperature"), temperature);
+    q.setValue(QStringLiteral("seed"), seed);
+    q.setValue(QStringLiteral("pitch"), pitch);
+    q.setValue(QStringLiteral("sentencePauseMs"), sentencePauseMs);
+    q.setValue(QStringLiteral("paragraphPauseMs"), paragraphPauseMs);
+    q.setValue(QStringLiteral("innerPauseFactor"), innerPauseFactor);
     q.endGroup();
 }
 
@@ -138,6 +204,7 @@ Config &Config::instance()
 void Config::set(const Settings &s)
 {
     m_s = s;
+    m_s.clamp();
     m_s.save();
     emit changed();
 }
@@ -164,7 +231,6 @@ QString effectiveLanguage(const Settings &s)
     return languageHasModel(own) && languageHasVoice(own) ? own : QStringLiteral("en");
 }
 
-static bool isPocket(const ai::CatalogModel *m);
 static bool isQwen(const ai::CatalogModel *m);
 
 bool languageHasVoice(const QString &code, const ai::Catalog &catalog)
@@ -172,18 +238,16 @@ bool languageHasVoice(const QString &code, const ai::Catalog &catalog)
     if (!languageHasModel(code))
         return false;
     const ai::CatalogModel *pack = voicePackModel(code, catalog);
-    for (const ai::CatalogModel *m : modelsFor(code, catalog)) {
-        if (isPocket(m) && m->published())
+    const ai::CatalogModel *styles = stylePackModel(code, catalog);
+    for (const ai::CatalogModel *m : modelsFor(code, catalog))
+        if (isQwen(m) && ((pack && pack->published()) || (styles && styles->published()) || voicePackInstalled(code) || stylePackInstalled(code)))
             return true;
-        if (isQwen(m) && ((pack && pack->published()) || voicePackInstalled(code)))
-            return true;
-    }
     return false;
 }
 
-// THE ONE TABLE of the order of the models, best sounding first (the first that is installed, fits the memory and reaches real
-// time becomes the default model). An entry is an id or the beginning of ids. Change the order here and nowhere else.
-static const char *const kModelOrder[] = {"pocket-tts-", "qwen3-tts-0.6b-q8", "qwen3-tts-1.7b-q4", "qwen3-tts-1.7b-q8"};
+// THE ONE TABLE of the models, best sounding first (the first that is installed and fits the memory becomes the model). An entry
+// is an id or the beginning of ids. Since 0.100.0 there is one model: Qwen3-TTS 1.7B Base Q8_0. A second engine (Kokoro) is added here.
+static const char *const kModelOrder[] = {"qwen3-tts-1.7b-q8"};
 
 const QStringList &modelOrder()
 {
@@ -194,6 +258,27 @@ const QStringList &modelOrder()
         return l;
     }();
     return order;
+}
+
+QString modelId() { return QString::fromLatin1(kModelOrder[0]); }
+
+bool modelUsable(QString *why, const ai::Catalog &catalog)
+{
+    auto no = [&](const QString &text) {
+        if (why)
+            *why = text;
+        return false;
+    };
+    const ai::CatalogModel *m = catalog.model(modelId());
+    if (!m)
+        return no(tr("The speech model is not part of this version."));
+    if (!ai::Engine::instance().isInstalled())
+        return no(tr("The AI engine is not installed."));
+    if (!ai::isInstalled(*m) || ai::modelFile(*m, QStringLiteral("model")).isEmpty())
+        return no(tr("The speech model is not installed."));
+    if (why)
+        why->clear();
+    return true;
 }
 
 static int rankOf(const QString &id)
@@ -284,18 +369,58 @@ const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> 
     return onlyInstalled || all.isEmpty() ? nullptr : all.first();
 }
 
-// ================================================================================================ voices and styles
+// ============================================================================================ models that are gone
 
-QString pocketVoice(const QString &, const QString &voiceId)
+QList<RemovedFile> removedModelFiles()
 {
-    // Pocket TTS's licensed preset voices only (CC BY 4.0 or CC0; the catalog lists what a model has). Never a voice
-    // without a stated license.
-    static const QHash<QString, QString> table = {
-        {QStringLiteral("female1"), QStringLiteral("alba")},   {QStringLiteral("female2"), QStringLiteral("anna")},
-        {QStringLiteral("female3"), QStringLiteral("azelma")}, {QStringLiteral("male1"), QStringLiteral("charles")},
-        {QStringLiteral("male2"), QStringLiteral("george")},   {QStringLiteral("male3"), QStringLiteral("michael")}};
-    return table.value(voiceId);
+    QList<RemovedFile> out;
+    const QString root = ai::modelsRoot();
+    const QFileInfoList dirs = QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QFileInfo &d : dirs) {
+        if (!isRetiredModel(d.fileName()) || ai::Catalog::builtIn().model(d.fileName()) || d.isSymLink())
+            continue;
+        QDirIterator it(d.absoluteFilePath(), QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            it.next();
+            if (it.fileInfo().isSymLink())
+                continue;
+            out.append({it.filePath(), it.fileInfo().size(), d.fileName()});
+        }
+    }
+    std::sort(out.begin(), out.end(), [](const RemovedFile &a, const RemovedFile &b) { return a.path < b.path; });
+    return out;
 }
+
+bool removeRemovedFiles(const QList<RemovedFile> &files, QString *error)
+{
+    // only what removedModelFiles() lists now is touched, whatever the caller passes
+    QStringList allowed;
+    for (const RemovedFile &f : removedModelFiles())
+        allowed << f.path;
+    bool ok = true;
+    QStringList dirs;
+    for (const RemovedFile &f : files) {
+        if (!allowed.contains(f.path))
+            continue;
+        if (!QFile::remove(f.path)) {
+            ok = false;
+            if (error)
+                *error = tr("%1 could not be removed.").arg(QDir::toNativeSeparators(f.path));
+            continue;
+        }
+        dirs << QFileInfo(f.path).absolutePath();
+    }
+    // the folders the removal emptied (the model's own folder and its subfolders); a folder that still holds something stays
+    for (const QString &d : std::as_const(dirs)) {
+        QDir dir(d);
+        while (dir.absolutePath().size() > ai::modelsRoot().size() + 1 && dir.absolutePath().startsWith(ai::modelsRoot() + QLatin1Char('/'))
+               && dir.isEmpty() && QDir().rmdir(dir.absolutePath()))
+            dir.cdUp();
+    }
+    return ok;
+}
+
+// ================================================================================================ voices and styles
 
 QString qwenClipFile(const QString &language, const QString &voiceId, const QString &styleId)
 {
@@ -334,6 +459,120 @@ QStringList voicePackNames()
         for (const QString &s : styleIds())
             n << v + QLatin1Char('-') + s + QStringLiteral(".wav") << v + QLatin1Char('-') + s + QStringLiteral(".txt");
     return n;
+}
+
+// ---- the style packs (0.100.0)
+
+QString stylePackId(const QString &language) { return QStringLiteral("styles-") + language; }
+QString stylesDir(const QString &language)
+{
+    return ai::modelsRoot() + QStringLiteral("/read-aloud-styles/") + (plainLanguage(language) ? language : QStringLiteral("xx"));
+}
+const ai::CatalogModel *stylePackModel(const QString &language, const ai::Catalog &catalog)
+{
+    const ai::CatalogModel *m = catalog.model(stylePackId(language));
+    return m && m->is(QStringLiteral("stylepack")) ? m : nullptr;
+}
+bool stylePackInstalled(const QString &language)
+{
+    return !QDir(stylesDir(language)).entryList({QStringLiteral("*.wav")}, QDir::Files).isEmpty();
+}
+static QString clipName(const QString &voiceId, StylePoint p)
+{
+    return QStringLiteral("%1-e%2x%3.wav").arg(voiceId).arg(p.emotion).arg(p.expression);
+}
+QStringList stylePackNames()
+{
+    QStringList n = {QStringLiteral("styles.json")};
+    for (const QString &v : voiceIds())
+        for (int e = 1; e <= 5; ++e)
+            for (int x = 1; x <= 5; ++x)
+                n << clipName(v, {e, x});
+    return n;
+}
+QString styleClipFile(const QString &language, const QString &voiceId, StylePoint point)
+{
+    if (point.emotion < 1 || point.emotion > 5 || point.expression < 1 || point.expression > 5)
+        return QString();
+    const QString f = stylesDir(language) + QLatin1Char('/') + clipName(voiceId, point);
+    return QFileInfo::exists(f) ? f : QString();
+}
+QString styleClipText(const QString &language)
+{
+    QFile f(stylesDir(language) + QStringLiteral("/styles.json"));
+    if (!f.open(QIODevice::ReadOnly))
+        return QString();
+    return QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("text")).toString().trimmed();
+}
+
+// unpacks `zipFile` into `target` (a name outside `allowed`, a path or a name twice refuses the whole pack: nothing changes)
+static bool installPackInto(const QString &zipFile, const QString &target, const QStringList &allowed, const QString &notZip,
+                            const QString &notBelong, const QString &empty, QString *error)
+{
+    auto fail = [&](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    const ZipReader zip(zipFile);
+    if (!zip.isValid())
+        return fail(notZip);
+    const QStringList names = zip.fileNames();
+    QStringList seen;
+    for (const QString &n : names) {
+        if (!allowed.contains(n) || seen.contains(n))
+            return fail(notBelong.arg(n));
+        seen << n;
+    }
+    if (names.isEmpty())
+        return fail(empty);
+    const QString tmp = target + QStringLiteral(".new");
+    QDir(tmp).removeRecursively();
+    if (!QDir().mkpath(tmp))
+        return fail(tr("%1 could not be made.").arg(QDir::toNativeSeparators(tmp)));
+    for (const QString &n : names) {
+        QString why;
+        if (!zip.extractFile(n, tmp + QLatin1Char('/') + n, &why)) {
+            QDir(tmp).removeRecursively();
+            return fail(why.isEmpty() ? tr("%1 could not be written.").arg(n) : why);
+        }
+    }
+    QDir(target).removeRecursively();
+    if (!QDir().rename(tmp, target)) {
+        QDir(tmp).removeRecursively();
+        return fail(tr("%1 could not be written.").arg(QDir::toNativeSeparators(target)));
+    }
+    return true;
+}
+
+bool installStylePack(const QString &zipFile, const QString &language, QString *error)
+{
+    if (!plainLanguage(language)) {
+        if (error)
+            *error = tr("The language of the style pack is not valid.");
+        return false;
+    }
+    return installPackInto(zipFile, stylesDir(language), stylePackNames(), tr("The style pack cannot be read as a zip file."),
+                           tr("The style pack holds a file that does not belong to it (%1), so it was not installed."),
+                           tr("The style pack is empty."), error);
+}
+
+bool installStylePackModel(const ai::CatalogModel &pack, QString *error)
+{
+    if (pack.files.isEmpty() || pack.languages.isEmpty()) {
+        if (error)
+            *error = tr("The style pack has no file.");
+        return false;
+    }
+    return installStylePack(ai::modelDir(pack.id) + QLatin1Char('/') + pack.files.first().name, pack.languages.first(), error);
+}
+
+const ai::CatalogModel *stylePackWanted(const QString &language, const ai::Catalog &catalog)
+{
+    const ai::CatalogModel *p = stylePackModel(language, catalog);
+    if (!p || !p->published() || !anyQwenInstalled(catalog) || (ai::isInstalled(*p) && stylePackInstalled(language)))
+        return nullptr;
+    return p;
 }
 
 bool installVoicePack(const QString &zipFile, const QString &language, QString *error)
@@ -410,16 +649,22 @@ bool removeVoicePacksIfNoQwen(const ai::Catalog &catalog)
         return false;
     bool any = false;
     for (const ai::CatalogModel &m : catalog.models)
-        if (m.is(QStringLiteral("voicepack")) && QFileInfo::exists(ai::modelDir(m.id))) {
+        if ((m.is(QStringLiteral("voicepack")) || m.is(QStringLiteral("stylepack"))) && QFileInfo::exists(ai::modelDir(m.id))) {
             ai::removeModel(m);
             any = true;
         }
     for (const QString &l : QStringList{QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
                                         QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
+    {
         if (QFileInfo::exists(voicesDir(l))) {
             QDir(voicesDir(l)).removeRecursively();
             any = true;
         }
+        if (QFileInfo::exists(stylesDir(l))) {
+            QDir(stylesDir(l)).removeRecursively();
+            any = true;
+        }
+    }
     return any;
 }
 
@@ -475,23 +720,40 @@ bool readWav(const QString &file, QVector<float> *mono, int *rate)
     return false;
 }
 
-static bool isPocket(const ai::CatalogModel *m) { return m && m->engine == QLatin1String("pocket-tts"); }
 static bool isQwen(const ai::CatalogModel *m) { return m && m->engine == QLatin1String("qwen3-tts"); }
+
+QString referenceClip(const QString &language, const QString &voiceId, const QString &styleId, StylePoint point)
+{
+    const QString own = styleClipFile(language, voiceId, point);
+    if (!own.isEmpty())
+        return own;
+    // until the style pack is installed: the voice pack's clip of the built-in style that is this point (0.99.0's clips)
+    Q_UNUSED(styleId)
+    for (const QString &id : styleIds())
+        if (stylePoint(id) == point) {
+            const QString f = qwenClipFile(language, voiceId, id);
+            if (QFileInfo::exists(f))
+                return f;
+        }
+    return QString();
+}
 
 Availability voiceAvailability(const ai::CatalogModel *m, const QString &language, const QString &voiceId, const QString &)
 {
     Availability a;
-    if (isPocket(m)) {
-        const QString preset = pocketVoice(language, voiceId);
-        if (preset.isEmpty() || (!m->voices.isEmpty() && !m->voices.contains(preset))) {
-            a.ok = false;
-            a.reason = tr("This model does not have this voice.");
-        }
-    } else if (isQwen(m)) {
-        if (!QFileInfo::exists(qwenClipFile(language, voiceId, QStringLiteral("neutral")))) {
-            a.ok = false;
-            a.reason = tr("Voice not installed yet.");
-        }
+    if (isQwen(m) && referenceClip(language, voiceId, QStringLiteral("neutral"), stylePoint(QStringLiteral("neutral"))).isEmpty()) {
+        a.ok = false;
+        a.reason = tr("Voice not installed yet.");
+    }
+    return a;
+}
+
+Availability pointAvailability(const ai::CatalogModel *m, const QString &language, const QString &voiceId, StylePoint point)
+{
+    Availability a;
+    if (isQwen(m) && referenceClip(language, voiceId, QString(), point).isEmpty()) {
+        a.ok = false;
+        a.reason = stylePackInstalled(language) ? tr("This style is not in the style pack.") : tr("Voice not installed yet.");
     }
     return a;
 }
@@ -499,20 +761,24 @@ Availability voiceAvailability(const ai::CatalogModel *m, const QString &languag
 Availability styleAvailability(const ai::CatalogModel *m, const QString &language, const QString &voiceId, const QString &styleId)
 {
     Availability a;
-    if (isPocket(m)) {
+    if (isQwen(m) && referenceClip(language, voiceId, styleId, stylePoint(styleId)).isEmpty()) {
         a.ok = false;
-        a.reason = tr("This model has no style control.");
-    } else if (isQwen(m)) {
-        if (!QFileInfo::exists(qwenClipFile(language, voiceId, styleId))) {
-            a.ok = false;
-            a.reason = tr("Voice not installed yet.");
-        }
+        a.reason = tr("Voice not installed yet.");
     }
     return a;
 }
 
-bool makeVoice(const ai::CatalogModel &m, const QString &language, const QString &voiceId, const QString &styleId, ai::Voice *out,
-               QString *why)
+// the clip's text: the style pack's one text for all its clips, or the .txt beside a voice pack's clip
+static QString clipTextOf(const QString &file, const QString &language)
+{
+    if (file.startsWith(stylesDir(language) + QLatin1Char('/')))
+        return styleClipText(language);
+    QFile t(file.left(file.size() - 4) + QStringLiteral(".txt"));
+    return t.open(QIODevice::ReadOnly) ? QString::fromUtf8(t.readAll()).trimmed() : QString();
+}
+
+static bool makeVoiceAt(const ai::CatalogModel &m, const QString &language, const QString &voiceId, const QString &styleId, StylePoint point,
+                        ai::Voice *out, QString *why)
 {
     *out = ai::Voice();
     const Availability va = voiceAvailability(&m, language, voiceId, styleId);
@@ -521,28 +787,75 @@ bool makeVoice(const ai::CatalogModel &m, const QString &language, const QString
             *why = va.reason;
         return false;
     }
-    if (isPocket(&m)) {
-        out->preset = pocketVoice(language, voiceId);
-        return true;
-    }
     if (isQwen(&m)) {
-        QString style = styleId;
-        if (!QFileInfo::exists(qwenClipFile(language, voiceId, style)))
-            style = QStringLiteral("neutral");
-        const QString file = qwenClipFile(language, voiceId, style);
+        QString file = referenceClip(language, voiceId, styleId, point);
+        if (file.isEmpty())   // a style that has no clip yet: the neutral one
+            file = referenceClip(language, voiceId, QStringLiteral("neutral"), stylePoint(QStringLiteral("neutral")));
         if (!readWav(file, &out->clip, &out->clipRate)) {
             if (why)
                 *why = tr("The voice's reference clip cannot be read.");
             return false;
         }
-        QFile t(file.left(file.size() - 4) + QStringLiteral(".txt"));
-        if (t.open(QIODevice::ReadOnly))
-            out->clipText = QString::fromUtf8(t.readAll()).trimmed();
+        out->clipText = clipTextOf(file, language);
     }
     return true;
 }
 
+bool makeVoice(const ai::CatalogModel &m, const QString &language, const QString &voiceId, const QString &styleId, ai::Voice *out,
+               QString *why)
+{
+    return makeVoiceAt(m, language, voiceId, styleId, stylePoint(styleId), out, why);
+}
+
+bool makeVoice(const ai::CatalogModel &m, const QString &language, const Settings &s, ai::Voice *out, QString *why)
+{
+    return makeVoiceAt(m, language, s.voice, s.style, s.point(), out, why);
+}
+
 // ======================================================================================================== sentences
+
+QList<PauseKind> pauseKinds(const QString &text, const QList<Span> &spans)
+{
+    QList<PauseKind> out;
+    for (int i = 0; i < spans.size(); ++i) {
+        const int end = spans[i].start + spans[i].length;
+        const int next = i + 1 < spans.size() ? spans[i + 1].start : int(text.size());
+        bool paragraph = i + 1 >= spans.size();   // the end of the text ends a paragraph
+        for (int k = end; k < next && k < text.size(); ++k)
+            if (text[k] == QLatin1Char('\n') || text[k] == QChar(0x2029))
+                paragraph = true;
+        if (paragraph) {
+            out << PauseKind::Paragraph;
+            continue;
+        }
+        // a piece that was cut inside a sentence does not end with a sentence's final mark (a closing quote or bracket may follow it)
+        int k = end;
+        while (k > spans[i].start && (text[k - 1] == QLatin1Char('"') || text[k - 1] == QLatin1Char('\'') || text[k - 1] == QLatin1Char(')')
+                                      || text[k - 1] == QChar(0x201D) || text[k - 1] == QChar(0x2019) || text[k - 1] == QChar(0x00BB)))
+            --k;
+        const QChar last = k > spans[i].start ? text[k - 1] : QChar();
+        out << (last == QLatin1Char('.') || last == QLatin1Char('!') || last == QLatin1Char('?') || last == QChar(0x2026) ? PauseKind::Sentence
+                                                                                                                         : PauseKind::None);
+    }
+    return out;
+}
+
+int pauseMs(PauseKind kind, const Settings &s)
+{
+    return kind == PauseKind::Sentence ? s.sentencePauseMs : kind == PauseKind::Paragraph ? s.paragraphPauseMs : 0;
+}
+
+bool hasInnerPause(const QString &piece)
+{
+    // not the last character: a comma at the end of a piece is a cut, not a pause inside
+    for (int i = 0; i + 1 < piece.size(); ++i) {
+        const QChar c = piece[i];
+        if (c == QLatin1Char(',') || c == QLatin1Char(':') || c == QLatin1Char(';') || c == QChar(0x2013) || c == QChar(0x2014)
+            || c == QChar(0x2015) || (c == QLatin1Char('-') && i > 0 && piece[i - 1].isSpace() && piece[i + 1].isSpace()))
+            return true;
+    }
+    return false;
+}
 
 QList<Span> splitSentences(const QString &text, int maxLength)
 {
@@ -635,7 +948,7 @@ public:
         if (m_out)
             m_api->output_close(m_out);
     }
-    bool init(const qbai_api *api) { m_api = api; return api && api->size >= int(sizeof(qbai_api)) && api->output_open; }
+    bool init(const qbai_api *api) { m_api = api; return api && api->size >= int(QBAI_API_V2_SIZE) && api->output_open; }
     bool open(int rate, QString *error) override
     {
         m_rate = rate;
@@ -666,7 +979,7 @@ Output *makeOutput(QString *why)
     if (!e.ensureLoaded(why))
         return nullptr;
     auto *o = new EngineOutput;
-    if (!o->init(e.apiFor(QBAI_API_VERSION))) {
+    if (!o->init(e.apiFor(2))) {   // the sound output is part of version 2 (a version 3 engine answers it with its older table)
         delete o;
         if (why)
             *why = tr("The installed AI engine cannot play sound; install its newest version.");
@@ -736,7 +1049,12 @@ public:
     QString device, language;
     ai::Voice voice;
     double speed = 1.0;
+    double pitch = 1.0;
+    ai::SynthOptions options;
+    double innerFactor = 1.0;
     QStringList texts;
+    QList<bool> inner;              // per text: it has a comma, colon or dash inside (the gaps there are scaled)
+    QList<int> pauses;              // per text: the silence after it (ms)
     int ahead = 2;
     bool probe = false;
     std::atomic_bool cancel{false};
@@ -779,7 +1097,7 @@ protected:
             QVector<float> pcm;
             QElapsedTimer t;
             t.start();
-            if (!model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err)) {
+            if (!model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err, options)) {
                 if (cancel.load())
                     break;
                 done(false, err, 0);
@@ -790,13 +1108,21 @@ protected:
                 ratio = pcm.isEmpty() ? 0 : work / (double(pcm.size()) / double(rate));
                 break;
             }
-            if (!qFuzzyCompare(speed, 1.0)) {
+            // gaps inside the sentence, then speed and pitch, then the model's own silence at both ends cut down and the pause the
+            // writer chose put after it (the sentence's pause is silence in real time: speed does not stretch it)
+            if (i < inner.size() && inner[i] && !qFuzzyCompare(innerFactor, 1.0))
+                pcm = readaloud::audio::scaleGaps(pcm, rate, innerFactor);
+            if (!qFuzzyCompare(speed, 1.0) || !qFuzzyCompare(pitch, 1.0)) {
                 QVector<float> out;
-                if (!ai::stretch(pcm, rate, speed, &out, &err)) {
+                if (!ai::stretch(pcm, rate, speed, pitch, &out, &err)) {
                     done(false, err, 0);
                     return;
                 }
                 pcm = out;
+            }
+            if (i < pauses.size()) {
+                pcm = readaloud::audio::trimSilence(pcm, rate);
+                pcm += readaloud::audio::silence(rate, pauses[i]);
             }
             ready(i, pcm, rate);
         }
@@ -873,7 +1199,7 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
         return fail(tr("No speech model is installed for this language."));
     const QString lang = effectiveLanguage(s);
     ai::Voice voice;
-    if (!makeVoice(*cm, lang, s.voice, s.style, &voice, &why))
+    if (!makeVoice(*cm, lang, s, &voice, &why))
         return fail(why);
     const QList<Span> spans = splitSentences(text);
     if (spans.isEmpty())
@@ -884,12 +1210,24 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
         return fail(outWhy);
 
     m_settings = s;
+    m_settings.clamp();
     m_spans.clear();
     QStringList texts;
-    for (const Span &sp : spans) {
+    QList<bool> inner;
+    QList<int> pauses;
+    const QList<PauseKind> kinds = pauseKinds(text, spans);
+    m_spoken.clear();
+    for (int i = 0; i < spans.size(); ++i) {
+        const Span &sp = spans[i];
         m_spans.append({sp.start + offset, sp.length});
-        texts << text.mid(sp.start, sp.length);
+        const QString piece = text.mid(sp.start, sp.length);
+        inner << hasInnerPause(piece);
+        pauses << pauseMs(kinds.value(i, PauseKind::None), m_settings);
+        // the pronunciation list changes what the engine gets, never the places in the document
+        texts << pronunciation::apply(piece, m_pronunciations);
     }
+    m_spoken = texts;
+    m_waiting = false;
     m_offset = offset;
     m_out = out;
     m_rate = 0;
@@ -911,7 +1249,13 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     w->language = lang;
     w->voice = voice;
     w->speed = speedFactor(s.speed);
+    w->pitch = m_settings.pitch;
+    w->options.temperature = m_settings.temperature;
+    w->options.seed = m_settings.seed;
+    w->innerFactor = m_settings.innerPauseFactor;
     w->texts = texts;
+    w->inner = inner;
+    w->pauses = pauses;
     w->ahead = m_look.ahead;
     m_worker = w;
     QPointer<Worker> guard(w);
@@ -977,6 +1321,14 @@ void Session::flushPending()
     }
 }
 
+void Session::setWaiting(bool on)
+{
+    if (on == m_waiting)
+        return;
+    m_waiting = on;
+    emit waiting(on);
+}
+
 void Session::onWorkerDone(bool ok, const QString &error)
 {
     m_workerDone = true;
@@ -1012,6 +1364,9 @@ void Session::poll()
         k = m_playing < 0 ? 0 : m_playing;   // waiting for the next sentence: the last one stays marked
         if (m_endMs.isEmpty())
             return;
+        setWaiting(m_state == Playing && !m_workerDone);
+    } else {
+        setWaiting(false);
     }
     // the worker may make sentences up to `ahead` past the one that plays (all written sentences are played: the next one)
     if (m_worker) {
@@ -1045,6 +1400,7 @@ void Session::resume()
 
 void Session::endReading(bool completed)
 {
+    setWaiting(false);
     m_timer->stop();
     dropWorker();
     if (m_out) {
@@ -1085,7 +1441,7 @@ bool Session::measureSpeed(const Settings &s, QString *error)
         return fail(tr("No speech model is installed for this language."));
     const QString lang = effectiveLanguage(s);
     ai::Voice voice;
-    if (!makeVoice(*cm, lang, s.voice, s.style, &voice, &why))
+    if (!makeVoice(*cm, lang, s, &voice, &why))
         return fail(why);
     auto *w = new Worker;
     w->setParent(this);
@@ -1095,6 +1451,8 @@ bool Session::measureSpeed(const Settings &s, QString *error)
     w->device = s.device;
     w->language = lang;
     w->voice = voice;
+    w->options.temperature = s.temperature;
+    w->options.seed = s.seed;
     w->texts = {testSentence(lang)};
     m_probe = w;
     const QString id = cm->id, device = s.device;
