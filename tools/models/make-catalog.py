@@ -10,6 +10,13 @@
       only from the pins (a file without a checksum makes its model "not published yet" in the program). The voice packs
       (kind "voicepack", files marked "external": made by the job "voices", not by "build") get "size": 0 and
       "sha256": "" until a catalog.json of a voices run measured them: the placeholders the program's checks refuse.
+  make-catalog.py styles <zip dir> <new catalog.json> [--defs6 models-6.json]
+      the catalog of the release models-6 (the style packs of Read Aloud, 0.100.0): the seven entries of models-6.json with the size
+      and SHA-256 of read-aloud-styles-<lang>.zip measured; all seven zips must be in <zip dir>.
+  make-catalog.py styles-json <resources/ai/models.json> --catalog <catalog.json of models-6>
+      fills the size and SHA-256 of the packs into the entries styles-<lang> of the program's catalog (they are added, with the
+      placeholders 0 and "" that make a pack "not published yet", when the file has none; every other entry stays as it is).
+      Without --catalog only the placeholder entries are added.
   make-catalog.py voices <catalog.json of the release> <zip dir> <new catalog.json>
       the job "voices": adds (or replaces) the entries of the voice packs of the models whose zip files are in <zip dir>
       (read-aloud-voices-<lang>.zip) with size and SHA-256 measured; every other entry stays as it is.
@@ -133,6 +140,9 @@ def build(args):
 
 def models_json(args):
     defs, sources = load(args.defs), load(args.sources)
+    kept = []   # the style packs (release models-6) already in the file stay: this mode writes the entries of models-5
+    if os.path.isfile(args.target):
+        kept = [m for m in load(args.target).get("models", []) if "stylepack" in m.get("kinds", [])]
     measured = {}
     if args.catalog:
         for m in load(args.catalog)["models"]:
@@ -152,6 +162,7 @@ def models_json(args):
                 item["size"], item["sha256"] = 0, ""   # a placeholder: filled from the catalog.json of the voices run
             files.append(item)
         models.append(entry(m, files))
+    models += kept
     with open(args.target, "w", encoding="utf-8") as fh:
         json.dump({"format": 1, "release": defs["release"], "models": models}, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
@@ -191,10 +202,67 @@ def voices(args):
     print(f"{args.target}: {added} voice packs added, {len(cat['models'])} models")
 
 
+def styles_entries(defs6, measured):
+    """The style pack entries of models-6.json; a pack in <measured> ({asset: {size, sha256}}) gets its numbers, else the placeholders."""
+    out = []
+    for m in defs6["models"]:
+        files = []
+        for f in m["files"]:
+            item = {"name": f["name"], "asset": f["asset"]}
+            item["size"], item["sha256"] = (measured[f["asset"]]["size"], measured[f["asset"]]["sha256"]) if f["asset"] in measured else (0, "")
+            files.append(item)
+        out.append(entry(m, files))
+    return out
+
+
+def styles(args):
+    defs6 = load(args.defs6)
+    measured = {}
+    for m in defs6["models"]:
+        for f in m["files"]:
+            path = os.path.join(args.zips, f["asset"])
+            if not os.path.isfile(path):
+                sys.exit(f"{path} is missing")
+            size = os.path.getsize(path)
+            if size <= 0 or size >= 2 * 1024 ** 3:
+                sys.exit(f"{path}: {size} bytes")
+            measured[f["asset"]] = {"size": size, "sha256": sha256_of(path)}
+    cat = {"format": 1, "release": defs6["release"], "models": styles_entries(defs6, measured)}
+    with open(args.target, "w", encoding="utf-8") as fh:
+        json.dump(cat, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(f"{args.target}: {len(cat['models'])} style packs, {sum(v['size'] for v in measured.values()):,} bytes")
+
+
+def styles_json(args):
+    defs6 = load(args.defs6)
+    measured = {}
+    if args.catalog:
+        cat = load(args.catalog)
+        if cat.get("release") != defs6["release"]:
+            sys.exit(f"{args.catalog} is the catalog of {cat.get('release')}, not of {defs6['release']}")
+        for m in cat["models"]:
+            for f in m["files"]:
+                if f.get("size", 0) > 0 and len(f.get("sha256", "")) == 64:
+                    measured[f["asset"]] = f
+    doc = load(args.target)
+    have = {m["id"]: i for i, m in enumerate(doc["models"])}
+    for e in styles_entries(defs6, measured):
+        if e["id"] in have:
+            doc["models"][have[e["id"]]] = e
+        else:
+            doc["models"].append(e)
+    with open(args.target, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(f"{args.target}: {len(measured)} style packs with their size and SHA-256, {len(defs6['models']) - len(measured)} not published yet")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--defs", default=os.path.join(HERE, "models-5.json"))
     ap.add_argument("--sources", default=os.path.join(HERE, "models-5-sources.json"))
+    ap.add_argument("--defs6", default=os.path.join(HERE, "models-6.json"))
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("built")
@@ -208,8 +276,14 @@ def main():
     v.add_argument("catalog")
     v.add_argument("zips")
     v.add_argument("target")
+    st = sub.add_parser("styles")
+    st.add_argument("zips")
+    st.add_argument("target")
+    sj = sub.add_parser("styles-json")
+    sj.add_argument("target")
+    sj.add_argument("--catalog")
     args = ap.parse_args()
-    {"build": build, "models-json": models_json, "voices": voices}[args.cmd](args)
+    {"build": build, "models-json": models_json, "voices": voices, "styles": styles, "styles-json": styles_json}[args.cmd](args)
 
 
 if __name__ == "__main__":

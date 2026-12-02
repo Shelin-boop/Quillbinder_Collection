@@ -1133,6 +1133,209 @@
      "sha256": "f40b61307e9a4ddb6f6f5153d1a3687ba1b5bb5a3eb91dd3439636f51d27d751"
     }
    ]
+  },
+  {
+   "id": "styles-en",
+   "title": "Read Aloud styles, English",
+   "summary": "The six voices of Qwen3-TTS in English, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "en"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 1,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-en.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-en.zip",
+     "asset": "read-aloud-styles-en.zip",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "styles-de",
+   "title": "Read Aloud styles, German",
+   "summary": "The six voices of Qwen3-TTS in German, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "de"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 1,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-de.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-de.zip",
+     "asset": "read-aloud-styles-de.zip",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "styles-es",
+   "title": "Read Aloud styles, Spanish",
+   "summary": "The six voices of Qwen3-TTS in Spanish, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "es"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 1,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-es.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-es.zip",
+     "asset": "read-aloud-styles-es.zip",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "styles-fr",
+   "title": "Read Aloud styles, French",
+   "summary": "The six voices of Qwen3-TTS in French, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "fr"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 1,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-fr.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-fr.zip",
+     "asset": "read-aloud-styles-fr.zip",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "styles-pt",
+   "title": "Read Aloud styles, Portuguese",
+   "summary": "The six voices of Qwen3-TTS in Portuguese, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "pt"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 1,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-pt.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-pt.zip",
+     "asset": "read-aloud-styles-pt.zip",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "styles-it",
+   "title": "Read Aloud styles, Italian",
+   "summary": "The six voices of Qwen3-TTS in Italian, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "it"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 1,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-it.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-it.zip",
+     "asset": "read-aloud-styles-it.zip",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "styles-ru",
+   "title": "Read Aloud styles, Russian",
+   "summary": "The six voices of Qwen3-TTS in Russian, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "ru"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 1,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-ru.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-ru.zip",
+     "asset": "read-aloud-styles-ru.zip",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
   }
  ]
 }

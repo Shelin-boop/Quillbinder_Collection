@@ -246,6 +246,42 @@ a tag points elsewhere), none changed except where said here.
   libmtmd, which is why libmtmd is built with `LLAMA_BUILD_MTMD=ON`) and also has a Qwen3-TTS path of its own (libmtmd's
   `qwen3tts-gen`), apart from qwentts.cpp. whisper.cpp 1.9.6 also installs `libparakeet`.
 
+## 0.100.0: the style clips of the designed voices (`models-6.yml`, release `models-6`)
+
+- **What**: the 0.99.0 voices had three styles. The new clips are a grid: **5 emotion steps** (1 whiny, 3 neutral, 5 happy) x **5 expression
+  steps** (1 calm, 3 even, 5 active) = 25 clips per voice, 6 voices, 7 languages (same voices, languages and reference texts as `design-voices.py`,
+  which `style-clips.py` imports). The wording of each step is English (`EMOTIONS`, `EXPRESSIONS` in `style-clips.py`); a clip's instruction is
+  "voice description, emotion step, expression step". The old styles are points of the grid: **calm 3/1, neutral 3/3, action 3/5** (in
+  `styles.json` as `presets`). `design-voices.py/.cpp` and `models-5.yml` are unchanged (`models-5` is never touched).
+- **Tools**: `tools/models/style-clips.cpp` (built in the job next to the engine pack's libraries, public `qwen.h` only) has two modes: `synth`
+  (VoiceDesign model; one line per clip: name, seed, instruction, text) and `embed` (**Base** model: `qt_extract_voice_ref` needs the speaker
+  encoder, which the VoiceDesign model has not; it prints `ref_spk_emb` of each WAV). `style-clips.py` runs them and whisper.cpp's command line.
+- **A job = one voice in one language** (`clips`, matrix 7 x 6 = 42, `max-parallel: 20`): the **middle clip (3/3) first**, up to three tries
+  until it passes the basic check and the understanding check; its embedding is the voice's reference. Then the 24 others, a round per seed
+  (only clips that did not pass yet are made again). Checks: **basic** (the 0.99.0 check: 5 to 25 s, RMS above 0.01, no clipping run),
+  **speaker** (cosine with the reference at least `SPEAKER_MIN` 0.70), **understood** (whisper.cpp `ggml-large-v3-turbo-q8_0.bin`, word error
+  rate against the reference text, case and punctuation ignored, at most `WER_MAX` 0.20). The first try with all three checks is used; when all
+  three tries fail, the **best try** (most checks passed, then the highest cosine, then the lowest word error rate). A failed clip never fails the
+  job; only a clip that no try made at all (`missing`) does, after the logs are written. **Both thresholds are guesses made before the first run
+  (nothing was measured)**: every value of every try is in `clips-<lang>-<voice>.tsv` (chosen try, `mode` pass or best-try) and
+  `tries-<lang>-<voice>.tsv`; the summary shows the spread (min, 10 %, median, 90 %, max) and the weakest clips per voice: tune from it.
+- **whisper.cpp**: the pack of `tools/get-whisper.sh` has no command line, so the job builds `whisper-cli` at the pin of that script (v1.9.5,
+  commit d1be6fd), static, AVX2, CPU only, cached by `actions/cache` (key with the commit). The model (874,188,075 bytes, SHA-256
+  317eb69c...259a1; group `whisper-large-v3-turbo-q8` of `models-6-sources.json`, at a Hugging Face commit) is cached too; `fetch-hf.py` checks
+  size and SHA-256 every time. `whisper-cli` resamples the 24 kHz clips itself.
+- **Jobs**: `state` (does `models-6` have `catalog.json`: then nothing runs) -> `clips` -> `collect` (read-only: one `read-aloud-styles-<lang>.zip`
+  with 150 clips and `styles.json`, merged `clips-<lang>.tsv` / `tries-<lang>.tsv`, `catalog.json` by `make-catalog.py styles`, `weakest.md`) ->
+  `publish` (the only job with `contents: write`, no checkout; creates the pre-release "not for downloading", uploads without `--clobber`,
+  catalog last, prints the weakest clips into the job summary). A push to a branch `models-6/**` runs it too. A place for a further part
+  (kokoro) is marked in the workflow; nothing of it exists.
+- **The program's catalog**: `models-6.json` defines the seven entries `styles-<lang>` (kind `stylepack`, own `release` models-6, so that no
+  model list shows them); they are in `resources/ai/models.json` with size 0 and no SHA-256 (= "not published yet"). After a run:
+  `python3 tools/models/make-catalog.py styles-json resources/ai/models.json --catalog catalog.json` (the catalog.json of `models-6`); the mode
+  `models-json` keeps the style entries that are in the file.
+- **Time** (estimate: the 0.99.0 run needed about 14 minutes for 18 clips on a runner, about 46 s per clip, plus 6 minutes for the engine):
+  25 clips with about 1.3 tries each is 35 to 40 minutes of designing, whisper about 10 to 15 minutes, the embedding a few minutes, the
+  downloads and the build 10 minutes: **about one hour per job**, 42 jobs, 20 at a time: about 3 hours for the run.
+
 ## 0.99.0: the designed voices (job `voices` of `models-5.yml`)
 
 - **What**: 7 languages x 6 voices x 3 styles = 126 clips, designed from the descriptions in `design-voices.py` with the

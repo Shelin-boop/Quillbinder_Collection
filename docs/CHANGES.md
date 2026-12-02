@@ -3,6 +3,17 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.100.0 (in work)
+
+**Read Aloud: the style clips (release `models-6`)**
+
+- **25 style clips for each of the six designed voices** in each of the seven languages (5 emotion steps from whiny to happy x 5 expression
+  steps from calm to active), made on GitHub by the new workflow `models-6.yml` (`tools/models/style-clips.py`, `style-clips.cpp`), packed as
+  `read-aloud-styles-<language>.zip` with an index file. Each clip is checked for length, loudness and clipping, for the same speaker (against the
+  voice's middle clip) and for being understood (whisper.cpp, word error rate); a clip gets up to three seeds and the best try is used when all three
+  fail. The three styles of 0.99.0 are points of the grid (calm 3/1, neutral 3/3, action 3/5). The packs are listed in the program's catalog as not
+  published yet until the release exists; the program side follows in another package. The release `models-5` is not touched.
+
 ## 0.99.0 beta (2026-11-27)
 
 New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-qt6.12-r2`).
