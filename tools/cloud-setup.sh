@@ -52,6 +52,8 @@ apt_install \
 # 0.99.0 (suite v0990e): GnuPG for the interoperability checks of the encryption, and a Secret Service (gnome-keyring) for
 # the key store's check
 apt_install gnupg gnome-keyring
+# 0.100.0 (the system test S-F06 reads the sockets of the programs; it needs `ss`)
+apt_install iproute2
 # optional, large: epubcheck (EPUB check) and LibreOffice (Word files) for the compile checks
 if [ "${QB_FULL_SETUP:-0}" = 1 ]; then
     apt_install default-jre-headless epubcheck libreoffice-writer-nogui
