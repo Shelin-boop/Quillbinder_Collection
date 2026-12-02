@@ -3,6 +3,16 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.100.0 beta
+
+**Read Aloud: one model, more control (engine and core)**
+
+- **One model**: Qwen3-TTS 1.7B (Q8_0). Pocket TTS and its libraries (llama.cpp's libmtmd) left the AI engine package, the catalog, the license list and the manual; the smaller Qwen3-TTS models are no longer offered. The engine's interface is version 3 (temperature, pitch); versions 1 and 2 are still served. The settings of 0.99.0 move over; the files of the models no longer offered are listed (path, size) so that they can be removed.
+- **Settings of the voice**: temperature (unset: the model's own), a fixed seed, speed, pitch, a pause after a sentence and after a paragraph, and the pauses inside sentences scaled from the model's own gaps.
+- **Style clips** come from the style packs of the release `models-6` (`styles-<lang>`, 25 clips per voice); the voice packs stay as a fallback.
+- **A pronunciation list per project** (word, respelling), kept in the project file: it travels with backups, encrypted projects and Live Sync.
+- The core can say whether the model is installed and usable; Read Aloud tells when it waits for the next sentence.
+
 ## 0.99.0 beta (2026-11-27)
 
 New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-qt6.12-r2`).

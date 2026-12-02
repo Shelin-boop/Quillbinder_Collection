@@ -1,24 +1,34 @@
 #pragma once
-// 0.99.0 (item 114): Read Aloud, the program's own reading of the text with a speech model (Pocket TTS or Qwen3-TTS of the AI
-// engine, ai::Model). Built into the program on every system, off by default: nothing is installed and nothing loaded until the
+// 0.99.0 (item 114): Read Aloud, the program's own reading of the text with a speech model (ai::Model of the AI engine; since
+// 0.100.0 only Qwen3-TTS 1.7B Base Q8_0, "qwen3-tts-1.7b-q8"; the table of models and the Voice/Output interfaces stay open for a
+// second engine such as Kokoro). Built into the program on every system, off by default: nothing is installed and nothing loaded until the
 // writer installs the engine and a model on File > Options > Read Aloud and presses Play. This file is the part without
 // windows: the choices, the models, the voices, the sentences and the reading itself (Session). The toolbar and the page are
 // in ui/ReadAloud*.h.
 //
-//  - The choices (Settings, kept per device in the program's settings, never in a project): language, model ("" = the default
-//    model), device ("auto", "cpu", "gpu:<name>"), voice (Female 1 to 3, Male 1 to 3), style (Calm, Neutral, Action), speed
-//    (Slow, Medium, Fast).
-//  - The default model is the first of modelOrder() that is installed, has the language, fits this computer's memory and (when
-//    measured) reaches real time. The order is ONE table in ReadAloud.cpp (kModelOrder): change the order there.
-//  - Voices: Pocket TTS reads with its licensed preset voices only (pocketVoice(): the table of Female 1-3 / Male 1-3; never
-//    a voice without a license), no style. Qwen3-TTS reads with designed reference clips (qwenClipFile()); a voice or style
-//    whose clip is not there yet is greyed with "voice not installed yet".
-//  - Speed: the finished audio of a sentence is stretched with the pitch kept (ai::stretch, Sonic): Medium is the model's own
-//    pace, Slow and Fast about 15 % slower and faster.
+//  - The choices (Settings, kept per device in the program's settings, never in a project): language, model ("" = the one model),
+//    device ("auto", "cpu", "gpu:<name>"), voice (Female 1 to 3, Male 1 to 3), style (Calm, Neutral, Action, or a point of the
+//    emotion x expression grid), speed (Slow, Medium, Fast), and since 0.100.0 the liveliness (temperature), a fixed seed, the
+//    pitch and the pauses (after a sentence, after a paragraph, inside a sentence).
+//  - The model: the one of modelOrder() (kModelOrder, ONE table in ReadAloud.cpp) that is installed, has the language and fits this
+//    computer's memory. A setting of 0.99.0 that chose Pocket TTS or another size switches to the one model when it is loaded
+//    (Settings::load); removedModelFiles() lists what the removed models left on the disk. modelUsable(): "the model is installed
+//    and the engine can run it" for the struck-through Play button.
+//  - Voices: Qwen3-TTS Base reads with a reference clip. The style pack of the language (release models-6, "styles-<lang>": per
+//    voice 25 clips, emotion 1..5 x expression 1..5; styleClipFile()) is the source; until it is installed the clips of the voice
+//    pack (0.99.0, qwenClipFile()) are read. The built-in styles are points of the grid (stylePoint(): calm 3/1, neutral 3/3,
+//    action 3/5).
+//  - Speed and pitch: the finished audio of a sentence is stretched (ai::stretch, Sonic): Medium is the model's own pace, Slow and
+//    Fast about 15 % slower and faster. Pauses: the model's own silence at both ends of a sentence is cut down and the pause the
+//    writer chose is put after it; gaps inside a sentence are scaled (core/ReadAloudAudio.h).
+//  - The pronunciation list of the project (core/Pronunciation.h) is applied to the text of each sentence before it is given to
+//    the engine (Session::setPronunciations).
 //  - Session reads sentence by sentence on one worker thread at low priority; it generates only a few sentences ahead of what is
-//    playing (lookAheadFor()), never a whole chapter. The audio is only played (Output), never written to a file.
+//    playing (lookAheadFor()), never a whole chapter, and tells (waiting()) when the speech falls behind the playing. The audio is
+//    only played (Output), never written to a file.
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
+#include "core/Pronunciation.h"
 
 #include <QList>
 #include <QObject>
@@ -47,18 +57,39 @@ QString styleLabel(const QString &id);
 QString speedLabel(const QString &id);
 double speedFactor(const QString &id);   // 0.85, 1.0, 1.15 (Sonic's speed: more is faster)
 
+// 0.100.0: the style as a point of the grid: emotion 1 (whiny) .. 5 (happy), expression 1 (calm) .. 5 (active)
+struct StylePoint {
+    int emotion = 3;
+    int expression = 3;
+    bool operator==(const StylePoint &o) const { return emotion == o.emotion && expression == o.expression; }
+};
+// the built-in styles as points: calm 3/1, neutral 3/3, action 3/5 (an unknown id: neutral)
+StylePoint stylePoint(const QString &styleId);
+
 struct Settings {
     QString language;                    // "" = the program's language (effectiveLanguage())
-    QString model;                       // "" = the default model
+    QString model;                       // "" = the one model (a name that is no speech model of the catalog is reset by load())
     QString device = QStringLiteral("auto");
     QString voice = QStringLiteral("female1");
     QString style = QStringLiteral("neutral");
     QString speed = QStringLiteral("medium");
+    // ---- 0.100.0 (item 138)
+    int emotion = 0;                     // 1 .. 5: with `expression`, a point of the grid instead of `style` (0: from the style)
+    int expression = 0;
+    double temperature = 0;              // "liveliness": 0 = the engine's default; else 0.1 .. 2.0 (the page offers a few steps around the default)
+    qint64 seed = -1;                    // -1: random; >= 0: "Same reading every time"
+    double pitch = 1.0;                  // 0.5 .. 2.0 (Sonic)
+    int sentencePauseMs = 250;           // silence after a sentence (the model's own is cut away first), 0 .. 5000
+    int paragraphPauseMs = 700;          // after a paragraph
+    double innerPauseFactor = 1.0;       // the gaps inside a sentence (at commas, colons, dashes) times this: 0.25 .. 4.0; 1 = as the model made them
+    StylePoint point() const { return emotion >= 1 && expression >= 1 ? StylePoint{emotion, expression} : stylePoint(style); }
     bool barShown = true;                // the toolbar (View > Toolbars > Read Aloud): Android off, else on
     bool settingsOpened = false;         // the first click of Play has opened File > Options > Read Aloud
     static Settings defaults(bool android);
-    static Settings load();
+    static Settings load();      // also the switch of a 0.99.0 setting to the one model (migrateSettings)
     void save() const;
+    // the values brought into their ranges
+    void clamp();
     // "Female 2 · Calm · Medium"
     QString summary() const;
 };
@@ -87,11 +118,30 @@ bool languageHasModel(const QString &code);
 // the language of a Settings: its own, else the program's language when a model and a voice can be had for it (languageHasVoice),
 // else English
 QString effectiveLanguage(const Settings &s);
-// A speech model of the catalog speaks the language and its voices are there or can be downloaded: Pocket TTS (its preset
-// voices come with the model), or Qwen3-TTS with a published voice pack of that language (installed already, or in the catalog)
+// A speech model of the catalog speaks the language and its voices are there or can be downloaded: Qwen3-TTS with a published voice
+// pack or style pack of that language (installed already, or in the catalog)
 bool languageHasVoice(const QString &code, const ai::Catalog &catalog = ai::Catalog::builtIn());
-// The order of the models, best sounding first: ids (or the beginning of ids, "pocket-tts-" for the five languages' models)
+// The order of the models, best sounding first: ids (or the beginning of ids). Since 0.100.0 one entry.
 const QStringList &modelOrder();
+// The id of the one model Read Aloud uses since 0.100.0: Qwen3-TTS 1.7B Base Q8_0
+QString modelId();
+// 0.100.0: "the Read Aloud model is installed and usable": the AI engine package is installed and usable and the model's files are
+// there and checked. Cheap (no library is loaded, no model touched), for the struck-through Play button; `why` gets the reason
+// ("engine", "model" or "") in words for a tool tip.
+bool modelUsable(QString *why = nullptr, const ai::Catalog &catalog = ai::Catalog::builtIn());
+// a model of 0.99.0 that is gone from the catalog (Pocket TTS, Qwen3-TTS 0.6B, Qwen3-TTS 1.7B Q4)
+bool isRetiredModel(const QString &id);
+// The files that models of 0.99.0 that are gone left on the disk, to be offered for removal by the download window: path, size
+// and the model they belong to. Empty when there are none. Only files below the models folder.
+struct RemovedFile {
+    QString path;
+    qint64 size = 0;
+    QString model;
+};
+QList<RemovedFile> removedModelFiles();
+// Removes those files (and their emptied folders); only a path that removedModelFiles() lists is touched. false with the reason
+// when one could not be removed (the others are removed anyway).
+bool removeRemovedFiles(const QList<RemovedFile> &files, QString *error = nullptr);
 // the catalog's speech models of a language, in modelOrder() (then the others)
 QList<const ai::CatalogModel *> modelsFor(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
 
@@ -114,17 +164,32 @@ const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> 
                                      const ai::Catalog &catalog = ai::Catalog::builtIn());
 
 // ---- voices and styles -------------------------------------------------------------------------------------------------
-// Pocket TTS's preset voice for a place of the menu; the same table for every language (the model names its voices; a model
-// that lacks one greys the place out)
-QString pocketVoice(const QString &language, const QString &voiceId);
 // Where the reference clips of Qwen3-TTS' voices are: <models>/read-aloud-voices/<lang>/<voice>-<style>.wav with the spoken
 // text in <voice>-<style>.txt beside it (they come with the voice pack of the language, release models-5); the flat place
 // <models>/read-aloud-voices/<voice>-<style>.wav of the first trial builds still counts when the language's folder has no such clip
 QString qwenClipFile(const QString &language, const QString &voiceId, const QString &styleId);
 
+// ---- the style packs (0.100.0; release models-6, catalog entries of kind "stylepack", id "styles-<lang>": read-aloud-styles-<lang>.zip
+// holds per voice 25 clips <voice>-e<E>x<X>.wav (emotion 1..5, expression 1..5) and styles.json, whose "text" is what every clip
+// says and whose "presets" name the built-in styles as points). They are unpacked into <models>/read-aloud-styles/<lang>/.
+QString stylePackId(const QString &language);                 // "styles-de"
+QString stylesDir(const QString &language);                   // <models>/read-aloud-styles/<lang>
+const ai::CatalogModel *stylePackModel(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
+bool stylePackInstalled(const QString &language);             // the folder has clips
+QStringList stylePackNames();                                 // the names a pack may hold
+bool installStylePack(const QString &zipFile, const QString &language, QString *error);
+bool installStylePackModel(const ai::CatalogModel &pack, QString *error);
+// the style pack of `language` is wanted (the model is installed) and published but not installed: its entry, else null
+const ai::CatalogModel *stylePackWanted(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
+// <stylesDir>/<voice>-e<E>x<X>.wav; "" when the style pack of the language does not have it
+QString styleClipFile(const QString &language, const QString &voiceId, StylePoint point);
+// what the clips of the style pack say ("" when it is not installed)
+QString styleClipText(const QString &language);
+
 // ---- the voice packs (catalog entries of kind "voicepack": read-aloud-voices-<lang>.zip with the 36 clips and their texts,
 // and voices.json). Installing a Qwen model installs the pack of the Read Aloud language, and choosing another language
-// installs its pack; removing the last Qwen model removes the packs.
+// installs its pack; removing the last Qwen model removes the packs (and the style packs). Since 0.100.0 the voice pack is the
+// fallback until the style pack of the language is installed.
 QString voicePackId(const QString &language);                 // "voices-de"
 QString voicesDir(const QString &language);                   // <models>/read-aloud-voices/<lang>
 const ai::CatalogModel *voicePackModel(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
@@ -139,7 +204,7 @@ bool installVoicePackModel(const ai::CatalogModel &pack, QString *error);
 bool anyQwenInstalled(const ai::Catalog &catalog = ai::Catalog::builtIn());
 // the pack of `language` is wanted (a Qwen model is installed) and published but not installed: its model, else null
 const ai::CatalogModel *voicePackWanted(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
-// after a model was removed: when no Qwen model is left, every pack goes (folders and zips); true when something was removed
+// after a model was removed: when no Qwen model is left, every pack goes (folders and zips, style packs too); true when something was removed
 bool removeVoicePacksIfNoQwen(const ai::Catalog &catalog = ai::Catalog::builtIn());
 bool readWav(const QString &file, QVector<float> *mono, int *rate);
 
@@ -149,9 +214,16 @@ struct Availability {
 };
 Availability voiceAvailability(const ai::CatalogModel *m, const QString &language, const QString &voiceId, const QString &styleId);
 Availability styleAvailability(const ai::CatalogModel *m, const QString &language, const QString &voiceId, const QString &styleId);
+// 0.100.0: the same for a point of the grid (a point outside the three built-in ones needs the style pack)
+Availability pointAvailability(const ai::CatalogModel *m, const QString &language, const QString &voiceId, StylePoint point);
+// The reference clip of (voice, point): the style pack's, else for a built-in style the voice pack's (the flat folder of the first
+// trial builds too); "" when there is none
+QString referenceClip(const QString &language, const QString &voiceId, const QString &styleId, StylePoint point);
 // What synthesize() takes for these choices; false with the reason when the voice cannot be made
 bool makeVoice(const ai::CatalogModel &m, const QString &language, const QString &voiceId, const QString &styleId, ai::Voice *out,
                QString *why);
+// The same for the Settings (its grid point when it has one, else its style)
+bool makeVoice(const ai::CatalogModel &m, const QString &language, const Settings &s, ai::Voice *out, QString *why);
 
 // ---- sentences ---------------------------------------------------------------------------------------------------------
 struct Span {
@@ -159,6 +231,15 @@ struct Span {
 };
 // The sentences of a text with their places; sentences longer than `maxLength` are cut at a comma or a blank.
 QList<Span> splitSentences(const QString &text, int maxLength = 280);
+// 0.100.0: what follows a piece of the text: the end of a sentence, the end of a paragraph (a line break after it), or nothing (the
+// piece was cut inside a sentence, or the text ends without a full stop)
+enum class PauseKind { None, Sentence, Paragraph };
+// one entry per span of splitSentences(text)
+QList<PauseKind> pauseKinds(const QString &text, const QList<Span> &spans);
+// the silence after a piece, in milliseconds, for these settings
+int pauseMs(PauseKind kind, const Settings &s);
+// whether the piece has a comma, colon, semicolon or dash inside (the places where the gaps scale)
+bool hasInnerPause(const QString &piece);
 
 // ---- where the sound goes ----------------------------------------------------------------------------------------------
 // Mono float PCM that is only played, through the AI engine's sound output (libqbai, miniaudio): no other add-on is needed.
@@ -200,6 +281,10 @@ public:
     // Reads `text` (the document's characters from `offset` on: the signals name places in the document). The sentences are
     // made one by one on a worker thread. false with the reason when nothing can start.
     bool start(const QString &text, int offset, const Settings &s, QString *error);
+    // 0.100.0: the project's pronunciation list for the readings that start from now on (core/Pronunciation.h; the caller passes
+    // Project::pronunciations); applied to each sentence's text before it goes to the engine, never to the places in the document
+    void setPronunciations(const pronunciation::List &list) { m_pronunciations = list; }
+    const pronunciation::List &pronunciations() const { return m_pronunciations; }
     void pause();
     void resume();
     void stop();
@@ -212,6 +297,11 @@ public:
     int generated() const { return m_generated; }          // sentences made in this reading
     int maxAhead() const { return m_maxAhead; }            // the most sentences that were made and not yet played
     int sentenceCount() const { return int(m_spans.size()); }
+    // 0.100.0: the speech falls behind the playing: everything made is played and the next sentence is not ready (the sound is
+    // silent meanwhile); told by waiting()
+    bool isWaiting() const { return m_waiting; }
+    // the texts as they were given to the engine (after the pronunciation list), for the checks
+    QStringList spokenTexts() const { return m_spoken; }
     LookAhead lookAhead() const { return m_look; }
     // One model per id is kept (registered with ModelMemory as "read-aloud:<id>"); null: none made yet
     static ai::Model *modelFor(const QString &catalogId, modelmem::ModelMemory *memory = nullptr, bool create = false);
@@ -222,6 +312,7 @@ signals:
     void sentence(int start, int length);      // the sentence that plays now (document places); (-1, 0): none
     void finished(bool completed);             // the end of the text (true) or stop() (false)
     void failed(const QString &message);
+    void waiting(bool waiting);                // true: the speech is not ready (say so); false: it goes on
     void speedMeasured(const QString &modelId, double ratio, const QString &error);
 
 private:
@@ -237,6 +328,7 @@ private:
     void flushPending();
     void endReading(bool completed);
     void dropWorker();
+    void setWaiting(bool on);
 
     modelmem::ModelMemory *m_memory = nullptr;
     State m_state = Idle;
@@ -256,6 +348,9 @@ private:
     int m_generated = 0, m_maxAhead = 0;
     bool m_workerDone = false;
     bool m_started = false;         // the output got its first data
+    bool m_waiting = false;
+    pronunciation::List m_pronunciations;
+    QStringList m_spoken;
 };
 
 } // namespace readaloud

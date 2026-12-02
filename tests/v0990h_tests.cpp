@@ -225,6 +225,18 @@ static int childReal(const QString &model, const QString &wav)
           QStringLiteral("%1 samples (%2), pitch %3 %4").arg(fast.size()).arg(ratio).arg(pitch).arg(why));
 
     {
+        // 0.100.0: the pitch (interface version 3): one and a half times as high, the length kept
+        QVector<float> high;
+        const bool sp = ai::stretch(tone, 24000, 1.0, 1.5, &high, &why);
+        const double len = tone.isEmpty() ? 0 : double(high.size()) / tone.size();
+        const double up = high.isEmpty() ? 0 : (double(zeroCrossings(high)) / high.size()) / (double(zeroCrossings(tone)) / tone.size());
+        check(sp && len > 0.9 && len < 1.1 && up > 1.35 && up < 1.65, QStringLiteral("real engine: Sonic raises the pitch by 1.5 and keeps the length (stretch_pitch)"),
+              QStringLiteral("%1 samples (%2), pitch %3 %4").arg(high.size()).arg(len).arg(up).arg(why));
+        QVector<float> bad;
+        check(!ai::stretch(tone, 24000, 1.0, 3.0, &bad, &why), QStringLiteral("real engine: a pitch of 3 is refused"), why);
+    }
+
+    {
         // the sound output (miniaudio inside libqbai): a computer or container without a sound device gets miniaudio's silent
         // backend or a clear error; never a crash
         const qbai_api *a2 = e.apiFor(2);
@@ -328,7 +340,7 @@ int main(int argc, char **argv)
     const QString fakeLib = kBuild + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
 
     // the models of the catalog and their files on the "release"
-    const QByteArray voice = QByteArray(1 * MB, 'v'), mm1 = QByteArray(300 * 1024, 'm'), mm2 = QByteArray(200 * 1024, 'n'),
+    const QByteArray voice = QByteArray("CUSTOM") + QByteArray(1 * MB - 6, 'v'), mm1 = QByteArray(300 * 1024, 'm'), mm2 = QByteArray(200 * 1024, 'n'),
                      asr = QByteArray(512 * 1024, 'a'), good = QByteArray(64 * 1024, 'g'), wrong = QByteArray(64 * 1024, 'w');
     writeFile(source + QStringLiteral("/fake-tts--voice.gguf"), voice);
     writeFile(source + QStringLiteral("/fake-tts--mmproj.gguf.part1"), mm1);
@@ -364,7 +376,7 @@ int main(int argc, char **argv)
                                             QJsonObject{{"asset", "fake-tts--mmproj.gguf.part2"}, {"size", double(mm2.size())}, {"sha256", sha(mm2)}}}}};
     const QJsonArray models{
         QJsonObject{{"id", "fake-tts"}, {"title", "Fake Voice"}, {"summary", "A voice of the checks."}, {"kinds", QJsonArray{"tts"}},
-                    {"engine", "pocket-tts"}, {"languages", QJsonArray{"en", "de"}}, {"voices", QJsonArray{"alba", "marius"}},
+                    {"engine", "fake-tts"}, {"languages", QJsonArray{"en", "de"}}, {"voices", QJsonArray{"ryan", "vivian"}},
                     {"license", "CC-BY-4.0"}, {"licenseUrl", "https://creativecommons.org/licenses/by/4.0/"}, {"credit", "Made for the checks."},
                     {"memoryMB", 50}, {"sizeMB", 2}, {"model", "voice.gguf"}, {"extra", "mmproj.gguf"},
                     {"files", QJsonArray{file("voice.gguf", "fake-tts--voice.gguf", voice), mmproj}}},
@@ -410,16 +422,17 @@ int main(int argc, char **argv)
     // ================================================================ the interface header and the fake library
     std::printf("== the C interface\n");
     {
-        check(QBAI_API_VERSION == 2 && QBAI_API_V1_SIZE < sizeof(qbai_api) && QBAI_TRANSCRIBE_V1_SIZE < sizeof(qbai_transcribe_params) && offsetof(qbai_api, version) == 0 && offsetof(qbai_api, size) == sizeof(int)
+        check(QBAI_API_VERSION == 3 && QBAI_API_V1_SIZE < QBAI_API_V2_SIZE && QBAI_API_V2_SIZE < sizeof(qbai_api) && QBAI_SYNTH_V2_SIZE < sizeof(qbai_synth_params) && QBAI_TRANSCRIBE_V1_SIZE < sizeof(qbai_transcribe_params) && offsetof(qbai_api, version) == 0 && offsetof(qbai_api, size) == sizeof(int)
                   && offsetof(qbai_load_params, size) == 0 && offsetof(qbai_synth_params, size) == 0 && offsetof(qbai_voice, size) == 0
                   && offsetof(qbai_transcribe_params, size) == 0 && offsetof(qbai_model_info, size) == 0,
-              QStringLiteral("tools/QbAi.h: version 2 (version 1 is its prefix); the table and every parameter struct begin with their version or size"));
+              QStringLiteral("tools/QbAi.h: version 3 (versions 1 and 2 are its prefixes); the table and every parameter struct begin with their version or size"));
         QLibrary lib(fakeLib);
         const bool loaded = lib.load();
         auto get = loaded ? reinterpret_cast<qbai_get_api_fn>(lib.resolve("qbai_get_api")) : nullptr;
         check(get && get(1) && get(1)->version == 1 && get(1)->size == int(QBAI_API_V1_SIZE) && get(2) && get(2)->version == 2
-                  && get(2)->size == int(sizeof(qbai_api)) && get(2)->detect_language && !get(0) && !get(3),
-              QStringLiteral("the fake libqbai: qbai_get_api(1) gives the version 1 table, (2) the whole one with detect_language, 0 and 3 give none"), lib.errorString());
+                  && get(2)->size == int(QBAI_API_V2_SIZE) && get(2)->detect_language && get(3) && get(3)->version == 3 && get(3)->size == int(sizeof(qbai_api)) && get(3)->stretch_pitch
+                  && !get(0) && !get(4),
+              QStringLiteral("the fake libqbai: qbai_get_api(1) gives the version 1 table, (2) the one with detect_language, (3) the whole one with stretch_pitch, 0 and 4 give none"), lib.errorString());
     }
 
     // ================================================================ no engine installed
@@ -503,12 +516,12 @@ int main(int argc, char **argv)
         mm.setThreadSetting(3);
         e.applyThreads();
         check(e.api()->threads() == 3, QStringLiteral("the shared setting of the AI's cores reaches the engine"));
-        check(toolhost::host().aiEngine(1) == e.api() && toolhost::host().aiEngine(2) && toolhost::host().aiEngine(2)->version == 2 && toolhost::host().aiEngine(3) == nullptr,
-              QStringLiteral("tool interface 1.3: aiEngine(1) is the program's own table (one engine in the process), aiEngine(2) the version 2 table, aiEngine(3) none"));
+        check(toolhost::host().aiEngine(1) == e.api() && toolhost::host().aiEngine(2) && toolhost::host().aiEngine(2)->version == 2 && toolhost::host().aiEngine(3) && toolhost::host().aiEngine(3)->version == 3 && toolhost::host().aiEngine(4) == nullptr,
+              QStringLiteral("tool interface 1.3: aiEngine(1) is the program's own table (one engine in the process), aiEngine(2) the version 2 table, aiEngine(3) the version 3 table, aiEngine(4) none"));
         {
             // the sound output of the engine (Read Aloud): open, write, played, pause, resume, stop, close
             const qbai_api *a2 = e.apiFor(2);
-            check(a2 && a2->size == int(sizeof(qbai_api)) && a2->output_open && a2->output_write && a2->output_pause && a2->output_resume && a2->output_stop
+            check(a2 && a2->size == int(QBAI_API_V2_SIZE) && a2->output_open && a2->output_write && a2->output_pause && a2->output_resume && a2->output_stop
                       && a2->output_close && a2->output_played && !(e.api()->size > int(QBAI_API_V1_SIZE)),
                   QStringLiteral("the version 2 table ends with the sound output functions; the version 1 table (what the program holds) has none"));
             typedef void (*OutScale)(double);
@@ -551,13 +564,13 @@ int main(int argc, char **argv)
     std::printf("== a model and the memory rule\n");
     {
         const QString d = work + QStringLiteral("/models");
-        writeFile(d + QStringLiteral("/voice.gguf"), QByteArray(MB, 'x'));
+        writeFile(d + QStringLiteral("/voice.gguf"), QByteArray("CUSTOM") + QByteArray(MB - 6, 'x'));
         writeFile(d + QStringLiteral("/mmproj.gguf"), QByteArray(MB, 'y'));
         writeFile(d + QStringLiteral("/fail.gguf"), QByteArray("FAIL") + QByteArray(1000, 'z'));
         writeFile(d + QStringLiteral("/nogpu.gguf"), QByteArray("NOGPU") + QByteArray(1000, 'z'));
         writeFile(d + QStringLiteral("/asr.bin"), QByteArray(MB, 'w'));
         ai::ModelFiles f;
-        f.kind = QBAI_TTS_POCKET;
+        f.kind = QBAI_TTS_QWEN;
         f.model = d + QStringLiteral("/voice.gguf");
         f.extra = d + QStringLiteral("/mmproj.gguf");
         f.name = QStringLiteral("Test Voice");
@@ -572,7 +585,7 @@ int main(int argc, char **argv)
         check(list.size() == 1 && list[0].id == QLatin1String("read-aloud:test") && list[0].bytes == 2 * MB
                   && list[0].where == QLatin1String("gpu:Fake Card") && list[0].name == QLatin1String("Test Voice") && !mm.changeActive(),
               QStringLiteral("... registered with ModelMemory: its id, name, size (the engine's estimate) and memory; no change under way"));
-        check(m.voices() == QStringList({QStringLiteral("alba"), QStringLiteral("marius")}) && m.sampleRate() == 24000,
+        check(m.voices() == QStringList({QStringLiteral("ryan"), QStringLiteral("vivian")}) && m.sampleRate() == 24000,
               QStringLiteral("its voices and its sample rate"));
         QVector<float> pcm;
         const bool spoke = m.synthesize(QStringLiteral("Hello there."), QStringLiteral("en"), ai::Voice(), nullptr, nullptr, &pcm, &why);
@@ -705,7 +718,7 @@ int main(int argc, char **argv)
                                                    QStringLiteral("voices-en"), QStringLiteral("voices-de"), QStringLiteral("voices-fr"), QStringLiteral("voices-ru")}),
               QStringLiteral("QB_AI_CATALOG: the checks' catalog; a model whose id or file name leaves its folder is left out"), ids.join(QLatin1String(", ")));
         const ai::CatalogModel *t = c.model(QStringLiteral("fake-tts"));
-        check(t && t->engineKind() == QBAI_TTS_POCKET && t->languages == QStringList({QStringLiteral("en"), QStringLiteral("de")})
+        check(t && t->engine == QLatin1String("fake-tts") && t->languages == QStringList({QStringLiteral("en"), QStringLiteral("de")})
                   && t->memoryMB == 50 && t->files.size() == 2 && t->files[1].parts.size() == 2 && t->downloadBytes() == voice.size() + mm1.size() + mm2.size()
                   && t->release == QLatin1String("models-5") && t->published(),
               QStringLiteral("a model: its engine, languages, memory, files (one in two parts), release"));
@@ -805,7 +818,9 @@ int main(int argc, char **argv)
         // a downloaded model with the engine: the catalog's memory figure goes to ModelMemory
         ai::Model m(QStringLiteral("read-aloud:fake-tts"));
         QString why;
-        const bool ok = m.load(ai::modelFiles(t), QStringLiteral("cpu"), &why);
+        ai::ModelFiles mf = ai::modelFiles(t);
+        mf.kind = QBAI_TTS_QWEN;   // 0.100.0: the checks' model is not a Qwen model for the catalog (no voice pack follows its download), but the fake engine loads it as one
+        const bool ok = m.load(mf, QStringLiteral("cpu"), &why);
         check(ok && mm.models().value(0).bytes == 50 * MB && mm.models().value(0).name == QLatin1String("Fake Voice"),
               QStringLiteral("a catalog model loads; ModelMemory gets the catalog's memory figure (50 MB) and its title"), why);
         m.unload();
@@ -935,10 +950,10 @@ int main(int argc, char **argv)
         const QString qbai = kBuild + QStringLiteral("/qbai/libqbai.so.1");
         for (const QString id : {QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine")}) {
             const QJsonObject m = QJsonDocument::fromJson(readAll(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/manifest.json"))).object();
-            check(m.value(QStringLiteral("id")).toString() == id && m.value(QStringLiteral("minApp")).toString() == QLatin1String("0.99.0")
+            check(m.value(QStringLiteral("id")).toString() == id && m.value(QStringLiteral("minApp")).toString() == (id == QLatin1String("ai-engine") ? QLatin1String("0.100.0") : QLatin1String("0.99.0"))
                       && QFileInfo(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh")).isExecutable()
                       && QFileInfo::exists(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/may-be-missing")),
-                  QStringLiteral("addons/%1: its manifest (for 0.99.0 and later), its stage script, left out of a build without its libraries").arg(id));
+                  QStringLiteral("addons/%1: its manifest (for 0.99.0 and later, the AI engine for 0.100.0), its stage script, left out of a build without its libraries").arg(id));
         }
         if (!QFileInfo::exists(pack + QStringLiteral("/lib/libggml.so.1")) || !QFileInfo::exists(qbai)) {
             info(QStringLiteral("(the AI engine's package not built: needs the pack in %1 (tools/get-ai-engine.sh) and %2)").arg(pack, qbai));

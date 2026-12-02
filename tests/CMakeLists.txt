@@ -646,6 +646,14 @@ add_executable(qb_v0990n_tests v0990n_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0990n_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0990n_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0990n_tests qb-fake-qbai)
+# 0.100.0 (items 136 and 138): Read Aloud's engine and core without a window: the one model, liveliness / seed / pitch, the pauses and the
+# gaps on synthetic audio, the style clips, the pronunciation list (in a project, a backup, an encrypted project, Live Sync), the switch of
+# a 0.99.0 setting, the files of removed models, the model state; with the fake libqbai of v0990h; one check with the real model that is
+# skipped when its files are not there (xvfb-run -a ./qb_v0100c_tests /tmp/shots)
+add_executable(qb_v0100c_tests v0100c_tests.cpp)
+target_link_libraries(qb_v0100c_tests PRIVATE qbcore Qt6::Test)
+target_compile_definitions(qb_v0100c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100c_tests qb-fake-qbai)
 # 0.99.0, Live Sync work package 2: discovery (the small multicast DNS writer and strict reader, responder, browser, manual
 # address, multicast lock; real multicast on the loopback interface) (./qb_ls2_tests /tmp/shots)
 add_executable(qb_ls2_tests ls2_tests.cpp)

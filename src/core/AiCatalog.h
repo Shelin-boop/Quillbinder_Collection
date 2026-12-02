@@ -8,20 +8,20 @@
 // Format 1 (the pattern of models-4's catalog.json of Translation Helper):
 //   {"format": 1, "release": "models-5",
 //    "models": [{
-//      "id": "pocket-tts-en",                   unique; the folder <data>/ai-models/<id>
-//      "title": "Pocket TTS, English", "summary": "...",
+//      "id": "qwen3-tts-1.7b-q8",              unique; the folder <data>/ai-models/<id>
+//      "title": "Qwen3-TTS 1.7B, Q8_0", "summary": "...",
 //      "kinds": ["tts"],                        "tts", "asr", "handwriting": which settings pages show it
-//      "engine": "pocket-tts",                  "whisper", "pocket-tts", "qwen3-tts" (the AI engine) or "onnx" (handwriting)
+//      "engine": "qwen3-tts",                   "whisper", "qwen3-tts" (the AI engine) or "onnx" (handwriting); 0.100.0: no more "pocket-tts"
 //      "languages": ["en"],                     ISO 639-1 codes; ["*"]: many
-//      "voices": ["alba", "marius"],            optional: the preset voices (for the page; the engine lists them too)
+//      "voices": ["ryan", "vivian"],            optional: the speakers of a CustomVoice model (for the page; the engine lists them too)
 //      "license": "CC-BY-4.0", "licenseUrl": "...", "credit": "...", "source": "<the original, with its commit>",
 //      "nonCommercial": false,                  true: shown with the license before the download
 //      "sizeMB": 236,                           the download
 //      "memoryMB": 600,                         what it needs loaded (ModelMemory's figure; the engine's estimate without it)
 //      "release": "models-5",                   optional: another release than the catalog's
-//      "model": "pocket-tts.gguf",              the file the engine loads (a name of "files")
-//      "extra": "mmproj-pocket-tts.gguf",       its second file: the mmproj (Pocket TTS), the tokenizer (Qwen); optional
-//      "files": [{"name": "pocket-tts.gguf", "asset": "pocket-tts-en--pocket-tts.gguf", "size": 123, "sha256": "..."},
+//      "model": "qwen3-tts.gguf",               the file the engine loads (a name of "files")
+//      "extra": "tokenizer-12hz-Q8_0.gguf",     its second file: the tokenizer (Qwen); optional
+//      "files": [{"name": "qwen3-tts.gguf", "asset": "qwen3-tts-1.7b-q8--qwen3-tts.gguf", "size": 123, "sha256": "..."},
 //                {"name": "big.gguf", "size": 3000000000, "sha256": "<of the whole file>",
 //                 "parts": [{"asset": "x--big.gguf.part1", "size": ..., "sha256": "..."}, ...]}]   a file above 2 GB in parts
 //    }]}

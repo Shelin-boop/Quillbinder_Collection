@@ -22,7 +22,7 @@ fi
 L=$STAGE/payload/engine/lib
 mkdir -p "$L" "$STAGE/payload/engine/licenses"
 cp -L "$QBAI" "$L/"
-for l in libggml.so.1 libggml-base.so.1 libwhisper.so.1 libllama.so.1 libmtmd.so.1 libqwentts.so.0 libsonic.so.0; do
+for l in libggml.so.1 libggml-base.so.1 libwhisper.so.1 libqwentts.so.0 libsonic.so.0; do
     cp -L "$E/lib/$l" "$L/"
 done
 cp "$E"/lib/libggml-cpu-*.so "$L/"
@@ -34,6 +34,8 @@ fi
 strip --strip-unneeded "$L"/*.so* 2>/dev/null || true
 LIC=$STAGE/payload/engine/licenses
 for f in "$E"/licenses/LICENSE-*.txt; do
+    # llama.cpp is in the pack but not in the package since 0.100.0 (Pocket TTS is gone): its license is not carried
+    [ "$(basename "$f")" = "LICENSE-llama.cpp.txt" ] && continue
     cp "$f" "$LIC/"
 done
 PARTS=$(cat "$E/version.txt")
@@ -51,7 +53,8 @@ This package is built $VULKAN.
 engine/lib/libqbai.so.1
     Quillbinder's wrapper (engines/qbai of the Quillbinder source, Apache License 2.0): the one
     library the program opens; the others are separate shared libraries under their own licences,
-    each replaceable by another build of the same version (same file name).
+    each replaceable by another build of the same version (same file name). It holds miniaudio
+    (public domain or MIT No Attribution: miniaudio.txt): the sound output of Read Aloud.
 
 engine/lib/libggml.so.1, libggml-base.so.1, libggml-cpu-*.so, libggml-vulkan.so
     ggml (github.com/ggml-org/ggml): the computations. Licence: MIT (LICENSE-ggml.txt). Its
@@ -61,13 +64,6 @@ engine/lib/libggml.so.1, libggml-base.so.1, libggml-cpu-*.so, libggml-vulkan.so
 engine/lib/libwhisper.so.1
     whisper.cpp (github.com/ggml-org/whisper.cpp): speech recognition. Licence: MIT
     (LICENSE-whisper.cpp.txt).
-
-engine/lib/libllama.so.1, libmtmd.so.1
-    llama.cpp (github.com/ggml-org/llama.cpp), its libraries only: Pocket TTS. Licence: MIT
-    (LICENSE-llama.cpp.txt). libmtmd holds stb_image (MIT or public domain: stb_image.txt),
-    miniaudio (public domain or MIT No Attribution: miniaudio.txt), subprocess.h (Unlicense:
-    subprocess-Unlicense.txt), xxHash (BSD 2-Clause: xxhash-BSD-2-Clause.txt) and SHA-1 and
-    SHA-256 code in the public domain (sha1-sha256-public-domain.txt).
 
 engine/lib/libqwentts.so.0
     qwentts.cpp (github.com/ServeurpersoCom/qwentts.cpp): Qwen3-TTS. Licence: MIT

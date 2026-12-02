@@ -51,6 +51,8 @@ struct Ra {
     QString body;
 };
 
+QByteArray wavOf(int rate, int samples);
+
 bool raUp(Ra &r, const QString &body)
 {
     const QString catalogFile = qEnvironmentVariable("QB_AI_CATALOG");
@@ -66,16 +68,19 @@ bool raUp(Ra &r, const QString &body)
                                                 QJsonObject{{"name", "tok.gguf"}, {"asset", id + "--k"}, {"size", 500}, {"sha256", "00"}}}}};
     };
     const QJsonArray models{
-        modelJson(QStringLiteral("pocket-tts-en"), QStringLiteral("Pocket TTS English"), QStringLiteral("pocket-tts"), {QStringLiteral("en")},
-                  {QStringLiteral("alba"), QStringLiteral("anna"), QStringLiteral("azelma"), QStringLiteral("charles"), QStringLiteral("michael")}, 50),
+        modelJson(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("Qwen3-TTS 1.7B Q8"), QStringLiteral("qwen3-tts"), {QStringLiteral("en")}, {}, 50),
         modelJson(QStringLiteral("qwen3-tts-1.7b-q4"), QStringLiteral("Qwen3-TTS 1.7B"), QStringLiteral("qwen3-tts"), {QStringLiteral("en"), QStringLiteral("de")}, {}, 100000000)};
     QDir().mkpath(QFileInfo(catalogFile).absolutePath());
     writeText(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-5"}, {"models", models}}).toJson());
-    for (const QString &id : {QStringLiteral("pocket-tts-en"), QStringLiteral("qwen3-tts-1.7b-q4")}) {
+    for (const QString &id : {QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("qwen3-tts-1.7b-q4")}) {
         writeText(ai::modelDir(id) + QStringLiteral("/talker.gguf"), QByteArray(2000, 'm'));
         writeText(ai::modelDir(id) + QStringLiteral("/tok.gguf"), QByteArray(500, 't'));
         writeText(ai::modelDir(id) + QStringLiteral("/.checked"), "ok");
     }
+    // 0.100.0: Qwen3-TTS needs the reference clips of the voice pack; four voices of English are there (the others are not)
+    for (const QString &v : {QStringLiteral("female1"), QStringLiteral("female2"), QStringLiteral("female3"), QStringLiteral("male1")})
+        for (const QString &st : styleIds())
+            writeText(voicesDir(QStringLiteral("en")) + QLatin1Char('/') + v + QLatin1Char('-') + st + QStringLiteral(".wav"), wavOf(24000, 24000));
     const QString fakeLib = ctx().buildDir + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
     g_outStats = reinterpret_cast<OutStats>(QLibrary(fakeLib).resolve("qbai_fake_out_stats"));
     g_outScale = reinterpret_cast<OutScale>(QLibrary(fakeLib).resolve("qbai_fake_out_set_scale"));
@@ -210,21 +215,21 @@ void caseSJ03()   // Pause and Stop
     finishProject(r.w);
 }
 
-void caseSJ04()   // a voice the model lacks is greyed
+void caseSJ04()   // a voice whose clips are not installed is greyed
 {
     Ra r;
     if (!raUp(r, kBody))
         return;
     r.ctl->fillMenu();
     QMenu *m = r.ctl->voiceMenu();
-    check(findAct(m, QStringLiteral("readAloud:female1")) && findAct(m, QStringLiteral("readAloud:female1"))->isEnabled(), QStringLiteral("Female 1 is on (the model has its voice)"));
+    check(findAct(m, QStringLiteral("readAloud:female1")) && findAct(m, QStringLiteral("readAloud:female1"))->isEnabled(), QStringLiteral("Female 1 is on (its clips are installed)"));
     QAction *male2 = findAct(m, QStringLiteral("readAloud:male2"));
-    check(male2 && !male2->isEnabled() && male2->toolTip().contains(QLatin1String("does not have this voice")), QStringLiteral("a voice the model lacks is greyed with the reason"),
+    check(male2 && !male2->isEnabled() && male2->toolTip().contains(QLatin1String("Voice not installed yet")), QStringLiteral("a voice whose clips are not installed is greyed with the reason"),
           male2 ? male2->toolTip() : QString());
-    bool styleGrey = true;
+    bool stylesOn = true;
     for (const QString &st : styleIds())
-        styleGrey = styleGrey && findAct(m, QStringLiteral("readAloud:") + st) && !findAct(m, QStringLiteral("readAloud:") + st)->isEnabled();
-    check(styleGrey, QStringLiteral("the model has no style control: the styles are greyed"));
+        stylesOn = stylesOn && findAct(m, QStringLiteral("readAloud:") + st) && findAct(m, QStringLiteral("readAloud:") + st)->isEnabled();
+    check(stylesOn, QStringLiteral("the three styles of the voice pack are on (Qwen3-TTS has style control)"));
     m->popup(r.ctl->voiceButton()->mapToGlobal(QPoint(0, r.ctl->voiceButton()->height())));
     settle(250);
     shot(m, QStringLiteral("j04-menu"));
@@ -237,7 +242,7 @@ void caseSJ04()   // a voice the model lacks is greyed
     QObject::connect(r.ctl, &Controller::message, [&](const QString &t) { said << t; });
     r.ctl->playAction()->trigger();
     settle(400);
-    check(r.ctl->session().state() == Session::Idle && !said.isEmpty() && said.join(QLatin1Char(' ')).contains(QLatin1String("does not have this voice")),
+    check(r.ctl->session().state() == Session::Idle && !said.isEmpty() && said.join(QLatin1Char(' ')).contains(QLatin1String("not installed")),
           QStringLiteral("Play with that voice does not start and says why"), said.join(QLatin1String(" | ")));
     s.voice = QStringLiteral("female1");
     Config::instance().set(s);
@@ -264,7 +269,7 @@ void caseSJ05()   // a model that does not fit is refused with its reason
     check(!said.isEmpty() && (all.contains(QLatin1String("memory"), Qt::CaseInsensitive) || all.contains(QLatin1String("fit"), Qt::CaseInsensitive)), QStringLiteral("the writer is told why"), all);
     shot(r.w, QStringLiteral("j05-refused"));
     // the rule over 80 % with the small model
-    s.model = QStringLiteral("pocket-tts-en");
+    s.model = QStringLiteral("qwen3-tts-1.7b-q8");
     s.device = QStringLiteral("cpu");   // RAM is the memory of the rule
     Config::instance().set(s);
     said.clear();

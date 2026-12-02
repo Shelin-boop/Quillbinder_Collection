@@ -2,6 +2,7 @@
 #include <QMap>
 #include "core/BinderItem.h"
 #include "core/ProjectTypes.h"
+#include "core/Pronunciation.h"
 #include "core/SyncSafety.h"
 
 #include <QElapsedTimer>
@@ -224,6 +225,12 @@ public:
     QStringList styleListHidden;
     Targets targets;
     QList<Bookmark> projectBookmarks;
+    // 0.100.0 (item 136): the pronunciation list of Read Aloud (core/Pronunciation.h); in the project file, so that backups,
+    // an encrypted project and Live Sync carry it. A project that has entries needs version 0.100.0 (an older program would
+    // drop the section when it saves).
+    pronunciation::List pronunciations;
+    // Replaces the list (normalized: empty entries dropped, a word once, sorted); marks the project changed when it differs.
+    void setPronunciations(const pronunciation::List &list);
     QList<Collection> collections;
     QString templatesFolderId;
     QString notesFolderId;            // where "new bookmark note" documents go

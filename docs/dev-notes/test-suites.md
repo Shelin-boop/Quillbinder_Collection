@@ -287,6 +287,16 @@ each); Write into the text as I speak (off, on); Android's default through `QB_S
 `02-insert`, `03-write-as-I-speak`. `QB_V0990M_REAL=<ggml model>` runs one live recording through the real engine (`<build>/qbai/libqbai.so.1`, from the engine pack) instead (see the
 `ggml-tiny.en.bin` is enough, never committed; the add-on's model check refuses English-only models, so `v061`'s `QB_SPEECH_MODEL_FILE` needs a multilingual one).
 
+## v0100c (0.100.0, P3: Read Aloud's engine and core)
+
+`qb_v0100c_tests` (no window; the fake libqbai of v0990h): the C interface version 3 (temperature and `stretch_pitch` at the table's end, versions
+1 and 2 still served by their sizes), the one model of the catalog, the settings (migration from 0.99.0, the removed model files with path and
+size), the synthesis options reaching the engine (temperature unset = not set, seed, speed, pitch), the pause scaling on synthetic audio
+(`ReadAloudAudio`: gaps found by their level, scaled, speech left alone, robust against noise, silence and very short input), the style
+packs (`styles.json`, a bad zip, a foreign file, the clip chosen by emotion and expression, the voice pack as fallback), the pronunciation
+list (`core/Pronunciation`: whole words, case-insensitive, one list for all languages, applied before synthesis; in the project file, the
+backup, the encrypted project and the Live Sync diff), `modelUsable()`, and the waiting signal. One real-model check runs when `QB_V0100C_REAL_DIR` (a folder with `talker.gguf` and `tokenizer-12hz-Q8_0.gguf`), `QB_V0100C_REAL_CLIP` (a reference clip, .wav) and `QB_V0100C_REAL_CLIP_TEXT` are set and `<build>/qbai/libqbai.so.1` is the real engine; otherwise it prints a "skipped" line.
+
 ## v0990n (0.99.0, item 114: Read Aloud)
 
 `qb_v0990n_tests` (a window; the fake libqbai of v0990h with its fake sound output, so nothing is played): the choices and sentence splitter,

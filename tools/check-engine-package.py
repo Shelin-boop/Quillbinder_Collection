@@ -12,13 +12,13 @@ Prints PASS/FAIL lines; the exit status is the number of failures.
 import fnmatch, json, os, re, subprocess, sys, tempfile, zipfile
 
 EXPECTED = {
-    "ai-engine": ["libqbai.so.1", "libggml.so.1", "libggml-base.so.1", "libwhisper.so.1", "libllama.so.1", "libmtmd.so.1",
+    "ai-engine": ["libqbai.so.1", "libggml.so.1", "libggml-base.so.1", "libwhisper.so.1",
                   "libqwentts.so.0", "libsonic.so.0", "libggml-cpu-*.so"],
     "handwriting-engine": ["libonnxruntime.so.1"],
 }
 OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": []}
 # the license text of each library's own project
-LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-llama.cpp.txt", "LICENSE-qwentts.cpp.txt",
+LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-qwentts.cpp.txt",
                           "LICENSE-sonic.txt"],
             "handwriting-engine": ["LICENSE-onnxruntime.txt"]}
 # the base system: what every Linux with glibc has (the AppImage's own rule)

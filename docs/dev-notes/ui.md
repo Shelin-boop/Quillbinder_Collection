@@ -41,8 +41,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 splitter and `Session`; `ui/ReadAloudController.*` (the toolbar and the Voice menu), `ui/ReadAloudPage.*` (File > Options > Read
 Aloud), `ui/MainWindowReadAloud.cpp` (the switch and the bar in the first row after Tools).
 
-- **The order of the models is one table**: `kModelOrder` in `core/ReadAloud.cpp` (Pocket TTS first where it has the language, then
-  Qwen3-TTS 0.6B, 1.7B Q4, 1.7B Q8). The default is the first that is installed, fits and (when measured) reaches real time.
+- **The order of the models is one table**: `kModelOrder` in `core/ReadAloud.cpp` (since 0.100.0 one entry, Qwen3-TTS 1.7B Q8;
+  the table stays so that a second engine can be added). The default is the first that is installed, fits and (when measured) reaches real time.
 - **Sound**: through the AI engine, not the Media Playback add-on (the program has no Qt Multimedia). `Output` (core) is
   implemented by `EngineOutput` over the version 2 table's `output_*` functions (`src/tools/QbAi.h`, `engines/qbai/output.cpp`:
   miniaudio's device part, f32 mono, a mutex-guarded queue read by the device callback, silence while paused or empty, `played`
