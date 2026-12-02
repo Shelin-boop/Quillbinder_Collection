@@ -218,6 +218,58 @@ project names a conflict copy of the project file `<name> (other version ...).qb
 Quick times of the new cases (this machine, 2 cores, xvfb): see the results of the session's run; the estimates in
 `cs_list.cpp` are what the shard split uses. With them the plan stays at 12 shards of about 60 minutes (budget 200).
 
+## Live Sync in the system test: the family S-F, and U-27 to U-29 (0.99.0)
+
+`cs_livesync.cpp` (S-F01 to S-F08) and `cs_new099d.cpp` (U-27 to U-29). **S-F01** pairing through both windows (Options > Live
+Sync > Pair a Device on one, Join a Project > Pair a Device > Connect by Address on the other, the six digits compared, Codes Match
+on both), sharing, joining, both write in different documents at once (key events into one editor, the X server's keys into the
+other for its last part), the binder's tips and the bar over a document held elsewhere, both programs closed and started again;
+**S-F02** Ask to Edit, Decline ten seconds into the wait (no Take Over 14 s later, Take Over about 20 s after the decline), Take
+Over while the holder types (the snapshot "Before takeover by ...", every key typed before it kept, the draft in Recovery Drafts);
+**S-F03** the host's program killed 4 to 15 s into a stream of commits (3 rounds, 8 in the full profile): the text file left is old
+or new, every JSON file is whole, the project opens, the program starts again, nothing confirmed is lost (the copy's text at the
+kill is what the host had confirmed), the rest arrives or is a draft; **S-F04** three programs (four in the full profile), the
+host killed, the next by priority hosts, the third follows, editing goes on, the old host started again behind a block
+(`ls-block.txt`, `QB_LS_BLOCK`), writes, the block lifted: it follows, its edits are drafts (reached through the menu), the
+folders are equal, the handback after about a minute; **S-F05** Remove a device (it gets no copy when it tries to join), Stop
+Sharing (the others' windows take keys, then closed and opened: copies of their own); **S-F06** Live Sync turned off in Options on
+both, then the shared project and the joined copy opened with the program as it is installed (no Live Sync switches): read-only,
+nothing reaches the folder, no TCP listener and no UDP socket of the program, no service process of that home; **S-F07** an
+encrypted project shared, both write, every file of both folders encrypted, the host's program closed and started again (hosts
+again, the other connects again); **S-F08** a draft made by a takeover, then Compare, Keep as Copy and Take Over in Recovery Drafts.
+**U-27** three of four mind map notes, the format bar's Bold, Italic and Center by mouse (one undo step each, neutral on a mixed
+selection, kept in the file); **U-28** Navigate > Inspect before and after Turn on Live Sync in Options (the entry is listed, chosen
+by mouse, the tab shows; gone again when it is off); **U-29** View > Themes > Dark Mode (the question about colors of one's own:
+Use the Theme as It Is), Help > Welcome Project, every piece of text of every document 4.5 : 1 (a piece with a color or background
+of its own measured on the painted picture: the display blends highlights and recolors links), every note of its mind map.
+
+**Real programs.** Every device is `quillbinder` with a home of its own (`HOME`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME` under the case's
+work folder; the case's settings copied, then `livesync/enabled` and `livesync/deviceName`), a file key store
+(`QB_TEST_KEYSTORE=file:`), a port of its own (`QB_LS_PORT`), no discovery (`QB_LS_NO_DISCOVERY`) and the others' addresses
+(`QB_LS_PEERS`): since this family the program's own service honors these three switches as the service process does (test builds,
+`LiveSyncServiceControl.cpp`). A device's key and id are made first by a service process of that home (`QB_LS_SWITCH_ON`,
+`QB_LS_IDLE_MS=300`); its certificate in `device.json` gives the id. Pairing is written into `peers.json` (every device with every
+other) except in S-F01; sharing and joining go through the windows in every case. Text on disk is read from `content/<id>/text.md`
+with whitespace folded, or from a copy of the folder opened as a project; encrypted folders are added to the case's vault (read only).
+The sockets are listed with `ss -H -l -n -t -u -p` where it is installed, else from `/proc/net/{tcp,tcp6,udp,udp6}` and the socket
+inodes of `/proc/<pid>/fd` (the container `ubuntu:24.04` has no `ss`; the case says which it used). No case of the family needs root.
+
+**The driver** (`tests/crashsafe/driver.cpp`, `<build>/tests/libqbdriver.so`, Linux only): loaded with `LD_PRELOAD` when
+`QB_CS_DRIVER` is set (never in a `--live-sync-service` process), it serves the local socket `qbdrv-<pid>` with one JSON object per
+line: `ping`, `windows`, `texts`, `find`, `click`, `trigger` / `action` (a menu command by object name; its menus get `aboutToShow`
+first, as when they open), `input` (an input dialog), `msgbox`, `combo`, `items` / `pick` (a list or tree by object name; `last` takes
+the last match), `binder` (the rows and the tips on their right end: the lock marks), `show` (a click on a binder row), `editor`,
+`focusEditor`, `type` / `typing` (key events into the main editor at a rhythm, with pauses), `key`, `lineEdit`, `close`, `prop`,
+`grab`. Qt only: the program's own classes are not reachable from a library, so the driver sees what the writer sees. A click is
+made after the answer is sent, and the button is looked up again then (the bars are built anew at every change of state). On
+Windows the family is skipped (`plat::notOnThisPlatform`).
+
+**Pitfalls.** The arguments of a call are evaluated in no fixed order: `check(waitFor(... fills d ...), what, d)` read `d` before the
+wait (every such check is now a wait, then a check). A document held by another device is not set read-only: the lock gate holds
+the key and drops it when the lock is refused, so the cases check that a key changes nothing. The driver's typing counts as running
+during its pauses too (else a wait ended in a pause and the next typing ran into it). Pairing by address keeps no address: without
+discovery, Join a Project finds a paired device's projects only through `QB_LS_PEERS`.
+
 ## welcdark (0.99.0)
 
 The welcome project (English and ten translations, made from `resources/welcome`) on the light and the dark board that every theme leads to: text of each mind map note against its fill (or the shape under it, or the board) 4.5 : 1, borders and lines 3 : 1. Pitfall: a note with a fill but no text color of its own takes the board's text color, light on a dark board, so a pastel fill needs `textColor` and `borderColor` in the outline (the program itself does not choose text by the fill). Pictures of the board go to the shots folder. 33 checks.

@@ -260,6 +260,18 @@ void caseSJ02();
 void caseSJ03();
 void caseSJ04();
 void caseSJ05();                          // the .qbx, or the .scriv
+// 0.99.0 (cs_livesync.cpp): Live Sync between real programs; (cs_new099d.cpp) three things of the version through the window
+void caseSF01();
+void caseSF02();
+void caseSF03();
+void caseSF04();
+void caseSF05();
+void caseSF06();
+void caseSF07();
+void caseSF08();
+void caseU27();
+void caseU28();
+void caseU29();
 MainWindow *reopenWindow(MainWindow *w);                    // save, close, open again (deletes w)
 QString docText(Project *p, BinderItem *it);
 QString pdfToText(const QString &pdf, bool layout = false);
