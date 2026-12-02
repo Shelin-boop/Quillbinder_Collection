@@ -2054,6 +2054,7 @@ void Service::onTlsLink(TlsLink *link)
                 return link->close(QStringLiteral("PAIRING_BUSY"));
             m_pairLink = link;
             m_pairing = new net::PairingSession(net::PairingSession::Role::Host, link, m_id, m_peers.get(), &m_pairWindow, link);
+            m_pairing->setDisplayName(m_cfg.deviceName);
             endPairingWith(link);
             connect(m_pairing.data(), &net::PairingSession::codeReady, this, [this](const QString &code) {
                 m_pairCode = code;
@@ -2429,6 +2430,7 @@ void Service::pairWith(const QString &host, quint16 port)
     connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
         if (st == Link::State::Ready && !m_pairing) {
             m_pairing = new net::PairingSession(net::PairingSession::Role::Guest, link, m_id, m_peers.get(), nullptr, link);
+            m_pairing->setDisplayName(m_cfg.deviceName);
             endPairingWith(link);
             connect(m_pairing.data(), &net::PairingSession::codeReady, this, [this](const QString &code) {
                 m_pairCode = code;

@@ -207,7 +207,7 @@ void PairingSession::start()
         commitment = pairingCommitment(self->pin(), link->peer().pin, nonceMine);
         link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_COMMIT")},
                         {QStringLiteral("c"), QString::fromLatin1(commitment.toHex())},
-                        {QStringLiteral("name"), self->name()},
+                        {QStringLiteral("name"), ownName()},
                         {QStringLiteral("instance"), self->instanceId()}});
     }
 }
@@ -243,7 +243,7 @@ void PairingSession::onFrame(const Frame &f)
         step = 2;
         link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_NONCE")},
                         {QStringLiteral("n"), QString::fromLatin1(nonceMine.toHex())},
-                        {QStringLiteral("name"), self->name()},
+                        {QStringLiteral("name"), ownName()},
                         {QStringLiteral("instance"), self->instanceId()}});
         return;
     }

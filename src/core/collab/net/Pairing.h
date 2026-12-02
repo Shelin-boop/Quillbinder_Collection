@@ -78,6 +78,8 @@ public:
     void confirm(bool match);
     // the name and instance id the other side told (known from the commitment or the nonce on)
     QString peerName() const { return otherName; }
+    // the name this device tells the other (the one chosen in the options); empty = the identity's own name
+    void setDisplayName(const QString &name) { shownName = name; }
 
 signals:
     void codeReady(const QString &code);
@@ -99,7 +101,8 @@ private:
     PeerStore *peers;
     PairingWindow *window;
     QByteArray nonceMine, nonceTheirs, commitment;
-    QString otherName, otherInstance;
+    QString otherName, otherInstance, shownName;
+    QString ownName() const { return shownName.isEmpty() ? self->name() : shownName; }
     QString shownCode;
     bool decided = false, mine = false, theirsKnown = false, theirs = false, done = false, attempting = false;
     int step = 0;

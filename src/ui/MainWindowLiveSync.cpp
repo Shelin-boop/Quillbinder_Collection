@@ -371,8 +371,14 @@ void LiveSyncGlue::onState()
     const int st = m_client->stateCode();
     if (st != m_lastState) {
         m_lastState = st;
-        if (st == int(collab::ShareState::NotConnected))
+        if (st == int(collab::ShareState::NotConnected)) {
             m_window->showStatusNote(tr("Not connected. Your changes are kept on this device."), 0);
+            m_offlineNote = true;
+        } else if (m_offlineNote) {
+            // the connection is back: the note that stayed (no time limit) goes
+            m_offlineNote = false;
+            m_window->clearStatusNote();
+        }
     }
     m_window->updateActions();
 }

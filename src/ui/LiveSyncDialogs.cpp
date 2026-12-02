@@ -266,10 +266,12 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
         m_state->setText(tr("Waiting for the other device..."));
     });
     connect(m_match, &QPushButton::clicked, this, [&c, this] {
-        c.answerPairing(true);
+        // the waiting text first: when this is the second device to answer, answerPairing() finishes the pairing at once
+        // and the dialog's finished() slot sets "Paired" (it must not be overwritten afterward)
         m_match->setEnabled(false);
         m_differ->setEnabled(false);
         m_state->setText(tr("Waiting for the other device to confirm..."));
+        c.answerPairing(true);
     });
     connect(m_differ, &QPushButton::clicked, this, [&c, this] {
         c.answerPairing(false);
