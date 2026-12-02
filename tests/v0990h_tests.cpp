@@ -762,8 +762,9 @@ int main(int argc, char **argv)
               QStringLiteral("a download that stopped at the second file goes on there (the first is not fetched again)"), two2.message);
         const Done cancelled = waitFinished(d, [&] { d.download(QStringLiteral("fake-asr")); d.cancel(); });
         check(!cancelled.ok && cancelled.message.contains(QLatin1String("cancelled")) && !ai::isInstalled(*c.model(QStringLiteral("fake-asr")))
-                  && !QFileInfo::exists(ai::modelDir(QStringLiteral("fake-asr")) + QStringLiteral("/asr.bin.part")),
-              QStringLiteral("a cancelled download leaves nothing behind"), cancelled.message);
+                  && !QFileInfo::exists(ai::modelDir(QStringLiteral("fake-asr")) + QStringLiteral("/asr.bin")),
+              QStringLiteral("a cancelled download installs nothing and puts no file in place (0.100.0: what was fetched stays as .part for the next try)"),
+              cancelled.message);
         const Done huge = waitFinished(d, [&] { d.download(QStringLiteral("fake-huge")); });
         check(!huge.ok && huge.message.contains(QLatin1String("memory")), QStringLiteral("a model too large for the computer is not downloaded"));
 

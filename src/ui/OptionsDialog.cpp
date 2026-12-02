@@ -1,6 +1,8 @@
 #include "ui/OptionsDialog.h"
 #include "ui/handwriting/HandwritingPage.h"
 #include "ui/ReadAloudPage.h"
+#include "ui/AiModelWindow.h"
+#include "core/AiCatalog.h"
 #include "ui/EncryptionPage.h"
 #include "ui/LiveSyncPage.h"
 #include "ui/ProfileDialogs.h"
@@ -712,6 +714,35 @@ QWidget *OptionsDialog::generalSection()
                           "not loaded, and the message line under the inspector says why. When the system reports a "
                           "shortage of memory, idle models are unloaded at once."),
                        ai));
+        // 0.100.0 (item 135): the models of every function in one window (size, memory, whether each fits this computer,
+        // download and removal); the pages of the functions choose a model with drop-down lists
+        auto *modelsLabel = new QLabel(ai);
+        modelsLabel->setObjectName(QStringLiteral("optAiModelsSummary"));
+        modelsLabel->setWordWrap(true);
+        auto summary = [modelsLabel] {
+            int have = 0, all = 0;
+            for (const ai::CatalogModel &m : ai::Catalog::builtIn().models) {
+                if (m.is(QStringLiteral("voicepack")) || m.is(QStringLiteral("stylepack")))
+                    continue;
+                ++all;
+                have += ai::isInstalled(m) ? 1 : 0;
+            }
+            modelsLabel->setText(tr("%1 of %2 models are downloaded.").arg(have).arg(all));
+        };
+        summary();
+        auto *allModels = new QPushButton(tr("All Models..."), ai);
+        allModels->setObjectName(QStringLiteral("optAiAllModels"));
+        allModels->setToolTip(tr("Opens the window with the models of all functions: size on disk, memory, whether they fit "
+                                 "this computer, download and removal"));
+        connect(allModels, &QPushButton::clicked, ai, [ai, summary] {
+            AiModelWindow *w = AiModelWindow::open({}, ai);
+            QObject::disconnect(w, &AiModelWindow::changed, ai, nullptr);
+            connect(w, &AiModelWindow::changed, ai, summary);
+        });
+        auto *modelsRow = new QHBoxLayout;
+        modelsRow->addWidget(modelsLabel, 1);
+        modelsRow->addWidget(allModels);
+        f->addRow(tr("Models:"), modelsRow);
         m_aiMemory = new QLabel(ai);
         m_aiMemory->setObjectName(QStringLiteral("optAiMemory"));
         m_aiMemory->setTextFormat(Qt::PlainText);

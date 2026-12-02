@@ -316,6 +316,15 @@ process, the real engine when built (Sonic's speed with the pitch kept; the real
 model) and `QB_AI_WHISPER_SAMPLE` (jfk.wav) a real transcription; `QB_AI_QWEN_TALKER`/`QB_AI_QWEN_CODEC` a word of Qwen3-TTS).
 The recipe checks take the packs from `QB_AI_ENGINE_DIR` and `QB_ONNXRUNTIME_DIR` (default `build/ai-engine`,
 `build/onnxruntime`). Without the pack and libqbai those parts print a line and are not counted.
+## v0100f (0.100.0: the model menus, the download window, resumed downloads)
+
+`qb_v0100f_tests` (49 checks): `core/AiModelInfo.*` (fits this computer by the 80 % rule with injected RAM figures, size on disk, the files of removed
+models and the provider interface), `ui/AiModelForm.*` (every catalog model reachable through the menus, rows only where there is a choice, the "not downloaded"
+marks, choosing a missing model opens the window, "All Models..."), `ui/AiModelWindow.*` (fits, Download through a local HTTP server, Remove, the leftovers),
+`ui/AiDownloads.*` resume (server with Range, one answering 200, one answering 416, a file in two parts), the Options button and the Handwriting install
+dialog. Needs nothing but the build (no engine, no network: the "release" is a `QTcpServer` of the test; `QB_AI_CATALOG` and `QB_AI_MODEL_SOURCE`).
+`xvfb-run -a build/tests/qb_v0100f_tests /tmp/shots`. The tablet fit test has the entry `models` (`QB_FIT_ONLY=models`).
+
 ## v0990o (0.99.0: handwriting, part 2)
 
 `qb_v0990o_tests`: the model's input (96 high, width a multiple of 8, padding, planes, see-through pictures), the codec JSON, the

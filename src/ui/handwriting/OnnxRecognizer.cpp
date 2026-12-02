@@ -2,7 +2,8 @@
 
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
-#include "ui/AiInstallPanel.h"
+#include "ui/AiEngineBar.h"
+#include "ui/AiModelForm.h"
 #include "ui/handwriting/HandwritingSettings.h"
 
 #include "third_party/onnxruntime/onnxruntime_c_api.h"
@@ -441,13 +442,19 @@ OnnxRecognizer *installOnnxRecognizer(QObject *parent)
         dlg.setObjectName(QStringLiteral("hwInstallDialog"));
         dlg.setWindowTitle(QCoreApplication::translate("qb::handwriting::OnnxRecognizer", "Install Handwriting"));
         auto *lay = new QVBoxLayout(&dlg);
-        auto *panel = new AiInstallPanel(ai::handwritingEngineId(), {QStringLiteral("handwriting"), QStringLiteral("wordlist")}, &dlg);
-        panel->setObjectName(QStringLiteral("hwInstallPanel"));
-        lay->addWidget(panel);
+        // 0.100.0 (item 135): the engine line and the model menus (engine, language) instead of a list; a model that is not
+        // downloaded opens the download window
+        auto *bar = new AiEngineBar(ai::handwritingEngineId(), &dlg);
+        bar->setObjectName(QStringLiteral("hwEngineBar"));
+        lay->addWidget(bar);
+        auto *form = new AiModelForm({QStringLiteral("handwriting"), QStringLiteral("wordlist")}, &dlg);
+        form->setObjectName(QStringLiteral("hwModelForm"));
+        lay->addWidget(form);
+        lay->addStretch(1);
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
         QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
         lay->addWidget(buttons);
-        dlg.resize(760, 460);
+        dlg.resize(560, 320);
         dlg.exec();
     };
     inst.status = []() -> QString {

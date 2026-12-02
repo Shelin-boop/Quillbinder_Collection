@@ -40,6 +40,24 @@ bool sha256Of(const QString &path, QString *hex)
     *hex = QString::fromLatin1(h.result().toHex());
     return true;
 }
+// the SHA-256 of a part of a file (0.100.0: a part of a file in parts that was fetched before the stop)
+bool sha256OfRegion(const QString &path, qint64 offset, qint64 length, QString *hex)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || !f.seek(offset))
+        return false;
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    qint64 left = length;
+    while (left > 0) {
+        const QByteArray chunk = f.read(qMin<qint64>(left, 1 << 20));
+        if (chunk.isEmpty())
+            return false;
+        h.addData(chunk);
+        left -= chunk.size();
+    }
+    *hex = QString::fromLatin1(h.result().toHex());
+    return true;
+}
 } // namespace
 
 AiDownloads &AiDownloads::instance()
@@ -50,7 +68,7 @@ AiDownloads &AiDownloads::instance()
 
 AiDownloads::AiDownloads(QObject *parent) : QObject(parent) {}
 
-QNetworkReply *AiDownloads::get(const QString &url)
+QNetworkReply *AiDownloads::get(const QString &url, qint64 resumeFrom)
 {
     if (!m_net)
         m_net = new QNetworkAccessManager(this);
@@ -63,6 +81,8 @@ QNetworkReply *AiDownloads::get(const QString &url)
     req.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
     req.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
     req.setTransferTimeout(60000);   // no data for a minute: the connection is gone
+    if (resumeFrom > 0)   // 0.100.0 (AU-08): a stopped download goes on where it stopped
+        req.setRawHeader("Range", QByteArrayLiteral("bytes=") + QByteArray::number(resumeFrom) + '-');
     ++m_requests;
     return m_net->get(req);
 }
@@ -154,19 +174,37 @@ void AiDownloads::download(const QString &modelId)
             continue;   // checked in an earlier download that stopped later
         QFile::remove(okMarker(dir, f.name));
         const QList<ai::CatalogFile> parts = f.parts.isEmpty() ? QList<ai::CatalogFile>{f} : f.parts;
+        // 0.100.0 (AU-08): what an earlier, stopped download left in "<file>.part" is kept: parts that are complete and
+        // whose SHA-256 fits are not fetched again, the one that was stopped goes on where it stopped
+        qint64 have = QFileInfo(target + QStringLiteral(".part")).size();
+        qint64 filePos = 0;
+        bool skipping = parts.size() > 1;
         for (int i = 0; i < parts.size(); ++i) {
+            const qint64 start = filePos;
+            filePos += parts[i].size;
+            m_total += parts[i].size;
+            if (skipping && i < parts.size() - 1 && have >= filePos) {   // (the last part always goes through the piece, which places the file)
+                QString hex;
+                if (sha256OfRegion(target + QStringLiteral(".part"), start, parts[i].size, &hex) && hex == parts[i].sha256) {
+                    m_doneBefore += parts[i].size;
+                    continue;
+                }
+                QFile(target + QStringLiteral(".part")).resize(start);   // this part and what follows are fetched again
+                have = start;
+            }
+            skipping = false;
             Piece p;
             p.url = ai::fileAddress(*m, parts[i]);
             p.target = target + QStringLiteral(".part");
             p.size = parts[i].size;
             p.sha256 = parts[i].sha256;
+            p.fileOffset = start;
             p.first = i == 0;
             p.last = i == parts.size() - 1;
             p.wholeSize = f.size;
             p.wholeSha256 = f.sha256;
             p.finalName = f.name;
             m_pieces << p;
-            m_total += p.size;
         }
     }
     nextPiece();
@@ -230,18 +268,67 @@ void AiDownloads::nextPiece()
                          "AppImage once from the project's page.").arg(QStringLiteral(QB_APP_NAME)));
         return;
     }
+    // 0.100.0 (AU-08): an earlier, stopped download of this piece is continued (HTTP Range); its bytes go into the hash first
+    qint64 resume = 0;
+    if (!m_engineJob) {
+        resume = QFileInfo(p.target).exists() ? QFileInfo(p.target).size() - p.fileOffset : 0;
+        if (resume < 0 || (p.size > 0 && resume >= p.size))
+            resume = 0;
+    }
     m_file.close();
     m_file.setFileName(p.target);
-    if (!m_file.open(p.first ? (QIODevice::WriteOnly | QIODevice::Truncate) : (QIODevice::WriteOnly | QIODevice::Append))) {
+    if (!m_file.open(QIODevice::ReadWrite) || !m_file.resize(p.fileOffset + resume)) {
         finish(false, tr("%1 could not be written.").arg(QDir::toNativeSeparators(p.target)));
         return;
     }
     m_hash.reset();
-    m_pieceDone = 0;
+    if (resume > 0) {
+        bool ok = m_file.seek(p.fileOffset);
+        qint64 left = resume;
+        while (ok && left > 0) {
+            const QByteArray chunk = m_file.read(qMin<qint64>(left, 1 << 20));
+            ok = !chunk.isEmpty();
+            m_hash.addData(chunk);
+            left -= chunk.size();
+        }
+        if (!ok) {   // the kept part cannot be read: from the start
+            m_hash.reset();
+            m_file.resize(p.fileOffset);
+            resume = 0;
+        }
+    }
+    m_file.seek(p.fileOffset + resume);
+    m_pieceDone = resume;
+    m_resume = resume;
+    m_rangeChecked = false;
+    m_badRange = false;
     m_tooLarge = false;
-    QNetworkReply *reply = get(p.url);
+    if (resume > 0)
+        emit progress(m_job, m_doneBefore + m_pieceDone, m_total);
+    QNetworkReply *reply = get(p.url, resume);
     m_reply = reply;
     connect(reply, &QNetworkReply::readyRead, this, [this, reply, p] {
+        if (!m_rangeChecked) {
+            m_rangeChecked = true;
+            const int st = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            if (m_resume > 0 && st == 206) {
+                // the server must go on at the byte asked for
+                const QByteArray cr = reply->rawHeader("Content-Range");   // "bytes 100-999/1000"
+                const QByteArray from = cr.mid(cr.indexOf(' ') + 1).split('-').value(0).trimmed();
+                if (!cr.isEmpty() && from.toLongLong() != m_resume) {
+                    m_badRange = true;
+                    reply->abort();
+                    return;
+                }
+            } else if (m_resume > 0) {
+                // the server (or the file) does not do ranges: the whole file comes again, from the start
+                m_file.resize(p.fileOffset);
+                m_file.seek(p.fileOffset);
+                m_hash.reset();
+                m_pieceDone = 0;
+                m_resume = 0;
+            }
+        }
         const QByteArray chunk = reply->readAll();
         m_pieceDone += chunk.size();
         const qint64 limit = p.size > 0 ? p.size : kEngineLimit;
@@ -264,19 +351,33 @@ void AiDownloads::nextPiece()
         m_file.close();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const bool local = reply->url().isLocalFile();
+        if (m_resume > 0 && status == 416 && !m_cancelled) {
+            // the kept part does not fit what the server has: this piece again, from its start
+            QFile(p.target).resize(p.fileOffset);
+            nextPiece();
+            return;
+        }
         QString problem;
-        if (m_cancelled)
+        bool keepPart = false;   // what was fetched stays for the next try (a stop, a lost connection)
+        if (m_cancelled) {
             problem = tr("The download was cancelled.");
-        else if (m_tooLarge || !written)
+            keepPart = true;
+        } else if (m_badRange) {
+            problem = tr("The server answered a continued download with another part of the file, so it was not kept.");
+        } else if (m_tooLarge || !written) {
             problem = tr("The download failed: the file could not be written, or is larger than announced.");
-        else if (reply->error() != QNetworkReply::NoError || (!local && status != 200))
+        } else if (reply->error() != QNetworkReply::NoError || (!local && status != 200 && status != 206)) {
             problem = tr("The download failed (%1).").arg(reply->errorString());
-        else if (p.size > 0 && m_pieceDone != p.size)
+            keepPart = true;
+        } else if (p.size > 0 && m_pieceDone != p.size) {
             problem = tr("The download is incomplete (%1 of %2 bytes).").arg(m_pieceDone).arg(p.size);
-        else if (!p.sha256.isEmpty() && QString::fromLatin1(m_hash.result().toHex()) != p.sha256)
+            keepPart = true;
+        } else if (!p.sha256.isEmpty() && QString::fromLatin1(m_hash.result().toHex()) != p.sha256) {
             problem = tr("The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept.");
+        }
         if (!problem.isEmpty()) {
-            QFile::remove(p.target);
+            if (!(keepPart && !m_engineJob))
+                QFile::remove(p.target);
             finish(false, problem);
             return;
         }

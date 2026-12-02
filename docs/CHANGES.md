@@ -14,6 +14,21 @@ Manual in the program) describes every function.
   fail. The three styles of 0.99.0 are points of the grid (calm 3/1, neutral 3/3, action 3/5). The packs are listed in the program's catalog as not
   published yet until the release exists; the program side follows in another package. The release `models-5` is not touched.
 
+**The AI model menus and the download window (item 135, AU-08)**
+
+- **One short form of drop-down lists** (engine, language, size; each only where the function has a choice) replaces the long lists where an AI model is chosen
+  (`ui/AiModelForm.*`, a reusable component with a documented API). Every model of the catalog is listed, downloaded or not (marked "not downloaded").
+  Applied to the Handwriting install dialog (the engine line `ui/AiEngineBar.*` and the menus) and, as the button **All Models...**, to File > Options > General >
+  AI Models; Read Aloud, Speech Transcription and Translation Helper can use the same components in their own packages.
+- **The download window** (`ui/AiModelWindow.*`): opens when a model that is not downloaded is chosen, and with **All Models...** for every function. Per model:
+  size on disk, memory, **whether it fits this computer** (the memory rule of the AI models, `core/AiModelInfo.*`), state; Download, Remove, Cancel with progress.
+  It also lists the **files of removed models** (0.99.0's models that the catalog no longer has) with their sizes and removes them on request; the list comes
+  from `ai::removedModelFiles()`, which takes the core's own list through `ai::setRemovedFilesProvider()`. Modal windows (File > Options) are blocked by it, not the other way.
+- Fix (audit AU-08, Low): **a stopped model download goes on where it stopped**, as the manual said. The partial file is kept, the next download asks for the rest (HTTP
+  Range), the bytes already there go into the SHA-256, and the whole file is checked at the end; finished parts of a file in parts are checked again and not fetched
+  again. A server that answers 200 or 416 gets a fresh start of that file.
+- Checks: suite `v0100f` (49 checks, with a local HTTP server that does ranges, one that does not and one that answers 416); the tablet fit test has the new windows.
+
 ## 0.99.0 beta (2026-11-27)
 
 New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-qt6.12-r2`).

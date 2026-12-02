@@ -11,6 +11,10 @@
 //    be unsigned after the writer's yes (as Help > Add-ons and Updates > Install Update or Add-on allows).
 //  - A voice pack (Read Aloud): downloaded as a model (the zip, checked), then unpacked into read-aloud-voices/<lang>/ by
 //    readaloud::installVoicePack; a Qwen model's download is followed by the pack of the Read Aloud language.
+//  - Resuming (0.100.0, AU-08): a download that was stopped (Cancel, a lost connection) keeps "<file>.part"; the next one asks
+//    for the rest with an HTTP Range header, takes what is there into the SHA-256 and checks the whole at the end. A server
+//    that does not do ranges (answers 200 or 416) sends the file again from its start. A file in parts keeps its finished
+//    parts (their SHA-256 is checked again before they count).
 //  - A model: its files one after the other into <data>/ai-models/<id>, each checked against its size and SHA-256 (a file in
 //    parts: each part, then the whole); the model counts as installed when all are checked.
 #include <QCryptographicHash>
@@ -69,13 +73,14 @@ private:
         QString target;          // the file it goes into (appended for the second and later part)
         qint64 size = 0;
         QString sha256;
+        qint64 fileOffset = 0;   // where this piece begins in the target (the parts of a file follow each other)
         bool first = true;       // the first piece of its file (the file is begun anew)
         bool last = true;        // the last piece of its file: then the whole file is checked and put in place
         qint64 wholeSize = 0;
         QString wholeSha256;
         QString finalName;       // the file's name in the model's folder
     };
-    QNetworkReply *get(const QString &url);
+    QNetworkReply *get(const QString &url, qint64 resumeFrom = 0);
     void nextPiece();
     void finish(bool ok, const QString &message);
     bool placeFile(const Piece &p, QString *error);
@@ -89,6 +94,8 @@ private:
     QCryptographicHash m_hash{QCryptographicHash::Sha256};
     qint64 m_pieceDone = 0;
     qint64 m_doneBefore = 0, m_total = 0;
+    qint64 m_resume = 0;         // the bytes of the piece that were there already (the request asks for the rest)
+    bool m_rangeChecked = false, m_badRange = false;
     bool m_cancelled = false, m_tooLarge = false;
     int m_requests = 0;
 };
