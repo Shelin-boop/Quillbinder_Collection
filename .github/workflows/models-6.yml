@@ -1,0 +1,236 @@
+# 0.100.0: the style clips of Read Aloud, on the release "models-6" of this repository: for each of the seven languages, six designed
+# voices in 25 styles (5 emotion steps 1 whiny ... 3 neutral ... 5 happy x 5 expression steps 1 calm ... 3 even ... 5 active), made
+# from written descriptions with Qwen3-TTS VoiceDesign 1.7B (tools/models/style-clips.py and style-clips.cpp), each clip checked
+# (length, not silent, no clipping; the speaker against the voice's middle clip; understood by whisper.cpp), the packs
+# read-aloud-styles-<lang>.zip with an index (voice, emotion, expression, file, the presets calm, neutral and action as points of the
+# grid) and the catalog `catalog.json` (format 1, src/core/AiCatalog.h) that lists them.
+#
+# What it does: the job "clips" (language x voice = 42 jobs, 20 at a time) makes the 25 clips of one voice: up to three seeds for each
+# clip, the first try that passes all checks is used, and when all three fail the best try is used anyway (the job never fails because
+# a clip failed its checks; every value of every try goes into a TSV log). The job "collect" packs one zip per language, writes the
+# catalog and the summary with the weakest clips. The job "publish" (the only one with write permission; no checkout, nothing built
+# or downloaded runs there) creates the pre-release "models-6" ("not for downloading": the program fetches what it needs) and uploads
+# the zips, the logs and catalog.json (last). It does nothing when the release has catalog.json already. A published release is never
+# changed, and the release models-5 is never touched by this workflow.
+# After a run: put the catalog.json of the release into the program's catalog with
+#   python3 tools/models/make-catalog.py styles-json resources/ai/models.json --catalog catalog.json
+# and read the weakest clips in the run's summary (and clips-<lang>.tsv, tries-<lang>.tsv) to tune the thresholds of style-clips.py.
+# Runs by pushing to a branch models-6/** and by hand (once it is on main).
+name: AI models (models-6)
+
+on:
+  push:
+    branches: ['models-6/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: models-6
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: models-6
+  # whisper.cpp at the project's pin (tools/get-whisper.sh); only its command line is built here, the pack has none
+  WHISPER_TAG: v1.9.5
+  WHISPER_COMMIT: d1be6fde11ac6e0407606b4e42fe72d34add8037
+
+jobs:
+  state:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      there: ${{ steps.state.outputs.there }}
+    steps:
+      - name: Is it there already
+        id: state
+        run: |
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qxF catalog.json <<< "$have"; then
+            echo "The release $RELEASE_TAG has its files already: nothing to do."
+            echo "there=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "there=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  clips:
+    # One voice in one language: 25 clips, up to three seeds each. The middle clip (emotion 3, expression 3) is made first.
+    needs: state
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && needs.state.outputs.there != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        lang: [en, de, es, fr, pt, it, ru]
+        voice: [female1, female2, female3, male1, male2, male3]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: The engine libraries (the pack of this recipe, built from the pinned sources without it)
+        env:
+          QB_AI_ENGINE_VULKAN: 'OFF'
+          GH_TOKEN: ${{ github.token }}
+        run: tools/get-ai-engine.sh "$PWD/build/ai-engine"   # an absolute prefix: the script builds parts from other folders
+      - name: The designing tool (the engine's public interface only), next to the libraries
+        run: |
+          g++ -std=c++17 -O2 -I build/ai-engine/include tools/models/style-clips.cpp -o build/ai-engine/lib/style-clips \
+              -Lbuild/ai-engine/lib -l:libqwentts.so.0 -Wl,-rpath,'$ORIGIN'
+          ls -la build/ai-engine/lib | head -30
+      - name: whisper.cpp's command line (kept with the cache, keyed by the pinned commit)
+        id: whisper-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: build/whisper-cli
+          key: whisper-cli-${{ env.WHISPER_COMMIT }}-avx2-r1
+      - name: Build whisper.cpp's command line (only without the cache)
+        if: steps.whisper-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --quiet --depth 1 --branch "$WHISPER_TAG" https://github.com/ggml-org/whisper.cpp whisper-src
+          test "$(git -C whisper-src rev-parse HEAD)" = "$WHISPER_COMMIT"
+          cmake -S whisper-src -B whisper-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+              -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_OPENMP=OFF -DGGML_CCACHE=OFF \
+              -DWHISPER_SDL2=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF >/dev/null
+          cmake --build whisper-build -j"$(nproc)" --target whisper-cli
+          mkdir -p build/whisper-cli
+          cp whisper-build/bin/whisper-cli build/whisper-cli/whisper-cli
+      - name: The whisper.cpp model (kept with the cache; size and SHA-256 are checked either way)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: whisper-model
+          key: whisper-model-large-v3-turbo-q8_0-317eb69c11673c9d
+      - name: Download the models at their pins (VoiceDesign, Base for the speaker embedding, whisper)
+        run: |
+          python3 -I tools/models/fetch-hf.py tools/models/models-6-sources.json qwen-voicedesign src
+          python3 -I tools/models/fetch-hf.py tools/models/models-6-sources.json qwen-base-speaker src
+          python3 -I tools/models/fetch-hf.py tools/models/models-6-sources.json whisper-large-v3-turbo-q8 whisper-model
+          ls -la src whisper-model build/whisper-cli
+      - name: Design and check the 25 clips
+        run: |
+          mkdir -p out
+          python3 -I tools/models/style-clips.py make ${{ matrix.lang }} ${{ matrix.voice }} "$PWD/build/ai-engine/lib/style-clips" \
+              "$PWD/src/qwen-talker-1.7b-voicedesign-Q8_0.gguf" "$PWD/src/qwen-talker-1.7b-base-Q8_0.gguf" \
+              "$PWD/src/qwen-tokenizer-12hz-Q8_0.gguf" "$PWD/build/whisper-cli/whisper-cli" \
+              "$PWD/whisper-model/ggml-large-v3-turbo-q8_0.bin" out 2>&1 | tee out/make-${{ matrix.lang }}-${{ matrix.voice }}.log
+          test "${PIPESTATUS[0]}" = 0
+      - name: The weakest clips of this voice
+        if: always()
+        run: |
+          [ -d out ] || exit 0
+          python3 -I tools/models/style-clips.py summary out | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The clips and the logs
+        if: always()
+        run: |
+          mkdir -p keep
+          [ -d out/clips ] && cp -r out/clips keep/
+          cp out/clips-*.tsv out/tries-*.tsv out/make-*.log keep/ 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: m6-clips-${{ matrix.lang }}-${{ matrix.voice }}
+          path: keep
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
+
+  # A further part (a kokoro pack: its own job with the same artifact pattern m6-<part>-..., one more entry in tools/models/models-6.json
+  # and a line in the job "collect") goes here when it is asked for. Nothing of it exists yet.
+
+  collect:
+    # no write permission: one zip per language, the logs, the weakest clips and the catalog
+    needs: [state, clips]
+    if: ${{ !cancelled() && github.repository == 'Shelin-boop/Quillbinder_Collection' && needs.state.outputs.there != 'true' && needs.clips.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: m6-clips-*
+          path: built
+          # one folder for each artifact: built/m6-clips-<lang>-<voice>/
+      - name: One pack per language, the logs, the catalog
+        run: |
+          mkdir -p out
+          for l in en de es fr pt it ru; do
+            mkdir -p "bylang/$l"
+            for d in built/m6-clips-$l-*; do cp -r "$d"/clips/. "bylang/$l/"; done
+            python3 -I tools/models/style-clips.py pack "$l" "bylang/$l" out
+            for kind in clips tries; do
+              first=1
+              for f in built/m6-clips-$l-*/$kind-$l-*.tsv; do
+                if [ $first = 1 ]; then cat "$f"; first=0; else tail -n +2 "$f"; fi
+              done > "out/$kind-$l.tsv"
+            done
+          done
+          python3 -I tools/models/make-catalog.py styles out out/catalog.json
+          python3 -I - <<'PY'
+          import json, os
+          c = json.load(open("out/catalog.json", encoding="utf-8"))
+          assert c["release"] == "models-6" and len(c["models"]) == 7, c["release"]
+          for m in c["models"]:
+              f = m["files"][0]
+              assert os.path.getsize(os.path.join("out", f["asset"])) == f["size"] > 0 and len(f["sha256"]) == 64, m["id"]
+              print(m["id"], f["size"], f["sha256"])
+          PY
+          python3 -I tools/models/style-clips.py summary built > out/weakest.md
+          cat out/weakest.md >> "$GITHUB_STEP_SUMMARY"
+          ls -la out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: models-6
+          path: out
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    # the only job with write permission: it creates the release and uploads the files; no checkout, nothing built here
+    needs: collect
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && needs.collect.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: models-6
+          path: out
+
+      - name: The weakest clips
+        run: cat out/weakest.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The release models-6
+        run: |
+          if [ ! -f out/catalog.json ]; then echo "nothing was built"; exit 0; fi
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qxF catalog.json <<< "$have"; then echo "the release $RELEASE_TAG has its files already"; exit 0; fi
+          cat > notes.txt <<'TXT'
+          The style clips of Quillbinder's Read Aloud, which the program downloads when the writer chooses a voice style in File > Options. Not for downloading by hand: the program fetches what it needs and checks every file's SHA-256 against its catalog.
+
+          - read-aloud-styles-<code>.zip: six voices in 25 styles each (5 emotion steps x 5 expression steps) and styles.json, designed from written descriptions with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice.
+          - clips-<code>.tsv, tries-<code>.tsv: the checks of every clip and of every try (length, loudness, clipping, speaker, understanding); weakest.md: the weakest clips.
+
+          Made by .github/workflows/models-6.yml. catalog.json lists every pack with its size and SHA-256 (it is uploaded last).
+          TXT
+          gh release view "$RELEASE_TAG" > /dev/null 2>&1 \
+            || gh release create "$RELEASE_TAG" --prerelease --target "$GITHUB_SHA" --title "Models models-6 (not for downloading)" --notes-file notes.txt
+          # no --clobber: a file that is there is never replaced; catalog.json last, so that a stopped upload is finished by a new run
+          for f in $(ls out | grep -vxF catalog.json); do
+            if grep -qxF "$f" <<< "$have"; then echo "$f is there already"; continue; fi
+            for try in 1 2 3; do gh release upload "$RELEASE_TAG" "out/$f" && break; echo "retry $f"; sleep 20; done
+          done
+          gh release upload "$RELEASE_TAG" out/catalog.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[] | "\(.name) \(.size)"'
