@@ -52,6 +52,12 @@ QByteArray DeviceIdentity::pinOfPublicKey(const QByteArray &publicKeyDer)
     return QCryptographicHash::hash(publicKeyDer, QCryptographicHash::Sha256);
 }
 
+QString DeviceIdentity::announcedId(const QByteArray &discoveryKey, qint64 hour)
+{
+    const QByteArray mac = QMessageAuthenticationCode::hash(QByteArrayLiteral("QB-LS-ID1 ") + QByteArray::number(hour), discoveryKey, QCryptographicHash::Sha256);
+    return QString::fromLatin1(mac.left(8).toHex());
+}
+
 #ifndef QB_HAVE_BOTAN_TLS
 
 bool DeviceIdentity::available() { return false; }
@@ -68,12 +74,6 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &, cr
 }
 std::unique_ptr<DeviceIdentity> DeviceIdentity::forThisDevice(QString *e, crypto::KeyStore::Status *) { return none(e); }
 std::unique_ptr<DeviceIdentity> DeviceIdentity::createEphemeral(const QString &, QString *e) { return none(e); }
-QString DeviceIdentity::announcedId(const QByteArray &discoveryKey, qint64 hour)
-{
-    const QByteArray mac = QMessageAuthenticationCode::hash(QByteArrayLiteral("QB-LS-ID1 ") + QByteArray::number(hour), discoveryKey, QCryptographicHash::Sha256);
-    return QString::fromLatin1(mac.left(8).toHex());
-}
-
 QByteArray DeviceIdentity::sign(const QByteArray &) const { return QByteArray(); }
 bool DeviceIdentity::verify(const QByteArray &, const QByteArray &, const QByteArray &) { return false; }
 

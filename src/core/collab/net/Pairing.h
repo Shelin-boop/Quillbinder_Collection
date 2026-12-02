@@ -68,8 +68,9 @@ class PairingSession : public QObject {
 public:
     enum class Role { Host, Guest };
     // host: `window` is the open window (the session asks it for the attempt); guest: window = nullptr
+    // displayName: the name this device tells the other (the one chosen in the options); empty = the identity's own name
     PairingSession(Role role, Link *link, DeviceIdentity *self, PeerStore *peers, PairingWindow *window = nullptr,
-                   QObject *parent = nullptr);
+                   QObject *parent = nullptr, const QString &displayName = QString());
     ~PairingSession() override;
 
     // the code to compare, once codeReady() came
@@ -78,8 +79,6 @@ public:
     void confirm(bool match);
     // the name and instance id the other side told (known from the commitment or the nonce on)
     QString peerName() const { return otherName; }
-    // the name this device tells the other (the one chosen in the options); empty = the identity's own name
-    void setDisplayName(const QString &name) { shownName = name; }
 
 signals:
     void codeReady(const QString &code);

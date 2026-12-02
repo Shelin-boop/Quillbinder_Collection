@@ -701,6 +701,11 @@ target_link_libraries(qb_mmfmt_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_ls6_tests ls6_tests.cpp)
 target_link_libraries(qb_ls6_tests PRIVATE qbcore Qt6::Network)
 
+# 0.100.0, package P1b (Live Sync faults, part b): the chain's checkpoint, the pairing names and discovery keys, the hourly announced id,
+# the service's socket folder, the host's snapshot titles (no display) (./qb_v0100b_tests /tmp/shots)
+add_executable(qb_v0100b_tests v0100b_tests.cpp)
+target_link_libraries(qb_v0100b_tests PRIVATE qbcore Qt6::Network)
+
 # 0.99.0, Live Sync work package 7 (the interface): the options page, the toolbar button and its menu, the inspector tab, the
 # binder's marks, the bars, the pairing / join / hosted projects / recovery drafts windows, the wallet's passphrase dialogs,
 # "off shows nothing", and the two files routed through the write gate (xvfb-run -a ./qb_ls7_tests /tmp/shots)

@@ -128,8 +128,8 @@ void PairingWindow::endAttempt(bool mismatch)
 
 // ---- one exchange ----
 
-PairingSession::PairingSession(Role r, Link *l, DeviceIdentity *s, PeerStore *p, PairingWindow *w, QObject *parent)
-    : QObject(parent), role(r), link(l), self(s), peers(p), window(w)
+PairingSession::PairingSession(Role r, Link *l, DeviceIdentity *s, PeerStore *p, PairingWindow *w, QObject *parent, const QString &displayName)
+    : QObject(parent), role(r), link(l), self(s), peers(p), window(w), shownName(displayName)
 {
     connect(link, &Link::frameReceived, this, &PairingSession::onFrame);
     connect(link, &Link::closed, this, [this] {
