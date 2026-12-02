@@ -1,4 +1,8 @@
-state: free
-last: the run 0.99.0 (toward 1.0.0), Linux part, chat started 2026-11-27 06:07 Berlin, ended 2026-11-29 01:50 Berlin
-result: Linux 0.99.0 beta released (#31, v0.99.0-beta); Translation Helper 1.6 published; the full system test run
-next: 0.99.1 (Linux, fixes of Live Sync found by the system test), then the Windows and Android parts of the run 1.0.0
+state: running
+system: linux
+job: the run 0.100.0, Linux part (new function)
+branch: linux/0.100.0
+chat: 2026-12-02 23:01 Berlin
+started: 2026-12-02 23:08 Berlin
+paused:
+note: worker VMs in use (8); release planned when all tests pass
