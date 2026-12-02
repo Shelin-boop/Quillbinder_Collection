@@ -4,8 +4,12 @@
 #include <QRegularExpression>
 #include <QTextBlock>
 #include <QTextCursor>
+#include <QGuiApplication>
+#include <QPalette>
 #include <QTextDocument>
 #include <QTextFragment>
+
+#include <cmath>
 
 namespace qb {
 namespace text {
@@ -18,17 +22,49 @@ static QColor tint(QColor c, int alpha)
     return c;
 }
 
+static double luminanceOf(const QColor &c)
+{
+    auto lin = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+}
+
+static double contrastOf(const QColor &a, const QColor &b)
+{
+    const double la = luminanceOf(a), lb = luminanceOf(b);
+    return (qMax(la, lb) + 0.05) / (qMin(la, lb) + 0.05);
+}
+
+// 0.100.0 (U-29): the default red of an inline annotation, made lighter on a dark editor (darker on a light one) until its text
+// reaches 4.5 : 1 on the mark over the editor's background; a color the writer chose is shown as it is
+static QColor readableAnnotation(const QColor &ink)
+{
+    if (!qGuiApp) // (a program without a window system: no editor)
+        return ink;
+    const QColor base = QGuiApplication::palette().color(QPalette::Base);
+    if (!base.isValid())
+        return ink;
+    const double a = 28.0 / 255.0; // (the mark is drawn with this much of its color)
+    const QColor behind = QColor::fromRgbF(base.redF() * (1 - a) + ink.redF() * a, base.greenF() * (1 - a) + ink.greenF() * a,
+                                           base.blueF() * (1 - a) + ink.blueF() * a);
+    QColor c = ink;
+    for (int i = 0; i < 30 && contrastOf(c, behind) < 4.5; ++i)
+        c = luminanceOf(base) < 0.5 ? c.lighter(108) : c.darker(108);
+    return c;
+}
+
 void applyNoteDisplay(QTextCharFormat &cf)
 {
     const auto kind = NoteKind(cf.property(props::NoteKind).toInt());
     QColor c = cf.property(props::NoteColor).value<QColor>();
     switch (kind) {
-    case NoteKind::InlineAnnotation:
-        if (!c.isValid())
+    case NoteKind::InlineAnnotation: {
+        const bool own = c.isValid();
+        if (!own)
             c = defaultAnnotationColor();
-        cf.setForeground(c);
+        cf.setForeground(own ? c : readableAnnotation(c));
         cf.setBackground(tint(c, 28));
         break;
+    }
     case NoteKind::InlineFootnote:
         cf.setBackground(tint(footnoteBubbleColor(), 110));
         cf.clearForeground();

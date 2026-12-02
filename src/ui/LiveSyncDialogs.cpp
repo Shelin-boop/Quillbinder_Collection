@@ -446,6 +446,15 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     });
     connect(&c, &LiveSyncControl::discoveredChanged, this, &JoinDialog::refresh);
     connect(c.model(), &collab::StatusModel::devicesChanged, this, &JoinDialog::refresh);
+    // the list of the paired devices' projects is asked for in the background and is some seconds old (remoteProjects()): the
+    // window reads it again now and then, so that a device paired a moment ago, or a project shared a moment ago, shows up by itself
+    auto *again = new QTimer(this);
+    again->setInterval(5000);
+    connect(again, &QTimer::timeout, this, [this] {
+        if (isVisible() && m_progress->isHidden())
+            refresh();
+    });
+    again->start();
     refresh();
 }
 
