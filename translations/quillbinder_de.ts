@@ -6174,6 +6174,10 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
         <source>The joined file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
         <translation>Die zusammengefügte Datei ist nicht die, die der Katalog nennt (ihre SHA-256-Prüfsumme weicht ab); sie wurde nicht behalten.</translation>
     </message>
+    <message>
+        <source>The server answered a continued download with another part of the file, so it was not kept.</source>
+        <translation>Der Server hat auf einen fortgesetzten Download mit einem anderen Teil der Datei geantwortet; sie wurde nicht behalten.</translation>
+    </message>
 </context>
 <context>
     <name>qb::AiInstallPanel</name>
@@ -6320,6 +6324,303 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
     <message>
         <source>%1 is deleted.</source>
         <translation>%1 wurde gelöscht.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiEngineBar</name>
+    <message>
+        <source>Install the Engine</source>
+        <translation>Engine installieren</translation>
+    </message>
+    <message>
+        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
+        <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
+    </message>
+    <message>
+        <source>Install from File...</source>
+        <translation>Aus Datei installieren...</translation>
+    </message>
+    <message>
+        <source>Installs the engine from a package file (for a computer without a connection)</source>
+        <translation>Installiert die Engine aus einer Paketdatei (für einen Computer ohne Verbindung)</translation>
+    </message>
+    <message>
+        <source>The handwriting engine is not installed.</source>
+        <translation>Die Handschrift-Engine ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>Die KI-Engine ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
+        <translation>Die installierte Engine %1 wurde für eine andere Version von Quillbinder erstellt: Installieren Sie sie erneut.</translation>
+    </message>
+    <message>
+        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
+        <translation>Die Engine %1 ist ausgeschaltet (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
+    </message>
+    <message>
+        <source>The handwriting engine %1 is installed.</source>
+        <translation>Die Handschrift-Engine %1 ist installiert.</translation>
+    </message>
+    <message>
+        <source>The AI engine %1 is installed.</source>
+        <translation>Die KI-Engine %1 ist installiert.</translation>
+    </message>
+    <message>
+        <source>The new engine is used after Quillbinder is started again.</source>
+        <translation>Die neue Engine wird verwendet, nachdem Quillbinder erneut gestartet wurde.</translation>
+    </message>
+    <message>
+        <source>Install Again</source>
+        <translation>Erneut installieren</translation>
+    </message>
+    <message>
+        <source>Downloading the engine...</source>
+        <translation>Die Engine wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Install the Engine from a File</source>
+        <translation>Engine aus einer Datei installieren</translation>
+    </message>
+    <message>
+        <source>Quillbinder packages (*.qbpkg)</source>
+        <translation>Quillbinder-Pakete (*.qbpkg)</translation>
+    </message>
+    <message>
+        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
+        <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
+    </message>
+    <message>
+        <source>Install Anyway</source>
+        <translation>Trotzdem installieren</translation>
+    </message>
+    <message>
+        <source>The engine was not installed.</source>
+        <translation>Die Engine wurde nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The engine is installed.</source>
+        <translation>Die Engine ist installiert.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelForm</name>
+    <message>
+        <source>Whisper</source>
+        <translation>Whisper</translation>
+    </message>
+    <message>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS</source>
+        <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Line model (ONNX)</source>
+        <translation>Zeilenmodell (ONNX)</translation>
+    </message>
+    <message>
+        <source>Word list</source>
+        <translation>Wortliste</translation>
+    </message>
+    <message>
+        <source>All languages</source>
+        <translation>Alle Sprachen</translation>
+    </message>
+    <message>
+        <source>not downloaded</source>
+        <translation>nicht heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Engine:</source>
+        <translation>Engine:</translation>
+    </message>
+    <message>
+        <source>Language:</source>
+        <translation>Sprache:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Größe:</translation>
+    </message>
+    <message>
+        <source>All Models...</source>
+        <translation>Alle Modelle...</translation>
+    </message>
+    <message>
+        <source>Opens the window with the models of all functions: their size, whether they fit this computer, download and removal</source>
+        <translation>Öffnet das Fenster mit den Modellen aller Funktionen: Größe, ob sie zu diesem Computer passen, Herunterladen und Entfernen</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
+    </message>
+    <message>
+        <source>downloaded</source>
+        <translation>heruntergeladen</translation>
+    </message>
+    <message>
+        <source>not downloaded (choose it to download)</source>
+        <translation>nicht heruntergeladen (zum Herunterladen auswählen)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelWindow</name>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Sprachtranskription</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Handschrift</translation>
+    </message>
+    <message>
+        <source>Handwriting (word list)</source>
+        <translation>Handschrift (Wortliste)</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Übersetzungshelfer</translation>
+    </message>
+    <message>
+        <source>Fits</source>
+        <translation>Passt</translation>
+    </message>
+    <message>
+        <source>Fits later</source>
+        <translation>Passt später</translation>
+    </message>
+    <message>
+        <source>Does not fit</source>
+        <translation>Passt nicht</translation>
+    </message>
+    <message>
+        <source>Not known</source>
+        <translation>Unbekannt</translation>
+    </message>
+    <message>
+        <source>All AI Models</source>
+        <translation>Alle KI-Modelle</translation>
+    </message>
+    <message>
+        <source>AI Models</source>
+        <translation>KI-Modelle</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Modell</translation>
+    </message>
+    <message>
+        <source>Function</source>
+        <translation>Funktion</translation>
+    </message>
+    <message>
+        <source>Size on disk</source>
+        <translation>Größe auf dem Datenträger</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Speicher</translation>
+    </message>
+    <message>
+        <source>This computer</source>
+        <translation>Dieser Computer</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Zustand</translation>
+    </message>
+    <message>
+        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
+        <translation>Hält den Download an; das Geladene bleibt erhalten, und der nächste Download macht dort weiter</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Download</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Remove Partial Download</source>
+        <translation>Teil-Download entfernen</translation>
+    </message>
+    <message>
+        <source>Files of removed models</source>
+        <translation>Dateien entfernter Modelle</translation>
+    </message>
+    <message>
+        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Nothing uses them.</source>
+        <translation>Modelle, die diese Version von Quillbinder nicht mehr anbietet, haben diese Dateien auf dem Datenträger hinterlassen. Nichts verwendet sie.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Größe</translation>
+    </message>
+    <message>
+        <source>Remove These Files</source>
+        <translation>Diese Dateien entfernen</translation>
+    </message>
+    <message>
+        <source>Remove These Files (%1)</source>
+        <translation>Diese Dateien entfernen (%1)</translation>
+    </message>
+    <message>
+        <source>Downloaded</source>
+        <translation>Heruntergeladen</translation>
+    </message>
+    <message>
+        <source>Not published yet</source>
+        <translation>Noch nicht veröffentlicht</translation>
+    </message>
+    <message>
+        <source>Not downloaded</source>
+        <translation>Nicht heruntergeladen</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lizenz: %1</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>%1 wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
+        <translation>%1 darf nur für nicht kommerzielle Zwecke verwendet werden (%2). Herunterladen?</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this computer? It can be downloaded again.</source>
+        <translation>%1 von diesem Computer entfernen? Es lässt sich erneut herunterladen.</translation>
+    </message>
+    <message>
+        <source>%1 is removed.</source>
+        <translation>%1 wurde entfernt.</translation>
+    </message>
+    <message>
+        <source>The files of removed models are removed.</source>
+        <translation>Die Dateien entfernter Modelle wurden entfernt.</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
     </message>
 </context>
 <context>
@@ -19142,6 +19443,22 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <source>Manage Profiles...</source>
         <translation>Profile verwalten...</translation>
     </message>
+    <message>
+        <source>Models:</source>
+        <translation>Modelle:</translation>
+    </message>
+    <message>
+        <source>%1 of %2 models are downloaded.</source>
+        <translation>%1 von %2 Modellen sind heruntergeladen.</translation>
+    </message>
+    <message>
+        <source>All Models...</source>
+        <translation>Alle Modelle...</translation>
+    </message>
+    <message>
+        <source>Opens the window with the models of all functions: size on disk, memory, whether they fit this computer, download and removal</source>
+        <translation>Öffnet das Fenster mit den Modellen aller Funktionen: Größe auf dem Datenträger, Speicher, ob sie zu diesem Computer passen, Herunterladen und Entfernen</translation>
+    </message>
 </context>
 <context>
     <name>qb::Outliner</name>
@@ -23114,6 +23431,30 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>Stopped.</source>
         <translation>Angehalten.</translation>
+    </message>
+    <message>
+        <source>Needs no memory of its own</source>
+        <translation>Braucht keinen eigenen Speicher</translation>
+    </message>
+    <message>
+        <source>Not known: this computer&apos;s memory cannot be read</source>
+        <translation>Unbekannt: Der Speicher dieses Computers lässt sich nicht auslesen</translation>
+    </message>
+    <message>
+        <source>Does not fit: needs %1 GB, this computer has %2 GB</source>
+        <translation>Passt nicht: braucht %1 GB, dieser Computer hat %2 GB</translation>
+    </message>
+    <message>
+        <source>Fits, but other models or programs must give room first (%1 % of the memory is in use)</source>
+        <translation>Passt, aber andere Modelle oder Programme müssen zuerst Platz machen (%1 % des Speichers sind belegt)</translation>
+    </message>
+    <message>
+        <source>Fits this computer</source>
+        <translation>Passt zu diesem Computer</translation>
+    </message>
+    <message>
+        <source>%1 is not a file of a removed model.</source>
+        <translation>%1 gehört nicht zu einem entfernten Modell.</translation>
     </message>
 </context>
 <context>

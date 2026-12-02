@@ -2,6 +2,23 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.100.0: the AI model menus and the download window (item 135)
+
+- Parts (each header has the API in its first comment): `ui/AiModelForm.*` (drop-down lists engine / language / size from the catalog's kinds), `ui/AiModelWindow.*`
+  (the download window; `AiModelWindow::open(kinds, page, select)`, one window per list of kinds, empty list = all functions without the voice and style packs),
+  `ui/AiEngineBar.*` (the engine line of `AiInstallPanel` as a part of its own; `AiInstallPanel` itself is unchanged, Read Aloud and Speech Transcription still use it
+  until their packages switch), `core/AiModelInfo.*` (fit, size on disk, leftovers).
+- **Fit** is the rule of `ModelMemory` (80 % line) with the computer's RAM from `sysmem::ram()` (tests inject it with `setFakeRam`): `TooLarge` when the model alone is
+  over the line, `FitsAfterUnload` when the memory in use now plus the model is over it. A graphics card's memory is not part of it (the engine reports it only when a model loads).
+- **Leftovers**: default = every folder of `<data>/ai-models` that is no catalog id. The core's list of removed models (package P3; it may also name files outside that
+  folder, such as transcription models) is handed in with `ai::setRemovedFilesProvider()`; `removeRemovedFile()` removes only what the current list names.
+- **Modality**: a window opened from a modal page (File > Options, the Handwriting install dialog) is `Qt::WindowModal` for that page's window (otherwise the page,
+  being modal, would block it); from a modeless page it is not modal. It is a `QDialog` with a Close button, so Android's Back closes it (tablet fit entry `models`).
+- **Resume** (`AiDownloads`): a stop (Cancel, a lost connection, an incomplete body) keeps `<file>.part`; the next `download()` skips finished parts of a file in parts
+  (SHA-256 of the region checked again; the last part always goes through the piece that places the file), hashes the kept bytes of the stopped piece and asks with
+  `Range: bytes=N-`. Answer 206 (its `Content-Range` must start at N) continues; any other status (200, a local file) restarts that piece; 416 restarts it too. A hash
+  mismatch, a body larger than announced or a write error removes the partial file. Engine packages are not resumed (temporary folder, small).
+
 ## 0.99.0: the format bar and the mind map (`NoteFormatTarget`)
 
 - `src/ui/NoteFormatTarget.h` is the interface; `MindMapController` implements it, `NoteFormatTarget::forWidget(focusWidget)`

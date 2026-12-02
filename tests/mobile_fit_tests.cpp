@@ -15,6 +15,8 @@
 //    0.93.0): Ctrl + click and Shift + click choose several documents, Ctrl + wheel zooms the binder.
 //  - The line between the binder and the text: a mouse pressed beside it takes it along; the binder's width can be
 //    changed at every size, upright too.
+//  - The AI model windows (0.100.0): the download window (all models, one function), the Handwriting install dialog with the
+//    model menus: inside the screen, buttons in view, one closes it, Back closes it.
 //  - The pin of the fixed mind map on the selected row, by a click on it and by the row's menu; a tap on a row's
 //    padlock shows its text.
 
@@ -26,7 +28,11 @@
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/UpdateCheck.h"
+#include "ui/AiModelForm.h"
+#include "ui/AiModelWindow.h"
 #include "ui/AppSettings.h"
+#include "ui/handwriting/OnnxRecognizer.h"
+#include "ui/handwriting/Recognizer.h"
 #include "ui/BinderPanel.h"
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
@@ -675,6 +681,43 @@ static void aboutChecks(MainWindow &w)
     check(why.isEmpty() && scrolls, QStringLiteral("About: its text scrolls, its buttons are in view, Back closes it"), why);
 }
 
+// ------------------------------------------------------------------ the AI model windows (0.100.0, item 135)
+
+// the download window with the models of all functions, the one of a function, and the Handwriting install dialog (the engine
+// line and the model menus): each inside the screen, its buttons in view, a button that closes it, Back closes it
+static void aiModelChecks(MainWindow &w)
+{
+    info(QStringLiteral("---- the AI model windows (%1)").arg(sizeName));
+    auto report = [&](const Seen &s, const QString &what) {
+        const bool ok = !s.window.isEmpty() && s.fits && s.buttonsIn && s.closable && s.byBack;
+        check(ok, QStringLiteral("%1: inside the screen, its buttons in view, one of them closes it, and Back closes it").arg(what),
+              s.window.isEmpty() ? QStringLiteral("not opened") : s.why);
+    };
+    AiModelWindow::open({}, &w);
+    settle(200);
+    report(measure(&w, QStringLiteral("aiModelsAll")), QStringLiteral("the window of all models"));
+    settle(100);
+    AiModelWindow::open({QStringLiteral("tts")}, &w);
+    settle(200);
+    report(measure(&w, QStringLiteral("aiModelsTts")), QStringLiteral("the window of the Read Aloud models"));
+    settle(100);
+    // the Handwriting install dialog (modal, with the menus)
+    Seen seen;
+    QTimer::singleShot(400, &w, [&] { seen = measure(&w, QStringLiteral("aiHandwritingInstall")); });
+    handwriting::OnnxRecognizer *r = handwriting::installOnnxRecognizer(&w);
+    handwriting::Recognizer::installer().install(&w);
+    report(seen, QStringLiteral("the Handwriting install dialog with the model menus"));
+    handwriting::Recognizer::setCurrent(nullptr);
+    delete r;
+    // the window opened from a menu's choice of a model that is not downloaded
+    AiModelForm form({QStringLiteral("tts")}, &w);
+    form.setModel(QStringLiteral("qwen3-tts-0.6b-q8"));
+    QTimer::singleShot(400, &w, [&] { seen = measure(&w, QStringLiteral("aiModelsFromMenu")); });
+    form.choose(AiModelForm::Row::Size, 0);
+    settle(500);
+    report(seen, QStringLiteral("the window that a missing model chosen in the menus opens"));
+}
+
 // ------------------------------------------------------------------ updates and the add-ons the APK carries
 
 static void updateChecks()
@@ -857,7 +900,7 @@ int main(int argc, char **argv)
     info(QStringLiteral("(screen %1, main window %2)").arg(rectText(area), rectText(w.geometry())));
     shot(&w, QStringLiteral("main"));
 
-    // QB_FIT_ONLY="keys menus ..." runs some parts only (line, keys, keyboard, marks, back, about, menus, windows)
+    // QB_FIT_ONLY="keys menus ..." runs some parts only (line, keys, keyboard, marks, back, about, menus, windows, updates, models)
     const QStringList only = qEnvironmentVariable("QB_FIT_ONLY").split(QLatin1Char(' '), Qt::SkipEmptyParts);
     auto run = [&only](const char *name) { return only.isEmpty() || only.contains(QLatin1String(name)); };
     if (run("line"))
@@ -878,6 +921,8 @@ int main(int argc, char **argv)
         windowChecks(w);
     if (run("updates"))
         updateChecks();
+    if (run("models"))
+        aiModelChecks(w);
 
     w.close();
     delete wp;
