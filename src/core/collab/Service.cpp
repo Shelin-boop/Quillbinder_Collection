@@ -2526,6 +2526,9 @@ void Service::emitState(const QString &uuid)
     if (!m_projects.contains(uuid))
         return;
     tellWindows(uuid, stateJson(uuid));
+    // S-F03: the in-process model must hear of what changed the state too (the last commit, a draft kept, a lock): without it
+    // the toolbar button kept "Sending changes..." after the host had taken every change
+    emit projectChanged(uuid);
 }
 
 ShareState Service::shareStateOf(const Proj &p) const
