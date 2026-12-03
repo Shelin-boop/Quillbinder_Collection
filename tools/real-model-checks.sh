@@ -45,7 +45,10 @@ echo "models: $(du -sh "$M" | cut -f1) in $M"
 # a reference clip for Qwen3-TTS: the first clip of the English style pack (no text: the clip's voice alone)
 CLIP=$(find "$M/clips/x" -name '*.wav' 2>/dev/null | sort | head -1)
 if [ -z "$CLIP" ]; then
-    rm -rf "$M/clips/x" && mkdir -p "$M/clips/x" && (cd "$M/clips/x" && unzip -q ../read-aloud-styles-en.zip)
+    rm -rf "$M/clips/x" && mkdir -p "$M/clips/x"
+    # (Windows 0.100.0: Git Bash has no unzip; Python unpacks it there)
+    if command -v unzip > /dev/null; then (cd "$M/clips/x" && unzip -q ../read-aloud-styles-en.zip)
+    else python -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$M/clips/read-aloud-styles-en.zip" "$M/clips/x"; fi
     CLIP=$(find "$M/clips/x" -name '*.wav' | sort | head -1)
 fi
 
@@ -53,6 +56,7 @@ failed=0
 run() {  # <suite> <env ...>
     local s=$1; shift
     local exe=$B/tests/qb_${s}_tests log=$SHOTS/$s.log
+    [ -f "$exe.exe" ] && exe=$exe.exe   # (Windows 0.100.0: the same checks on a Windows machine, windows-system-test.yml)
     [ -x "$exe" ] || { echo "$s: no test program $exe"; failed=$((failed + 1)); return; }
     env QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 "$@" timeout 3600 "$exe" "$SHOTS/$s" > "$log" 2>&1
     local rc=$?
