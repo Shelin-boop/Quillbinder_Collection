@@ -7,6 +7,7 @@
 #include "core/collab/Gate.h"
 #include "core/collab/OpApply.h"
 #include "core/collab/PathClass.h"
+#include "core/crypto/OpenPgp.h"
 #include "core/crypto/Vault.h"
 
 #include <QCryptographicHash>
@@ -59,8 +60,12 @@ void ProjectHostBackend::setCountsDelays(int idleMs, int maxMs)
 
 bool ProjectHostBackend::hasPendingCounts() const { return m_project && (m_project->hasStagedIndex() || m_job); }
 
-void ProjectHostBackend::armCountsTimer()
+void ProjectHostBackend::armCountsTimer(bool backOff)
 {
+    if (backOff) { // a write that failed: not again at once (a full disk would be tried every 2 seconds)
+        m_countsTimer.start(m_maxMs);
+        return;
+    }
     if (!m_pendingSince.isValid())
         m_pendingSince.start();
     const int left = qMax(0, m_maxMs - int(m_pendingSince.elapsed()));
@@ -71,6 +76,7 @@ void ProjectHostBackend::startSeal()
 {
     if (m_job || !m_project || !m_project->hasStagedIndex())
         return; // (a seal in flight re-arms the timer when it is done)
+    ServiceScope scope; // this runs from a timer: the gate must see the service, not the window of this device
     auto job = std::make_shared<SealJob>();
     job->state = m_project->stagedIndex();
     QString why;
@@ -110,13 +116,15 @@ void ProjectHostBackend::finishSeal(bool publish)
         QString pubErr;
         if (!m_publisher(job->sealedSha, job->sealed.size(), &pubErr))
             std::fprintf(stderr, "Live Sync: the project file's counts could not be published: %s\n", qPrintable(pubErr));
-    } else if (!placed && !job->ok) {
-        std::fprintf(stderr, "Live Sync: the project file's counts could not be sealed: %s\n", qPrintable(job->error));
     }
     if (placed)
         m_derivedUs << spent.nsecsElapsed() / 1000;
+    const bool failed = !placed && (!job->ok || !err.isEmpty());
+    if (failed)
+        std::fprintf(stderr, "Live Sync: the project file's counts were not written: %s\n", qPrintable(job->ok ? err : job->error));
+    crypto::wipe(job->state.bytes);
     if (m_project->hasStagedIndex())
-        armCountsTimer(); // newer commits came while the seal ran
+        armCountsTimer(failed); // (newer commits came while the seal ran, or the write is tried again later)
 }
 
 bool ProjectHostBackend::flushPending(bool publish, QString *error)
@@ -136,6 +144,7 @@ bool ProjectHostBackend::flushPending(bool publish, QString *error)
     QByteArray sealed = state.bytes;
     const QByteArray sha = QCryptographicHash::hash(state.bytes, QCryptographicHash::Sha256);
     bool ok = vault::sealWith(plan, sealed, &why) && m_project->placeIndex(state, sealed, sha, &why);
+    crypto::wipe(const_cast<QByteArray &>(state.bytes));
     m_pendingSince.invalidate();
     if (!ok) {
         if (error)
@@ -191,7 +200,9 @@ bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPa
         if (op.kind == Op::ItemCreate)
             docIds.insert(op.id);
     if (reopen) {
-        flushPending(false, nullptr); // the counts held back would be lost with the old Project
+        // HostSession wrote the new project file already: it is taken as the file's state first, so that no older state is placed over it
+        m_project->acknowledgeIndexOnDisk();
+        flushPending(false, nullptr);
         m_project.reset();
         m_project = Project::open(m_folder, &err);
         if (!m_project) {

@@ -200,6 +200,10 @@ bool HostSession::publishProjectFile(const QString &knownSha, qint64 knownSize, 
             *error = w;
         return false;
     };
+    if (m_broken && !tryRecoverStorage()) // (a save that failed after its journal: the journal is not overwritten)
+        return fail(QStringLiteral("the host's storage is not in order"));
+    if (!m_acceptCommits)
+        return fail(QStringLiteral("the host takes no commits just now"));
     const QString name = QFileInfo(m_indexPath).fileName();
     qint64 size = knownSize;
     QString sha = knownSha;
