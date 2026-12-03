@@ -279,9 +279,7 @@ static void stripComments(QTextDocument *doc)
                 annotations.append({fr.position(), fr.position() + fr.length()});
             } else if (kind == NoteKind::Comment) {
                 QTextCharFormat cf = fr.charFormat();
-                for (int prop : {int(props::NoteKind), int(props::NoteId), int(props::NoteText), int(props::NoteColor)})
-                    cf.clearProperty(prop);
-                cf.clearBackground();
+                text::clearNoteProps(cf); // (also the colors the display put on the text: no color span in the export)
                 comments.append({{fr.position(), fr.position() + fr.length()}, cf});
             }
         }
