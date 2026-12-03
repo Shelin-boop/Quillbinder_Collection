@@ -90,4 +90,4 @@ La **version complète** de l'AppImage (*...-full-{{LABEL}}-x86_64.AppImage*) co
 - **Aide > Aide sur les cartes mentales** : notes, lignes, flèches et formes, avec des images et un tableau d'entraînement.
 - **Aide > Liste de tous les espaces réservés** et **Aide > Raccourcis clavier…**
 - **Aide > Licences des composants tiers** : les licences des éléments d'autres projets que {{APP}} utilise.
-- **Aide > À propos de {{APP}}** : la version et la licence. {{APP}} est un logiciel libre sous licence Apache 2.0.
+- **Aide > À propos de {{APP}}** : la version et la licence. {{APP}} est un logiciel libre sous licence publique générale GNU (GPL), version 3 ou ultérieure.

@@ -367,10 +367,11 @@ format editor). Style overrides, replacements, transformations and the contents 
 
 ## License
 
-Quillbinder is under the Apache License 2.0 (`LICENSE`), since 0.80.0: anyone may use, copy, change and
-pass it on, with or without fee, keeping the license and the `NOTICE` file, which names the project and its
-source. Versions up to 0.70.0 were published under the Zero-Clause BSD license (0BSD); copies of those
-versions stay under it. The parts of other projects it uses, and their
+Quillbinder is under the GNU General Public License, version 3 or (at your option) any later version
+(GPL-3.0-or-later; `LICENSE` holds version 3), since 0.100.0: anyone may use, copy, change and pass it on, as long as
+copies and changes stay under the same license and come with their source code. The `NOTICE` file names the project
+and its source. Versions from 0.80.0 to 0.99.x were published under the Apache License 2.0 and versions up to
+0.70.0 under the Zero-Clause BSD license (0BSD); copies of those versions stay under their license. The parts of other projects it uses, and their
 licenses, are listed in `THIRD-PARTY.md`; their full license texts are in `resources/licenses` and in
 the program under Help > Third-Party Licenses (made by `tools/collect-licenses.py`).
 

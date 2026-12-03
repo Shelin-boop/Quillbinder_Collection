@@ -90,4 +90,4 @@ The **full version** of the AppImage (*...-full-{{LABEL}}-x86_64.AppImage*) has 
 - **Help > Mind Map Help**: notes, lines, arrows, and shapes, with pictures and a practice board.
 - **Help > List of All Placeholders** and **Help > Keyboard Shortcuts…**
 - **Help > Third-Party Licenses**: the licenses of the parts of other projects that {{APP}} uses.
-- **Help > About {{APP}}**: the version and the license. {{APP}} is free software under the Apache License 2.0.
+- **Help > About {{APP}}**: the version and the license. {{APP}} is free software under the GNU General Public License (GPL), version 3 or later.

@@ -348,9 +348,9 @@ int main(int argc, char **argv)
                   && notes.indexOf(QStringLiteral("| quillbinder-%1-update.qbpkg").arg(v)) > atLinux
                   && notes.indexOf(QStringLiteral("| quillbinder-%1-update.qbpkg").arg(v)) < atWindows
                   && notes.indexOf(QLatin1String("| SHA256SUMS.txt.sig")) > atChecking && notes.contains(QLatin1String("Linux (x86_64) and Windows 11 (64-bit)"))
-                  && notes.contains(QLatin1String("(Apache License 2.0)")) && !notes.contains(QLatin1String("Zero-Clause")),
+                  && notes.contains(QLatin1String("GPL-3.0-or-later since 0.100.0")) && !notes.contains(QLatin1String("Zero-Clause")),
               QStringLiteral("the release text lists the files under a short headline per system, then the files for checking; "
-                             "the license is the Apache License 2.0"),
+                             "the license is GPL-3.0-or-later"),
               notes.left(3000));
         const QString test = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), dist.path(), QStringLiteral("--test")}, &rc);
         check(rc == 0 && test.contains(QLatin1String("\n## Windows\n")) && !test.contains(QLatin1String("## Source code"))

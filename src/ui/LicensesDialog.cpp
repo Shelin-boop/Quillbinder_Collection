@@ -37,8 +37,10 @@ void showThirdPartyLicenses(QWidget *parent)
         win->resize(980, 700);
         auto *l = new QVBoxLayout(win);
         auto *intro = new QLabel(
-            QObject::tr("<p>%1 itself is under the <b>Apache License 2.0</b>: anyone may use, copy, change and pass it on, "
-                        "keeping the license and the NOTICE file, which names the project and its source. The AppImage also carries parts of other projects, each under its "
+            QObject::tr("<p>%1 itself is under the <b>GNU General Public License, version 3 or later</b>: anyone may use, copy, "
+                        "change and pass it on, as long as copies and changes stay under the same license and come with "
+                        "their source code; its text and the NOTICE file, which names the project and its source, are the "
+                        "first entry. The AppImage also carries parts of other projects, each under its "
                         "own license; they are listed here with their full license texts (the same texts are in the AppImage "
                         "under <i>usr/share/doc/quillbinder/licenses</i>). Qt is The Qt Company's own build of Qt %3; the other "
                         "libraries are those of Ubuntu 24.04. The "

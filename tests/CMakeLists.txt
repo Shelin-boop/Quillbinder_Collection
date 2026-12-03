@@ -106,7 +106,7 @@ target_link_libraries(qb_v0212_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0212_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Version 0.40: the welcome project (first start, Help > Welcome Project, its mind map, objects and links), the Quick
-# Start Guide, Help > Third-Party Licenses and About (Apache License 2.0, credits), "Combined Text" instead of the old name, no
+# Start Guide, Help > Third-Party Licenses and About (GNU GPL 3, credits), "Combined Text" instead of the old name, no
 # tutorial left, the menu places the guide and the welcome project name, List of All Placeholders, and two
 # corrections carried over from the suite of the old tutorial (QT_QPA_PLATFORM=offscreen ./qb_v040_tests /tmp/shots).
 add_executable(qb_v040_tests v040_tests.cpp ${QB_RESOURCES_OBJECTS})
