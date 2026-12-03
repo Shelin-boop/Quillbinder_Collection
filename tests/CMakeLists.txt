@@ -741,3 +741,7 @@ target_link_libraries(qb_ls8_tests PRIVATE qbcore Qt6::Network)
 # after its plain copies are wiped (AU-26) (xvfb-run -a ./qb_v0100a_tests /tmp/shots)
 add_executable(qb_v0100a_tests v0100a_tests.cpp)
 target_link_libraries(qb_v0100a_tests PRIVATE qbui Qt6::Test)
+
+# 0.100.0, the key store's wait (S-Z01): a wallet that never answers (a private session bus and a silent wallet) (./qb_v0100d_tests)
+add_executable(qb_v0100d_tests v0100d_tests.cpp)
+target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
