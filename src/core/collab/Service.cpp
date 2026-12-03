@@ -1169,6 +1169,7 @@ bool Service::stopSharing(const QString &uuid, QString *error)
         ServiceScope scope;
         p->auth->endSharing();
     }
+    tellWindows(uuid, local::msg(local::ENDED, {{"uuid", uuid}})); // (0.100.0, S-F05: the windows open the project as one of their own)
     stopProject(uuid, false);
     if (host)
         removeAuthorityFiles(e.folder);

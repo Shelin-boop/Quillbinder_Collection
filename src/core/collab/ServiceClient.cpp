@@ -171,6 +171,8 @@ void ServiceClient::onFrame(const Frame &f)
                           m.value(QStringLiteral("ops")).toArray(), paths, m.value(QStringLiteral("revs")).toObject());
     } else if (t == QLatin1String(local::REPLACED)) {
         emit replicaReplaced();
+    } else if (t == QLatin1String(local::ENDED)) {
+        emit sharingEnded();
     } else if (t == QLatin1String(local::RESULT)) {
         const QString opId = m.value(QStringLiteral("opId")).toString();
         m_open.removeAll(opId);

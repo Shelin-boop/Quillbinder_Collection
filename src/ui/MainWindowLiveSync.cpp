@@ -284,6 +284,18 @@ void LiveSyncGlue::begin(Project *project)
                 w->openProject(file);
         });
     });
+    connect(m_client, &collab::ServiceClient::sharingEnded, this, [this] {
+        // (0.100.0, S-F05) the sharing ended: the lock gate would ask a service that no longer knows the project, so the window
+        // opens it again as a project of its own at once
+        m_client->follower()->setMine({});
+        const QString file = m_project ? m_project->indexPath() : QString();
+        if (file.isEmpty())
+            return;
+        QTimer::singleShot(0, m_window, [w = m_window, file] {
+            if (w->closeProject())
+                w->openProject(file);
+        });
+    });
     connect(m_client, &collab::ServiceClient::rejected, this, [this](const QString &, const QJsonArray &rejects) {
         QStringList what;
         for (const QJsonValue &v : rejects)
