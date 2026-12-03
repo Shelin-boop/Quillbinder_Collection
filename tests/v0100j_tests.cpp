@@ -23,6 +23,8 @@
 #include "ui/OptionsDialog.h"
 #include "ui/PronunciationDialog.h"
 #include "ui/PronunciationPage.h"
+#include "ui/BinderPanel.h"
+#include "ui/TextEditor.h"
 #include "ui/ReadAloudController.h"
 #include "ui/ReadAloudPage.h"
 #include "ui/Theme.h"
@@ -764,8 +766,70 @@ int main(int argc, char **argv)
         *closeModal = [] {};   // (a timer that is still queued calls it)
         waitFor([] { return Session::shared().state() == Session::Idle; }, 8000);
     }
-    shot(&w, QStringLiteral("window"));
-    delete wp;
+    // 0.100.0: closing the project ends a reading that its window started
+    {
+        install(kQwen);
+        qputenv("QBAI_FAKE_SLOW_MS", "200");
+        BinderItem *textItem = nullptr;
+        projectPtr->root()->forEach([&](BinderItem *it) {
+            if (!textItem && it->hasText() && !it->isFolder())
+                textItem = it;
+        });
+        if (auto *binder = w.findChild<BinderPanel *>(); binder && textItem) {
+            binder->select({textItem}, true);
+            settle(300);
+        }
+        if (TextEditor *ed = w.handwritingEditor())
+            ed->document()->setPlainText(QStringLiteral("One sentence here. Another sentence there. A third one follows. And a fourth. A fifth ends it."));
+        if (TextEditor *ed = w.handwritingEditor()) {
+            QTextCursor c = ed->textCursor();
+            c.setPosition(0);
+            ed->setTextCursor(c);
+        }
+        settle(100);
+        QSignalSpy said(ctl, &readaloud::Controller::message);
+        ctl->playAction()->trigger();
+        const bool reading = waitFor([] { return Session::shared().state() != Session::Idle; }, 5000);
+        check(reading, QStringLiteral("(a reading runs before the project is closed)"),
+              QStringLiteral("item %1 editor %2 ready %3 text '%4'").arg(textItem != nullptr).arg(w.handwritingEditor() != nullptr).arg(ctl->ready())
+                  .arg(w.handwritingEditor() ? w.handwritingEditor()->document()->toPlainText().left(30) : QString()) + (said.isEmpty() ? QString() : said.first().value(0).toString()));
+        check(w.closeProject() && Session::shared().state() == Session::Idle,
+              QStringLiteral("closing the project stops the reading that its window started"), QString::number(int(Session::shared().state())));
+        // ... and so does the end of the window while it reads (the program's one session goes on with no window to show it)
+        QTemporaryDir projDir2;
+        QString err2;
+        auto proj2 = templates::createProject(novel, projDir2.path(), QStringLiteral("Lamp2"), &err2);
+        if (proj2) {
+            w.adoptProject(std::move(proj2));
+            settle(300);
+            BinderItem *item2 = nullptr;
+            w.project()->root()->forEach([&](BinderItem *it) {
+                if (!item2 && it->hasText() && !it->isFolder())
+                    item2 = it;
+            });
+            if (auto *binder = w.findChild<BinderPanel *>(); binder && item2) {
+                binder->select({item2}, true);
+                settle(300);
+            }
+            if (TextEditor *ed = w.handwritingEditor()) {
+                ed->document()->setPlainText(QStringLiteral("One sentence here. Another sentence there. A third one follows. And a fourth. A fifth ends it."));
+                QTextCursor c = ed->textCursor();
+                c.setPosition(0);
+                ed->setTextCursor(c);
+            }
+            ctl->playAction()->trigger();
+            const bool again = waitFor([] { return Session::shared().state() != Session::Idle; }, 5000);
+            delete wp;
+            wp = nullptr;
+            check(again && Session::shared().state() == Session::Idle, QStringLiteral("closing the window stops the reading that it started"),
+                  QStringLiteral("started %1, state %2").arg(again).arg(int(Session::shared().state())));
+        }
+        qunsetenv("QBAI_FAKE_SLOW_MS");
+    }
+    if (wp) {
+        shot(&w, QStringLiteral("window"));
+        delete wp;
+    }
     std::printf("%d failure(s)\n", failures);
     return failures;
 }

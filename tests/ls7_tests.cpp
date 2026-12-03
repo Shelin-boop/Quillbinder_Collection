@@ -314,7 +314,12 @@ static void testOptionsPage(FakeLiveSyncControl &fake)
         od.showSection(OptionsDialog::SEncryption);
         settle(200);
         auto *place = od.findChild<QLabel *>(QStringLiteral("encKeyPlace"));
-        check(place && place->isVisible() && place->text().contains(QLatin1String("Keys are kept")), QStringLiteral("options: the Encryption page says where the keys are kept"));
+        // 0.100.0 (item 143): a long hint line of a page is hidden and its text is the tool tip of the control beside it
+        bool inTip = false;
+        for (QWidget *w : od.findChildren<QWidget *>())
+            inTip = inTip || (w != place && w->toolTip().contains(QLatin1String("Keys are kept")));
+        check(place && place->text().contains(QLatin1String("Keys are kept")) && (place->isVisible() || inTip),
+              QStringLiteral("options: the Encryption page says where the keys are kept (a line, or the tool tip of the control beside it)"));
         shot(&od, QStringLiteral("options-encryption"));
     }
     fake.on = false;

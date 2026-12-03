@@ -10,6 +10,15 @@ Manual in the program) describes every function.
 - Live Sync has a new protocol version (pairing, discovery, the link's first message, the session). A device of another version is refused at once with the message "This device runs another version of Quillbinder's Live Sync. Update both devices to the same version."; both devices need 0.100.0 or newer.
 - Devices paired with 0.99.x are not used any more: the Live Sync page marks them "pair again" and they are paired again once. This device no longer announces a fixed id for them.
 - A device that was away for so long that the other devices shortened their record of who hosted is told to leave the project and join it again.
+**Fixes after the first full test**
+
+- **Read Aloud stops when its project or its window is closed**: Before, the reading could go on with no window to show it.
+  At the end of the program a reading that is inside a slow step of the speech model is no longer waited for without limit.
+- **Translation Helper in the inspector:** in the narrow inspector the buttons Translate Back, Into Editor and Copy (and
+  Stop and Window) are in two rows and whole, no longer cut in half.
+- Under File > Options > Keyboard and in the Scratch Pad's settings the long explanation of the shortcut for every
+  program is a tool tip; the line shows only the short sentence.
+- A download whose file is not the one the catalog names leaves nothing of it in the model's folder.
 
 **Less text on the settings pages (item 143)**
 

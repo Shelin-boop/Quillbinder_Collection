@@ -99,13 +99,14 @@ KeyboardPage::KeyboardPage(QWidget *parent) : QWidget(parent), m_changes(command
             global->setObjectName(QStringLiteral("globalShortcutHint"));
             global->setWordWrap(true);
             global->setTextInteractionFlags(Qt::TextSelectableByMouse);
-            global->setText(tr("<p><b>Shortcuts in every program.</b> The shortcuts above work while %1 has the keyboard. "
+            // 0.100.0 (item 143): one short line; the explanation is the tool tip
+            global->setToolTip(tr("<p><b>Shortcuts in every program.</b> The shortcuts above work while %1 has the keyboard. "
                                "For a shortcut that also works in other programs, give the desktop the command below: "
                                "KDE System Settings &gt; Keyboard &gt; Shortcuts &gt; Add New &gt; Command or Script "
                                "(or the entry of the application menu, if %1 was added there with Help &gt; Add to "
                                "Application Menu).</p>")
-                                .arg(QLatin1String(QB_APP_NAME))
-                            + lines.join(QStringLiteral("<br>")));
+                                .arg(QLatin1String(QB_APP_NAME)));
+            global->setText(tr("<p><b>Shortcuts in every program:</b> give the desktop the command below.</p>") + lines.join(QStringLiteral("<br>")));
             auto *copy = new QPushButton(tr("Copy Command"), this);
             copy->setObjectName(QStringLiteral("copyGlobalCommand"));
             QString first;

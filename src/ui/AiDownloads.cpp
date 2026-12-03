@@ -493,8 +493,10 @@ void AiDownloads::nextPiece()
                 // audit MODELS-5: only the bytes of this piece go; the verified parts before it stay for the next try
                 if (p.fileOffset > 0)
                     QFile(p.target).resize(p.fileOffset);
-                else
+                else {
                     QFile::remove(p.target);
+                    QFile::remove(p.target + QStringLiteral(".for"));   // its binding goes with it: nothing of a rejected file stays
+                }
             } else if (m_engineJob) {
                 QFile::remove(p.target);
             }

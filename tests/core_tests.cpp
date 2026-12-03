@@ -475,7 +475,8 @@ int main(int argc, char **argv)
         bool addonFormatFound = false;
         for (const compile::Format &f : compile::allFormats())
             addonFormatFound = addonFormatFound || (f.name == QLatin1String("X Format") && f.builtin);
-        check(addonFormatFound, QStringLiteral("compile format from an add-on is available (read-only)"));
+        // 0.100.0 (audit BUILTIN-11): this add-on needs program 99.1.0, so the running (older) program does not load its format yet
+        check(!addonFormatFound, QStringLiteral("compile format of an add-on that needs a newer program is not offered by this one"));
         QList<CoreVersion> cvs = coreVersions();
         check(cvs.size() == 2 && cvs.first().version == QLatin1String("99.1.0") && cvs.first().active && cvs.last().builtIn
                   && cvs.last().running && !cvs.last().active,

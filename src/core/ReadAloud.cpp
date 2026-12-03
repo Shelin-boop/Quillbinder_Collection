@@ -1406,14 +1406,25 @@ Session::Session(modelmem::ModelMemory *memory, QObject *parent) : QObject(paren
 
 Session::~Session()
 {
+    m_alive->store(false);
     stop();
-    // a worker that still loads waits for the main thread: keep it going while we wait
+    // a worker that still loads waits for the main thread: keep it going while we wait. 0.100.0: not without limit (an engine
+    // that is inside a slow synthesis does not look at the cancel flag at once): after 3 s the worker is let go; it deletes
+    // itself when it ends, and its callbacks do nothing any more (m_alive)
     for (QThread *t : findChildren<QThread *>()) {
         auto *w = static_cast<Worker *>(t);
         w->cancel = true;
         w->wake();
-        while (!w->wait(10))
+        QElapsedTimer waited;
+        waited.start();
+        while (!w->wait(10)) {
             QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+            if (waited.elapsed() > 3000) {
+                w->setParent(nullptr);
+                connect(w, &QThread::finished, w, &QObject::deleteLater);
+                break;
+            }
+        }
     }
 }
 
@@ -1572,19 +1583,26 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     w->ahead = m_look.ahead;
     m_worker = w;
     QPointer<Worker> guard(w);
-    w->ready = [this, guard](int i, const QVector<float> &pcm, int rate) {
+    const auto alive = m_alive;
+    w->ready = [this, guard, alive](int i, const QVector<float> &pcm, int rate) {
+        if (!alive->load())
+            return;
         QMetaObject::invokeMethod(this, [this, guard, i, pcm, rate] {
             if (guard && guard == m_worker)
                 onReady(i, pcm, rate);
         }, Qt::QueuedConnection);
     };
-    w->done = [this, guard](bool ok, const QString &err, double) {
+    w->done = [this, guard, alive](bool ok, const QString &err, double) {
+        if (!alive->load())
+            return;
         QMetaObject::invokeMethod(this, [this, guard, ok, err] {
             if (guard && guard == m_worker)
                 onWorkerDone(ok, err);
         }, Qt::QueuedConnection);
     };
-    w->switched = [this, guard](const QString &id, const QString &reason) {
+    w->switched = [this, guard, alive](const QString &id, const QString &reason) {
+        if (!alive->load())
+            return;
         QMetaObject::invokeMethod(this, [this, guard, id, reason] {
             if (guard && guard == m_worker) {
                 m_usedModel = id;
@@ -1782,7 +1800,10 @@ bool Session::measureSpeed(const Settings &s, QString *error)
     const QString id = cm->id, device = isKokoroModel(cm) ? QStringLiteral("cpu") : s.device;
     QPointer<Worker> guard(w);
     w->ready = [](int, const QVector<float> &, int) {};
-    w->done = [this, guard, id, device](bool ok, const QString &err, double ratio) {
+    const auto alive = m_alive;
+    w->done = [this, guard, id, device, alive](bool ok, const QString &err, double ratio) {
+        if (!alive->load())
+            return;
         QMetaObject::invokeMethod(this, [this, guard, id, device, ok, err, ratio] {
             if (!guard)
                 return;

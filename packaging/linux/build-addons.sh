@@ -33,7 +33,9 @@ for dir in "$ROOT"/addons/*/; do
         # exit code 3: what the add-on needs is not built here (whisper.cpp for "Speech Transcription"): left out
         rc=0
         "$dir/stage.sh" "$BUILD" "$stage" || rc=$?
-        if [ $rc = 3 ]; then
+        if [ $rc = 3 ] || { [ "$id" = kokoro-engine ] && [ ! -f "$BUILD/qbkokoro/libqbkokoro.so.1" ]; }; then
+            # kokoro-engine needs libqbkokoro (espeak-ng of tools/get-espeak.sh, built with the program); the release workflow builds
+            # espeak-ng first and demands this package there, other builds leave it out
             echo "$id left out (see the message above)"
             rm -rf "$stage"
             continue
@@ -49,11 +51,21 @@ for dir in "$ROOT"/addons/*/; do
         cp -r "$dir/manifest.json" "$stage/"
         [ -d "$dir/payload" ] && cp -r "$dir/payload" "$stage/" || mkdir -p "$stage/payload"
         mkdir -p "$stage/payload/plugins"
+        missing=0
         while read -r lib; do
             [ -z "$lib" ] && continue
+            if [ ! -f "$BUILD/tool-plugins/$lib" ]; then
+                echo "$id left out: $lib is not built in $BUILD/tool-plugins (build the program's plugins first)"
+                missing=1
+                break
+            fi
             cp "$BUILD/tool-plugins/$lib" "$stage/payload/plugins/"
             strip "$stage/payload/plugins/$lib" 2>/dev/null || true
         done < "$dir/plugins.txt"
+        if [ $missing = 1 ]; then
+            rm -rf "$stage"
+            continue
+        fi
         python3 "$ROOT/tools/make-package.py" addon "$stage" "$OUT/$id.qbpkg"
         rm -rf "$stage"
         continue
