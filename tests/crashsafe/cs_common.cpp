@@ -983,6 +983,7 @@ QStringList menuPathOf(MainWindow *w, const QString &actionName)
 
 static QAction *entryIn(QWidget *menu, const QString &text);
 static bool openSubmenu(QMenu *m, QAction *a);
+static void closePopups();
 
 // 0.100.0 (S-W04, S-K01, S-K02): with more than ten styles Format > Style is one scrolling list (a QListWidget named
 // "styleListRows" inside a widget action), so there is no "style:<name>" action in the menu. Open the Style menu the
