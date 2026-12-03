@@ -4,10 +4,16 @@
 #include <cstring>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 namespace qbkokoro {
 
 namespace {
+
+// limits of a voices file (the English file has 54 voices in 28 MB): a larger or more crowded file is refused, not loaded
+constexpr size_t kMaxFileBytes = size_t(64) << 20;
+constexpr size_t kMaxEntries = 512;
+constexpr size_t kMaxVoiceValues = kMaxFileBytes / 4;
 
 uint32_t le32(const std::string &b, size_t p) { return uint32_t(uint8_t(b[p])) | uint32_t(uint8_t(b[p + 1])) << 8 | uint32_t(uint8_t(b[p + 2])) << 16 | uint32_t(uint8_t(b[p + 3])) << 24; }
 uint16_t le16(const std::string &b, size_t p) { return uint16_t(uint8_t(b[p]) | uint8_t(b[p + 1]) << 8); }
@@ -43,14 +49,30 @@ bool parseNpy(const std::string &name, const std::string &b, size_t start, size_
     const size_t close = open == std::string::npos ? open : header.find(')', open);
     if (close == std::string::npos)
         return fail("the array has no shape");
+    // the shape by hand: digits only (a trailing "L" of an old NumPy is allowed), each size at most 1 << 20, the product checked
     size_t count = 1;
     std::istringstream dims(header.substr(open + 1, close - open - 1));
     std::string d;
     int n = 0;
     while (std::getline(dims, d, ',')) {
-        if (d.find_first_of("0123456789") == std::string::npos)
+        size_t a = 0, e = d.size();
+        while (a < e && (d[a] == ' ' || d[a] == '\t'))
+            ++a;
+        while (e > a && (d[e - 1] == ' ' || d[e - 1] == '\t' || d[e - 1] == 'L'))
+            --e;
+        if (a == e)
             continue;
-        count *= size_t(std::stoul(d));
+        size_t dim = 0;
+        for (size_t k = a; k < e; ++k) {
+            if (d[k] < '0' || d[k] > '9' || dim > (size_t(1) << 20))
+                return fail("the array's shape is not numbers");
+            dim = dim * 10 + size_t(d[k] - '0');
+        }
+        if (dim > (size_t(1) << 20))
+            return fail("the array's shape is too large");
+        if (dim != 0 && count > kMaxVoiceValues / dim)
+            return fail("the array's shape is too large");
+        count *= dim;
         ++n;
     }
     if (n == 0 || count == 0 || count % 256 != 0)
@@ -91,6 +113,12 @@ bool readVoicesFromMemory(const std::string &b, std::vector<Voice> *out, std::st
     }
     const size_t entries = le16(b, eocd + 10);
     size_t pos = le32(b, eocd + 16);
+    if (entries > kMaxEntries) {
+        *error = "the voices file has too many entries";
+        return false;
+    }
+    std::vector<std::pair<size_t, size_t>> ranges;   // the data of each voice: they must not share or overlap
+    size_t total = 0;
     for (size_t i = 0; i < entries; ++i) {
         if (pos + 46 > b.size() || le32(b, pos) != 0x02014B50) {
             *error = "the voices file's directory is damaged";
@@ -100,6 +128,10 @@ bool readVoicesFromMemory(const std::string &b, std::vector<Voice> *out, std::st
         const uint32_t csize = le32(b, pos + 20), usize = le32(b, pos + 24);
         const uint16_t nlen = le16(b, pos + 28), xlen = le16(b, pos + 30), clen = le16(b, pos + 32);
         const uint32_t local = le32(b, pos + 42);
+        if (pos + 46 + size_t(nlen) > b.size()) {
+            *error = "the voices file's directory is damaged";
+            return false;
+        }
         std::string name = b.substr(pos + 46, nlen);
         pos += 46 + nlen + xlen + clen;
         if (name.size() < 5 || name.compare(name.size() - 4, 4, ".npy") != 0)
@@ -118,6 +150,17 @@ bool readVoicesFromMemory(const std::string &b, std::vector<Voice> *out, std::st
             *error = "voice " + name + ": the entry is cut off";
             return false;
         }
+        total += usize;
+        if (total > kMaxFileBytes) {
+            *error = "the voices file holds too much data";
+            return false;
+        }
+        for (const auto &r : ranges)
+            if (data < r.first + r.second && r.first < data + usize) {
+                *error = "voice " + name + ": the entry shares its data with another one";
+                return false;
+            }
+        ranges.emplace_back(data, usize);
         Voice v;
         v.name = name;
         if (!parseNpy(name, b, data, usize, &v, error))
@@ -139,9 +182,28 @@ bool readVoices(const std::string &path, std::vector<Voice> *out, std::string *e
             *error = "the voices file cannot be opened: " + path;
         return false;
     }
-    std::ostringstream ss;
-    ss << f.rdbuf();
-    return readVoicesFromMemory(ss.str(), out, error);
+    f.seekg(0, std::ios::end);
+    const std::streamoff size = f.tellg();
+    if (size < 0 || size_t(size) > kMaxFileBytes) {
+        if (error)
+            *error = "the voices file is larger than 64 MB: " + path;
+        return false;
+    }
+    f.seekg(0, std::ios::beg);
+    std::string bytes;
+    try {
+        bytes.resize(size_t(size));
+    } catch (...) {
+        if (error)
+            *error = "out of memory for the voices file";
+        return false;
+    }
+    if (size > 0 && !f.read(&bytes[0], size)) {
+        if (error)
+            *error = "the voices file cannot be read: " + path;
+        return false;
+    }
+    return readVoicesFromMemory(bytes, out, error);
 }
 
 } // namespace qbkokoro
