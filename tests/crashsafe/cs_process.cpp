@@ -29,7 +29,16 @@
 #include <QTimer>
 #include <QUuid>
 
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <mutex>
 #include <random>
+#include <thread>
+#include <utility>
+#include <vector>
 #ifndef Q_OS_WIN
 #include <csignal>
 #include <unistd.h>
@@ -153,6 +162,133 @@ QString plainOf(const QString &sent)
     return s;
 }
 
+// 0.100.0 (STF2, X-02): the X keyboard focus while the sender types. On a test machine of the full system test a letter
+// 2.2 s into the typing of round 2 was missing in the middle of the saved text ("window itchen"), and the focus record of
+// the first 3 s showed other windows with the focus; the same keys on another machine arrived whole. A key sent while
+// another window has the focus never reaches the program: the case waits for the focus before typing, records it over
+// the whole typing on the sender's clock, and a key may be missing from the saved text only when it was sent then.
+#ifndef Q_OS_WIN
+// the program's main window (its largest visible window), as plat::focusMainWindow chooses it
+QString mainWindowOf(qint64 pid)
+{
+    QString wid;
+    int area = 0;
+    for (const QString &id : runTool(QStringLiteral("xdotool"), {QStringLiteral("search"), QStringLiteral("--onlyvisible"), QStringLiteral("--pid"), QString::number(pid)})
+                                 .split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("Geometry: (\\d+)x(\\d+)"))
+                                              .match(runTool(QStringLiteral("xdotool"), {QStringLiteral("getwindowgeometry"), id.trimmed()}));
+        if (m.hasMatch() && m.captured(1).toInt() * m.captured(2).toInt() > area) {
+            area = m.captured(1).toInt() * m.captured(2).toInt();
+            wid = id.trimmed();
+        }
+    }
+    return wid;
+}
+
+QString focusedWindow()
+{
+    QString id;
+    if (FILE *f = ::popen("xdotool getwindowfocus 2>/dev/null", "r")) {
+        char buf[64] = {0};
+        if (std::fgets(buf, sizeof buf, f))
+            id = QString::fromLatin1(buf).trimmed();
+        ::pclose(f);
+    }
+    return id;
+}
+
+// the window with the focus every 50 ms, on a thread of its own, with the time on the sender's clock (steady_clock is
+// CLOCK_MONOTONIC on Linux, as Python's time.monotonic_ns)
+class FocusRecord
+{
+public:
+    ~FocusRecord() { stop(); }
+    void start()
+    {
+        m_stop = false;
+        m_thread = std::thread([this] {
+            while (!m_stop) {
+                const qint64 before = nowNs();
+                const QString id = focusedWindow();
+                const qint64 t = (before + nowNs()) / 2;
+                {
+                    std::lock_guard<std::mutex> g(m_mutex);
+                    m_samples.push_back({t, id});
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+        });
+    }
+    void stop()
+    {
+        m_stop = true;
+        if (m_thread.joinable())
+            m_thread.join();
+    }
+    std::vector<std::pair<qint64, QString>> samples()
+    {
+        std::lock_guard<std::mutex> g(m_mutex);
+        return m_samples;
+    }
+
+private:
+    std::thread m_thread;
+    std::atomic<bool> m_stop{false};
+    std::mutex m_mutex;
+    std::vector<std::pair<qint64, QString>> m_samples;
+};
+#endif
+
+// for each key: may it have been sent while another window than the program's main window had the focus (a sample
+// within 120 ms of its press names another window)?
+QVector<bool> sentElsewhere(const QList<qint64> &times, const std::vector<std::pair<qint64, QString>> &samples, const QString &mainWindow,
+                            QStringList *others)
+{
+    QVector<bool> out(times.size(), false);
+    if (mainWindow.isEmpty())
+        return out;
+    for (const auto &s : samples)
+        if (s.second != mainWindow && others && !others->contains(s.second.isEmpty() ? QStringLiteral("(none)") : s.second))
+            *others << (s.second.isEmpty() ? QStringLiteral("(none)") : s.second);
+    for (int i = 0; i < times.size(); ++i)
+        for (const auto &s : samples)
+            if (s.second != mainWindow && std::llabs(s.first - times.at(i)) <= 120000000LL) {
+                out[i] = true;
+                break;
+            }
+    return out;
+}
+
+struct SavedMatch {
+    bool ok = false;      // the saved text is the start of what was sent, keys sent elsewhere aside
+    int reached = 0;      // how many of the sent keys it covers
+    int lostToFocus = 0;  // keys sent elsewhere that are not in it
+};
+
+// the saved piece against the keys sent: each character in order, where a key sent while another window had the focus
+// may be missing (it never reached the program); any other difference is the program's
+SavedMatch matchSaved(const QString &sent, const QVector<bool> &elsewhere, const QString &saved)
+{
+    SavedMatch m;
+    int i = 0, j = 0;
+    while (j < saved.size()) {
+        if (i >= sent.size())
+            return m;
+        if (sent.at(i) == saved.at(j)) {
+            ++i;
+            ++j;
+        } else if (elsewhere.value(i)) {
+            ++i;
+            ++m.lostToFocus;
+        } else {
+            return m;
+        }
+    }
+    m.ok = true;
+    m.reached = i;
+    return m;
+}
+
 // the project prepared so that the program opens it with a scene in the editor
 QString prepare(const QString &fixture, const QString &scene)
 {
@@ -209,6 +345,17 @@ void caseX02()
                                  {QStringLiteral("fx1-scriv"), QStringLiteral("Scene 4"), false},
                                  {QStringLiteral("fx1-qb"), QStringLiteral("Scene 6"), false},
                                  {QStringLiteral("fx2-scriv"), QStringLiteral("Scene 10.1"), true}};
+    {
+        // 0.100.0 (STF2): the comparison itself, on the full system test's finding: the "k" of "kitchen" sent while another
+        // window had the focus may be missing; the same letter sent to the program may not, nor a letter that is altered
+        const QString sentText = QStringLiteral("Salt ships window kitchen across");
+        QVector<bool> away(sentText.size(), false), none(sentText.size(), false);
+        away[sentText.indexOf(QLatin1String("kitchen"))] = true;
+        const SavedMatch lost = matchSaved(sentText, away, QStringLiteral("Salt ships window itchen acr"));
+        check(lost.ok && lost.lostToFocus == 1 && lost.reached == 29 && !matchSaved(sentText, none, QStringLiteral("Salt ships window itchen acr")).ok
+                  && !matchSaved(sentText, away, QStringLiteral("Salt ships window ki7chen")).ok && matchSaved(sentText, none, QStringLiteral("Salt ships")).ok,
+              QStringLiteral("(the saved text may lack a key sent while another window had the focus, and no other)"));
+    }
     int n = 0;
     for (const Round &rd : rounds) {
         ++n;
@@ -257,8 +404,51 @@ void caseX02()
             }
         }
         check(focusProgram(proc), QStringLiteral("round %1: (the program's window found and focused)").arg(n));
-        plat::screenshot(ctx().dir + QStringLiteral("/x02-round%1-start.png").arg(n));
+        QString mainWindow;
+#ifndef Q_OS_WIN
+        // 0.100.0 (STF2): the typing starts once the main window has had the focus for 1.5 s without a break (focused again
+        // at most three times)
+        {
+            mainWindow = mainWindowOf(proc->processId());
+            QElapsedTimer all, steady;
+            all.start();
+            int refocused = 0;
+            while (all.elapsed() < 12000) {
+                if (focusedWindow() == mainWindow) {
+                    if (!steady.isValid())
+                        steady.start();
+                    if (steady.elapsed() >= 1500)
+                        break;
+                } else {
+                    steady.invalidate();
+                    if (all.elapsed() > 3000 * (refocused + 1) && refocused < 3) {
+                        ++refocused;
+                        focusProgram(proc);
+                    }
+                }
+                settle(100);
+            }
+            fact(QStringLiteral("X-02 round %1: the focus before typing").arg(n),
+                 steady.isValid() && steady.elapsed() >= 1500 ? QStringLiteral("on the main window for 1.5 s after %1 s, focused again %2 time(s)").arg(all.elapsed() / 1000.0, 0, 'f', 1).arg(refocused)
+                                                              : QStringLiteral("not steady on the main window within 12 s (now on %1, the main window %2)").arg(focusedWindow(), mainWindow));
+        }
+        FocusRecord focusRecord;
+        focusRecord.start();
+#endif
         const QString base = ctx().dir + QStringLiteral("/x02-round%1").arg(n);
+        // 0.100.0 (STF2): the key presses the X server delivers to the main window, logged by a client of its own
+        QProcess *keyLog = nullptr;
+#ifndef Q_OS_WIN
+        if (!mainWindow.isEmpty()) {
+            keyLog = new QProcess;
+            keyLog->setProcessChannelMode(QProcess::MergedChannels);
+            keyLog->start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{ctx().sourceDir + QStringLiteral("/tests/crashsafe/keylog.py"),
+                                                    QStringLiteral("--window"), mainWindow, QStringLiteral("--out"), base + QStringLiteral("-keys.txt")});
+            keyLog->waitForStarted(10000);
+            settle(300);
+        }
+#endif
+        plat::screenshot(ctx().dir + QStringLiteral("/x02-round%1-start.png").arg(n));
         // 10 to 50 s: with typing that never pauses for 2 s the program saves in the first gap of 0.3 s once
         // the changes are 5 s old (0.64), and every 30 s at the latest (Project::m_maxSaveWait)
         const int killAfterMs = 10000 + int(r() % 40000);
@@ -281,9 +471,12 @@ void caseX02()
         }
 #endif
         qint64 killedAt = 0;
+        qint64 chordFrom = 0, chordTo = 0;   // the case's own Ctrl+S, on the sender's clock
         if (rd.fullSave) {
             settle(qMin(killAfterMs, 12000));
+            chordFrom = nowNs();
             plat::pressKey(QStringLiteral("ctrl+s"));
+            chordTo = nowNs();
             settle(150 + int(r() % 300));
         } else
             settle(killAfterMs);
@@ -299,6 +492,19 @@ void caseX02()
         }
         delete snd;
         delete proc;
+        if (keyLog) {
+            keyLog->terminate();
+            if (!keyLog->waitForFinished(3000))
+                keyLog->kill();
+            keyLog->waitForFinished(3000);
+            delete keyLog;
+        }
+#ifndef Q_OS_WIN
+        focusRecord.stop();
+        const std::vector<std::pair<qint64, QString>> focusSamples = focusRecord.samples();
+#else
+        const std::vector<std::pair<qint64, QString>> focusSamples;
+#endif
         settle(500);
         const QString marker = crash::sessionDir() + QStringLiteral("/%1.json").arg(pid);
         const bool markerLeft = QFile::exists(marker);
@@ -325,7 +531,69 @@ void caseX02()
         QString where;
         const QString ins = added(before, after, &where);
         const QString sentPlain = plainOf(sent.text);
-        const bool prefix = sentPlain.startsWith(ins);
+        // 0.100.0 (STF2): the keys that may not have reached the editor as text: sent while another window had the focus, or
+        // pressed while the case's own Ctrl+S (round 5) held Ctrl down, which makes a letter a shortcut
+        QStringList otherWindows;
+        QVector<bool> mayMiss = sentElsewhere(sent.times, focusSamples, mainWindow, &otherWindows);
+        const int focusKeys = int(std::count(mayMiss.cbegin(), mayMiss.cend(), true));
+        int chordKeys = 0;
+        for (int i = 0; i < sent.times.size() && chordTo > 0; ++i)
+            if (sent.times.at(i) >= chordFrom - 20000000LL && sent.times.at(i) <= chordTo + 20000000LL) {
+                mayMiss[i] = true;
+                ++chordKeys;
+            }
+        // the keys the X server did not deliver to the main window (the key log, when it ran): never the program's
+        int notDelivered = -1;
+        QString deliveredText;
+        {
+            const QStringList kl = readText(base + QStringLiteral("-keys.txt")).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+            if (!kl.isEmpty() && kl.first().startsWith(QLatin1String("start ")) && kl.last() == QLatin1String("end")) {
+                for (const QString &l : kl) {
+                    const QStringList f = l.split(QLatin1Char(' '));
+                    if (f.size() != 4)
+                        continue;
+                    for (const QString &h : f.at(3).split(QLatin1Char(','))) {
+                        const uint c = h.toUInt(nullptr, 16);
+                        if (c == 0x0d)
+                            deliveredText += QLatin1Char('\n');
+                        else if (c >= 0x20)
+                            deliveredText += QChar(c);
+                    }
+                }
+                notDelivered = 0;
+                int j = 0;
+                for (int i = 0; i < sentPlain.size(); ++i) {
+                    if (j < deliveredText.size() && deliveredText.at(j) == sentPlain.at(i)) {
+                        ++j;
+                    } else {
+                        mayMiss[i] = true;
+                        ++notDelivered;
+                    }
+                }
+            }
+        }
+        {
+            QString down;
+            for (const QString &l : readText(base + QStringLiteral(".log")).split(QLatin1Char('\n')))
+                if (l.startsWith(QLatin1String("d ")))
+                    down = l.mid(2).trimmed();
+            fact(QStringLiteral("X-02 round %1: keys still down in the X server when the typing began (released by the sender)").arg(n),
+                 down.isEmpty() ? QStringLiteral("none") : QStringLiteral("key codes ") + down);
+        }
+        fact(QStringLiteral("X-02 round %1: keys the X server delivered to the main window").arg(n),
+             notDelivered < 0 ? QStringLiteral("not known (no key log)")
+                              : QStringLiteral("%1 of %2 (%3 not delivered)").arg(sentPlain.size() - notDelivered).arg(sentPlain.size()).arg(notDelivered));
+        const SavedMatch match = matchSaved(sentPlain, mayMiss, ins);
+        const bool prefix = match.ok;
+        fact(QStringLiteral("X-02 round %1: keys sent while another window had the focus").arg(n),
+             QStringLiteral("%1 of %2 (focus samples %3%4); during the case's own Ctrl+S: %5; missing from the saved text for these or "
+                            "for keys not delivered: %6")
+                 .arg(focusKeys)
+                 .arg(sent.times.size())
+                 .arg(focusSamples.size())
+                 .arg(otherWindows.isEmpty() ? QString() : QStringLiteral(", other windows: ") + otherWindows.join(QLatin1String(", ")))
+                 .arg(chordKeys)
+                 .arg(match.lostToFocus));
         note(QStringLiteral("round %1: kill after %2 s; %3 keys sent, %4 of them more than 31 s before the kill; %5 characters found in \"%6\"")
                  .arg(n)
                  .arg((killedAt - t0) / 1e9, 0, 'f', 1)
@@ -364,12 +632,15 @@ void caseX02()
         // only for what was typed more than 31 s before the kill, and for a prefix. A letter missing in the middle (not
         // a prefix) or of the older part would be a fault; the finding's run log is not in the repository, so which of
         // the two it was is not known: a new run that fails here keeps its focus record (-focus.txt) for that.)
+        // (0.100.0, STF2: it was the focus: the lost letter of the full system test's round 2 was sent 2.2 s into the typing,
+        // while its record showed other windows with the focus. The keys sent then may be missing (matchSaved), no other one.)
         if (!rd.fullSave)
-            check(prefix && ins.size() >= sentBeforeLimit,
+            check(prefix && match.reached >= sentBeforeLimit,
                   QStringLiteral("round %1: the text typed up to the last autosave (30 s at most while typing on) is there (at least %2 of %3 characters)").arg(n).arg(sentBeforeLimit).arg(sent.text.size()),
-                  QStringLiteral("found %1 characters: \"%2\"").arg(ins.size()).arg(ins.left(80)));
+                  QStringLiteral("found %1 characters: \"%2\"; %3").arg(ins.size()).arg(ins.left(80), firstDifference(sentPlain.left(ins.size()), ins, 30)));
         else
-            check(prefix, QStringLiteral("round %1: killed during a full save of FX-2: what is saved is what was typed (%2 characters)").arg(n).arg(ins.size()));
+            check(prefix, QStringLiteral("round %1: killed during a full save of FX-2: what is saved is what was typed (%2 characters)").arg(n).arg(ins.size()),
+                  firstDifference(sentPlain.left(ins.size()), ins, 30));
     }
 }
 

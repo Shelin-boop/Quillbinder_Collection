@@ -58,7 +58,9 @@ int main(int argc, char **argv)
         return 0;
     }
     const QString caseId = mode == QLatin1String("--case") && argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();
-    if (caseId == QLatin1String("S-D01"))
+    // (0.100.0, STF2: also the encrypted variant S-D01e, whose "saves while typing" fact was empty, so a stall of its typing
+    // gate could not be matched to a save)
+    if (caseId == QLatin1String("S-D01") || caseId == QLatin1String("S-D01e"))
         qputenv("QB_TIMING", "1");   // the save times while typing (read before the first save)
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));

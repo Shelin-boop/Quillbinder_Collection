@@ -61,6 +61,9 @@ void check(bool ok, const QString &what, const QString &detail = QString());
 void note(const QString &s);
 void fact(const QString &key, const QJsonValue &v);   // an observation for the report
 void step(const QString &s);                          // crash::note + a line in the log
+// the events let through, at most every 200 ms, in the component cases (C-...) and S-E05, which call the libraries in
+// loops of their own: G2's watchdog then reports one operation that holds the thread, not the harness's loop
+void heartbeat();
 void settle(int ms = 150);
 bool waitFor(const std::function<bool()> &cond, int ms);
 void shot(QWidget *w, const QString &name);
