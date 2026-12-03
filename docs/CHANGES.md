@@ -5,6 +5,13 @@ Manual in the program) describes every function.
 
 ## 0.100.0 beta
 
+**Less text on the settings pages (item 143)**
+
+- The pages of File > Options keep their controls and at most one short line; the long explanations are now tool tips of the control they explain, or (for the AI functions) are in **Help > About**.
+- **Help > About** has two tabs: **About** (as before, with the Third-Party Licenses button) and **AI models**: every model of the catalog with what it does, its maker, size and license, the memory rules and core setting that apply to all AI functions, the explanations of Read Aloud, Speech Transcription and Handwriting, and Translation Helper's licenses.
+- Read Aloud, Speech Transcription and Translation Helper show the line "Made by an AI model on this computer." and a small **Details...** link; General > AI Models and Handwriting have the link too. It opens About on the tab AI models at the part of that function.
+- Developer side: the new tool interface `ToolLicenses` (1.4) lets a tool hand its license text to About (Translation Helper does); a tool opens About at a part with the main window's slot `showAboutPart`. New suite v0100l.
+
 **License: GNU General Public License 3 or later**
 
 - **Quillbinder is under the GNU General Public License, version 3 or (at your option) any later version** (SPDX `GPL-3.0-or-later`) from 0.100.0. This lets the program use parts that are themselves under the GPL, such as the phonemizer espeak-ng for Read Aloud's voices. `LICENSE` is the GPL 3 text, `NOTICE` says so and names the project and its source. Whoever passes the program on, changed or not, keeps the same license and offers the source code.

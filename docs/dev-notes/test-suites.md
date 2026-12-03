@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0100l (0.100.0: less text on the settings pages, item 143)
+
+Needs `<build>/tool-plugins` (Speech Transcription) and the fake AI engine. Walks every section and page of File > Options (and the
+writing tools' sections): no label or choice has a line over 100 characters except the AI note; every "Details..." link (object
+name `detailsLink`, property `aboutPart`) opens About on the tab AI models scrolled to its part; the tab lists every catalog model
+with maker and license; the moved texts keep their German translation. Translation Helper's own page is checked by its
+add-on suite; without the add-on the part says it is not installed.
+
 ## v0100d (0.100.0: the key store's wait, S-Z01)
 
 `qb_v0100d_tests` (no windows, about 5 s; needs `dbus-daemon`, else it is skipped). It starts a private session bus and a second copy of itself (`--silent-wallet`) that owns

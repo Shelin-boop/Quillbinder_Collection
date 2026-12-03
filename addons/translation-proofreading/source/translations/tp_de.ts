@@ -35,7 +35,6 @@
         <source>Similar German words need the German dictionary: download it in File &gt; Options &gt; Translation Helper (Models...).</source>
         <translation>Ähnliche deutsche Wörter brauchen das deutsche Wörterbuch: Laden Sie es unter Datei &gt; Einstellungen &gt; Übersetzungshelfer (Modelle...) herunter.</translation>
     </message>
-
     <message>
         <source>Noun</source>
         <translation>Substantiv</translation>
@@ -91,7 +90,6 @@
         <source>Other Words for “%1”...</source>
         <translation>Andere Wörter für „%1“...</translation>
     </message>
-
     <message>
         <source>Type or paste your text here. It is translated or proofread while you type: choose the languages and the style above. One word gets its meanings, similar and related words.</source>
         <translation>Geben Sie Ihren Text hier ein oder fügen Sie ihn ein. Er wird beim Tippen übersetzt oder korrigiert: Wählen Sie oben die Sprachen und den Stil. Ein einzelnes Wort zeigt seine Bedeutungen sowie ähnliche und verwandte Wörter.</translation>
@@ -417,7 +415,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>The model could not be taken from the folder: %1</source>
         <translation>Das Modell konnte nicht aus dem Ordner übernommen werden: %1</translation>
     </message>
-
     <message>
         <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection). The licenses of the models and the data are in Help &gt; About.</source>
         <translation>Der Übersetzungshelfer macht Vorschläge: Er übersetzt zwischen elf Sprachen und korrigiert Texte in allen, auf diesem Computer. Seine Übersetzungen sind nicht genau; prüfen Sie jede einzelne, was gute Kenntnisse beider Sprachen erfordert. Laden Sie ein Modell einmal herunter (es wird geprüft und danach ohne Verbindung benutzt). Die Lizenzen der Modelle und der Daten stehen unter Hilfe &gt; Info.</translation>
@@ -485,6 +482,22 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>Remove these folders from the disk?</source>
         <translation>Diese Ordner von der Festplatte entfernen?</translation>
     </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Details...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Mehr dazu unter Hilfe &gt; Über, Reiter KI-Modelle</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
@@ -492,7 +505,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>The result. Marked words were changed: click one to keep the original or to choose another word. Every other word can be clicked for other words, too; a double click shows a word&apos;s suggestions at the bottom.</source>
         <translation>Das Ergebnis. Markierte Wörter wurden geändert: Klicken Sie auf eines, um das Original zu behalten oder ein anderes Wort zu wählen. Jedes andere Wort kann ebenfalls angeklickt werden, um andere Wörter zu sehen; ein Doppelklick zeigt unten die Vorschläge zu einem Wort.</translation>
     </message>
-
     <message>
         <source>The result appears here. A click on a word offers other words; a double click shows what the dictionary says about it, below.</source>
         <translation>Das Ergebnis erscheint hier. Ein Klick auf ein Wort bietet andere Wörter an; ein Doppelklick zeigt unten, was das Wörterbuch dazu sagt.</translation>
@@ -1132,7 +1144,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>The result is copied.</source>
         <translation>Das Ergebnis wurde kopiert.</translation>
     </message>
-
     <message>
         <source>Double-click a word in the text or in the result: what the dictionary says about it appears here, with the status of the work above.</source>
         <translation>Doppelklicken Sie auf ein Wort im Text oder im Ergebnis: Was das Wörterbuch dazu sagt, erscheint hier, darüber der Stand der Arbeit.</translation>
@@ -1376,7 +1387,6 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
         <source>Model unloaded, RAM usage minimal</source>
         <translation>Modell entladen, minimaler Speicherverbrauch</translation>
     </message>
-
     <message>
         <source>Suggestions for translating between eleven languages and for proofreading, in the inspector</source>
         <translation>Vorschläge zum Übersetzen zwischen elf Sprachen und zum Korrigieren, im Inspektor</translation>
@@ -1436,6 +1446,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Waiting for the model to finish loading...</source>
         <translation>Warte, bis das Modell fertig geladen ist ...</translation>
+    </message>
+    <message>
+        <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
+        <translation>Der Übersetzungshelfer macht Vorschläge: Er übersetzt zwischen elf Sprachen und korrigiert Texte in allen, auf diesem Computer. Seine Übersetzungen sind nicht genau; prüfen Sie jede einzelne, was gute Kenntnisse beider Sprachen erfordert. Laden Sie ein Modell einmal herunter (es wird geprüft und danach ohne Verbindung benutzt).</translation>
     </message>
 </context>
 </TS>

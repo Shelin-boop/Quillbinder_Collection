@@ -25,11 +25,11 @@ class Panel;
 
 class RegisteredEngine;
 
-class TranslateTool : public QObject, public qb::tools::ToolInterface, public qb::tools::ToolExtension, public qb::tools::ToolModels
+class TranslateTool : public QObject, public qb::tools::ToolInterface, public qb::tools::ToolExtension, public qb::tools::ToolModels, public qb::tools::ToolLicenses
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QB_TOOL_IID)
-    Q_INTERFACES(qb::tools::ToolInterface qb::tools::ToolExtension qb::tools::ToolModels)
+    Q_INTERFACES(qb::tools::ToolInterface qb::tools::ToolExtension qb::tools::ToolModels qb::tools::ToolLicenses)
 public:
     TranslateTool();
     ~TranslateTool() override;
@@ -97,7 +97,7 @@ public:
     QList<RemovedModel> removedModels() const;
     bool removeRemovedModels(QString *error = nullptr);   // all of them
     // the text for Help > About > AI Models: the models, the engine, the data (kept in one place so that it can move)
-    QString licenseText() const;
+    QString licenseText() const override;   // (qb::tools::ToolLicenses 1.4: the program shows it in Help > About)
     // the settings of version 1.6 moved to the ones of 2.0 (once, when the program gives the settings)
     void migrateSettings();
     bool migrated() const { return m_migrated; }

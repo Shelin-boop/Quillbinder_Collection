@@ -733,6 +733,11 @@ QString TranslateTool::licenseText() const
     QStringList parts;
     parts << tr("Translation Helper %1").arg(version());
     parts << QString();
+    // (the page of File > Options keeps one line; the explanation is here)
+    parts << tr("The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of "
+                "them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of "
+                "both languages. Download a model once (it is checked, then used without any connection).");
+    parts << QString();
     parts << tr("Models");
     for (const CatalogModel &m : m_store.models()) {
         if (m.type == QLatin1String("data"))

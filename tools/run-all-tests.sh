@@ -263,6 +263,7 @@ runx v0100g $B/tests/qb_v0100g_tests $B/tests/qb_v0100g_tests "$OUT/shots-v0100g
 runx v0100e $B/tests/qb_v0100e_tests $B/tests/qb_v0100e_tests "$OUT/shots-v0100e"
 runx v0100h $B/tests/qb_v0100h_tests $B/tests/qb_v0100h_tests "$OUT/shots-v0100h"
 runx v0100k $B/tests/qb_v0100k_tests $B/tests/qb_v0100k_tests "$OUT/shots-v0100k"
+runx v0100l $B/tests/qb_v0100l_tests $B/tests/qb_v0100l_tests "$OUT/shots-v0100l"
 runx v0100p $B/tests/qb_v0100p_tests $B/tests/qb_v0100p_tests "$OUT/shots-v0100p"
 runx v0100t $B/tests/qb_v0100t_tests $B/tests/qb_v0100t_tests "$OUT/shots-v0100t"
 runx ls3 $B/tests/qb_ls3_tests $B/tests/qb_ls3_tests "$OUT/shots-ls3"

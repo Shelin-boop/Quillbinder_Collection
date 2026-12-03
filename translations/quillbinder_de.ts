@@ -5243,6 +5243,22 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Whisper large-v3-turbo, 8 bit (%1, %2)</source>
         <translation>Whisper large-v3-turbo, 8 Bit (%1, %2)</translation>
     </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Details...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Mehr dazu unter Hilfe &gt; Über, Reiter KI-Modelle</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
+    </message>
 </context>
 <context>
     <name>SpeechTool</name>
@@ -27018,6 +27034,89 @@ Zustand: %3</translation>
     <message>
         <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
         <translation>Das Wörterbuch „%1“ ist in der Erweiterungsverwaltung ausgeschaltet. Einschalten?</translation>
+    </message>
+</context>
+<context>
+    <name>qb::aboutdialog</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lizenz: %1</translation>
+    </message>
+    <message>
+        <source>non-commercial use only</source>
+        <translation>nur für nichtkommerzielle Nutzung</translation>
+    </message>
+    <message>
+        <source>Made by: %1</source>
+        <translation>Hersteller: %1</translation>
+    </message>
+    <message>
+        <source>download %1</source>
+        <translation>Download %1</translation>
+    </message>
+    <message>
+        <source>memory in use about %1</source>
+        <translation>Speicherbedarf etwa %1</translation>
+    </message>
+    <message>
+        <source>languages: %1</source>
+        <translation>Sprachen: %1</translation>
+    </message>
+    <message>
+        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
+        <translation>Der Übersetzungshelfer ist nicht installiert. Seine Lizenzen stehen hier, sobald er installiert ist.</translation>
+    </message>
+    <message>
+        <source>AI models</source>
+        <translation>KI-Modelle</translation>
+    </message>
+    <message>
+        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
+        <translation>Die KI-Funktionen führen ihre Modelle auf diesem Computer aus. Nichts verlässt ihn außer dem Download eines Modells, das Sie auswählen. Jedes Modell hat seine eigene Lizenz; die Modelle, ihre Lizenzen und die Einzelheiten, die die Einstellungsseiten weglassen, stehen hier.</translation>
+    </message>
+    <message>
+        <source>All AI functions</source>
+        <translation>Alle KI-Funktionen</translation>
+    </message>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Sprachtranskription</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Handschrift</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Übersetzungshelfer</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Über</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Details...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Mehr dazu unter Hilfe &gt; Über, Reiter KI-Modelle</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
     </message>
 </context>
 <context>

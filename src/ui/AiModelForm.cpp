@@ -1,4 +1,5 @@
 #include "ui/AiModelForm.h"
+#include "ui/AboutDialog.h"
 
 #include "core/AiCatalog.h"
 #include "core/AiModelInfo.h"
@@ -282,8 +283,11 @@ void AiModelForm::showState()
         return;
     }
     const ai::Fit fit = ai::fitsThisComputer(*m);
-    m_state->setText(QStringLiteral("%1: %2. %3")
-                         .arg(m->title, ai::isInstalled(*m) ? tr("downloaded") : tr("not downloaded (choose it to download)"), fit.text));
+    const QString full = QStringLiteral("%1: %2. %3")
+                             .arg(m->title, ai::isInstalled(*m) ? tr("downloaded") : tr("not downloaded (choose it to download)"), fit.text);
+    // 0.100.0 (item 143): one short line; the whole text is the tool tip
+    m_state->setText(aboutdialog::oneLine(full));
+    m_state->setToolTip(full);
 }
 
 void AiModelForm::chosen()

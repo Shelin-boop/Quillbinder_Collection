@@ -2,6 +2,7 @@
 
 #include "core/AiEngine.h"
 #include "ui/AiDownloads.h"
+#include "ui/AboutDialog.h"
 #include "ui/AiEngineBar.h"
 #include "ui/AiModelForm.h"
 #include "ui/Ask.h"
@@ -73,11 +74,8 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     m_presetId = m_keep.presetId;
     auto *lay = new QVBoxLayout(this);
 
-    auto *intro = new QLabel(tr("Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this "
-                                "computer. Nothing is installed until you install it here. The sound is only played, never saved."),
-                             this);
-    intro->setWordWrap(true);
-    lay->addWidget(intro);
+    // 0.100.0 (item 143): the explanation is in Help > About (tab AI models); the page keeps the AI note and a "Details..." link
+    lay->addWidget(aboutdialog::aiNoteRow(aboutdialog::partReadAloud(), this));
 
     // ---- the model: language, engine line, the short model form, device and speed test
     auto *box = new QGroupBox(tr("Voice model"), this);
@@ -101,7 +99,9 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     m_device = new QComboBox(box);
     m_device->setObjectName(QStringLiteral("raDevice"));
     m_device->setToolTip(tr("Automatic: the graphics card when the model fits into its free memory, else the computer's memory "
-                            "and processor."));
+                            "and processor.") + QLatin1Char('\n') +
+                         tr("The processor cores and the minutes a model stays loaded are set for all AI functions in "
+                            "File > Options > General > AI Models."));
     f2->addRow(tr("Device:"), m_device);
     m_speed = new QLabel(box);
     m_speed->setObjectName(QStringLiteral("raSpeed"));
@@ -122,14 +122,11 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     // ---- the presets
     auto *pbox = new QGroupBox(tr("Voices"), this);
     auto *pl = new QVBoxLayout(pbox);
-    auto *phint = new QLabel(tr("The ticked voices are in the drop-down of the Read Aloud toolbar. The built-in voices cannot be "
-                                "changed or removed; copy one to make your own."),
-                             pbox);
-    phint->setWordWrap(true);
-    pl->addWidget(phint);
     m_presets = new QListWidget(pbox);
     m_presets->setObjectName(QStringLiteral("raPresets"));
     m_presets->setMinimumHeight(120);
+    m_presets->setToolTip(tr("The ticked voices are in the drop-down of the Read Aloud toolbar. The built-in voices cannot be "
+                             "changed or removed; copy one to make your own."));
     m_presets->setSelectionMode(QAbstractItemView::SingleSelection);
     pl->addWidget(m_presets);
     m_showHidden = new QCheckBox(tr("Show hidden voices"), pbox);
@@ -228,12 +225,6 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     rl->addRow(m_availability);
     lay->addWidget(rbox);
 
-    auto *shared = new QLabel(tr("The processor cores and the minutes a model stays loaded are set for all AI functions in "
-                                 "File > Options > General > AI Models."),
-                              this);
-    shared->setObjectName(QStringLiteral("raSharedHint"));
-    shared->setWordWrap(true);
-    lay->addWidget(shared);
     lay->addStretch(1);
 
     connect(m_engineBar, &AiEngineBar::changed, this, [this] {

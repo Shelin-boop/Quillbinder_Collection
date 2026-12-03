@@ -280,6 +280,18 @@ public:
     virtual bool unloadModel(const QString &id) = 0;
 };
 
+// ---- 1.4 (program 0.100.0)
+
+// Implemented by a tool that brings AI models with licenses of their own (next to ToolInterface; declared with
+// Q_INTERFACES). The program shows the text in Help > About, tab "AI models", under the tool's name.
+class ToolLicenses
+{
+public:
+    virtual ~ToolLicenses() = default;
+    // The licenses of the tool's models, data and engine as plain text (lines; a line may start with "- ").
+    virtual QString licenseText() const = 0;
+};
+
 } // namespace tools
 } // namespace qb
 
@@ -289,3 +301,5 @@ Q_DECLARE_INTERFACE(qb::tools::ToolInterface, QB_TOOL_IID)
 Q_DECLARE_INTERFACE(qb::tools::ToolExtension, QB_TOOL_EXTENSION_IID)
 #define QB_TOOL_MODELS_IID "org.quillbinder.ToolModels/1.3"
 Q_DECLARE_INTERFACE(qb::tools::ToolModels, QB_TOOL_MODELS_IID)
+#define QB_TOOL_LICENSES_IID "org.quillbinder.ToolLicenses/1.4"
+Q_DECLARE_INTERFACE(qb::tools::ToolLicenses, QB_TOOL_LICENSES_IID)

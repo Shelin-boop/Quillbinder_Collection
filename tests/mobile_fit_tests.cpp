@@ -67,6 +67,8 @@
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QScrollBar>
+#include <QTabWidget>
 #include <QTextBrowser>
 #include <QTextEdit>
 #include <QTimer>
@@ -684,6 +686,44 @@ static void aboutChecks(MainWindow &w)
     check(why.isEmpty() && scrolls, QStringLiteral("About: its text scrolls, its buttons are in view, Back closes it"), why);
 }
 
+
+// 0.100.0 (item 143): About's tab "AI models" (the licenses of the models) and the way the "Details..." links open it: the window inside
+// the screen, its text scrolls, its buttons in view, Back closes it
+static void aboutAiChecks(MainWindow &w)
+{
+    info(QStringLiteral("---- About, tab AI models (%1)").arg(sizeName));
+    QString why = QStringLiteral("not opened");
+    bool scrolls = false;
+    QTimer::singleShot(400, &w, [&] {
+        QWidget *box = QApplication::activeModalWidget();
+        if (!box)
+            return;
+        why.clear();
+        auto *tabs = box->findChild<QTabWidget *>(QStringLiteral("aboutTabs"));
+        if (!tabs || tabs->count() != 2) {
+            why = QStringLiteral("no tabs");
+            box->close();
+            return;
+        }
+        tabs->setCurrentIndex(1);
+        QTest::qWait(100);
+        auto *ai = box->findChild<QTextBrowser *>(QStringLiteral("aboutAiModels"));
+        scrolls = ai && ai->isVisible() && ai->verticalScrollBar()->maximum() > 0;
+        const QRect area = screenArea();
+        if (!area.contains(box->geometry()))
+            why += QStringLiteral(" outside the screen ") + rectText(box->frameGeometry());
+        for (QAbstractButton *b : box->findChildren<QAbstractButton *>())
+            if (b->isVisible() && !buttonInside(b, area))
+                why += QStringLiteral(" button outside: ") + b->text();
+        shot(box, QStringLiteral("about-ai-models"));
+        if (!back(box))
+            why += QStringLiteral(" Back not taken");
+    });
+    QMetaObject::invokeMethod(&w, "showAboutPart", Qt::DirectConnection, Q_ARG(QString, QStringLiteral("readaloud")));
+    settle(200);
+    check(why.isEmpty() && scrolls, QStringLiteral("About, tab AI models: its text scrolls, its buttons are in view, Back closes it"), why);
+}
+
 // ------------------------------------------------------------------ the AI model windows (0.100.0, item 135)
 
 // the download window with the models of all functions, the one of a function, and the Handwriting install dialog (the engine
@@ -941,8 +981,10 @@ int main(int argc, char **argv)
         markChecks(w);
     if (run("back"))
         backChecks(w);
-    if (run("about"))
+    if (run("about")) {
         aboutChecks(w);
+        aboutAiChecks(w);
+    }
     if (run("menus"))
         menuChecks(w);
     if (run("windows"))

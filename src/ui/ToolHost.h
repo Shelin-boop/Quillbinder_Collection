@@ -115,6 +115,8 @@ public:
     static tools::ToolExtension *extension(tools::ToolInterface *tool);
     // The 1.3 side of a tool (it unloads its models when asked); null for older tools.
     static tools::ToolModels *models(tools::ToolInterface *tool);
+    // 0.100.0 (item 143): the tool's licenses for Help > About (null: the tool brings none)
+    static tools::ToolLicenses *licenses(tools::ToolInterface *tool);
     // The tool a model id belongs to ("<tool id>:<name>"); null when none is loaded with that id.
     tools::ToolInterface *toolOfModel(const QString &modelId) const;
 

@@ -10,6 +10,7 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
+#include <QRegularExpression>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProgressBar>
@@ -23,28 +24,73 @@
 
 namespace tp {
 
+namespace {
+// 0.100.0 (item 143): a note of one line: the first sentence of a longer text, else the text cut at a word (the whole text is
+// the tool tip)
+QString oneLine(const QString &text, int max = 100)
+{
+    const QString plain = QString(text).remove(QRegularExpression(QStringLiteral("<[^>]*>"))).simplified();
+    if (plain.size() <= max)
+        return plain;
+    const int dot = plain.indexOf(QRegularExpression(QStringLiteral("[.!?](\\s|$)")));
+    if (dot > 0 && dot + 1 <= max)
+        return plain.left(dot + 1);
+    const int paren = plain.lastIndexOf(QStringLiteral(" ("), max);
+    if (paren >= 30)
+        return plain.left(paren);
+    QString cut = plain.left(max - 3);
+    const int space = cut.lastIndexOf(QLatin1Char(' '));
+    if (space > max / 2)
+        cut = cut.left(space);
+    return cut + QStringLiteral("...");
+}
+} // namespace
+
 OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
     : m_tool(tool)
 {
     m_w = new QWidget(parent);
     m_w->setObjectName(QStringLiteral("tpOptions"));
     auto *l = new QVBoxLayout(m_w);
-    auto *intro = new QLabel(tr("The Translation Helper gives suggestions: it translates between eleven languages and proofreads "
-                                "text in all of them, on this computer. Its translations are not precise; check each one, which "
-                                "needs a working knowledge of both languages. Download a model once (it is checked, then used "
-                                "without any connection). The licenses of the models and the data are in Help > About."),
-                             m_w);
-    intro->setWordWrap(true);
-    l->addWidget(intro);
+    // 0.100.0 (item 143): the explanation and the licenses are in Help > About, tab AI models; the page keeps the AI note and a
+    // "Details..." link
+    {
+        auto *row = new QWidget(m_w);
+        row->setObjectName(QStringLiteral("aiNoteRow"));
+        auto *h = new QHBoxLayout(row);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto *aiNote = new QLabel(tr("Made by an AI model on this computer."), row);
+        aiNote->setObjectName(QStringLiteral("aiNote"));
+        h->addWidget(aiNote);
+        auto *details = new QPushButton(tr("Details..."), row);
+        details->setObjectName(QStringLiteral("detailsLink"));
+        details->setProperty("aboutPart", QStringLiteral("translation"));
+        details->setFlat(true);
+        details->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        details->setCursor(Qt::PointingHandCursor);
+        QFont df = details->font();
+        df.setUnderline(true);
+        details->setFont(df);
+        details->setToolTip(tr("More about this in Help > About, tab AI models"));
+        connect(details, &QPushButton::clicked, details, [this] {
+            // (the main window's own slot; a program without it shows nothing)
+            if (m_tool->host() && m_tool->host()->window())
+                QMetaObject::invokeMethod(m_tool->host()->window(), "showAboutPart", Q_ARG(QString, QStringLiteral("translation")));
+        });
+        h->addWidget(details);
+        h->addStretch(1);
+        l->addWidget(row);
+    }
     const Machine machine = Machine::now();
-    auto *computer = new QLabel(machine.totalMB > 0
-                                    ? tr("This computer has %1 GB of memory, %2 GB free now. A model that needs more "
-                                         "than it can give is not offered for download, and is not loaded when too "
-                                         "little memory is free.")
-                                          .arg(machine.totalMB / 1024.0, 0, 'f', 1)
-                                          .arg(machine.availableMB / 1024.0, 0, 'f', 1)
-                                    : QString(),
-                                m_w);
+    const QString computerText = machine.totalMB > 0
+        ? tr("This computer has %1 GB of memory, %2 GB free now. A model that needs more "
+             "than it can give is not offered for download, and is not loaded when too "
+             "little memory is free.")
+              .arg(machine.totalMB / 1024.0, 0, 'f', 1)
+              .arg(machine.availableMB / 1024.0, 0, 'f', 1)
+        : QString();
+    auto *computer = new QLabel(oneLine(computerText), m_w);
+    computer->setToolTip(computerText);
     computer->setObjectName(QStringLiteral("tpMachine"));
     computer->setWordWrap(true);
     computer->setVisible(machine.totalMB > 0);
@@ -133,9 +179,9 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
     if (m_tool->hostHasRegistry()) {
         // 1.6 (program 0.99.0): the cores and the time after which unused models are unloaded are the program's one setting for
         // all AI functions; there is no call to open its page from here, so the text names the place
-        auto *shared = new QLabel(tr("The number of processor cores and the time after which a model that is not used is "
-                                     "unloaded are set for all AI functions together, in File > Options > General > AI Models."),
-                                  speed);
+        auto *shared = new QLabel(tr("Processor cores and unloading: File > Options > General > AI Models."), speed);
+        shared->setToolTip(tr("The number of processor cores and the time after which a model that is not used is "
+                              "unloaded are set for all AI functions together, in File > Options > General > AI Models."));
         shared->setObjectName(QStringLiteral("tpSharedSettings"));
         shared->setWordWrap(true);
         sf->addRow(shared);
@@ -206,11 +252,7 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
     auto *box = new QGroupBox(title, m_w);
     auto *g = new QGridLayout(box);
     int row = 0;
-    if (!intro.isEmpty()) {
-        auto *i = new QLabel(intro, box);
-        i->setWordWrap(true);
-        g->addWidget(i, row++, 0, 1, 4);
-    }
+    box->setToolTip(intro);   // (0.100.0, item 143: the explanation is the tool tip, not a paragraph of the page)
     auto *group = new QButtonGroup(box);
     if (choosable)
         m_groups.insert(key, group);
@@ -252,10 +294,11 @@ QWidget *OptionsPage::modelGroup(const QString &key, const QString &title, const
                 filled += c;
             }
         }
-        auto *info = new QLabel(filled, box);
-        info->setWordWrap(true);
-        info->setTextFormat(Qt::RichText);
-        info->setOpenExternalLinks(true);
+        // one line: what the model does; the sizes, the maker and the license are the tool tip and are listed in Help > About
+        auto *info = new QLabel(oneLine(m.summary), box);
+        info->setObjectName(QStringLiteral("tpInfo:") + m.id);
+        info->setToolTip(filled);
+        info->setTextFormat(Qt::PlainText);
         info->setContentsMargins(22, 0, 0, 0);
         r.state = new QLabel(box);
         r.state->setObjectName(QStringLiteral("tpState:") + m.id);
@@ -328,9 +371,11 @@ void OptionsPage::refresh()
     for (const auto &r : removed)
         bytes += r.bytes;
     m_removedBox->setVisible(!removed.isEmpty());
-    m_removedText->setText(tr("%n model(s) of earlier versions (CoEdIT and OPUS-MT) are not used any more and take %1 MB on the "
-                              "disk.", nullptr, int(removed.size()))
-                               .arg(bytes / 1000000));
+    const QString removedText = tr("%n model(s) of earlier versions (CoEdIT and OPUS-MT) are not used any more and take %1 MB on the "
+                                   "disk.", nullptr, int(removed.size()))
+                                    .arg(bytes / 1000000);
+    m_removedText->setText(oneLine(removedText));
+    m_removedText->setToolTip(removedText);
 }
 
 void OptionsPage::startDownload(const QString &id)
