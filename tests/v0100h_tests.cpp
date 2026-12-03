@@ -238,8 +238,9 @@ int main(int argc, char **argv)
         check(QSettings().value(QStringLiteral("scratch-pad/folder")).toString() == QLatin1String("/somewhere"), QStringLiteral("... its settings are kept"));
         check(by.value(QStringLiteral("import-web")).enabled && by.value(QStringLiteral("import-web")).builtIn && by.value(QStringLiteral("themes-extra")).builtIn,
               QStringLiteral("a part that was not installed before is installed, on, and marked as a part of the program"));
-        check(by.value(QStringLiteral("tool-name-generator")).manifest.version == QLatin1String("3.0"),
-              QStringLiteral("an add-on of a newer version than the part is left alone"));
+        // 0.100.0 (audit BUILTIN-10): an add-on from a file with a part's id never keeps the real part out, whatever its version
+        check(by.value(QStringLiteral("tool-name-generator")).manifest.version == QLatin1String("1.0") && by.value(QStringLiteral("tool-name-generator")).builtIn,
+              QStringLiteral("an add-on of a newer version than the part, installed from a file, is replaced by the part"));
         check(!addons::installBuiltinDue(parts) && !QDir(dataDir()).entryList({QStringLiteral("builtin-addons-installed-*")}, QDir::Files).isEmpty(),
               QStringLiteral("once per version: nothing is due after it, and the marker is written"));
         // twice: the marker removed (a second AppImage of this version), nothing is installed again

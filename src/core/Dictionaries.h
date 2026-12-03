@@ -29,6 +29,8 @@ const Entry *forUi(const QString &code);
 const Entry *forId(const QString &id);
 // true when the add-on is installed (its files are there; switched off or not)
 bool installed(const QString &id);
+// 0.100.0 (audit BUILTIN-7): the files are there, but the dictionary is switched off in the Add-on Manager
+bool switchedOff(const QString &id);
 // the language's name in the program's language
 QString languageName(const Entry &e);
 // "Download the French dictionary (0.3 MB)?"

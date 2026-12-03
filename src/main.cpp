@@ -41,6 +41,7 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QMessageBox>
+#include <QSet>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QTimer>
@@ -130,12 +131,13 @@ int main(int argc, char **argv)
         }
         if (a == "--install-folder" && i + 1 < argc) {
             // 0.94.0: the full AppImage's start script: every package of a folder, once per version, with a window
-            qb::launcher::confirmStart();
+            // (audit BUILTIN-2: no confirmStart(): a run of the helper is no successful start of a program update)
             return qb::runInstallFolder(argc, argv, QString::fromLocal8Bit(argv[i + 1]));
         }
         if (a == "--install-builtin-folder" && i + 1 < argc) {
-            // 0.100.0 (item 145): the AppImage's start script: the program's own parts, once per version, with a window
-            qb::launcher::confirmStart();
+            // 0.100.0 (item 145): the AppImage's start script: the program's own parts, once per version, with a window.
+            // Audit BUILTIN-2: no confirmStart() (this is no successful start of a program update; the start script runs it
+            // with QB_NO_UPDATES, so it is the AppImage's own program)
             return qb::runInstallFolder(argc, argv, QString::fromLocal8Bit(argv[i + 1]), true);
         }
         if (a == "--versions") {
@@ -312,14 +314,51 @@ int main(int argc, char **argv)
     // plug-ins load. The AppImage's start script has done it already, with a window; this is for a program update, which
     // carries them beside its program file, and for a start without that script.
     if (!selftest) {
+        // audit BUILTIN-8: a writer who had add-ons before (0.99.0) is told which parts came back, switched on
+        const bool hadAddons = QDir(qb::addons::addonsRoot()).exists();
+        QSet<QString> before;
+        for (const qb::addons::Installed &in : qb::addons::installedAddons())
+            before.insert(in.manifest.id);
+        QStringList problems;
         for (const QString &dir : qb::addons::builtinFolders()) {
             QStringList log;
             QString error;
-            if (!qb::addons::installBuiltin(dir, &log, &error))
+            int count = 0;
+            qint64 bytes = 0;
+            bool ok = false;
+            // audit BUILTIN-9: a window while the packages are unpacked (the AppImage's pre-run shows one as well)
+            if (qb::addons::installBuiltinDue(dir, &count, &bytes) && !qEnvironmentVariableIsSet("QB_NO_DIALOGS")
+                && (QGuiApplication::platformName() != QLatin1String("offscreen"))) {
+                qb::FullInstallWindow win(count, bytes);
+                win.show();
+                QCoreApplication::processEvents();
+                ok = qb::addons::installBuiltin(dir, &log, &error, [&win](int done, int total, const QString &name, qint64 doneBytes) {
+                    win.setProgress(done, total, name, doneBytes);
+                    QCoreApplication::processEvents();
+                });
+            } else {
+                ok = qb::addons::installBuiltin(dir, &log, &error);
+            }
+            if (!ok) {
                 qWarning("built-in parts: not every part could be installed: %s", qPrintable(error));
+                problems << error;
+            }
             for (const QString &l : log)
                 qb::crash::note(QStringLiteral("built-in parts: ") + l);
         }
+        QStringList added;
+        if (hadAddons)
+            for (const qb::addons::Installed &in : qb::addons::installedAddons())
+                if (in.builtIn && !before.contains(in.manifest.id))
+                    added << in.manifest.name;
+        added.sort();
+        qb::addons::addStartNotice(qb::addons::partsInstalledNotice(added));
+        // audit BUILTIN-4: a part that could not be installed is told, with the way to repair it
+        if (!problems.isEmpty())
+            qb::addons::addStartNotice(QCoreApplication::translate("main", "Not every part of the program could be installed:\n%1\n\nHelp > "
+                                                                           "Add-ons and Updates > Add-on Manager > Repair Parts tries again.")
+                                           .arg(problems.join(QLatin1Char('\n'))));
+        qb::addons::pruneOldPartCopies();
     }
     qb::compile::PluginManager::instance().load();
 

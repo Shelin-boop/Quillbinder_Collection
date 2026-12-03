@@ -150,3 +150,7 @@ Since 0.93.0 the same is asked of the folder's entry after the files of a save a
 **Cost.** Whoever passes the program on, changed or not, must offer the source code and keep the same license; a closed-source product cannot include it. Add-ons that are loaded into the program's process are best under a GPL-compatible license too (`docs/official-addons.md`).
 
 **What would change it.** A part that is needed and cannot be combined with the GPL, or a decision of the project to return to a permissive license (which only the holders of the copyright in all the code can make).
+
+## 12. The parts of the program come back after the update from 0.99.0 (audit BUILTIN-8)
+
+A writer who removed an official add-on in 0.99.0 gets it back, switched on, with the first start of 0.100.0, because it is a part of the program now (it can be switched off, not removed). The program cannot tell a removed add-on from one that was never installed, so it shows a notice once ("These parts are now part of the program and are switched on: ...") to a writer who had an add-ons folder before. A part switched off before stays switched off.

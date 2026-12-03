@@ -180,6 +180,8 @@ void AiDownloads::installEngine(const QString &engineId)
     p.url = url;
     p.target = dir + QLatin1Char('/') + ai::engineAsset(engineId);
     p.finalName = ai::engineAsset(engineId);
+    if (const dictionaries::Entry *d = dictionaries::forId(engineId))
+        p.limit = d->bytes * 2 + 1024 * 1024;   // audit BUILTIN-6: the size is known; a larger answer is not the dictionary
     m_pieces << p;
     m_doneBefore = 0;
     m_total = 0;   // not known before the answer
@@ -405,6 +407,12 @@ void AiDownloads::nextPiece()
             const bool local = reply->url().isLocalFile();
             // audit MODELS-5: only 200 (the whole file) and 206 (the rest) bring file bytes; any other answer (429, 502, 503 with a
             // small page, 404 ...) is dropped before one byte of it reaches the kept part
+            const qint64 announced = reply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
+            if (!local && p.size <= 0 && p.limit > 0 && announced > p.limit) {   // audit BUILTIN-6: refused before one byte is written
+                m_tooLarge = true;
+                reply->abort();
+                return;
+            }
             if (!local && st != 200 && st != 206) {
                 m_badStatus = true;
                 reply->readAll();
@@ -432,7 +440,7 @@ void AiDownloads::nextPiece()
         }
         const QByteArray chunk = reply->readAll();
         m_pieceDone += chunk.size();
-        const qint64 limit = p.size > 0 ? p.size : kEngineLimit;
+        const qint64 limit = p.size > 0 ? p.size : p.limit > 0 ? p.limit : kEngineLimit;
         if (m_pieceDone > limit || m_file.write(chunk) != chunk.size()) {
             m_tooLarge = true;   // more than the catalog says, or the disk does not take it
             reply->abort();

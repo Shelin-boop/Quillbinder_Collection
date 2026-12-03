@@ -6105,6 +6105,16 @@ Move the whole Quillbinder folder to a place of your own, for example C:\Users\&
 
 Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel C:\Users\&lt;Ihr Name&gt;\Quillbinder, und starten Sie es von dort. Programme (Program Files) und andere geschützte Ordner gehen nicht, weil das Programm keine Administratorrechte braucht.</translation>
     </message>
+    <message>
+        <source>Not every part of the program could be installed:
+%1
+
+Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.</source>
+        <translation>Nicht alle Teile des Programms konnten installiert werden:
+%1
+
+Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren versucht es erneut.</translation>
+    </message>
 </context>
 <context>
     <name>playback</name>
@@ -6246,6 +6256,18 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
     <message>
         <source>Part</source>
         <translation>Teil</translation>
+    </message>
+    <message>
+        <source>Repair Parts</source>
+        <translation>Teile reparieren</translation>
+    </message>
+    <message>
+        <source>Installs the parts of the program again that are missing or damaged, from the program's own files.</source>
+        <translation>Installiert die Teile des Programms neu, die fehlen oder beschädigt sind, aus den eigenen Dateien des Programms.</translation>
+    </message>
+    <message>
+        <source>The parts of the program are in order. A part that was installed again is used after a restart.</source>
+        <translation>Die Teile des Programms sind in Ordnung. Ein neu installierter Teil wird nach einem Neustart benutzt.</translation>
     </message>
 </context>
 <context>
@@ -10118,6 +10140,16 @@ In die Ordner von Windows und in die Registrierung wird nichts geschrieben, auß
     <message>
         <source>Done</source>
         <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Not every part of the program could be installed:
+%1
+
+The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.</source>
+        <translation>Nicht alle Teile des Programms konnten installiert werden:
+%1
+
+Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren versucht es erneut.</translation>
     </message>
 </context>
 <context>
@@ -15646,6 +15678,18 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>Voice</source>
         <translation>Stimme</translation>
     </message>
+    <message>
+        <source>It is a part of the program. Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on and off, and "Repair Parts" there installs it again when it is missing or damaged.</source>
+        <translation>Es ist ein Teil des Programms. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet ihn ein und aus, und „Teile reparieren“ dort installiert ihn neu, wenn er fehlt oder beschädigt ist.</translation>
+    </message>
+    <message>
+        <source>It turns speech into text.</source>
+        <translation>Es wandelt Sprache in Text um.</translation>
+    </message>
+    <message>
+        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
+        <translation>Es macht Vorschläge für das Übersetzen zwischen elf Sprachen und für englische Rechtschreibung und Grammatik. Die Übersetzungen sind nicht genau: Prüfen Sie jede, wofür Sie beide Sprachen gut genug kennen müssen.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -19710,6 +19754,10 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <source>Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); the dictionaries of the other languages of the program are downloaded when you choose one.</source>
         <translation>Die Wörterbücher für Englisch und Deutsch kommen von Ihrem System (für Deutsch zum Beispiel das Paket hunspell-de-de installieren); die Wörterbücher der anderen Sprachen des Programms werden heruntergeladen, wenn Sie eine davon wählen.</translation>
     </message>
+    <message>
+        <source>%1 (%2), switched off in the Add-on Manager</source>
+        <translation>%1 (%2), in der Erweiterungsverwaltung ausgeschaltet</translation>
+    </message>
 </context>
 <context>
     <name>qb::Outliner</name>
@@ -23628,6 +23676,34 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>This is a part of the program: it can be switched off, but not removed.</source>
         <translation>Dies ist ein Teil des Programms: Er kann ausgeschaltet, aber nicht entfernt werden.</translation>
     </message>
+    <message>
+        <source>"%1" is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.</source>
+        <translation>„%1“ ist ein Teil des Programms. Ein Paket, das nicht vom Quillbinder-Projekt signiert ist, kann ihn nicht ersetzen.</translation>
+    </message>
+    <message>
+        <source>This replaces a part of the program (version %1).</source>
+        <translation>Dies ersetzt einen Teil des Programms (Version %1).</translation>
+    </message>
+    <message>
+        <source>%1 is not a part of the program.</source>
+        <translation>%1 ist kein Teil des Programms.</translation>
+    </message>
+    <message>
+        <source>%1 is not the file of the program update that carried it.</source>
+        <translation>%1 ist nicht die Datei des Programmupdates, das sie mitgebracht hat.</translation>
+    </message>
+    <message>
+        <source>Another copy of the program is installing the parts of the program.</source>
+        <translation>Eine andere Kopie des Programms installiert gerade die Teile des Programms.</translation>
+    </message>
+    <message>
+        <source>This program has no folder of parts to repair them from.</source>
+        <translation>Dieses Programm hat keinen Ordner mit Teilen, aus dem es sie reparieren könnte.</translation>
+    </message>
+    <message>
+        <source>These parts are now part of the program and are switched on: %1. Help &gt; Add-ons and Updates &gt; Add-on Manager switches each of them off.</source>
+        <translation>Diese Erweiterungen sind jetzt Teil des Programms und eingeschaltet: %1. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet jede davon aus.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ai</name>
@@ -26910,6 +26986,10 @@ Zustand: %3</translation>
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
+        <translation>Das Wörterbuch „%1“ ist in der Erweiterungsverwaltung ausgeschaltet. Einschalten?</translation>
     </message>
 </context>
 <context>

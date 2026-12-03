@@ -18,6 +18,7 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
+#include "core/TestSwitches.h"
 #include <QTextBrowser>
 #include <QToolButton>
 #include <QTreeWidget>
@@ -350,6 +351,11 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     auto *installBtn = new QPushButton(icons::action(QStringLiteral("document-import")), tr("Install From File…"), this);
     m_removeAddon = new QPushButton(tr("Remove Add-on"), this);
     auto *folder = new QPushButton(tr("Open Folder"), this);
+    // 0.100.0 (audit BUILTIN-4): looks at the files of every part of the program again and installs those that are damaged or missing
+    auto *repair = new QPushButton(tr("Repair Parts"), this);
+    repair->setObjectName(QStringLiteral("repairParts"));
+    repair->setToolTip(tr("Installs the parts of the program again that are missing or damaged, from the program's own files."));
+    repair->setEnabled(!builtinFolders().isEmpty());
 #ifdef Q_OS_ANDROID
     // Android (0.91.3): the program comes only as an APK (no program versions here), and the add-ons are in the
     // app's private folder, which no other app can show
@@ -365,6 +371,7 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     close->setDefault(true);
     row->addWidget(installBtn);
     row->addWidget(m_removeAddon);
+    row->addWidget(repair);
     row->addWidget(folder);
     row->addStretch(1);
     row->addWidget(close);
@@ -372,6 +379,19 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
 
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     connect(installBtn, &QPushButton::clicked, this, &AddonManagerDialog::installFromFile);
+    connect(repair, &QPushButton::clicked, this, [this] {
+        QStringList log;
+        QString err;
+        const bool ok = repairBuiltin(&log, &err);
+        if (!QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
+            if (ok)
+                QMessageBox::information(this, windowTitle(), tr("The parts of the program are in order. A part that was installed again is used after a restart."));
+            else
+                QMessageBox::warning(this, windowTitle(), err);
+        }
+        refresh();
+        emit contentChanged();
+    });
     connect(folder, &QPushButton::clicked, this, [] {
         QDir().mkpath(addonsRoot());
         QDesktopServices::openUrl(QUrl::fromLocalFile(addonsRoot()));
