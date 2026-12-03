@@ -543,6 +543,24 @@ int main(int argc, char **argv)
     }
 
 
+    // ---------------------------------------------------------------- READALOUD-9
+    std::printf("---- samples that are not numbers\n");
+    {
+        QVector<float> pcm(24000, 0.3f);
+        for (int i = 0; i < pcm.size(); i += 97)
+            pcm[i] = std::nanf("");
+        pcm[10] = std::numeric_limits<float>::infinity();
+        pcm[20] = 7.5f;
+        const double level = readaloud::audio::speechLevel(pcm, 24000);   // (a NaN breaks the order that sorting needs)
+        check(std::isfinite(level), QStringLiteral("the level of a sentence with NaN in it is a number (READALOUD-9)"), QString::number(level));
+        const int changed = readaloud::audio::sanitize(pcm);
+        bool clean = true;
+        for (float v : pcm)
+            clean = clean && std::isfinite(v) && v >= -1.0f && v <= 1.0f;
+        check(changed > 200 && clean && pcm[10] == 0.0f && pcm[20] == 1.0f, QStringLiteral("non-numbers become 0 and the rest is held to -1 .. 1"), QString::number(changed));
+        QVector<float> good(2400, 0.25f);
+        check(readaloud::audio::sanitize(good) == 0 && good[5] == 0.25f, QStringLiteral("a sentence that is fine stays as it is"));
+    }
 
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

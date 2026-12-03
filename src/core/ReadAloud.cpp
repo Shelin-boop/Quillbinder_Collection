@@ -1149,6 +1149,7 @@ protected:
                 return;
             }
             const double work = double(t.nsecsElapsed()) / 1e9;
+            readaloud::audio::sanitize(pcm);   // a card that overflowed gives NaN: never into the analysis, Sonic or the sound output
             if (probe) {
                 ratio = pcm.isEmpty() ? 0 : work / (double(pcm.size()) / double(rate));
                 break;
