@@ -1,0 +1,7 @@
+# What .github/workflows/windows-system-test.yml runs (Windows 0.100.0): the number of machines, the cases (empty: all; ids
+# or groups such as S-T), the profile (quick, full, smoke) and the minutes of one machine's cases (at most 330). A push to
+# win-st/... runs it; a commit message line "[st: <cases>]" runs only those cases. Linux's run file: system-test-run.txt.
+shards: 16
+cases:
+profile: full
+minutes: 300

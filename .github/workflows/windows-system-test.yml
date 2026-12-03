@@ -1,0 +1,207 @@
+# The system test on Windows (Windows 0.100.0): the counterpart of system-test.yml ("Linux system test"). Started by a push
+# to win-st/... (or by hand once the workflow is on main); never for a pull request or an issue, no secret (only the run's
+# own token, which writes the pre-release "win-st", "not for downloading"). What to run: tests/crashsafe/system-test-run-windows.txt,
+# a commit message line "[st: <cases>]" names only some cases. Jobs: plan (the shards), build (packaging/windows/win-ci.sh,
+# stage "systemtest": the program, the suites' switches and qb_crashsafe_tests with -DQB_SYSTEM_TEST_WINDOWS=ON), cases (one
+# windows-2025 machine per shard, its own desktop, packaging/windows/win-run-crashsafe.sh), finish (the joined summary).
+# Cases that rest on LD_PRELOAD, root, mounts, POSIX permissions or the X server say SKIP (tests/crashsafe/cs_plat.cpp).
+name: Windows system test
+on:
+  push:
+    branches: ['win-st/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: win-st-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      shards: ${{ steps.plan.outputs.shards }}
+      profile: ${{ steps.plan.outputs.profile }}
+      cases: ${{ steps.plan.outputs.cases }}
+      minutes: ${{ steps.plan.outputs.minutes }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MSG: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Read what to run, announce the run on the pre-release win-st
+        id: plan
+        run: |
+          f=tests/crashsafe/system-test-run-windows.txt
+          get() { sed -n "s/^$1: *//p" "$f" | head -1 | tr -d '\r'; }
+          shards=$(get shards); profile=$(get profile); cases=$(get cases); minutes=$(get minutes)
+          pick=$(printf '%s\n' "$MSG" | sed -n 's/^\[st: *\(.*\)\]$/\1/p' | head -1)
+          [ -n "$pick" ] && cases=$pick
+          case "$shards" in ''|*[!0-9]*) shards=16 ;; esac
+          [ "$shards" -lt 1 ] && shards=1
+          [ "$shards" -gt 20 ] && shards=20
+          case "$profile" in quick|full|smoke) ;; *) profile=quick ;; esac
+          case "$minutes" in ''|*[!0-9]*) minutes=300 ;; esac
+          [ "$minutes" -gt 330 ] && minutes=330
+          cases=$(printf '%s' "$cases" | tr -c 'A-Za-z0-9 ,.-' ' ' | tr -s ' ')
+          echo "matrix={\"shard\":[$(seq -s, 0 $((shards - 1)))]}" >> "$GITHUB_OUTPUT"
+          { echo "shards=$shards"; echo "profile=$profile"; echo "cases=$cases"; echo "minutes=$minutes"; } >> "$GITHUB_OUTPUT"
+          gh release delete win-st --cleanup-tag -y || true
+          gh release create win-st --prerelease --target "$GITHUB_SHA" --title "Windows system test: raw output, not for downloading (running)" \
+            --notes "sha=$GITHUB_SHA status=running stage=build run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME profile=$profile shards=$shards"
+  build:
+    needs: plan
+    runs-on: windows-2025
+    timeout-minutes: 180
+    outputs:
+      built: ${{ steps.result.outputs.built }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VCPKG_TRIPLET: x64-windows-static-md
+      SCCACHE_GHA_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Qt 6.12.1 cache
+        id: qtcache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+      - name: Qt 6.12.1 for MSVC 2022
+        shell: bash
+        run: |
+          [ "${{ steps.qtcache.outputs.cache-hit }}" = "true" ] || bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
+          echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
+          echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
+      - name: Compiler cache
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+      - name: Find Visual Studio
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Hunspell and zlib (the pack)
+        shell: bash
+        run: |
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
+          bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack
+          mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET" && cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET"
+      - name: Translator libraries cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}/.translator-deps
+          key: translator-deps-windows-msvc-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-windows.sh') }}
+      - name: Build the program and the system test's program
+        shell: cmd
+        env:
+          QB_WIN_STAGE: systemtest
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-ci.sh results
+      - name: The end of the build
+        id: result
+        if: always()
+        shell: bash
+        run: |
+          built=no
+          grep -q '^result: built for the system test' results/summary.txt 2>/dev/null && built=yes
+          if [ $built = yes ]; then
+            7z a -t7z -mx=1 st-build.7z build -xr'!*.obj' -xr'!*.lib' -xr'!*.pdb' -xr'!*.ilk' -xr'!CMakeFiles' -xr'!*_autogen' -xr'!.ninja_*' > /dev/null
+            [ -d .pack-aiengine ] && 7z a -t7z -mx=1 st-build.7z .pack-aiengine .pack-onnxruntime .pack-espeak > /dev/null
+            ls -l st-build.7z
+          fi
+          echo "built=$built" >> "$GITHUB_OUTPUT"
+          cp results/summary.txt results/st-build-summary.txt 2>/dev/null || echo "result: stopped before the build" > results/st-build-summary.txt
+          for f in results/st-build-summary.txt results/systemtest-errors.txt results/errors.txt; do
+            [ -s "$f" ] && gh release upload win-st "$f" --clobber
+          done
+          gh release edit win-st --notes "sha=$GITHUB_SHA status=$([ $built = yes ] && echo running || echo done) stage=cases built=$built run=$GITHUB_RUN_ID"
+      - name: Hand the build to the shards
+        if: steps.result.outputs.built == 'yes'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qb-win-st-build
+          path: st-build.7z
+          retention-days: 1
+          compression-level: 0
+  cases:
+    needs: [plan, build]
+    if: needs.build.outputs.built == 'yes'
+    runs-on: windows-2025
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ST_SHARDS: ${{ needs.plan.outputs.shards }}
+      ST_PROFILE: ${{ needs.plan.outputs.profile }}
+      ST_CASES: ${{ needs.plan.outputs.cases }}
+      ST_MINUTES: ${{ needs.plan.outputs.minutes }}
+      ST_SHARD: ${{ matrix.shard }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Qt 6.12.1 cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: C:\Qt\6.12.1
+          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: qb-win-st-build
+          path: st-dl
+      - name: The cases of this machine
+        run: |
+          set +e
+          7z x -y st-dl/st-build.7z > /dev/null
+          test -f build/tests/qb_crashsafe_tests.exe || { echo "no system test program"; exit 1; }
+          export PATH="/c/Qt/6.12.1/msvc2022_64/bin:$PATH"
+          command -v python3 > /dev/null || cp "$(dirname "$(command -v python)")/python.exe" "$(dirname "$(command -v python)")/python3.exe"
+          ids=$(build/tests/qb_crashsafe_tests.exe --list | tr -d '\r' | python -I tools/system-test-shard.py --profile "$ST_PROFILE" \
+                  --shards "$ST_SHARDS" --index "$ST_SHARD" --cases "$ST_CASES" | tr -d '\r')
+          echo "shard $ST_SHARD of $ST_SHARDS, profile $ST_PROFILE: $(echo $ids | wc -w) case(s)"
+          echo "$ids" | tr '\n' ' '; echo
+          export QB_CS_PROFILE=$ST_PROFILE QB_CS_BUDGET_MIN=$ST_MINUTES
+          [ -n "$ids" ] && bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
+          echo "runner rc=$?"
+          grep -E ' rc=.* time=|^system test' shard.log | tail -n 200
+      - name: Put this machine's results on the pre-release win-st
+        if: always()
+        run: |
+          mkdir -p out
+          bash tools/system-test-collect.sh st-results out "$ST_SHARD"
+          [ -f shard.log ] && grep -E '^system test|left' shard.log | tail -n 5 >> "out/$ST_SHARD-st-summary.txt"
+          for f in out/*; do gh release upload win-st "$f" --clobber || echo "upload failed: $f"; done
+  finish:
+    needs: [plan, build, cases]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ST_SHARDS: ${{ needs.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Join the summaries, end the run
+        run: |
+          mkdir -p sums
+          gh release download win-st --pattern '*-st-summary.txt' --dir sums --clobber || true
+          tools/system-test-join.sh sums "$GITHUB_RUN_ID" "$ST_SHARDS"
+          gh release upload win-st "sums/$GITHUB_RUN_ID-st-summary.txt" --clobber
+          gh release edit win-st --title "Windows system test: raw output, not for downloading (done)" \
+            --notes "sha=$GITHUB_SHA status=done cases=${{ needs.cases.result }} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"

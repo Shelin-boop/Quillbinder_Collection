@@ -29,7 +29,8 @@ STAGE=${QB_WIN_STAGE:-test}
 if [ "$STAGE" = release ]; then
   SWITCHES="-DQB_BUILD_TESTS=OFF -DQB_TEST_SWITCHES=OFF"
 else
-  SWITCHES="-DQB_BUILD_TESTS=ON -DQB_TEST_SWITCHES=ON"
+  # (Windows 0.100.0) with the system test's program (built on its own below; outside the default target on Windows)
+  SWITCHES="-DQB_BUILD_TESTS=ON -DQB_TEST_SWITCHES=ON -DQB_SYSTEM_TEST_WINDOWS=ON"
 fi
 
 # Windows 0.91.3 (2026-11-15, working rules section 10, decision D2): while a Windows job is still fixing, the commit
@@ -158,6 +159,23 @@ rc=$?
 grep -E ': (fatal )?error [A-Z]+[0-9]+|error LNK|: error:|FAILED:' "$OUT/build.log" | sort -u > "$OUT/errors.txt"
 say "build: rc=$rc, error lines $(grep -c 'error' "$OUT/errors.txt"), failed files $(grep -c '^FAILED:' "$OUT/errors.txt") ($(mins))"
 grep -c ': warning C' "$OUT/build.log" | sed 's/^/compiler warnings: /' >> "$SUM"
+# ---- the system test's program (Windows 0.100.0): built on its own, so that its faults do not stop the rest; the stage
+# "systemtest" (windows-system-test.yml) needs it and ends here
+if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
+  cmake --build build --target qb_crashsafe_tests -- -k 0 > "$OUT/systemtest-build.log" 2>&1
+  strc=$?
+  grep -E ': (fatal )?error [A-Z]+[0-9]+|error LNK|FAILED:' "$OUT/systemtest-build.log" | sort -u > "$OUT/systemtest-errors.txt"
+  say "system test program: rc=$strc, error lines $(grep -c 'error' "$OUT/systemtest-errors.txt") ($(mins))"
+  if [ "$STAGE" = systemtest ]; then
+    if [ $strc -eq 0 ] && [ -f build/tests/qb_crashsafe_tests.exe ] && [ -f build/quillbinder.exe ]; then
+      say "result: built for the system test"
+    else
+      say "result: the system test program was not built"
+    fi
+    say "time: $(mins)"
+    exit 0
+  fi
+fi
 sccache --show-stats > "$OUT/sccache.txt" 2>&1
 if [ $rc -ne 0 ] || [ ! -f build/quillbinder.exe ]; then
   say "result: build failed"

@@ -446,8 +446,14 @@ target_compile_definitions(qb_w4c_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 # Specification: the project document claude/quillbinder-test-procedure-crashsafe.md. Linux only (0.90.0: in main).
 # 0.99.0: the Windows run builds it too, with -DQB_SYSTEM_TEST_WINDOWS=ON (crashsafe/cs_plat.cpp holds what differs).
 option(QB_SYSTEM_TEST_WINDOWS "Build the system test's program on Windows" OFF)
+# (Windows 0.100.0: outside the default target there, built on its own by packaging/windows/win-ci.sh)
+if(WIN32)
+  set(QB_CS_EXCLUDE EXCLUDE_FROM_ALL)
+else()
+  set(QB_CS_EXCLUDE "")
+endif()
 if(NOT WIN32 OR QB_SYSTEM_TEST_WINDOWS)
-add_executable(qb_crashsafe_tests crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
+add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
                crashsafe/cs_cases.cpp crashsafe/cs_process.cpp crashsafe/cs_sync.cpp
                crashsafe/cs_list.cpp crashsafe/cs_component.cpp crashsafe/cs_component2.cpp crashsafe/cs_component3.cpp
                crashsafe/cs_sys_common.cpp crashsafe/cs_sys_projects.cpp crashsafe/cs_sys_writing.cpp
@@ -872,3 +878,15 @@ endforeach()
 add_executable(qb_v0100x_tests v0100x_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/transcription-model/TranscriptionModel.cpp)
 target_include_directories(qb_v0100x_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(qb_v0100x_tests PRIVATE qbcore Qt6::Widgets)
+
+# (Windows 0.100.0) on Windows the suites are built by name (packaging/windows/win-tests.sh), not by the default target: a
+# suite that does not compile there stops only itself, not the program's build
+if(WIN32)
+  get_property(QB_TEST_TARGETS_WIN DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+  foreach(t IN LISTS QB_TEST_TARGETS_WIN)
+    get_target_property(QB_T_TYPE ${t} TYPE)
+    if(QB_T_TYPE STREQUAL "EXECUTABLE")
+      set_target_properties(${t} PROPERTIES EXCLUDE_FROM_ALL ON)
+    endif()
+  endforeach()
+endif()
