@@ -51,19 +51,26 @@ MAIN="$WORK/main/Quillbinder"
 
 # ---- the signed packages: every one of the build, none unsigned
 bundle="$SIGNED/quillbinder-$ver-windows-update.qbpkg"
-singles=$(ls "$SIGNED"/*.qbpkg | grep -v -e '/media-all-formats' -e '/core\.qbpkg$' -e '-windows-update\.qbpkg$')
+# (Windows 0.100.0) the program's parts (packaging/builtin-addons.txt) are in builtin-addons\ of the program folder and inside
+# the program update; they are no files of their own, and the full version has only the extra formats and the engines
+is_part() { local id; id=$(basename "$1" .qbpkg); id=${id%-windows}; grep -qxF "$id" <(tr -d '\r' < "$ROOT/packaging/builtin-addons.txt"); }
+singles=$(for p in $(ls "$SIGNED"/*.qbpkg | grep -v -e '/media-all-formats' -e '/core\.qbpkg$' -e '-windows-update\.qbpkg$'); do is_part "$p" || echo "$p"; done)
+fullset=$(for p in $singles; do case "$(basename "$p")" in dictionary-*|transcription-model*) continue ;; esac; echo "$p"; done)
+parts=$(ls "$MAIN/builtin-addons"/*.qbpkg 2>/dev/null | wc -l)
+[ "$parts" -ge 12 ] && [ -f "$MAIN/builtin-addons/translation-proofreading-windows.qbpkg" ] && pass main-parts \
+    || fail main-parts "$parts packages in builtin-addons"
 nbuilt=$(ls "$STAGE/packages" | grep -c '\.qbpkg$')
 nsigned=$(ls "$SIGNED" | grep -c '\.qbpkg$')
-nfull=$(echo $singles | wc -w)
+nfull=$(echo $fullset | wc -w)
 # (Windows 0.95.0) the update bundle carries every add-on but the spelling dictionaries (packaging/windows/win-ci.sh)
 nbundle=$(echo $singles | tr ' ' '\n' | grep -vc '/dictionary-')
-[ "$nbuilt" -eq "$nsigned" ] && [ -f "$bundle" ] && [ "$nfull" -ge 10 ] && pass signed-all \
+[ "$nbuilt" -eq "$nsigned" ] && [ -f "$bundle" ] && [ "$nfull" -ge 4 ] && pass signed-all \
     || fail signed-all "built $nbuilt, signed $nsigned, for the full version $nfull"
 
 # ---- the full version: the program with every signed add-on beside it
 cp -r "$MAIN" "$WORK/full/"
 FULL="$WORK/full/Quillbinder"
-mkdir -p "$FULL/full-addons" && cp $singles "$FULL/full-addons/"
+mkdir -p "$FULL/full-addons" && cp $fullset "$FULL/full-addons/"
 
 # ---- zips and setup programs under the build's names (win-setup.sh makes and checks the setup programs)
 ( cd "$WORK/main" && 7z a -tzip -mx=7 "$WORK/build-names/Quillbinder-$ver-windows-x64.zip" Quillbinder > /dev/null )
@@ -97,17 +104,17 @@ grep -q "$ver" "$OUT/c-version.txt" && pass version || fail version "$(tr '\r\n'
 
 # an unsigned package (as the build made it) is refused: nothing is installed
 rm -rf "$CM/data"
-unsigned=$(ls "$STAGE/packages"/*.qbpkg | grep -v -e '/media-all-formats' -e '/core\.qbpkg$' -e '-windows-update\.qbpkg$' | head -1)
+unsigned=$(for p in $(ls "$STAGE/packages"/*.qbpkg | grep -v -e '/media-all-formats' -e '/core\.qbpkg$' -e '-windows-update\.qbpkg$'); do is_part "$p" || echo "$p"; done | head -1)
 run "$CM" 180 "$OUT/c-unsigned.txt" --install "$(cygpath -w "$unsigned")"
 rc=$?
-[ $rc -ne 0 ] && [ "$(count_addons "$CM")" -eq 0 ] && pass unsigned-refused \
+[ $rc -ne 0 ] && [ "$(count_addons "$CM")" -eq "$parts" ] && pass unsigned-refused \
     || fail unsigned-refused "rc=$rc add-ons $(count_addons "$CM"); $(tr '\r\n' '  ' < "$OUT/c-unsigned.txt" | head -c 300)"
 
 # the signed bundle goes in without --allow-unsigned: every add-on, and no program update of the same version
 rm -rf "$CM/data"
 run "$CM" 300 "$OUT/c-bundle.txt" --install "$(cygpath -w "$bundle")"
 rc=$?
-[ $rc -eq 0 ] && [ "$(count_addons "$CM")" -eq "$nbundle" ] && pass signed-bundle \
+[ $rc -eq 0 ] && [ "$(count_addons "$CM")" -eq $((nbundle + parts)) ] && pass signed-bundle \
     || fail signed-bundle "rc=$rc add-ons $(count_addons "$CM") of $nbundle; $(tr '\r\n' '  ' < "$OUT/c-bundle.txt" | head -c 400)"
 run "$CM" 180 "$OUT/c-selftest2.txt" --selftest
 rc=$?
@@ -120,7 +127,7 @@ rm -rf "$CF/data"
 run "$CF" 90 "$OUT/c-full.txt" --no-restore
 rc=$?
 marker=$(ls "$CF/data"/full-addons-installed-* 2>/dev/null | wc -l)
-[ "$(count_addons "$CF")" -eq "$nfull" ] && [ "$marker" -eq 1 ] && pass full-first-start \
+[ "$(count_addons "$CF")" -eq $((nfull + parts)) ] && [ "$marker" -eq 1 ] && pass full-first-start \
     || fail full-first-start "rc=$rc add-ons $(count_addons "$CF") of $nfull, marker $marker; $(tr '\r\n' '  ' < "$OUT/c-full.txt" | head -c 300)"
 taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 rm -rf "$C"
@@ -142,12 +149,15 @@ done
 cp "$SIGNED/core.qbpkg" "$FILES/quillbinder-$ver-$name-windows-program.qbpkg"
 for p in $singles; do
     b=$(basename "$p")
-    case "$b" in *-windows.qbpkg) cp "$p" "$FILES/$b" ;; *) cp "$p" "$FILES/${b%.qbpkg}-windows.qbpkg" ;; esac
+    # (Windows 0.100.0) a dictionary keeps its name: the program downloads dictionary-<code>.qbpkg on every system (ai::engineAsset)
+    case "$b" in *-windows.qbpkg|dictionary-*) cp "$p" "$FILES/$b" ;; *) cp "$p" "$FILES/${b%.qbpkg}-windows.qbpkg" ;; esac
 done
 n=$(ls "$FILES" | wc -l)
 small=$(find "$FILES" -type f -iname 'quillbinder-*' -size -100k | tr '\n' ' ')
-[ "$n" -ge $((7 + nfull)) ] && [ -z "$small" ] && [ -f "$FILES/translation-proofreading-windows.qbpkg" ] && pass files \
-    || fail files "$n files (expected at least $((7 + nfull))); small: $small; translator: $(ls "$FILES" | grep -c '^translation-proofreading')"
+nsingles=$(echo $singles | wc -w)
+[ "$n" -ge $((7 + nsingles)) ] && [ -z "$small" ] && [ -f "$FILES/ai-engine-windows.qbpkg" ] && [ -f "$FILES/kokoro-engine-windows.qbpkg" ] \
+    && [ -f "$FILES/handwriting-engine-windows.qbpkg" ] && [ "$(ls "$FILES" | grep -c '^dictionary-[a-z]*\.qbpkg$')" -eq 9 ] && pass files \
+    || fail files "$n files (expected at least $((7 + nsingles))); small: $small; engines: $(ls "$FILES" | grep -c 'engine-windows'); dictionaries: $(ls "$FILES" | grep -c '^dictionary-')"
 ( cd "$FILES" && ls -l ) >> "$SUM"
 say "checks: $ok ok, $failed failed"
 if [ $failed -eq 0 ]; then say "result: ok"; else say "result: checks failed"; fi

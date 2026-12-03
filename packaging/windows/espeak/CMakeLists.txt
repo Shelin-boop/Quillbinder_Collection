@@ -2,7 +2,8 @@
 # tools/get-espeak.sh builds on Linux with espeak-ng's own configure (--disable-shared --without-pcaudiolib --without-sonic
 # --without-speechplayer --without-klatt --without-mbrola --without-async). The source list is the one of the source's
 # Makefile.am (src_libespeak_ng_la_SOURCES without klatt, sPlayer, speechPlayer, mbrowrap, espeak_command, event, fifo).
-# packaging/windows/win-espeak.sh runs it; compat/ holds the few POSIX names the library uses (unistd.h, strings.h).
+# packaging/windows/win-espeak.sh runs it; compat/ holds the few POSIX names the library uses (unistd.h, strings.h,
+# endian.h).
 #
 #   cmake -S packaging/windows/espeak -B <build> -DESPEAK_SRC=<espeak-ng source folder> -DESPEAK_VERSION=1.51
 cmake_minimum_required(VERSION 3.16)

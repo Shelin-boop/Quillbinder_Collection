@@ -846,8 +846,12 @@ target_link_libraries(qb_v0100t_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0100t_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 
 # 0.100.0, the key store's wait (S-Z01): a wallet that never answers (a private session bus and a silent wallet) (./qb_v0100d_tests)
-add_executable(qb_v0100d_tests v0100d_tests.cpp)
-target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
+# (Windows 0.100.0: a Linux mechanism, the session bus of KWallet and the Secret Service; Windows' key store is Credential
+# Manager, which never waits on another program)
+if(NOT WIN32 AND NOT ANDROID)
+  add_executable(qb_v0100d_tests v0100d_tests.cpp)
+  target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
+endif()
 
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.

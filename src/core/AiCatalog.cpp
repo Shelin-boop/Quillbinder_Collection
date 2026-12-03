@@ -297,7 +297,13 @@ QString fileAddress(const CatalogModel &m, const CatalogFile &f)
 QString releaseTag()
 {
     const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
+#if defined(Q_OS_WIN)
+    // Windows 0.100.0: Windows' files are in a release of their own, v<version>-windows-<label> (the engine packages and the
+    // dictionaries for Windows are published there); the Linux form would name Linux's release or none
+    return QStringLiteral("v" QB_APP_VERSION "-windows") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
+#else
     return QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
+#endif
 }
 
 QString engineAsset(const QString &engineId)

@@ -228,14 +228,7 @@ if [ "$ONLY" = build ] && [ "$STAGE" != release ]; then
   exit 0
 fi
 
-# ---- a program update package of this build (W2)
 PY=$(command -v python3 || command -v python)
-# (0.91.3: the Windows id only; since Android A0 a second indented APP_RUNTIME line, Android's, follows it)
-runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | head -1)
-"$PY" tools/make-package.py core --binary "$(cygpath -w "$PWD/build/quillbinder.exe")" --version "$ver" \
-  --runtime "$runtime" --name "Quillbinder program update (Windows)" --description "Program update to version $ver." \
-  "$(cygpath -w "$OUT/core.qbpkg")" > /dev/null 2>&1
-say "program update: runtime $runtime, $(du -k "$OUT/core.qbpkg" 2>/dev/null | cut -f1) KiB"
 
 # ---- what Qt brings for audio and video (decides the media add-on's backends)
 say "qt multimedia plugins: $(ls "$QT/plugins/multimedia" 2>/dev/null | tr '\n' ' ')"
@@ -247,6 +240,48 @@ mkdir -p "$OUT/addons"
 bash packaging/windows/win-addons.sh build "$QT" "$OUT/addons" > "$OUT/addons.log" 2>&1
 say "addons: rc=$? $(ls "$OUT/addons" | grep -c '\.qbpkg$') packages ($(mins))"
 grep -E '^translation-proofreading: ' "$OUT/addons.log" >> "$SUM"
+
+# ---- the program's own parts (Windows 0.100.0, item 145; packaging/builtin-addons.txt): the former official add-ons are
+# built in, as on Linux. Their packages go into builtin-addons\ beside the program (the zip and the setup; the program installs
+# them once per version at its start, core/Addons.cpp builtinFolders) and into the program update (make-package.py core
+# --builtin); they are no release files of their own, and the bundle and the full version leave them out.
+PARTS_DIR="$DIST/builtin-addons"
+rm -rf "$PARTS_DIR" && mkdir -p "$PARTS_DIR"
+BUILTIN_ARGS=()
+MISSING_PARTS=""
+is_part() { # <package file>: 0 when it is one of the program's parts
+    local id
+    id=$(basename "$1" .qbpkg); id=${id%-windows}
+    grep -qxF "$id" <(tr -d '\r' < packaging/builtin-addons.txt)
+}
+while read -r id; do
+    case "$id" in ''|'#'*) continue ;; esac
+    pkg=""
+    for c in "$OUT/addons/$id-windows.qbpkg" "$OUT/addons/$id.qbpkg"; do [ -f "$c" ] && { pkg=$c; break; }; done
+    if [ -n "$pkg" ]; then
+        cp "$pkg" "$PARTS_DIR/"
+        BUILTIN_ARGS+=(--builtin "$(cygpath -w "$pkg")")
+    else
+        MISSING_PARTS="$MISSING_PARTS $id"
+    fi
+done < <(tr -d '\r' < packaging/builtin-addons.txt)
+say "program parts: $(ls "$PARTS_DIR" | grep -c '\.qbpkg$') of $(grep -cvE '^(#|$)' packaging/builtin-addons.txt)${MISSING_PARTS:+, missing:$MISSING_PARTS}"
+# the main zip again, now with the parts
+rm -f "$ZIP" && ( cd dist && 7z a -tzip -mx=7 "$ZIP" Quillbinder > /dev/null )
+say "zip with the parts: $(du -k "$ZIP" | cut -f1) KiB"
+
+# ---- a program update package of this build (W2; Windows 0.100.0: with the program's parts)
+# (0.91.3: the Windows id only; since Android A0 a second indented APP_RUNTIME line, Android's, follows it)
+runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | head -1)
+"$PY" tools/make-package.py core --binary "$(cygpath -w "$PWD/build/quillbinder.exe")" --version "$ver" \
+  --runtime "$runtime" --name "Quillbinder program update (Windows)" --description "Program update to version $ver." \
+  "${BUILTIN_ARGS[@]}" "$(cygpath -w "$OUT/core.qbpkg")" > "$OUT/core-package.log" 2>&1
+say "program update: runtime $runtime, $(du -k "$OUT/core.qbpkg" 2>/dev/null | cut -f1) KiB"
+# the add-ons that stay files of their own: everything but the parts and the media-all-formats package
+others() { for p in "$OUT"/addons/*.qbpkg; do case "$p" in *media-all-formats*) continue ;; esac; is_part "$p" || echo "$p"; done; }
+# the full version's extra add-ons (as the full AppImage): the extra formats and the engines, no dictionaries, no
+# Transcription Model (an official add-on of its own)
+fullset() { for p in $singles; do case "$(basename "$p")" in dictionary-*|transcription-model*) continue ;; esac; echo "$p"; done; }
 
 # the program update and every add-on in one bundle (needs $singles)
 # (Windows 0.95.0) the nine spelling dictionaries stay out of the bundle: a writer installs the one of their language
@@ -260,7 +295,7 @@ make_bundle() {
 
 # ---- the release stage ends here: everything the signing job and packaging/windows/win-release.sh need, in <results>/stage
 if [ "$STAGE" = release ]; then
-  singles=$(ls "$OUT"/addons/*.qbpkg | grep -v 'media-all-formats')
+  singles=$(others)
   make_bundle
   mkdir -p "$OUT/stage/packages"
   cp "$OUT/core.qbpkg" "$OUT"/addons/*.qbpkg "$OUT/quillbinder-$ver-windows-update.qbpkg" "$OUT/stage/packages/"
@@ -272,7 +307,8 @@ if [ "$STAGE" = release ]; then
   # (0.92.0: with the translator, which a release never leaves out)
   tp=0
   [ -f "$OUT/stage/packages/translation-proofreading-windows.qbpkg" ] && tp=1
-  if [ $selftest_ok -eq 1 ] && [ "$npk" -ge 13 ] && [ $tp -eq 1 ] && [ -z "$MISSING_PACKS" ] && [ -f "$OUT/stage/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
+  [ -f "$PARTS_DIR/translation-proofreading-windows.qbpkg" ] && tp=1   # (Windows 0.100.0: a part of the program)
+  if [ $selftest_ok -eq 1 ] && [ "$npk" -ge 13 ] && [ $tp -eq 1 ] && [ -z "$MISSING_PACKS" ] && [ -z "$MISSING_PARTS" ] && [ -f "$OUT/stage/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
     say "result: ok"
   else
     say "result: release build incomplete (selftest $selftest_ok, packages $npk, translator $tp)"
@@ -294,10 +330,10 @@ say "$(grep -E '^checks: ' "$OUT/checks-run.log" || echo 'checks: did not finish
 #  update: quillbinder-<v>-windows-update.qbpkg, the program update and every add-on in one bundle
 #  full:   Quillbinder-<v>-full-windows-x64.zip, the program with every add-on in full-addons\, which
 #          it installs at its first start
-singles=$(ls "$OUT"/addons/*.qbpkg | grep -v 'media-all-formats')
+singles=$(others)
 make_bundle
 say "update bundle: $(echo $singles | tr " " "\n" | grep -vc "/dictionary-") add-ons, $(du -k "$OUT/quillbinder-$ver-windows-update.qbpkg" 2>/dev/null | cut -f1) KiB"
-rm -rf full && mkdir -p full && cp -r "$DIST" full/ && mkdir -p full/Quillbinder/full-addons && cp $singles full/Quillbinder/full-addons/
+rm -rf full && mkdir -p full && cp -r "$DIST" full/ && mkdir -p full/Quillbinder/full-addons && cp $(fullset) full/Quillbinder/full-addons/
 ( cd full && 7z a -tzip -mx=7 "$OUT/Quillbinder-$ver-full-windows-x64.zip" Quillbinder > /dev/null )
 say "full: $(du -k "$OUT/Quillbinder-$ver-full-windows-x64.zip" | cut -f1) KiB"
 
@@ -318,6 +354,7 @@ fi
 lrc=0
 if [ "$ONLY" != suites ] || picked layout; then
 rm -rf check-main && mkdir -p check-main && cp -r "$DIST" check-main/
+export QB_BUNDLE_N=$(echo $singles | tr ' ' '\n' | grep -vc '/dictionary-')
 bash packaging/windows/win-check-layout.sh check-main/Quillbinder full/Quillbinder "$OUT/quillbinder-$ver-windows-update.qbpkg" "$OUT" > "$OUT/layout-run.log" 2>&1
 lrc=$?
 rm -rf check-main
