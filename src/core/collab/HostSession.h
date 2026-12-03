@@ -45,6 +45,15 @@ public:
     // the new state into its Project, computes what depends on it and rewrites the project file and its derived paths. A
     // false return (with a reason) leaves the commit as it is, valid but with stale derived data, and is logged.
     virtual bool afterCommit(const OpList &ops, const QStringList &putPaths, const QStringList &removedPaths, QString *error) = 0;
+    // 0.100.0 (item 132): a backend that writes the project file later than the commit that changed it (an encrypted project's file
+    // is sealed whole, which is slow) writes what it holds back when asked, and (publish) tells the replicas by a commit of the
+    // project file alone. Called when the session stops; the default has nothing held back.
+    virtual bool flushPending(bool publish, QString *error) { Q_UNUSED(publish); Q_UNUSED(error); return true; }
+    // set by the session: makes a commit of the project file alone (the file is on disk already); false with a reason
+    virtual void setPublisher(std::function<bool(const QString &, qint64, QString *)> publisher) { m_publisher = std::move(publisher); }
+
+protected:
+    std::function<bool(const QString &, qint64, QString *)> m_publisher; // (the file's SHA-256 hex and size when known, else empty and -1)
 };
 QString roleName(Role r);
 
@@ -133,7 +142,14 @@ public:
     void setExtensionHandler(Extension handler) { m_extension = std::move(handler); }
     void setFreeSpaceProbe(std::function<qint64()> probe) { m_free = std::move(probe); }
     // see HostBackend; not owned
-    void setBackend(HostBackend *backend) { m_backend = backend; }
+    void setBackend(HostBackend *backend)
+    {
+        m_backend = backend;
+        if (backend)
+            backend->setPublisher([this](const QString &sha, qint64 size, QString *error) { return publishProjectFile(sha, size, error); });
+    }
+    // a commit of the project file alone, written by the host's backend after the commits that changed it (see HostBackend::flushPending)
+    bool publishProjectFile(const QString &knownSha = QString(), qint64 knownSize = -1, QString *error = nullptr);
     HostBackend *backend() const { return m_backend; }
 
     // ---- state

@@ -67,6 +67,24 @@ public:
     // no second read; an encrypted file is sealed as every write). False, with nothing written, when that is not safe (the binder
     // changed in memory, the file was changed elsewhere, ...): the caller saves in full then.
     bool patchIndexCounts(const QStringList &ids, QString *error = nullptr);
+    // The same change, but only in memory (an encrypted project's file is sealed whole, which costs far more than the change): the
+    // patched bytes become the staged state, the file on disk stays as it was until placeIndex puts a sealed copy of a staged state
+    // there. stagedIndex() gives the state and the numbers placeIndex checks: a full save in between (another generation) or a newer
+    // staged state (serial) make an older state lose.
+    struct StagedIndex {
+        QByteArray bytes;
+        quint64 serial = 0;
+        quint64 generation = 0;
+    };
+    bool stageIndexCounts(const QStringList &ids);
+    bool hasStagedIndex() const { return m_indexStaged; }
+    // keeps the project file's text in memory from now on (after every write too), so that the next patch needs no read and no
+    // decryption; reads it once now. For the host's Project only (the bytes are as large as the file).
+    bool primeIndexCache();
+    StagedIndex stagedIndex() const;
+    bool placeIndex(const StagedIndex &state, const QByteArray &sealed, const QByteArray &plainSha, QString *error = nullptr);
+    QString indexFilePath() const;
+    bool indexIsSealed() const;
     // Saves when no change came for the autosave delay, but at the latest
     // max(maxSaveWait, delay) after the first unsaved change (0.20: before, changes
     // that kept coming were never saved). 0.64: after max(gapAfter, delay) of changes that
@@ -382,6 +400,10 @@ private:
     QByteArray m_indexSha;  // SHA-256 of the project file as read or last written here (0.65.0, audit F14)
     syncsafe::Stamp m_indexMark; // the project file as read or last written here (0.64)
     bool writeUiState();
+    bool buildPatchedIndex(const QStringList &ids, QByteArray *out);
+    bool m_keepIndexBytes = false;
+    bool m_indexStaged = false;       // m_patchBytes is newer than the file (see stageIndexCounts)
+    quint64 m_stageSerial = 0, m_indexGeneration = 0; // staged states made; full writes of the project file made
     bool m_indexShaLazy = false; // m_indexSha is of the bytes before the last patchIndexCounts (resolveIndexSha makes it)
     void resolveIndexSha();
     QByteArray m_patchBytes, m_patchSha; // the project file's text as last read or written by patchIndexCounts (valid while its SHA-256 is m_indexSha)

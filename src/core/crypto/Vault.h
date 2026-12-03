@@ -56,6 +56,19 @@ bool isSealedData(const QByteArray &head);
 // What goes on disk for `path`: data as it is, or (in a vault folder) OpenPGP to its recipients, in place. False with
 // a reason (data unchanged): the public keys are not there, or this build has no encryption.
 bool seal(const QString &path, QByteArray &data, QString *error = nullptr);
+// 0.100.0 (item 132): sealing a large file away from the window's thread. planSeal (window's thread) takes what the sealing needs for
+// `path`: whether it is sealed at all and the recipients' public keys; sealWith (any thread) encrypts with a ring of its own that holds
+// only those public keys, so it never waits for the device ring's lock. `data` is replaced by the sealed bytes (unchanged when the path
+// is not sealed). The bytes are the same kind of OpenPGP file as seal() makes.
+struct SealPlan {
+    bool seals = false;
+    QStringList recipients;
+    QList<QByteArray> publicKeys;
+    QString path;
+    bool failed = false; // the tests' switch (QB_TEST_SEAL_FAILS) matched, or a public key was not there
+};
+SealPlan planSeal(const QString &path, QString *error = nullptr);
+bool sealWith(const SealPlan &plan, QByteArray &data, QString *error = nullptr);
 // LIVESYNC-8: the same as seal(), from file to file and in pieces (the file is never held whole in memory): `plainSource` (a plain
 // file) is encrypted into `outPath` as the vault wants it for `decidesPath` (the target the file is meant for: its place gives the
 // recipients and says whether it is sealed at all). The output is the same OpenPGP file as seal() makes; it is written whole or not

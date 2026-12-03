@@ -877,6 +877,119 @@ static void testLedgerBytes(const QString &base)
     check(third.load() && third.size() == 4, QStringLiteral("and the file has them"));
 }
 
+// item 132: an encrypted project's file is sealed whole, so the counts of a commit of texts alone are held back and written later
+static void testEncryptedCountsHeldBack(const QString &base)
+{
+    std::printf("== an encrypted project: the counts of text commits are written later, in one piece\n");
+    namespace cr = qb::crypto;
+    if (!cr::available()) {
+        check(true, QStringLiteral("(this build has no encryption: skipped)"));
+        return;
+    }
+    cr::KeyRing &ring = cr::KeyRing::device();
+    const QByteArray wp = "correct horse battery staple again", rp = "the recovery words are kept on paper";
+    const QString writerKey = ring.createKey(QStringLiteral("Held Writer"), wp);
+    const QString recoveryKey = ring.createKey(QStringLiteral("Held Recovery"), rp);
+    ring.removeKey(recoveryKey, true);
+    ring.unlock(writerKey, wp);
+    ring.save(cr::KeyRing::deviceDir());
+    cr::keyfolder::setRoles(cr::keyfolder::Roles{writerKey, recoveryKey});
+    QString err;
+    auto proj = Project::create(base + "/heldcounts", "Held", &err);
+    QStringList ids;
+    for (int i = 0; i < 20; ++i) {
+        BinderItem *it = proj->model()->createItem(proj->draft(), -1, ItemType::Text, QStringLiteral("Doc %1").arg(i));
+        proj->docs()->text(it->id)->setPlainText(QStringLiteral("some words %1\n").arg(i));
+        ids << it->id;
+    }
+    proj->save(&err);
+    proj->docs()->saveDirty(&err);
+    const QString folder = proj->folderPath();
+    proj.reset();
+    check(cr::encryptFolder(folder, cr::Recipients{writerKey, recoveryKey}, {}, &err), QStringLiteral("the project is encrypted"), err);
+    auto be = std::make_unique<qb::collab::ProjectHostBackend>(folder);
+    be->setCountsDelays(200, 800);
+    int published = 0;
+    be->setPublisher([&](const QString &sha, qint64 size, QString *) {
+        ++published;
+        return !sha.isEmpty() && size > 0;
+    });
+    check(be->open(&err), QStringLiteral("the host's project opens"), err);
+    const QString idx = QDir(folder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files).first().absoluteFilePath();
+    auto commit = [&](int doc, int words) {
+        const QString rel = QStringLiteral("content/") + ids.at(doc) + QStringLiteral("/text.md");
+        QByteArray t;
+        for (int i = 0; i < words; ++i)
+            t += "w" + QByteArray::number(i) + " ";
+        const QByteArray plain = t + "\n";
+        QByteArray sealed = plain;
+        QString why;
+        qb::vault::seal(folder + "/" + rel, sealed, &why);
+        writeBytes(folder + "/" + rel, sealed);
+        return be->afterCommit({}, {rel}, {}, &err);
+    };
+    const QByteArray before = readBytes(idx);
+    check(commit(0, 7), QStringLiteral("a text commit is done"), err);
+    check(be->project()->item(ids.at(0))->wordCount == 7, QStringLiteral("its words are counted in memory at once"));
+    check(readBytes(idx) == before && be->hasPendingCounts(), QStringLiteral("the sealed project file was not written (the counts are held back)"));
+    check(waitFor([&] { return readBytes(idx) != before; }, 5000), QStringLiteral("the held-back counts are written a moment later"));
+    QByteArray plainNow;
+    check(qb::vault::readFile(idx, &plainNow) && plainNow == be->project()->indexBytes() && qb::vault::isSealedData(readBytes(idx).left(64)),
+          QStringLiteral("the file is sealed and holds exactly what a full write makes"));
+    check(waitFor([&] { return published == 1 && !be->hasPendingCounts(); }, 3000), QStringLiteral("the replicas are told once, by a commit of the project file"), QString::number(published));
+    // a burst of commits: written at the latest after the longest wait, not after every commit
+    QElapsedTimer burst;
+    burst.start();
+    const QByteArray b2 = readBytes(idx);
+    qint64 firstWrite = -1;
+    for (int i = 1; i <= 24; ++i) {
+        commit(i % 5, 10 + i);
+        waitFor([] { return false; }, 60);
+        if (firstWrite < 0 && readBytes(idx) != b2)
+            firstWrite = burst.elapsed();
+    }
+    check(firstWrite > 0 && firstWrite < 1600, QStringLiteral("while commits keep coming the file is written within the longest wait (%1 ms)").arg(firstWrite));
+    check(waitFor([&] { return !be->hasPendingCounts(); }, 5000) && published >= 2 && published <= 4, QStringLiteral("and in a few pieces, not one per commit"), QString::number(published));
+    // the end of the project with counts held back: they are written before it closes
+    check(commit(7, 33), QStringLiteral("one more text commit"), err);
+    const QByteArray b3 = readBytes(idx);
+    be.reset();
+    {
+        auto again = Project::open(folder, &err);
+        check(readBytes(idx) != b3 && again && again->item(ids.at(7))->wordCount == 33, QStringLiteral("closing the project writes the counts that were held back"), err);
+    }
+    // the order: a state that is older than the file's or than a newer staged state never replaces it
+    auto p2 = Project::open(folder, &err);
+    check(p2 && p2->primeIndexCache(), QStringLiteral("the project opens again"), err);
+    if (p2) {
+        auto place = [&](const Project::StagedIndex &s, qb::vault::SealPlan &plan) {
+            QByteArray sealed = s.bytes;
+            qb::vault::sealWith(plan, sealed, nullptr);
+            return p2->placeIndex(s, sealed, QCryptographicHash::hash(s.bytes, QCryptographicHash::Sha256), nullptr);
+        };
+        qb::vault::SealPlan plan = qb::vault::planSeal(p2->indexFilePath(), nullptr);
+        BinderItem *d0 = p2->item(ids.at(0));
+        d0->wordCount = 1001;
+        check(p2->stageIndexCounts({ids.at(0)}), QStringLiteral("a state is staged"));
+        const Project::StagedIndex older = p2->stagedIndex();
+        d0->wordCount = 1002;
+        check(p2->stageIndexCounts({ids.at(0)}), QStringLiteral("a newer state is staged"));
+        check(place(older, plan) && p2->hasStagedIndex(), QStringLiteral("the older state is placed, but the newer one stays staged"));
+        const Project::StagedIndex newer = p2->stagedIndex();
+        check(place(newer, plan) && !p2->hasStagedIndex(), QStringLiteral("the newer state is placed and nothing is held back"));
+        QByteArray onDisk;
+        qb::vault::readFile(p2->indexFilePath(), &onDisk);
+        check(onDisk.contains("words=\"1002\""), QStringLiteral("the file holds the newer state"));
+        d0->wordCount = 1003;
+        check(p2->stageIndexCounts({ids.at(0)}), QStringLiteral("a state is staged again"));
+        const Project::StagedIndex stale = p2->stagedIndex();
+        check(p2->save(&err), QStringLiteral("a full save writes the whole file"), err);
+        check(!place(stale, plan), QStringLiteral("a state staged before the full save is refused"));
+        qb::vault::readFile(p2->indexFilePath(), &onDisk);
+        check(onDisk.contains("words=\"1003\""), QStringLiteral("and the full save's file stays"));
+    }
+}
+
 static void testLatencySmoke()
 {
     std::printf("== a change reaches the other copy (in-memory smoke run)\n");
@@ -953,6 +1066,13 @@ public:
         return true;
     }
     QStringList derivedPaths() const override { return m_real.derivedPaths(); }
+    void setPublisher(std::function<bool(const QString &, qint64, QString *)> p) override
+    {
+        HostBackend::setPublisher(p);
+        m_real.setPublisher(p);
+    }
+    bool flushPending(bool publish, QString *error) override { return m_real.flushPending(publish, error); }
+    QList<qint64> derivedUs() const { return m_real.derivedWriteMicros(); }
     bool afterCommit(const qb::collab::OpList &ops, const QStringList &put, const QStringList &removed, QString *error) override
     {
         QElapsedTimer t;
@@ -1411,6 +1531,13 @@ static int runMeasure(const QString &dir)
         out += QString("host: time per commit, project file and derived files (read, parsed, written, hashed): ") + describe(g_backendUs, "us") + "\n";
         out += QString("host: time per commit, the ledger of authored commits rewritten (%1 entries)       : ").arg(qb::collab::kKeepCommits) + describe(g_ledgerUs, "us") + "\n";
         out += QString("host: time per commit, both together                                              : ") + describe(both, "us") + "\n";
+        {
+            QList<qint64> der;
+            for (const std::shared_ptr<Hosted> &h : hosted)
+                if (h->backend)
+                    der << h->backend->derivedUs();
+            out += QString("host: the writes of the held-back counts on the window's thread (place the file, tell the replicas)     : ") + describe(der, "us") + "\n";
+        }
         out += QString("host: %1 project, %2 documents each, synopsis %3 bytes, texts %4\n")
                    .arg(g_encrypted ? "encrypted" : "plain").arg(kDocsPerProject).arg(g_pad).arg(g_textBytes > 0 ? QString::number(g_textBytes) + " bytes" : QString("mixed sizes"));
     }
@@ -1469,6 +1596,7 @@ int main(int argc, char **argv)
     testSecurity(tmp.path());
     testTextCommitPatchesProjectFile(tmp.path());
     testLedgerBytes(tmp.path());
+    testEncryptedCountsHeldBack(tmp.path());
     testLatencySmoke();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;
