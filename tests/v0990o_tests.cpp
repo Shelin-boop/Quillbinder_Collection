@@ -7,6 +7,7 @@
 // free font of the system) and read: the characters' and the words' accuracy with and without the word layer are printed.
 //
 //   xvfb-run -a ./qb_v0990o_tests /tmp/shots
+#include "engine_names.h"
 #include "core/ModelMemory.h"
 #include "ui/AiModelForm.h"
 #include "ui/AppSettings.h"
@@ -490,7 +491,7 @@ static Result readSync(OnnxRecognizer &rec, const QImage &img, const QStringList
 
 static void testRealModel(const QString &dir)
 {
-    const QString runtime = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/onnxruntime/lib/libonnxruntime.so.1");
+    const QString runtime = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/onnxruntime/lib/" QB_TEST_ORT "");
     auto provider = [dir, runtime](const QStringList &langs) {
         OnnxRecognizer::Sources s;
         s.runtimeLibrary = runtime;
@@ -677,7 +678,7 @@ int main(int argc, char **argv)
     testNoEngine();
 
     QString models = qEnvironmentVariable("QB_HW_MODELS", QStringLiteral("/home/claude/work/hw-models"));
-    const QString runtime = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/onnxruntime/lib/libonnxruntime.so.1");
+    const QString runtime = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/onnxruntime/lib/" QB_TEST_ORT "");
     const QStringList need = {QStringLiteral("ppocrv6-small.onnx"), QStringLiteral("ppocrv6-small-codec.json"), QStringLiteral("wordlist-en.tsv.gz"), QStringLiteral("wordlist-de.tsv.gz")};
     bool have = QFileInfo::exists(runtime);
     for (const QString &n : need)

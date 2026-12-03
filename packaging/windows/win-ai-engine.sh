@@ -87,14 +87,14 @@ echo "win-ai-engine: whisper.cpp built"
 # qwentts.cpp with the project's own build file (tools/ai-engine/qwentts, as on Linux)
 cmake -S "$(M "$ROOT/tools/ai-engine/qwentts")" -B "$(M "$WORK/b-qwentts")" "${COMMON[@]}" -DQWENTTS_SRC="$(M "$WORK/qwentts.cpp")" \
     -DQWENTTS_COMMIT="${QWENTTS_COMMIT:0:7}" -DQWENTTS_DATE=pinned -DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON \
-    -DCMAKE_CXX_FLAGS="/DWIN32 /D_WINDOWS /EHsc /utf-8 /bigobj /D_USE_MATH_DEFINES /DNOMINMAX"
+    -DCMAKE_CXX_FLAGS="-DWIN32 -D_WINDOWS -EHsc -utf-8 -bigobj -D_USE_MATH_DEFINES -DNOMINMAX"   # ("-" forms: Git Bash turns "/D..." into a path)
 cmake --build "$(M "$WORK/b-qwentts")"
 cmake --install "$(M "$WORK/b-qwentts")"
 find "$WORK/b-qwentts" -name 'qwentts.dll' -exec cp -f {} "$PREFIX/bin/" \;
 find "$WORK/b-qwentts" -name 'qwentts.lib' -exec cp -f {} "$PREFIX/lib/" \;
 echo "win-ai-engine: qwentts.cpp built"
 # Sonic: a static library (linked into qbai.dll)
-( cd "$WORK/sonic" && cl.exe /nologo /O2 /MD /c sonic.c > "$WORK/sonic.log" 2>&1 && lib.exe /nologo /OUT:sonic.lib sonic.obj >> "$WORK/sonic.log" 2>&1 ) \
+( cd "$WORK/sonic" && cl.exe -nologo -O2 -MD -c sonic.c > "$WORK/sonic.log" 2>&1 && lib.exe -nologo -OUT:sonic.lib sonic.obj >> "$WORK/sonic.log" 2>&1 ) \
     || { cat "$WORK/sonic.log"; exit 1; }
 cp "$WORK/sonic/sonic.lib" "$PREFIX/lib/"
 cp "$WORK/sonic/sonic.h" "$PREFIX/include/"

@@ -8,6 +8,7 @@
 // QB_V0100C_REAL_CLIP_TEXT what it says; the engine is <build>/qbai/libqbai.so.1).
 //
 //   xvfb-run -a ./qb_v0100c_tests /tmp/shots
+#include "engine_names.h"
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/Backup.h"
@@ -807,7 +808,7 @@ static void realTests(const QString &buildDir)
 {
     std::printf("== one sentence with the real model\n");
     const QString dir = qEnvironmentVariable("QB_V0100C_REAL_DIR"), clipFile = qEnvironmentVariable("QB_V0100C_REAL_CLIP");
-    const QString lib = buildDir + QStringLiteral("/qbai/libqbai.so.1");
+    const QString lib = buildDir + QStringLiteral("/qbai/" QB_TEST_QBAI "");
     const QString talker = dir + QStringLiteral("/talker.gguf"), tokenizer = dir + QStringLiteral("/tokenizer-12hz-Q8_0.gguf");
     if (dir.isEmpty() || !QFileInfo::exists(talker) || !QFileInfo::exists(tokenizer) || clipFile.isEmpty() || !QFileInfo::exists(clipFile) || !QFileInfo::exists(lib)) {
         info(QStringLiteral("SKIP  (real model) QB_V0100C_REAL_DIR (talker.gguf and tokenizer-12hz-Q8_0.gguf of qwen3-tts-1.7b-q8), QB_V0100C_REAL_CLIP (a reference .wav) and %1 are needed; "
@@ -870,7 +871,7 @@ int main(int argc, char **argv)
                                  {"model", "read-aloud-styles-en.zip"}, {"files", QJsonArray{QJsonObject{{"name", "read-aloud-styles-en.zip"}, {"asset", "s"}, {"size", 10}, {"sha256", QString(64, QLatin1Char('0'))}}}}};
         writeFile(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-6"}, {"models", QJsonArray{model, styles}}}).toJson());
     }
-    const QString fakeLib = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    const QString fakeLib = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "");
     QLibrary fake(fakeLib);
     g_outStats = reinterpret_cast<OutStats>(fake.resolve("qbai_fake_out_stats"));
     g_outScale = reinterpret_cast<OutScale>(fake.resolve("qbai_fake_out_set_scale"));

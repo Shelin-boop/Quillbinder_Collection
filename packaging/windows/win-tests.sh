@@ -46,6 +46,11 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 #   v062   the first start's backup page (Windows has no standard backup folder) and a PDF read with poppler's tools
 #   v0641  all 25 checks it reached passed; typing in the 1,000-row table ran into the 5 minute limit
 #   v0810, audit1  not tried: they start child runs with the Linux fault library (tests/faultshim.cpp, LD_PRELOAD)
+# Windows 0.100.0: not on Windows, and why:
+#   secwatch, deps, verlines, addonentry, stshard, models5, models6, models7, v0100q  Python checks of the repository's
+#          tools, pins and workflow files, not of the program: the same files on every system, checked by Linux's full test
+#   v0100d not built: the key store's wait on the session bus (KWallet, the Secret Service); Windows' Credential Manager
+#          answers inside the program and has no such wait
 # 0.91.0 (2026-11-13): v0910 (backups straight in the backup folder, the seven toolbars and the icon bar) passed its
 # first run here (run of 1614366, 32 checks) and is counted above.
 # 0.91.1 (2026-11-14): v0911 (toolbars rearranged freely) passed here (run of 447b9cd, 42 checks; its first run had one
@@ -71,7 +76,9 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 # AppImage's move and the application menu of the Linux desktop: Windows has neither).
 # Windows 0.95.0: the suites of Linux 0.95.0 counted from their first run here: v0950a to v0950d, v0950f, v0950g (v0950b
 # leaves out the AppImage's move and menu entry; v0950g stages and installs the nine dictionary add-ons here too).
-EXPLORE=""
+# Windows 0.100.0 (first full run): the suites of 0.99.0 and 0.100.0, tried here once; those that pass, or pass after a
+# Windows fix, move up to SUITES, the rest get their reason in the list above
+EXPLORE="qb_v060_tests qb_v0990b_tests qb_v0990c_tests qb_v0990d_tests qb_v0990e_tests qb_v0990f_tests qb_v0990g_tests qb_v0990h_tests qb_v0990j_tests qb_v0990k_tests qb_v0990l_tests qb_v0990m_tests qb_v0990n_tests qb_v0990o_tests qb_v0100a_tests qb_v0100b_tests qb_v0100c_tests qb_v0100e_tests qb_v0100f_tests qb_v0100g_tests qb_v0100h_tests qb_v0100i_tests qb_v0100j_tests qb_v0100k_tests qb_v0100l_tests qb_v0100n_tests qb_v0100o_tests qb_v0100p_tests qb_v0100r_tests qb_v0100s_tests qb_v0100t_tests qb_v0100u_tests qb_v0100x_tests qb_mmfmt_tests qb_welcdark_tests qb_ls1_tests qb_ls2_tests qb_ls3_tests qb_ls4_tests qb_ls5_tests qb_ls6_tests qb_ls7_tests qb_ls8_tests qb_ls9_tests qb_ls10_tests qb_lsroute_tests"
 # D2 (Windows 0.91.3): QB_WIN_SUITES (packaging/windows/win-ci.sh, from "[suites: ...]" in a commit message) runs only
 # the suites it names, as the runner prints them (qb_tests, ui, v0913 ...); a name of no suite fails the run
 if [ -n "${QB_WIN_SUITES:-}" ]; then

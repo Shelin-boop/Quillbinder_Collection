@@ -54,7 +54,7 @@ jobs:
       VCPKG_TRIPLET: x64-windows-static-md
       # LunarG's installer of the SDK named in packaging/windows/win-ai-engine.sh (VULKAN_SDK_VERSION); empty: the first
       # run prints the SHA-256 to pin here
-      VULKAN_SDK_SHA256: ''
+      VULKAN_SDK_SHA256: 'c02932bd9a968b22d404536108adaacac908c081cd6b0113f5bfefc523dd0a6a'   # 1.4.363.1, first download 2026-12-03
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Find Visual Studio
@@ -86,7 +86,7 @@ jobs:
           f="$RUNNER_TEMP/vulkansdk.exe"
           curl -fsSL --retry 3 -o "$f" "https://sdk.lunarg.com/sdk/download/$V/windows/vulkansdk-windows-X64-$V.exe" \
             || curl -fsSL --retry 3 -o "$f" "https://sdk.lunarg.com/sdk/download/$V/windows/VulkanSDK-$V-Installer.exe"
-          got=$(sha256sum "$f" | cut -d' ' -f1)
+          got=$(sha256sum < "$f" | cut -d' ' -f1)
           echo "Vulkan SDK $V installer SHA-256: $got"
           if [ -n "$VULKAN_SDK_SHA256" ]; then
             [ "$got" = "$VULKAN_SDK_SHA256" ] || { echo "::error::the Vulkan SDK installer does not match its pinned SHA-256"; exit 1; }

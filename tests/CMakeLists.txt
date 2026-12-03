@@ -181,7 +181,8 @@ target_compile_definitions(qb_v0605_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CU
 # loaded from <build>/tests/tool10-plugins.
 add_library(qb-test-old-tool MODULE tool10/OldTool.cpp tool10/ToolApi10.h)
 target_link_libraries(qb-test-old-tool PRIVATE Qt6::Core)
-set_target_properties(qb-test-old-tool PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool10-plugins)
+set_target_properties(qb-test-old-tool PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool10-plugins
+  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool10-plugins)
 add_executable(qb_v061_tests v061_tests.cpp ${QB_RESOURCES_OBJECTS}
   ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp)
 target_include_directories(qb_v061_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
@@ -561,10 +562,12 @@ target_compile_definitions(qb_v0990c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 add_library(qb-test-tool13 MODULE tool13/ModelTool.cpp)
 target_link_libraries(qb-test-tool13 PRIVATE Qt6::Core)
 target_include_directories(qb-test-tool13 PRIVATE ${CMAKE_SOURCE_DIR}/src)
-set_target_properties(qb-test-tool13 PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool13-plugins AUTOMOC ON)
+set_target_properties(qb-test-tool13 PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool13-plugins
+  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool13-plugins AUTOMOC ON)
 add_library(qb-test-tool12 MODULE tool12/Tool12.cpp tool12/ToolApi12.h)
 target_link_libraries(qb-test-tool12 PRIVATE Qt6::Core)
-set_target_properties(qb-test-tool12 PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool12-plugins)
+set_target_properties(qb-test-tool12 PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool12-plugins
+  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/tool12-plugins)
 add_executable(qb_v0990b_tests v0990b_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0990b_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0990b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
@@ -585,7 +588,8 @@ target_compile_definitions(qb_v0990d_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 add_library(qb-fake-qbai SHARED fakeqbai/FakeQbAi.cpp)
 target_include_directories(qb-fake-qbai PRIVATE ${CMAKE_SOURCE_DIR}/src)
 set_target_properties(qb-fake-qbai PROPERTIES OUTPUT_NAME qbai VERSION 1.0.0 SOVERSION 1 CXX_VISIBILITY_PRESET hidden
-  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/fake-ai-engine)
+  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/fake-ai-engine
+  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/fake-ai-engine)
 add_executable(qb_v0990h_tests v0990h_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0990h_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0990h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")

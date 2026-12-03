@@ -4,6 +4,7 @@
 // written to disk. A fake libqbai makes the "speech" and a fake output stands in for the media add-on (nothing is played).
 //
 //   xvfb-run -a ./qb_v0990n_tests /tmp/shots
+#include "engine_names.h"
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/ModelMemory.h"
@@ -171,7 +172,7 @@ int main(int argc, char **argv)
     QDir().mkpath(work);
     const QString catalogFile = work + QStringLiteral("/catalog.json");
     qputenv("QB_AI_CATALOG", catalogFile.toUtf8());
-    const QString fakeLib = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    const QString fakeLib = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "");
     g_outStats = reinterpret_cast<OutStats>(QLibrary(fakeLib).resolve("qbai_fake_out_stats"));
     g_outScale = reinterpret_cast<OutScale>(QLibrary(fakeLib).resolve("qbai_fake_out_set_scale"));
     if (!g_outStats || !g_outScale) {

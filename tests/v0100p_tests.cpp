@@ -5,6 +5,7 @@
 // Needs <build>/tool-plugins, <build>/tests/fake-ai-engine and <build>/quillbinder.
 //
 //   xvfb-run -a ./qb_v0100p_tests /tmp/shots
+#include "engine_names.h"
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
@@ -148,7 +149,7 @@ int main(int argc, char **argv)
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_NO_DIALOGS", "1");
     const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
-    qputenv("QB_AI_ENGINE_LIB", (buildDir + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1")).toUtf8());
+    qputenv("QB_AI_ENGINE_LIB", (buildDir + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
     qputenv("QB_PLUGIN_PATH", (buildDir + QStringLiteral("/tool-plugins")).toUtf8());
     qputenv("QB_SPEECH_DIR", (buildDir + QStringLiteral("/tool-plugins/speech")).toUtf8());
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0100pTest"));

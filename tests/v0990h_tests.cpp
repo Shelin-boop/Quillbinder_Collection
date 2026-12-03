@@ -13,6 +13,7 @@
 // The package recipe check needs the pack (QB_AI_ENGINE_DIR or build/ai-engine) and libqbai built.
 //
 //   xvfb-run -a ./qb_v0990h_tests /tmp/shots
+#include "engine_names.h"
 #include "AppInfo.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
@@ -337,7 +338,7 @@ int main(int argc, char **argv)
     as.theme = QStringLiteral("light");
     as.save();
     theme::apply();
-    const QString fakeLib = kBuild + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    const QString fakeLib = kBuild + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "");
 
     // the models of the catalog and their files on the "release"
     const QByteArray voice = QByteArray("CUSTOM") + QByteArray(1 * MB - 6, 'v'), mm1 = QByteArray(300 * 1024, 'm'), mm2 = QByteArray(200 * 1024, 'n'),
@@ -860,14 +861,14 @@ int main(int argc, char **argv)
         const QString pkg = work + QStringLiteral("/ai-engine.qbpkg");
         const QJsonObject manifest{{"id", "ai-engine"}, {"name", "AI Engine"}, {"version", "1.0"}, {"description", "The fake engine of the checks."},
                                    {"author", "Quillbinder"}, {"minApp", "0.93.0"}};
-        check(makePackage(work + QStringLiteral("/stage-engine"), manifest, {{QStringLiteral("engine/lib/libqbai.so.1"), fakeLib}}, pkg, &log),
+        check(makePackage(work + QStringLiteral("/stage-engine"), manifest, {{QStringLiteral("engine/lib/" QB_TEST_QBAI ""), fakeLib}}, pkg, &log),
               QStringLiteral("a package of the fake engine (tools/make-package.py)"), log);
         const QString other = work + QStringLiteral("/handwriting-engine.qbpkg");
-        writeFile(work + QStringLiteral("/libonnxruntime.so.1"), QByteArray("not really ONNX Runtime"));
+        writeFile(work + QStringLiteral("/" QB_TEST_ORT ""), QByteArray("not really ONNX Runtime"));
         QJsonObject hm = manifest;
         hm[QStringLiteral("id")] = QStringLiteral("handwriting-engine");
         hm[QStringLiteral("name")] = QStringLiteral("Handwriting Engine");
-        check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/libonnxruntime.so.1"), work + QStringLiteral("/libonnxruntime.so.1")}}, other, &log),
+        check(makePackage(work + QStringLiteral("/stage-hw"), hm, {{QStringLiteral("engine/lib/" QB_TEST_ORT ""), work + QStringLiteral("/" QB_TEST_ORT "")}}, other, &log),
               QStringLiteral("a package of a fake handwriting engine"), log);
         QString why;
         check(!AiDownloads::installEngineFile(ai::aiEngineId(), other, true, &why) && why.contains(QLatin1String("not a package of the AI Engine")),
@@ -880,13 +881,13 @@ int main(int argc, char **argv)
                   && ai::package(ai::aiEngineId()).version == QLatin1String("1.0"),
               QStringLiteral("... and installed with it, as an add-on (from a file: a computer without a connection)"), why);
         const QString lib = e.libraryPath();
-        check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/libqbai.so.1") && e.ensureLoaded(&why)
+        check(lib == addons::addonsRoot() + QStringLiteral("/ai-engine/engine/lib/" QB_TEST_QBAI "") && e.ensureLoaded(&why)
                   && e.loadedFrom() == lib && !e.restartNeeded(),
               QStringLiteral("the program finds the installed engine's libqbai and loads it"), lib + QLatin1Char(' ') + why);
         check(AiDownloads::installEngineFile(ai::aiEngineId(), pkg, true, &why) && e.restartNeeded(),
               QStringLiteral("installed again while it is loaded: the new one is used after a restart"), why);
         check(AiDownloads::installEngineFile(ai::handwritingEngineId(), other, true, &why)
-                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/libonnxruntime.so.1"),
+                  && ai::onnxRuntimeLibrary() == addons::addonsRoot() + QStringLiteral("/handwriting-engine/engine/lib/" QB_TEST_ORT ""),
               QStringLiteral("the handwriting engine: onnxRuntimeLibrary() names its ONNX Runtime"), ai::onnxRuntimeLibrary());
 
         auto *panel = new AiInstallPanel(ai::aiEngineId(), {QStringLiteral("tts")});
@@ -967,7 +968,7 @@ int main(int argc, char **argv)
     }
     {
         const QString pack =qEnvironmentVariableIsSet("QB_AI_ENGINE_DIR") ? qEnvironmentVariable("QB_AI_ENGINE_DIR") : kSource + QStringLiteral("/build/ai-engine");
-        const QString qbai = kBuild + QStringLiteral("/qbai/libqbai.so.1");
+        const QString qbai = kBuild + QStringLiteral("/qbai/" QB_TEST_QBAI "");
         for (const QString id : {QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine")}) {
             const QJsonObject m = QJsonDocument::fromJson(readAll(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/manifest.json"))).object();
             check(m.value(QStringLiteral("id")).toString() == id && m.value(QStringLiteral("minApp")).toString() == (id == QLatin1String("ai-engine") ? QLatin1String("0.100.0") : QLatin1String("0.99.0"))
@@ -996,7 +997,7 @@ int main(int argc, char **argv)
                 if (f.path.startsWith(QLatin1String("engine/lib/")))
                     libs << f.path.mid(11);
             check(infoPkg.manifest.id == QLatin1String("ai-engine") && infoPkg.manifest.runtime == QLatin1String(QB_RUNTIME_ID)
-                      && libs.contains(QLatin1String("libqbai.so.1")) && libs.contains(QLatin1String("libwhisper.so.1")),
+                      && libs.contains(QLatin1String("" QB_TEST_QBAI "")) && libs.contains(QLatin1String("libwhisper.so.1")),
                   QStringLiteral("... an add-on for this runtime, with libqbai and the engine's libraries (%1 files)").arg(libs.size()), libs.join(QLatin1String(", ")));
             const QString checkOut = run(QStringLiteral("python3"), {QStringLiteral("-I"), kSource + QStringLiteral("/tools/check-engine-package.py"), pkg}, &rc);
             check(rc == 0 && checkOut.contains(QLatin1String("0 failure(s)")) && checkOut.contains(QLatin1String("needs nothing outside")),
@@ -1028,7 +1029,7 @@ int main(int argc, char **argv)
     // ================================================================ the real engine (a child process)
     std::printf("== the real engine\n");
     {
-        const QString real = qEnvironmentVariableIsSet("QB_AI_REAL_ENGINE") ? qEnvironmentVariable("QB_AI_REAL_ENGINE") : kBuild + QStringLiteral("/qbai/libqbai.so.1");
+        const QString real = qEnvironmentVariableIsSet("QB_AI_REAL_ENGINE") ? qEnvironmentVariable("QB_AI_REAL_ENGINE") : kBuild + QStringLiteral("/qbai/" QB_TEST_QBAI "");
         QString model = qEnvironmentVariable("QB_AI_WHISPER_MODEL");
         if (model.isEmpty())
             model = qEnvironmentVariable("QB_SPEECH_MODEL_FILE");

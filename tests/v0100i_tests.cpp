@@ -10,6 +10,7 @@
 // set. For the German voices QB_V0100I_REAL_DE_DIR holds kokoro-de-victoria.int8.onnx, voices-de-victoria.npz and the same for martin.
 //
 //   xvfb-run -a ./qb_v0100i_tests /tmp/shots
+#include "engine_names.h"
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/KokoroEngine.h"
@@ -697,10 +698,10 @@ int main(int argc, char **argv)
     g_build = QStringLiteral(QB_TEST_BUILD_DIR);
     g_work = home.path() + QStringLiteral("/work");
     QDir().mkpath(g_work);
-    g_kokoroLib = firstExisting({g_build + QStringLiteral("/qbkokoro/libqbkokoro.so.1")});
+    g_kokoroLib = firstExisting({g_build + QStringLiteral("/qbkokoro/" QB_TEST_QBKOKORO "")});
     g_data = firstExisting({g_build + QStringLiteral("/espeak-ng/data-min"), QStringLiteral("/usr/lib/x86_64-linux-gnu/espeak-ng-data"), QStringLiteral("/usr/share/espeak-ng-data")}, true);
-    g_ort = firstExisting({g_build + QStringLiteral("/onnxruntime/lib/libonnxruntime.so.1")});
-    g_fakeLib = g_build + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    g_ort = firstExisting({g_build + QStringLiteral("/onnxruntime/lib/" QB_TEST_ORT "")});
+    g_fakeLib = g_build + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "");
     if (!g_kokoroLib.isEmpty())
         qputenv("QB_KOKORO_ENGINE_LIB", g_kokoroLib.toUtf8());
     if (!g_data.isEmpty())
@@ -718,11 +719,11 @@ int main(int argc, char **argv)
             return standIn + QLatin1Char('/') + QLatin1String(n);
         };
         if (g_kokoroLib.isEmpty())
-            qputenv("QB_KOKORO_ENGINE_LIB", touch("libqbkokoro.so.1").toUtf8());
+            qputenv("QB_KOKORO_ENGINE_LIB", touch("" QB_TEST_QBKOKORO "").toUtf8());
         if (g_data.isEmpty())
             qputenv("QB_KOKORO_ESPEAK_DATA", (standIn + QStringLiteral("/data")).toUtf8());
         if (g_ort.isEmpty())
-            qputenv("QB_KOKORO_ORT_LIB", touch("libonnxruntime.so.1").toUtf8());
+            qputenv("QB_KOKORO_ORT_LIB", touch("" QB_TEST_ORT "").toUtf8());
     }
     qputenv("QB_AI_ENGINE_LIB", g_fakeLib.toUtf8());
     QLibrary fake(g_fakeLib);

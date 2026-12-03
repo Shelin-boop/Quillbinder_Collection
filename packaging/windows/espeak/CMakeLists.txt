@@ -28,7 +28,7 @@ list(TRANSFORM SOURCES PREPEND "${S}/")
 add_library(espeak-ng STATIC ${SOURCES})
 # ESPEAK_NG_STATIC: the headers' Windows branch (dllexport / dllimport) is switched off by win-espeak.sh's one-line change,
 # so that the library's functions are plain symbols inside libqbkokoro (as -Wl,--exclude-libs,ALL keeps them on Linux)
-target_compile_definitions(espeak-ng PUBLIC ESPEAK_NG_STATIC PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS)
+target_compile_definitions(espeak-ng PUBLIC ESPEAK_NG_STATIC PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS _USE_MATH_DEFINES)
 target_include_directories(espeak-ng PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/config" "${CMAKE_CURRENT_SOURCE_DIR}/compat"
   "${S}/src/include" "${S}/src/ucd-tools/src/include" "${S}/src/libespeak-ng")
 if(MSVC)
