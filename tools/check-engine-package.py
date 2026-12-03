@@ -19,7 +19,7 @@ EXPECTED = {
 OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": []}
 # the license text of each library's own project
 LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-qwentts.cpp.txt",
-                          "LICENSE-sonic.txt"],
+                          "LICENSE-sonic.txt", "miniaudio.txt", "llamafile-sgemm-MIT.txt"],
             "handwriting-engine": ["LICENSE-onnxruntime.txt"]}
 # the base system: what every Linux with glibc has (the AppImage's own rule)
 BASE = {"linux-vdso.so.1", "ld-linux-x86-64.so.2", "libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1",
@@ -86,6 +86,9 @@ def check_package(pkg):
         lacking = [l for l in LICENSES[engine] if l not in have]
         check(not lacking and len(licenses) >= (6 if engine == "ai-engine" else 1),
               "%s: the license files (%d), each library's own among them" % (name, len(licenses)), "missing: %s" % lacking)
+        named = set(re.findall(r"[A-Za-z0-9._+-]+\.txt", readme)) - {"README.txt"}
+        absent = sorted(n for n in named if n not in have)
+        check(not absent, "%s: every license file the README names is in the package" % name, "named but missing: %s" % absent)
         with tempfile.TemporaryDirectory() as tmp:
             for p in listed:
                 if p.startswith("engine/lib/"):

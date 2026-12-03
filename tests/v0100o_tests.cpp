@@ -500,6 +500,24 @@ int main(int argc, char **argv)
               QStringLiteral("Whisper's address names the commit of the models-6 release"), w && !w->files.isEmpty() ? w->files.first().url : QString());
     }
 
+    // ---------------------------------------------------------------- READALOUD-1
+    std::printf("---- the engine package's notices\n");
+    {
+        const QString root = QStringLiteral(QB_TEST_SOURCE_DIR);
+        const QString stage = QString::fromUtf8(readFile(root + QStringLiteral("/addons/ai-engine/stage.sh")));
+        QStringList named;
+        for (const QString &n : {QStringLiteral("miniaudio.txt"), QStringLiteral("llamafile-sgemm-MIT.txt")})
+            if (stage.contains(QStringLiteral(": ") + n) || stage.contains(n + QStringLiteral(")")))
+                named << n;
+        check(named.size() == 2, QStringLiteral("(the README text names both files)"), named.join(QLatin1Char(',')));
+        bool all = true;
+        for (const QString &n : named)
+            all = all && !readFile(root + QStringLiteral("/addons/ai-engine/licenses/") + n).isEmpty() && stage.contains(QStringLiteral("licenses/") + n);
+        check(all, QStringLiteral("the files a README names exist in the source and stage.sh copies them (READALOUD-1)"));
+        check(readFile(root + QStringLiteral("/addons/ai-engine/licenses/miniaudio.txt")).contains("MIT No Attribution")
+                  && readFile(root + QStringLiteral("/addons/ai-engine/licenses/llamafile-sgemm-MIT.txt")).contains("Mozilla Foundation"),
+              QStringLiteral("and they hold the notices"));
+    }
 
 
 
