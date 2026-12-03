@@ -41,7 +41,7 @@ const CatalogEntry *catalogEntry(const QString &id)
 
 QString recommendedModel() { return QStringLiteral("large-v3-turbo-q8"); }
 
-QString officialBase() { return QStringLiteral("https://huggingface.co/ggerganov/whisper.cpp/resolve/main"); }
+QString officialBase() { return QStringLiteral("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1"); }
 
 QString downloadUrl(const CatalogEntry &e) { return officialBase() + QLatin1Char('/') + e.file; }
 

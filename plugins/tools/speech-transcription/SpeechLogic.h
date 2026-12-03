@@ -31,7 +31,7 @@ QList<CatalogEntry> catalog();
 const CatalogEntry *catalogEntry(const QString &id);
 QString recommendedModel();               // "large-v3-turbo-q8"
 // The only original source: whisper.cpp's model files on Hugging Face.
-QString officialBase();                   // https://huggingface.co/ggerganov/whisper.cpp/resolve/main
+QString officialBase();                   // https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1
 // Where the model comes from: officialBase() and the file's name (https, Qt Network, on every system).
 QString downloadUrl(const CatalogEntry &e);
 

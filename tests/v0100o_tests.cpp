@@ -481,6 +481,24 @@ int main(int argc, char **argv)
         ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-big")));
     }
 
+    // ---------------------------------------------------------------- MODELS-7
+    std::printf("---- the catalog's addresses\n");
+    {
+        const QByteArray json = readFile(QStringLiteral(QB_TEST_SOURCE_DIR "/resources/ai/models.json"));
+        const ai::Catalog real = ai::Catalog::fromJson(json);
+        int urls = 0;
+        bool moving = false;
+        for (const ai::CatalogModel &m : real.models)
+            for (const ai::CatalogFile &f : m.files)
+                if (!f.url.isEmpty()) {
+                    ++urls;
+                    moving = moving || f.url.contains(QLatin1String("/resolve/main/")) || f.url.contains(QLatin1String("/main/"));
+                }
+        check(urls >= 1 && !moving, QStringLiteral("no file comes from a moving branch address (MODELS-7)"), QString::number(urls));
+        const ai::CatalogModel *w = real.model(QStringLiteral("whisper-large-v3-turbo-q8"));
+        check(w && !w->files.isEmpty() && w->files.first().url.contains(QLatin1String("/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/")),
+              QStringLiteral("Whisper's address names the commit of the models-6 release"), w && !w->files.isEmpty() ? w->files.first().url : QString());
+    }
 
 
 

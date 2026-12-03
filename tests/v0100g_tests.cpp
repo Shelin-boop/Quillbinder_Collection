@@ -199,13 +199,13 @@ int main(int argc, char **argv)
               QStringLiteral("the program's catalog has the one speech model: file name, size 874,188,075 bytes and SHA-256"));
         qunsetenv("QB_AI_MODEL_SOURCE");
         check(one && ai::fileAddress(*m, m->files.first())
-                         == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin"),
+                         == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin"),
               QStringLiteral("it comes from whisper.cpp's files on Hugging Face"), one ? ai::fileAddress(*m, m->files.first()) : QString());
         const int asr = ai::Catalog::builtIn().ofKinds({QStringLiteral("asr")}).size();
         check(asr == 1, QStringLiteral("no other speech model is in the catalog"), QString::number(asr));
         const QList<speech::CatalogEntry> list = speech::catalog();
         check(list.size() == 1 && list.first().file == QLatin1String("ggml-large-v3-turbo-q8_0.bin")
-                  && speech::downloadUrl(list.first()) == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin")
+                  && speech::downloadUrl(list.first()) == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin")
                   && list.first().approxBytes == 874188075,
               QStringLiteral("the add-on knows the same one model"));
         // no other model, no other address, no own file anywhere in the add-on's source

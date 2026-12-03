@@ -245,7 +245,7 @@ int main(int argc, char **argv)
                   && !cat[0].translates && !cat[0].impact.isEmpty() && !catalogEntry(QStringLiteral("medium")),
               QStringLiteral("0.100.0: one model, Large v3 Turbo (8 bit), with its file, size, SHA-256 and a note on its impact; "
                              "it cannot translate"));
-        check(downloadUrl(cat[0]) == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin"),
+        check(downloadUrl(cat[0]) == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin"),
               QStringLiteral("download address: whisper.cpp's file on Hugging Face (no other address)"));
     }
     // whisper.cpp's empty test models: in the folder tools/get-whisper.sh made (test-models/, since 2026-11-15, also when
