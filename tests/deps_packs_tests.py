@@ -307,6 +307,9 @@ check("release.yml: the job tests reads the caches of the three packs",
           for n, m in (("crypto", "crypto"), ("aiengine", "aiengine"), ("onnxruntime", "onnxruntime"))))
 other = [f for f in os.listdir(os.path.join(ROOT, ".github/workflows")) if f.endswith(".yml")
          and "cmake -S . -B build" in read(".github/workflows/" + f)]
+check("a machine without gh downloads a pack from the public address, and only the pinned SHA-256 lets it be used",
+      'command -v gh >/dev/null; then' in dp and 'https://github.com/$REPO/releases/download/$tag/$file' in dp
+      and dp.index('releases/download/$tag/$file') < dp.index('does not have the SHA-256 pinned'))
 check("release.yml: the job tests runs the three scripts before its configure",
       0 < rel_text.find("tools/get-crypto.sh > /tmp/crypto.log") < rel_text.find("cmake -S . -B build -G Ninja")
       and "tools/get-ai-engine.sh > /tmp/ai-engine.log" in rel_text and "tools/get-onnxruntime.sh > /tmp/onnxruntime.log" in rel_text)

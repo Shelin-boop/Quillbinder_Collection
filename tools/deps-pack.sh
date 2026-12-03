@@ -160,13 +160,18 @@ fetch() {  # <name> <prefix...>
         echo "  (push the branch: .github/workflows/deps.yml builds the pack; then pin it)"
         return 1
     fi
-    if ! command -v gh >/dev/null; then
-        echo "deps-pack: no gh to download $file: building $name from source"
-        return 1
-    fi
     tag=$(tagof "$name" "$h")
     local work=$ROOT/build/deps-download id
     mkdir -p "$work"
+    if ! echo "$sum  $work/$file" | sha256sum -c --status 2>/dev/null && ! command -v gh >/dev/null; then
+        # without gh (a test machine): the public download address; the pinned SHA-256 below decides whether it is used
+        if ! curl -fsSL --retry 3 -o "$work/$file.part" "https://github.com/$REPO/releases/download/$tag/$file" 2>/dev/null; then
+            rm -f "$work/$file.part"
+            echo "deps-pack: no gh, and the download of $file from the pre-release $tag failed: building $name from source"
+            return 1
+        fi
+        mv "$work/$file.part" "$work/$file"
+    fi
     if ! echo "$sum  $work/$file" | sha256sum -c --status 2>/dev/null; then
         id=$(gh api "repos/$REPO/releases/tags/$tag" --jq ".assets[] | select(.name==\"$file\") | .id" 2>/dev/null || true)
         if [ -z "$id" ]; then
