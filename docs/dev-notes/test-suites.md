@@ -640,6 +640,9 @@ system's libespeak-ng (used when `build/espeak-ng` is missing) brings a libsonic
 SKIP; the real-model check runs when `QB_V0100I_REAL_DIR` (English: `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin`) and `QB_V0100I_REAL_DE_DIR`
 (`kokoro-de-<voice>.int8.onnx`, `voices-de-<voice>.npz`) are set (on a VM). `tests/models7_tests.py` (Python, 17 checks) checks the workflow, the
 definitions, the pins and the catalog. The system-test case S-J06 (`cs_new099c.cpp`) reads with Kokoro chosen.
+`tools/real-model-checks.sh [build] [models dir]` runs the real-model checks of v0100i (Kokoro English and German), v0100c (Qwen3-TTS 1.7B
+with the first clip of the English style pack, no clip text) and v0990m (Whisper large-v3-turbo) with the published files (about 3.6 GB,
+checked against `resources/ai/models.json`), and v0100s; for a VM with 12 GB whose build has libqbkokoro (`tools/get-espeak.sh` first).
 
 ## v0100q (0.100.0, the audit of the Translation Helper)
 
