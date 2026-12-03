@@ -5,6 +5,8 @@ Manual in the program) describes every function.
 
 ## 0.100.0 beta
 
+- Build side, no change for writers: espeak-ng (for the Kokoro voices' engine package) is a ready-made dependency pack like FFmpeg and the others, built in the release's clean container; without a pinned pack it is built from source as before.
+
 **Live Sync does not work with 0.99.x any more (LIVESYNC-6, -12)**
 
 - Live Sync: a project of about 100 documents or more could not be copied to another device (the link was closed for too many messages at once); fixed. A change of one text on the host no longer rewrites the whole project file (large projects: about 0.2 s less per change).
