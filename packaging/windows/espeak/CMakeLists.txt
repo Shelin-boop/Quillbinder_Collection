@@ -33,7 +33,8 @@ target_include_directories(espeak-ng PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/config
   "${S}/src/include" "${S}/src/ucd-tools/src/include" "${S}/src/libespeak-ng")
 if(MSVC)
   # /utf-8: the sources are UTF-8; /W1: the library's own warnings are not ours
-  target_compile_options(espeak-ng PRIVATE /utf-8 /W1)
+  # /FI: compat/unistd.h in every file, since error.c uses strerror_r without including it (it finds it in glibc's string.h)
+  target_compile_options(espeak-ng PRIVATE /utf-8 /W1 "/FI${CMAKE_CURRENT_SOURCE_DIR}/compat/unistd.h")
 endif()
 install(TARGETS espeak-ng ARCHIVE DESTINATION lib)
 install(FILES "${S}/src/include/espeak-ng/espeak_ng.h" "${S}/src/include/espeak-ng/speak_lib.h"
