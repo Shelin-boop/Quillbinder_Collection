@@ -158,6 +158,22 @@ Manual in the program) describes every function.
 - Fix (audit AU-07, Low): **the update request names no language**: it carried the system's language as Accept-Language (Qt adds it by itself); it now says "*" (any language), which is the least Qt can send (it cannot leave the line out).
 - Fix (audit AU-09, Low): **the passphrase check has no dictionary of one language**: the English word list no longer makes English words cheap; text made of words (two or more runs of letters of three or more characters, in any script) counts at most 2.3 bits a letter, other text by its length and the kinds of characters; common passwords, repeats, runs and keyboard rows are refused as before.
 - Fix (audit AU-10, Low): **"Encrypted backups" shows the state of "Encrypted project" at once**: ticking the project's switch ticks the backups' switch and fixes it (with a tooltip); unticking brings its own state back; it is no longer shown as off until OK.
+**Live Sync, the third audit's fixes (LIVESYNC-1 to LIVESYNC-15)**
+
+- Fix (LIVESYNC-1): **a file that is on its way to an encrypted shared project no longer lies as plain text in the project's folder.** The unfinished piece of a transfer is kept in the program's private folder (owner only, removed when the program ends), and plain leftovers of earlier versions in the folder are removed.
+- Fix (LIVESYNC-2): **when sharing ends (Stop Sharing, Leave, or the host takes the device out), nothing you wrote is lost.** Changes that were not confirmed by the host become recovery drafts that stay with the folder (also listed after the sharing has ended), what the window had captured and not sent yet is written into the folder, and the final save of the window writes the files itself.
+- Fix (LIVESYNC-3): **the service's socket never goes to the shared temporary folder**: where there is no runtime folder it is in a private folder of the user's own (`~/.cache/qb-ls`, else `~/.qb-ls`, owner only), and a connection is accepted or made only when the program at the other end runs as the same user.
+- Fix (LIVESYNC-4): **a forged checkpoint cannot name a host.** A checkpoint of a shortened chain is checked against the step it replaces (its host and state must be the same) and is always signed by a member.
+- Fix (LIVESYNC-6): **File > Options > Live Sync marks the devices that still have to be paired again** ("pair again") because they were paired before 0.100.0 and keep this device announcing a name that does not change.
+- Fix (LIVESYNC-7): **the wallet is written and read without Qt's JSON classes**, so no copy of a secret stays as text in freed memory, and no core file is written for the program while a wallet is unlocked (Linux).
+- Fix (LIVESYNC-8): **a received large file is copied in pieces also while a window of a shared project is open** (the decision is made per path, not per program). An encrypted project still passes it through memory.
+- Fix (LIVESYNC-9): **the Join window keeps the reason why a join failed** until you choose another project or try again, and rebuilds its list only when the list changed.
+- Fix (LIVESYNC-10): **paired devices whose clocks differ by up to 12 hours still find each other** (before: one hour).
+- Fix (LIVESYNC-13): **Compare in Recovery Drafts writes the draft's text to the program's private folder** for an encrypted project, not to the shared temporary folder.
+- Fix (LIVESYNC-14): **the number of recovery drafts is counted without reading and decrypting them**, so a commit of a co-author no longer stalls typing, and a locked key no longer shows "0".
+- Fix (LIVESYNC-15): **a background service of 0.99.0 that is still running after the update is found and ended**, so that the project it hosted opens (the socket's place changed in 0.100.0).
+- Known limits (LIVESYNC-5, LIVESYNC-11, LIVESYNC-12): a device that connects shows its long-lived certificate before it is known to be paired (so a listener on the network can recognize this device by it); a device that was removed keeps the discovery key it was given; a device that was away for more than 400 host changes has to leave the project and join again. See the manual, "Live Sync".
+- Suite `v0100n`.
 
 ## 0.99.0 beta (2026-11-27)
 

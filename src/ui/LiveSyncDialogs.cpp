@@ -414,12 +414,18 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] {
         QTreeWidgetItem *it = m_tree->currentItem();
         m_join->setEnabled(it && !it->data(0, Qt::UserRole).toString().isEmpty());
+        if (!m_joinError.isEmpty() && !m_rebuilding) { // the choice changed: the old reason is no longer about it
+            m_joinError.clear();
+            if (m_progress->isHidden())
+                m_note->clear();
+        }
     });
     connect(m_join, &QPushButton::clicked, this, [&c, this] {
         QTreeWidgetItem *it = m_tree->currentItem();
         if (!it || it->data(0, Qt::UserRole).toString().isEmpty())
             return;
         m_join->setEnabled(false);
+        m_joinError.clear();
         m_progress->setValue(0);
         m_progress->show();
         m_note->setText(tr("Copying the project..."));
@@ -440,7 +446,9 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
             emit openProject(folderOrError);
             this->close();
         } else {
-            m_note->setText(tr("The project could not be joined: %1").arg(folderOrError));
+            m_joinError = tr("The project could not be joined: %1").arg(folderOrError);
+            m_note->setText(m_joinError);
+            m_listSignature.clear();
             refresh();
         }
     });
@@ -462,9 +470,24 @@ void JoinDialog::refresh()
 {
     LiveSyncControl &c = liveSyncControl();
     const QString keep = m_tree->currentItem() ? m_tree->currentItem()->data(0, Qt::UserRole).toString() : QString();
+    // LIVESYNC-9: rebuild the tree (which a screen reader announces) only when its content changed
+    QString sig = c.enabled() ? QStringLiteral("on") : QStringLiteral("off");
+    if (c.enabled()) {
+        for (const RemoteProject &r : c.remoteProjects())
+            sig += QLatin1Char('\n') + r.uuid + QLatin1Char('|') + r.title + QLatin1Char('|') + r.hostDeviceId + QLatin1Char('|') + r.hostName +
+                   QLatin1Char('|') + (r.hostOnline ? QLatin1Char('1') : QLatin1Char('0'));
+        for (const DiscoveredDevice &d : c.discovered())
+            if (!d.paired)
+                sig += QLatin1Char('\n') + QStringLiteral("d|") + d.name + QLatin1Char('|') + d.address;
+    }
+    if (sig == m_listSignature)
+        return;
+    m_listSignature = sig;
+    m_rebuilding = true;
     m_tree->clear();
     if (!c.enabled()) {
         m_note->setText(tr("Live Sync is off. Turn it on in File > Options > Live Sync first."));
+        m_rebuilding = false;
         return;
     }
     QStringList pairedWithProjects;
@@ -485,10 +508,15 @@ void JoinDialog::refresh()
             it->setFlags(it->flags() & ~Qt::ItemIsSelectable);
             it->setToolTip(0, tr("Pair this device first (Pair a Device...); then its projects are listed here."));
         }
+    m_rebuilding = false;
     if (m_tree->topLevelItemCount() == 0)
         m_note->setText(tr("No shared projects found. Pair the device that shares the project first."));
-    else if (!m_progress->isVisible())
-        m_note->clear();
+    else if (!m_progress->isVisible()) {
+        if (m_joinError.isEmpty())
+            m_note->clear();
+        else
+            m_note->setText(m_joinError);
+    }
 }
 
 // ================================================================== hosted projects

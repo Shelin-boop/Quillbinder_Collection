@@ -114,6 +114,7 @@ struct DeviceStatus {
     QString fingerprint;     // short, for the details line
     bool online = false;
     QDateTime lastSeen;      // invalid when never seen after pairing
+    bool needsRepairing = false; // paired before 0.100.0 (no discovery key): while it stays, this device cannot announce its hourly id
 };
 
 // Who holds a resource as this device sees it (the selected document's line of the inspector tab).

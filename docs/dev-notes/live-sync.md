@@ -242,3 +242,17 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
 - **Snapshot titles (AU-22).** `snapshots::displayTitle` translates the two titles the host makes (context `qb::snapshots`); the project keeps
   the English title.
 - **Comment marks (U-29).** `applyNoteDisplay` gives a comment with a light color a dark text (`DirectFormat::charSpec` skips notes' foreground).
+
+## The third audit's fixes (LIVESYNC-1 to LIVESYNC-15)
+
+- **Partial files in a sealed folder** (LIVESYNC-1): `BlobStore::partialPath` returns a path in `vault::privateFolder()/livesync-partial/<hash of the store>/` where
+  `vault::seals(path(hash))`; `dropStalePartials` (host clean-up, client load) removes plain leftovers. A restart of the program starts such a transfer at 0.
+- **End of sharing** (LIVESYNC-2): `Service::stopSharing` turns the outbox's pending entries into drafts (`ClientSession::pendingToDrafts`) before `stopProject`;
+  `Service::drafts/draftContent/deleteDraft` also read the outbox of a registry entry that is `stopped` (a follower's). The window (`sharingEnded`) writes its
+  captured change sets into the folder and leaves the gate (`Project::setFollower(nullptr)`) before its final save.
+- **Socket** (LIVESYNC-3): `LocalLink::serverName` never returns a bare name on Unix: runtime folder, else `<GenericCache>/qb-ls`, else `~/.qb-ls` (0700, owner and
+  not-a-link checked); `peerIsSelf` (SO_PEERCRED) is checked on accept, on connect and in `isServed`. `legacyServerName` is where 0.99.0 listened (LIVESYNC-15).
+- **Checkpoint** (LIVESYNC-4): `verifyChain` compares a checkpoint's host and base state with the trusted step of its epoch and always checks its signature.
+- **Not changed**: LIVESYNC-5 (the long-lived certificate is shown before trust is known: a per-session certificate needs a new pairing protocol),
+  LIVESYNC-11 (a new discovery key cannot reach devices that are offline without breaking their way to find this device), LIVESYNC-12 (compacting only when
+  every member knows checkpoints needs a protocol version in the members' messages). Written as known limits in the manual and `design-decisions.md`.

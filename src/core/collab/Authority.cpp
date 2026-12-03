@@ -256,8 +256,11 @@ ChainResult verifyChain(const QList<Proof> &chain, const Membership &members, co
     if (!trusted.isEmpty()) {
         const QList<QByteArray> td = chainDigests(trusted);
         QHash<qint64, QByteArray> trustedAt;
-        for (int j = 0; j < trusted.size(); ++j)
+        QHash<qint64, const Proof *> trustedStep;
+        for (int j = 0; j < trusted.size(); ++j) {
             trustedAt.insert(trusted.at(j).epoch, td.at(j));
+            trustedStep.insert(trusted.at(j).epoch, &trusted.at(j));
+        }
         bool anchored = false;
         for (int i = 0; i < chain.size(); ++i) {
             const auto t = trustedAt.constFind(chain.at(i).epoch);
@@ -268,8 +271,15 @@ ChainResult verifyChain(const QList<Proof> &chain, const Membership &members, co
                     return fail(QStringLiteral("another founding"));
                 anchored = true;
             }
-            if (t.value() == digests.at(i))
+            if (t.value() == digests.at(i)) {
+                // LIVESYNC-4: a checkpoint's digest does not cover its own fields, so they must be those of the trusted step of
+                // that epoch (and the other way round when the trusted one is a checkpoint); else it is a forged record
+                const Proof &ts = *trustedStep.value(chain.at(i).epoch);
+                const Proof &cs = chain.at(i);
+                if ((cs.kind == Proof::Checkpoint || ts.kind == Proof::Checkpoint) && (cs.host != ts.host || cs.baseSeq != ts.baseSeq || cs.baseHash != ts.baseHash))
+                    return fail(QStringLiteral("a checkpoint that differs from the trusted step"));
                 knownAt.insert(chain.at(i).epoch);
+            }
         }
         if (!anchored)
             return fail(QStringLiteral("another founding"));
@@ -283,6 +293,12 @@ ChainResult verifyChain(const QList<Proof> &chain, const Membership &members, co
         if (p.project != members.project)
             return fail(QStringLiteral("another project"));
         const bool known = knownAt.contains(p.epoch);
+        if (known && p.kind == Proof::Checkpoint) {
+            // LIVESYNC-4: a checkpoint is always signed by a member, even where its digest is the trusted one
+            const Member *cps = members.find(p.signer);
+            if (!cps || p.signature.isEmpty() || !net::DeviceIdentity::verify(cps->key, p.signingBytes(), p.signature))
+                return fail(QStringLiteral("a signature does not fit"));
+        }
         if (i == 0) {
             if (p.kind == Proof::Checkpoint) {
                 if (p.signer.isEmpty() || p.previous != 0 || QByteArray::fromHex(p.locksDigest.toLatin1()).size() != 32)
