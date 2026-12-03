@@ -432,6 +432,23 @@ static void testFrames()
         check(total == 500 && q.error() == FrameError::None, QStringLiteral("a steady 166 frames per second is no flood (the second slides)"));
     }
     {
+        // the messages of file transfers have a budget of their own (item 132: a project of 100 documents or more could not be copied at once)
+        qint64 now = 1000;
+        FrameReader r([&] { return now; });
+        QByteArray many;
+        for (int i = 0; i < 1000; ++i)
+            many += encodeFrame(Frame::json(QJsonObject{{QStringLiteral("t"), QString::fromLatin1(i % 2 ? "BLOB_PUT" : "BLOB_DONE")}}));
+        check(r.feed(many).size() == 1000 && r.error() == FrameError::None, QStringLiteral("1000 file transfer messages in a second are no flood"));
+        r.feed(encodeFrame(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("HELLO")}})));
+        check(r.error() == FrameError::None, QStringLiteral("other messages are counted apart from the file transfer messages"));
+        FrameReader f([&] { return now; });
+        QByteArray flood;
+        for (int i = 0; i < 5001; ++i)
+            flood += encodeFrame(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("BLOB_GET")}}));
+        f.feed(flood);
+        check(f.error() == FrameError::RateLimit, QStringLiteral("more than 5000 file transfer messages a second still close with RATE_LIMIT"));
+    }
+    {
         // data frames are not counted as control frames
         FrameReader r;
         QByteArray many;
