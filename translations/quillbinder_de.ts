@@ -3756,6 +3756,10 @@ Quelle: %1</translation>
         <translation>Notizblock über anderen Fenstern halten</translation>
     </message>
     <message>
+        <source>Shortcut: Window &gt; Scratch Pad (Options &gt; Keyboard).</source>
+        <translation>Tastenkürzel: Fenster &gt; Notizblock (Einstellungen &gt; Tastatur).</translation>
+    </message>
+    <message>
         <source>Shortcut in the program: Window &gt; Scratch Pad (Options &gt; Keyboard). In every program: let the desktop run &lt;code&gt;%1&lt;/code&gt; (see Options &gt; Keyboard).</source>
         <translation>Tastenkürzel im Programm: Fenster &gt; Notizblock (Einstellungen &gt; Tastatur). In jedem Programm: Lassen Sie den Desktop &lt;code&gt;%1&lt;/code&gt; ausführen (siehe Einstellungen &gt; Tastatur).</translation>
     </message>
@@ -4688,6 +4692,22 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>the recording&apos;s header could not be written</source>
         <translation>der Kopf der Aufnahme konnte nicht geschrieben werden</translation>
     </message>
+    <message>
+        <source>%1 is no WAV file</source>
+        <translation>%1 ist keine WAV-Datei</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <source>Large v3</source>
+        <translation>Large v3</translation>
+    </message>
+    <message>
+        <source>Large v3 Turbo</source>
+        <translation>Large v3 Turbo</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -5135,6 +5155,50 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
     </message>
+    <message>
+        <source>Model:</source>
+        <translation>Modell:</translation>
+    </message>
+    <message>
+        <source>Installed:</source>
+        <translation>Installiert:</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
+        <translation>Modelldateien von whisper.cpp auf Hugging Face (die brauchbare Originalquelle)</translation>
+    </message>
+    <message>
+        <source>Source:</source>
+        <translation>Quelle:</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message>
+        <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
+        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen; danach verlässt nichts diesen Computer. Vor der Verwendung wird es geprüft: seine Prüfsumme, die Beschreibung des Modells in der Datei und eine kurze Testtranskription. Erst dann ersetzt es das verwendete Modell, das gelöscht wird.</translation>
+    </message>
+    <message>
+        <source>Model File</source>
+        <translation>Modelldatei</translation>
+    </message>
+    <message>
+        <source>whisper.cpp models (*.bin);;All files (*)</source>
+        <translation>whisper.cpp-Modelle (*.bin);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>none yet</source>
+        <translation>noch keins</translation>
+    </message>
+    <message>
+        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
+        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Ein anderes Modell lässt sich mit dem Add-on „Transcription Model“ einrichten.</translation>
+    </message>
 </context>
 <context>
     <name>SpeechTool</name>
@@ -5261,6 +5325,14 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The text file cannot be written: %1</source>
         <translation>Die Textdatei kann nicht geschrieben werden: %1</translation>
+    </message>
+    <message>
+        <source>The model cannot be saved in %1.</source>
+        <translation>Das Modell kann nicht in %1 gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>The model did not pass the test transcription (%1). The model in use stays.</source>
+        <translation>Das Modell hat die Testtranskription nicht bestanden (%1). Das verwendete Modell bleibt.</translation>
     </message>
 </context>
 <context>
@@ -5777,6 +5849,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Kept, because the trash cannot take it: %1</source>
         <translation>Behalten, weil der Papierkorb sie nicht aufnehmen kann: %1</translation>
     </message>
+    <message>
+        <source>Ready. Press the microphone (toolbar or above) to start.</source>
+        <translation>Bereit. Drücken Sie das Mikrofon (Symbolleiste oder oben), um zu beginnen.</translation>
+    </message>
 </context>
 <context>
     <name>TranscriptionModelTool</name>
@@ -5862,6 +5938,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
         <translation>Eine eigene Modelldatei wird unter Android nicht unterstützt: Die Prüfung braucht einen zweiten Prozess des Programms. Das verwendete Modell bleibt.</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt, damit eine beschädigte Datei nichts anrichten kann. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
     </message>
 </context>
 <context>
@@ -10986,6 +11066,10 @@ Der Text des Schnappschusses „%2“ ist jetzt der Text des Dokuments; er kann 
         <translation>&lt;p&gt;&lt;b&gt;Tastenkürzel in jedem Programm.&lt;/b&gt; Die obigen Tastenkürzel funktionieren, solange %1 die Tastatur hat. Für ein Tastenkürzel, das auch in anderen Programmen funktioniert, geben Sie dem Desktop den folgenden Befehl: KDE-Systemeinstellungen &amp;gt; Tastatur &gt; Tastenkürzel &gt; Neu hinzufügen &gt; Befehl oder Skript (oder den Eintrag des Anwendungsmenüs, falls %1 dort mit Hilfe &gt; Zum Anwendungsmenü hinzufügen eingetragen wurde).&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;&lt;b&gt;Shortcuts in every program:&lt;/b&gt; give the desktop the command below.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;Tastenkürzel in jedem Programm:&lt;/b&gt; Geben Sie dem Desktop den folgenden Befehl.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>Copy Command</source>
         <translation>Befehl kopieren</translation>
     </message>
@@ -15540,6 +15624,22 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
         <translation>Es macht Vorschläge für das Übersetzen zwischen elf Sprachen und für englische Rechtschreibung und Grammatik. Die Übersetzungen sind nicht genau: Prüfen Sie jede, wofür Sie beide Sprachen gut genug kennen müssen.</translation>
     </message>
+    <message>
+        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
+        <translation>Sie macht Vorschläge zum Übersetzen zwischen elf Sprachen und für die englische Rechtschreibung und Grammatik. Ihre Übersetzungen sind nicht genau; prüfen Sie jede einzelne, wozu Sie beide Sprachen gut kennen müssen. Installieren Sie sie mit Hilfe &gt; Erweiterungen und Updates &gt; Update oder Erweiterung installieren; Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung zeigt die Erweiterungen und schaltet sie ein und aus.</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der Apache-Lizenz 2.0: Jeder darf sie mit oder ohne Gebühr verwenden, kopieren, ändern und weitergeben, wenn er die Lizenz und die Datei NOTICE beibehält, die das Projekt und seinen Quellcode nennt. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte, jeweils unter ihrer eigenen Lizenz; &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, der eigene Build von The Qt Company für Windows, unter der GNU LGPL Version 3. Seine Bibliotheken sind die separaten Qt6*.dll-Dateien und Plugin-Ordner neben dem Programm; jede kann durch einen anderen Build derselben Version ersetzt werden.&lt;/li&gt;&lt;li&gt;Hunspell (Rechtschreibung, verwendet unter der Mozilla Public License 1.1) und zlib, in das Programm eingebaut.&lt;/li&gt;&lt;li&gt;Die Rechtschreibwörterbücher für Englisch und Deutsch von LibreOffice, unverändert: die deutschen unter der GNU GPL Version 2 oder 3, Britisches Englisch unter der GNU LGPL, Amerikanisches Englisch unter der SCOWL-Lizenz.&lt;/li&gt;&lt;li&gt;Die Laufzeitdateien von Microsofts Visual C++, unverändert weitergegeben unter Microsofts Bedingungen für weitergabefähigen Code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Die Erweiterungen für Audio und Video bringen Qt Multimedia mit (GNU LGPL Version 3). Die Erweiterung „Extra Video and Audio Formats“ bringt zudem die FFmpeg-Bibliotheken mit, wie sie von The Qt Company für Qt Multimedia gebaut werden (avcodec, avformat, avutil, swresample, swscale), lizenziert unter der GNU LGPL 2.1 oder später und als separate DLL-Dateien ersetzbar; ihre Hinweise nennen die Version und wie sie gebaut wurde. Ob für das Abspielen einiger ihrer Formate eine Patentlizenz nötig ist, hängt vom Land ab.&lt;/p&gt;&lt;p&gt;Der Quellcode dieser Teile, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der Apache-Lizenz 2.0: Jeder darf sie mit oder ohne Gebühr verwenden, kopieren, ändern und weitergeben, wenn er die Lizenz und die Datei NOTICE beibehält, die das Projekt und seinen Quellcode nennt. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte, jeweils unter ihrer eigenen Lizenz; &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, der eigene Build von The Qt Company für Android, unter der GNU LGPL Version 3. Seine Bibliotheken sind separate Dateien in der APK; jede kann durch einen anderen Build derselben Version ersetzt oder die APK aus dem Quellcode neu gebaut werden.&lt;/li&gt;&lt;li&gt;Hunspell (Rechtschreibung, verwendet unter der Mozilla Public License 1.1), in das Programm eingebaut.&lt;/li&gt;&lt;li&gt;OpenSSL (sichere Verbindungen für den Import von Webseiten) unter der Apache-Lizenz 2.0.&lt;/li&gt;&lt;li&gt;Die Rechtschreibwörterbücher für Englisch und Deutsch von LibreOffice, unverändert: die deutschen unter der GNU GPL Version 2 oder 3, Britisches Englisch unter der GNU LGPL, Amerikanisches Englisch unter der SCOWL-Lizenz.&lt;/li&gt;&lt;li&gt;Die C++-Laufzeitbibliothek von Androids NDK (LLVM) sowie die AndroidX- und Kotlin-Bibliotheken im Java-Teil der App, unter der Apache-Lizenz 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Der Quellcode dieser Teile, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der Apache-Lizenz 2.0: Jeder darf sie mit oder ohne Gebühr verwenden, kopieren, ändern und weitergeben, wenn er die Lizenz und die Datei NOTICE beibehält, die das Projekt und seinen Quellcode nennt. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte (Qt, Hunspell, ICU, die Breeze-Symbole und mehr), jeweils unter ihrer eigenen Lizenz. &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf.&lt;/p&gt;&lt;p&gt;Die Erweiterungen für Audio und Video verwenden Code von FFmpeg, lizenziert unter der GNU LGPL 2.1 oder später; ihr Quellcode, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -19599,6 +19699,14 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>%1 (%2), switched off in the Add-on Manager</source>
         <translation>%1 (%2), in der Erweiterungsverwaltung ausgeschaltet</translation>
+    </message>
+    <message>
+        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
+        <translation>Eine Einstellung für jede KI-Funktion. Standard sind drei Viertel der Kerne (abgerundet); ein Computer mit 6 oder weniger Kernen lässt einen Kern frei. Die Arbeit der KI läuft mit niedriger Priorität.</translation>
+    </message>
+    <message>
+        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
+        <translation>Ein nicht benutztes Modell wird nach dieser Zeit entladen. Bevor ein Modell geladen wird, wird das am längsten ungenutzte Modell zuerst entladen, wenn mehr als die Hälfte des Speichers, den es braucht (Arbeitsspeicher des Computers oder einer Grafikkarte), belegt ist; würde das neue Modell diesen Speicher dann noch immer über 80 % bringen, wird es nicht geladen, und die Meldungszeile unter dem Inspektor nennt den Grund. Meldet das System Speichermangel, werden ungenutzte Modelle sofort entladen.</translation>
     </message>
 </context>
 <context>
@@ -24140,6 +24248,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>no key store</source>
         <translation>kein Schlüsselspeicher</translation>
     </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time.</source>
+        <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet.</translation>
+    </message>
 </context>
 <context>
     <name>qb::dictionaries</name>
@@ -25960,6 +26072,14 @@ Zustand: %3</translation>
         <source>Read Aloud Settings…</source>
         <translation>Einstellungen für Vorlesen…</translation>
     </message>
+    <message>
+        <source>Style</source>
+        <translation>Stil</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Geschwindigkeit</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::ReadAloudPage</name>
@@ -26258,6 +26378,22 @@ Zustand: %3</translation>
     <message>
         <source>My Voice</source>
         <translation>Meine Stimme</translation>
+    </message>
+    <message>
+        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
+        <translation>Vorlesen liest den markierten Text (oder ab der Cursorposition bis zum Ende) mit einem Sprachmodell auf diesem Computer vor. Es wird nichts installiert, bis Sie es hier installieren. Der Ton wird nur abgespielt, nie gespeichert.</translation>
+    </message>
+    <message>
+        <source>Model:</source>
+        <translation>Modell:</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>The engine is not installed yet: install it below, then a model.</source>
+        <translation>Die Engine ist noch nicht installiert: Installieren Sie sie unten, dann ein Modell.</translation>
     </message>
 </context>
 <context>
@@ -26715,6 +26851,130 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
         <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
+    </message>
+    <message>
+        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
+        <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Quillbinder selbst ist nicht betroffen. Das Modell wird nicht verwendet.</translation>
+    </message>
+</context>
+<context>
+    <name>speech</name>
+    <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation>Das Sprachmodell ist noch nicht heruntergeladen. Ein Klick öffnet das Download-Fenster.</translation>
+    </message>
+</context>
+<context>
+    <name>readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Meine Stimme</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>%1 Kopie</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictoffer</name>
+    <message>
+        <source>Spelling Dictionary</source>
+        <translation>Rechtschreibwörterbuch</translation>
+    </message>
+    <message>
+        <source>Another download is running.</source>
+        <translation>Ein anderer Download läuft.</translation>
+    </message>
+    <message>
+        <source>Downloading the %1 dictionary...</source>
+        <translation>Das Wörterbuch %1 wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::aboutdialog</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lizenz: %1</translation>
+    </message>
+    <message>
+        <source>non-commercial use only</source>
+        <translation>nur für nichtkommerzielle Nutzung</translation>
+    </message>
+    <message>
+        <source>Made by: %1</source>
+        <translation>Hersteller: %1</translation>
+    </message>
+    <message>
+        <source>download %1</source>
+        <translation>Download %1</translation>
+    </message>
+    <message>
+        <source>memory in use about %1</source>
+        <translation>Speicherbedarf etwa %1</translation>
+    </message>
+    <message>
+        <source>languages: %1</source>
+        <translation>Sprachen: %1</translation>
+    </message>
+    <message>
+        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
+        <translation>Der Übersetzungshelfer ist nicht installiert. Seine Lizenzen stehen hier, sobald er installiert ist.</translation>
+    </message>
+    <message>
+        <source>AI models</source>
+        <translation>KI-Modelle</translation>
+    </message>
+    <message>
+        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
+        <translation>Die KI-Funktionen führen ihre Modelle auf diesem Computer aus. Nichts verlässt ihn außer dem Download eines Modells, das Sie auswählen. Jedes Modell hat seine eigene Lizenz; die Modelle, ihre Lizenzen und die Einzelheiten, die die Einstellungsseiten weglassen, stehen hier.</translation>
+    </message>
+    <message>
+        <source>All AI functions</source>
+        <translation>Alle KI-Funktionen</translation>
+    </message>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Sprachtranskription</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Handschrift</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Übersetzungshelfer</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Über</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Details...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Mehr dazu unter Hilfe &gt; Über, Reiter KI-Modelle</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
     </message>
 </context>
 </TS>

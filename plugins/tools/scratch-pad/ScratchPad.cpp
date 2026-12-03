@@ -196,11 +196,11 @@ public:
         m_top->setObjectName(QStringLiteral("scratchOnTop"));
         m_top->setChecked(host->setting(QString::fromLatin1(kTool), QStringLiteral("onTop"), false).toBool());
         f->addRow(QString(), m_top);
-        auto *hint = new QLabel(QObject::tr("Shortcut in the program: Window > Scratch Pad (Options > Keyboard). "
-                                            "In every program: let the desktop run <code>%1</code> "
-                                            "(see Options > Keyboard).")
-                                    .arg(host->commandLine(QStringLiteral("scratch-pad.show")).toHtmlEscaped()),
-                                m_w);
+        auto *hint = new QLabel(QObject::tr("Shortcut: Window > Scratch Pad (Options > Keyboard)."), m_w);
+        hint->setToolTip(QObject::tr("Shortcut in the program: Window > Scratch Pad (Options > Keyboard). "
+                                     "In every program: let the desktop run <code>%1</code> "
+                                     "(see Options > Keyboard).")
+                             .arg(host->commandLine(QStringLiteral("scratch-pad.show")).toHtmlEscaped()));
         hint->setWordWrap(true);
         hint->setTextInteractionFlags(Qt::TextSelectableByMouse);
         f->addRow(hint);
