@@ -379,7 +379,11 @@ QWidget *Panel::buildSettingsPane()
     m_settingsBody->setObjectName(QStringLiteral("tpSettingsBody"));
     auto *g = new QGridLayout(m_settingsBody);
     g->setContentsMargins(2, 2, 2, 2);
-    auto addRow = [&](int row, const QString &label, QComboBox *&box, const QString &name, const QString &tip) {
+    // The settings pane is a sixth of the panel, so it is laid out to be low: in the window the five drop-downs stand side by side
+    // (the label above each) and the buttons in one row below; in the inspector two label-and-drop-down pairs share a row.
+    const bool wide = m_place == Place::Window;
+    int slot = 0;
+    auto addRow = [&](int, const QString &label, QComboBox *&box, const QString &name, const QString &tip) {
         auto *l = new QLabel(label, m_settingsBody);
         box = new QComboBox(m_settingsBody);
         box->setObjectName(name);
@@ -387,8 +391,16 @@ QWidget *Panel::buildSettingsPane()
         box->setFocusPolicy(Qt::StrongFocus);
         box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         box->setMinimumContentsLength(8);
-        g->addWidget(l, row, 0);
-        g->addWidget(box, row, 1);
+        if (wide) {
+            g->addWidget(l, 0, slot);
+            g->addWidget(box, 1, slot);
+            g->setColumnStretch(slot, 1);
+        } else {
+            g->addWidget(l, slot / 2, (slot % 2) * 2);
+            g->addWidget(box, slot / 2, (slot % 2) * 2 + 1);
+            g->setColumnStretch((slot % 2) * 2 + 1, 1);
+        }
+        ++slot;
     };
     addRow(0, tr("Input language"), m_inLang, QStringLiteral("tpInLanguage"),
            tr("The language of your text; Automatic finds it."));
@@ -422,12 +434,12 @@ QWidget *Panel::buildSettingsPane()
     m_window = button(m_place == Place::Window ? tr("Inspector") : tr("Window"), QStringLiteral("tpWindow"),
                       m_place == Place::Window ? tr("Puts the Translation Helper back into the inspector.")
                                                : tr("Opens the Translation Helper in a window of its own."));
-    g->addWidget(m_back, 5, 0, 1, 2);
-    g->addWidget(m_into, 6, 0);
-    g->addWidget(m_copy, 6, 1);
-    g->addWidget(m_stop, 7, 0);
-    g->addWidget(m_window, 7, 1);
-    g->setRowStretch(8, 1);
+    auto *buttons = new QHBoxLayout;
+    buttons->setContentsMargins(0, 0, 0, 0);
+    for (QPushButton *b : {m_back, m_into, m_copy, m_stop, m_window})
+        buttons->addWidget(b);
+    g->addLayout(buttons, wide ? 2 : 3, 0, 1, wide ? 5 : 4);
+    g->setRowStretch(wide ? 3 : 4, 1);
 
     connect(m_inLang, &QComboBox::activated, this, [this] { settingChanged(); });
     connect(m_outLang, &QComboBox::activated, this, [this] { settingChanged(); });
