@@ -1081,7 +1081,7 @@ Speak instead of typing: the add-on **Speech Transcription** (version 0.61 or la
 
 ### Translation Helper
 
-Since 0.92.0 the add-on **Translation Helper** (version 2.0; its name was Translation and Proofreading up to 1.4) is a built-in part of {{APP}} (since 0.100.0 it comes inside every AppImage and every program update). It translates between any two of eleven languages and checks English text for spelling and grammar, on your own computer: a text never leaves it. {{APP}} itself has no AI functions; this add-on works with language models and can be switched off or removed in the Add-on Manager like any other.
+Since 0.92.0 the add-on **Translation Helper** (version 2.0; its name was Translation and Proofreading up to 1.4) is a built-in part of {{APP}} (since 0.100.0 it comes inside every AppImage and every program update). It translates between any two of eleven languages and checks the spelling and grammar of text in all eleven languages, on your own computer: a text never leaves it. {{APP}} itself has no AI functions; this add-on works with language models. As a built-in part it can be switched off in the Add-on Manager but not removed.
 
 - **This tool gives suggestions only. Its translations are not precise: check each one, which needs a working knowledge of both languages.** The same sentence stands at the top of the panel.
 - **Where it is.** The tab **Translation Helper** in the inspector. The button **Window** in its settings opens it as a window of its own (settings across the top, your text on the left, the result on the right, the explanation across the bottom); **Inspector** in that window puts it back. The toolbar button and **Edit > Writing Tools > Translation Helper...** open the tab.

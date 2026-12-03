@@ -20,7 +20,7 @@ Found a problem, or have an idea? See [Feedback](#feedback) below (in the progra
 ## Download
 
 **[The download page](https://shelin-boop.github.io/Quillbinder_Collection/)** has one button per system for the full
-version (the program with all add-ons), and below it the program alone and the program update. Each add-on on its
+version (the program with its built-in add-ons and the extra formats and engines), and below it the program alone and the program update. Each add-on on its
 own, the audio and video add-ons and the official add-ons are on
 [its add-ons page](https://shelin-boop.github.io/Quillbinder_Collection/addons/). The files, sorted by system:
 
@@ -28,20 +28,21 @@ own, the audio and video add-ons and the official add-ons are on
 
 **Quillbinder 0.100.0 beta for Linux (x86_64):**
 
-- **[Quillbinder-0.100.0-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/Quillbinder-0.100.0-beta-x86_64.AppImage)**: the program
+- **[Quillbinder-0.100.0-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/Quillbinder-0.100.0-beta-x86_64.AppImage)**: the program, with its add-ons built in
 - **[quillbinder-0.100.0-update.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/quillbinder-0.100.0-update.qbpkg)**: the program update, for a Quillbinder you already have (0.80.0 or later; **Help > Add-ons and Updates > Install Update or Add-on**)
 - **[media-all-formats.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/media-all-formats.qbpkg)**: the commonly used audio and video formats (an add-on; optional)
 - **[Quillbinder-0.100.0-full-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/Quillbinder-0.100.0-full-beta-x86_64.AppImage)**:
-  **the full version**: the program with all add-ons and all the libraries they need included (the commonly
-  used audio and video formats, extra themes, project templates, the scriptwriting pack, the writing tools with offline speech recognition, the
-  importers of web pages and old Word files). They are installed at the first start: one download, nothing
-  else to install.
-- **Translation Helper** (suggestions for translating between eleven languages and for English proofreading, on your computer) is one
-  of Quillbinder's own add-ons since 0.92.0: version 1.5 is inside the full version, and
-  [translation-proofreading.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/translation-proofreading.qbpkg)
-  is beside it for a Quillbinder you already have. It downloads the language models you choose; one of them (CoEdIT
-  Large) may be used for non-commercial purposes only, and the add-on says so. For Windows it is inside the full
-  version too since Windows 0.92.0, and for Android tablets inside the app since Android 0.92.0
+  **the full version**: the program with its built-in add-ons and, in addition, the extra video and audio formats (also
+  those licensed under patents) and the engine packages of the AI functions and of handwriting recognition. They are
+  installed at the first start: one download, nothing else to install.
+- **The add-ons that used to be separate files are part of the program since 0.100.0**: the importers, the writing tools,
+  the themes, the templates, the compile format, the scriptwriting pack, Media Playback, Speech Transcription and
+  **Translation Helper** (translating between eleven languages and checking the spelling and grammar of all eleven, on
+  your computer) come inside every AppImage and every program update; Help > Add-ons and Updates > Add-on Manager
+  switches each off. Translation Helper downloads the language models you choose; one of them may be used for
+  non-commercial purposes only, and the add-on says so. The spelling dictionaries of the program's languages are
+  downloaded when you choose their language. For Windows and for Android tablets the add-ons of those systems are
+  unchanged (their own versions).
 - [All files of the newest version](https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest): the other
   add-ons and SHA-256 checksums. Earlier versions: [Releases](https://github.com/Shelin-boop/Quillbinder_Collection/releases).
 
