@@ -246,7 +246,7 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
             m_name->setText(p.name);
         }
         measure();
-        AiDownloads::instance().ensureVoicePack(m_keep.language);   // the voices of the chosen language, when a Qwen model is installed
+        AiDownloads::instance().ensureReadAloudPacks(m_keep.language);   // the voices and styles of the chosen language, when a Qwen model is installed
     });
     connect(m_device, &QComboBox::currentIndexChanged, this, [this] {
         if (!m_filling) {

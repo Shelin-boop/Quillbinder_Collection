@@ -157,6 +157,7 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     AiDownloads &d = AiDownloads::instance();
     connect(&d, &AiDownloads::progress, this, &AiModelWindow::onProgress);
     connect(&d, &AiDownloads::finished, this, &AiModelWindow::onFinished);
+    connect(&d, &AiDownloads::changed, this, &AiModelWindow::refresh);   // another window or page removed a model
 
     // a size that fits the small interface as well: never larger than the screen
     QSize want(820, 600);
@@ -359,6 +360,7 @@ void AiModelWindow::removeSelected()
         readaloud::removeVoicePacksIfNoQwen();   // the last Qwen model takes the voice packs with it
         m_message->setText(tr("%1 is removed.").arg(m->title));
         emit changed();
+        AiDownloads::instance().notifyChanged();
     } else {
         m_message->setText(why);
     }
@@ -419,8 +421,10 @@ void AiModelWindow::removeLeftovers()
             failed << why;
     }
     m_message->setText(failed.isEmpty() ? tr("The files of removed models are removed.") : failed.join(QLatin1Char(' ')));
-    if (removed > 0)
+    if (removed > 0) {
         emit changed();
+        AiDownloads::instance().notifyChanged();
+    }
     refresh();
 }
 

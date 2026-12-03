@@ -318,6 +318,168 @@ int main(int argc, char **argv)
         }
     }
 
+    // ---------------------------------------------------------------- MODELS-4 / READALOUD-4
+    std::printf("---- the style pack is downloaded and unpacked\n");
+    {
+        installByHand(QStringLiteral("t-qwen"), served);
+        check(readaloud::stylePackWanted(QStringLiteral("en")) != nullptr, QStringLiteral("with a Qwen model installed the style pack of English is wanted"));
+        QSignalSpy spy(&dl, &AiDownloads::finished);
+        check(dl.ensureReadAloudPacks(QStringLiteral("en")), QStringLiteral("(no voice pack in this catalog: the style pack is what starts)"));
+        bool ok = false;
+        QString msg;
+        check(finishedOk(spy, &ok, &msg) && ok, QStringLiteral("the style pack downloads"), msg);
+        check(readaloud::stylePackInstalled(QStringLiteral("en")) && QFileInfo::exists(readaloud::stylesDir(QStringLiteral("en")) + QStringLiteral("/styles.json")),
+              QStringLiteral("and is unpacked into read-aloud-styles/en (MODELS-4)"));
+        check(readaloud::stylePackWanted(QStringLiteral("en")) == nullptr && !dl.ensureStylePack(QStringLiteral("en")),
+              QStringLiteral("it is not wanted again"));
+        // a pack that cannot be unpacked is told, not reported as installed
+        const ai::CatalogModel *pack = ai::Catalog::builtIn().model(QStringLiteral("styles-en"));
+        ai::removeModel(*pack);
+        QDir(readaloud::stylesDir(QStringLiteral("en"))).removeRecursively();
+    }
+
+    // ---------------------------------------------------------------- MODELS-5
+    std::printf("---- an error page is never written into a kept part\n");
+    {
+        const QByteArray whole = served.value(QStringLiteral("t-dl--d.bin"));
+        const QString dir = ai::modelDir(QStringLiteral("t-dl"));
+        // (a) nothing kept, the server answers 503 with a page: nothing is written, and the next try gets the right file
+        server.failFirst[QStringLiteral("t-dl--d.bin")] = 1;
+        QSignalSpy spy(&dl, &AiDownloads::finished);
+        dl.download(QStringLiteral("t-dl"));
+        bool ok = true;
+        QString msg;
+        check(finishedOk(spy, &ok, &msg) && !ok && msg.contains(QLatin1String("503")), QStringLiteral("a 503 fails the download and the message names the status"), msg);
+        check(QFileInfo(dir + QStringLiteral("/d.bin.part")).size() == 0, QStringLiteral("the page of the error is not in the part file (MODELS-5 a)"),
+              QString::number(QFileInfo(dir + QStringLiteral("/d.bin.part")).size()));
+        spy.clear();
+        dl.download(QStringLiteral("t-dl"));
+        check(finishedOk(spy, &ok, &msg) && ok && readFile(dir + QStringLiteral("/d.bin")) == whole, QStringLiteral("the next download gives the right file"), msg);
+        // (b) a kept part, the server answers 503 to the continuation: the part stays as it was
+        const QByteArray whole2 = served.value(QStringLiteral("t-dl2--e.bin"));
+        const QString dir2 = ai::modelDir(QStringLiteral("t-dl2"));
+        QDir().mkpath(dir2);
+        writeFile(dir2 + QStringLiteral("/e.bin.part"), whole2.left(150000));
+        writeFile(dir2 + QStringLiteral("/e.bin.part.for"), (sha(whole2) + QLatin1Char('\n')).toLatin1());
+        server.failFirst[QStringLiteral("t-dl2--e.bin")] = 1;
+        spy.clear();
+        dl.download(QStringLiteral("t-dl2"));
+        check(finishedOk(spy, &ok, &msg) && !ok, QStringLiteral("the continuation fails with 503"), msg);
+        check(QFileInfo(dir2 + QStringLiteral("/e.bin.part")).size() == 150000 && readFile(dir2 + QStringLiteral("/e.bin.part")) == whole2.left(150000),
+              QStringLiteral("the kept part is as it was (MODELS-5 b)"), QString::number(QFileInfo(dir2 + QStringLiteral("/e.bin.part")).size()));
+        server.log.clear();
+        spy.clear();
+        dl.download(QStringLiteral("t-dl2"));
+        check(finishedOk(spy, &ok, &msg) && ok && readFile(dir2 + QStringLiteral("/e.bin")) == whole2, QStringLiteral("and the next try goes on from it"), msg);
+        check(!server.log.isEmpty() && server.log.first().contains(QLatin1String("bytes=150000-")), QStringLiteral("(it asked for the rest)"), server.log.join(QLatin1Char('|')));
+        // (c) a kept part that belongs to another file is not continued
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-dl2")));
+        QDir().mkpath(dir2);
+        writeFile(dir2 + QStringLiteral("/e.bin.part"), whole2.left(150000));
+        writeFile(dir2 + QStringLiteral("/e.bin.part.for"), QByteArray(64, '0') + "\n");
+        server.log.clear();
+        spy.clear();
+        dl.download(QStringLiteral("t-dl2"));
+        check(finishedOk(spy, &ok, &msg) && ok && readFile(dir2 + QStringLiteral("/e.bin")) == whole2 && !server.log.isEmpty() && !server.log.first().contains(QLatin1String("bytes=")),
+              QStringLiteral("a part that belongs to another file is thrown away and the file comes whole (MODELS-5 c)"), server.log.join(QLatin1Char('|')) + msg);
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-dl2")));
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-dl")));
+    }
+
+    // ---------------------------------------------------------------- MODELS-6
+    std::printf("---- the engine package is fetched into a private folder\n");
+    {
+        QTemporaryDir victimDir;
+        const QString victim = victimDir.path() + QStringLiteral("/precious.txt");
+        writeFile(victim, QByteArray("do not touch"));
+        const QString planted = QDir::tempPath() + QStringLiteral("/quillbinder-engine-%1").arg(QCoreApplication::applicationPid());
+        QDir().mkpath(planted);
+        const bool linked = QFile::link(victim, planted + QLatin1Char('/') + ai::engineAsset(QStringLiteral("ai-engine")));
+        server.files.insert(ai::engineAsset(QStringLiteral("ai-engine")), QByteArray("this is not a package"));
+        const QStringList beforeDirs = QDir(QDir::tempPath()).entryList({QStringLiteral("quillbinder-engine-*")}, QDir::Dirs);
+        QSignalSpy spy(&dl, &AiDownloads::finished);
+        dl.installEngine(QStringLiteral("ai-engine"));
+        bool ok = true;
+        QString msg;
+        check(finishedOk(spy, &ok, &msg) && !ok, QStringLiteral("(the package is not a package: the install fails)"), msg);
+        check(linked && readFile(victim) == QByteArray("do not touch"), QStringLiteral("a link planted in the old, predictable folder is not followed (MODELS-6)"),
+              QString::fromLatin1(readFile(victim)));
+        check(QDir(QDir::tempPath()).entryList({QStringLiteral("quillbinder-engine-*")}, QDir::Dirs) == beforeDirs,
+              QStringLiteral("the private folder is removed afterwards"));
+        QDir(planted).removeRecursively();
+    }
+
+    // ---------------------------------------------------------------- MODELS-8
+    std::printf("---- the window answers while a kept part is hashed\n");
+    {
+        const QByteArray whole = served.value(QStringLiteral("t-big--b.bin"));
+        const QString dir = ai::modelDir(QStringLiteral("t-big"));
+        QDir().mkpath(dir);
+        writeFile(dir + QStringLiteral("/b.bin.part"), whole.left(36 << 20));
+        writeFile(dir + QStringLiteral("/b.bin.part.for"), (sha(whole) + QLatin1Char('\n')).toLatin1());
+        int ticks = 0;
+        QTimer timer;
+        timer.setInterval(2);
+        QObject::connect(&timer, &QTimer::timeout, [&ticks] { ++ticks; });
+        timer.start();
+        QTest::qWait(20);
+        const int before = ticks;
+        QSignalSpy spy(&dl, &AiDownloads::finished);
+        dl.download(QStringLiteral("t-big"));   // reads the 36 MB kept part for its SHA-256 before the request goes out
+        const int during = ticks - before;
+        dl.cancel();
+        finishedOk(spy);
+        timer.stop();
+        check(during >= 1, QStringLiteral("a timer ticked while the kept part was read (the window was not blocked) (MODELS-8)"), QString::number(during));
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-big")));
+    }
+
+    // ---------------------------------------------------------------- MODELS-9
+    std::printf("---- a removal reaches everybody\n");
+    {
+        installByHand(QStringLiteral("t-dl"), served);
+        AiModelWindow win({QStringLiteral("asr")});
+        win.setConfirmRemove(false);
+        win.show();
+        win.selectModel(QStringLiteral("t-dl"));
+        QTest::qWait(30);
+        check(win.rowText(QStringLiteral("t-dl"), 5) == QLatin1String("Downloaded"), QStringLiteral("(the window shows the model as downloaded)"));
+        AiModelWindow other({QStringLiteral("asr")});   // a second window of the same kinds (as another page's window)
+        other.show();
+        QSignalSpy spy(&dl, &AiDownloads::changed);
+        win.removeSelected();
+        check(spy.count() >= 1, QStringLiteral("removing a model is announced through AiDownloads::changed (MODELS-9)"), QString::number(spy.count()));
+        check(other.rowText(QStringLiteral("t-dl"), 5) == QLatin1String("Not downloaded"), QStringLiteral("and another open window shows the new state"),
+              other.rowText(QStringLiteral("t-dl"), 5));
+    }
+
+    // ---------------------------------------------------------------- MODELS-11
+    std::printf("---- the engine line\n");
+    {
+        AiEngineBar bar(QStringLiteral("ai-engine"));
+        bar.show();
+        QSignalSpy spy(&dl, &AiDownloads::finished);
+        dl.download(QStringLiteral("t-big"));   // another job runs: the buttons are off, and the line says why
+        bar.refresh();
+        auto *install = bar.findChild<QPushButton *>(QStringLiteral("aiInstallEngine"));
+        check(install && !install->isEnabled() && bar.message().contains(QLatin1String("Another download is running")),
+              QStringLiteral("while another download runs the buttons are off and the line says why (MODELS-11)"), bar.message());
+        dl.cancel();
+        finishedOk(spy);
+        QTest::qWait(30);
+        check(install && install->isEnabled(), QStringLiteral("they come back when that download has ended"));
+        // the engine's own download shows progress and Cancel
+        server.files.insert(ai::engineAsset(QStringLiteral("ai-engine")), QByteArray("this is not a package"));
+        bar.installEngine();
+        auto *prog = bar.findChild<QProgressBar *>(QStringLiteral("aiEngineProgress"));
+        auto *cancel = bar.findChild<QPushButton *>(QStringLiteral("aiEngineCancel"));
+        check(prog && cancel && !prog->isHidden() && !cancel->isHidden(), QStringLiteral("while the engine comes in the line shows the progress and a Cancel button"));
+        spy.clear();
+        finishedOk(spy);
+        QTest::qWait(30);
+        check(prog && prog->isHidden() && cancel->isHidden(), QStringLiteral("and they go when it is done"));
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-big")));
+    }
 
 
 

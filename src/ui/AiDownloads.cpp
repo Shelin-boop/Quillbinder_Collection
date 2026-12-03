@@ -13,6 +13,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QSslSocket>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
 
@@ -29,13 +30,32 @@ QString engineName(const QString &engineId)
                                                  : QCoreApplication::translate("qb::AiDownloads", "AI Engine");
 }
 
+// audit MODELS-8: hashing several GB on the window's thread must not freeze the window (the desktop would offer to kill it): every few
+// MB the events are handled, without the writer's input (a download is under way, so no second one can start: busy() is true)
+void breathe(qint64 &sinceLast, qint64 added)
+{
+    sinceLast += added;
+    if (sinceLast >= (4 << 20)) {
+        sinceLast = 0;
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    }
+}
+
 bool sha256Of(const QString &path, QString *hex)
 {
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return false;
     QCryptographicHash h(QCryptographicHash::Sha256);
-    if (!h.addData(&f))
+    qint64 since = 0;
+    for (;;) {
+        const QByteArray chunk = f.read(1 << 20);
+        if (chunk.isEmpty())
+            break;
+        h.addData(chunk);
+        breathe(since, chunk.size());
+    }
+    if (f.error() != QFileDevice::NoError)
         return false;
     *hex = QString::fromLatin1(h.result().toHex());
     return true;
@@ -47,13 +67,14 @@ bool sha256OfRegion(const QString &path, qint64 offset, qint64 length, QString *
     if (!f.open(QIODevice::ReadOnly) || !f.seek(offset))
         return false;
     QCryptographicHash h(QCryptographicHash::Sha256);
-    qint64 left = length;
+    qint64 left = length, since = 0;
     while (left > 0) {
         const QByteArray chunk = f.read(qMin<qint64>(left, 1 << 20));
         if (chunk.isEmpty())
             return false;
         h.addData(chunk);
         left -= chunk.size();
+        breathe(since, chunk.size());
     }
     *hex = QString::fromLatin1(h.result().toHex());
     return true;
@@ -138,8 +159,17 @@ void AiDownloads::installEngine(const QString &engineId)
     m_engineJob = true;
     m_cancelled = false;
     m_pieces.clear();
-    const QString dir = QDir::tempPath() + QStringLiteral("/quillbinder-engine-%1").arg(QCoreApplication::applicationPid());
-    QDir().mkpath(dir);
+    // audit MODELS-6: a folder of our own with a random name and mode 0700 (QTemporaryDir): another account cannot have prepared it
+    // (a link in it would have led the download into a file of the writer), and it cannot swap the package after it was checked
+    m_engineDir = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/quillbinder-engine-XXXXXX"));
+    if (!m_engineDir->isValid()) {
+        m_engineDir.reset();
+        m_job.clear();
+        m_engineJob = false;
+        emit finished(engineId, false, tr("A folder for the download could not be made."));
+        return;
+    }
+    const QString dir = m_engineDir->path();
     Piece p;
     p.url = url;
     p.target = dir + QLatin1Char('/') + ai::engineAsset(engineId);
@@ -185,6 +215,20 @@ void AiDownloads::download(const QString &modelId)
         const QList<ai::CatalogFile> parts = f.parts.isEmpty() ? QList<ai::CatalogFile>{f} : f.parts;
         // 0.100.0 (AU-08): what an earlier, stopped download left in "<file>.part" is kept: parts that are complete and
         // whose SHA-256 fits are not fetched again, the one that was stopped goes on where it stopped
+        // audit MODELS-5: a kept part belongs to one file (its SHA-256 is written beside it); a part of another file (an older
+        // catalog, another version of the file) is not continued
+        {
+            const QString binding = target + QStringLiteral(".part.for");
+            const QByteArray want = f.sha256.toLatin1() + '\n';
+            QFile b(binding);
+            const bool same = b.open(QIODevice::ReadOnly) && b.readAll() == want;
+            b.close();
+            if (!same) {
+                QFile::remove(target + QStringLiteral(".part"));
+                if (b.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                    b.write(want);
+            }
+        }
         qint64 have = QFileInfo(target + QStringLiteral(".part")).size();
         qint64 filePos = 0;
         bool skipping = parts.size() > 1;
@@ -230,6 +274,22 @@ bool AiDownloads::ensureVoicePack(const QString &language)
     return true;
 }
 
+bool AiDownloads::ensureStylePack(const QString &language)
+{
+    if (busy())
+        return false;
+    const ai::CatalogModel *p = readaloud::stylePackWanted(language);
+    if (!p)
+        return false;
+    download(p->id);
+    return true;
+}
+
+bool AiDownloads::ensureReadAloudPacks(const QString &language)
+{
+    return ensureVoicePack(language) || ensureStylePack(language);
+}
+
 void AiDownloads::cancel()
 {
     if (!busy())
@@ -266,6 +326,14 @@ void AiDownloads::nextPiece()
                 return;
             }
         }
+        if (m->is(QStringLiteral("stylepack"))) {   // 0.100.0 (audit MODELS-4): the style clips are unpacked like the voices
+            QString why;
+            if (!readaloud::installStylePackModel(*m, &why)) {
+                QFile::remove(marker.fileName());
+                finish(false, why);
+                return;
+            }
+        }
         for (const ai::CatalogFile &f : m->files)
             QFile::remove(okMarker(dir, f.name));
         finish(true, tr("%1 is installed.").arg(m->title));
@@ -286,19 +354,22 @@ void AiDownloads::nextPiece()
     }
     m_file.close();
     m_file.setFileName(p.target);
-    if (!m_file.open(QIODevice::ReadWrite) || !m_file.resize(p.fileOffset + resume)) {
+    // the engine's file is new in its private folder: opened only when it does not exist (a link is never followed)
+    if (!m_file.open(m_engineJob ? QIODevice::ReadWrite | QIODevice::NewOnly : QIODevice::ReadWrite)
+        || !m_file.resize(p.fileOffset + resume)) {
         finish(false, tr("%1 could not be written.").arg(QDir::toNativeSeparators(p.target)));
         return;
     }
     m_hash.reset();
     if (resume > 0) {
         bool ok = m_file.seek(p.fileOffset);
-        qint64 left = resume;
+        qint64 left = resume, since = 0;
         while (ok && left > 0) {
             const QByteArray chunk = m_file.read(qMin<qint64>(left, 1 << 20));
             ok = !chunk.isEmpty();
             m_hash.addData(chunk);
             left -= chunk.size();
+            breathe(since, chunk.size());
         }
         if (!ok) {   // the kept part cannot be read: from the start
             m_hash.reset();
@@ -311,20 +382,35 @@ void AiDownloads::nextPiece()
     m_resume = resume;
     m_rangeChecked = false;
     m_badRange = false;
+    m_badStatus = false;
     m_tooLarge = false;
     if (resume > 0)
         emit progress(m_job, m_doneBefore + m_pieceDone, m_total);
     QNetworkReply *reply = get(p.url, resume);
     m_reply = reply;
     connect(reply, &QNetworkReply::readyRead, this, [this, reply, p] {
+        if (m_badStatus) {   // an error answer: its page is never written anywhere
+            reply->readAll();
+            return;
+        }
         if (!m_rangeChecked) {
             m_rangeChecked = true;
             const int st = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            const bool local = reply->url().isLocalFile();
+            // audit MODELS-5: only 200 (the whole file) and 206 (the rest) bring file bytes; any other answer (429, 502, 503 with a
+            // small page, 404 ...) is dropped before one byte of it reaches the kept part
+            if (!local && st != 200 && st != 206) {
+                m_badStatus = true;
+                reply->readAll();
+                return;
+            }
             if (m_resume > 0 && st == 206) {
-                // the server must go on at the byte asked for
+                // the server must go on at the byte asked for, in the file whose size the catalog names
                 const QByteArray cr = reply->rawHeader("Content-Range");   // "bytes 100-999/1000"
                 const QByteArray from = cr.mid(cr.indexOf(' ') + 1).split('-').value(0).trimmed();
-                if (!cr.isEmpty() && from.toLongLong() != m_resume) {
+                const QByteArray total = cr.mid(cr.indexOf('/') + 1).trimmed();
+                const bool wrongTotal = p.size > 0 && cr.contains('/') && total != "*" && total.toLongLong() != p.size;
+                if (!cr.isEmpty() && (from.toLongLong() != m_resume || wrongTotal)) {
                     m_badRange = true;
                     reply->abort();
                     return;
@@ -376,17 +462,28 @@ void AiDownloads::nextPiece()
         } else if (m_tooLarge || !written) {
             problem = tr("The download failed: the file could not be written, or is larger than announced.");
         } else if (reply->error() != QNetworkReply::NoError || (!local && status != 200 && status != 206)) {
-            problem = tr("The download failed (%1).").arg(reply->errorString());
+            problem = status > 0 && status != 200 && status != 206
+                          ? tr("The download failed: the server answered %1 (%2). What was fetched is kept; try again later.")
+                                .arg(status).arg(reply->errorString())
+                          : tr("The download failed (%1).").arg(reply->errorString());
             keepPart = true;
         } else if (p.size > 0 && m_pieceDone != p.size) {
             problem = tr("The download is incomplete (%1 of %2 bytes).").arg(m_pieceDone).arg(p.size);
             keepPart = true;
         } else if (!p.sha256.isEmpty() && QString::fromLatin1(m_hash.result().toHex()) != p.sha256) {
-            problem = tr("The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept.");
+            problem = tr("The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept. The file at its "
+                         "source may have been replaced: try again later, or look for a newer version of Quillbinder.");
         }
         if (!problem.isEmpty()) {
-            if (!(keepPart && !m_engineJob))
+            if (!m_engineJob && !keepPart) {
+                // audit MODELS-5: only the bytes of this piece go; the verified parts before it stay for the next try
+                if (p.fileOffset > 0)
+                    QFile(p.target).resize(p.fileOffset);
+                else
+                    QFile::remove(p.target);
+            } else if (m_engineJob) {
                 QFile::remove(p.target);
+            }
             finish(false, problem);
             return;
         }
@@ -394,7 +491,7 @@ void AiDownloads::nextPiece()
             QString why;
             const bool ok = installEngineFile(m_job, p.target, false, &why);
             QFile::remove(p.target);
-            QDir().rmdir(QFileInfo(p.target).absolutePath());
+            m_engineDir.reset();
             m_pieces.clear();
             finish(ok, ok ? tr("%1 is installed.").arg(engineName(m_job)) : why);
             return;
@@ -434,6 +531,7 @@ bool AiDownloads::placeFile(const Piece &p, QString *error)
         *error = tr("%1 could not be written.").arg(QDir::toNativeSeparators(final));
         return false;
     }
+    QFile::remove(p.target + QStringLiteral(".for"));   // (the kept part's binding: the part is the file now)
     QFile ok(okMarker(dir, p.finalName));
     if (ok.open(QIODevice::WriteOnly))
         ok.write(QByteArrayLiteral("ok\n"));
@@ -445,19 +543,21 @@ void AiDownloads::finish(bool ok, const QString &message)
     const QString what = m_job;
     const ai::CatalogModel *done = m_engineJob ? nullptr : ai::Catalog::builtIn().model(what);
     const bool qwen = ok && done && done->engine == QLatin1String("qwen3-tts");
+    const bool voices = ok && done && done->is(QStringLiteral("voicepack"));   // the style pack of the language follows its voices
     m_job.clear();
     m_pieces.clear();
     m_reply = nullptr;
     m_file.close();
+    m_engineDir.reset();   // the engine's private download folder, with whatever is left in it
     // a failed download of a speech model (not one the writer stopped) tells that another model can come with an add-on
     const QString shown = (!ok && !m_engineJob && !m_cancelled) ? withAddonHint(what, message) : message;
     emit finished(what, ok, shown);
     if (ok)
         emit changed();
-    // a Qwen model reads with the voices of the Read Aloud language: its pack follows (a moment later: the slots of
-    // finished() have run)
-    if (qwen)
-        QTimer::singleShot(0, this, [this] { ensureVoicePack(readaloud::effectiveLanguage(readaloud::Config::instance().get())); });
+    // a Qwen model reads with the voices of the Read Aloud language: its pack follows, then the style pack (a moment later:
+    // the slots of finished() have run)
+    if (qwen || voices)
+        QTimer::singleShot(0, this, [this] { ensureReadAloudPacks(readaloud::effectiveLanguage(readaloud::Config::instance().get())); });
 }
 
 } // namespace qb
