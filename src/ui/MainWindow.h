@@ -178,6 +178,8 @@ public:
     // project; false when it was shown before (or QB_NO_WELCOME is set).
     bool openWelcomeOnFirstStart();
     void showAbout();
+    // Help > About at the tab "AI models", at a part of it (an add-on's "Details..." link calls it by name: Q_INVOKABLE)
+    Q_INVOKABLE void showAboutPart(const QString &part);
     void showPlaceholders();
     static QString welcomeName();        // "Welcome to Quillbinder"
     static QString welcomeFolder();      // where the welcome project is (or would be) made

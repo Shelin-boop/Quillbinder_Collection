@@ -634,6 +634,15 @@ target_compile_definitions(qb_v0100f_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 add_executable(qb_v0100k_tests v0100k_tests.cpp)
 target_link_libraries(qb_v0100k_tests PRIVATE Qt6::Core)
 target_compile_definitions(qb_v0100k_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# 0.100.0 (item 143): less text on the settings pages (no long paragraph on any page of File > Options), the AI note and the "Details..." links, Help > About with
+# the tab "AI models" (every model's license, Translation Helper's licenses), the moved texts' German translation (xvfb-run -a ./qb_v0100l_tests /tmp/shots)
+add_executable(qb_v0100l_tests v0100l_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100l_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100l_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100l_tests qb-fake-qbai)
+if(TARGET qb-speech-impl)
+  add_dependencies(qb_v0100l_tests qb-speech qb-speech-impl)
+endif()
 # 0.99.0 (item 112, handwriting part 2: the recognizer and the word layer): the model's input, the codec, greedy CTC, the word layer
 # on frames made here, the install part, and with the real model and word lists the accuracy with and without the word layer
 # (xvfb-run -a ./qb_v0990o_tests /tmp/shots)

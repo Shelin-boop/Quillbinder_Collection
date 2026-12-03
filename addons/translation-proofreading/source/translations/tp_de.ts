@@ -473,6 +473,22 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
             <numerusform>%n Modelle früherer Versionen (CoEdIT und OPUS-MT) werden nicht mehr benutzt und belegen %1 MB auf der Festplatte.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Details...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Mehr dazu unter Hilfe &gt; Über, Reiter KI-Modelle</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>Prozessorkerne und Entladen: Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle.</translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
@@ -1416,6 +1432,10 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Engine</source>
         <translation>Engine</translation>
+    </message>
+    <message>
+        <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
+        <translation>Der Übersetzungshelfer macht Vorschläge: Er übersetzt zwischen elf Sprachen und korrigiert Texte in allen, auf diesem Computer. Seine Übersetzungen sind nicht genau; prüfen Sie jede einzelne, was gute Kenntnisse beider Sprachen erfordert. Laden Sie ein Modell einmal herunter (es wird geprüft und danach ohne Verbindung benutzt).</translation>
     </message>
 </context>
 </TS>

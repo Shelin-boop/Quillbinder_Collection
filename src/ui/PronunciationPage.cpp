@@ -17,11 +17,6 @@ PronunciationPage::PronunciationPage(Project *project, QWidget *parent) : QWidge
 {
     setObjectName(QStringLiteral("pronunciationPage"));
     auto *lay = new QVBoxLayout(this);
-    auto *intro = new QLabel(tr("Words that the voice reads wrongly (names, made-up words, foreign words) with a spelling that it "
-                                "reads right. The list belongs to this project and counts for every language of it."),
-                             this);
-    intro->setWordWrap(true);
-    lay->addWidget(intro);
     m_note = new QLabel(tr("Open a project to keep a pronunciation list: it is saved in the project."), this);
     m_note->setObjectName(QStringLiteral("pronNoProject"));
     m_note->setWordWrap(true);
@@ -34,6 +29,8 @@ PronunciationPage::PronunciationPage(Project *project, QWidget *parent) : QWidge
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setMinimumHeight(140);
+    m_table->setToolTip(tr("Words that the voice reads wrongly (names, made-up words, foreign words) with a spelling that it "
+                           "reads right. The list belongs to this project and counts for every language of it."));
     lay->addWidget(m_table, 1);
     auto *row = new QHBoxLayout;
     m_add = new QPushButton(tr("Add..."), this);

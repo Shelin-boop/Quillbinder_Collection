@@ -1,5 +1,6 @@
 #include "ui/handwriting/HandwritingPage.h"
 
+#include "ui/AboutDialog.h"
 #include "ui/Language.h"
 #include "ui/OptionStorage.h"
 #include "ui/handwriting/InkCanvas.h"
@@ -274,12 +275,11 @@ HandwritingPage::HandwritingPage(QWidget *parent) : QWidget(parent)
     m_learning = new QCheckBox(tr("Keep corrected lines on this device"), lg);
     m_learning->setObjectName(QStringLiteral("hwLearning"));
     ll->addWidget(m_learning);
-    auto *lh = new QLabel(tr("Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this "
-                             "device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files "
-                             "would be plain)."),
-                          lg);
-    lh->setWordWrap(true);
-    ll->addWidget(lh);
+    m_learning->setToolTip(tr("Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this "
+                              "device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files "
+                              "would be plain)."));
+    // 0.100.0 (item 143): the AI note is not needed here (the page recognizes handwriting); the details are in Help > About
+    ll->addWidget(aboutdialog::detailsLink(aboutdialog::partHandwriting(), lg));
     auto *lr = new QHBoxLayout;
     m_learned = new QLabel(lg);
     m_learned->setObjectName(QStringLiteral("hwLearned"));

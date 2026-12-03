@@ -18,6 +18,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QFileSystemWatcher>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -1143,6 +1144,25 @@ class SpeechOptions : public QObject, public OptionsSection
 {
     // 0.70.0: its texts in their own translation context (the class has no Q_OBJECT, so tr() was QObject's)
     static QString tr(const char *s, const char *c = nullptr, int n = -1) { return QCoreApplication::translate("SpeechOptions", s, c, n); }
+    // 0.100.0 (item 143): a note of one line: the first sentence of a longer text, else the text cut at a word (the whole text
+    // is the tool tip)
+    static QString oneLine(const QString &text, int max = 100)
+    {
+        const QString plain = text.simplified();
+        if (plain.size() <= max)
+            return plain;
+        const int dot = plain.indexOf(QRegularExpression(QStringLiteral("[.!?](\\s|$)")));
+        if (dot > 0 && dot + 1 <= max)
+            return plain.left(dot + 1);
+        const int paren = plain.lastIndexOf(QStringLiteral(" ("), max);
+        if (paren >= 30)
+            return plain.left(paren);
+        QString cut = plain.left(max - 3);
+        const int space = cut.lastIndexOf(QLatin1Char(' '));
+        if (space > max / 2)
+            cut = cut.left(space);
+        return cut + QStringLiteral("...");
+    }
 public:
     SpeechOptions(SpeechTool *tool, QWidget *parent);
     QWidget *widget() override { return m_w; }
@@ -1180,6 +1200,35 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
         return l;
     };
 
+    // 0.100.0 (item 143): the page keeps the AI note and a "Details..." link; the explanations are in Help > About, tab AI models
+    {
+        auto *row = new QWidget(m_w);
+        row->setObjectName(QStringLiteral("aiNoteRow"));
+        auto *h = new QHBoxLayout(row);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto *aiNote = new QLabel(tr("Made by an AI model on this computer."), row);
+        aiNote->setObjectName(QStringLiteral("aiNote"));
+        h->addWidget(aiNote);
+        auto *details = new QPushButton(tr("Details..."), row);
+        details->setObjectName(QStringLiteral("detailsLink"));
+        details->setProperty("aboutPart", QStringLiteral("speech"));
+        details->setFlat(true);
+        details->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        details->setCursor(Qt::PointingHandCursor);
+        QFont df = details->font();
+        df.setUnderline(true);
+        details->setFont(df);
+        details->setToolTip(tr("More about this in Help > About, tab AI models"));
+        connect(details, &QPushButton::clicked, details, [this] {
+            // (the main window's own slot: it shows About at the part of the tab; a program without it shows nothing)
+            if (m_tool->host() && m_tool->host()->window())
+                QMetaObject::invokeMethod(m_tool->host()->window(), "showAboutPart", Q_ARG(QString, QStringLiteral("speech")));
+        });
+        h->addWidget(details);
+        h->addStretch(1);
+        lay->addWidget(row);
+    }
+
     // ---- model
     auto *modelBox = new QGroupBox(tr("Model (speech recognition on this computer)"), m_w);
     auto *mf = new QFormLayout(modelBox);
@@ -1209,9 +1258,6 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     m_message = note();
     m_message->setObjectName(QStringLiteral("speechMessage"));
     mf->addRow(QString(), m_message);
-    mf->addRow(QString(), note(tr("The model is downloaded once, when you choose it (from whisper.cpp's model files on Hugging "
-                                  "Face); after that nothing leaves this computer. Another model can be installed with the "
-                                  "add-on \"Transcription Model\".")));
     lay->addWidget(modelBox);
 
     // ---- processing
@@ -1223,8 +1269,9 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     m_deviceNote = note();
     pf->addRow(QString(), m_deviceNote);
     // 1.10 (decision 9): the cores and the time after which an unused model is unloaded are the program's one setting
-    m_shared = note(tr("The number of processor cores and the time after which a model that is not used is unloaded are set "
-                       "for all AI functions together, in File > Options > General > AI Models."));
+    m_shared = note(tr("Processor cores and unloading: File > Options > General > AI Models."));
+    m_shared->setToolTip(tr("The number of processor cores and the time after which a model that is not used is unloaded are set "
+                            "for all AI functions together, in File > Options > General > AI Models."));
     m_shared->setObjectName(QStringLiteral("speechSharedSettings"));
     pf->addRow(m_shared);
     m_accuracy = new QComboBox(procBox);
@@ -1312,9 +1359,9 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     m_deleteAfter = new QCheckBox(tr("Delete a recording once its text is written"), fileBox);
     m_deleteAfter->setObjectName(QStringLiteral("speechDeleteAfter"));
     fv->addWidget(m_deleteAfter);
-    fv->addWidget(note(tr("Recordings are kept in the folder above, beside the texts (about 1.9 MB per minute). To "
-                          "transcribe a recording on another computer, choose a folder your sync program keeps the "
-                          "same on both.")));
+    m_folder->setToolTip(tr("Recordings are kept in the folder above, beside the texts (about 1.9 MB per minute). To "
+                            "transcribe a recording on another computer, choose a folder your sync program keeps the "
+                            "same on both."));
     lay->addWidget(fileBox);
     auto *advBox = new QGroupBox(tr("Advanced"), m_w);
     auto *af = new QVBoxLayout(advBox);
@@ -1439,12 +1486,15 @@ void SpeechOptions::fillDevices()
         m_device->addItem(tr("Automatic"), QStringLiteral("auto"));
         m_device->addItem(tr("Processor (CPU)"), QStringLiteral("cpu"));
     }
-    if (m_device->count() <= 2)
-        m_deviceNote->setText(tr("No graphics card that the AI engine can use (Vulkan) was found, or the engine is not installed; "
-                                 "the processor computes."));
-    else
-        m_deviceNote->setText(tr("Automatic takes a graphics card with enough free memory for the model, else the processor. "
-                                 "A graphics card is usually much faster; the speed test shows how much on this computer."));
+    // (one short line; the whole sentence is the tool tip of the list)
+    const QString deviceText = m_device->count() <= 2
+        ? tr("No graphics card that the AI engine can use (Vulkan) was found, or the engine is not installed; "
+             "the processor computes.")
+        : tr("Automatic takes a graphics card with enough free memory for the model, else the processor. "
+             "A graphics card is usually much faster; the speed test shows how much on this computer.");
+    m_deviceNote->setText(oneLine(deviceText));
+    m_deviceNote->setToolTip(deviceText);
+    m_device->setToolTip(deviceText);
     int idx = m_device->findData(chosen);
     if (idx < 0) {
         // a card that is not there now stays named (it may be back later) but is not offered silently
@@ -1471,7 +1521,8 @@ void SpeechOptions::updateLanguageNote()
     else
         t = tr("whisper translates only into English: with %1 as the main language, what you say in %2 stays in %2.")
                 .arg(speech::languageName(mainLang), speech::languageName(fb));
-    m_langNote->setText(t);
+    m_langNote->setText(oneLine(t));
+    m_langNote->setToolTip(t);
     m_keepOriginal->setEnabled(speech::canTranslate(mainLang, fb, translates));
 }
 

@@ -5,6 +5,7 @@
 #include "core/crypto/Passphrase.h"
 #include "core/crypto/Vault.h"
 #include "core/crypto/ProjectSwitches.h"
+#include "ui/AboutDialog.h"
 #include "ui/AppSettings.h"
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncWallet.h"
@@ -651,8 +652,10 @@ void EncryptionPage::refresh()
         it->setData(0, Qt::UserRole, k.fingerprint);
     }
     m_empty->setVisible(m_list->topLevelItemCount() == 0);
-    m_empty->setText(tr("This device has no keys yet. Create Keys makes your key and a recovery key; on another device, use Import Keys "
-                        "with the key folder."));
+    const QString noKeys = tr("This device has no keys yet. Create Keys makes your key and a recovery key; on another device, use Import Keys "
+                              "with the key folder.");
+    m_empty->setText(aboutdialog::oneLine(noKeys));   // (0.100.0, item 143: one short line; the whole text is the tool tip)
+    m_empty->setToolTip(noKeys);
     const bool haveMine = !roles.mine.isEmpty() && ring.hasSecret(roles.mine);
     m_export->setEnabled(haveMine);
     m_forget->setEnabled(haveMine);

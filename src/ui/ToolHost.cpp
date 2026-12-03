@@ -406,6 +406,16 @@ tools::ToolModels *Host::models(tools::ToolInterface *tool)
     return obj ? qobject_cast<tools::ToolModels *>(obj) : nullptr;
 }
 
+tools::ToolLicenses *Host::licenses(tools::ToolInterface *tool)
+{
+#ifdef Q_OS_ANDROID
+    QObject *obj = compile::PluginManager::instance().toolObject(tool);
+#else
+    auto *obj = dynamic_cast<QObject *>(tool);
+#endif
+    return obj ? qobject_cast<tools::ToolLicenses *>(obj) : nullptr;
+}
+
 tools::ToolExtension *Host::extension(tools::ToolInterface *tool)
 {
     // the plugin object answers for the interfaces it declares (Q_INTERFACES); a tool built

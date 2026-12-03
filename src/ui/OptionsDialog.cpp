@@ -2,6 +2,7 @@
 #include "ui/handwriting/HandwritingPage.h"
 #include "ui/PronunciationPage.h"
 #include "ui/ReadAloudPage.h"
+#include "ui/AboutDialog.h"
 #include "ui/AiModelWindow.h"
 #include "core/AiCatalog.h"
 #include "ui/EncryptionPage.h"
@@ -46,6 +47,7 @@
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QCheckBox>
+#include <QRadioButton>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QDateTime>
@@ -112,6 +114,100 @@ QLabel *hint(const QString &text, QWidget *parent)
     auto *l = new QLabel(text, parent);
     hintlabel::style(l);
     return l;
+}
+
+
+// 0.100.0 (item 143): a page keeps controls and at most one short line where a control needs it. A line of explanation
+// (the labels made by hint()) longer than this goes into the tool tip of the control it explains: the one before it in its layout,
+// else the one after it.
+constexpr int kShortLine = 100;
+
+QWidget *firstControlOf(QLayoutItem *item)
+{
+    if (!item)
+        return nullptr;
+    if (QWidget *w = item->widget())
+        return w;
+    QWidget *fallback = nullptr;
+    if (QLayout *l = item->layout())
+        for (int i = 0; i < l->count(); ++i)
+            if (QWidget *w = firstControlOf(l->itemAt(i))) {
+                if (!qobject_cast<QLabel *>(w))
+                    return w;
+                if (!fallback)
+                    fallback = w;
+            }
+    return fallback;
+}
+
+// the layout (and the index in it) that holds the widget, searching the nested layouts
+bool findInLayout(QLayout *l, QWidget *w, QLayout **in, int *index)
+{
+    for (int i = 0; i < l->count(); ++i) {
+        QLayoutItem *it = l->itemAt(i);
+        if (it->widget() == w) {
+            *in = l;
+            *index = i;
+            return true;
+        }
+        if (it->layout() && findInLayout(it->layout(), w, in, index))
+            return true;
+    }
+    return false;
+}
+
+void addTip(QWidget *w, const QString &text)
+{
+    if (!w)
+        return;
+    w->setToolTip(w->toolTip().isEmpty() ? text : w->toolTip() + QStringLiteral("\n\n") + text);
+}
+
+void condenseHints(QWidget *root)
+{
+    // a choice whose own text is long: the first part stays, the whole text is the tool tip
+    for (QAbstractButton *b : root->findChildren<QAbstractButton *>())
+        if ((qobject_cast<QCheckBox *>(b) || qobject_cast<QRadioButton *>(b)) && b->text().simplified().size() > kShortLine) {
+            addTip(b, b->text());
+            b->setText(aboutdialog::oneLine(b->text(), kShortLine));
+        }
+    const QList<QLabel *> labels = root->findChildren<QLabel *>();
+    for (QLabel *l : labels) {
+        if (!l->property("qbHint").toBool() || l->property("qbHintMoved").toBool() || l->text().simplified().size() <= kShortLine)
+            continue;
+        QWidget *parent = l->parentWidget();
+        QLayout *in = nullptr;
+        int index = -1;
+        if (!parent || !parent->layout() || !findInLayout(parent->layout(), l, &in, &index))
+            continue;
+        QWidget *anchor = nullptr, *anchorLabel = nullptr;
+        if (auto *form = qobject_cast<QFormLayout *>(in)) {
+            int row = -1;
+            QFormLayout::ItemRole role;
+            form->getWidgetPosition(l, &row, &role);
+            if (row > 0) {
+                anchor = firstControlOf(form->itemAt(row - 1, QFormLayout::FieldRole));
+                if (QLayoutItem *li = form->itemAt(row - 1, QFormLayout::LabelRole))
+                    anchorLabel = li->widget();
+                if (!anchor)
+                    anchor = firstControlOf(form->itemAt(row - 1, QFormLayout::SpanningRole));
+            }
+            if (!anchor && row >= 0 && row + 1 < form->rowCount())
+                anchor = firstControlOf(form->itemAt(row + 1, QFormLayout::FieldRole));
+        } else {
+            if (index > 0)
+                anchor = firstControlOf(in->itemAt(index - 1));
+            if (!anchor && index + 1 < in->count())
+                anchor = firstControlOf(in->itemAt(index + 1));
+        }
+        if (!anchor)
+            anchor = parent;
+        addTip(anchor, l->text());
+        if (anchorLabel && anchorLabel != anchor)
+            addTip(anchorLabel, l->text());
+        l->setProperty("qbHintMoved", true);
+        l->hide();
+    }
 }
 
 // The parts of the window on the Appearance pages (Scrivener's list), with the
@@ -420,6 +516,7 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     showSection(section, page == Plugins ? tr("Add-ons and Plugins") : QString());
     markStorage();
     updateScopeInfo();
+    condenseHints(m_stack);
 }
 
 OptionsDialog::~OptionsDialog()
@@ -719,9 +816,6 @@ QWidget *OptionsDialog::generalSection()
         threadsRow->addWidget(defBtn);
         threadsRow->addStretch(1);
         f->addRow(tr("CPU cores for the AI:"), threadsRow);
-        f->addRow(hint(tr("One setting for every AI function. The default is three quarters of the cores (rounded down); "
-                          "a computer with 6 cores or fewer keeps one core free. The AI's work runs at a low priority."),
-                       ai));
         m_aiUnload = new QSpinBox(ai);
         m_aiUnload->setObjectName(QStringLiteral("optAiUnload"));
         m_aiUnload->setRange(1, 24 * 60);
@@ -732,12 +826,9 @@ QWidget *OptionsDialog::generalSection()
         unloadRow->addWidget(new QLabel(tr("minutes unused"), ai));
         unloadRow->addStretch(1);
         f->addRow(unloadRow);
-        f->addRow(hint(tr("A model that is not used is unloaded after this time. Before a model loads, when more than half "
-                          "of the memory it needs (the computer's memory or a graphics card's) is in use, the model "
-                          "unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is "
-                          "not loaded, and the message line under the inspector says why. When the system reports a "
-                          "shortage of memory, idle models are unloaded at once."),
-                       ai));
+        m_aiUnload->setToolTip(tr("A model that is not used is unloaded after this time."));
+        // 0.100.0 (item 143): the memory rules and the cores' default are in Help > About, tab AI models
+        f->addRow(QString(), aboutdialog::detailsLink(aboutdialog::partGeneral(), ai));
         // 0.100.0 (item 135): the models of every function in one window (size, memory, whether each fits this computer,
         // download and removal); the pages of the functions choose a model with drop-down lists
         auto *modelsLabel = new QLabel(ai);
