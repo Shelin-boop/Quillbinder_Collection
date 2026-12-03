@@ -50,6 +50,7 @@ def load_x():
     x11.XSync.argtypes = [ctypes.c_void_p, ctypes.c_int]
     x11.XCloseDisplay.argtypes = [ctypes.c_void_p]
     x11.XAutoRepeatOff.argtypes = [ctypes.c_void_p]
+    x11.XQueryKeymap.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
     x11.XChangeKeyboardMapping.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
                                            ctypes.POINTER(ctypes.c_ulong), ctypes.c_int]
     xtst.XTestFakeKeyEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
@@ -147,6 +148,17 @@ def main():
     # line by line: X-02 kills this process while it types, and the record must hold every key sent
     log = open(a.log, "w", encoding="utf-8", buffering=1)
     log.write("m %d\n" % bound)   # characters given a free key code (bind_missing)
+    # 0.100.0 (STF2): a key the X server still holds down eats the next press of the same key (with auto-repeat off the
+    # server drops a press of a key that is down). In X-02 the last key typed before a round's kill was sometimes still down
+    # in the next round, although the ended sender had released it: the first press of that key there was lost ("window
+    # itchen" after a round that ended on "k"). The keys down now are released first, and named in the log ("d <codes>").
+    km = ctypes.create_string_buffer(32)
+    x11.XQueryKeymap(dpy, km)
+    stuck = [i * 8 + b for i in range(32) for b in range(8) if km.raw[i] >> b & 1]
+    for kc in stuck:
+        xtst.XTestFakeKeyEvent(dpy, kc, 0, 0)
+    x11.XSync(dpy, 0)
+    log.write("d %s\n" % ",".join(str(kc) for kc in stuck))
     for i, code in skipped:
         log.write("x %d %d\n" % (i, code))
 
