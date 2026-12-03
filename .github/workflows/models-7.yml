@@ -129,17 +129,28 @@ jobs:
           persist-credentials: false
       - name: The weights and the voice (at the pinned commits; size and SHA-256 are checked)
         run: python3 -I tools/models/fetch-hf.py tools/models/models-7-sources.json kikiri-${{ matrix.voice }} src
-      - name: Python packages (CPU build of torch; the versions are written to the summary)
+      - name: Python packages (hash-locked; CPU build of torch; the versions are written to the summary)
         run: |
           python3 -m venv /tmp/venv
-          # Exact versions (the Python packages' hashes are not in the repository, so --require-hashes is not used: the list below is
-          # what the finding asks for as far as it can be done offline). torch comes from PyTorch's CPU index ALONE (--index-url), every
-          # other name from PyPI ALONE: with --extra-index-url pip takes the highest version of a name from either index (dependency confusion).
+          # KOKORO-5: every package except torch comes from PyPI ALONE, from tools/models/models-7-lock.txt (exact versions and the SHA-256 of
+          # the wheels, the transitive packages included), with --require-hashes --no-deps: nothing else can be pulled in. torch comes from
+          # PyTorch's CPU index ALONE (--index-url, never --extra-index-url: pip would take the highest version of a name from either index);
+          # its wheel's SHA-256 is compared with tools/models/models-7-torch.sha256 when that file has a line for it, and printed either way.
           /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple "pip==26.3"
-          /tmp/venv/bin/pip install --quiet --index-url https://download.pytorch.org/whl/cpu "torch==2.11.0"
-          /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple \
-            "torch==2.11.0" "kokoro==0.9.4" "onnx==1.23.2" "onnxruntime==1.32.0" "numpy==2.5.5"
+          /tmp/venv/bin/pip install --quiet --require-hashes --no-deps --only-binary=:all: --index-url https://pypi.org/simple -r tools/models/models-7-lock.txt
+          mkdir -p /tmp/torch-wheel
+          /tmp/venv/bin/pip download --quiet --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu --dest /tmp/torch-wheel "torch==2.11.0"
+          ( cd /tmp/torch-wheel && sha256sum torch-*.whl | tee /tmp/torch-wheel.sha256 )
+          if [ -f tools/models/models-7-torch.sha256 ]; then
+            cut -d' ' -f1 /tmp/torch-wheel.sha256 | grep -qxFf <(grep -v '^#' tools/models/models-7-torch.sha256 | awk '{print $1}') \
+              || { echo "::error::the torch wheel's SHA-256 is not the pinned one"; exit 1; }
+          else
+            echo "::warning::tools/models/models-7-torch.sha256 does not exist: the torch wheel is not hash-checked (its SHA-256 is in the summary)"
+          fi
+          /tmp/venv/bin/pip install --quiet --no-index --no-deps /tmp/torch-wheel/torch-*.whl
+          /tmp/venv/bin/pip check || echo "::warning::pip check found a package whose requirement is not met (see above)"
           /tmp/venv/bin/pip freeze 2>/dev/null | tee pip-versions.txt
+          { echo "### The Python packages of the German job"; echo '```'; cat /tmp/torch-wheel.sha256; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Export, quantize, convert the voice, check
         run: |
           mkdir -p out

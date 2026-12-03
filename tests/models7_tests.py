@@ -60,6 +60,34 @@ check("workflow: a synthesis check per voice and the SHA-256 check of the Englis
 if yaml:
     wf = yaml.safe_load(read(os.path.join(ROOT, ".github", "workflows", "models-7.yml")))
     check("workflow: valid YAML, German does not stop the English files", wf["jobs"]["german"].get("continue-on-error") is True and "english" in str(wf["jobs"]["collect"].get("if", "")))
+# KOKORO-5: the German job installs from a hash-locked file, torch from PyTorch's CPU index alone, everything else from PyPI alone
+lock_path = os.path.join(M, "models-7-lock.txt")
+check("KOKORO-5: the lock file exists", os.path.isfile(lock_path))
+lock_lines = [l.rstrip("\n") for l in read(lock_path).splitlines() if l.strip() and not l.lstrip().startswith("#")] if os.path.isfile(lock_path) else []
+reqs, bad, pending = [], [], None
+for l in lock_lines:
+    m = re.match(r"^([A-Za-z0-9_.\-]+)==([0-9][^ ]*) \\$", l)
+    h = re.match(r"^    --hash=sha256:[0-9a-f]{64}( \\)?$", l)
+    if m:
+        if pending is not None:
+            bad.append(pending)
+        pending = m.group(1)
+        reqs.append(m.group(1).lower())
+    elif h:
+        if pending is not None:
+            pending = None
+    else:
+        bad.append(l)
+check("KOKORO-5: every package of the lock has an exact version and at least one SHA-256, nothing else is in it", reqs and not bad and pending is None, bad[:3])
+check("KOKORO-5: the lock holds the transitive packages too (kokoro, misaki, transformers, onnx, onnxruntime, numpy, sympy)",
+      all(n in reqs for n in ("kokoro", "misaki", "transformers", "onnx", "onnxruntime", "numpy", "sympy", "huggingface-hub")))
+check("KOKORO-5: no package of the lock is torch or a CUDA package (torch comes from PyTorch's CPU index)",
+      not any(n == "torch" or n.startswith("nvidia-") or n == "triton" for n in reqs))
+check("KOKORO-5: the German job installs with --require-hashes --no-deps from the lock",
+      bool(re.search(r"pip install[^\n]*--require-hashes[^\n]*--no-deps[^\n]*-r tools/models/models-7-lock\.txt", wf_text)))
+check("KOKORO-5: torch from PyTorch's CPU index alone, no --extra-index-url anywhere",
+      "--index-url https://download.pytorch.org/whl/cpu" in wf_text and not re.search(r"^[^#\n]*--extra-index-url", wf_text, re.M))
+check("KOKORO-5: no unpinned install of a Python package in the German job", not re.search(r'"(onnx|kokoro|torch)(>=|<|")', wf_text.split("german:")[1].split("collect:")[0].replace('"torch==2.11.0"', "")))
 r = subprocess.run([sys.executable, "-I", os.path.join(M, "kokoro-export.py"), "selftest"], capture_output=True, text=True)
 check("kokoro-export.py selftest", r.returncode == 0, r.stdout + r.stderr)
 for k, v in (("en", "həlˈO wˈɜɹld, ðɪs ɪz ə tˈɛst."), ("de", "ɡˈuːtən tˈɑːk, das ɪst In tˈɛst.")):
