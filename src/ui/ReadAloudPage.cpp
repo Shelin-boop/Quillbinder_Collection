@@ -7,6 +7,7 @@
 #include "ui/Language.h"
 #include "ui/OptionStorage.h"
 
+#include <initializer_list>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
@@ -216,6 +217,10 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     m_availability->setWordWrap(true);
     rl->addRow(m_availability);
     lay->addWidget(rbox);
+    // the voices (their names and readings) are kept by the program for this computer, like the model and the device
+    for (QWidget *c : std::initializer_list<QWidget *>{m_showHidden, m_name, m_voice, m_emotion, m_expression, m_speedSlider, m_pitch,
+                                                       m_sentencePause, m_paragraphPause, m_inner, m_lively, m_same})
+        qb::optstore::mark(c, QStringLiteral("readaloud/presets"));
 
     auto *shared = new QLabel(tr("The processor cores and the minutes a model stays loaded are set for all AI functions in "
                                  "File > Options > General > AI Models."),
