@@ -2,6 +2,15 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0100a (0.100.0: Live Sync faults, part a)
+
+`qb_v0100a_tests` (under xvfb, a few seconds; the wallet part is skipped without the encryption pack's Argon2). The editors of a project whose
+follower is read-only take no keys and take them again when the follower may write (S-F06, text and notes editors, shown again); `SaveBatch::stageFile`
+copies a file of more than three MiB into place byte for byte (plain and as stored; nothing in place before the commit, no temporary file left, the
+later of two stagings counts, a missing source is refused; AU-25); the wallet's entries replace, remove, survive closing and a change of the master
+passphrase (AU-26). The faults themselves are shown by the system test's cases S-F04, S-F05, S-F06, S-F07, S-F08 (`tools/run-crashsafe.sh S-F04 ...`);
+on a machine where another run uses display :90, copy the script with another display number.
+
 ## ls5 (0.99.0: Live Sync, the service and the windows)
 
 `qb_ls5_tests` (needs a display, e.g. under xvfb; `QB_LS5_PART=<part>` runs one part, among them `switchoff` (0.99.0 audit AU-15: with Live Sync off a shared project opens read-only and starts no service; the suites that start service processes set `QB_LS_SWITCH_ON=1`) and `encrypted` (AU-13); the service and window parts need the encryption pack with Botan TLS and are

@@ -111,6 +111,7 @@ signals:
     void eventApplied(qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths,
                       const QJsonObject &revs);
     void replicaReplaced();
+    void sharingEnded(); // 0.100.0 (S-F05)
     void committed(const QString &opId, qint64 seq);
     void rejected(const QString &opId, const QJsonArray &rejects);
     void draftKept(const QString &opId, const QString &reason);

@@ -30,6 +30,7 @@
 #include <QProcess>
 #include <QTemporaryFile>
 #include <QTextCursor>
+#include <QTimer>
 #include <QTextDocument>
 #include <QTextDocumentFragment>
 #include <QVBoxLayout>
@@ -78,7 +79,11 @@ collab::Follower *MainWindow::liveSyncFollower() const { return m_liveSync ? m_l
 void MainWindow::liveSyncOpenWithoutService()
 {
     m_offFollower = std::make_shared<collab::Follower>();
-    m_offFollower->setReadOnly(true, tr("Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on this shared project"));
+    const QString why = tr("Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on this shared project");
+    m_offFollower->setReadOnly(true, why);
+    QTimer::singleShot(0, this, [this] { // (S-F06) said where the reasons show
+        showStatusNote(tr("This shared project is read-only: Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on it."), 0);
+    });
 }
 
 bool MainWindow::liveSyncBegin(const QString &projectFile)
@@ -279,6 +284,18 @@ void LiveSyncGlue::begin(Project *project)
                 w->openProject(file);
         });
     });
+    connect(m_client, &collab::ServiceClient::sharingEnded, this, [this] {
+        // (0.100.0, S-F05) the sharing ended: the lock gate would ask a service that no longer knows the project, so the window
+        // opens it again as a project of its own at once
+        m_client->follower()->setMine({});
+        const QString file = m_project ? m_project->indexPath() : QString();
+        if (file.isEmpty())
+            return;
+        QTimer::singleShot(0, m_window, [w = m_window, file] {
+            if (w->closeProject())
+                w->openProject(file);
+        });
+    });
     connect(m_client, &collab::ServiceClient::rejected, this, [this](const QString &, const QJsonArray &rejects) {
         QStringList what;
         for (const QJsonValue &v : rejects)
@@ -374,6 +391,7 @@ void LiveSyncGlue::onState()
         if (st == int(collab::ShareState::NotConnected))
             m_window->showStatusNote(tr("Not connected. Your changes are kept on this device."), 0);
     }
+    TextEditor::refreshLiveReadOnly(m_project); // (0.100.0, S-F06) the Reader role comes and goes
     m_window->updateActions();
 }
 
@@ -577,13 +595,25 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
         emit control.draftNote(tr("Nothing was changed: the snapshot of the present text could not be made (%1).").arg(err));
         return;
     }
+    // (0.100.0, S-F08) the text this window shows is what the host holds now. After the lock was lost, this window's text stayed what it
+    // had typed (it was handed over and kept as a draft), because a text that was edited here is never read anew while its undo steps
+    // are there; the files moved on to the other device's text. The window compares its new text with what it read last, so the draft's
+    // text, equal to the stale one, was taken for "no change" and nothing reached the host. What was handed over is not unsaved any
+    // more: the steps are dropped and the text is read again.
+    {
+        QTextDocument *shown = m_project->docs()->text(a->docId);
+        shown->setModified(false);
+        shown->clearUndoRedoStacks();
+        m_project->docs()->reload(a->docId);
+    }
     QTextCursor c(m_project->docs()->text(a->docId));
     c.beginEditBlock();
     c.select(QTextCursor::Document);
     c.removeSelectedText();
     c.insertFragment(QTextDocumentFragment(&draft));
     c.endEditBlock();
-    if (!m_project->save(&err)) {
+    const bool savedOk = m_project->save(&err);
+    if (!savedOk) {
         emit control.draftNote(tr("The draft's text could not be saved: %1").arg(err));
         return;
     }

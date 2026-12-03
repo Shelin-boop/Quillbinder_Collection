@@ -16,6 +16,7 @@
 #include <QCryptographicHash>
 #include <QDomDocument>
 #include <QDir>
+#include <QDirIterator>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -382,6 +383,35 @@ ClientSession *Service::clientSession(const QString &uuid) const
 
 // ---------------------------------------------------------------- hosted projects
 
+// (0.100.0, S-F07) a plain file of Live Sync in the folder of an encrypted project (written before the folder was known as encrypted) is written
+// again through the vault, so that it is encrypted like the rest
+static void sealLiveSyncFiles(const QString &folder)
+{
+    QStringList paths{folder + QStringLiteral("/livesync-replica.json")};
+    for (const char *sub : {"/livesync", "/livesync-local"}) {
+        QDirIterator it(folder + QLatin1String(sub), QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            paths << it.next();
+    }
+    {
+        for (const QString &path : std::as_const(paths)) {
+            if (!QFileInfo(path).isFile())
+                continue;
+            if (path.contains(QLatin1String("/partial/")) || path.endsWith(QLatin1String(".part")) || QFileInfo(path).size() == 0
+                || QFileInfo(path).size() > 16 * 1024 * 1024)
+                continue;
+            QFile f(path);
+            if (!f.open(QIODevice::ReadOnly))
+                continue;
+            const QByteArray bytes = f.readAll(); // (what is in the file as it is: a plain file)
+            f.close();
+            if (vault::isSealedData(bytes.left(64)))
+                continue;
+            safesave::writeFile(path, bytes, nullptr);
+        }
+    }
+}
+
 // the files Live Sync keeps in a hosted folder for one project's authority
 static void removeAuthorityFiles(const QString &folder)
 {
@@ -504,6 +534,9 @@ Service::Proj *Service::openProject(const RegistryEntry &entry)
     auto *p = new Proj;
     p->entry = entry;
     m_projects.insert(entry.uuid, p);
+    // 0.100.0 (S-F07): the folder of an encrypted project is in the vault from the start, so that the authority, membership and ledger files
+    // are read through the keys after a restart (the service process of the program has no window that would have added it)
+    p->scope = std::make_unique<vault::Scope>(entry.folder);
     QDir().mkpath(entry.folder + QStringLiteral("/livesync-local"));
     p->hb = std::make_unique<ServiceHosting>(this, p);
     p->ledger = std::make_unique<CommitLedger>(entry.folder + QStringLiteral("/livesync-local/ledger.json"));
@@ -756,7 +789,6 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
                 p->client->detach();
                 p->client.reset();
             }
-            p->scope.reset();
             p->online.clear();
         }
         p->entry.host = false;
@@ -901,7 +933,8 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
     };
     if (!m_registry->lockHost(entry.uuid, &why))
         return fail(why);
-    p->scope = std::make_unique<vault::Scope>(entry.folder);
+    if (!p->scope)
+        p->scope = std::make_unique<vault::Scope>(entry.folder);
     // a replica that becomes the host: its state is the host's state from now on
     if (p->client && !p->client->isLoopback()) {
         if (!writeHostState(entry.folder, entry.uuid, epoch, p->client->seq(), p->client->revs())) {
@@ -1169,6 +1202,7 @@ bool Service::stopSharing(const QString &uuid, QString *error)
         ServiceScope scope;
         p->auth->endSharing();
     }
+    tellWindows(uuid, local::msg(local::ENDED, {{"uuid", uuid}})); // (0.100.0, S-F05: the windows open the project as one of their own)
     stopProject(uuid, false);
     if (host)
         removeAuthorityFiles(e.folder);
@@ -1438,6 +1472,15 @@ void Service::wireClient(Proj *p)
                 scheduleState(uuid);
             });
     connect(c, &ClientSession::replicaReplaced, this, [this, uuid] {
+        // (0.100.0, S-F07) the copy of an encrypted project got its marker with the files: from now on its folder is in the vault, and the
+        // Live Sync files written before the marker came (the record of who hosts, the list of members) are written again, encrypted
+        if (Proj *q = m_projects.value(uuid); q && (!q->scope || !q->scope->encrypted())) {
+            q->scope = std::make_unique<vault::Scope>(q->entry.folder);
+            if (q->scope->encrypted()) {
+                ServiceScope scope; // (the service's own writes into the folder pass the gate of a window that has it open)
+                sealLiveSyncFiles(q->entry.folder);
+            }
+        }
         tellWindows(uuid, local::msg(local::REPLACED, {{"uuid", uuid}}));
         scheduleState(uuid);
     });
@@ -2538,6 +2581,16 @@ QString Service::readOnlyReason(const Proj &p) const
     }
 }
 
+// 0.100.0 (S-F04): the drafts of this device in one project: the outbox's, and those of the reunion (the edits a returning host made after the
+// split, kept by its authority)
+static int draftsOf(const Authority *auth, const ClientSession *client)
+{
+    int n = client ? int(client->outbox().drafts().size()) : 0;
+    if (auth)
+        n += int(const_cast<Authority *>(auth)->drafts().list().size());
+    return n;
+}
+
 QJsonObject Service::stateJson(const QString &uuid) const
 {
     QJsonObject o = local::msg(local::STATE);
@@ -2582,7 +2635,7 @@ QJsonObject Service::stateJson(const QString &uuid) const
     o.insert(QStringLiteral("unreachable"), unreachable);
     o.insert(QStringLiteral("mine"), mine);
     o.insert(QStringLiteral("pending"), c ? int(c->outbox().pending().size()) : 0);
-    o.insert(QStringLiteral("drafts"), c ? int(c->outbox().drafts().size()) : 0);
+    o.insert(QStringLiteral("drafts"), draftsOf(p->auth.get(), c));
     o.insert(QStringLiteral("role"), c ? c->role() : QString());
     return o;
 }
@@ -2829,7 +2882,7 @@ ProjectStatus ServiceStatus::project(const QString &uuid) const
     s.state = m_s->shareStateOf(*p);
     s.problemText = !p->problem.isEmpty() ? p->problem : !p->storageProblem.isEmpty() ? p->storageProblem : p->client && p->client->state() == ClientSession::State::Failed ? p->client->failure() : QString();
     s.pendingChanges = p->client ? int(p->client->outbox().pending().size()) : 0;
-    s.draftCount = p->client ? int(p->client->outbox().drafts().size()) : 0;
+    s.draftCount = draftsOf(p->auth.get(), p->client.get());
     const QString why = m_s->readOnlyReason(*p);
     s.notices = p->notices;
     s.readOnly = !why.isEmpty();

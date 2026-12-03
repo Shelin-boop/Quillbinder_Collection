@@ -731,3 +731,8 @@ target_link_libraries(qb_lsroute_tests PRIVATE qbcore Qt6::Test)
 # device with three programs over TLS (xvfb-run -a ./qb_ls8_tests /tmp/shots)
 add_executable(qb_ls8_tests ls8_tests.cpp)
 target_link_libraries(qb_ls8_tests PRIVATE qbcore Qt6::Network)
+
+# 0.100.0, Live Sync faults part a: the editors of a read-only follower (S-F06), SaveBatch::stageFile (AU-25), the wallet's entries
+# after its plain copies are wiped (AU-26) (xvfb-run -a ./qb_v0100a_tests /tmp/shots)
+add_executable(qb_v0100a_tests v0100a_tests.cpp)
+target_link_libraries(qb_v0100a_tests PRIVATE qbui Qt6::Test)

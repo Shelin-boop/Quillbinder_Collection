@@ -15411,6 +15411,10 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>Der Text des Entwurfs ist jetzt der Text von „%1“; eine Momentaufnahme des früheren Textes bleibt erhalten. Der Entwurf bleibt in der Liste.</translation>
     </message>
+    <message>
+        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Dieses geteilte Projekt ist schreibgeschützt: Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Optionen &gt; Live Sync ein, um daran zu arbeiten.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>

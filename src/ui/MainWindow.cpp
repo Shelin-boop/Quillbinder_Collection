@@ -1,4 +1,5 @@
 #include "ui/LicensesDialog.h"
+#include "core/collab/Gate.h"
 #include "core/TargetMath.h"
 #include "core/TestSwitches.h"
 #include "ui/Ask.h"
@@ -2574,6 +2575,12 @@ void MainWindow::updateActions()
                           "resetIcon", "iconFromText", "manageIcons", "compareFile", "compareByChapter", "compareStepByStep",
                           "saveAs", "saveCopyScrivener", "saveCopyQuillbinder"})
         a[QLatin1String(k)]->setEnabled(has);
+    // 0.100.0 (S-F06): a shared project this device may not change (Live Sync off, Reader role): nothing that changes it is offered
+    if (has && m_project->follower() && m_project->follower()->isReadOnly())
+        for (const char *k : {"newText", "newFolder", "trash", "duplicate", "rename", "split", "splitTitle", "merge", "toFolder", "toText", "group",
+                              "moveUp", "moveDown", "moveLeft", "moveRight", "sheetToObject", "emptyTrash", "importFiles", "importWebPage",
+                              "importSplit"})
+            a[QLatin1String(k)]->setEnabled(false);
     if (!has)
         a[QStringLiteral("moveOldBackups")]->setEnabled(false); // 0.93.0 (with a project: on when the Back Up menu opens)
     // without a project there is no text to search, link, zoom or split, and no binder to go to

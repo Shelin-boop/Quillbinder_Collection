@@ -36,6 +36,18 @@ Manual in the program) describes every function.
   Range), the bytes already there go into the SHA-256, and the whole file is checked at the end; finished parts of a file in parts are checked again and not fetched
   again. A server that answers 200 or 416 gets a fresh start of that file.
 - Checks: suite `v0100f` (49 checks, with a local HTTP server that does ranges, one that does not and one that answers 416); the tablet fit test has the new windows.
+## 0.100.0 (in work)
+
+**Live Sync faults, part a (system test S-F04 to S-F08; audit AU-25, AU-26)**
+
+- Fix (S-F06): **a shared project opened with Live Sync off is read-only in every place that edits**: the text and notes editors take no keys (before, they took keys and the save said "Saved" while nothing was written), the title field, and the commands that change the binder (new document and folder, rename, move, trash, duplicate, split, merge, convert, group, import) are off, and the status bar says why. The same holds for a device with the Reader role, and the editors follow the role when it changes.
+- Fix (S-F07): **an encrypted shared project can be hosted again after a restart** (the message was "membership.json is damaged": the service of the program opened the folder before it was in the vault, so Live Sync's own files were read as they lie encrypted), **and the joined copy no longer holds its texts encrypted twice**: the files a host sends are already as they lie on its disk, and the copy put its own seal on them once more. The copy's own Live Sync files, written before its folder was known as encrypted, are written again encrypted when the project's marker has arrived.
+- Fix (S-F05): **right after Stop Sharing (or Leave, or being taken out) the windows of the project take keys**: they open it again at once as a project of their own, instead of asking a service that no longer knows the project for a lock (they took no key until the project was closed and opened).
+- Fix (S-F08): **Take Over of a recovery draft changes the document**. The window compared the draft's text with the text it read last, which after the lost lock was still its own typed text, so it found "no change" and sent nothing while the window said it was done. The window's text is read anew before the draft is put in.
+- Fix (S-F04): **drafts made at the reunion are counted**: the device that returns after a split and hands over its edits as drafts now shows them in **Recovery Drafts...** (before, only the unsent changes were counted, the menu entry stayed off and the tab said "No recovery drafts").
+- Fix (AU-25): **a big file that Live Sync places into a project (the host's and the copies' media) is copied from the received file in pieces** (1 MiB), no longer read whole into memory first. An encrypted project, or a window of the project in the same program, still passes the content through memory.
+- Fix (AU-26): **the wallet's secrets and the device key leave no plain copy behind**: the buffers that held them (the master passphrase as bytes, the text sealed into the file, the entries replaced or removed, the device key as it is loaded) are overwritten when they are no longer needed.
+- System test (no change for a writer): S-F04 to S-F08 pass; the new suite `v0100a` (a read-only follower's editors, `SaveBatch::stageFile`, the wallet).
 
 ## 0.99.0 beta (2026-11-27)
 
