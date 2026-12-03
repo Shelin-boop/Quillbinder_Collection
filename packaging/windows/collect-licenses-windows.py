@@ -147,8 +147,8 @@ def main():
     os.makedirs(os.path.join(OUT, "texts"))
 
     # ---- the program itself and its icons (as in the Linux list)
-    comp("Quillbinder", "", "Apache-2.0 (Apache License 2.0)", "the program itself",
-         add_text("quillbinder-Apache-2.0.txt", read(os.path.join(LINUX_TEXTS, "quillbinder-Apache-2.0.txt"))),
+    comp("Quillbinder", "", "GPL-3.0-or-later (GNU General Public License version 3 or later)", "the program itself",
+         add_text("quillbinder-GPL-3.0.txt", read(os.path.join(LINUX_TEXTS, "quillbinder-GPL-3.0.txt"))),
          "https://github.com/Shelin-boop/Quillbinder_Collection")
     comp("Breeze icons (a subset)", "", "LGPL-3.0-or-later", "icons of the menus and toolbars",
          add_text("breeze-icons.txt", read(os.path.join(LINUX_TEXTS, "breeze-icons.txt"))),

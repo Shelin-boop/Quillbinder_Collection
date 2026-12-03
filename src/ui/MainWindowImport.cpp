@@ -23,9 +23,9 @@ static bool isWebAddress(const QUrl &u)
 void MainWindow::explainWebImportAddon()
 {
     QMessageBox box(QMessageBox::Information, tr("Import Web Page"),
-                    tr("Web pages are imported by the add-on “Web Page Import”, which is not installed or is switched off."),
+                    tr("Web pages are imported by the part “Web Page Import”, which is switched off or missing."),
                     QMessageBox::Close, this);
-    box.setInformativeText(tr("Install it with Help > Add-ons and Updates > Install Update or Add-on; Help > Add-ons and Updates > Add-on Manager switches add-ons on and off."));
+    box.setInformativeText(tr("Help > Add-ons and Updates > Add-on Manager switches it on, and \"Repair Parts\" there installs it again."));
     QPushButton *manager = box.addButton(tr("Add-on Manager…"), QMessageBox::ActionRole);
     box.exec();
     if (box.clickedButton() == manager)

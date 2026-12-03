@@ -1,3 +1,4 @@
+#include <atomic>
 #include <QDate>
 #include "ui/CrashDialogs.h"
 #include "ui/HintLabel.h"
@@ -206,6 +207,10 @@ QString clean(QString s)
     return s.simplified();
 }
 
+// REST-6 (0.100.0): once an encrypted project has been open in this session, the recent actions are written without the
+// texts of menus, buttons, tool tips and windows (they can hold titles of the project and of its documents)
+std::atomic<bool> g_encryptedSeen{false};
+
 class ActivityRecorder : public QObject
 {
 public:
@@ -225,13 +230,23 @@ protected:
             const auto *me = static_cast<QMouseEvent *>(e);
             if (auto *m = qobject_cast<QMenu *>(o)) {
                 if (QAction *a = m->actionAt(me->position().toPoint()))
-                    if (!a->menu() && !a->isSeparator() && a->isEnabled())
-                        crash::note(QStringLiteral("menu: %1 > %2").arg(clean(m->title()), clean(a->text())));
+                    if (!a->menu() && !a->isSeparator() && a->isEnabled()) {
+                        // the recent projects' entries carry the name of a project folder: never written
+                        const bool sensitive = a->property("qbSensitive").toBool() || g_encryptedSeen.load();
+                        crash::note(QStringLiteral("menu: %1 > %2")
+                                        .arg(clean(m->title()),
+                                             !sensitive ? clean(a->text())
+                                                        : a->property("qbSensitive").toBool()
+                                                            ? QStringLiteral("(a recent project)")
+                                                            : (a->objectName().isEmpty() ? QStringLiteral("(a command)") : a->objectName())));
+                    }
             } else if (auto *b = qobject_cast<QAbstractButton *>(o)) {
                 if (b->rect().contains(me->position().toPoint()) && b->isEnabled()) {
                     QString what = clean(b->text());
                     if (auto *tb = qobject_cast<QToolButton *>(b); tb && tb->defaultAction())
                         what = clean(tb->defaultAction()->text());
+                    if (g_encryptedSeen.load())
+                        what = b->objectName().isEmpty() ? QString::fromLatin1(b->metaObject()->className()) : b->objectName();
                     if (what.isEmpty())
                         what = clean(b->toolTip()).left(60);
                     if (what.isEmpty())
@@ -272,7 +287,7 @@ protected:
             if (o->isWidgetType()) {
                 auto *w = static_cast<QWidget *>(o);
                 if (w->isWindow() && (qobject_cast<QDialog *>(w) || w->windowType() == Qt::Window) && !qobject_cast<QMenu *>(w))
-                    crash::note(QStringLiteral("window opened: %1").arg(clean(w->windowTitle()).isEmpty()
+                    crash::note(QStringLiteral("window opened: %1").arg(clean(w->windowTitle()).isEmpty() || g_encryptedSeen.load()
                                                                              ? QString::fromLatin1(w->metaObject()->className())
                                                                              : clean(w->windowTitle())));
             }
@@ -306,9 +321,11 @@ QStringList concerns(const Project *project)
         QString what, path;
     };
     QList<Place> places;
+    // an encrypted project is not named: its folder's path is left out of the lines below (REST-6)
+    const bool locked = project && project->isEncrypted();
     if (project)
         places << Place{QStringLiteral("the project"), project->displayFolder()};
-    if (project && !project->scrivenerPath.isEmpty())
+    if (project && !locked && !project->scrivenerPath.isEmpty())
         places << Place{QStringLiteral("the project's working copy"), project->folderPath()};
     places << Place{QStringLiteral("the program data"), dataDir()}
            << Place{QStringLiteral("the backups"), s.backupDir.isEmpty() ? dataDir() + QLatin1String("/Backups") : s.backupDir};
@@ -324,10 +341,15 @@ QStringList concerns(const Project *project)
         if (seenDrives.contains(drive))
             ; // said already
         else if (si.isReadOnly())
-            out << QStringLiteral("The drive of %1 (%2) is read-only: nothing can be saved there.").arg(p.what, home(p.path));
+            out << (locked && p.what == QLatin1String("the project")
+                        ? QStringLiteral("The drive of the project is read-only: nothing can be saved there.")
+                        : QStringLiteral("The drive of %1 (%2) is read-only: nothing can be saved there.").arg(p.what, home(p.path)));
         else if (si.bytesAvailable() >= 0 && si.bytesAvailable() < 1000000000LL)
-            out << QStringLiteral("Only %1 free on the drive of %2 (%3): saving and backups fail when it is full.")
-                       .arg(gb(si.bytesAvailable()), p.what, home(p.path));
+            out << (locked && p.what == QLatin1String("the project")
+                        ? QStringLiteral("Only %1 free on the drive of the project: saving and backups fail when it is full.")
+                              .arg(gb(si.bytesAvailable()))
+                        : QStringLiteral("Only %1 free on the drive of %2 (%3): saving and backups fail when it is full.")
+                              .arg(gb(si.bytesAvailable()), p.what, home(p.path)));
         seenDrives.insert(drive);
         const QString fs = QString::fromLatin1(si.fileSystemType());
         if (p.what == QLatin1String("the project")
@@ -401,6 +423,36 @@ static QString inputDevices()
         out << (name.isEmpty() ? kind : QStringLiteral("%1 (%2)").arg(name, kind));
     }
     return out.isEmpty() ? QStringLiteral("none reported") : out.join(QLatin1String("; "));
+}
+
+// The lines of the report's part "Project". 0.100.0 (AU-05): an encrypted project is not named: no title, no file, no folder
+// (the files' names inside it are numbers).
+QStringList projectLines(const Project *project, bool locked)
+{
+    QStringList t;
+    if (!project) {
+        t << QStringLiteral("  (none open)");
+        return t;
+    }
+    int texts = 0, words = 0;
+    for (const BinderItem *it : project->allItems())
+        if (it->hasText()) {
+            ++texts;
+            words += it->wordCount;
+        }
+    t << (locked ? QStringLiteral("  (encrypted project: its title, file and folder are left out, and so are the names in the recent actions)")
+                 : QStringLiteral("  %1").arg(project->title()));
+    if (!locked)
+        t << QStringLiteral("  File: %1").arg(home(project->displayFile()));
+    t << QStringLiteral("  Kept as: %1, documents stored as %2")
+             .arg(project->scrivenerPath.isEmpty() ? QStringLiteral("%1 project").arg(QLatin1String(QB_APP_NAME))
+                                                   : (locked ? QStringLiteral("Scrivener project")
+                                                             : QStringLiteral("Scrivener project (working copy %1)").arg(home(project->folderPath()))),
+                  project->storage == StorageFormat::Rtf ? QStringLiteral("RTF") : QStringLiteral("Markdown"));
+    t << QStringLiteral("  Size: %1 items, %2 texts, %3 words").arg(project->allItems().size()).arg(texts).arg(words);
+    if (!locked)
+        t << QStringLiteral("  Folder: %1").arg(storage(project->displayFolder()));
+    return t;
 }
 
 QString text(const Project *project)
@@ -578,31 +630,19 @@ QString text(const Project *project)
 
     // ---- project
     t << QString() << QStringLiteral("Project");
-    if (!project) {
-        t << QStringLiteral("  (none open)");
-    } else {
-        int texts = 0, words = 0;
-        for (const BinderItem *it : project->allItems())
-            if (it->hasText()) {
-                ++texts;
-                words += it->wordCount;
-            }
-        t << QStringLiteral("  %1").arg(project->title());
-        t << QStringLiteral("  File: %1").arg(home(project->displayFile()));
-        t << QStringLiteral("  Kept as: %1, documents stored as %2")
-                 .arg(project->scrivenerPath.isEmpty() ? QStringLiteral("%1 project").arg(QLatin1String(QB_APP_NAME))
-                                                       : QStringLiteral("Scrivener project (working copy %1)").arg(home(project->folderPath())),
-                      project->storage == StorageFormat::Rtf ? QStringLiteral("RTF") : QStringLiteral("Markdown"));
-        t << QStringLiteral("  Size: %1 items, %2 texts, %3 words").arg(project->allItems().size()).arg(texts).arg(words);
-        t << QStringLiteral("  Folder: %1").arg(storage(project->displayFolder()));
-    }
+    t << projectLines(project, project && project->isEncrypted());
 
     t << QString() << QStringLiteral("Environment variables");
     t << envList();
     return t.join(QLatin1Char('\n')) + QLatin1Char('\n');
 }
 
-void refresh(const Project *project) { crash::setSnapshot(text(project).toUtf8()); }
+void refresh(const Project *project)
+{
+    if (project && project->isEncrypted())
+        g_encryptedSeen.store(true);
+    crash::setSnapshot(text(project).toUtf8());
+}
 
 void installActivityRecorder()
 {

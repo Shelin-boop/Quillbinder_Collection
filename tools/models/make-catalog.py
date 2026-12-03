@@ -10,6 +10,19 @@
       only from the pins (a file without a checksum makes its model "not published yet" in the program). The voice packs
       (kind "voicepack", files marked "external": made by the job "voices", not by "build") get "size": 0 and
       "sha256": "" until a catalog.json of a voices run measured them: the placeholders the program's checks refuse.
+  make-catalog.py styles <zip dir> <new catalog.json> [--defs6 models-6.json]
+      the catalog of the release models-6 (the style packs of Read Aloud, 0.100.0): the seven entries of models-6.json with the size
+      and SHA-256 of read-aloud-styles-<lang>.zip measured; all seven zips must be in <zip dir>.
+  make-catalog.py styles-json <resources/ai/models.json> --catalog <catalog.json of models-6>
+      fills the size and SHA-256 of the packs into the entries styles-<lang> of the program's catalog (they are added, with the
+      placeholders 0 and "" that make a pack "not published yet", when the file has none; every other entry stays as it is).
+      Without --catalog only the placeholder entries are added.
+  make-catalog.py kokoro <dir> <new catalog.json> [--defs7 models-7.json] [--sources7 models-7-sources.json]
+      the catalog of the release models-7 (Kokoro for Read Aloud, 0.100.0): the entries of models-7.json with the size and SHA-256 of
+      every file in <dir> measured (the English files must equal their pins); an entry with a file that was not made is listed
+      unpublished (no checksums), so a failed German export still leaves a catalog.
+  make-catalog.py kokoro-json <resources/ai/models.json> --catalog <catalog.json of models-7>
+      fills the sizes and SHA-256 into the Kokoro entries of the program's catalog (added with placeholders 0 and "" when the file has none).
   make-catalog.py voices <catalog.json of the release> <zip dir> <new catalog.json>
       the job "voices": adds (or replaces) the entries of the voice packs of the models whose zip files are in <zip dir>
       (read-aloud-voices-<lang>.zip) with size and SHA-256 measured; every other entry stays as it is.
@@ -133,6 +146,13 @@ def build(args):
 
 def models_json(args):
     defs, sources = load(args.defs), load(args.sources)
+    kept = []   # the entries of other releases (the style packs of models-6, Kokoro of models-7: they name their "release") and the speech model at its own address stay: this mode writes the entries of models-5
+    offered = set()   # 0.100.0: the models of models-5 the program still offers (Pocket TTS and two Qwen3-TTS sizes left it)
+    if os.path.isfile(args.target):
+        old = load(args.target).get("models", [])
+        other = lambda m: bool(m.get("release")) or bool({"stylepack", "asr"} & set(m.get("kinds", [])))
+        kept = [m for m in old if other(m)]
+        offered = {m["id"] for m in old if not other(m)}
     measured = {}
     if args.catalog:
         for m in load(args.catalog)["models"]:
@@ -140,6 +160,8 @@ def models_json(args):
                 measured[f["asset"]] = f
     models = []
     for m in defs["models"]:
+        if offered and m["id"] not in offered:
+            continue
         files = []
         for f in m["files"]:
             item = {"name": f["name"], "asset": f["asset"]}
@@ -152,6 +174,7 @@ def models_json(args):
                 item["size"], item["sha256"] = 0, ""   # a placeholder: filled from the catalog.json of the voices run
             files.append(item)
         models.append(entry(m, files))
+    models += kept
     with open(args.target, "w", encoding="utf-8") as fh:
         json.dump({"format": 1, "release": defs["release"], "models": models}, fh, ensure_ascii=False, indent=1)
         fh.write("\n")
@@ -191,10 +214,147 @@ def voices(args):
     print(f"{args.target}: {added} voice packs added, {len(cat['models'])} models")
 
 
+def styles_entries(defs6, measured):
+    """The style pack entries of models-6.json; a pack in <measured> ({asset: {size, sha256}}) gets its numbers, else the placeholders."""
+    out = []
+    for m in defs6["models"]:
+        files = []
+        for f in m["files"]:
+            item = {"name": f["name"], "asset": f["asset"]}
+            item["size"], item["sha256"] = (measured[f["asset"]]["size"], measured[f["asset"]]["sha256"]) if f["asset"] in measured else (0, "")
+            files.append(item)
+        out.append(entry(m, files))
+    return out
+
+
+def styles(args):
+    defs6 = load(args.defs6)
+    measured = {}
+    for m in defs6["models"]:
+        for f in m["files"]:
+            path = os.path.join(args.zips, f["asset"])
+            if not os.path.isfile(path):
+                sys.exit(f"{path} is missing")
+            size = os.path.getsize(path)
+            if size <= 0 or size >= 2 * 1024 ** 3:
+                sys.exit(f"{path}: {size} bytes")
+            measured[f["asset"]] = {"size": size, "sha256": sha256_of(path)}
+    cat = {"format": 1, "release": defs6["release"], "models": styles_entries(defs6, measured)}
+    with open(args.target, "w", encoding="utf-8") as fh:
+        json.dump(cat, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(f"{args.target}: {len(cat['models'])} style packs, {sum(v['size'] for v in measured.values()):,} bytes")
+
+
+def styles_json(args):
+    defs6 = load(args.defs6)
+    measured = {}
+    if args.catalog:
+        cat = load(args.catalog)
+        if cat.get("release") != defs6["release"]:
+            sys.exit(f"{args.catalog} is the catalog of {cat.get('release')}, not of {defs6['release']}")
+        for m in cat["models"]:
+            for f in m["files"]:
+                if f.get("size", 0) > 0 and len(f.get("sha256", "")) == 64:
+                    measured[f["asset"]] = f
+    doc = load(args.target)
+    have = {m["id"]: i for i, m in enumerate(doc["models"])}
+    for e in styles_entries(defs6, measured):
+        if e["id"] in have:
+            doc["models"][have[e["id"]]] = e
+        else:
+            doc["models"].append(e)
+    with open(args.target, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(f"{args.target}: {len(measured)} style packs with their size and SHA-256, {len(defs6['models']) - len(measured)} not published yet")
+
+
+def kokoro_entries(defs7, sources, measured):
+    """The entries of models-7.json; a file in <measured> ({asset: {size, sha256}}) gets its numbers, else its pin, else the placeholders."""
+    out = []
+    for m in defs7["models"]:
+        files = []
+        for f in m["files"]:
+            item = {"name": f["name"], "asset": f["asset"]}
+            if f["asset"] in measured:
+                item["size"], item["sha256"] = measured[f["asset"]]["size"], measured[f["asset"]]["sha256"]
+            else:
+                item["size"], item["sha256"] = 0, ""
+            files.append(item)
+        e = entry(m, files)
+        if not any(f["size"] for f in files):
+            e["sizeMB"] = m["sizeMB"]   # no measurement yet: the estimate of the definition
+        out.append(e)
+    return out
+
+
+def kokoro(args):
+    """The catalog of the release models-7: every file in <dir> is measured; the pinned English files must match their pins; the German
+    files may be missing (then the German entries are listed unpublished: the workflow says so and the lead waits for a new release)."""
+    defs7, sources = load(args.defs7), load(args.sources7)
+    measured = {}
+    for m in defs7["models"]:
+        for f in m["files"]:
+            path = os.path.join(args.dir, f["asset"])
+            if not os.path.isfile(path):
+                if "external" in f:
+                    continue   # a German file that was not made
+                sys.exit(f"{path} is missing")
+            size = os.path.getsize(path)
+            if size <= 0 or size >= 2 * 1024 ** 3:
+                sys.exit(f"{path}: {size} bytes")
+            digest = sha256_of(path)
+            if "pin" in f:
+                p = pin_for(sources, f["pin"])
+                if p["size"] != size or p["sha256"] != digest:
+                    sys.exit(f"{path}: size or SHA-256 differs from the pin of {f['pin']}")
+            measured[f["asset"]] = {"size": size, "sha256": digest}
+    models = []
+    for e in kokoro_entries(defs7, sources, measured):
+        # a model with a missing file is listed without any checksum ("not published yet" in the program)
+        if any(not (f.get("size") and f.get("sha256")) for f in e["files"]):
+            e["files"] = [{"name": f["name"], "asset": f["asset"]} for f in e["files"]]
+            print(f"{e['id']}: not made in this run, listed as not published")
+        models.append(e)
+    cat = {"format": 1, "release": defs7["release"], "models": models}
+    with open(args.target, "w", encoding="utf-8") as fh:
+        json.dump(cat, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(f"{args.target}: {len(models)} models, {len(measured)} files measured")
+
+
+def kokoro_json(args):
+    defs7, sources = load(args.defs7), load(args.sources7)
+    measured = {}
+    if args.catalog:
+        cat = load(args.catalog)
+        if cat.get("release") != defs7["release"]:
+            sys.exit(f"{args.catalog} is the catalog of {cat.get('release')}, not of {defs7['release']}")
+        for m in cat["models"]:
+            for f in m["files"]:
+                if f.get("size", 0) > 0 and len(f.get("sha256", "")) == 64:
+                    measured[f["asset"]] = f
+    doc = load(args.target)
+    have = {m["id"]: i for i, m in enumerate(doc["models"])}
+    for e in kokoro_entries(defs7, sources, measured):
+        if e["id"] in have:
+            doc["models"][have[e["id"]]] = e
+        else:
+            doc["models"].append(e)
+    with open(args.target, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(f"{args.target}: {len(measured)} Kokoro files with their size and SHA-256")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--defs", default=os.path.join(HERE, "models-5.json"))
     ap.add_argument("--sources", default=os.path.join(HERE, "models-5-sources.json"))
+    ap.add_argument("--defs6", default=os.path.join(HERE, "models-6.json"))
+    ap.add_argument("--defs7", default=os.path.join(HERE, "models-7.json"))
+    ap.add_argument("--sources7", default=os.path.join(HERE, "models-7-sources.json"))
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("built")
@@ -208,8 +368,21 @@ def main():
     v.add_argument("catalog")
     v.add_argument("zips")
     v.add_argument("target")
+    st = sub.add_parser("styles")
+    st.add_argument("zips")
+    st.add_argument("target")
+    sj = sub.add_parser("styles-json")
+    sj.add_argument("target")
+    sj.add_argument("--catalog")
+    ko = sub.add_parser("kokoro")
+    ko.add_argument("dir")
+    ko.add_argument("target")
+    kj = sub.add_parser("kokoro-json")
+    kj.add_argument("target")
+    kj.add_argument("--catalog")
     args = ap.parse_args()
-    {"build": build, "models-json": models_json, "voices": voices}[args.cmd](args)
+    {"build": build, "models-json": models_json, "voices": voices, "styles": styles, "styles-json": styles_json,
+     "kokoro": kokoro, "kokoro-json": kokoro_json}[args.cmd](args)
 
 
 if __name__ == "__main__":

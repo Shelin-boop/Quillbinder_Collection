@@ -2,7 +2,8 @@
 
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
-#include "ui/AiInstallPanel.h"
+#include "ui/AiEngineBar.h"
+#include "ui/AiModelForm.h"
 #include "ui/handwriting/HandwritingSettings.h"
 
 #include "third_party/onnxruntime/onnxruntime_c_api.h"
@@ -17,6 +18,7 @@
 #include <QPointer>
 #include <QThread>
 #include <QVBoxLayout>
+#include <memory>
 
 namespace qb {
 namespace handwriting {
@@ -204,10 +206,16 @@ OnnxRecognizer::OnnxRecognizer(QObject *parent, modelmem::ModelMemory *memory, S
       m_provider(provider ? provider : SourceProvider(&OnnxRecognizer::installedSources))
 {
     m_pool.setMaxThreadCount(1);
+    m_guard->object = this;
 }
 
 OnnxRecognizer::~OnnxRecognizer()
 {
+    {
+        // (STF4c) an unload of the registry's work thread that runs now ends first; a later one does not reach this object
+        QMutexLocker g(&m_guard->lock);
+        m_guard->object = nullptr;
+    }
     m_closing = true;
     m_pool.clear();
     m_pool.waitForDone();
@@ -399,8 +407,23 @@ void OnnxRecognizer::recognize(const Request &request, const std::function<void(
     const Sources s = m_provider(langs);
     qint64 bytes = s.memoryBytes > 0 ? s.memoryBytes : kModelBytes + kListBytes * s.wordLists.size();
     QPointer<OnnxRecognizer> self(this);
-    auto unloader = [self](const QString &) { return self ? self->unloadIfIdle() : true; };
-    const modelmem::Decision d = m_memory->requestLoad(memoryId(), tr("Handwriting"), bytes, QStringLiteral("ram"), unloader);
+    auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
+        QMutexLocker g(&guard->lock);
+        return guard->object ? guard->object->unloadIfIdle() : true;
+    };
+    // 0.100.0 (STF4b): the models that must go are unloaded in the registry's work thread, not here; the request is made again
+    // when an unload is done (nothing waits in this thread)
+    const modelmem::Decision d = m_memory->requestLoad(memoryId(), tr("Handwriting"), bytes, QStringLiteral("ram"), unloader,
+                                                       modelmem::ModelMemory::Unload::InBackground);
+    if (!d.waitFor.isEmpty()) {
+        auto once = std::make_shared<QMetaObject::Connection>();
+        *once = connect(m_memory, &modelmem::ModelMemory::unloadFinished, this, [this, once, request, done] {
+            QObject::disconnect(*once);
+            if (!m_closing)
+                recognize(request, done);
+        });
+        return;
+    }
     if (!d.allowed) {
         fail(d.reason.isEmpty() ? tr("There is not enough memory to load the handwriting model.") : d.reason);
         return;
@@ -441,13 +464,19 @@ OnnxRecognizer *installOnnxRecognizer(QObject *parent)
         dlg.setObjectName(QStringLiteral("hwInstallDialog"));
         dlg.setWindowTitle(QCoreApplication::translate("qb::handwriting::OnnxRecognizer", "Install Handwriting"));
         auto *lay = new QVBoxLayout(&dlg);
-        auto *panel = new AiInstallPanel(ai::handwritingEngineId(), {QStringLiteral("handwriting"), QStringLiteral("wordlist")}, &dlg);
-        panel->setObjectName(QStringLiteral("hwInstallPanel"));
-        lay->addWidget(panel);
+        // 0.100.0 (item 135): the engine line and the model menus (engine, language) instead of a list; a model that is not
+        // downloaded opens the download window
+        auto *bar = new AiEngineBar(ai::handwritingEngineId(), &dlg);
+        bar->setObjectName(QStringLiteral("hwEngineBar"));
+        lay->addWidget(bar);
+        auto *form = new AiModelForm({QStringLiteral("handwriting"), QStringLiteral("wordlist")}, &dlg);
+        form->setObjectName(QStringLiteral("hwModelForm"));
+        lay->addWidget(form);
+        lay->addStretch(1);
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
         QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
         lay->addWidget(buttons);
-        dlg.resize(760, 460);
+        dlg.resize(560, 320);
         dlg.exec();
     };
     inst.status = []() -> QString {

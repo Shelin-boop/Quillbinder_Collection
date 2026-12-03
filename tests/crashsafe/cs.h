@@ -61,6 +61,9 @@ void check(bool ok, const QString &what, const QString &detail = QString());
 void note(const QString &s);
 void fact(const QString &key, const QJsonValue &v);   // an observation for the report
 void step(const QString &s);                          // crash::note + a line in the log
+// the events let through, at most every 200 ms, in the component cases (C-...) and S-E05, which call the libraries in
+// loops of their own: G2's watchdog then reports one operation that holds the thread, not the harness's loop
+void heartbeat();
 void settle(int ms = 150);
 bool waitFor(const std::function<bool()> &cond, int ms);
 void shot(QWidget *w, const QString &name);
@@ -259,7 +262,37 @@ void caseSJ01();
 void caseSJ02();
 void caseSJ03();
 void caseSJ04();
+void caseSJ06();                          // Read Aloud with Kokoro chosen
 void caseSJ05();                          // the .qbx, or the .scriv
+// 0.100.0 (cs_new0100.cpp): Read Aloud's page, presets, pronunciation, engine choice, 0.99.0's settings; the download window
+void caseSJ07();
+void caseSJ08();
+void caseSJ09();
+void caseSJ10();
+void caseSJ11();
+void caseSG05();
+// 0.100.0 (cs_new0100b.cpp): Speech Transcription 1.11, the mind map's mouse, full messages, the parts, the dictionaries
+void caseSR06();
+void caseSR07();
+void caseSI13();
+void caseSI14();
+void caseU30();
+void caseSA09();
+void caseSA10();
+// 0.100.0 (cs_new0100c.cpp): Translation Helper 2.0
+void caseSA08();
+// 0.99.0 (cs_livesync.cpp): Live Sync between real programs; (cs_new099d.cpp) three things of the version through the window
+void caseSF01();
+void caseSF02();
+void caseSF03();
+void caseSF04();
+void caseSF05();
+void caseSF06();
+void caseSF07();
+void caseSF08();
+void caseU27();
+void caseU28();
+void caseU29();
 MainWindow *reopenWindow(MainWindow *w);                    // save, close, open again (deletes w)
 QString docText(Project *p, BinderItem *it);
 QString pdfToText(const QString &pdf, bool layout = false);

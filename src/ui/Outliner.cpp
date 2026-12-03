@@ -372,6 +372,13 @@ Outliner::Outliner(QWidget *parent) : QTreeView(parent)
     connect(&theme::Notifier::instance(), &theme::Notifier::changed, this, themed);
 }
 
+void Outliner::refreshLiveReadOnly()
+{
+    if (m_project && m_project->liveReadOnly() && state() == QAbstractItemView::EditingState)
+        for (QWidget *ed : viewport()->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) // (the open editor is a child of the viewport)
+            closeEditor(ed, QAbstractItemDelegate::RevertModelCache); // (the edit ends without a write)
+}
+
 void Outliner::setProject(Project *p)
 {
     m_project = p;

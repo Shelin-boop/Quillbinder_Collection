@@ -1,4 +1,5 @@
 #include "ui/AiInstallPanel.h"
+#include "ui/AboutDialog.h"
 
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
@@ -189,18 +190,25 @@ void AiInstallPanel::showDetail()
         return;
     }
     const bool installed = ai::isInstalled(*m);
-    QStringList lines;
-    if (!m->summary.isEmpty())
-        lines << m->summary.toHtmlEscaped();
+    // 0.100.0 (item 143): one short line (the model's summary, or why it cannot be downloaded); the maker and the license are
+    // the tool tip and are listed in Help > About, tab AI models
+    QStringList lines, full;
+    if (!m->summary.isEmpty()) {
+        lines << aboutdialog::oneLine(m->summary).toHtmlEscaped();
+        full << m->summary.toHtmlEscaped();
+    }
     if (!m->credit.isEmpty())
-        lines << m->credit.toHtmlEscaped();
+        full << m->credit.toHtmlEscaped();
     if (!m->license.isEmpty())
-        lines << tr("License: %1").arg(m->licenseUrl.isEmpty() ? m->license.toHtmlEscaped()
-                                                              : QStringLiteral("<a href=\"%1\">%2</a>").arg(m->licenseUrl.toHtmlEscaped(), m->license.toHtmlEscaped()));
+        full << tr("License: %1").arg(m->licenseUrl.isEmpty() ? m->license.toHtmlEscaped()
+                                                             : QStringLiteral("<a href=\"%1\">%2</a>").arg(m->licenseUrl.toHtmlEscaped(), m->license.toHtmlEscaped()));
     const QString problem = installed ? QString() : ai::downloadProblem(*m);
-    if (!problem.isEmpty())
-        lines << QStringLiteral("<b>") + problem.toHtmlEscaped() + QStringLiteral("</b>");
+    if (!problem.isEmpty()) {
+        lines = QStringList{QStringLiteral("<b>") + problem.toHtmlEscaped() + QStringLiteral("</b>")};
+        full << QStringLiteral("<b>") + problem.toHtmlEscaped() + QStringLiteral("</b>");
+    }
     m_detail->setText(lines.join(QStringLiteral("<br>")));
+    m_detail->setToolTip(full.join(QStringLiteral("<br>")));
     m_download->setEnabled(!busy && !installed && problem.isEmpty());
     m_delete->setEnabled(!busy && (installed || QFileInfo::exists(ai::modelDir(m->id))));
 }
@@ -287,6 +295,7 @@ void AiInstallPanel::deleteSelected()
         readaloud::removeVoicePacksIfNoQwen();   // the last Qwen model takes the voice packs with it
         m_message->setText(tr("%1 is deleted.").arg(m->title));
         emit changed();
+        AiDownloads::instance().notifyChanged();
     } else {
         m_message->setText(why);
     }

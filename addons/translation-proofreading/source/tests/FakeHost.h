@@ -11,7 +11,12 @@
 #include <QMutexLocker>
 #include <QPair>
 #include <QPlainTextEdit>
+#include <QCoreApplication>
+#include <QThread>
 #include <QVariant>
+
+#include <atomic>
+#include <functional>
 
 class FakeEvents : public QObject
 {
@@ -72,9 +77,16 @@ public:
     bool canInsertText() const override { return true; }
     bool insertText(const QString &text) override
     {
-        editor->textCursor().insertText(text);
+        // as the program does it (MainWindow::toolInsertText): one edit, a selection is replaced
+        QTextCursor c = editor->textCursor();
+        c.beginEditBlock();
+        c.insertText(text);
+        c.endEditBlock();
+        editor->setTextCursor(c);
+        ++inserts;
         return true;
     }
+    int inserts = 0;
     QString selectedText() const override
     {
         return editor->textCursor().selectedText().replace(QChar(0x2029), QLatin1Char('\n'));
@@ -99,7 +111,25 @@ public:
     int cores = 3;                           // what aiThreads() says
     int aiThreads() const override { return cores; }
     int changeCount = 0, changeOn = 0, changeOff = 0;   // modelMessage() calls (on and off counted)
+    // as the program does it (ToolHost::...): a call from another thread waits for the program's thread (BlockingQueuedConnection);
+    // `marshal` turns that on for the checks of the close
+    bool marshal = false;
+    std::atomic_int marshalled{0};
+    void onMain(const std::function<void()> &f)
+    {
+        if (!marshal || QThread::currentThread() == QCoreApplication::instance()->thread()) {
+            f();
+            return;
+        }
+        ++marshalled;
+        QMetaObject::invokeMethod(QCoreApplication::instance(), f, Qt::BlockingQueuedConnection);
+    }
+    QStringList log;                         // "request:<id>", "loaded:<id>", "unloaded:<id>" in the order they came
     void modelMessage(bool on) override
+    {
+        onMain([this, on] { modelMessageImpl(on); });
+    }
+    void modelMessageImpl(bool on)
     {
         QMutexLocker l(&m_regMutex);
         if (on) {
@@ -123,7 +153,14 @@ public:
     QString refuseReason;                    // not empty: requestModelLoad refuses with it
     qb::tools::ModelDecision requestModelLoad(const QString &id, const QString &displayName, qint64 bytes, const QString &where) override
     {
+        qb::tools::ModelDecision d;
+        onMain([&] { d = requestImpl(id, displayName, bytes, where); });
+        return d;
+    }
+    qb::tools::ModelDecision requestImpl(const QString &id, const QString &displayName, qint64 bytes, const QString &where)
+    {
         QMutexLocker l(&m_regMutex);
+        log << QStringLiteral("request:") + id;
         requests << id;
         qb::tools::ModelDecision d;
         if (!refuseReason.isEmpty()) {
@@ -140,12 +177,21 @@ public:
     }
     void modelLoaded(const QString &id) override
     {
+        onMain([this, id] { modelLoadedImpl(id); });
+    }
+    void modelLoadedImpl(const QString &id)
+    {
         QMutexLocker l(&m_regMutex);
+        log << QStringLiteral("loaded:") + id;
         Registered r = pending.take(id);
         r.lastUsedMs = clock.elapsed();
         registry.insert(id, r);
     }
     void modelUsed(const QString &id) override
+    {
+        onMain([this, id] { modelUsedImpl(id); });
+    }
+    void modelUsedImpl(const QString &id)
     {
         QMutexLocker l(&m_regMutex);
         if (registry.contains(id)) {
@@ -155,7 +201,12 @@ public:
     }
     void modelUnloaded(const QString &id) override
     {
+        onMain([this, id] { modelUnloadedImpl(id); });
+    }
+    void modelUnloadedImpl(const QString &id)
+    {
         QMutexLocker l(&m_regMutex);
+        log << QStringLiteral("unloaded:") + id;
         registry.remove(id);
         pending.remove(id);
     }

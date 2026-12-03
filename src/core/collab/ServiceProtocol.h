@@ -25,6 +25,8 @@
 //     W_STATE      {uuid, ...}                         the state of the project as the window needs it (see Service::stateJson)
 //     W_EVENT      {uuid, seq, opId, actor, own, ops[], paths[], revs{}}   a commit is in the folder
 //     W_REPLACED   {uuid}                              the folder was made again from the host's files
+//     W_ENDED      {uuid}                              the sharing ended (Stop Sharing, Leave, the host took this device out): the window
+//                                                      opens its project again as one of its own (0.100.0, S-F05)
 //     W_RESULT     {uuid, opId, kind, seq, code, rejects[]}   kind: committed, rejected, draft, problem
 //     W_LOCK_EVT   {uuid, kind, resource, holder, reason}     kind: granted, denied, revoked
 //     W_EDIT_EVT   {uuid, kind, resource, asker, waitMs, declined, mayForce, holder}   kind: asked, status
@@ -41,7 +43,7 @@ constexpr const char *ATTACH = "W_ATTACH", *DETACH = "W_DETACH", *SUBMIT = "W_SU
                      *ASK = "W_ASK", *CANCEL_ASK = "W_CANCEL_ASK", *TAKEOVER = "W_TAKEOVER", *ANSWER = "W_ANSWER",
                      *ACTION = "W_ACTION", *PING = "W_PING", *JOB = "W_JOB", *STOP = "W_STOP";
 constexpr const char *ATTACHED = "W_ATTACHED", *SUBMITTED = "W_SUBMITTED", *STATE = "W_STATE", *EVENT = "W_EVENT",
-                     *REPLACED = "W_REPLACED", *RESULT = "W_RESULT", *LOCK_EVT = "W_LOCK_EVT", *EDIT_EVT = "W_EDIT_EVT",
+                     *REPLACED = "W_REPLACED", *ENDED = "W_ENDED", *RESULT = "W_RESULT", *LOCK_EVT = "W_LOCK_EVT", *EDIT_EVT = "W_EDIT_EVT",
                      *PONG = "W_PONG", *QUIT = "W_QUIT", *JOB_RESULT = "W_JOB_RESULT";
 
 inline QJsonObject msg(const char *type, const QJsonObject &body = QJsonObject())

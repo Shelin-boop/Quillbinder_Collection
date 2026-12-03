@@ -16,8 +16,22 @@ struct PeerRecord {
     QByteArray publicKey; // DER SubjectPublicKeyInfo (empty for a device paired before 0.99.0 test builds)
     QString name;
     QString instanceId;
+    // 0.100.0 (LIVESYNC-11): one key of each direction per pairing, both made at pairing. A pairing of the writer's own devices
+    // is therefore retired alone: the removed device holds no key that is still in use.
+    QByteArray discoveryKey; // the key this peer announces itself to this device with (DeviceIdentity::announcedId): the one it made for us
+    QByteArray myKey;        // the key this device announces itself to this peer with: the one made here
     qint64 pairedAt = 0; // seconds since 1970
+    // paired by 0.99.x (no discovery key): not trusted any more, kept in the list only so that the writer sees it and pairs again
+    bool legacy = false;
     QString deviceId() const { return QString::fromLatin1(pin.left(16).toHex()); }
+    // the id this peer announces now (or up to 12 hours before or after: the clocks of two devices differ) is `id`; a legacy peer never
+    bool announces(const QString &id, qint64 hour) const;
+    // the id this device announces for this peer in this hour (empty for a legacy record)
+    QString announcedFor(qint64 hour) const;
+    // the secret both devices of the pairing hold (empty for a legacy record)
+    QByteArray pairSecret() const;
+    // makes the two keys of one pairing for the two records of it (a: this device's record of the other, b: the other's of this one)
+    static void makeKeys(PeerRecord &a, PeerRecord &b);
 };
 
 class PeerStore : public QObject {

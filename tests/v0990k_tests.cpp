@@ -532,9 +532,12 @@ int main(int argc, char **argv)
             shot(&od, QStringLiteral("options-encryption-project"));
             bk->setChecked(true);
             pj->setChecked(true);
+            // 0.100.0 (AU-10): the backups of an encrypted project are always encrypted: the box shows it at once and is fixed
+            check(bk->isChecked() && !bk->isEnabled(), QStringLiteral("Options: ticking Encrypted project shows Encrypted backups on and fixed, before OK"));
             od.apply();
-            check(calls == QStringList({QStringLiteral("backups=1"), QStringLiteral("project=1")}) && backupsOn && projectOn,
-                  QStringLiteral("Options: Apply passes both switches to the project layer"), calls.join(QLatin1Char(',')));
+            check(calls == QStringList({QStringLiteral("project=1")}) && projectOn,
+                  QStringLiteral("Options: Apply passes the project switch to the project layer (the backups follow it)"), calls.join(QLatin1Char(',')));
+            check(bk->isChecked() && !bk->isEnabled(), QStringLiteral("Options: ... and the backups' box stays on and fixed (the project is encrypted)"));
             calls.clear();
             od.apply();
             check(calls.isEmpty(), QStringLiteral("Options: nothing is passed again when nothing changed"));
@@ -554,6 +557,12 @@ int main(int argc, char **argv)
                   QStringLiteral("Forget the passphrase: 'no' changes nothing"));
             g_confirm = true;
             od.findChild<QPushButton *>(QStringLiteral("encForget"))->click();
+            {   // REST-5: the key store answers in the background; the page goes on when it has
+                QElapsedTimer w;
+                w.start();
+                while (w.elapsed() < 200)
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            }
             check(qc::KeyStore::system().read(qc::KeyStore::passphraseEntry(roles.mine), &left) == qc::KeyStore::Status::NotFound
                       && !qc::KeyRing::device().isUnlocked(roles.mine),
                   QStringLiteral("Forget the passphrase: removed from the key store, the key is locked"));

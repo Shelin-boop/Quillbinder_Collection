@@ -453,445 +453,6 @@
    ]
   },
   {
-   "id": "pocket-tts-en",
-   "title": "Pocket TTS, English",
-   "summary": "A small voice that reads English text aloud on the processor, with 20 preset voices.",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "pocket-tts",
-   "languages": [
-    "en"
-   ],
-   "voices": [
-    "alba",
-    "anna",
-    "azelma",
-    "bill_boerst",
-    "caro_davy",
-    "charles",
-    "eponine",
-    "estelle",
-    "eve",
-    "fantine",
-    "george",
-    "jane",
-    "javert",
-    "marius",
-    "mary",
-    "michael",
-    "paul",
-    "peter_yearsley",
-    "stuart_bell",
-    "vera"
-   ],
-   "license": "CC-BY-4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices from Kyutai's voice repository, each CC BY 4.0 or CC0 (see VOICES.txt)",
-   "source": "kyutai/pocket-tts-without-voice-cloning at commit a7056f505a4a8ca72d8b5fb1440071d6f1a35739, languages/english, converted with llama.cpp b12808",
-   "nonCommercial": false,
-   "sizeMB": 201,
-   "memoryMB": 600,
-   "model": "pocket-tts-en.gguf",
-   "extra": "mmproj-pocket-tts-en.gguf",
-   "files": [
-    {
-     "name": "pocket-tts-en.gguf",
-     "asset": "pocket-tts-en--pocket-tts-en.gguf",
-     "size": 159390816,
-     "sha256": "71855676ca52f29ef83c83375727b224a7e303e64e98b50a0cf4fb31a182ac23"
-    },
-    {
-     "name": "mmproj-pocket-tts-en.gguf",
-     "asset": "pocket-tts-en--mmproj-pocket-tts-en.gguf",
-     "size": 50761344,
-     "sha256": "38ad8bfa46b80515c1be733be1d3c4635d541885fb620c077aea2dbb764ac7b0"
-    },
-    {
-     "name": "VOICES.txt",
-     "asset": "pocket-tts-en--VOICES.txt",
-     "size": 1828,
-     "sha256": "b6e49eef7394284f56067783ded4ed89d7bdc08278f54d46bc9d42fe50f74358"
-    },
-    {
-     "name": "LICENSES.txt",
-     "asset": "pocket-tts-en--LICENSES.txt",
-     "size": 25787,
-     "sha256": "b0789ed48f2ea1f392263415ff05ae10b34247a52517db038d977a12cdccb974"
-    }
-   ]
-  },
-  {
-   "id": "pocket-tts-fr",
-   "title": "Pocket TTS, French",
-   "summary": "A small voice that reads French text aloud on the processor, with 20 preset voices.",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "pocket-tts",
-   "languages": [
-    "fr"
-   ],
-   "voices": [
-    "alba",
-    "anna",
-    "azelma",
-    "bill_boerst",
-    "caro_davy",
-    "charles",
-    "eponine",
-    "estelle",
-    "eve",
-    "fantine",
-    "george",
-    "jane",
-    "javert",
-    "marius",
-    "mary",
-    "michael",
-    "paul",
-    "peter_yearsley",
-    "stuart_bell",
-    "vera"
-   ],
-   "license": "CC-BY-4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices from Kyutai's voice repository, each CC BY 4.0 or CC0 (see VOICES.txt)",
-   "source": "kyutai/pocket-tts-without-voice-cloning at commit a7056f505a4a8ca72d8b5fb1440071d6f1a35739, languages/french, converted with llama.cpp b12808",
-   "nonCommercial": false,
-   "sizeMB": 201,
-   "memoryMB": 600,
-   "model": "pocket-tts-fr.gguf",
-   "extra": "mmproj-pocket-tts-fr.gguf",
-   "files": [
-    {
-     "name": "pocket-tts-fr.gguf",
-     "asset": "pocket-tts-fr--pocket-tts-fr.gguf",
-     "size": 159392288,
-     "sha256": "b7eb5692ed2ac01053eadaf2aaa337325b4d04927775660780a86e7b53a095a9"
-    },
-    {
-     "name": "mmproj-pocket-tts-fr.gguf",
-     "asset": "pocket-tts-fr--mmproj-pocket-tts-fr.gguf",
-     "size": 50761344,
-     "sha256": "79ab713c089cf68282e070d2687f2482cc9fa2fce6d6b188ea7f3857ad6f36c4"
-    },
-    {
-     "name": "VOICES.txt",
-     "asset": "pocket-tts-fr--VOICES.txt",
-     "size": 1828,
-     "sha256": "b6e49eef7394284f56067783ded4ed89d7bdc08278f54d46bc9d42fe50f74358"
-    },
-    {
-     "name": "LICENSES.txt",
-     "asset": "pocket-tts-fr--LICENSES.txt",
-     "size": 25787,
-     "sha256": "b0789ed48f2ea1f392263415ff05ae10b34247a52517db038d977a12cdccb974"
-    }
-   ]
-  },
-  {
-   "id": "pocket-tts-es",
-   "title": "Pocket TTS, Spanish",
-   "summary": "A small voice that reads Spanish text aloud on the processor, with 20 preset voices.",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "pocket-tts",
-   "languages": [
-    "es"
-   ],
-   "voices": [
-    "alba",
-    "anna",
-    "azelma",
-    "bill_boerst",
-    "caro_davy",
-    "charles",
-    "eponine",
-    "estelle",
-    "eve",
-    "fantine",
-    "george",
-    "jane",
-    "javert",
-    "marius",
-    "mary",
-    "michael",
-    "paul",
-    "peter_yearsley",
-    "stuart_bell",
-    "vera"
-   ],
-   "license": "CC-BY-4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices from Kyutai's voice repository, each CC BY 4.0 or CC0 (see VOICES.txt)",
-   "source": "kyutai/pocket-tts-without-voice-cloning at commit a7056f505a4a8ca72d8b5fb1440071d6f1a35739, languages/spanish, converted with llama.cpp b12808",
-   "nonCommercial": false,
-   "sizeMB": 201,
-   "memoryMB": 600,
-   "model": "pocket-tts-es.gguf",
-   "extra": "mmproj-pocket-tts-es.gguf",
-   "files": [
-    {
-     "name": "pocket-tts-es.gguf",
-     "asset": "pocket-tts-es--pocket-tts-es.gguf",
-     "size": 159392640,
-     "sha256": "dff0b2011abf2303488acaff9ef00a16c288cf9c0a208b23b3ee19508617ff4d"
-    },
-    {
-     "name": "mmproj-pocket-tts-es.gguf",
-     "asset": "pocket-tts-es--mmproj-pocket-tts-es.gguf",
-     "size": 50761344,
-     "sha256": "429883f30ecb4c53331f3ec009e42360900a7d0d9e5748829a40f3bc1520c78c"
-    },
-    {
-     "name": "VOICES.txt",
-     "asset": "pocket-tts-es--VOICES.txt",
-     "size": 1828,
-     "sha256": "b6e49eef7394284f56067783ded4ed89d7bdc08278f54d46bc9d42fe50f74358"
-    },
-    {
-     "name": "LICENSES.txt",
-     "asset": "pocket-tts-es--LICENSES.txt",
-     "size": 25787,
-     "sha256": "b0789ed48f2ea1f392263415ff05ae10b34247a52517db038d977a12cdccb974"
-    }
-   ]
-  },
-  {
-   "id": "pocket-tts-pt",
-   "title": "Pocket TTS, Portuguese",
-   "summary": "A small voice that reads Portuguese text aloud on the processor, with 20 preset voices.",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "pocket-tts",
-   "languages": [
-    "pt"
-   ],
-   "voices": [
-    "alba",
-    "anna",
-    "azelma",
-    "bill_boerst",
-    "caro_davy",
-    "charles",
-    "eponine",
-    "estelle",
-    "eve",
-    "fantine",
-    "george",
-    "jane",
-    "javert",
-    "marius",
-    "mary",
-    "michael",
-    "paul",
-    "peter_yearsley",
-    "stuart_bell",
-    "vera"
-   ],
-   "license": "CC-BY-4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices from Kyutai's voice repository, each CC BY 4.0 or CC0 (see VOICES.txt)",
-   "source": "kyutai/pocket-tts-without-voice-cloning at commit a7056f505a4a8ca72d8b5fb1440071d6f1a35739, languages/portuguese, converted with llama.cpp b12808",
-   "nonCommercial": false,
-   "sizeMB": 201,
-   "memoryMB": 600,
-   "model": "pocket-tts-pt.gguf",
-   "extra": "mmproj-pocket-tts-pt.gguf",
-   "files": [
-    {
-     "name": "pocket-tts-pt.gguf",
-     "asset": "pocket-tts-pt--pocket-tts-pt.gguf",
-     "size": 159392928,
-     "sha256": "9d3b1e38b57431db9fdc7453af0bfb6091366cc81e953478268a30010ec06219"
-    },
-    {
-     "name": "mmproj-pocket-tts-pt.gguf",
-     "asset": "pocket-tts-pt--mmproj-pocket-tts-pt.gguf",
-     "size": 50761344,
-     "sha256": "c886ab12bd714e2dc388300ad7b2982e22ca5115587545326195c5a996d179f7"
-    },
-    {
-     "name": "VOICES.txt",
-     "asset": "pocket-tts-pt--VOICES.txt",
-     "size": 1828,
-     "sha256": "b6e49eef7394284f56067783ded4ed89d7bdc08278f54d46bc9d42fe50f74358"
-    },
-    {
-     "name": "LICENSES.txt",
-     "asset": "pocket-tts-pt--LICENSES.txt",
-     "size": 25787,
-     "sha256": "b0789ed48f2ea1f392263415ff05ae10b34247a52517db038d977a12cdccb974"
-    }
-   ]
-  },
-  {
-   "id": "pocket-tts-it",
-   "title": "Pocket TTS, Italian",
-   "summary": "A small voice that reads Italian text aloud on the processor, with 20 preset voices.",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "pocket-tts",
-   "languages": [
-    "it"
-   ],
-   "voices": [
-    "alba",
-    "anna",
-    "azelma",
-    "bill_boerst",
-    "caro_davy",
-    "charles",
-    "eponine",
-    "estelle",
-    "eve",
-    "fantine",
-    "george",
-    "jane",
-    "javert",
-    "marius",
-    "mary",
-    "michael",
-    "paul",
-    "peter_yearsley",
-    "stuart_bell",
-    "vera"
-   ],
-   "license": "CC-BY-4.0",
-   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices from Kyutai's voice repository, each CC BY 4.0 or CC0 (see VOICES.txt)",
-   "source": "kyutai/pocket-tts-without-voice-cloning at commit a7056f505a4a8ca72d8b5fb1440071d6f1a35739, languages/italian, converted with llama.cpp b12808",
-   "nonCommercial": false,
-   "sizeMB": 201,
-   "memoryMB": 600,
-   "model": "pocket-tts-it.gguf",
-   "extra": "mmproj-pocket-tts-it.gguf",
-   "files": [
-    {
-     "name": "pocket-tts-it.gguf",
-     "asset": "pocket-tts-it--pocket-tts-it.gguf",
-     "size": 159392480,
-     "sha256": "371c3a64097f7f919f54dd3b1fc5544befbe106f10957c88661fb92f8e45a845"
-    },
-    {
-     "name": "mmproj-pocket-tts-it.gguf",
-     "asset": "pocket-tts-it--mmproj-pocket-tts-it.gguf",
-     "size": 50761344,
-     "sha256": "26c1bdf52a672e8a4fde3efa11378e734cc71e9af59af68803fa3db450fbcd8c"
-    },
-    {
-     "name": "VOICES.txt",
-     "asset": "pocket-tts-it--VOICES.txt",
-     "size": 1828,
-     "sha256": "b6e49eef7394284f56067783ded4ed89d7bdc08278f54d46bc9d42fe50f74358"
-    },
-    {
-     "name": "LICENSES.txt",
-     "asset": "pocket-tts-it--LICENSES.txt",
-     "size": 25787,
-     "sha256": "b0789ed48f2ea1f392263415ff05ae10b34247a52517db038d977a12cdccb974"
-    }
-   ]
-  },
-  {
-   "id": "qwen3-tts-0.6b-q8",
-   "title": "Qwen3-TTS 0.6B (8-bit)",
-   "summary": "A voice that reads text aloud in many languages and can follow a reference clip; needs a computer with plenty of memory.",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "qwen3-tts",
-   "languages": [
-    "en",
-    "de",
-    "es",
-    "fr",
-    "pt",
-    "it",
-    "ru"
-   ],
-   "license": "Apache-2.0",
-   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
-   "credit": "Qwen3-TTS by the Qwen team (Alibaba), GGUF files by Serveurperso (Apache License 2.0)",
-   "source": "Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, copied unchanged",
-   "nonCommercial": false,
-   "sizeMB": 1225,
-   "memoryMB": 4200,
-   "model": "talker.gguf",
-   "extra": "tokenizer-12hz-Q8_0.gguf",
-   "files": [
-    {
-     "name": "talker.gguf",
-     "asset": "qwen3-tts-0.6b-q8--talker.gguf",
-     "size": 992615488,
-     "sha256": "d54dbaf10591421fa764ed630d764efa717ae40cd959bd48c66d4eb1af226426"
-    },
-    {
-     "name": "tokenizer-12hz-Q8_0.gguf",
-     "asset": "qwen3-tts-tokenizer-12hz-Q8_0.gguf",
-     "size": 291150624,
-     "sha256": "1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94"
-    },
-    {
-     "name": "LICENSE.txt",
-     "asset": "qwen3-tts-0.6b-q8--LICENSE.txt",
-     "size": 11357,
-     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-    }
-   ]
-  },
-  {
-   "id": "qwen3-tts-1.7b-q4",
-   "title": "Qwen3-TTS 1.7B (4-bit)",
-   "summary": "A voice that reads text aloud in many languages and can follow a reference clip; needs a computer with plenty of memory.",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "qwen3-tts",
-   "languages": [
-    "en",
-    "de",
-    "es",
-    "fr",
-    "pt",
-    "it",
-    "ru"
-   ],
-   "license": "Apache-2.0",
-   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
-   "credit": "Qwen3-TTS by the Qwen team (Alibaba), GGUF files by Serveurperso (Apache License 2.0)",
-   "source": "Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, copied unchanged",
-   "nonCommercial": false,
-   "sizeMB": 1441,
-   "memoryMB": 4600,
-   "model": "talker.gguf",
-   "extra": "tokenizer-12hz-Q8_0.gguf",
-   "files": [
-    {
-     "name": "talker.gguf",
-     "asset": "qwen3-tts-1.7b-q4--talker.gguf",
-     "size": 1219245248,
-     "sha256": "ea393ebaf2167ea23ce9fc18b093822851358a950d7075cd47ab4f6ce23e887d"
-    },
-    {
-     "name": "tokenizer-12hz-Q8_0.gguf",
-     "asset": "qwen3-tts-tokenizer-12hz-Q8_0.gguf",
-     "size": 291150624,
-     "sha256": "1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94"
-    },
-    {
-     "name": "LICENSE.txt",
-     "asset": "qwen3-tts-1.7b-q4--LICENSE.txt",
-     "size": 11357,
-     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-    }
-   ]
-  },
-  {
    "id": "qwen3-tts-1.7b-q8",
    "title": "Qwen3-TTS 1.7B (8-bit)",
    "summary": "A voice that reads text aloud in many languages and can follow a reference clip; needs a computer with plenty of memory.",
@@ -1131,6 +692,383 @@
      "asset": "read-aloud-voices-ru.zip",
      "size": 8578394,
      "sha256": "f40b61307e9a4ddb6f6f5153d1a3687ba1b5bb5a3eb91dd3439636f51d27d751"
+    }
+   ]
+  },
+  {
+   "id": "styles-en",
+   "title": "Read Aloud styles, English",
+   "summary": "The six voices of Qwen3-TTS in English, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "en"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 66,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-en.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-en.zip",
+     "asset": "read-aloud-styles-en.zip",
+     "size": 68752957,
+     "sha256": "322b85483a5731d33b5f633a7db944057a47498ba608df93a88bd5f2bb7c510c"
+    }
+   ]
+  },
+  {
+   "id": "styles-de",
+   "title": "Read Aloud styles, German",
+   "summary": "The six voices of Qwen3-TTS in German, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "de"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 77,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-de.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-de.zip",
+     "asset": "read-aloud-styles-de.zip",
+     "size": 80717967,
+     "sha256": "b40ffa1db96b5cdacbb84b337f2ea758c2311a44f26fcb0ea1197fa4c8c64739"
+    }
+   ]
+  },
+  {
+   "id": "styles-es",
+   "title": "Read Aloud styles, Spanish",
+   "summary": "The six voices of Qwen3-TTS in Spanish, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "es"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 72,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-es.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-es.zip",
+     "asset": "read-aloud-styles-es.zip",
+     "size": 74984042,
+     "sha256": "910af157f6851235741f6440e2d32b3f5a6ad4a0bbb39487d10f25a7afb654ee"
+    }
+   ]
+  },
+  {
+   "id": "styles-fr",
+   "title": "Read Aloud styles, French",
+   "summary": "The six voices of Qwen3-TTS in French, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "fr"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 69,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-fr.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-fr.zip",
+     "asset": "read-aloud-styles-fr.zip",
+     "size": 72282143,
+     "sha256": "a0d5146329404f64fc5bff9933dc29709f3e47c5d97859c7d23f0dd8477b0dcb"
+    }
+   ]
+  },
+  {
+   "id": "styles-pt",
+   "title": "Read Aloud styles, Portuguese",
+   "summary": "The six voices of Qwen3-TTS in Portuguese, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "pt"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 82,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-pt.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-pt.zip",
+     "asset": "read-aloud-styles-pt.zip",
+     "size": 85246220,
+     "sha256": "c58acccb9d2f719c4ee5bb36a40be93d1a936836c2f9d5e7c7857f0eb13d4eff"
+    }
+   ]
+  },
+  {
+   "id": "styles-it",
+   "title": "Read Aloud styles, Italian",
+   "summary": "The six voices of Qwen3-TTS in Italian, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "it"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 76,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-it.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-it.zip",
+     "asset": "read-aloud-styles-it.zip",
+     "size": 78704597,
+     "sha256": "9de8c9c2e54bc6e9e1a00b5f13fc4b42c3870c3c46990e6358465af85ca30098"
+    }
+   ]
+  },
+  {
+   "id": "styles-ru",
+   "title": "Read Aloud styles, Russian",
+   "summary": "The six voices of Qwen3-TTS in Russian, each in 25 styles (5 emotion steps x 5 expression steps): short reference clips designed for Quillbinder; no real person's voice.",
+   "kinds": [
+    "stylepack"
+   ],
+   "engine": "",
+   "languages": [
+    "ru"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
+   "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
+   "release": "models-6",
+   "nonCommercial": false,
+   "sizeMB": 72,
+   "memoryMB": 0,
+   "model": "read-aloud-styles-ru.zip",
+   "files": [
+    {
+     "name": "read-aloud-styles-ru.zip",
+     "asset": "read-aloud-styles-ru.zip",
+     "size": 74956775,
+     "sha256": "cdf77ec2ef2e33782264d57b008598deec144ec888ddd8caa87f4dd026186faf"
+    }
+   ]
+  },
+  {
+   "id": "whisper-large-v3-turbo-q8",
+   "title": "Whisper large-v3-turbo (8-bit)",
+   "summary": "Turns a recording of speech into text, in many languages, on this computer; the model of Speech Transcription. Downloaded from Hugging Face, where whisper.cpp's model files are kept.",
+   "kinds": [
+    "asr"
+   ],
+   "engine": "whisper",
+   "languages": [
+    "en",
+    "de",
+    "es",
+    "fr",
+    "pt",
+    "it",
+    "ru",
+    "id",
+    "tr",
+    "pl",
+    "nl"
+   ],
+   "license": "MIT",
+   "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+   "credit": "Whisper large-v3-turbo by OpenAI (MIT License), converted for whisper.cpp by Georgi Gerganov",
+   "source": "https://huggingface.co/ggerganov/whisper.cpp at commit 5359861c739e955e79d9a303bcbc70fb988958b1 (ggml-large-v3-turbo-q8_0.bin)",
+   "nonCommercial": false,
+   "sizeMB": 874,
+   "memoryMB": 1600,
+   "model": "ggml-large-v3-turbo-q8_0.bin",
+   "files": [
+    {
+     "name": "ggml-large-v3-turbo-q8_0.bin",
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin",
+     "size": 874188075,
+     "sha256": "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1"
+    }
+   ]
+  },
+  {
+   "id": "kokoro-en",
+   "title": "Kokoro English (int8)",
+   "summary": "A small, fast voice that reads English text aloud on computers that are too slow or have too little memory for Qwen3-TTS: one female and one male voice.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "kokoro",
+   "languages": [
+    "en"
+   ],
+   "voices": [
+    "af_heart",
+    "am_michael"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Kokoro-82M by hexgrad (Apache License 2.0); the ONNX files of kokoro-onnx by thewh1teagle (MIT License); text to phonemes by espeak-ng (GPL-3.0-or-later)",
+   "source": "github.com/thewh1teagle/kokoro-onnx, release model-files-v1.1: kokoro-v1.0.int8.onnx and voices-v1.0.bin, copied unchanged",
+   "release": "models-7",
+   "nonCommercial": false,
+   "sizeMB": 136,
+   "memoryMB": 500,
+   "model": "kokoro-v1.0.int8.onnx",
+   "extra": "voices-v1.0.bin",
+   "files": [
+    {
+     "name": "kokoro-v1.0.int8.onnx",
+     "asset": "kokoro-v1.0.int8.onnx",
+     "size": 114119327,
+     "sha256": "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c"
+    },
+    {
+     "name": "voices-v1.0.bin",
+     "asset": "voices-v1.0.bin",
+     "size": 28214398,
+     "sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+    },
+    {
+     "name": "LICENSES.txt",
+     "asset": "kokoro-LICENSES.txt",
+     "size": 2691,
+     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
+    }
+   ]
+  },
+  {
+   "id": "kokoro-de-victoria",
+   "title": "Kokoro German, Victoria (int8)",
+   "summary": "A small, fast voice that reads German text aloud on computers that are too slow or have too little memory for Qwen3-TTS: the female voice Victoria (no real person's voice: a synthetic voice).",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "kokoro",
+   "languages": [
+    "de"
+   ],
+   "voices": [
+    "victoria"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Kikiri German Victoria by kikiri-tts (Apache License 2.0), a fine-tune of Kokoro-82M by hexgrad (Apache License 2.0); exported to ONNX and quantized to 8 bits by Quillbinder; text to phonemes by espeak-ng (GPL-3.0-or-later)",
+   "source": "kikiri-tts/kikiri-german-victoria at commit ce81e200ff9203e1a3b042cd678c48e3ffb85cef (kikiri_german_victoria_ep10.pth, voices/victoria.pt), exported by tools/models/kokoro-export.py (job german of models-7.yml)",
+   "release": "models-7",
+   "nonCommercial": false,
+   "sizeMB": 89,
+   "memoryMB": 500,
+   "model": "kokoro-de-victoria.int8.onnx",
+   "extra": "voices-de-victoria.npz",
+   "files": [
+    {
+     "name": "kokoro-de-victoria.int8.onnx",
+     "asset": "kokoro-de-victoria.int8.onnx",
+     "size": 91815486,
+     "sha256": "6d419fa32d0f2c5329b2dc0ad994f422fa170748f782794014573e563c6b2d40"
+    },
+    {
+     "name": "voices-de-victoria.npz",
+     "asset": "voices-de-victoria.npz",
+     "size": 522490,
+     "sha256": "74b00eeaf5bb89b3850f8dbe072f2e6f3fae62a644c3770d1b8c885be45fc2a0"
+    },
+    {
+     "name": "LICENSES.txt",
+     "asset": "kokoro-LICENSES.txt",
+     "size": 2691,
+     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
+    }
+   ]
+  },
+  {
+   "id": "kokoro-de-martin",
+   "title": "Kokoro German, Martin (int8)",
+   "summary": "A small, fast voice that reads German text aloud on computers that are too slow or have too little memory for Qwen3-TTS: the male voice Martin (no real person's voice: a synthetic voice).",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "kokoro",
+   "languages": [
+    "de"
+   ],
+   "voices": [
+    "martin"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Kikiri German Martin by kikiri-tts (Apache License 2.0), a fine-tune of Kokoro-82M by hexgrad (Apache License 2.0); exported to ONNX and quantized to 8 bits by Quillbinder; text to phonemes by espeak-ng (GPL-3.0-or-later)",
+   "source": "kikiri-tts/kikiri-german-martin at commit 1e9dcd16ed48fda0a7a1f62e5e37130a5fdf10d9 (kikiri_german_martin_ep10.pth, voices/martin.pt), exported by tools/models/kokoro-export.py (job german of models-7.yml)",
+   "release": "models-7",
+   "nonCommercial": false,
+   "sizeMB": 89,
+   "memoryMB": 500,
+   "model": "kokoro-de-martin.int8.onnx",
+   "extra": "voices-de-martin.npz",
+   "files": [
+    {
+     "name": "kokoro-de-martin.int8.onnx",
+     "asset": "kokoro-de-martin.int8.onnx",
+     "size": 91815486,
+     "sha256": "38aa65ef9526da11ec9c6daa649c6c49211a672cabf978639814db34fd42300d"
+    },
+    {
+     "name": "voices-de-martin.npz",
+     "asset": "voices-de-martin.npz",
+     "size": 522486,
+     "sha256": "d87cbdd5dc1cccbc1de569a5904bcb3199f6a9e21e48239d0747f97c4a750255"
+    },
+    {
+     "name": "LICENSES.txt",
+     "asset": "kokoro-LICENSES.txt",
+     "size": 2691,
+     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
     }
    ]
   }

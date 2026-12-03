@@ -6,6 +6,7 @@
 #include "ui/FirstStartDialog.h"
 #include "ui/FullInstallWindow.h"
 #include "core/Addons.h"
+#include "core/AsrCheck.h"
 #include "core/CrashGuard.h"
 #include "core/Launcher.h"
 #include "core/Platform.h"
@@ -20,6 +21,8 @@
 #include "ui/UpdateChecker.h"
 #include "ui/MediaPlayback.h"
 #include "ui/ToolHost.h"
+#include "core/AiEngine.h"
+#include "core/ModelMemory.h"
 #ifdef Q_OS_ANDROID
 #include "android/Mobile.h"
 #endif
@@ -40,6 +43,7 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QMessageBox>
+#include <QSet>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QTimer>
@@ -54,6 +58,17 @@ static bool isKde()
 
 int main(int argc, char **argv)
 {
+    // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
+    // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
+    // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.
+    for (int i = 1; i + 2 < argc; ++i) {
+        if (QByteArray(argv[i]) == "--check-asr-model") {
+            QCoreApplication core(argc, argv);
+            const QStringList args = QCoreApplication::arguments();
+            return qb::ai::runCheckAsrModelCommand(args.value(i + 1), args.value(i + 2));
+        }
+    }
+
     // An installed program update takes over here (see core/Launcher.h).
     qb::launcher::maybeRunInstalledCore(argc, argv);
 
@@ -88,8 +103,10 @@ int main(int argc, char **argv)
                         "  --no-restore       do not reopen the last project\n"
                         "  --install <file>   install a package without opening a window\n"
                         "  --install-folder <folder>  install the packages of a folder once per version (the full AppImage)\n"
+                        "  --install-builtin-folder <folder>  the same for the program's own parts (every AppImage)\n"
                         "  --allow-unsigned   with --install: also a package not signed by the project\n"
                         "  --versions         list the installed program versions\n"
+                        "  --check-asr-model <model> <wav>  test a speech model file (used by the add-on Transcription Model)\n"
                         "  --tool <key>       run a command of a writing tool without the main window\n"
                         "  --scratch-pad      the scratch pad (same as --tool scratch-pad.show)\n",
                         QB_APP_ID, QB_PROJECT_FILE_SUFFIX);
@@ -116,8 +133,14 @@ int main(int argc, char **argv)
         }
         if (a == "--install-folder" && i + 1 < argc) {
             // 0.94.0: the full AppImage's start script: every package of a folder, once per version, with a window
-            qb::launcher::confirmStart();
+            // (audit BUILTIN-2: no confirmStart(): a run of the helper is no successful start of a program update)
             return qb::runInstallFolder(argc, argv, QString::fromLocal8Bit(argv[i + 1]));
+        }
+        if (a == "--install-builtin-folder" && i + 1 < argc) {
+            // 0.100.0 (item 145): the AppImage's start script: the program's own parts, once per version, with a window.
+            // Audit BUILTIN-2: no confirmStart() (this is no successful start of a program update; the start script runs it
+            // with QB_NO_UPDATES, so it is the AppImage's own program)
+            return qb::runInstallFolder(argc, argv, QString::fromLocal8Bit(argv[i + 1]), true);
         }
         if (a == "--versions") {
             if (qEnvironmentVariableIsSet("QB_DEBUG_ENV")) // developer check: nothing of the loader leaks to child processes
@@ -181,6 +204,12 @@ int main(int argc, char **argv)
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
 #endif
     QApplication app(argc, argv);
+    // 0.100.0 (STF4c): the AI's own threads end before the program does (the model registry's unloads, the engine's load); the
+    // windows' close does it before the tools shut down, this catches every other way out
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [] {
+        qb::modelmem::ModelMemory::instance().shutdown();
+        qb::ai::Engine::instance().shutdown();
+    });
 #ifdef Q_OS_WIN
     // W4b: the program keeps everything in its own folder; one it cannot write to (Program Files, a read-only stick)
     // is refused before anything is written elsewhere
@@ -289,6 +318,56 @@ int main(int argc, char **argv)
     if (!selftest)
         qb::mobile::installFullAddons(QStringLiteral("assets:/full-addons"));
 #endif
+    // 0.100.0 (item 145): the program's own parts (the former official add-ons) are installed once per version, before the
+    // plug-ins load. The AppImage's start script has done it already, with a window; this is for a program update, which
+    // carries them beside its program file, and for a start without that script.
+    if (!selftest) {
+        // audit BUILTIN-8: a writer who had add-ons before (0.99.0) is told which parts came back, switched on
+        const bool hadAddons = QDir(qb::addons::addonsRoot()).exists();
+        QSet<QString> before;
+        for (const qb::addons::Installed &in : qb::addons::installedAddons())
+            before.insert(in.manifest.id);
+        QStringList problems;
+        for (const QString &dir : qb::addons::builtinFolders()) {
+            QStringList log;
+            QString error;
+            int count = 0;
+            qint64 bytes = 0;
+            bool ok = false;
+            // audit BUILTIN-9: a window while the packages are unpacked (the AppImage's pre-run shows one as well)
+            if (qb::addons::installBuiltinDue(dir, &count, &bytes) && !qEnvironmentVariableIsSet("QB_NO_DIALOGS")
+                && (QGuiApplication::platformName() != QLatin1String("offscreen"))) {
+                qb::FullInstallWindow win(count, bytes);
+                win.show();
+                QCoreApplication::processEvents();
+                ok = qb::addons::installBuiltin(dir, &log, &error, [&win](int done, int total, const QString &name, qint64 doneBytes) {
+                    win.setProgress(done, total, name, doneBytes);
+                    QCoreApplication::processEvents();
+                });
+            } else {
+                ok = qb::addons::installBuiltin(dir, &log, &error);
+            }
+            if (!ok) {
+                qWarning("built-in parts: not every part could be installed: %s", qPrintable(error));
+                problems << error;
+            }
+            for (const QString &l : log)
+                qb::crash::note(QStringLiteral("built-in parts: ") + l);
+        }
+        QStringList added;
+        if (hadAddons)
+            for (const qb::addons::Installed &in : qb::addons::installedAddons())
+                if (in.builtIn && !before.contains(in.manifest.id))
+                    added << in.manifest.name;
+        added.sort();
+        qb::addons::addStartNotice(qb::addons::partsInstalledNotice(added));
+        // audit BUILTIN-4: a part that could not be installed is told, with the way to repair it
+        if (!problems.isEmpty())
+            qb::addons::addStartNotice(QCoreApplication::translate("main", "Not every part of the program could be installed:\n%1\n\nHelp > "
+                                                                           "Add-ons and Updates > Add-on Manager > Repair Parts tries again.")
+                                           .arg(problems.join(QLatin1Char('\n'))));
+        qb::addons::pruneOldPartCopies();
+    }
     qb::compile::PluginManager::instance().load();
 
     // ---- a writing tool on its own (a desktop-wide shortcut starts this)

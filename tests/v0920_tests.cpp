@@ -1837,14 +1837,14 @@ int main(int argc, char **argv)
         const QByteArray store = readAll(addon + QStringLiteral("/source/src/ModelStore.cpp"));
         const QByteArray cmake = readAll(addon + QStringLiteral("/source/CMakeLists.txt"));
         check(!top.isEmpty() && top == inner && m.value(QStringLiteral("id")).toString() == QLatin1String("translation-proofreading")
-                  && m.value(QStringLiteral("version")).toString() == QLatin1String("1.6") && cmake.contains("set(TP_VERSION \"1.6\")")
+                  && m.value(QStringLiteral("version")).toString() == QLatin1String("2.0") && cmake.contains("set(TP_VERSION \"2.0\")")
                   && m.value(QStringLiteral("minApp")).toString() == QLatin1String(QB_RUNTIME_SINCE),
-              QStringLiteral("Translation Helper 1.6 is in addons/ with its source; its two manifests and its build agree on the version"),
+              QStringLiteral("Translation Helper 2.0 is in addons/ with its source; its two manifests and its build agree on the version"),
               m.value(QStringLiteral("version")).toString());
         check(store.contains("https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/")
                   && !store.contains("Quillbinder_Translation_Addon")
-                  && readAll(addon + QStringLiteral("/source/resources/catalog.json")).contains("\"release\": \"models-1\""),
-              QStringLiteral("it fetches its models from the releases models-1, models-2 and models-3 of this repository"));
+                  && readAll(addon + QStringLiteral("/source/resources/catalog.json")).contains("\"release\": \"models-2\""),
+              QStringLiteral("it fetches its models from the releases models-2, models-3 and models-4 of this repository"));
         {
             // 0.93.0: the pinned entry describes the last published package (the manifest's version, or a lower one while a
             // release is pending: the entry is updated after the release) and this repository; no file names the former repositories

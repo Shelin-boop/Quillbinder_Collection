@@ -87,6 +87,9 @@ private:
     QPushButton *m_pairFirst = nullptr;
     QProgressBar *m_progress = nullptr;
     QLabel *m_note = nullptr;
+    QString m_joinError;     // LIVESYNC-9: why the last join failed; kept until a new join starts or the choice changes
+    bool m_rebuilding = false; // the tree is being rebuilt: that is no choice of the writer
+    QString m_listSignature; // what the list showed last: the timer rebuilds the tree only when it changed
 };
 
 // Hosted Projects: participants, access per device (Editor, Reader, None), priority, backup state, Stop Sharing,

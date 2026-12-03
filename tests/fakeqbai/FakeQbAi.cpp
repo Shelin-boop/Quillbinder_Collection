@@ -5,11 +5,17 @@
 //  - devices: the CPU and the cards of QBAI_FAKE_CARDS ("<name>,<total MB>,<free MB>[,i]" separated by ";", "i" for a
 //    graphics part that shares the RAM); without it one card "Fake Card" with 4096 MB, 3072 MB free; "" for none
 //  - model_memory: the sizes of the files
-//  - load: a file that begins with "FAIL" does not load; one that begins with "NOGPU" does not load on a card
+//  - load: a file that begins with "FAIL" does not load; one that begins with "NOGPU" does not load on a card; 0.100.0: one
+//    that has "CRASH" at its start or after a 48-byte model header ends the process (std::abort), "FAIL" there does not load,
+//    "EMPTY" there loads but transcribes to nothing (the add-on "Transcription Model" checks a model in a process of its own)
 //  - transcribe: "[<language>] The quick brown fox jumps over the lazy dog." in two segments
 //  - synthesize: a sine of 440 Hz at 24 kHz, 50 ms per character of the text, in pieces of 1200 samples (QBAI_FAKE_SLOW_MS
-//    waits after each piece, so that a test can cancel)
-//  - stretch: the samples resampled to 1/speed of their count
+//    waits after each piece, so that a test can cancel). 0.100.0: the sine's phase follows the seed (the same seed gives the
+//    same audio, another seed another one, -1 is random); QBAI_FAKE_COMMA_GAP_MS=<n> makes every "," of the text n ms of real
+//    silence (instead of 50 ms of sine) so that a test finds a gap inside a sentence; QBAI_FAKE_TAIL_MS=<n> puts n ms of
+//    silence at the end of every sentence (a model's trailing silence); the last call's parameters are read with
+//    qbai_fake_last_synth / qbai_fake_last_voice
+//  - stretch, stretch_pitch: the samples resampled to 1/speed of their count (the pitch only counted: qbai_fake_last_pitch)
 //  - output_*: a sound output that plays nothing and counts (qbai_fake_out_stats, qbai_fake_out_set_scale); QBAI_FAKE_NO_SOUND: none
 //  - qbai_fake_stats(&loaded, &loads, &lastDevice, &lastThreads): what the tests look at (not part of the interface)
 #define QBAI_BUILD 1
@@ -23,6 +29,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <random>
 #include <string>
 #include <thread>
 #include <vector>
@@ -142,6 +149,7 @@ struct qbai_model {
     int device = 0;
     int64_t bytes = 0;
     std::vector<std::string> voices, languages;
+    bool empty = false;   // transcribes to nothing ("EMPTY" at the start of the model file)
 };
 
 namespace {
@@ -153,6 +161,10 @@ qbai_model *load(const qbai_load_params *p)
         fail(QBAI_BAD_ARGS, "bad load parameters");
         return nullptr;
     }
+    if (p->kind != QBAI_ASR_WHISPER && p->kind != QBAI_TTS_QWEN) {
+        fail(QBAI_BAD_ARGS, "unknown kind of model");
+        return nullptr;
+    }
     if (fileSize(p->model_path) <= 0) {
         fail(QBAI_BAD_ARGS, "a model file is missing or empty");
         return nullptr;
@@ -161,7 +173,20 @@ qbai_model *load(const qbai_load_params *p)
         fail(QBAI_BAD_ARGS, "no such device");
         return nullptr;
     }
-    const std::string h = head(p->model_path);
+    std::string h = head(p->model_path);
+    if (h.rfind("lmgg", 0) == 0) {   // a real-looking header (ggml's magic, little-endian): the marker follows it (48 bytes)
+        FILE *f = std::fopen(p->model_path, "rb");
+        char buf[8] = {};
+        size_t n = 0;
+        if (f) {
+            std::fseek(f, 48, SEEK_SET);
+            n = std::fread(buf, 1, sizeof buf - 1, f);
+            std::fclose(f);
+        }
+        h.assign(buf, n);
+    }
+    if (h.rfind("CRASH", 0) == 0)
+        std::abort();
     if (h.rfind("FAIL", 0) == 0) {
         fail(QBAI_ERROR, "the fake model says it cannot load");
         return nullptr;
@@ -172,13 +197,12 @@ qbai_model *load(const qbai_load_params *p)
     }
     auto *m = new qbai_model;
     m->kind = p->kind;
+    m->empty = h.rfind("EMPTY", 0) == 0;
     m->device = p->device;
     m->bytes = modelMemory(p->kind, p->model_path, p->extra_path, p->device);
-    if (p->kind == QBAI_TTS_POCKET)
-        m->voices = {"alba", "marius"};
     if (p->kind == QBAI_TTS_QWEN && h.rfind("CUSTOM", 0) == 0)
         m->voices = {"ryan", "vivian"};
-    m->languages = p->kind == QBAI_TTS_QWEN ? std::vector<std::string>{"english", "german"}
+    m->languages = p->kind == QBAI_TTS_QWEN ? std::vector<std::string>{"english", "german", "spanish", "french", "portuguese", "italian", "russian"}
                                             : std::vector<std::string>{"en", "de"};
     g_loaded++;
     g_loads++;
@@ -210,7 +234,7 @@ int modelInfo(qbai_model *m, qbai_model_info *out)
     out->languages = int(m->languages.size());
     out->multilingual = 1;
     out->voice_clone = m->kind == QBAI_TTS_QWEN && m->voices.empty() ? 1 : 0;
-    std::snprintf(out->type, sizeof out->type, "%s", m->kind == QBAI_ASR_WHISPER ? "whisper" : m->kind == QBAI_TTS_POCKET ? "pocket-tts" : "base");
+    std::snprintf(out->type, sizeof out->type, "%s", m->kind == QBAI_ASR_WHISPER ? "whisper" : "base");
     return QBAI_OK;
 }
 
@@ -226,6 +250,13 @@ int transcribe(qbai_model *m, const float *pcm, int64_t samples, const qbai_tran
     const bool v2 = p->size >= int(sizeof(qbai_transcribe_params));
     const std::string lang = p->language ? p->language : "auto";
     const std::string first = "[" + lang + "] The quick brown fox", second = " jumps over the lazy dog.";
+    // QBAI_FAKE_TRANSCRIBE_MS: each piece takes that long (cancellable), so that a test can cancel a transcription that is running
+    if (const char *slowAsr = std::getenv("QBAI_FAKE_TRANSCRIBE_MS"))
+        for (int waited = 0; waited < std::atoi(slowAsr); waited += 20) {
+            if (p->cancel && p->cancel(p->user))
+                return fail(QBAI_CANCELLED, "cancelled");
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
     if (p->cancel && p->cancel(p->user))
         return fail(QBAI_CANCELLED, "cancelled");
     if (p->progress)
@@ -239,6 +270,8 @@ int transcribe(qbai_model *m, const float *pcm, int64_t samples, const qbai_tran
     if (p->progress)
         p->progress(100, p->user);
     std::string all = first + second + (p->translate ? " (in English)" : "");
+    if (m->empty)
+        all.clear();
     if (v2 && p->beam_size > 1)
         all += " (beam " + std::to_string(p->beam_size) + ")";
     if (v2 && p->no_speech_max > 0.f)
@@ -287,6 +320,16 @@ void freePcm(qbai_pcm *pcm)
     pcm->count = 0;
 }
 
+// what the last synthesize call got (qbai_fake_last_synth, qbai_fake_last_voice)
+std::mutex g_lastLock;
+double g_lastTemperature = -1;
+long long g_lastSeed = -2;
+int g_lastSize = 0;
+long long g_lastClipSamples = -1;
+std::string g_lastClipText, g_lastText, g_lastLanguage;
+std::atomic<int> g_synths{0};
+std::atomic<double> g_lastPitch{1.0};
+
 int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
 {
     if (out) {
@@ -294,11 +337,22 @@ int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
         out->count = 0;
         out->rate = 0;
     }
-    if (!m || !p || p->size < int(sizeof(qbai_synth_params)) || !p->text || !*p->text || (!p->chunk && !out))
+    if (!m || !p || p->size < int(QBAI_SYNTH_V2_SIZE) || !p->text || !*p->text || (!p->chunk && !out))
         return fail(QBAI_BAD_ARGS, "bad arguments");
     if (m->kind == QBAI_ASR_WHISPER)
         return fail(QBAI_BAD_ARGS, "the model does not speak");
     const qbai_voice *v = p->voice;
+    {
+        std::lock_guard<std::mutex> g(g_lastLock);
+        g_lastSize = p->size;
+        g_lastTemperature = p->size >= int(sizeof(qbai_synth_params)) ? double(p->temperature) : -1.0;
+        g_lastSeed = p->seed;
+        g_lastText = p->text;
+        g_lastLanguage = p->language ? p->language : "";
+        g_lastClipSamples = v && v->clip ? v->clip_samples : -1;
+        g_lastClipText = v && v->clip_text ? v->clip_text : "";
+    }
+    ++g_synths;
     if (v && v->preset && *v->preset) {
         bool known = false;
         for (const std::string &s : m->voices)
@@ -307,7 +361,38 @@ int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
             return fail(QBAI_BAD_ARGS, "the fake model has no such voice");
     }
     const int rate = 24000;
-    const int64_t total = std::max<int64_t>(int64_t(std::strlen(p->text)) * rate / 20, rate / 10);
+    // the audio: 50 ms per character; a "," is real silence of QBAI_FAKE_COMMA_GAP_MS when that is set; a tail of silence
+    const char *gapEnv = std::getenv("QBAI_FAKE_COMMA_GAP_MS");
+    const int gapMs = gapEnv ? std::atoi(gapEnv) : 0;
+    const char *tailEnv = std::getenv("QBAI_FAKE_TAIL_MS");
+    const int tailMs = tailEnv ? std::atoi(tailEnv) : 0;
+    const std::string text = p->text;
+    std::vector<char> silent;   // per sample: 1 = silence
+    std::vector<float> whole;
+    {
+        const int64_t perChar = rate / 20;
+        double phase0 = 0;
+        long long seed = p->seed;
+        if (seed < 0) {
+            std::random_device rd;
+            seed = (long long)(rd() % 100000);
+        }
+        phase0 = double(seed % 9973) / 9973.0 * 2.0 * M_PI;
+        int64_t pos = 0;
+        for (char c : text) {
+            const int64_t n = (c == ',' && gapMs > 0) ? int64_t(gapMs) * rate / 1000 : perChar;
+            for (int64_t i = 0; i < n; ++i, ++pos) {
+                const bool quiet = c == ',' && gapMs > 0;
+                whole.push_back(quiet ? 0.0f : 0.3f * float(std::sin(2.0 * M_PI * 440.0 * double(pos) / rate + phase0)));
+            }
+        }
+        for (int64_t i = 0; i < int64_t(tailMs) * rate / 1000; ++i)
+            whole.push_back(0.0f);
+        const int64_t minimum = rate / 10;
+        while (int64_t(whole.size()) < minimum)
+            whole.push_back(0.3f * float(std::sin(2.0 * M_PI * 440.0 * double(whole.size()) / rate + phase0)));
+    }
+    const int64_t total = int64_t(whole.size());
     const char *slow = std::getenv("QBAI_FAKE_SLOW_MS");
     const int waitMs = slow ? std::atoi(slow) : 0;
     std::vector<float> all;
@@ -316,9 +401,7 @@ int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
         if (p->cancel && p->cancel(p->user))
             return fail(QBAI_CANCELLED, "cancelled");
         const int64_t n = std::min<int64_t>(1200, total - done);
-        piece.resize(size_t(n));
-        for (int64_t i = 0; i < n; ++i)
-            piece[size_t(i)] = 0.3f * float(std::sin(2.0 * M_PI * 440.0 * double(done + i) / rate));
+        piece.assign(whole.begin() + done, whole.begin() + done + n);
         done += n;
         if (p->chunk) {
             if (p->chunk(piece.data(), n, p->user) == 0)
@@ -391,6 +474,14 @@ int stretch(const float *pcm, int64_t samples, int rate, float speed, qbai_pcm *
         return fail(QBAI_BAD_ARGS, "speed must be between 0.5 and 4.0");
     const std::vector<float> r = resampled(std::vector<float>(pcm, pcm + samples), speed);
     return putPcm(out, r.data(), int64_t(r.size()), rate) ? QBAI_OK : QBAI_NO_MEMORY;
+}
+
+int stretchPitch(const float *pcm, int64_t samples, int rate, float speed, float pitch, qbai_pcm *out)
+{
+    if (!(pitch >= 0.5f && pitch <= 2.0f))
+        return fail(QBAI_BAD_ARGS, "pitch must be between 0.5 and 2.0");
+    g_lastPitch = double(pitch);
+    return stretch(pcm, samples, rate, speed, out);
 }
 
 // ------------------------------------------------------------------ the sound output: nothing is played; the clock runs
@@ -501,11 +592,13 @@ qbai_api makeApi(int version, int size)
         version, size, engineVersion, lastError, deviceCount, deviceGet, setThreads, threads, modelMemory, load, unload,
         modelInfo, voiceName, languageName, transcribe, freeText, synthesize, freePcm, stretch, stretchBegin, stretchFeed, stretchEnd,
         detectLanguage, outputOpen, outputWrite, outputPause, outputResume, outputStop, outputClose, outputPlayed,
+        stretchPitch,
     };
     return a;
 }
 const qbai_api kApi1 = makeApi(1, int(QBAI_API_V1_SIZE));
-const qbai_api kApi2 = makeApi(2, int(sizeof(qbai_api)));
+const qbai_api kApi2 = makeApi(2, int(QBAI_API_V2_SIZE));
+const qbai_api kApi3 = makeApi(3, int(sizeof(qbai_api)));
 
 } // namespace
 
@@ -513,9 +606,28 @@ extern "C" const qbai_api *qbai_get_api(int version)
 {
     if (version < 1 || version > QBAI_API_VERSION)
         return nullptr;
-    return version == 1 ? &kApi1 : &kApi2;
+    return version == 1 ? &kApi1 : version == 2 ? &kApi2 : &kApi3;
 }
 
+// the last synthesize call: the parameter struct's size, the temperature it carried (-1: not in the struct), the seed, the
+// text, the language; the number of calls
+extern "C" __attribute__((visibility("default"))) void qbai_fake_last_synth(int *size, double *temperature, long long *seed, int *calls)
+{
+    std::lock_guard<std::mutex> g(g_lastLock);
+    if (size) *size = g_lastSize;
+    if (temperature) *temperature = g_lastTemperature;
+    if (seed) *seed = g_lastSeed;
+    if (calls) *calls = g_synths.load();
+}
+// the last call's voice: the samples of the reference clip (-1: none) and its text, and the text that was spoken
+extern "C" __attribute__((visibility("default"))) long long qbai_fake_last_voice(char *clipText, int clipTextSize, char *text, int textSize)
+{
+    std::lock_guard<std::mutex> g(g_lastLock);
+    if (clipText && clipTextSize > 0) std::snprintf(clipText, size_t(clipTextSize), "%s", g_lastClipText.c_str());
+    if (text && textSize > 0) std::snprintf(text, size_t(textSize), "%s", g_lastText.c_str());
+    return g_lastClipSamples;
+}
+extern "C" __attribute__((visibility("default"))) double qbai_fake_last_pitch() { return g_lastPitch.load(); }
 extern "C" __attribute__((visibility("default"))) int qbai_fake_detects() { return g_detects.load(); }
 
 extern "C" __attribute__((visibility("default"))) void qbai_fake_stats(int *loaded, int *loads, int *lastDevice, int *lastThreads)

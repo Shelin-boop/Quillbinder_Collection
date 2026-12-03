@@ -5,6 +5,109 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.100.0: the host's cost per commit in a large project (item 132)
+
+Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 --host-time` (two projects of 1,000 documents, project file
+4.0 MiB, 2 cores, localhost; host time on the thread that commits, which is the window's thread when the program hosts itself).
+
+- **A fault found on the way**: a copy of a project of about 100 documents or more never got ready. Every file of the copy costs three control
+  messages (`BLOB_GET`, `BLOB_PUT`, `BLOB_DONE`) and a fast link carried more than the 200 control frames a second that `FrameReader` allows, so the
+  receiver closed the link with `RATE_LIMIT` at once and again at each try. The three file messages now have a budget of their own
+  (`limits::kMaxBlobControlPerSecond`, 5000 a second); everything else keeps 200. Check: `ls1` (`testFrames`).
+- **Before the fix**: a commit of texts alone cost p50 188 ms / p95 239 ms for the project file (read and hashed twice, the file built, written:
+  only the counts had changed) plus the ledger, 229 ms / 279 ms together (plain). Leaving the file unwritten (autosave only) is no way: the
+  project file is a replicated file, `HostSession` sends the one the backend wrote at each commit, and the replicas, `ls5` and `treeHash`
+  compare it. So the file is written inside `afterCommit`, but cheaply: `Project::patchIndexCounts` changes the `words`, `chars` and `modified`
+  of the changed documents and today's line of the `<History>` element in the bytes last read or written (kept in `m_patchBytes`), and writes them
+  with `safesave::writeFile` (one file: atomic by itself, no journal); the SHA-256 is made later, only when a full save needs it
+  (`resolveIndexSha`). It refuses (false, nothing written) when the binder changed in memory, the file was changed elsewhere, it is a follower or
+  a Scrivener project; `ProjectHostBackend::afterCommit` then saves in full, as it does for commits with binder operations or an index path (and it
+  reads and hashes the file again only then). Check: `ls8` (`testTextCommitPatchesProjectFile`: the file is byte for byte what `indexBytes()` makes).
+- **The ledger** (`CommitLedger`) is written whole at each commit (up to 10,000 entries); each commit's compact JSON is now made once and kept
+  (`m_json`), so a write joins bytes instead of building 10,000 JSON objects. Same file bytes. Check: `ls8` (`testLedgerBytes`).
+- **After the fix, per commit, plain** (1,000 documents, project file 4 MB; the machine was shared, so the p95 is noisy): project file part p50 15 ms
+  / p95 52 ms / max 69 ms, ledger p50 7 ms / p95 17 ms, both together p50 23 ms / p95 61 ms / max 86 ms.
+- **Encrypted projects**: the project file is sealed whole (RNP, AES-256, about 20 MB a second here), which cost 181 ms (p50) / 388 ms (p95) per
+  commit at 1,000 documents (4 MB) after the patch above, and nothing can make that cheap while the file is written at every commit. So a
+  commit of texts alone does not write it: `Project::stageIndexCounts` patches the counts into the cached bytes in memory (`primeIndexCache`
+  keeps them decrypted for the host's Project, also after every full write) and `ProjectHostBackend` writes them later in one piece: 2 s after
+  the last such commit, at the latest 10 s after the first (`setCountsDelays`; the suites shorten them with `QB_LS_COUNTS_IDLE_MS` and
+  `QB_LS_COUNTS_MAX_MS`). The seal runs on a thread of its own (`vault::planSeal` on the window's thread takes the recipients' public keys,
+  `vault::sealWith` encrypts with a ring of its own that holds only those, so it never waits for the device ring's lock) and also hashes the
+  sealed bytes; the window's thread then writes the file (`Project::placeIndex`) and `HostSession::publishProjectFile` makes a commit of the
+  project file alone (log record, state, event; the hash is the thread's, no re-read), which is how the replicas get the counts. Never two
+  seals at once: commits that come while one runs stay staged and arm the timer again when it is done. The order rule is in `placeIndex`: a
+  state is refused when a full write of the project file happened since it was staged (generation), and an older state never clears a newer
+  staged one (serial). A full save (binder commit, anything else that saves the project) writes the staged counts with the rest; an autosave
+  never does while a state is staged (`saveImpl`). `flushPending` (called by `HostSession::stop`, before a reopen, and by the backend's
+  destructor) seals and writes what is held back at once; close and stop lose no counts. Plain projects keep the patch path above.
+- **After, encrypted** (1,000 documents, Release build as always: CMakeLists sets Release when none is named), per commit: project file part
+  p50 2.9 ms / p95 5.4 ms (project file 4 MB, `--pad 4000`) and p50 1.2 ms / p95 1.6 ms (1.2 MB, `--pad 1000`); the ledger, sealed whole at each
+  commit, p50 53 ms / p95 78 ms (4 MB) and p50 53 ms / p95 82 ms (1.2 MB); both together p50 57 ms / p95 81 ms and p50 54 ms / p95 84 ms. The
+  held-back write on the window's thread (place the file, tell the replicas) p50 16 ms / max 20 ms (4 MB), p50 8.6 ms / max 12 ms (1.2 MB); the
+  seal itself (about 0.2 s at 4 MB) is off that thread. Before: p50 235 ms / p95 444 ms.
+- Measured again after the guards (encrypted, `--pad 4000`, 2 cores shared with the two child programs and, in earlier runs, other builds): per commit project file part p50 3.0 ms / p95 3.8 ms, ledger p50 57 ms / p95 79 ms, both p50 60 ms / p95 83 ms / max 96 ms; the held-back write on the window's thread p50 24 ms, one run's max 75 ms (a run while another build loaded the machine gave ledger p50 98 ms: the ledger's sealing and the held-back write are the parts that move with the load).
+- **The guards of `placeIndex`** (the review of the encrypted path): the held-back write comes from a timer, so `startSeal` and `flushPending` take a
+  `ServiceScope` (otherwise the window of this device, a follower on the gate, made `Gate::decide` capture the path, `vault::seal` refuse, and the
+  bytes were written and sent as plain text); `vault::planSeal` now answers a gate refusal with `seals` and `failed` both true (never "not
+  sealed"), and `placeIndex` refuses bytes that are not OpenPGP data for a sealed project. It also refuses, and leaves the counts staged, while
+  `settings/journal.json` exists (a save is waiting) and always when the project is leaving; when the file was changed from outside since it was
+  read or written here (a sync program, a recovery that rolled a save forward, a new encryption of the folder with other recipients, which
+  rewrites it) it writes nothing, drops the staged state and keeps the counts marked, so the next save goes through `saveIndex` and keeps a copy
+  of the other version. In `afterCommit`'s reopen branch the new file HostSession wrote is acknowledged (`acknowledgeIndexOnDisk`, which bumps
+  the generation and drops the staged state) before `flushPending`, so no older state is placed over a binder commit. `publishProjectFile` first
+  recovers a broken storage (`tryRecoverStorage`: a failed commit's journal is not overwritten) and refuses while the host takes no commits (a
+  backup freeze). A failing write is logged and tried again after the longest wait, not every 2 s. The plaintext copies of a job are wiped
+  (`crypto::wipe`, also in `vault::sealWith`). Checks: `ls8` (the guards: not sealed, journal, outside change, the reopen branch) and `ls5`
+  (`testEncryptedHost` with the window open and a 100 ms delay: the project file stays sealed after the held-back write; also with QB_LS_STRICT=1).
+  Not checked by a test: the `publishProjectFile` recovery guard after a commit that failed behind its journal (the fault shim needs a child
+  process); the Project-level journal check above covers what that guard protects.
+- **What is left, in plain words**: a backup taken by the host during the seconds before a held-back write carries the counts as of the last write
+  (they are recomputed when a document is edited and written with the next full save); the project file as sent to a replica that joins in that
+  time has the same counts. `HostSession` reads and hashes the project file once per commit (`upsert`), about 15 ms at 4 MB, which the numbers
+  above do not include.
+- Joining: the copy of both 1,000-document projects took 2.8 s (plain) and 3.5 s (encrypted) for the typing device.
+
+## 0.100.0: the faults of the system test's Live Sync cases (part a)
+
+- **A follower that may not write makes its editors read-only** (S-F06): `Follower::isReadOnly()` (Live Sync off: `MainWindow::liveSyncOpenWithoutService`;
+  the Reader role: `ServiceClient::applyState`) is read by `TextEditor::refreshLiveReadOnly()` (when a document is put in, and for every editor of
+  the project when the state changes: `LiveSyncGlue::onState`), by `EditorPane::refreshHeader` (the title) and by `MainWindow::updateActions` (the
+  commands that change the binder). Before, the gate only kept the writes away: the editor took keys and the save counted as done.
+- **Fixed and passing read-only states** (follow-up, F1, S-F01): `Follower::setReadOnly(on, reason, fixed)`; `isFixedReadOnly()` is what the
+  editors, the title, the inspector, the cards and the columns read (`Project::liveReadOnly()`). Fixed: the Reader role (`readOnlyFixed` in the
+  service's state message) and Live Sync turned off on this device. Passing (not fixed): not connected, being brought up to date, the service's
+  connection lost: the fields take input and the gate keeps the writes as drafts, as at 0.99.0. A read-only editor in a moment of reconnecting dropped keys.
+- **The other places that edit** (follow-up, F1): `Project::liveReadOnly()` (the follower is read-only) is read by `BinderModel::flags` (no
+  `ItemIsEditable`/`ItemIsUserCheckable`: the outliner's columns and the binder's rename), `Corkboard::startEdit`, and
+  `Inspector::refreshLiveReadOnly()` (title, synopsis, comment cards; also called from `refreshNotesTab` and at card creation).
+  `LiveSyncGlue::onState` calls them (and `Corkboard`/`Outliner::refreshLiveReadOnly`, which end an open edit without a write) next to the
+  text editors. Checks: suite `v0100a`.
+- **`vault::readFile` and a plain file in an encrypted project: by design** (0.99.0, encryption review L1; looked at again in F1): in a folder whose
+  marker says the files are encrypted and with no conversion under way, a file that does not start like an encrypted one is reported as damaged
+  (`Error::Damaged`), because the next save would write over what may be a damaged file. The one migration path that has plain files there
+  (`sealLiveSyncFiles` in `Service.cpp`, S-F07) therefore reads the raw bytes itself and writes them again through `safesave::writeFile`; that is
+  the intended way, not a workaround to remove.
+- **The vault in the service** (S-F07): `Service::openProject` puts the folder in the vault (`vault::Scope`) before the authority, membership and ledger
+  are read (the service process of the program has no window that did it). A copy's folder is new when it opens and gets its marker with the
+  first files: `replicaReplaced` makes the scope then and writes the Live Sync files that were written plain before (`sealLiveSyncFiles`). The files
+  a host sends are its disk's bytes (manifest and event hashes are of the stored, so for an encrypted project encrypted, bytes): a copy places them
+  **as stored** (`Batch::stageFile(..., asStored)`), never sealed again. (`vault::readFile` of a plain file in a vault folder failed for the reseal;
+  the reseal reads the bytes itself.)
+- **Sharing ended** (S-F05): `W_ENDED` (`ServiceProtocol.h`) is sent to the windows of the project by `Service::stopSharing` (also the way of Leave and of
+  being taken out) before the project is stopped; `LiveSyncGlue` opens the project again (`closeProject`, `openProject`), which no longer finds it
+  in the registry, so it opens without a follower.
+- **Take Over of a draft** (S-F08): a text that was edited in a window is not read anew while its undo steps are there (`DocumentStore::reload`), and
+  a follower compares a text it saves with what it read or handed over last (`writeEntry`). After a lost lock the window's text was its own typed
+  text, equal to the draft, so the take-over saved "no change". `liveSyncDraftAction` clears the modified mark and the undo steps and reloads first.
+- **Drafts counted** (S-F04): the state's `drafts` and `ProjectStatus::draftCount` add the authority's recovery drafts (`RecoveryDrafts::list`, the
+  reunion's) to the outbox's.
+- **Big files in pieces** (AU-25): `savebatch::Batch::stageFile` copies a file already on disk into the staged file in 1 MiB pieces and hashes it
+  from the file; `HostSession` and `ClientSession` place received blobs with it. Where the bytes have to pass through memory anyway (a follower's
+  capture in the same process, a sealed blob store, an encrypted target that has to be sealed) it reads them whole as before.
+- **Wiping** (AU-26): `Wallet.cpp` (`wipeBytes`, `wipeEntries`) and `DeviceIdentity::loadOrCreate` overwrite the plain copies of secrets after use.
+  Qt's implicit sharing: a wipe of a copy detaches first, so only the copy is wiped; the wallet's own entries are wiped by `lock()`.
+
 ## The parts
 
 - **Trust** (`collab/net/`): every device has a key pair and a self-signed certificate; the device id and the pin are made from the
@@ -175,6 +278,8 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   second start made a new session without the grace).
 - **Test switches** (test builds only): `QB_LS_BLOCK` (a file `ls-block.txt` in the data folder lists the devices this one cannot
   reach), `QB_LS_ADDRESS`, `QB_LS_TRACE`, `QB_LS_KILL_AT=<step>` (the service process ends at a named step of the authority).
+  `QB_LS_PORT`, `QB_LS_NO_DISCOVERY` and `QB_LS_PEERS` are read by the service process and, since the system test's family S-F, by
+  the program's own service as well (`ServiceControl`), so that several programs on one machine are devices of their own.
 
 ## 0.99.0: the second audit's fixes (storage, start, switch, pairing)
 
@@ -192,3 +297,83 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
 - **The wallet's and the keys' questions come before the service starts**: `programLiveSyncControl()` and the service process call
   `installWalletDialogs()` and `unlockSharedProjects()` first. `handOffHosting` counts the process as started only when it answers
   on the device's socket (up to 20 s).
+
+## 0.100.0: Live Sync faults, part b (package P1b)
+
+- **The chain's checkpoint (AU-21).** `Proof::Checkpoint` stands for the first steps of a chain: `epoch`, `host`, `baseSeq`, `baseHash` are those
+  of the last step it replaces, `locksDigest` holds the running digest (`chainDigests`: step i's digest is SHA-256 of step i-1's digest and the
+  step's JSON; a checkpoint's digest is the one it states), `signer` is the device that made it. `Authority::persist()` calls `compactedChain`
+  when the chain is longer than `kChainCompactAbove` (800) and keeps `kChainKeep` (400) steps; the result must verify against the old chain
+  first. `verifyChain` finds the oldest epoch both chains have and requires the same digest there (then the steps after it may differ: a fork
+  that is being healed); steps of the new chain with a digest the trusted chain has are "known" (their signatures are not checked again). A
+  chain without a trusted one (join) takes a checkpoint on its signer's word, as it takes the chain of the host it is paired with; a chain
+  with no common step is refused ("another founding"), so a device that is behind the checkpoint pairs again.
+- **Pairing names.** `PairingSession::setDisplayName` (the service gives the name chosen in the options); the identity's own name is the
+  fallback.
+- **Announced id (AU-23).** Superseded by the per-pairing keys of 0.100.0 (section "Discovery keys per pairing and the hidden device key" below).
+- **Socket (AU-24).** `LocalLink::serverName` returns a path in `QStandardPaths::RuntimeLocation` (when it exists and the path is shorter than
+  100 bytes), else the plain name as before; `LocalServer::listen` sets the file's rights to the owner's.
+- **Snapshot titles (AU-22).** `snapshots::displayTitle` translates the two titles the host makes (context `qb::snapshots`); the project keeps
+  the English title.
+- **Comment marks (U-29).** `applyNoteDisplay` gives a comment with a light color a dark text (`DirectFormat::charSpec` skips notes' foreground).
+
+## The third audit's fixes (LIVESYNC-1 to LIVESYNC-15)
+
+- **Partial files in a sealed folder** (LIVESYNC-1): `BlobStore::partialPath` returns a path in `vault::privateFolder()/livesync-partial/<hash of the store>/` where
+  `vault::seals(path(hash))`; `dropStalePartials` (host clean-up, client load) removes plain leftovers. A restart of the program starts such a transfer at 0.
+- **End of sharing** (LIVESYNC-2): `Service::stopSharing` turns the outbox's pending entries into drafts (`ClientSession::pendingToDrafts`) before `stopProject`;
+  `Service::drafts/draftContent/deleteDraft` also read the outbox of a registry entry that is `stopped` (a follower's). The window (`sharingEnded`) writes its
+  captured change sets into the folder and leaves the gate (`Project::setFollower(nullptr)`) before its final save.
+- **Socket** (LIVESYNC-3): `LocalLink::serverName` never returns a bare name on Unix: runtime folder, else `<GenericCache>/qb-ls`, else `~/.qb-ls` (0700, owner and
+  not-a-link checked); `peerIsSelf` (SO_PEERCRED) is checked on accept, on connect and in `isServed`. `legacyServerName` is where 0.99.0 listened (LIVESYNC-15).
+- **Checkpoint** (LIVESYNC-4): `verifyChain` compares a checkpoint's host and base state with the trusted step of its epoch and always checks its signature.
+- **Not changed then**: LIVESYNC-5 and -11, done in 0.100.0 by the section "Discovery keys per pairing and the hidden device key" below. LIVESYNC-6 and -12 were
+  done by the protocol version below.
+
+## 0.100.0: no compatibility with 0.99.x (protocol version 2; LIVESYNC-6, -12)
+
+- **One version everywhere**: `proto::kProtocol` (session messages, `"v"`), `net::kHelloVersion` (the HELLO that both sides of a TLS link send first) and
+  `mdns::kDiscoveryVersion` (the TXT record's `v=`) are all 2; 0.99.x sent 1. A link whose peer's HELLO has another `"v"` ends with the code
+  `PROTOCOL_VERSION` before it is Ready (`TlsLink::onFrames`); `Service::noteWireRefusal` turns it into one notice (at most every 5 minutes, not one per retry)
+  and the pairing windows show it through `ServiceControl::pairingReasonText`. A discovery record of version 1 is not listed. There is no negotiation and no fallback.
+- **Pairings of 0.99.x** (`PeerRecord::legacy`): a `peers.json` of file version 1 holds records without a discovery key; they are read as legacy, stay in
+  the list (the Live Sync page shows "(pair again)"), are not found by `contains` / `find` (no trust) and never match an announced id. The file is
+  written as version 2 and keeps the mark (`"legacy": true`); pairing the device again replaces the record. The fixed instance id is never announced
+  (`Service::announcedNow`); the pairing's confirmation without a discovery key ends with `PROTOCOL_VERSION`. Kept for the same computer:
+  `legacyServerName` and the W_STOP to a 0.99.0 service process (LIVESYNC-15).
+- **Checkpoint** (LIVESYNC-12): the chain is shortened in `Authority::persist` as before; now every member can read a checkpoint. A device whose chain
+  ends before a checkpoint cannot anchor the new chain: `Authority::onAuthority` checks the chain alone (the checkpoint's signature by a member) and emits
+  `rejoinNeeded` instead of refusing an unknown device; `Service` shows a notice that the project has to be left and joined again. LIVESYNC-4's checks are unchanged.
+- **Test switch**: `QB_LS_HELLO_V` sets the version of the HELLO a test build sends (a fake peer of another version; suite `v0100u`).
+
+## 0.100.0: discovery keys per pairing and the hidden device key (LIVESYNC-11, LIVESYNC-5; wire version unchanged, 2)
+
+0.100.0 refuses 0.99.x anyway, so the wire changed inside protocol version 2 (an earlier 0.100.0 test build and this one do not talk).
+
+- **Keys per pairing** (LIVESYNC-11). The device has no key of its own for discovery any more (`device.json` no longer keeps `dsk`; an old one is dropped). Each
+  `PairingSession` makes `myKey` (`DeviceIdentity::newDiscoveryKey`, 16 random bytes) and sends it in `PAIR_CONFIRM` with a "match" only; `PeerRecord`
+  keeps `myKey` (made here, for that peer) and `discoveryKey` (the one the peer made for this device) in `peers.json` (`mykey`, `dsk`; file version 3).
+  A record without both keys (0.99.x, or a 0.100.0 test build with one key for all) reads as `legacy` (pair again). The id announced for a peer is
+  `announcedId(myKey, hour)` (`PeerRecord::announcedFor`); a peer finds a device with `announces(id, hour)` (its `discoveryKey`, hours -12 to +12).
+  `Service::announcedNow` returns one id per non-legacy peer (a handful at most) and, while the pairing window is open, one random id of the window
+  with the pairing flag; `refreshAnnouncedId` (presence timer, and whenever `peers.json` or the window changes) publishes the set with
+  `Discovery::publishSet` (one mDNS instance per id; an id that is no longer announced says goodbye). Unpairing (`PeerStore::remove`) drops the record, so
+  its key is no longer used for any future hour; the other peers' records are not touched, so devices that are offline need nothing. With no peers and no
+  window nothing is published.
+- **Throwaway certificate** (LIVESYNC-5). `TlsLink` makes a new ECDSA P-256 key and certificate for each connection (`Impl::ephemeral`); the TLS handshake
+  accepts any well formed self-signed certificate and trusts nothing by it. The device key signs inside the channel (`TlsLink.h` has the sequence):
+  KNOCK (client; HMAC of the exporter `key_material_export("QB-LS-CHANNEL-1")` under each secret it shares with the server, or `pair:true`), the server's ID
+  (public key + signature over `QB-LS-ID-S1 || binding`), the client's ID (signature over `QB-LS-ID-C1 || binding || server pin`), then the HELLO
+  as before. The exporter differs in every TLS session, so a proof cannot be replayed or relayed. A signature that does not verify ends the link with
+  `IDENTITY_MISMATCH`. A server answers a knock that no secret fits (or `pair` with the window closed) with `NOT_PAIRED` and shows nothing.
+- **Secrets** (`TrustPolicy::knockKeys`). A pairing's secret is `pairSecret(myKey, discoveryKey)` (a hash of the two keys in sorted order: both sides
+  get the same). Devices of one project that never paired with each other knock with `pinSecret(pin of the server)`; a server accepts it for anyone
+  (`Service::memberTrust` adds the secret of its own pin) and then decides by the client's proved key (membership). So a device is shown only to
+  a device that knows a secret: a pairing's key, or its pin. **Limit**: a device that knows the pin (a removed member of a shared project, that never paired)
+  can still make a server show itself; the pin identifies the device anyway. A secret of a pairing belongs to that peer's pin: a link whose proved key is
+  another is refused (`claimedPin`).
+- **Pairing**: the client has no secret, it sends `pair:true`; a server whose window is open (`TrustPolicy::pairingOpen`) shows its key, then the guest
+  shows its own. The key of a device is thus shown to anyone who asks only while the writer has opened the window (a deliberate, two-minute act), because the
+  codes are made from both keys. The code comparison is unchanged.
+- **Test hooks**: `TlsLink::setNoKnockForTest`, `setForgedProofForTest`, `tlsPeerCertificate`; `PeerRecord::makeKeys` for a pair of records. Suite `v0100u`
+  (per-peer keys, announced ids, a raw client sees only a throwaway certificate, a forged proof, pairing over TLS) and `v0100b` (pairing keys).

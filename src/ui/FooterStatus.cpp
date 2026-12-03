@@ -1,5 +1,7 @@
 #include "FooterStatus.h"
 
+#include "FullMessageDialog.h"
+
 #include <QApplication>
 #include <QFontMetrics>
 #include <QGraphicsOpacityEffect>
@@ -180,6 +182,12 @@ void FooterStatus::mousePressEvent(QMouseEvent *e)
         e->accept();
         return;
     }
+    // 0.100.0 (item 134): a message that is cut off (or shrunk to a mark) opens in full in a small window
+    if (e->button() == Qt::LeftButton && !m_cutText.isEmpty()) {
+        FullMessageDialog::showFull(this, m_cutText);
+        e->accept();
+        return;
+    }
     QWidget::mousePressEvent(e);
 }
 
@@ -199,6 +207,7 @@ void FooterStatus::render()
     int avail = width();
     int x = 0;
     m_mark = false;
+    m_cutText.clear();
 
     // the link first: its width is kept; narrow: a mark "!" with the same click and tooltip
     const QFontMetrics fm(m_text->font());
@@ -227,6 +236,7 @@ void FooterStatus::render()
                 if (full > textAvail) {
                     text = fm.elidedText(shown, Qt::ElideRight, qMax(0, textAvail - 12));
                     tip = shown;
+                    m_cutText = shown;
                 } else {
                     tip = QString();
                 }
@@ -234,6 +244,7 @@ void FooterStatus::render()
                 m_mark = true;
                 text = kMark;
                 tip = m_noteActionText.isEmpty() ? shown : shown + QLatin1Char('\n') + m_noteActionText;
+                m_cutText = shown;
                 style = QStringLiteral("QLabel { color: %1; }").arg(QApplication::palette(this).color(QPalette::Highlight).name());
             }
         } else {
@@ -244,6 +255,7 @@ void FooterStatus::render()
                 m_mark = true;
                 text = kMark;
                 tip = m_saveText + QLatin1Char('\n') + m_saveTip;
+                m_cutText = m_saveText + QLatin1Char('\n') + m_saveTip;
                 const char *c = m_kind == Saved ? "#2e9e4f" : m_kind == Pending ? "#e0a100" : "#d0213b";
                 style = QStringLiteral("QLabel { color: %1; }").arg(QLatin1String(c));
             }

@@ -44,8 +44,11 @@ dash = lambda l: ("-" + l) if l else ""   # the part of a name or a tag that a l
 
 # ---- CMakeLists.txt
 check("three lines, 0.x.y each", all(v and re.fullmatch(r"\d+\.\d+\.\d+", v) for v in (lin, win, andr)), (lin, win, andr))
-check("the functional level (the first two numbers) is the same on every system",
-      lin.split(".")[:2] == win.split(".")[:2] == andr.split(".")[:2], (lin, win, andr))
+# Linux leads: while a Linux part is built, Windows and Android may still be at a lower functional level (the first two
+# numbers) and are raised in their own parts, but never higher than Linux
+lvl = lambda v: tuple(int(x) for x in v.split(".")[:2])
+check("the functional level (the first two numbers) of Windows and Android is the same as Linux's or lower (Linux leads), never higher",
+      all(re.fullmatch(r"\d+\.\d+\.\d+", v) and lvl(v) <= lvl(lin) for v in (win, andr)), (lin, win, andr))
 check("Linux keeps APP_VERSION as the first line that starts with set(APP_VERSION \"",
       cm.index('set(APP_VERSION "') < cm.index('set(APP_VERSION_WINDOWS "') < cm.index('set(APP_VERSION_ANDROID "'))
 check("the build takes the system's own line before the label and the shown version are made",
@@ -98,6 +101,7 @@ try:
     copy = os.path.join(work, "repo")
     for d in ("tools", "docs", os.path.join("packaging", "update-feed")):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(copy, d), ignore=shutil.ignore_patterns("dev-notes", "*.png", "__pycache__"))
+    shutil.copy(os.path.join(ROOT, "packaging", "builtin-addons.txt"), os.path.join(copy, "packaging", "builtin-addons.txt"))   # release-notes.py reads it
     level = ".".join(lin.split(".")[:2])
     wv, av = level + ".7", level + ".9"
     text = cm.replace('set(APP_VERSION_WINDOWS "%s")' % win, 'set(APP_VERSION_WINDOWS "%s")' % wv) \
@@ -179,6 +183,7 @@ try:
     dcopy = os.path.join(dry, "repo")
     for d in ("tools", "docs", os.path.join("packaging", "update-feed"), os.path.join("packaging", "linux"), ".github"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(dcopy, d), ignore=shutil.ignore_patterns("dev-notes", "*.png", "__pycache__", "licenses", "*.desktop"))
+    shutil.copy(os.path.join(ROOT, "packaging", "builtin-addons.txt"), os.path.join(dcopy, "packaging", "builtin-addons.txt"))
     dtext = cm
     for var in ("APP_VERSION", "APP_VERSION_WINDOWS", "APP_VERSION_ANDROID"):
         dtext = re.sub(r'^set\(%s "[^"]*"\)' % var, 'set(%s "1.0.0")' % var, dtext, flags=re.M)

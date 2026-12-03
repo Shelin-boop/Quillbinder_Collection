@@ -16,31 +16,24 @@ namespace speech {
 struct CatalogEntry {
     QString id;            // "medium"
     QString title;         // "Medium (recommended)"
-    QString file;          // file name at the source: "ggml-medium-q5_0.bin"
-    QString sha1;          // of the file at the source (whisper.cpp's model list)
-    QString sha256;        // of the same file (0.64.1: what decides; Hugging Face's Git LFS id)
+    QString file;          // file name at the source: "ggml-large-v3-turbo-q8_0.bin"
+    QString sha1;          // (not used since 0.100.0)
+    QString sha256;        // of the file at the source (Hugging Face's Git LFS id)
     qint64 approxBytes = 0;
     int audioLayers = 0, textLayers = 0, mels = 0;   // what the header must say
     bool translates = true;
     QString impact;        // one paragraph for the options
 };
 
+// 0.100.0 (item 140): the list has one entry, the model of the program's catalog (Whisper large-v3-turbo, 8 bit): the file name, size
+// and SHA-256 the download window checks, and what the model's description in its file must say.
 QList<CatalogEntry> catalog();
 const CatalogEntry *catalogEntry(const QString &id);
-const CatalogEntry *catalogEntryBySha1(const QString &sha1);
-// The known model with these sums (sumsMatch), or nullptr (0.64.1).
-const CatalogEntry *catalogEntryBySums(const QString &sha1, const QString &sha256);
-QString recommendedModel();               // "medium"
-// The usable original source: whisper.cpp's model files on Hugging Face.
-QString officialBase();                   // https://huggingface.co/ggerganov/whisper.cpp/resolve/main
-// Where to fetch a model: the official source, or another address (a folder: the file name is
-// added; an address that ends in ".bin": taken as it is).
-QString downloadUrl(const CatalogEntry &e, const QString &otherAddress = QString());
-// An address a model may come from (0.64.1, the external audit's X-8): https, or http only on this
-// computer (127.0.0.1, ::1, localhost: nothing goes over the network).
-bool addressAllowed(const QUrl &url);
-// The file's sums match the known ones of e (SHA-256 where known, else SHA-1).
-bool sumsMatch(const CatalogEntry &e, const QString &sha1, const QString &sha256);
+QString recommendedModel();               // "large-v3-turbo-q8"
+// The only original source: whisper.cpp's model files on Hugging Face.
+QString officialBase();                   // https://huggingface.co/ggerganov/whisper.cpp/resolve/<commit>
+// Where the model comes from: officialBase() and the file's name (https, Qt Network, on every system).
+QString downloadUrl(const CatalogEntry &e);
 
 struct ModelHeader {
     bool ok = false;
@@ -167,19 +160,24 @@ class WavWriter
 public:
     ~WavWriter();
     bool open(const QString &file, QString *error);
-    void write(const float *samples, int n);   // 16 kHz mono, -1..1
+    // 16 kHz mono, -1..1. false: this or an earlier write, seek or flush failed (the disk is full, the drive is gone): errorString()
+    // says why; what was written before stays in the file (TRANSCRIPTION-5)
+    bool write(const float *samples, int n);
     void close();
+    bool failed() const { return !m_error.isEmpty(); }
+    QString errorString() const { return m_error; }
     bool isOpen() const;
     qint64 samples() const { return m_samples; }
     QString file() const { return m_path; }
 
 private:
-    void updateHeader();
+    bool updateHeader();
     struct Impl;
     Impl *d = nullptr;
     QString m_path;
     qint64 m_samples = 0;
     qint64 m_sinceHeader = 0;
+    QString m_error;
 };
 
 } // namespace speech

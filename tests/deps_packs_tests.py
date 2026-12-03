@@ -34,7 +34,7 @@ def pack(*args, env=None):
                           env=dict(os.environ, **(env or {})))
 
 
-NAMES = ("ffmpeg", "whisper", "translator", "crypto", "onnxruntime", "aiengine")
+NAMES = ("ffmpeg", "whisper", "translator", "crypto", "onnxruntime", "aiengine", "espeak")
 dp = read("tools/deps-pack.sh")
 wf = read(".github/workflows/deps.yml")
 
@@ -47,7 +47,7 @@ for n in NAMES:
     check(f"the recipe of {n} names its pack, the machine and the files its hash comes from",
           r.returncode == 0 and f"pack: {n} linux format" in r.stdout and "machine:" in r.stdout and "file tools/get-" in r.stdout
           and re.fullmatch(r"[0-9a-f]{64}", hashes[n]) is not None, r.stdout + r.stderr)
-check("the six recipes differ", len(set(hashes.values())) == 6)
+check("the seven recipes differ", len(set(hashes.values())) == 7)
 check("the translator's recipe holds its two scripts",
       "file tools/get-translator-deps.sh " in pack("recipe", "translator").stdout
       and "file addons/translation-proofreading/source/packaging/build-deps.sh " in pack("recipe", "translator").stdout)
@@ -55,7 +55,8 @@ check("the new recipes hold their scripts",
       "file tools/get-crypto.sh " in pack("recipe", "crypto").stdout
       and "file tools/get-onnxruntime.sh " in pack("recipe", "onnxruntime").stdout
       and "file tools/get-ai-engine.sh " in pack("recipe", "aiengine").stdout
-      and "file tools/ai-engine/qwentts/CMakeLists.txt " in pack("recipe", "aiengine").stdout)
+      and "file tools/ai-engine/qwentts/CMakeLists.txt " in pack("recipe", "aiengine").stdout
+      and "file tools/get-espeak.sh " in pack("recipe", "espeak").stdout)
 check("the FFmpeg recipe holds the signature script", "file tools/verify-ffmpeg-source.sh " in pack("recipe", "ffmpeg").stdout)
 for n, words in (("ffmpeg", ("FFmpeg 9.1", "LGPL-2.1-or-later", "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz")),
                  ("whisper", ("whisper.cpp", "MIT", "https://github.com/ggml-org/whisper.cpp")),
@@ -64,7 +65,9 @@ for n, words in (("ffmpeg", ("FFmpeg 9.1", "LGPL-2.1-or-later", "https://ffmpeg.
                  ("crypto", ("Botan 3.14.1", "RNP v0.18.1", "json-c", "bzip2", "BSD-2-Clause", "https://github.com/rnpgp/rnp")),
                  ("onnxruntime", ("ONNX Runtime 1.32.0", "MIT", "Maven Central", "com.microsoft.onnxruntime:onnxruntime")),
                  ("aiengine", ("ggml v1.1.1", "whisper.cpp v1.9.6", "llama.cpp b12808", "qwentts.cpp", "Sonic", "MIT", "Apache-2.0",
-                               "https://github.com/ggml-org/llama.cpp"))):
+                               "https://github.com/ggml-org/llama.cpp")),
+                 ("espeak", ("espeak-ng 1.51+dfsg-12build1", "GPL-3.0-or-later", "static library", "text-to-phonemes", "English and German",
+                             "SHA-256", "CVE-2023-49990", "archive.ubuntu.com"))):
     a = pack("about", n)
     check(f"the text of the {n} pack says what is inside, its license and its source",
           a.returncode == 0 and a.stdout.count("\n") == 2 and a.stdout.startswith("Inside:") and "\nLicense" in a.stdout
@@ -74,19 +77,20 @@ check("the repository with the packs defaults to this one",
       re.search(r"^REPO=\$\{QB_DEPS_REPO:-Shelin-boop/Quillbinder_Collection\}$", dp, re.M) is not None)
 
 # ---------------------------------------------------------------------------------------------------- the workflow
-check("the workflow builds the six packs",
-      re.search(r"pack: \[ffmpeg, whisper, translator, crypto, onnxruntime, aiengine\]", wf) is not None)
+check("the workflow builds the seven packs",
+      re.search(r"pack: \[ffmpeg, whisper, translator, crypto, onnxruntime, aiengine, espeak\]", wf) is not None)
 for f in ("tools/get-ffmpeg.sh", "tools/build-ffmpeg.sh", "tools/verify-ffmpeg-source.sh", "tools/get-whisper.sh",
           "tools/get-translator-deps.sh", "addons/translation-proofreading/source/packaging/build-deps.sh",
-          "tools/get-crypto.sh", "tools/get-onnxruntime.sh", "tools/get-ai-engine.sh", "tools/ai-engine/**",
+          "tools/get-crypto.sh", "tools/get-onnxruntime.sh", "tools/get-ai-engine.sh", "tools/ai-engine/**", "tools/get-espeak.sh",
           "tools/deps-pack.sh"):
     check(f"a change of {f} starts the workflow", f"      - '{f}'\n" in wf)
-check("the workflow runs the six scripts and packs the six",
+check("the workflow runs the seven scripts and packs the seven",
       all(s in wf for s in ("ffmpeg) script=tools/get-ffmpeg.sh", "whisper) script=tools/get-whisper.sh",
                             "translator) script=tools/get-translator-deps.sh",
                             "translator) tools/deps-pack.sh pack translator out build/translator-deps",
                             "crypto) script=tools/get-crypto.sh", "onnxruntime) script=tools/get-onnxruntime.sh",
-                            "aiengine) script=tools/get-ai-engine.sh",
+                            "aiengine) script=tools/get-ai-engine.sh", "espeak) script=tools/get-espeak.sh",
+                            "espeak) tools/deps-pack.sh pack espeak out build/espeak-ng", "espeak) dirs=(build/espeak-ng)",
                             "crypto) tools/deps-pack.sh pack crypto out build/crypto",
                             "onnxruntime) tools/deps-pack.sh pack onnxruntime out build/onnxruntime",
                             "aiengine) tools/deps-pack.sh pack aiengine out build/ai-engine")))
@@ -98,7 +102,7 @@ check("the FFmpeg step prints the SHA-256 of the signed source for the pin",
       "pin this" in wf and "SHA-256 of" in wf and "verify-ffmpeg-source:" in wf)
 check("only the job publish may write", len(re.findall(r"contents: write", wf)) == 1
       and re.search(r"^permissions:\n  contents: read\n", wf, re.M) is not None)
-for s in ("get-ffmpeg.sh", "get-whisper.sh", "get-translator-deps.sh", "get-crypto.sh", "get-onnxruntime.sh", "get-ai-engine.sh"):
+for s in ("get-ffmpeg.sh", "get-whisper.sh", "get-translator-deps.sh", "get-crypto.sh", "get-onnxruntime.sh", "get-ai-engine.sh", "get-espeak.sh"):
     check(f"{s} asks for a pack first and builds from source without one",
           '"$ROOT/tools/deps-pack.sh" fetch' in read(f"tools/{s}") and "QB_DEPS_PACK=0" in read(f"tools/{s}"))
 
@@ -184,6 +188,7 @@ esac
     fakes = {"crypto": ["lib/librnp.a", "lib/libbotan-3.a", "include/rnp/rnp.h", "licenses/LICENSE-botan.txt"],
              "onnxruntime": ["lib/libonnxruntime.so", "lib/libonnxruntime.so.1.32.0", "include/onnxruntime_c_api.h",
                              "licenses/LICENSE-onnxruntime.txt"],
+             "espeak": ["lib/libespeak-ng.a", "include/espeak-ng/espeak_ng.h", "data-min/phontab", "licenses/COPYING-espeak-ng.txt"],
              "aiengine": ["lib/libggml.so", "lib/libsonic.so", "lib/libggml-cpu-haswell.so", "include/ggml.h",
                           "licenses/LICENSE-ggml.txt"]}
     for name, files in fakes.items():
@@ -203,7 +208,7 @@ esac
     pre = os.path.join(work, "prefix-empty")
     os.makedirs(pre)
     check("a pack of an unfinished prefix is refused", all(pack("pack", n, os.path.join(work, "out-x"), pre).returncode != 0
-                                                          for n in ("crypto", "onnxruntime", "aiengine")))
+                                                          for n in ("crypto", "onnxruntime", "aiengine", "espeak")))
     # fetch of the ONNX Runtime pack with a made-up gh
     fake2 = os.path.join(work, "repo2")
     os.makedirs(os.path.join(fake2, "tools"))
@@ -272,6 +277,17 @@ esac
 finally:
     shutil.rmtree(work, ignore_errors=True)
 
+# espeak-ng (0.100.0): fetched through its pack, listed in the usage, never pinned before the pack exists
+check("get-espeak.sh tries the espeak pack before it builds, and keeps its stamp check for a fetched pack",
+      read("tools/get-espeak.sh").find('fetch espeak "$PREFIX" && done_here') > read("tools/get-espeak.sh").find("if done_here")
+      and read("tools/get-espeak.sh").find('fetch espeak "$PREFIX" && done_here') < read("tools/get-espeak.sh").find("dpkg-source")
+      and "A pack of tools/deps-pack.sh was not made" not in read("tools/get-espeak.sh"))
+check("deps-pack.sh lists fetch and pack of espeak in its usage",
+      "deps-pack.sh fetch espeak <prefix>" in dp and "pack crypto|onnxruntime|aiengine|espeak" in dp)
+check("a recipe without a line in deps-packs.txt builds from source (espeak until it is pinned)",
+      "no pack of this espeak recipe" in pack("fetch", "espeak", "/nonexistent/qb-espeak", env={"QB_DEPS_PACK": "1"}).stdout
+      or any(l.split()[0] == "espeak" for l in read("tools/deps-packs.txt").splitlines() if l.strip() and not l.startswith("#")))
+
 # ---------------------------------------------------------------------------------------------------- the Linux workflows (0.99.0)
 # every job that configures the program on Linux fetches the encryption, AI engine and ONNX Runtime packs first
 for rel, first_config in ((".github/workflows/release.yml", "cmake -S . -B build -G Ninja"),
@@ -291,6 +307,9 @@ check("release.yml: the job tests reads the caches of the three packs",
           for n, m in (("crypto", "crypto"), ("aiengine", "aiengine"), ("onnxruntime", "onnxruntime"))))
 other = [f for f in os.listdir(os.path.join(ROOT, ".github/workflows")) if f.endswith(".yml")
          and "cmake -S . -B build" in read(".github/workflows/" + f)]
+check("a machine without gh downloads a pack from the public address, and only the pinned SHA-256 lets it be used",
+      'command -v gh >/dev/null; then' in dp and 'https://github.com/$REPO/releases/download/$tag/$file' in dp
+      and dp.index('releases/download/$tag/$file') < dp.index('does not have the SHA-256 pinned'))
 check("release.yml: the job tests runs the three scripts before its configure",
       0 < rel_text.find("tools/get-crypto.sh > /tmp/crypto.log") < rel_text.find("cmake -S . -B build -G Ninja")
       and "tools/get-ai-engine.sh > /tmp/ai-engine.log" in rel_text and "tools/get-onnxruntime.sh > /tmp/onnxruntime.log" in rel_text)

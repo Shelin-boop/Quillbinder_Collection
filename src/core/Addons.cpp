@@ -14,10 +14,12 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QLockFile>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
 #include <QThread>
+#include <memory>
 #ifdef Q_OS_ANDROID
 #include <QStandardPaths>
 #endif
@@ -32,6 +34,12 @@ namespace qb {
 namespace addons {
 
 // ------------------------------------------------------------------ helpers
+
+namespace {
+// 0.100.0 (item 145): while the program's own parts are installed, a part that was switched off stays switched off
+// (the installer switches a package on, as the writer asked by installing it)
+bool g_keepState = false;
+} // namespace
 
 #ifdef Q_OS_ANDROID
 // Android (0.91.3, 2026-11-16): add-ons keep program libraries, and Android loads libraries only from the app's own
@@ -294,7 +302,9 @@ PackageInfo inspectData(const QByteArray &data, const QString &appVersion, int d
             return info;
         }
         const Manifest old = readManifestFile(addonsRoot() + QLatin1Char('/') + m.id + QLatin1String("/manifest.json"));
-        if (!old.id.isEmpty()) {
+        if (!old.id.isEmpty() && isPart(m.id)) {
+            info.note = tr("This replaces a part of the program (version %1).").arg(old.version);
+        } else if (!old.id.isEmpty()) {
             const int c = compareVersions(m.version, old.version);
             info.note = c > 0   ? tr("Replaces version %1.").arg(old.version)
                         : c < 0 ? tr("Older than the installed version %1; it will replace it.").arg(old.version)
@@ -514,7 +524,7 @@ bool finish(const Prepared &p, QStringList *log, bool *restart, QString *error)
             *log << tr("Program version %1 installed. It starts the next time you open the program.").arg(m.version);
     } else {
         QString why;
-        if (!setEnabled(m.id, true, &why)) {   // 0.92.0 (QBA-F05)
+        if (!g_keepState && !setEnabled(m.id, true, &why)) {   // 0.92.0 (QBA-F05)
             if (error)
                 *error = tr("Add-on \"%1\" was unpacked, but it could not be switched on (%2). Free some space or check "
                             "the folder, then switch it on in the Add-on Manager.").arg(m.name, why);
@@ -746,11 +756,27 @@ bool PackageInfo::hasProgramUpdate() const
 
 QString trustProblem(const PackageInfo &info, Unsigned policy)
 {
+    bool relaxed = false;
 #ifdef QB_TEST_SWITCHES
     // builds with the tests: the suites install packages they make themselves (QB_REQUIRE_SIGNED checks the rule)
-    if (!qEnvironmentVariableIsSet("QB_REQUIRE_SIGNED"))
+    if (!qEnvironmentVariableIsSet("QB_REQUIRE_SIGNED")) {
         policy = Unsigned::AllowAll;
+        relaxed = true;
+    }
 #endif
+    // 0.100.0 (audit BUILTIN-10): a package that is not signed by the Quillbinder project never takes the place of a part of the
+    // program, not even after the warning (the parts come from the program's own folders; these install with g_keepState set)
+    if (!g_keepState && !relaxed) {
+        QList<const PackageInfo *> todo{&info};
+        while (!todo.isEmpty()) {
+            const PackageInfo *p = todo.takeFirst();
+            for (const PackageInfo &n : p->nested)
+                todo << &n;
+            if (p->manifest.kind == QLatin1String("addon") && isBuiltin(p->manifest.id) && !p->trusted())
+                return tr("\"%1\" is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.")
+                    .arg(p->manifest.name);
+        }
+    }
     if (policy == Unsigned::AllowAll)
         return QString();
     // the parts to look at: the package itself, or the parts of a bundle that are installed
@@ -765,6 +791,8 @@ QString trustProblem(const PackageInfo &info, Unsigned policy)
     for (const PackageInfo &p : std::as_const(parts)) {
         if (p.trusted())
             continue;
+        // 0.100.0 (audit BUILTIN-10): a package that is not signed by the project never takes the place of a part of the program
+        // (the parts come from the program's own folders; these install with g_keepState set)
         if (p.manifest.kind == QLatin1String("core"))
             return tr("This program update is not signed by the Quillbinder project, so it is not installed. Program "
                       "updates are installed only with the project's signature; download the update from the project's "
@@ -779,7 +807,10 @@ QString trustProblem(const PackageInfo &info, Unsigned policy)
 
 PackageInfo inspect(const QByteArray &data)
 {
-    return inspectData(data, QStringLiteral(QB_APP_VERSION), 0);
+    // QB_TEST_APP_VERSION (test builds only): a suite that installs a package made for the next program version before the
+    // version number is raised
+    const QString pretend = QB_TEST_ENV("QB_TEST_APP_VERSION");
+    return inspectData(data, pretend.isEmpty() ? QStringLiteral(QB_APP_VERSION) : pretend, 0);
 }
 
 PackageInfo inspect(const QString &file)
@@ -798,28 +829,133 @@ PackageInfo inspect(const QString &file)
     return inspect(f.readAll());
 }
 
-bool installBundledDue(const QString &dir, int *count, qint64 *bytes)
+namespace {
+
+QString markerFor(const char *prefix) { return dataDir() + QLatin1Char('/') + QLatin1String(prefix) + QStringLiteral(QB_APP_VERSION); }
+
+// the package's manifest, read without unpacking it
+Manifest packageManifest(const QString &file)
 {
-    const QFileInfoList packages = QDir(dir).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
-    const QString marker = dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION);
-    qint64 total = 0;
-    for (const QFileInfo &fi : packages)
-        total += fi.size();
-    if (count)
-        *count = int(packages.size());
-    if (bytes)
-        *bytes = total;
-    return !packages.isEmpty() && !QFile::exists(marker);
+    ZipReader zr(file);
+    if (!zr.isValid())
+        return {};
+    return Manifest::fromJson(QJsonDocument::fromJson(zr.fileData(QStringLiteral("manifest.json"))).object());
 }
 
-bool installBundled(const QString &dir, QStringList *log, QString *error,
-                    const std::function<void(int, int, const QString &, qint64)> &progress)
+// 0.100.0 (audit BUILTIN-10/11): the file in an add-on's folder that says "this copy was installed from the program's own folder"
+QString partMarkFile(const QString &id) { return addonsRoot() + QLatin1Char('/') + id + QLatin1String("/.builtin-part"); }
+
+// 0.100.0 (audit BUILTIN-11): the program version whose set of parts is installed (written when a program installed its own set)
+QString partsForFile() { return dataDir() + QLatin1String("/builtin-parts-for"); }
+
+bool partsAreCurrent()
 {
+    QFile f(partsForFile());
+    return f.open(QIODevice::ReadOnly) && QString::fromUtf8(f.readAll()).trimmed() == QLatin1String(QB_APP_VERSION);
+}
+
+// are the files of an installed add-on all there, with their sizes (audit BUILTIN-4: a part with a damaged library is not "there")
+bool filesIntact(const Manifest &have)
+{
+    for (const FileEntry &fe : have.files) {
+        const QFileInfo fi(addonsRoot() + QLatin1Char('/') + have.id + QLatin1Char('/') + fe.path);
+        if (!fi.isFile() || fi.size() != fe.size)
+            return false;
+    }
+    return true;
+}
+
+enum class Mode { Bundled, PartsFill, PartsExact };
+
+// a part of the program that is installed already: installing it again would change nothing. A copy that does not come from the
+// program's own folder (an add-on of the same id that was installed from a file) is no part and never keeps the real one out.
+// Fill: a part of the program that is newer than this one stays (the pre-run of an AppImage must not undo a program update's
+// parts); exact: the installed set is the one of the running program, in either direction (audit BUILTIN-11).
+bool partIsThere(const Manifest &m, Mode mode)
+{
+    const Manifest have = readManifestFile(addonsRoot() + QLatin1Char('/') + m.id + QLatin1String("/manifest.json"));
+    if (have.id.isEmpty() || !filesIntact(have))
+        return false;
+    const int c = compareVersions(have.version, m.version);
+    if (c > 0)
+        return mode == Mode::PartsFill && QFile::exists(partMarkFile(m.id));
+    if (c < 0 || have.files.size() != m.files.size())
+        return false;
+    for (int i = 0; i < have.files.size(); ++i)
+        if (have.files.at(i).path != m.files.at(i).path || have.files.at(i).sha256 != m.files.at(i).sha256)
+            return false;
+    return true;
+}
+
+QByteArray fileSha256(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    h.addData(&f);
+    return h.result().toHex();
+}
+
+// 0.100.0 (audit BUILTIN-3): the folder of a program update lies in the data folder, where nothing checks it again after the
+// install; its packages must be the files of the update's manifest (whose program file the launcher checks against the signature)
+bool isUpdateFolder(const QString &dir)
+{
+#if defined(Q_OS_LINUX) || defined(Q_OS_WIN)
+    return launcher::isOverlay() && QDir::cleanPath(dir) == QDir::cleanPath(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
+#else
+    Q_UNUSED(dir)
+    return false;
+#endif
+}
+
+// the problem with a package of a folder of parts, or empty
+QString partPackageProblem(const QFileInfo &fi, const Manifest &pm, const QHash<QString, QByteArray> *signedHashes)
+{
+    if (pm.id.isEmpty() || pm.kind != QLatin1String("addon") || !isBuiltin(pm.id) || fi.fileName() != pm.id + QLatin1String(".qbpkg"))
+        return tr("%1 is not a part of the program.").arg(fi.fileName());
+    if (signedHashes) {
+        const QByteArray want = signedHashes->value(QStringLiteral("builtin-addons/") + fi.fileName());
+        if (want.isEmpty() || fileSha256(fi.absoluteFilePath()) != want)
+            return tr("%1 is not the file of the program update that carried it.").arg(fi.fileName());
+    }
+    return QString();
+}
+
+QString lockFileName() { return dataDir() + QLatin1String("/.builtin-parts.lock"); }
+
+bool installFolder(const QString &dir, const QString &marker, Mode mode, QStringList *log, QString *error,
+                   const std::function<void(int, int, const QString &, qint64)> &progress)
+{
+    const bool parts = mode != Mode::Bundled;
     const QFileInfoList packages = QDir(dir).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
-    const QString marker = dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION);
-    if (packages.isEmpty() || QFile::exists(marker))
+    auto due = [&] { return !QFile::exists(marker) || (mode == Mode::PartsExact && !partsAreCurrent()); };
+    if (packages.isEmpty() || !due())
         return true;
+    // 0.100.0 (audit BUILTIN-9): two processes (a second click, a tool shortcut) never install at the same time; the second one
+    // waits, then finds the marker
+    std::unique_ptr<QLockFile> lock;
+    if (parts) {
+        QDir().mkpath(dataDir());
+        lock = std::make_unique<QLockFile>(lockFileName());
+        lock->setStaleLockTime(30 * 60 * 1000);
+        if (!lock->tryLock(10 * 60 * 1000)) {
+            if (error)
+                *error = tr("Another copy of the program is installing the parts of the program.");
+            return false;
+        }
+        if (!due())
+            return true;
+    }
+    QHash<QString, QByteArray> signedHashes;
+    const bool checkHashes = parts && isUpdateFolder(dir);
+    if (checkHashes) {
+        const Manifest um = readManifestFile(QCoreApplication::applicationDirPath() + QStringLiteral("/manifest.json"));
+        for (const FileEntry &fe : um.files)
+            signedHashes.insert(fe.path, fe.sha256);
+    }
     bool ok = true;
+    bool keptNewer = false;
     qint64 doneBytes = 0;
     int done = 0;
     for (const QFileInfo &fi : packages) {
@@ -827,23 +963,210 @@ bool installBundled(const QString &dir, QStringList *log, QString *error,
             progress(done, int(packages.size()), packageDisplayName(fi.absoluteFilePath()), doneBytes);
         QString err;
         bool restart = false;
-        if (!install(fi.absoluteFilePath(), log, &err, &restart, Unsigned::AllowAll)) {
-            ok = false;
-            if (error)
-                *error += (error->isEmpty() ? QString() : QStringLiteral("\n")) + fi.fileName() + QStringLiteral(": ") + err;
+        bool skip = false;
+        if (parts) {
+            const Manifest pm = packageManifest(fi.absoluteFilePath());
+            err = partPackageProblem(fi, pm, checkHashes ? &signedHashes : nullptr);
+            if (!err.isEmpty()) {
+                ok = false;
+                if (error)
+                    *error += (error->isEmpty() ? QString() : QStringLiteral("\n")) + err;
+                skip = true;
+            } else {
+                skip = partIsThere(pm, mode);
+                if (skip) {
+                    if (log)
+                        *log << tr("Part \"%1\" is there already.").arg(pm.name);
+                    QFile(partMarkFile(pm.id)).open(QIODevice::WriteOnly);
+                    keptNewer = keptNewer || compareVersions(readManifestFile(addonsRoot() + QLatin1Char('/') + pm.id + QLatin1String("/manifest.json")).version, pm.version) > 0;
+                }
+            }
+        }
+        if (!skip) {
+            g_keepState = parts;
+            const bool one = install(fi.absoluteFilePath(), log, &err, &restart, Unsigned::AllowAll);
+            g_keepState = false;
+            if (!one) {
+                ok = false;
+                if (error)
+                    *error += (error->isEmpty() ? QString() : QStringLiteral("\n")) + fi.fileName() + QStringLiteral(": ") + err;
+            } else if (parts) {
+                QFile(partMarkFile(packageManifest(fi.absoluteFilePath()).id)).open(QIODevice::WriteOnly);
+            }
         }
         doneBytes += fi.size();
         ++done;
     }
     if (progress)
         progress(done, int(packages.size()), QString(), doneBytes);
-    if (ok) {
+    // audit BUILTIN-4: a part that fails again and again is not tried at every start (a window each time, the program started
+    // twice): after the second failed start the set counts as done; the writer is told, and "Repair Parts" tries again
+    const QString failedFile = dataDir() + QLatin1String("/builtin-addons-failed-") + QStringLiteral(QB_APP_VERSION);
+    bool gaveUp = false;
+    if (parts && !ok) {
+        QFile ff(failedFile);
+        int n = 0;
+        if (ff.open(QIODevice::ReadOnly))
+            n = QString::fromUtf8(ff.readAll()).trimmed().toInt();
+        ff.close();
+        if (ff.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            ff.write(QByteArray::number(n + 1) + "\n");
+        gaveUp = n + 1 >= 2;
+    } else if (parts) {
+        QFile::remove(failedFile);
+    }
+    if (ok || gaveUp) {
         QDir().mkpath(dataDir());
         QFile m(marker);
         if (m.open(QIODevice::WriteOnly))
             m.write(QB_APP_VERSION "\n");
+        // the set of this program is complete (a fill-in run that left a newer part alone has not made it)
+        if (parts && (gaveUp || mode == Mode::PartsExact || !keptNewer)) {
+            QFile pf(partsForFile());
+            if (pf.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                pf.write(QB_APP_VERSION "\n");
+        }
     }
     return ok;
+}
+
+bool folderDue(const QString &dir, const QString &marker, int *count, qint64 *bytes, bool exact = false)
+{
+    const QFileInfoList packages = QDir(dir).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
+    qint64 total = 0;
+    for (const QFileInfo &fi : packages)
+        total += fi.size();
+    if (count)
+        *count = int(packages.size());
+    if (bytes)
+        *bytes = total;
+    return !packages.isEmpty() && (!QFile::exists(marker) || (exact && !partsAreCurrent()));
+}
+
+} // namespace
+
+bool isPart(const QString &id) { return isBuiltin(id) && QFile::exists(partMarkFile(id)); }
+
+bool installBundledDue(const QString &dir, int *count, qint64 *bytes)
+{
+    return folderDue(dir, markerFor("full-addons-installed-"), count, bytes);
+}
+
+bool installBundled(const QString &dir, QStringList *log, QString *error,
+                    const std::function<void(int, int, const QString &, qint64)> &progress)
+{
+    return installFolder(dir, markerFor("full-addons-installed-"), Mode::Bundled, log, error, progress);
+}
+
+// ---- 0.100.0 (item 145): the parts of the program
+
+QStringList builtinIds()
+{
+    return {QStringLiteral("format-paperback-a5"), QStringLiteral("import-web"), QStringLiteral("import-word97"),
+            QStringLiteral("media-playback"), QStringLiteral("scriptwriting-pack"), QStringLiteral("speech-transcription"),
+            QStringLiteral("template-memoir"), QStringLiteral("themes-extra"), QStringLiteral("tool-name-generator"),
+            QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics"), QStringLiteral("translation-proofreading")};
+}
+
+bool isBuiltin(const QString &id) { return builtinIds().contains(id); }
+
+QStringList builtinFolders()
+{
+    const QString forTests = QB_TEST_ENV("QB_BUILTIN_ADDONS");
+    if (!forTests.isEmpty())
+        return {forTests};
+    QStringList out;
+    auto add = [&out](const QString &d) {
+        if (!d.isEmpty() && QDir(d).exists() && !out.contains(d))
+            out << d;
+    };
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    // 0.100.0 (audit BUILTIN-1/11): the program installs the set of the version that runs: a program update has its own folder
+    // (every part is in it); the AppImage's folder is for the AppImage's own program, and only when the program really runs
+    // from it (an APPDIR of another AppImage in the environment is not trusted)
+    const QString app = launcher::appDir();
+    if (launcher::isOverlay()) {
+        add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons")); // a program update
+    } else if (!app.isEmpty() && QCoreApplication::applicationDirPath().startsWith(QDir::cleanPath(app) + QLatin1Char('/'))) {
+        add(app + QStringLiteral("/usr/share/quillbinder/builtin-addons")); // the AppImage
+    }
+#elif defined(Q_OS_WIN)
+    if (launcher::isOverlay())
+        add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
+    else
+        add(launcher::appDir() + QStringLiteral("/builtin-addons"));
+#endif
+    return out;
+}
+
+bool installBuiltinDue(const QString &dir, int *count, qint64 *bytes)
+{
+    return folderDue(dir, markerFor("builtin-addons-installed-"), count, bytes, true);
+}
+
+bool installBuiltin(const QString &dir, QStringList *log, QString *error,
+                    const std::function<void(int, int, const QString &, qint64)> &progress)
+{
+    return installFolder(dir, markerFor("builtin-addons-installed-"), Mode::PartsExact, log, error, progress);
+}
+
+bool installBuiltinFill(const QString &dir, QStringList *log, QString *error,
+                        const std::function<void(int, int, const QString &, qint64)> &progress)
+{
+    return installFolder(dir, markerFor("builtin-addons-installed-"), Mode::PartsFill, log, error, progress);
+}
+
+bool repairBuiltin(QStringList *log, QString *error)
+{
+    bool any = false;
+    bool ok = true;
+    for (const QString &dir : builtinFolders()) {
+        // the marker and the note of the installed set go: the folder is looked at again, part by part (files and sizes)
+        QFile::remove(markerFor("builtin-addons-installed-"));
+        QFile::remove(partsForFile());
+        QFile::remove(dataDir() + QLatin1String("/builtin-addons-failed-") + QStringLiteral(QB_APP_VERSION));
+        any = true;
+        ok = installFolder(dir, markerFor("builtin-addons-installed-"), Mode::PartsExact, log, error, nullptr) && ok;
+    }
+    if (!any && error)
+        *error = tr("This program has no folder of parts to repair them from.");
+    return any && ok;
+}
+
+QString partsInstalledNotice(const QStringList &newParts)
+{
+    if (newParts.isEmpty())
+        return QString();
+    return tr("These parts are now part of the program and are switched on: %1. Help > Add-ons and Updates > Add-on Manager "
+              "switches each of them off.").arg(newParts.join(QStringLiteral(", ")));
+}
+
+void addStartNotice(const QString &text)
+{
+    if (text.isEmpty())
+        return;
+    QJsonObject st = launcher::readState();
+    const QString old = st.value(QStringLiteral("notice")).toString();
+    st.insert(QStringLiteral("notice"), old.isEmpty() ? text : old + QStringLiteral("\n\n") + text);
+    launcher::writeState(st);
+}
+
+void pruneOldPartCopies()
+{
+    // 0.100.0 (audit BUILTIN-12): the packed copies of the parts are kept for the running version and the one to go back to
+    const QString running = QStringLiteral(QB_APP_VERSION);
+    const QJsonObject st = launcher::readState();
+    const QString active = st.value(QStringLiteral("active")).toString();
+    const QString previous = st.value(QStringLiteral("previous")).toString();
+    const QDir root(coreRoot());
+    for (const QFileInfo &fi : root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        const QString v = fi.fileName();
+        if (v.startsWith(QLatin1Char('.')) || v == running || v == active || v == previous)
+            continue;
+        const QString d = fi.absoluteFilePath() + QStringLiteral("/builtin-addons");
+        if (QDir(d).exists())
+            QDir(d).removeRecursively();
+    }
 }
 
 bool install(const QString &file, QStringList *log, QString *error, bool *restartNeeded, Unsigned policy)
@@ -896,6 +1219,7 @@ QList<Installed> installedAddons()
         in.enabled = !off.contains(in.manifest.id);
         in.provides = summarize(in.manifest.files);
         in.otherRuntime = !fitsRuntime(in.manifest);
+        in.builtIn = isPart(in.manifest.id);
         out << in;
     }
     return out;
@@ -921,6 +1245,11 @@ bool removeAddon(const QString &id, QString *error)
 {
     static const QRegularExpression idRe(QStringLiteral("^[a-z0-9][a-z0-9._-]{1,63}$"));
     const QString dir = addonsRoot() + QLatin1Char('/') + id;
+    if (isPart(id)) { // 0.100.0 (item 145): a part of the program can be switched off, not removed
+        if (error)
+            *error = tr("This is a part of the program: it can be switched off, but not removed.");
+        return false;
+    }
     if (!idRe.match(id).hasMatch() || !QFile::exists(dir + QLatin1String("/manifest.json"))) {
         if (error)
             *error = tr("The add-on is not installed.");
@@ -958,6 +1287,10 @@ QStringList contentDirs(const QString &kind)
             continue;
         if (in.otherRuntime && kind == QLatin1String("plugins"))
             continue; // 0.80.0: native code of another Qt is never loaded
+        // 0.100.0 (audit BUILTIN-11): an add-on made for a newer program (the parts of a program update, after the way back to an
+        // older version) is not loaded by this one
+        if (!in.manifest.minApp.isEmpty() && compareVersions(in.manifest.minApp, QStringLiteral(QB_APP_VERSION)) > 0)
+            continue;
         const QString d = in.dir + QLatin1Char('/') + kind;
         if (QDir(d).exists())
             out << d;

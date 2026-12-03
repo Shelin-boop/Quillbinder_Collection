@@ -90,4 +90,4 @@
 - **Pomoc > Pomoc do map myśli**: notatki, linie, strzałki i kształty, z obrazkami i tablicą do ćwiczeń.
 - **Pomoc > Lista wszystkich symboli zastępczych** i **Pomoc > Skróty klawiaturowe…**
 - **Pomoc > Licencje stron trzecich**: licencje części innych projektów, których używa {{APP}}.
-- **Pomoc > O programie {{APP}}**: wersja i licencja. {{APP}} jest wolnym oprogramowaniem na licencji Apache 2.0.
+- **Pomoc > O programie {{APP}}**: wersja i licencja. {{APP}} jest wolnym oprogramowaniem na licencji GNU General Public License (GPL), wersja 3 lub nowsza.

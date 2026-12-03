@@ -1,0 +1,581 @@
+// The system test's driver inside a real program (0.99.0, the family S-F, Live Sync between real programs). Linux only.
+//
+// Loaded with LD_PRELOAD into `quillbinder` when QB_CS_DRIVER is set, it serves the local socket "qbdrv-<pid>" and does with
+// the real program's window what the in-process cases do with theirs: it clicks a button or triggers a menu command found
+// by its object name (the menus it belongs to are refreshed first, as when they open), answers a question box or an input
+// dialog, picks an entry of a list, reads the texts a window shows (labels, buttons, the bars, the window titles), the
+// binder's rows with the tips a writer sees on them, and the editor's text, types keys into the editor (key events, as the
+// harness types into its own windows), and saves a picture of a window. It uses Qt only: the program's own classes cannot
+// be reached from a library, so it sees what a writer sees. Not in a `--live-sync-service` process.
+//
+// One JSON object per line each way: {"op": ..., ...} -> {"ok": true|false, ...}. Clicks and menu commands are carried out
+// after the answer has been sent (a modal window they open runs its own event loop, in which the driver goes on serving).
+#include <QAbstractButton>
+#include <QAbstractItemModel>
+#include <QAbstractItemView>
+#include <QAction>
+#include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialog>
+#include <QGroupBox>
+#include <QHelpEvent>
+#include <QInputDialog>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QLocalServer>
+#include <QLocalSocket>
+#include <QMainWindow>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPointer>
+#include <QTest>
+#include <QTextEdit>
+#include <QTimer>
+#include <QToolButton>
+#include <QToolTip>
+#include <QTreeView>
+#include <QTreeWidget>
+
+namespace {
+
+QString cls(const QObject *o) { return QString::fromLatin1(o->metaObject()->className()); }
+
+bool inside(const QWidget *w, const char *className)
+{
+    for (const QWidget *p = w; p; p = p->parentWidget())
+        if (p->inherits(className))
+            return true;
+    return false;
+}
+
+QList<QWidget *> tops()
+{
+    QList<QWidget *> l;
+    for (QWidget *t : QApplication::topLevelWidgets())
+        if (t->isVisible())
+            l << t;
+    return l;
+}
+
+// the visible top-level window named by objectName, class or title ("" = every one)
+QList<QWidget *> within(const QString &w)
+{
+    QList<QWidget *> l;
+    for (QWidget *t : tops())
+        if (w.isEmpty() || t->objectName() == w || cls(t) == w || t->windowTitle() == w)
+            l << t;
+    return l;
+}
+
+QMainWindow *mainWindow()
+{
+    QMainWindow *best = nullptr;
+    for (QWidget *t : tops())
+        if (auto *m = qobject_cast<QMainWindow *>(t))
+            if (!best || m->width() * m->height() > best->width() * best->height())
+                best = m;
+    return best;
+}
+
+template <typename T>
+QList<T *> visibleOf(const QString &in)
+{
+    QList<T *> l;
+    for (QWidget *t : within(in)) {
+        if (auto *self = qobject_cast<T *>(t))
+            l << self;
+        for (T *c : t->findChildren<T *>())
+            if (c->isVisible())
+                l << c;
+    }
+    return l;
+}
+
+// a name ends with '*': every object whose name starts with the rest
+bool nameMatches(const QString &have, const QString &want)
+{
+    return want.endsWith(QLatin1Char('*')) ? have.startsWith(want.chopped(1)) : have == want;
+}
+
+QString plain(QString s) { return s.remove(QLatin1Char('&')); }
+
+QAction *actionNamed(const QString &name)
+{
+    QAction *found = nullptr;
+    for (QWidget *t : QApplication::topLevelWidgets()) {
+        QList<QAction *> l = t->findChildren<QAction *>();
+        l += t->actions();
+        for (QAction *a : l)
+            if (a->objectName() == name) {
+                // the action of the menu bar (or a menu) is the one the writer chooses
+                for (QObject *o : a->associatedObjects())
+                    if (qobject_cast<QMenu *>(o))
+                        return a;
+                if (!found)
+                    found = a;
+            }
+    }
+    return found;
+}
+
+// the main editor: a visible text editor of the program inside an editor pane, not in the inspector (notes)
+QTextEdit *mainEditor()
+{
+    QTextEdit *best = nullptr;
+    QMainWindow *mw = mainWindow();
+    if (!mw)
+        return nullptr;
+    for (QTextEdit *e : mw->findChildren<QTextEdit *>()) {
+        if (!e->isVisible() || cls(e) != QLatin1String("qb::TextEditor") || !inside(e, "qb::EditorPane") || inside(e, "qb::Inspector"))
+            continue;
+        if (e->hasFocus())
+            return e;
+        if (!best || e->width() * e->height() > best->width() * best->height())
+            best = e;
+    }
+    return best;
+}
+
+QTreeView *binderTree()
+{
+    QMainWindow *mw = mainWindow();
+    if (!mw)
+        return nullptr;
+    for (QTreeView *v : mw->findChildren<QTreeView *>())
+        if (v->isVisible() && cls(v) == QLatin1String("qb::BinderTree"))
+            return v;
+    return nullptr;
+}
+
+void rowsOf(QAbstractItemModel *m, const QModelIndex &parent, int depth, QList<QPair<QModelIndex, int>> *out)
+{
+    for (int r = 0; r < m->rowCount(parent); ++r) {
+        const QModelIndex i = m->index(r, 0, parent);
+        *out << qMakePair(i, depth);
+        rowsOf(m, i, depth + 1, out);
+    }
+}
+
+QModelIndex binderRow(QTreeView *v, const QString &title)
+{
+    QList<QPair<QModelIndex, int>> rows;
+    rowsOf(v->model(), QModelIndex(), 0, &rows);
+    for (const auto &r : rows)
+        if (r.first.data(Qt::DisplayRole).toString() == title)
+            return r.first;
+    return QModelIndex();
+}
+
+// the tips a writer sees when the pointer rests on a row: every distinct text along the row (the lock mark has its own)
+QStringList tipsOf(QTreeView *v, const QModelIndex &i)
+{
+    QStringList tips;
+    v->scrollTo(i);
+    const QRect r = v->visualRect(i);
+    if (!r.isValid())
+        return tips;
+    QWidget *vp = v->viewport();
+    for (int x = vp->width() - 2; x > 2; x -= 3) {
+        const QPoint p(x, r.center().y());
+        QHelpEvent he(QEvent::ToolTip, p, vp->mapToGlobal(p));
+        QApplication::sendEvent(vp, &he);
+        const QString t = QToolTip::text();
+        if (!t.isEmpty() && !tips.contains(t))
+            tips << t;
+        if (x < vp->width() - 120)
+            break; // the marks sit at the row's right end
+    }
+    QToolTip::hideText();
+    return tips;
+}
+
+QJsonObject widgetInfo(QWidget *w)
+{
+    QJsonObject o{{"name", w->objectName()}, {"class", cls(w)}, {"enabled", w->isEnabled()}};
+    if (auto *l = qobject_cast<QLabel *>(w))
+        o["text"] = l->text();
+    else if (auto *b = qobject_cast<QAbstractButton *>(w)) {
+        o["text"] = plain(b->text());
+        if (b->isCheckable())
+            o["checked"] = b->isChecked();
+    } else if (auto *e = qobject_cast<QLineEdit *>(w))
+        o["text"] = e->text();
+    else if (auto *g = qobject_cast<QGroupBox *>(w))
+        o["text"] = g->title();
+    else if (auto *c = qobject_cast<QComboBox *>(w))
+        o["text"] = c->currentText();
+    if (!w->toolTip().isEmpty())
+        o["tip"] = w->toolTip();
+    return o;
+}
+
+class Driver : public QObject
+{
+public:
+    explicit Driver(QObject *parent) : QObject(parent)
+    {
+        m_server = new QLocalServer(this);
+        const QString name = QStringLiteral("qbdrv-%1").arg(QCoreApplication::applicationPid());
+        QLocalServer::removeServer(name);
+        m_server->listen(name);
+        connect(m_server, &QLocalServer::newConnection, this, [this] {
+            while (QLocalSocket *s = m_server->nextPendingConnection()) {
+                connect(s, &QLocalSocket::readyRead, this, [this, s] {
+                    while (s->canReadLine()) {
+                        const QJsonObject q = QJsonDocument::fromJson(s->readLine()).object();
+                        QJsonObject a;
+                        std::function<void()> later;
+                        a = handle(q, &later);
+                        s->write(QJsonDocument(a).toJson(QJsonDocument::Compact) + '\n');
+                        s->flush();
+                        if (later)
+                            QTimer::singleShot(0, this, later);
+                    }
+                });
+                connect(s, &QLocalSocket::disconnected, s, &QObject::deleteLater);
+            }
+        });
+        m_typer.setInterval(100);
+        connect(&m_typer, &QTimer::timeout, this, [this] { typeOne(); });
+    }
+
+private:
+    QJsonObject handle(const QJsonObject &q, std::function<void()> *later)
+    {
+        const QString op = q.value("op").toString();
+        const QString name = q.value("name").toString();
+        const QString in = q.value("in").toString();
+        if (op == QLatin1String("ping")) {
+            QMainWindow *mw = mainWindow();
+            QWidget *modal = QApplication::activeModalWidget();
+            return {{"ok", true}, {"main", mw != nullptr}, {"title", mw ? mw->windowTitle() : QString()},
+                    {"modal", modal ? modal->objectName() + QLatin1Char('|') + modal->windowTitle() : QString()}};
+        }
+        if (op == QLatin1String("windows")) {
+            QJsonArray l;
+            for (QWidget *t : tops())
+                l << QJsonObject{{"name", t->objectName()}, {"class", cls(t)}, {"title", t->windowTitle()}, {"modal", t->isModal()},
+                                 {"active", t->isActiveWindow()}};
+            return {{"ok", true}, {"windows", l}};
+        }
+        if (op == QLatin1String("texts")) {
+            QJsonArray l;
+            for (QWidget *t : within(in)) {
+                QList<QWidget *> ws = t->findChildren<QWidget *>();
+                for (QWidget *w : ws)
+                    if (w->isVisible() && (qobject_cast<QLabel *>(w) || qobject_cast<QAbstractButton *>(w) || qobject_cast<QLineEdit *>(w)
+                                           || qobject_cast<QGroupBox *>(w) || qobject_cast<QComboBox *>(w))
+                        && (name.isEmpty() || nameMatches(w->objectName(), name) || inside(w, name.toLatin1().constData())))
+                        l << widgetInfo(w);
+            }
+            return {{"ok", true}, {"texts", l}};
+        }
+        if (op == QLatin1String("find")) {
+            for (QWidget *t : within(in))
+                for (QWidget *w : t->findChildren<QWidget *>())
+                    if (nameMatches(w->objectName(), name) && w->isVisible()) {
+                        QJsonObject o = widgetInfo(w);
+                        o["ok"] = true;
+                        return o;
+                    }
+            return {{"ok", false}};
+        }
+        if (op == QLatin1String("click")) {
+            const QString text = q.value("text").toString();
+            // (looked up again when the click is made: a bar that was built anew meanwhile has a new button of the same name)
+            auto find = [name, text, in]() -> QAbstractButton * {
+                for (QAbstractButton *b : visibleOf<QAbstractButton>(in))
+                    if ((!name.isEmpty() && nameMatches(b->objectName(), name)) || (name.isEmpty() && !text.isEmpty() && plain(b->text()) == text))
+                        return b;
+                return nullptr;
+            };
+            if (QAbstractButton *b = find()) {
+                const bool en = b->isEnabled();
+                if (en)
+                    *later = [find] {
+                        if (QAbstractButton *now = find(); now && now->isEnabled())
+                            now->click();
+                    };
+                return {{"ok", en}, {"found", true}, {"enabled", en}, {"text", plain(b->text())}};
+            }
+            return {{"ok", false}, {"found", false}};
+        }
+        if (op == QLatin1String("trigger") || op == QLatin1String("action")) {
+            QAction *a = actionNamed(name);
+            if (!a)
+                return {{"ok", false}, {"found", false}};
+            for (QObject *o : a->associatedObjects())
+                if (auto *m = qobject_cast<QMenu *>(o))
+                    emit m->aboutToShow(); // (menus are filled and checked when they open)
+            const bool en = a->isEnabled();
+            if (op == QLatin1String("trigger") && en) {
+                QPointer<QAction> p(a);
+                *later = [p] {
+                    if (p)
+                        p->trigger();
+                };
+            }
+            return {{"ok", op == QLatin1String("action") || en}, {"found", true}, {"enabled", en}, {"text", plain(a->text())}, {"checked", a->isChecked()}};
+        }
+        if (op == QLatin1String("input")) {
+            for (QInputDialog *d : visibleOf<QInputDialog>(QString())) {
+                d->setTextValue(q.value("text").toString());
+                QPointer<QInputDialog> p(d);
+                *later = [p] {
+                    if (p)
+                        p->accept();
+                };
+                return {{"ok", true}, {"label", d->labelText()}};
+            }
+            return {{"ok", false}};
+        }
+        if (op == QLatin1String("msgbox")) {
+            const QString want = q.value("button").toString();
+            for (QMessageBox *b : visibleOf<QMessageBox>(QString())) {
+                QJsonArray buttons;
+                QAbstractButton *hit = nullptr;
+                for (QAbstractButton *x : b->buttons()) {
+                    buttons << plain(x->text());
+                    if (!want.isEmpty() && plain(x->text()) == want)
+                        hit = x;
+                }
+                if (hit) {
+                    QPointer<QAbstractButton> p(hit);
+                    *later = [p] {
+                        if (p)
+                            p->click();
+                    };
+                }
+                return {{"ok", want.isEmpty() || hit}, {"title", b->windowTitle()}, {"text", b->text()}, {"buttons", buttons}, {"name", b->objectName()}};
+            }
+            return {{"ok", false}};
+        }
+        if (op == QLatin1String("combo")) {
+            for (QComboBox *c : visibleOf<QComboBox>(in))
+                if (nameMatches(c->objectName(), name)) {
+                    QJsonArray items;
+                    for (int i = 0; i < c->count(); ++i)
+                        items << c->itemText(i);
+                    const int idx = c->findText(q.value("text").toString());
+                    if (idx >= 0) {
+                        QPointer<QComboBox> p(c);
+                        *later = [p, idx] {
+                            if (!p)
+                                return;
+                            p->setCurrentIndex(idx);
+                            emit p->activated(idx);
+                        };
+                    }
+                    return {{"ok", idx >= 0}, {"items", items}, {"name", c->objectName()}};
+                }
+            return {{"ok", false}};
+        }
+        if (op == QLatin1String("items") || op == QLatin1String("pick")) {
+            const QString text = q.value("text").toString();
+            const int col = q.value("column").toInt(0);
+            for (QAbstractItemView *v : visibleOf<QAbstractItemView>(in)) {
+                if (!nameMatches(v->objectName(), name) || !v->model())
+                    continue;
+                QList<QPair<QModelIndex, int>> rows;
+                rowsOf(v->model(), v->rootIndex(), 0, &rows);
+                QJsonArray items;
+                QModelIndex hit;
+                for (const auto &r : rows) {
+                    QStringList cells;
+                    for (int c = 0; c < v->model()->columnCount(r.first.parent()); ++c)
+                        cells << r.first.sibling(r.first.row(), c).data(Qt::DisplayRole).toString();
+                    items << cells.join(QLatin1String(" | "));
+                    const QString cell = r.first.sibling(r.first.row(), col).data(Qt::DisplayRole).toString();
+                    if ((!hit.isValid() || q.value("last").toBool()) && !text.isEmpty()
+                        && (cell == text || (text.endsWith(QLatin1Char('*')) && cell.startsWith(text.chopped(1)))))
+                        hit = r.first; // (the first match, or with "last" the last one)
+                }
+                if (op == QLatin1String("pick") && hit.isValid()) {
+                    v->setCurrentIndex(hit);
+                    if (v->selectionModel())
+                        v->selectionModel()->select(hit, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+                }
+                return {{"ok", op == QLatin1String("items") || hit.isValid()}, {"items", items}};
+            }
+            return {{"ok", false}, {"items", QJsonArray()}};
+        }
+        if (op == QLatin1String("binder")) {
+            QTreeView *v = binderTree();
+            if (!v)
+                return {{"ok", false}};
+            v->expandAll();
+            QList<QPair<QModelIndex, int>> rows;
+            rowsOf(v->model(), QModelIndex(), 0, &rows);
+            QJsonArray l;
+            const bool tips = q.value("tips").toBool(true);
+            for (const auto &r : rows)
+                l << QJsonObject{{"title", r.first.data(Qt::DisplayRole).toString()}, {"depth", r.second},
+                                 {"tips", tips ? QJsonArray::fromStringList(tipsOf(v, r.first)) : QJsonArray()}};
+            return {{"ok", true}, {"rows", l}};
+        }
+        if (op == QLatin1String("show")) {
+            QTreeView *v = binderTree();
+            if (!v)
+                return {{"ok", false}};
+            v->expandAll();
+            const QModelIndex i = binderRow(v, q.value("title").toString());
+            if (!i.isValid())
+                return {{"ok", false}};
+            v->scrollTo(i);
+            const QRect r = v->visualRect(i);
+            QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, r.center());
+            return {{"ok", true}};
+        }
+        if (op == QLatin1String("editor")) {
+            QTextEdit *e = mainEditor();
+            if (!e)
+                return {{"ok", false}};
+            return {{"ok", true}, {"text", e->toPlainText()}, {"readOnly", e->isReadOnly()}, {"focus", e->hasFocus()}};
+        }
+        if (op == QLatin1String("focusEditor")) {
+            QTextEdit *e = mainEditor();
+            if (!e)
+                return {{"ok", false}};
+            e->window()->raise();
+            e->window()->activateWindow();
+            e->setFocus(Qt::OtherFocusReason);
+            if (q.value("end").toBool(true))
+                e->moveCursor(QTextCursor::End);
+            return {{"ok", true}};
+        }
+        if (op == QLatin1String("type")) {
+            m_toType = q.value("text").toString();
+            m_typed = 0;
+            m_typer.setInterval(qMax(5, q.value("ms").toInt(100)));
+            m_pauseEvery = q.value("pauseEvery").toInt(0);
+            m_pauseMs = q.value("pauseMs").toInt(0);
+            m_target = mainEditor();
+            if (!m_target)
+                return {{"ok", false}};
+            m_target->setFocus(Qt::OtherFocusReason);
+            m_target->moveCursor(QTextCursor::End);
+            m_active = true;
+            m_typer.start();
+            return {{"ok", true}};
+        }
+        if (op == QLatin1String("typing")) {
+            if (q.value("stop").toBool()) {
+                m_typer.stop();
+                m_active = false;
+            }
+            return {{"ok", true}, {"typed", m_typed}, {"left", int(m_toType.size()) - m_typed}, {"running", m_active},
+                    {"text", m_toType.left(m_typed)}};
+        }
+        if (op == QLatin1String("key")) {
+            const QKeySequence seq(q.value("keys").toString());
+            QWidget *w = QApplication::focusWidget() ? QApplication::focusWidget() : mainEditor();
+            if (!w || seq.isEmpty())
+                return {{"ok", false}};
+            const QKeyCombination k = seq[0];
+            QTest::keyClick(w, k.key(), k.keyboardModifiers());
+            return {{"ok", true}};
+        }
+        if (op == QLatin1String("lineEdit")) {
+            for (QLineEdit *e : visibleOf<QLineEdit>(in))
+                if (nameMatches(e->objectName(), name)) {
+                    e->setFocus();
+                    e->clear();
+                    QTest::keyClicks(e, q.value("text").toString());
+                    if (q.value("enter").toBool()) {
+                        QPointer<QLineEdit> p(e);
+                        *later = [p] {
+                            if (p)
+                                QTest::keyClick(p, Qt::Key_Return);
+                        };
+                    }
+                    return {{"ok", true}};
+                }
+            return {{"ok", false}};
+        }
+        if (op == QLatin1String("close")) {
+            for (QWidget *t : within(in)) {
+                QPointer<QWidget> p(t);
+                *later = [p] {
+                    if (!p)
+                        return;
+                    if (auto *d = qobject_cast<QDialog *>(p.data()))
+                        d->reject();
+                    else
+                        p->close();
+                };
+                return {{"ok", true}};
+            }
+            return {{"ok", false}};
+        }
+        if (op == QLatin1String("prop")) {
+            QObject *o = nullptr;
+            for (QWidget *t : QApplication::topLevelWidgets()) {
+                if (t->objectName() == name)
+                    o = t;
+                for (QObject *c : t->findChildren<QObject *>())
+                    if (!o && c->objectName() == name)
+                        o = c;
+            }
+            if (!o)
+                return {{"ok", false}};
+            const QVariant v = o->property(q.value("prop").toString().toLatin1().constData());
+            return {{"ok", v.isValid()}, {"value", v.toString()}};
+        }
+        if (op == QLatin1String("grab")) {
+            QWidget *w = in.isEmpty() ? static_cast<QWidget *>(mainWindow()) : within(in).value(0);
+            if (!w)
+                return {{"ok", false}};
+            return {{"ok", w->grab().save(q.value("file").toString())}};
+        }
+        return {{"ok", false}, {"error", QStringLiteral("unknown op ") + op}};
+    }
+
+    void typeOne()
+    {
+        if (!m_active || m_typed >= m_toType.size() || !m_target) {
+            m_typer.stop();
+            m_active = false;
+            return;
+        }
+        if (m_pauseEvery > 0 && m_typed > 0 && m_typed % m_pauseEvery == 0 && !m_paused) {
+            m_paused = true;
+            m_typer.stop();
+            QTimer::singleShot(m_pauseMs, this, [this] {
+                if (m_active)
+                    m_typer.start();
+            });
+            return;
+        }
+        m_paused = false;
+        const QChar c = m_toType.at(m_typed);
+        if (c == QLatin1Char('\n'))
+            QTest::keyClick(m_target, Qt::Key_Return);
+        else
+            QTest::keyClicks(m_target, QString(c));
+        ++m_typed;
+    }
+
+    QLocalServer *m_server = nullptr;
+    QTimer m_typer;
+    QString m_toType;
+    int m_typed = 0, m_pauseEvery = 0, m_pauseMs = 0;
+    bool m_paused = false;
+    bool m_active = false; // typing (also during a pause), until the text is typed or the typing is stopped
+    QPointer<QTextEdit> m_target;
+};
+
+void startDriver()
+{
+    if (qEnvironmentVariableIsEmpty("QB_CS_DRIVER") || QCoreApplication::arguments().contains(QStringLiteral("--live-sync-service")))
+        return;
+    QTimer::singleShot(0, qApp, [] { new Driver(qApp); });
+}
+
+} // namespace
+
+Q_COREAPP_STARTUP_FUNCTION(startDriver)

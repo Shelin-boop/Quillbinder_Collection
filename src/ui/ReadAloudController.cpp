@@ -1,8 +1,10 @@
 #include "ui/ReadAloudController.h"
 
 #include "core/AiEngine.h"
+#include "core/ReadAloudPresets.h"
 #include "ui/GripBar.h"
 #include "core/ItemIcons.h"
+#include "core/Project.h"
 #include "ui/MainWindow.h"
 #include "ui/TextEditor.h"
 
@@ -20,9 +22,30 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
 {
     m_session = &Session::shared();
     connect(m_session, &Session::sentence, this, [this](int s, int l) { markSentence(s, l); });
-    connect(m_session, &Session::stateChanged, this, [this] { refresh(); });
+    connect(m_session, &Session::stateChanged, this, [this] {
+        if (m_session->state() == Session::Idle)
+            m_started = false;
+        refresh();
+    });
     connect(m_session, &Session::finished, this, [this](bool) { clearMark(); refresh(); });
     connect(m_session, &Session::failed, this, [this](const QString &why) { emit message(why); });
+    // Qwen3-TTS could not be loaded during the reading (the memory rule, most often): Kokoro took over; the writer is told which engine
+    // reads and why
+    connect(m_session, &Session::engineChanged, this, [this](const QString &id, const QString &reason) {
+        // (audit KOKORO-6) Automatic chose Kokoro and its load failed: Qwen3-TTS reads
+        if (!isKokoroModel(ai::Catalog::builtIn().model(id))) {
+            emit message(tr("Qwen3-TTS reads because Kokoro could not be loaded."));
+            return;
+        }
+        emit message(reason == QLatin1String("memory")
+                         ? tr("Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.")
+                         : tr("Kokoro reads because Qwen3-TTS could not be loaded."));
+    });
+    // audit READALOUD-3: on a slow computer the model is slower than the voice: say why it is quiet (and that it is not stuck)
+    connect(m_session, &Session::waiting, this, [this](bool on) {
+        if (on)
+            emit message(tr("Read Aloud is waiting for the next sentence..."));
+    });
     connect(&Config::instance(), &Config::changed, this, [this] { refresh(); });
 }
 
@@ -80,6 +103,11 @@ void Controller::refresh()
     m_play->setIcon(icons::action(playing ? QStringLiteral("media-playback-pause") : QStringLiteral("media-playback-start")));
     m_play->setText(playing ? tr("Pause") : st == Session::Paused ? tr("Resume") : tr("Play"));
     m_play->setToolTip(tr("Read Aloud: %1 (the marked text, or from the cursor to the end)").arg(m_play->text()));
+    if (m_checking) {   // (STF4b) the AI engine is being loaded in a work thread: Play goes on by itself when it is there
+        m_play->setText(tr("Checking ..."));
+        m_play->setToolTip(tr("Read Aloud: checking the AI engine ..."));
+    }
+    m_play->setEnabled(!m_checking);
     m_stop->setEnabled(st != Session::Idle);
     m_stop->setToolTip(tr("Read Aloud: Stop"));
     m_voice->setToolTip(tooltip());
@@ -87,10 +115,11 @@ void Controller::refresh()
 
 bool Controller::ready() const
 {
+    // 0.100.0 (STF4b): the engine was loaded and its devices read in a work thread (Engine::prepare), never here
     ai::Engine &e = ai::Engine::instance();
-    if (!e.isInstalled() || !e.ensureLoaded())
+    if (!e.isInstalled() || !e.isLoaded())
         return false;
-    return resolveModel(Config::instance().get(), e.devices(), true) != nullptr;
+    return resolveModel(Config::instance().get(), e.knownDevices(), true) != nullptr;
 }
 
 void Controller::playPause()
@@ -112,6 +141,22 @@ void Controller::playPause()
         s.settingsOpened = true;
         Config::instance().set(s);
         emit settingsRequested();
+        return;
+    }
+    // 0.100.0 (STF4b): the first Play loads the AI engine and reads its devices in a work thread ("Checking ..." on the button);
+    // the window's thread does not wait, and Play goes on when that is done
+    ai::Engine &e = ai::Engine::instance();
+    if (m_checking)
+        return;
+    if (e.isInstalled() && !e.isPrepared()) {
+        m_checking = true;
+        refresh();
+        connect(&e, &ai::Engine::prepared, this, [this] {
+            m_checking = false;
+            refresh();
+            playPause();
+        }, Qt::SingleShotConnection);
+        e.prepare();
         return;
     }
     if (!ready()) {            // and every click while no engine (or no model) is installed
@@ -139,8 +184,32 @@ void Controller::start()
     m_target = ed;
     disconnect(m_docConn);
     m_docConn = connect(ed->document(), &QTextDocument::contentsChanged, this, [this] { m_session->stop(); });
-    if (!m_session->start(all.mid(from, to - from), from, Config::instance().get(), &err))
+    // 0.100.0: the open project's pronunciation list is applied to what the engine gets
+    m_session->setPronunciations(m_window && m_window->project() ? m_window->project()->pronunciations : pronunciation::List());
+    const Settings cfg = Config::instance().get();
+    if (!m_session->start(all.mid(from, to - from), from, cfg, &err)) {
         emit message(err);
+        return;
+    }
+    m_started = true;
+    // which engine reads, when it is not the usual one (audit READALOUD-6, package P9): Kokoro because Qwen3-TTS is not installed,
+    // too slow here, or does not fit the memory
+    ai::Engine &e = ai::Engine::instance();
+    const EngineChoice choice = chooseEngine(cfg, e.knownDevices(), true);   // (STF4b: the list read in a work thread)
+    if (choice.kokoro && cfg.engine == QLatin1String("auto") && !choice.text.isEmpty())
+        emit message(choice.text);
+}
+
+Controller::~Controller()
+{
+    stopForClose();
+}
+
+void Controller::stopForClose()
+{
+    if (m_started && m_session->state() != Session::Idle)
+        stopReading();
+    m_started = false;
 }
 
 void Controller::stopReading()
@@ -165,43 +234,31 @@ void Controller::fillMenu()
 {
     m_menu->clear();
     const Settings s = Config::instance().get();
-    ai::Engine &e = ai::Engine::instance();
-    const QList<ai::Device> devices = e.isLoaded() ? e.devices() : QList<ai::Device>();
+    const QList<ai::Device> devices = ai::Engine::instance().knownDevices();   // (STF4b: the list read in a work thread)
     const ai::CatalogModel *model = resolveModel(s, devices, false);
     const QString lang = effectiveLanguage(s);
-    auto group = [&](const QString &heading, const QStringList &ids, const QString &current,
-                     const std::function<QString(const QString &)> &label,
-                     const std::function<Availability(const QString &)> &avail, const std::function<void(Settings &, const QString &)> &set) {
-        m_menu->addSection(heading);
-        auto *g = new QActionGroup(m_menu);
-        g->setExclusive(true);
-        for (const QString &id : ids) {
-            QAction *ac = m_menu->addAction(label(id));
-            ac->setObjectName(QStringLiteral("readAloud:") + id);
-            ac->setCheckable(true);
-            ac->setActionGroup(g);
-            ac->setChecked(id == current);
-            const Availability a = avail(id);
-            if (!a.ok) {
-                ac->setEnabled(false);
-                ac->setToolTip(a.reason);
-                ac->setStatusTip(a.reason);
-            }
-            connect(ac, &QAction::triggered, this, [id, set] {
-                Settings n = Config::instance().get();
-                set(n, id);
-                Config::instance().set(n);
-            });
+    m_menu->addSection(tr("Voice"));
+    auto *g = new QActionGroup(m_menu);
+    g->setExclusive(true);
+    for (const presets::Preset &p : presets::toolbarList(lang)) {
+        QAction *ac = m_menu->addAction(p.name);
+        ac->setObjectName(QStringLiteral("readAloudPreset:") + p.id);
+        ac->setCheckable(true);
+        ac->setActionGroup(g);
+        ac->setChecked(p.id == s.presetId);
+        const Availability a = pointAvailability(model, lang, p.voice, StylePoint{p.emotion, p.expression});
+        if (!a.ok) {
+            ac->setEnabled(false);
+            ac->setToolTip(a.reason);
+            ac->setStatusTip(a.reason);
         }
-    };
-    group(tr("Voice"), voiceIds(), s.voice, voiceLabel,
-          [&](const QString &id) { return voiceAvailability(model, lang, id, s.style); },
-          [](Settings &n, const QString &id) { n.voice = id; });
-    group(tr("Style"), styleIds(), s.style, styleLabel,
-          [&](const QString &id) { return styleAvailability(model, lang, s.voice, id); },
-          [](Settings &n, const QString &id) { n.style = id; });
-    group(tr("Speed"), speedIds(), s.speed, speedLabel, [](const QString &) { return Availability(); },
-          [](Settings &n, const QString &id) { n.speed = id; });
+        const QString id = p.id;
+        connect(ac, &QAction::triggered, this, [id] {
+            Settings n = Config::instance().get();
+            presets::apply(n, presets::byId(id));
+            Config::instance().set(n);
+        });
+    }
     m_menu->addSeparator();
     QAction *settings = m_menu->addAction(tr("Read Aloud Settings…"));
     settings->setObjectName(QStringLiteral("readAloudSettings"));

@@ -9,6 +9,7 @@
 #include <QSettings>
 #include <QTranslator>
 #include <QDir>
+#include <QDirIterator>
 #include <QFileInfo>
 #include <QMenu>
 #include <QMutex>
@@ -98,6 +99,16 @@ public:
 
     bool load(const QString &slot, const ModelFiles &model, int threads, QString *error) override
     {
+        if (m_closing) {
+            if (error)
+                *error = TranslateTool::tr("The program is closing.");
+            return false;
+        }
+        Busy busy(this);
+        {
+            QMutexLocker l(&m_mutex);
+            m_last.insert(slot, qMakePair(model, threads));   // (STF4c) to load it again when the program freed it before a run
+        }
         const QString current = m_raw->loaded(slot);
         bool tracked;
         {
@@ -105,16 +116,28 @@ public:
             tracked = m_slots.value(slot) == model.id;
         }
         if (current == model.id && tracked) {
-            m_host->modelUsed(TranslateTool::registryId(model.id));
+            hostUsed(model.id);
             return m_raw->load(slot, model, threads, error);
         }
-        m_host->modelMessage(true);
+        message(true);
         bool ok = true;
+        // (TRANSLATION-2) the model that is in the slot goes first, as the engine does it: the program counts the memory it holds
+        // when it decides about the new one, and must not ask this tool to unload it while this very job is running
+        if (!current.isEmpty() && current != model.id) {
+            m_raw->unload(slot);
+            forget(current, slot);
+        }
         if (!heldElsewhere(model.id, slot)) {
             const CatalogModel *c = m_store->model(model.id);
             const qint64 bytes = c ? qint64(c->memoryMB) * 1024 * 1024 : 0;
             const QString name = c ? c->title : model.id;
-            const ModelDecision d = m_host->requestModelLoad(TranslateTool::registryId(model.id), name, bytes, QStringLiteral("ram"));
+            ModelDecision d;
+            if (m_closing) {
+                d.allowed = false;
+                d.reason = TranslateTool::tr("The program is closing.");
+            } else {
+                d = m_host->requestModelLoad(TranslateTool::registryId(model.id), name, bytes, QStringLiteral("ram"));
+            }
             if (!d.allowed) {
                 if (error)
                     *error = d.reason;
@@ -134,27 +157,34 @@ public:
                     m_slots.remove(slot);
             }
             if (ok)
-                m_host->modelLoaded(TranslateTool::registryId(model.id));
+                hostLoaded(model.id);
             else if (!heldElsewhere(model.id, slot))
-                m_host->modelUnloaded(TranslateTool::registryId(model.id));
+                hostUnloaded(model.id);
         }
-        m_host->modelMessage(false);
+        message(false);
         return ok;
     }
     void unload(const QString &slot) override
     {
+        {
+            QMutexLocker l(&m_mutex);
+            m_last.remove(slot);   // (STF4c) unloaded on purpose: a run does not load it again
+        }
         const QString current = m_raw->loaded(slot);
         if (current.isEmpty())
             return;
-        m_host->modelMessage(true);
+        message(true);
         m_raw->unload(slot);
         forget(current, slot);
-        m_host->modelMessage(false);
+        message(false);
     }
     QString loaded(const QString &slot) const override { return m_raw->loaded(slot); }
     QStringList run(const QString &slot, const QStringList &texts, const RunOptions &options,
                     const std::function<bool(int, int)> &progress, QString *error) override
     {
+        Busy busy(this);
+        if (!reloadIfFreed(slot, error))
+            return {};
         use(slot);
         return m_raw->run(slot, texts, options,
                           [this, slot, &progress](int done, int total) {
@@ -166,11 +196,17 @@ public:
     QList<Alternative> alternatives(const QString &slot, const QString &source, const QString &current, int wordIndex,
                                     const RunOptions &options, int count, QString *error) override
     {
+        Busy busy(this);
+        if (!reloadIfFreed(slot, error))
+            return {};
         use(slot);
         return m_raw->alternatives(slot, source, current, wordIndex, options, count, error);
     }
     QStringList variants(const QString &slot, const QString &text, const RunOptions &options, int count, QString *error) override
     {
+        Busy busy(this);
+        if (!reloadIfFreed(slot, error))
+            return {};
         use(slot);
         return m_raw->variants(slot, text, options, count, error);
     }
@@ -191,10 +227,10 @@ public:
         }
         if (heldSlots.isEmpty())
             return;
-        m_host->modelMessage(true);
+        message(true);
         for (const QString &s : heldSlots)
             m_raw->unload(s);
-        m_host->modelMessage(false);
+        message(false);
     }
     bool holds(const QString &id) const
     {
@@ -204,14 +240,68 @@ public:
                 return true;
         return false;
     }
+    // (TRANSLATION-2) a run, a load or a search for other words is in the engine now, and the model `id` is one of the models in
+    // the slots: it cannot be unloaded now. Work that uses no model (a dictionary, the warm-up) does not count.
+    bool inUse(const QString &id) const { return m_active.load() > 0 && holds(id); }
+    // (TRANSLATION-1) the program closes: nothing is asked of the program from now on (a call into the program's thread would wait for
+    // that thread, which waits for this one)
+    void close() { m_closing = true; }
+    // (STF4c) the program's rule freed the slot's model in its work thread after the job loaded it and before this run (that unload
+    // had begun before the job's load said it was used): loaded again once. A run holds Busy, so no later unload takes it now.
+    bool reloadIfFreed(const QString &slot, QString *error)
+    {
+        QPair<ModelFiles, int> last;
+        {
+            QMutexLocker l(&m_mutex);
+            if (!m_last.contains(slot))
+                return true;
+            last = m_last.value(slot);
+        }
+        if (!m_raw->loaded(slot).isEmpty())
+            return true;
+        return load(slot, last.first, last.second, error);
+    }
 
 private:
+    // 2.0 (item 144): the model of the slot as this wrapper loaded it. It must not ask the engine (`m_raw->loaded`): the
+    // progress function of a run calls this, and an engine that holds its lock during a run (the engine of 1.6 did)
+    // would make the work thread wait for itself.
     void use(const QString &slot)
     {
-        const QString id = m_raw->loaded(slot);
+        QString id;
+        {
+            QMutexLocker l(&m_mutex);
+            id = m_slots.value(slot);
+        }
         if (!id.isEmpty())
+            hostUsed(id);
+    }
+    // the calls into the program (they wait for its thread: BlockingQueuedConnection), never after close()
+    void message(bool on)
+    {
+        if (!m_closing)
+            m_host->modelMessage(on);
+    }
+    void hostUsed(const QString &id)
+    {
+        if (!m_closing)
             m_host->modelUsed(TranslateTool::registryId(id));
     }
+    void hostLoaded(const QString &id)
+    {
+        if (!m_closing)
+            m_host->modelLoaded(TranslateTool::registryId(id));
+    }
+    void hostUnloaded(const QString &id)
+    {
+        if (!m_closing)
+            m_host->modelUnloaded(TranslateTool::registryId(id));
+    }
+    struct Busy {
+        explicit Busy(RegisteredEngine *e) : engine(e) { ++engine->m_active; }
+        ~Busy() { --engine->m_active; }
+        RegisteredEngine *engine;
+    };
     bool heldElsewhere(const QString &id, const QString &exceptSlot) const
     {
         QMutexLocker l(&m_mutex);
@@ -231,7 +321,7 @@ private:
                 m_slots.remove(slot);
         }
         if (!heldElsewhere(id, slot) && m_raw->loaded(slot) != id)
-            m_host->modelUnloaded(TranslateTool::registryId(id));
+            hostUnloaded(id);
     }
 
     ToolHost *m_host;
@@ -239,6 +329,9 @@ private:
     EngineInterface *m_raw;
     mutable QMutex m_mutex;
     QHash<QString, QString> m_slots;   // slot -> model id, as this wrapper loaded them
+    QHash<QString, QPair<ModelFiles, int>> m_last;   // (STF4c) slot -> the model and threads of its last load
+    std::atomic_int m_active{0};       // engine calls that use a model now
+    std::atomic_bool m_closing{false};
 };
 
 TranslateTool::TranslateTool()
@@ -251,18 +344,15 @@ TranslateTool::TranslateTool()
     connect(&m_unloadTimer, &QTimer::timeout, this, [this] {
         if (!m_engine)
             return;
-        for (const QPointer<Panel> &p : m_panels)
-            if (p && p->isBusy()) {
-                m_unloadTimer.start();
-                return;
-            }
+        if (m_jobs.busy()) {
+            m_unloadTimer.start();
+            return;
+        }
         bool any = false;
-        for (const QString &slot : {QStringLiteral("corrector"), QStringLiteral("translator"), QStringLiteral("translator-en"),
-                                    pairSlot(0), pairSlot(1)})
-            if (!m_engine->loaded(slot).isEmpty()) {
-                m_engine->unload(slot);
-                any = true;
-            }
+        if (!m_engine->loaded(QStringLiteral("main")).isEmpty()) {
+            m_engine->unload(QStringLiteral("main"));
+            any = true;
+        }
         // the program shows this under the binder for 5 seconds (tool interface 1.2: ToolHost::showMessage; a program
         // with 1.1 has no such call, there the signal only says it)
         if (any) {
@@ -276,7 +366,16 @@ TranslateTool::TranslateTool()
 
 TranslateTool::~TranslateTool()
 {
-    delete m_registered;
+    // (TRANSLATION-1) a job that is still in a model load uses the engine and the store: they stay until it has ended. Nothing is
+    // asked of the program from now on; the wait is the load's own time (it cannot be interrupted). A worker that has not ended
+    // after that keeps its objects (they are not deleted: a leak at exit is better than a crash).
+    if (m_registered)
+        m_registered->close();
+    m_lookups.shutdown(0);
+    const bool ended = m_jobs.shutdown(60000);
+    if (ended)
+        delete m_registered;
+    m_registered = nullptr;
     if (m_translator && QCoreApplication::instance())
         QCoreApplication::removeTranslator(m_translator);
 }
@@ -311,19 +410,15 @@ QString TranslateTool::version() const
 
 QList<Command> TranslateTool::commands() const
 {
+    // 2.0: one command, as before its key ".window": the menu entry and the toolbar button open the inspector tab (the
+    // separate window is opened from the button in the panel)
     Command window;
     window.key = kWindow;
     window.text = tr("&Translation Helper...");
     window.place = QStringLiteral("edit/writing-tools");
     window.icon = QStringLiteral("applications-education-language");
-    window.toolTip = tr("Suggestions for translating between eleven languages, and for English spelling, in a window of its own");
-    Command inspector;
-    inspector.key = kInspector;
-    inspector.text = tr("Translation Helper in the &Inspector");
-    inspector.place = QStringLiteral("edit/writing-tools");
-    inspector.icon = QStringLiteral("applications-education-language");
-    inspector.toolTip = tr("The same in the inspector, beside the editor");
-    return {window, inspector};
+    window.toolTip = tr("Suggestions for translating between eleven languages and for proofreading, in the inspector");
+    return {window};
 }
 
 void TranslateTool::setHost(ToolHost *host)
@@ -340,6 +435,7 @@ void TranslateTool::setHost(ToolHost *host)
     });
     if (QObject *ev = m_host->events())
         connect(ev, SIGNAL(settingsChanged()), this, SIGNAL(settingsChangedSignal()));
+    migrateSettings();
     // the add-on's own icon on the menu entries and the toolbar button (tool interface 1.1); the actions exist
     // once the main window is built
     QTimer::singleShot(0, this, &TranslateTool::updateCommandState);
@@ -370,17 +466,17 @@ QString TranslateTool::iconPath() const
 
 void TranslateTool::run(const QString &commandKey)
 {
-    if (commandKey == kWindow) {
-        openWindow();
-    } else if (commandKey == kInspector && m_host && m_host->apiVersion() >= 110) {
-        m_host->showInspectorTab(kTab);
-        updateCommandState();
-    } else if (commandKey == kInspector) {
-        openWindow(); // a program without inspector tabs for tools
+    if (commandKey == kWindow || commandKey == kInspector) {
+        if (m_host && m_host->apiVersion() >= 110) {
+            m_host->showInspectorTab(kTab);
+            updateCommandState();
+        } else {
+            openWindow();   // a program without inspector tabs for tools
+        }
     }
 }
 
-void TranslateTool::openWindow()
+void TranslateTool::openWindow(Panel *from)
 {
     if (!m_window) {
         auto *w = new ToolWindow(this, m_host ? m_host->window() : nullptr);
@@ -388,10 +484,51 @@ void TranslateTool::openWindow()
         m_panels << w->panel();
         m_window = w;
     }
+    if (from)
+        windowPanel()->takeOver(from);
     m_window->show();
     m_window->raise();
     m_window->activateWindow();
     updateCommandState();
+}
+
+Panel *TranslateTool::windowPanel() const
+{
+    return m_window ? m_window->findChild<Panel *>() : nullptr;
+}
+
+Panel *TranslateTool::inspectorPanel() const
+{
+    for (const QPointer<Panel> &p : m_panels)
+        if (p && p->place() == Panel::Place::Inspector)
+            return p;
+    return nullptr;
+}
+
+void TranslateTool::showInspector(Panel *from)
+{
+    if (m_host && m_host->apiVersion() >= 110)
+        m_host->showInspectorTab(kTab);
+    if (Panel *p = inspectorPanel(); p && from)
+        p->takeOver(from);
+    if (m_window)
+        m_window->hide();
+    updateCommandState();
+}
+
+void TranslateTool::panelSettingsChanged(Panel *from)
+{
+    for (const QPointer<Panel> &p : m_panels)
+        if (p && p != from)
+            p->reloadSettingsQuietly();
+}
+
+void TranslateTool::warmUp()
+{
+    if (m_warmed)
+        return;
+    m_warmed = true;
+    m_jobs.submit([](const CancelFlag &) { ensureEnglishData(); }, QStringLiteral("warm-up"));
 }
 
 QString TranslateTool::optionsPage() const
@@ -406,6 +543,17 @@ OptionsSection *TranslateTool::createOptions(QWidget *parent)
 
 void TranslateTool::shutdown()
 {
+    // (TRANSLATION-1) nothing is asked of the program any more, the lookups end by themselves, and the wait for the worker lets the
+    // program's thread answer what the worker still asks: the close is as short as the step the worker is in. A model that is
+    // loading cannot be interrupted: the writer is told what the program waits for.
+    if (m_registered)
+        m_registered->close();
+    m_lookups.shutdown(0);
+    if (!m_jobs.shutdown(1000)) {
+        if (m_host && m_host->apiVersion() >= 120)
+            m_host->showMessage(tr("Waiting for the model to finish loading..."), 5000);
+        m_jobs.shutdown(60000);
+    }
     if (m_window) {
         setSetting(QStringLiteral("windowGeometry"), m_window->saveGeometry());
         m_window->close();
@@ -443,10 +591,10 @@ QMenu *TranslateTool::commandMenu(const QString &commandKey)
     if (!m_menu) {
         m_menu = new QMenu;
         m_menu->setObjectName(QStringLiteral("tpMenu"));
-        m_menu->addAction(tr("Open the Window"), this, [this] { run(kWindow); });
-        m_menu->addAction(tr("Open in the Inspector"), this, [this] { run(kInspector); });
+        m_menu->addAction(tr("Open in the Inspector"), this, [this] { run(kWindow); });
+        m_menu->addAction(tr("Open in a Separate Window"), this, [this] { openWindow(inspectorPanel()); });
         m_menu->addSeparator();
-        m_menu->addAction(tr("Models and Rules..."), this, &TranslateTool::showOptions);
+        m_menu->addAction(tr("Options..."), this, &TranslateTool::showOptions);
     }
     return m_menu;
 }
@@ -460,11 +608,6 @@ void TranslateTool::setSetting(const QString &key, const QVariant &value)
 {
     if (m_host)
         m_host->setSetting(id(), key, value);
-    if (key == QLatin1String("corrector") || key == QLatin1String("translator") || key == QLatin1String("translator-en")
-        || key == QLatin1String("langFrom") || key == QLatin1String("langTo"))
-        for (const QPointer<Panel> &p : m_panels)
-            if (p)
-                p->reloadSettings();
 }
 
 Rules TranslateTool::rules() const
@@ -495,20 +638,13 @@ QString TranslateTool::loadProblem(const QString &slot, const QString &modelId)
     const CatalogModel *m = m_store.model(modelId);
     if (!m)
         return QString();
-    const QStringList allSlots{QStringLiteral("corrector"), QStringLiteral("translator"), QStringLiteral("translator-en"),
-                               pairSlot(0), pairSlot(1)};
-    if (m_engine)
-        for (const QString &s : allSlots)
-            if (m_engine->loaded(s) == modelId)
-                return QString();   // loaded already (or shared with another slot)
-    // the model in this slot is freed first, unless another slot keeps it
+    if (m_engine && m_engine->loaded(slot) == modelId)
+        return QString();   // loaded already
+    // the model in the slot is freed first
     qint64 freed = 0;
     if (m_engine) {
         const QString current = m_engine->loaded(slot);
-        bool shared = false;
-        for (const QString &s : allSlots)
-            shared = shared || (s != slot && !current.isEmpty() && m_engine->loaded(s) == current);
-        if (!current.isEmpty() && !shared)
+        if (!current.isEmpty())
             if (const CatalogModel *c = m_store.model(current))
                 freed = c->memoryMB;
     }
@@ -528,67 +664,146 @@ void TranslateTool::lowerPriority()
 #endif
 }
 
-QString TranslateTool::chosenModel(const QString &kind) const
+QString TranslateTool::helperModel() const
 {
-    const QString chosen = setting(kind).toString();
-    if (!chosen.isEmpty() && m_store.isInstalled(chosen))
+    const QString chosen = setting(QStringLiteral("model"), QStringLiteral("qwen3-1.7b")).toString();
+    if (m_store.model(chosen) && m_store.isInstalled(chosen))
         return chosen;
-    // nothing chosen (or the chosen one is gone): the first installed model of the kind
-    for (const CatalogModel &m : m_store.models(kind))
-        if (m_store.isInstalled(m.id))
-            return m.id;
+    // the chosen one is not downloaded: the other one, when that is
+    for (const QString &id : {QStringLiteral("qwen3-1.7b"), QStringLiteral("qwen3-4b")})
+        if (m_store.model(id) && m_store.isInstalled(id))
+            return id;
     return QString();
-}
-
-QString TranslateTool::wordModel(const QString &kind) const
-{
-    // the model for single words and short texts: the chosen one when it may translate them, else the first installed
-    // one that may (never the large model, 1.3)
-    const QString chosen = chosenModel(kind);
-    if (const CatalogModel *c = m_store.model(chosen); c && c->forWords)
-        return chosen;
-    for (const CatalogModel &m : m_store.models(kind))
-        if (m.forWords && m_store.isInstalled(m.id))
-            return m.id;
-    return QString();
-}
-
-QString TranslateTool::dictionaryFile() const
-{
-    const QString id = chosenModel(QStringLiteral("dictionary"));
-    return id.isEmpty() ? QString() : m_store.filePath(id, QStringLiteral("de-dictionary.qz"));
 }
 
 QString TranslateTool::dictionaryFile(const QString &lang) const
 {
     const QString id = dictionaryIdFor(lang);
-    if (lang == QLatin1String("de"))
-        return dictionaryFile();
     if (!m_store.model(id) || !m_store.isInstalled(id))
         return QString();
     return m_store.filePath(id, lang + QStringLiteral("-dictionary.qz"));
 }
 
-const CatalogModel *TranslateTool::catalogModelFor(const Step &step) const
+QHash<QString, QString> TranslateTool::dictionaries() const
 {
-    return m_store.model(modelIdFor(step));
+    QHash<QString, QString> out;
+    for (const Language &l : languages()) {
+        if (l.code == QLatin1String("en"))
+            continue;
+        const QString f = dictionaryFile(l.code);
+        if (!f.isEmpty())
+            out.insert(l.code, f);
+    }
+    return out;
 }
 
-QString TranslateTool::stepModel(const Step &step) const
+// ---- the update from 1.6: the settings, and the files of models that are gone
+
+namespace {
+const QStringList &removedIds()
 {
-    // German to English and English to German keep the writer's choice (the large model, or the small one), but never a
-    // chat model: a pair is translated by OPUS-MT, which has the language token and the tokenizer for it
-    if (step.from == QLatin1String("de") && step.to == QLatin1String("en")) {
-        const QString chosen = chosenModel(QStringLiteral("translator"));
-        if (const CatalogModel *c = m_store.model(chosen); c && c->type != QLatin1String("chat"))
-            return chosen;
-    } else if (step.from == QLatin1String("en") && step.to == QLatin1String("de")) {
-        const QString chosen = chosenModel(QStringLiteral("translator-en"));
-        if (const CatalogModel *c = m_store.model(chosen); c && c->type != QLatin1String("chat"))
-            return chosen;
+    static const QStringList ids = [] {
+        QStringList l{QStringLiteral("coedit-large"), QStringLiteral("coedit-base"), QStringLiteral("opus-mt-big-de-en")};
+        for (const QString &c : {QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("it"),
+                                 QStringLiteral("ru"), QStringLiteral("id"), QStringLiteral("nl"), QStringLiteral("pl"),
+                                 QStringLiteral("tr"), QStringLiteral("pt")}) {
+            l << QStringLiteral("opus-mt-%1-en").arg(c) << QStringLiteral("opus-mt-en-%1").arg(c);
+        }
+        return l;
+    }();
+    return ids;
+}
+qint64 folderSize(const QString &dir)
+{
+    qint64 n = 0;
+    QDirIterator it(dir, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        n += it.fileInfo().size();
     }
-    const QString id = modelIdFor(step);
-    return m_store.model(id) && m_store.isInstalled(id) ? id : QString();
+    return n;
+}
+} // namespace
+
+QList<TranslateTool::RemovedModel> TranslateTool::removedModels() const
+{
+    QList<RemovedModel> out;
+    for (const QString &id : removedIds()) {
+        const QString dir = m_store.modelsDir() + QLatin1Char('/') + id;
+        const QFileInfo info(dir);
+        if (!info.isDir())
+            continue;
+        RemovedModel r;
+        r.id = id;
+        r.dir = dir;
+        // (TRANSLATION-10) a link into another folder: it is unlinked, what is behind it is not counted and not touched
+        r.isLink = info.isSymLink() || info.isJunction();
+        r.bytes = r.isLink ? 0 : folderSize(dir);
+        r.title = id.startsWith(QLatin1String("coedit")) ? tr("CoEdIT (%1)").arg(id) : tr("OPUS-MT (%1)").arg(id);
+        out << r;
+    }
+    return out;
+}
+
+bool TranslateTool::removeRemovedModels(QString *error)
+{
+    bool ok = true;
+    for (const RemovedModel &r : removedModels()) {
+        if (!ModelStore::removeFolder(r.dir)) {
+            ok = false;
+            if (error)
+                *error = tr("Cannot remove %1").arg(QDir::toNativeSeparators(r.dir));
+        }
+    }
+    return ok;
+}
+
+QString TranslateTool::licenseText() const
+{
+    QStringList parts;
+    parts << tr("Translation Helper %1").arg(version());
+    parts << QString();
+    // (the page of File > Options keeps one line; the explanation is here)
+    parts << tr("The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of "
+                "them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of "
+                "both languages. Download a model once (it is checked, then used without any connection).");
+    parts << QString();
+    parts << tr("Models");
+    for (const CatalogModel &m : m_store.models()) {
+        if (m.type == QLatin1String("data"))
+            continue;
+        parts << QStringLiteral("- %1: %2 (%3)").arg(m.credit, m.license, m.licenseUrl);
+    }
+    parts << QString();
+    parts << tr("Dictionaries");
+    parts << tr("- The dictionaries of the other languages are extracts of the Wiktionary (CC BY-SA 4.0, "
+                "https://creativecommons.org/licenses/by-sa/4.0/), downloaded separately.");
+    parts << tr("- Princeton WordNet 3.0 (meanings, words of a similar meaning and related words; WordNet license): "
+                "https://wordnet.princeton.edu/license-and-commercial-use");
+    parts << tr("- The American spellings come from SCOWL by Kevin Atkinson.");
+    parts << QString();
+    parts << tr("Engine");
+    parts << QStringLiteral("- CTranslate2 (MIT), oneDNN (Apache-2.0), SentencePiece (Apache-2.0), LLVM OpenMP (Apache-2.0 with LLVM exceptions)");
+    return parts.join(QLatin1Char('\n'));
+}
+
+void TranslateTool::migrateSettings()
+{
+    if (!m_host || setting(QStringLiteral("settingsVersion"), 0).toInt() >= 2)
+        return;
+    // 1.6: one model per task (CoEdIT, OPUS-MT, Qwen); 2.0: Qwen3 1.7B or 4B
+    const QString corrector = setting(QStringLiteral("corrector")).toString();
+    const QString translator = setting(QStringLiteral("translator")).toString();
+    const bool four = corrector == QLatin1String("qwen3-4b") || translator == QLatin1String("qwen3-4b");
+    if (!setting(QStringLiteral("model")).isValid())
+        setSetting(QStringLiteral("model"), four ? QStringLiteral("qwen3-4b") : QStringLiteral("qwen3-1.7b"));
+    // 1.5: the two language lists (langFrom, langTo) are not carried over (TRANSLATION-13). In 1.6 the task Automatic proofread English
+    // text and translated German text, whatever the lists said; in 2.0 a fixed input language turns the detection off, so the first-start
+    // pair German to English would make every English text a translation from German. 2.0 starts with the input language
+    // "Automatic" and the output language English, which does what Automatic did.
+    // the rules, the speed settings and the window's place keep their keys; "live" is gone (the work always follows typing)
+    setSetting(QStringLiteral("settingsVersion"), 2);
+    m_migrated = true;
 }
 
 EngineInterface *TranslateTool::engine(QString *error)
@@ -643,10 +858,11 @@ EngineInterface *TranslateTool::wrapped()
 bool TranslateTool::unloadModel(const QString &id)
 {
     // the program's rule (idle too long, memory short) asks; a model a job uses now stays
-    for (const QPointer<Panel> &p : m_panels)
-        if (p && p->isBusy())
-            return false;
+    // (TRANSLATION-2) only a run, a load or a search for other words that uses a model counts: the warm-up and the lookups of
+    // a dictionary use none, and the model the running job is about to replace is not its own to keep
     const QString model = id.section(QLatin1Char(':'), 1);
+    if (m_registered && m_registered->inUse(model))
+        return false;
     if (m_registered)
         m_registered->unloadAll(model);
     return true;

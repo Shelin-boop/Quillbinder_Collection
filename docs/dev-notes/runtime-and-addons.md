@@ -2,6 +2,146 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The review's fixes of the background model work (0.100.0 beta, STF4c)
+
+- **Quit**: `ModelMemory::shutdown()` (start of `ToolHost::shutdownTools`, which the window's close calls before the tools shut down, and
+  `aboutToQuit` in `main.cpp`) stops the idle timer and the low-memory monitor, raises `m_closeGeneration` (waits begun before end:
+  `waitForUnloads` returns false, `requestLoadFromWorker` answers "The program is closing."), quits the unload thread and waits for it
+  with `wait(10)` + `processEvents(ExcludeUserInputEvents)` for at most 5 s (Translation Helper's unloader calls `modelMessage`, a
+  `BlockingQueuedConnection`); queued unloads that never began leave their models loaded. Undone by the next use (the thread starts
+  again lazily, `startWatching` restarts the timer). `Engine::shutdown()` waits the same way for `prepare()`'s thread (`m_prepareThread`).
+- **Pending loads count**: `pendingBytes(where, except)` (allowed, not yet `modelLoaded`) is taken off the available bytes and off a
+  waiting load's `baseAvailable + freed`.
+- **Used while queued**: `modelUsed` on an entry being unloaded puts the id into `m_keepIds` (under `m_unloadLock`); the job looks
+  first and answers "stays" without calling the unloader; `unloadInBackground` and `unloadDone` clear it. Read Aloud's worker loads its
+  model again once per sentence when `synthesize` fails with the model gone (and the sample rate is read again); Translation Helper's
+  `RegisteredEngine` keeps the last model and threads per slot (`m_last`, cleared by a deliberate `unload(slot)`) and loads it again in
+  `run`, `alternatives` and `variants` when the program freed it (`reloadIfFreed`, under `Busy`, so no later unload takes it).
+- **Owners that end**: `modelmem::UnloadGuard<T>` {`QMutex lock`, `T *object`} in `ai::Model` and `OnnxRecognizer`; the destructor
+  clears `object` under the lock first, the unloader calls `unloadIfIdle` only under the lock while it is set (so an end waits for an
+  unload under way). Test switch `QB_AI_UNLOAD_MS` (in `Model::unloadIfIdle`), `QB_READ_ALOUD_START_MS` (Read Aloud's worker,
+  between its look at the model and the first sentence).
+- **Speech Transcription's close**: `~Engine` waits for its thread with `wait(10)` + `processEvents` (a job inside the registry is
+  served; a wait for a free is ended by the shutdown above).
+
+## Model frees and the engine's load off the window's thread (0.100.0 beta, STF4b)
+
+- **Frees** (`core/ModelMemory.*`): `unloadInBackground(id)` runs the model's unloader in the registry's own thread
+  (`unloadThread()`, a `QThread` with one worker object); the entry stays in the list, `unloading`, counted with its bytes, until
+  `unloadDone` (posted back) removes it; a card's stored figure gets the freed bytes. `unloadFinished(id, freed)` is emitted then.
+  A generation number per registration keeps a late result from removing a model registered anew under the same id.
+- **Loads that need room**: `requestLoad(..., Unload::InBackground)` starts the unloads of the victims (the same order rules) and
+  answers with `Decision::waitFor` instead of a decision; `requestLoadFromWorker` (static) asks through a `BlockingQueuedConnection`,
+  waits in the calling work thread (`waitForUnloads`, a `QWaitCondition` on the ids being unloaded) and asks again; a victim that
+  stayed (in use) is remembered for that load (`Request::refused`) and not asked again; a load that waited counts what its unloads
+  freed (`max(now, available before + freed)`, as one step did). The result of an unload is posted to the registry's thread before the
+  waiting thread wakes, so its next question sees it. Users: `ToolHost::requestModelLoad` from a tool's thread, `ai::Model::load`
+  (Read Aloud) from its worker, the handwriting (`OnnxRecognizer::recognize`, asked in the window's thread: it asks again on
+  `unloadFinished`, nothing waits). Asked in the window's thread, `requestLoad` still unloads there (`Unload::Here`, the tests).
+- **Timer and signal**: `startWatching` uses `unloadIdleInBackground` and `onLowMemoryInBackground`; `unloadIdle()`/`onLowMemory()`
+  stay synchronous for the tests. `unloadOne` skips a model that is already being unloaded.
+- **Unloaders off the window's thread**: `ToolModels::unloadModel` is called in the registry's thread (`ToolApi.h` says so; the speech
+  engine's `m_busy` is atomic; Translation Helper's `unloadAll` only takes its mutexes and calls the host, whose calls wait for the
+  window's thread, which never waits for this one); `ai::Model::unloadIfIdle` and `OnnxRecognizer::unloadIfIdle` only try their locks.
+- **The engine** (`core/AiEngine.*`): `Engine::prepare()` loads libqbai and reads its devices in a thread of its own (once;
+  `prepared()` then, also after a failure; `packageChanged` allows another try while nothing is loaded); `knownDevices()` is the last
+  list read, without a call into the engine (`devices()` stores it). Window-thread users: `ToolHost::aiDeviceChoices` (answers the one
+  entry ("checking", "Checking ...") while it prepares; the speech options ask again every 200 ms, the list is disabled meanwhile and
+  Apply keeps the stored choice), Read Aloud's `Controller::playPause` (`m_checking`: Play disabled with "Checking ...", it calls
+  itself again on `prepared()`), `Controller::ready/start/fillMenu`, `ReadAloudPage::fill/showEngine/showSpeed/measure` (the page fills
+  again on `prepared()`), `Session::start` (the known list when there is one). Test switch `QB_AI_ENGINE_LOAD_MS` (a slow load in
+  `ensureLoaded`).
+- Not changed: Kokoro's own library is looked up only by file (`kokoroEngineUsable`); `Session::start` and `measureSpeed` still call
+  `ensureLoaded`, which returns at once once the window's Play or page prepared the engine.
+
+## The window's thread at the start of a transcription, and the AI timing lines (0.100.0 beta, STF4)
+
+- **Finding** (system test S-R02 on a worker machine, the real engine and the 874 MB model): the slow writer's typing gate, which starts right
+  after Transcribe, had one pause of about 1.2 s; the fast writer after it had none. The cause is not known yet.
+- **What runs in the window's thread** from Transcribe to the first text: `SpeechTool::transcribeRecording` (the model's place: settings and
+  `stat` of the model file and its `.checked` marker; the engine object, made once; the empty `.txt.part`; `engineSettings()`; `Engine::start`,
+  which only queues the jobs; the list of the panel, a listing of the transcription folder), then the registry's calls of the work thread
+  (`modelMessage`, `requestModelLoad`, `reportDeviceMemory` per card, `modelLoaded`, `modelUsed` per piece: each a short function of
+  `ModelMemory` run through `BlockingQueuedConnection`, the work thread waits, the window thread does not), the feed of the read recording
+  through the `Segmenter` (at most 5 s of audio per timer tick, at most two pieces waiting) and each piece's text appended to the file.
+  The work thread does the rest: the recording's reading (TRANSCRIPTION-6), `ai::Engine::ensureLoaded` (the `dlopen` of libqbai and, in
+  `set_threads`, ggml's compute modules with Vulkan), `model_memory` (a `stat`), `aiPickDevice` (the device list read anew), the load.
+  No step hashes or reads the model file in the window's thread; nothing in the window's thread waits for the work thread.
+- **Moved**: `engineSettings()` read the model file's header (to know whether the model translates) in the window's thread: it is read by
+  `Worker::prepare` now (`EngineSettings::modelTranslates` is set there). Test switch `QB_SPEECH_HEADER_MS` (`readModelHeader`).
+- **Locks the window's thread could meet** while the work thread loads: `ai::Engine`'s mutex is held during the `dlopen` and the compute
+  modules' setup, and libqbai's device list has a lock of its own; a window-thread call of `ensureLoaded`/`apiFor` or `Engine::devices`
+  in that time waits. Callers in the window's thread: Options > Speech (`fillDevices`: `aiEngine`, `aiDeviceChoices`), Read Aloud's first
+  Play (`Session::start`, `Controller::ready`) and its menu (`devices()`, once the engine is loaded). None of them runs while typing.
+- **The registry's own work in the window's thread**: `ModelMemory::requestLoad` and the idle timer (every 30 s, `unloadIdle`) call the
+  unloader of a model that has to go; the unloader frees the model (whisper.cpp, Qwen3-TTS, Translation Helper's engine) in the window's
+  thread. With no model loaded the idle timer walks an empty list. That is the only model-registry work that can run during plain typing;
+  no engine probe and no device list is read while typing.
+- **Timing lines** (`QB_TIMING=1`, `core/Timing.h`: `timing::print`, `timing::threadName`): "speech transcribe start (window thread)" with
+  its steps; "speech model load (work thread)" (model file, unload before, engine library, model memory, devices, registry message, registry
+  request, load, registry loaded); "ai engine load (<thread>)" (package, library, compute modules) and "ai engine lock" when a thread waited
+  for another's load; "ai devices ... read anew|as known, <thread>"; "registry <call> <n> ms: window thread <m>" (ToolHost: ", from a tool";
+  `ai::Model` of Read Aloud without it): n is the calling thread's wait, m the window thread's share; "speech model ready",
+  "speech run ... finished|cancelled|ended early". While a run is busy the engine's watch (a 25 ms timer of the window thread) prints
+  "speech window thread late <ms>: <s> into the run, work thread: <step>" for every delay of 100 ms or more (`Holder::step`).
+- Measured on the cloud machine (2 cores, no graphics card) with the real libqbai and whisper.cpp's small test model: engine load 101 ms in the
+  work thread (library 38, compute modules 62), model load 66 ms, the window thread's longest pause during the slow writer 33 ms.
+
+## espeak-ng as a ready-made dependency pack (0.100.0 beta)
+
+- `tools/deps-pack.sh` has a seventh pack, `espeak` (recipe: the hash of `tools/get-espeak.sh` and the versions of gcc, make, autoconf, automake, libtool; fetch checks `version.txt`, `lib/libespeak-ng.a`, `include/espeak-ng/espeak_ng.h`, `data-min/phontab`). `tools/get-espeak.sh` asks for the pinned pack first (`QB_DEPS_PACK=0` builds from source) and keeps its stamp check; `deps.yml` builds it in the clean container (its `apt-get` line installs the tools). The recipe hash depends on the tools of the machine that prints it, so it is the workflow's hash that counts; until a line for it stands in `tools/deps-packs.txt`, the script builds from source as before.
+
+## The official add-ons are parts of the program (0.100.0 beta, item 145)
+
+- **The list**: `packaging/builtin-addons.txt` (12 ids), the same as `addons::builtinIds()` (suite v0100h compares them). The add-on
+  folders in `addons/` stay (the packages are built from them); the parts are not release files. `tools/release-notes.py`,
+  `tools/download-page.py` and `tools/full-addons-size.py` read the list. "Transcription Model" (package P7) is not in it on purpose;
+  neither are `media-extra-formats` (only the full AppImage), `ai-engine` and `handwriting-engine` (they are not on the official list: no
+  `official-addons/` entry; they stay optional, in the full AppImage as before, or the download of the settings pages) and the nine `dictionary-*`.
+  The brief said 13; its list names 12 (Translation Helper counted, nothing else missing).
+- **Where the packages travel**: AppImage: `usr/share/quillbinder/builtin-addons/*.qbpkg` (`packaging/linux/build-builtin-appimage.sh`, run by
+  `release.yml` after the program update is built; it replaces the AppImage by the one with the parts and a new `AppRun` that runs
+  `quillbinder --install-builtin-folder <dir>`, with the window of the full version, marker `builtin-addons-installed-<version>`). Program update:
+  `builtin-addons/<id>.qbpkg` beside the program file, as payload files of the core package (`make-package.py core --builtin`, called by
+  `build-update.sh`; the payload hashes in the signed manifest cover them). The full AppImage is made from the AppImage with the parts and adds
+  `full-addons/` with the extra formats and the engines only. The AppImage's size is the sum of the parts: Speech Transcription (whisper.cpp),
+  Media Playback (FFmpeg) and Translation Helper (CTranslate2) are the large ones; the update file grows by the same amount (the program refuses a
+  package of more than 400 MB, `addons::inspect`).
+- **The program** (`src/core/Addons.cpp`): `builtinFolders()` (the AppImage's folder, an update's folder, `QB_BUILTIN_ADDONS` for the checks),
+  `installBuiltin()` (also called by `main.cpp` before the plug-ins load, so a program update and a start without `AppRun` install them
+  too). Rules: once per version (marker); a part of the same id in the same version with the same files, or in a newer version, is left alone
+  ("is there already"); an older one (a 0.99.0 add-on) is replaced; `finish()` does not switch the add-on on (`g_keepState`), so the state in
+  `addons/state.json` ("disabled") and the add-on's settings (`QSettings` keys, data folders) survive. Packages from these folders count as signed
+  by the program (`Unsigned::AllowAll`, as the full version's), since the file that carries them is signed. `removeAddon()` refuses a part.
+  The parts keep their own version numbers and manifests; a part's signature (add-on key) is not checked at install time.
+- **Add-on Manager** (`ui/AddonDialogs.*`): two lists, `addonList` (the others) and `addonParts` (the parts and the downloaded dictionaries); Remove is
+  on for a dictionary and an ordinary add-on, off for a part. A part with plug-ins needs a restart after a tick, as before.
+- **The dictionaries** (`core/Dictionaries.*`, `ui/DictionaryOffer.*`): table of the nine; the download is `AiDownloads::installEngine(id)` (the engine
+  packages' code: address `<project>/releases/download/<tag>/dictionary-xx.qbpkg` from `ai::releaseTag()`, `QB_AI_ENGINE_SOURCE` for the checks,
+  the project's signature required, no network object before the first Yes). Offered by File > Options > Corrections > Spelling (the list shows the
+  nine as "not downloaded") and by the language choice under General. Not done: the first start with a system language that has a dictionary asks
+  nothing (there is no window yet); the writer meets the question in Options. The sizes in the table are those of the packages of 0.100.0 (update
+  them when `dictionary-*` change).
+- **What the Windows and Android parts must do** (they build later): Windows: `packaging/windows/win-addons.sh` builds the same packages; `win-ci.sh` puts
+  the parts of `packaging/builtin-addons.txt` (the `windows-x64` ones for the add-ons with libraries) into `builtin-addons\` beside the program in the
+  zip and the setup, and into the update the way `make-package.py core --builtin` does (the Windows update is a bundle today: put them in its core
+  package instead, or keep the bundle and drop the "already there" skip); `builtinFolders()` already looks at `<appDir>/builtin-addons` and, for an
+  update, beside the program file; the full zip keeps only the extra formats and the engines; the nine dictionaries stay out (the engine packages' address
+  has no `-windows` suffix for `dictionary-*`). Android: the APK carries the parts in `assets:/builtin-addons` and `MobileStart.cpp` must call
+  `installBuiltin` on a copy of that folder before the plug-ins load (as `installFullAddons` does for the translator); the dictionaries are
+  `dictionary-xx-android.qbpkg` (`engineAsset` adds the suffix), and Android's own hunspell packs stay what they are.
+
+## The license: GPL-3.0-or-later (0.100.0 beta)
+
+- Own source: `LICENSE` (the GPL 3 text, unchanged from Ubuntu's `common-licenses/GPL-3`), `NOTICE`, SPDX `GPL-3.0-or-later` in
+  the AppStream file. "Or later" because nothing in the tree said "only". Third-party files keep their own headers.
+- The first entry of Help > Third-Party Licenses is `quillbinder-GPL-3.0.txt` (LICENSE then NOTICE) in `resources/licenses`,
+  `resources/licenses-windows` and `resources/licenses-android`; `tools/licenses-extra.json` and
+  `packaging/windows/collect-licenses-windows.py` name it. Keep the three copies equal to LICENSE and NOTICE when either changes.
+- Texts: About (three variants in `MainWindow::aboutText`), `LicensesDialog`, `tools/release-notes.py`, the manual's "Credits and license"
+  and the Quick Start Guide in all languages. Checks: `v040` (LICENSE, NOTICE, THIRD-PARTY.md, About, first license entry), `v050`, `v060`.
+- The official add-ons' licenses are listed in the report of the work package; only the Translation Helper's source is a project of its own.
+
 ## 0.99.0: Live Sync transport, identity, pairing, the wallet (work package 1)
 
 - **Botan modules**: `tools/get-crypto.sh` and `packaging/windows/win-crypto.sh` add `x509 tls13 argon2` to `BOTAN_MODULES`; the list is part of the
@@ -94,8 +234,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 ## 0.99.0: the AI engine packages
 
 - **Two packages, add-ons of their own** (decision 3): `addons/ai-engine` (ggml 1.x with its CPU modules and, from the
-  GitHub pack, the Vulkan module; whisper.cpp, libllama and libmtmd (Pocket TTS), libqwentts (Qwen3-TTS), libsonic and our
-  libqbai) and `addons/handwriting-engine` (ONNX Runtime's `libonnxruntime.so.1`, no wrapper: Handwriting opens it itself and
+  GitHub pack, the Vulkan module; whisper.cpp, libqwentts (Qwen3-TTS), libsonic and our
+  libqbai; since 0.100.0 without libllama and libmtmd: Pocket TTS is gone, interface version 3 adds the temperature and `stretch_pitch`) and `addons/handwriting-engine` (ONNX Runtime's `libonnxruntime.so.1`, no wrapper: Handwriting opens it itself and
   calls `OrtGetApiBase`; `ai::onnxRuntimeLibrary()` finds it). Payload `engine/lib` (every library with RUNPATH `$ORIGIN`, the
   compute modules beside them) and `engine/licenses` (the libraries' own license files from the pack, the texts of the code
   libmtmd and the CPU modules hold besides their own (stb_image, miniaudio, subprocess.h, xxHash, SHA-1/SHA-256, llamafile's
@@ -246,6 +386,42 @@ a tag points elsewhere), none changed except where said here.
   libmtmd, which is why libmtmd is built with `LLAMA_BUILD_MTMD=ON`) and also has a Qwen3-TTS path of its own (libmtmd's
   `qwen3tts-gen`), apart from qwentts.cpp. whisper.cpp 1.9.6 also installs `libparakeet`.
 
+## 0.100.0: the style clips of the designed voices (`models-6.yml`, release `models-6`)
+
+- **What**: the 0.99.0 voices had three styles. The new clips are a grid: **5 emotion steps** (1 whiny, 3 neutral, 5 happy) x **5 expression
+  steps** (1 calm, 3 even, 5 active) = 25 clips per voice, 6 voices, 7 languages (same voices, languages and reference texts as `design-voices.py`,
+  which `style-clips.py` imports). The wording of each step is English (`EMOTIONS`, `EXPRESSIONS` in `style-clips.py`); a clip's instruction is
+  "voice description, emotion step, expression step". The old styles are points of the grid: **calm 3/1, neutral 3/3, action 3/5** (in
+  `styles.json` as `presets`). `design-voices.py/.cpp` and `models-5.yml` are unchanged (`models-5` is never touched).
+- **Tools**: `tools/models/style-clips.cpp` (built in the job next to the engine pack's libraries, public `qwen.h` only) has two modes: `synth`
+  (VoiceDesign model; one line per clip: name, seed, instruction, text) and `embed` (**Base** model: `qt_extract_voice_ref` needs the speaker
+  encoder, which the VoiceDesign model has not; it prints `ref_spk_emb` of each WAV). `style-clips.py` runs them and whisper.cpp's command line.
+- **A job = one voice in one language** (`clips`, matrix 7 x 6 = 42, `max-parallel: 20`): the **middle clip (3/3) first**, up to three tries
+  until it passes the basic check and the understanding check; its embedding is the voice's reference. Then the 24 others, a round per seed
+  (only clips that did not pass yet are made again). Checks: **basic** (the 0.99.0 check: 5 to 25 s, RMS above 0.01, no clipping run),
+  **speaker** (cosine with the reference at least `SPEAKER_MIN` 0.70), **understood** (whisper.cpp `ggml-large-v3-turbo-q8_0.bin`, word error
+  rate against the reference text, case and punctuation ignored, at most `WER_MAX` 0.20). The first try with all three checks is used; when all
+  three tries fail, the **best try** (most checks passed, then the highest cosine, then the lowest word error rate). A failed clip never fails the
+  job; only a clip that no try made at all (`missing`) does, after the logs are written. **Both thresholds are guesses made before the first run
+  (nothing was measured)**: every value of every try is in `clips-<lang>-<voice>.tsv` (chosen try, `mode` pass or best-try) and
+  `tries-<lang>-<voice>.tsv`; the summary shows the spread (min, 10 %, median, 90 %, max) and the weakest clips per voice: tune from it.
+- **whisper.cpp**: the pack of `tools/get-whisper.sh` has no command line, so the job builds `whisper-cli` at the pin of that script (v1.9.5,
+  commit d1be6fd), static, AVX2, CPU only, cached by `actions/cache` (key with the commit). The model (874,188,075 bytes, SHA-256
+  317eb69c...259a1; group `whisper-large-v3-turbo-q8` of `models-6-sources.json`, at a Hugging Face commit) is cached too; `fetch-hf.py` checks
+  size and SHA-256 every time. `whisper-cli` resamples the 24 kHz clips itself.
+- **Jobs**: `state` (does `models-6` have `catalog.json`: then nothing runs) -> `clips` -> `collect` (read-only: one `read-aloud-styles-<lang>.zip`
+  with 150 clips and `styles.json`, merged `clips-<lang>.tsv` / `tries-<lang>.tsv`, `catalog.json` by `make-catalog.py styles`, `weakest.md`) ->
+  `publish` (the only job with `contents: write`, no checkout; creates the pre-release "not for downloading", uploads without `--clobber`,
+  catalog last, prints the weakest clips into the job summary). A push to a branch `models-6/**` runs it too. A place for a further part
+  (kokoro) is marked in the workflow; nothing of it exists.
+- **The program's catalog**: `models-6.json` defines the seven entries `styles-<lang>` (kind `stylepack`, own `release` models-6, so that no
+  model list shows them); they are in `resources/ai/models.json` with size 0 and no SHA-256 (= "not published yet"). After a run:
+  `python3 tools/models/make-catalog.py styles-json resources/ai/models.json --catalog catalog.json` (the catalog.json of `models-6`); the mode
+  `models-json` keeps the style entries that are in the file.
+- **Time** (estimate: the 0.99.0 run needed about 14 minutes for 18 clips on a runner, about 46 s per clip, plus 6 minutes for the engine):
+  25 clips with about 1.3 tries each is 35 to 40 minutes of designing, whisper about 10 to 15 minutes, the embedding a few minutes, the
+  downloads and the build 10 minutes: **about one hour per job**, 42 jobs, 20 at a time: about 3 hours for the run.
+
 ## 0.99.0: the designed voices (job `voices` of `models-5.yml`)
 
 - **What**: 7 languages x 6 voices x 3 styles = 126 clips, designed from the descriptions in `design-voices.py` with the
@@ -293,6 +469,33 @@ a tag points elsewhere), none changed except where said here.
 - Published 2026-11-27 (run 46013112875, 73 assets, every size and SHA-256 equal to the release's own digests): `tools/models/models-5-catalog.json` is its catalog.json; `resources/ai/models.json` is made from it. Each Pocket TTS mmproj holds 20 voices (the staged ones; the mmproj has 50.8 MB because it has no voice encoder).
 - A release asset may have less than 2 GiB: the largest file (Qwen 1.7B Q8_0) has 2,079,448,256 bytes, so no file is split.
   `catalog.json` is uploaded last: a stopped upload is finished by the next run, which skips what is there.
+## 0.100.0: Speech Transcription 1.11, the one model and the add-on "Transcription Model"
+
+- **Audit fixes (TRANSCRIPTION-1 to 15).** `main()` handles `--check-asr-model` before `maybeRunInstalledCore` (a check is no start of a program update:
+  it would count as one and switch the update off); the add-on starts it through `$APPIMAGE`, at low priority, with `oom_score_adj` 1000 and no stderr.
+  A run is only complete when nothing failed: `Worker::failed` -> `onError` -> `SpeechTool::m_runFailed`; `finishRecordingText` then drops the `.part`,
+  keeps the recording and the queue is cleared; deletion after the text only with a text and never past a failed `moveToTrash`. `EngineInterface::cancel()`
+  sets `Holder::cancel` (the model's `tp.cancel`) and skips waiting pieces; `WavWriter::write` returns false on a failed write and the engine ends the
+  recording with a message (also for a microphone that stops, `QAudioSource` state and an 8 s watchdog). One WAV reader: `core/WavRead.h`. A model file
+  of the add-on counts while size and modification time (`mtime` setting) equal the checked ones. Open: the WAV file is still read in the window's
+  thread (in blocks, no whole-file copy), and the panel's file look-ups stay in the window's thread (only while the panel is shown).
+
+- **No live mode.** `SpeechTool` records only (`startRecording` = record to a WAV); the text is written by `transcribeRecording` / `transcribeAll`,
+  cancelled by `cancelTranscription`. `migrateSettings()` (settingsVersion 2) drops `mode`, `writeIntoText`, `source`, `otherAddress`, `modelFile` and
+  sets `model` to the one id. `SpeechLogic`'s catalog has one entry; the plugin links no Qt Network.
+- **The model** is the program's catalog entry `whisper-large-v3-turbo-q8` (`resources/ai/models.json`, `tools/models/make-catalog.py` keeps "asr" entries);
+  `CatalogFile::url` is an absolute https address used instead of the release address (`QB_AI_MODEL_SOURCE` still wins in tests). `AiDownloads` adds the
+  hint "Another model can be installed via add-on." to a failed download of an "asr" model. `ai::removedModelFiles()` always appends the files in
+  `<data>/tools/speech-transcription/models`.
+- **ToolHost 1.4** (`apiVersion()` 140): `showAiModels(kinds, select)` opens `AiModelWindow`. A plugin must test `apiVersion() >= 140`.
+- **A provider add-on**: `SpeechTool::providedModelFile()` takes the file named in the settings of tool `transcription-model` (`file`, `size`, `checked`)
+  only when `host->contentDirs("transcription-model")` is not empty (installed and enabled) and the file still has the saved size; else
+  `catalogModelFile()`. The add-on's window checks a file with `transcriptionmodel::readHeader` (ggml magic, vocabulary, English-only refused) and then
+  runs `<program> --check-asr-model <model> <wav>` (`core/AsrCheck.*`, prints `OK <text>` or `ERROR <reason>`, needs at least 3 words) so a crash
+  ends only the check. Android cannot start that process: the add-on does the format check only there.
+- Test helpers: `tests/speech_test_model.h`; the fake engine (`tests/fakeqbai`) treats a file with the ggml magic as a model whose marker at offset 48
+  makes it crash (`CRASH`), fail to load (`FAIL`) or answer empty (`EMPTY`).
+
 ## 0.99.0: Speech Transcription 1.10 (the AI engine instead of its own whisper.cpp)
 
 - **Layout.** `libqb-speech-impl.so` no longer links whisper.cpp or ggml: it gets the engine from the host (`ToolHost::aiEngine`,
@@ -407,6 +610,39 @@ a tag points elsewhere), none changed except where said here.
   `deps-pack.sh about <name>`.
 - **Baseline on 6.12.1** (before these changes): every suite passed except `secwatch`, `v0920` and `v0913`, which followed
   from the new runtime.
+
+## Kokoro for Read Aloud (0.100.0, item 141)
+
+- **Parts**: `engines/kokoro/` builds `libqbkokoro` (C++17, no Qt; `src/tools/QbKokoro.h` is its C interface, version 1): the text to phonemes
+  (espeak-ng's C API, `espeak_TextToPhonemes` with IPA and ties, then the mapping to Kokoro's 114 symbols in `phonemize.cpp`), the NumPy `.npz`
+  reader for the voices (stored entries only), and ONNX Runtime's C API loaded with dlopen (`OrtGetApiBase`). `src/core/KokoroEngine.*` loads
+  it with QLibrary; `ai::Model` routes catalog kind `QBAI_TTS_KOKORO` (engine "kokoro") to it, libqbai refuses kind 4. The package
+  `addons/kokoro-engine` (`stage.sh`) holds `libqbkokoro.so.1`, its own `libonnxruntime.so.1`, `engine/espeak-ng-data` (about 1.3 MB) and the
+  licenses; `tools/get-espeak.sh` builds espeak-ng static (no Sonic: a libsonic loaded from outside the engine's folder makes libqbai refuse to load).
+- **The run**: tokens are `[0] + ids + [0]` (int64, at most 510 ids per piece; longer text is cut at blanks), the style is the voice array's row of
+  the token count (float 1x256), the speed a float; the output is 24,000 Hz mono. The test switches `QB_KOKORO_ENGINE_LIB`, `QB_KOKORO_ESPEAK_DATA`
+  and `QB_KOKORO_ORT_LIB` name the files; `tests/data/fake-kokoro.onnx` (made by `tests/make-fake-kokoro.py`) makes one sample per token.
+- **For the page (P5)**: `Settings::engine` ("auto", "qwen", "kokoro"), `engineIds()`, `engineLabel()`, `chooseEngine()` (reason: setting, slow, memory,
+  only-kokoro, default, none; with a text), `controlsFor(kokoro)` (the controls to hide), `speedTestModel()`, the Session's `usedModelId()`,
+  `engineReason()` and the signal `engineChanged`, and `kokoroEngineUsable()`.
+- **Windows**: ONNX Runtime's Windows library (`onnxruntime.dll`, same C API), espeak-ng built static with MSVC or MinGW (its C API is the same; the
+  data folder is the same files), `qbkokoro.dll` from the same CMake target, QLibrary instead of the `.so` name (`QBKOKORO_LIBRARY_WINDOWS`);
+  `get-espeak.sh` has no Windows counterpart yet. Paths to the model files must be passed as UTF-8 (the engine converts to wide characters for ONNX Runtime).
+- **Android**: ONNX Runtime's Android AAR (`libonnxruntime.so` per ABI, same C API), espeak-ng cross-built static per ABI with the NDK; the
+  data files go into the package folder, not APK assets (espeak-ng reads real files). The library is loaded from the app's native-library folder.
+  Not planned in this package: both need their own build scripts (no Windows or Android build of espeak-ng exists here).
+- **Audit fixes (KOKORO-1 to 7)**: no exception leaves libqbkokoro (every exported function catches; the program calls it from a worker thread); the
+  voices reader limits the file (64 MB, 512 entries, distinct data ranges, shapes parsed by hand with each size at most 2^20); the audio output is
+  found by its name and must be float32. **espeak-ng 1.51**: CVE-2023-49990 to 49994 were reported against upstream's 1.51 (fixed upstream in 1.52);
+  Ubuntu's security tracker lists espeak-ng in 24.04 (noble) as not affected (1.51+dfsg-12; Debian bug 1059060 was fixed in -12), and the pinned
+  1.51+dfsg-12build1 is a rebuild of that version, so the pinned source carries the fixes (checked on the web on 2026-12-03, not by the script; a
+  newer pin must stay at or above -12; `tools/security-watch.json` watches the part). The engine passes no more than about 1000 bytes of text to
+  espeak-ng at a time. Not done: a fuzz target for `phonemize()` and a helper process for the engine. The German models' workflow (models-7)
+  pins exact versions of torch (PyTorch's CPU index alone), kokoro, onnx, onnxruntime and numpy, without hashes (they cannot be made offline;
+  their transitive packages still float; the run's `pip freeze` is kept with the files). Automatic uses Kokoro only when `kokoroUsable()` holds,
+  and a reading that starts with Kokoro has Qwen3-TTS as its fallback (the worker's `Fallback` carries the engine kind and device).
+- **License**: espeak-ng is GPL-3.0-or-later and sits in the same process as the program (Apache-2.0) through the package: the package carries its
+  license text and source reference; the maintainer should confirm this is acceptable.
 
 ## The security watch (2026-11-21)
 
@@ -659,3 +895,41 @@ The working rules' section 10 (decisions D1 and D3) and the project document `cl
   `qb_m11_tests` installs both add-ons; `qb_v050_tests` checks the split (child runs: base, extra, off, removed).
 - Releases are built and published by `.github/workflows/release.yml` in this repository only (the job
   `version` has `if: github.repository == 'Shelin-boop/Quillbinder_Collection'`).
+
+## Translation Helper 2.0 (item 148, 0.100.0)
+
+The add-on's work is split so that no widget is read in a worker thread. `Jobs.*` is a queue with one worker: one job runs, a new job
+replaces the waiting one and asks the running one to stop (a cancel flag per job); results come back by id and the panel drops the
+ones of an older generation. A model load cannot be interrupted: the panel shows "Stopped." at once and the worker finishes the load,
+then skips the stopped job. `Work.*` (Qt Core and the engine interface only) has the request, the prompts, the run over the
+sentences, the single word's lists and the other words; `Panel.*` builds a `Request` in the main thread and submits one job.
+
+The fault of item 144: `Engine::run` held the engine's one non-recursive mutex for the whole run and called the progress report
+inside it; the program's registry wrapper (`RegisteredEngine::use`) called `loaded(slot)` of the raw engine from that report, which
+locks the same mutex, so the worker waited for itself (the status stuck at "Stopping..." or "Loading..." after the first batch).
+Now the engine's mutex guards only its table of models and each model has its own `work` lock; the wrapper reads its own table.
+`tests/LockingEngine.h` has the engine's locking (and the old one, `legacy`); `deadlockRegistryPath` stands still with the old
+locking and the old wrapper.
+
+One chat slot, "main", Qwen3 1.7B or 4B (setting `model`); OPUS-MT and CoEdIT are out of the catalog. Settings of 1.6 are moved by
+`TranslateTool::migrateSettings()` (`settingsVersion` 2); `removedModels()` lists the files of the removed models (the program's
+removed-files provider, `ai::setRemovedFilesProvider`, is meant to call it) and `removeRemovedModels()` deletes them. The licenses are
+one text, `TranslateTool::licenseText()`, for Help > About. `resources/en-related.tsv` (made by `tools/make-related.py` from WordNet
+3.0) gives the related words of an English word.
+
+
+## Translation Helper 2.0, the audit's fixes (0.100.0)
+
+- Closing (TRANSLATION-1): `JobQueue::shutdown` runs the event loop while it waits (the worker's host calls are blocking calls into the program's
+  thread); `RegisteredEngine::close()` stops every call into the program first; `~TranslateTool` waits for the worker (up to 60 s, a load cannot be
+  interrupted) and keeps the engine wrapper alive when the worker has not ended. Jobs capture a `QPointer` of the application object.
+- Memory (TRANSLATION-2): `RegisteredEngine::load` unloads the slot's old model and tells the program before it asks for room;
+  `unloadModel` refuses only while an engine call that uses the model runs (`inUse`), not while any job runs.
+- The panel (TRANSLATION-3, 5, 6): `resultOutdated()` (a run, a pause or another text than the result was made for) switches off Copy, Into Editor,
+  Translate Back and the word menu; menu choices carry `m_resultSerial`; `takeOver` takes a run or a pause along.
+- Lookups (TRANSLATION-4): `TranslateTool::lookups()` is a second `JobQueue`; dictionaries are read outside `g_deMutex` and handed out as
+  `shared_ptr`; `ensureDictionary` locks per language. Not done: a reverse index for `reverseLookup` (it still scans the lines, now in the lookup thread).
+- Engine (TRANSLATION-7, 11, 14): `userTokens`/`systemTokens` encode the texts with `encodePlain`; a batch that was stopped comes back empty;
+  `RunOptions::cacheSystem` is false for one-off prompts and at most two prompt states are kept per model (whether CTranslate2 bounds its own cache
+  was not confirmed: its source is not in the session).
+- Translation files: new texts get a German entry and an unfinished entry in the other nine `tp_*.ts` by hand; `tests/v0100q_tests.py` compares them.

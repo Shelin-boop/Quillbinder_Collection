@@ -8,8 +8,13 @@
 // service, like every other device's.
 #include "core/collab/HostSession.h"
 
+#include <QElapsedTimer>
+#include <QString>
+#include <QTimer>
+
 #include <memory>
 
+class QThread;
 namespace qb {
 class Project;
 namespace collab {
@@ -24,10 +29,30 @@ public:
 
     QStringList derivedPaths() const override;
     bool afterCommit(const OpList &ops, const QStringList &putPaths, const QStringList &removedPaths, QString *error) override;
+    // 0.100.0 (item 132): an encrypted project's file is sealed whole (about 0.2 s at 1,000 documents), so a commit of texts alone
+    // keeps the new counts in memory (Project::stageIndexCounts) and the file is written later, in one piece: `idleMs` after the
+    // last such commit, at the latest `maxMs` after the first, sealed on a thread of its own and then published as a commit of the
+    // project file alone. A full save (binder commit), a reopen, the session's stop and this object's end write or drop it first.
+    bool flushPending(bool publish, QString *error) override;
+    // both in ms; the tests shorten them (the defaults, 2000 and 10000, also from QB_LS_COUNTS_IDLE_MS and QB_LS_COUNTS_MAX_MS)
+    void setCountsDelays(int idleMs, int maxMs);
+    bool hasPendingCounts() const;
+    // the time (microseconds) the window's thread spent on each write of held-back counts (placing the file and telling the replicas)
+    QList<qint64> derivedWriteMicros() const { return m_derivedUs; }
 
 private:
+    struct SealJob;
+    void armCountsTimer(bool backOff = false);
+    void startSeal();
+    void finishSeal(bool publish);
     QString m_folder;
     std::unique_ptr<Project> m_project;
+    QTimer m_countsTimer;
+    QElapsedTimer m_pendingSince;
+    int m_idleMs = 2000, m_maxMs = 10000;
+    QList<qint64> m_derivedUs;
+    std::shared_ptr<SealJob> m_job;
+    std::unique_ptr<QThread> m_thread;
 };
 
 } // namespace collab

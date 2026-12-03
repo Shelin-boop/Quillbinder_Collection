@@ -1,8 +1,8 @@
 #pragma once
 // 0.99.0: the program's side of the AI engine packages (decision 3 of the 0.99.0 run).
 //
-// "ai-engine" (one per system: ggml with its CPU modules and Vulkan, whisper.cpp, llama.cpp with libmtmd, qwentts.cpp, Sonic and
-// our wrapper libqbai) and "handwriting-engine" (ONNX Runtime) are add-on packages, installed by the program's package
+// "ai-engine" (one per system: ggml with its CPU modules and Vulkan, whisper.cpp, qwentts.cpp, Sonic and
+// our wrapper libqbai; llama.cpp and Pocket TTS left in 0.100.0) and "handwriting-engine" (ONNX Runtime) are add-on packages, installed by the program's package
 // installer from the settings pages that need them (ui/AiInstallPanel.h) and never by default. The program has no link-time
 // dependency on either: Engine opens libqbai with QLibrary when an AI function is first used, checks the interface version
 // (tools/QbAi.h) and hands its table to the program's functions (Model) and to add-ons (ToolHost::aiEngine, tool interface
@@ -11,11 +11,16 @@
 // Devices: "auto" (Automatic) takes a graphics card when the model fits into its free memory (the budget its driver reports),
 // else the CPU; or a fixed card ("gpu:<name>"); or "cpu". The cards' figures go to ModelMemory (reportDeviceMemory), and every
 // model is registered there before it loads (requestLoad), so the one rule for the AI's memory applies to it.
+#include "core/ModelMemory.h"
 #include "tools/QbAi.h"
+#include "tools/QbKokoro.h"
 
 #include <QList>
+#include <memory>
 #include <QMutex>
 #include <QObject>
+#include <QPointer>
+#include <QThread>
 #include <QPair>
 #include <QString>
 #include <QStringList>
@@ -106,8 +111,24 @@ public:
     // Tests: forget the loaded library (only when no model of the program is loaded).
     void unloadForTests();
 
+    // ---- 0.100.0 (STF4b): the window's thread never loads the engine or reads its devices
+    // Loads the engine and reads its devices once, in a work thread of its own (nothing when that is done or under way);
+    // prepared() follows in the window's thread, also when the engine could not be loaded (lastError()). Main thread only.
+    void prepare();
+    // The engine is loaded and its devices were read (by prepare() or any other first use), or prepare() tried and failed.
+    bool isPrepared() const;
+    bool isPreparing() const { return m_preparing; }
+    // The devices of the last reading (the CPU first) without asking the engine, for the window's thread; empty before it.
+    QList<Device> knownDevices() const;
+    bool devicesKnown() const;
+    // 0.100.0 (STF4c): at quit: waits (at most `timeoutMs`, the window's events going on) for a prepare() under way, so that the
+    // program does not end while a thread is inside the engine's load
+    void shutdown(int timeoutMs = 5000);
+    bool prepareThreadRunning() const { return m_prepareThread && m_prepareThread->isRunning(); }
+
 signals:
     void stateChanged();
+    void prepared();
 
 private:
     Engine() = default;
@@ -116,23 +137,37 @@ private:
     const qbai_api *m_api = nullptr;
     QString m_loadedFrom, m_error;
     bool m_restartNeeded = false;
+    // STF4b
+    mutable QMutex m_knownLock;
+    QList<Device> m_known;
+    bool m_knownValid = false;
+    bool m_preparing = false;
+    bool m_prepareDone = false;
+    QPointer<QThread> m_prepareThread;   // STF4c
 };
 
 // What a model consists of: the engine's kind (enum qbai_model_kind) and its files.
 struct ModelFiles {
     int kind = 0;
-    QString model;               // whisper .bin, the Pocket TTS .gguf, the Qwen talker .gguf
-    QString extra;               // the mmproj (Pocket TTS), the 12 Hz tokenizer (Qwen); empty for whisper
+    QString model;               // whisper .bin, the Qwen talker .gguf
+    QString extra;               // the 12 Hz tokenizer (Qwen); empty for whisper
     QString name;                // what the writer sees (the message line)
     qint64 memoryBytes = 0;      // the catalog's figure; 0: the engine's estimate (qbai_api::model_memory)
 };
 
 struct Voice {
-    QString preset;              // Pocket TTS's voice or a Qwen CustomVoice speaker ("": the model's default)
+    QString preset;              // a Qwen CustomVoice speaker ("": the model's default)
     QVector<float> clip;         // a reference clip (Qwen Base), mono
     int clipRate = 0;
     QString clipText;            // what is said in the clip
     QString instruct;            // Qwen CustomVoice: a style
+};
+
+// 0.100.0: what the writer can set on a reading (interface version 3 of the engine; an older engine ignores what it lacks)
+struct SynthOptions {
+    double temperature = 0;      // > 0: the sampling temperature ("liveliness"); 0: the engine's own default (nothing is passed)
+    qint64 seed = -1;            // >= 0: a fixed seed ("the same reading every time"); -1: random
+    double speed = 0;            // Kokoro only: > 0: the model's own speed input (1.0 = its pace); 0: not passed (Qwen: Sonic does it afterwards)
 };
 
 // One model of a program function (Read Aloud, ...). It registers with ModelMemory under its id ("read-aloud:<model>") before it
@@ -152,6 +187,8 @@ public:
     // Loads the model on the device the choice gives ("auto", "cpu", "gpu:<name>"). Automatic falls back to the CPU when the
     // card is refused by the memory rule. Loading again with other files unloads the old model first.
     bool load(const ModelFiles &files, const QString &deviceChoice, QString *error);
+    // true when the last load() was refused by the memory rule (ModelMemory), false when it failed for another reason or worked
+    bool lastLoadRefused() const { return m_refused.load(); }
     // Waits for a job that runs on the model (cancel it first); never call it while that job waits for this thread.
     void unload();
     // These never wait for a running job (the facts are kept when the model loads).
@@ -168,7 +205,7 @@ public:
     // of the engine), else all of it in *pcm. `cancel` stops it (checked by the engine).
     bool synthesize(const QString &text, const QString &language, const Voice &voice,
                     const std::function<bool(const float *, qint64)> &chunk, const std::atomic_bool *cancel,
-                    QVector<float> *pcm, QString *error);
+                    QVector<float> *pcm, QString *error, const SynthOptions &options = SynthOptions());
     // ASR: mono PCM at 16 kHz; `segment` gets each piece of text as it is found (on the calling thread).
     bool transcribe(const QVector<float> &pcm16k, const QString &language, bool translate,
                     const std::function<void(const QString &, qint64, qint64)> &segment, const std::atomic_bool *cancel,
@@ -182,14 +219,21 @@ signals:
 
 private:
     void freeModel();
+    bool loadKokoro(const ModelFiles &files, QString *error);
+    bool synthesizeKokoro(const QString &text, const QString &language, const Voice &voice, const std::function<bool(const float *, qint64)> &chunk,
+                          const std::atomic_bool *cancel, QVector<float> *pcm, QString *error, const SynthOptions &options);
     QString m_id;
     modelmem::ModelMemory *m_memory = nullptr;
     // m_lock guards m_model against an unload while a job runs. Nothing waits for the main thread while it is held (the calls
     // to ModelMemory are made outside it), so the main thread may take it.
     mutable QMutex m_lock;
     qbai_model *m_model = nullptr;
+    qbkokoro_model *m_kokoro = nullptr;   // 0.100.0: a Kokoro model (kind QBAI_TTS_KOKORO) of libqbkokoro instead of m_model
     std::atomic<int> m_busy{0};
+    // (STF4c) what the registry's unloader reaches from its work thread; cleared first thing in the destructor
+    std::shared_ptr<modelmem::UnloadGuard<Model>> m_guard;
     std::atomic<bool> m_loaded{false};
+    std::atomic<bool> m_refused{false};
     mutable QMutex m_infoLock;       // the facts below; held only for a copy
     Device m_device;
     ModelFiles m_files;
@@ -201,6 +245,9 @@ private:
 
 // Sonic: the speed changed (0.5 .. 4.0), the pitch kept. false without an engine.
 bool stretch(const QVector<float> &in, int rate, double speed, QVector<float> *out, QString *error);
+// 0.100.0: speed and pitch (0.5 .. 2.0; 1.0 = unchanged) in one pass; an engine of interface version 2 can only do the speed, so a
+// pitch other than 1.0 then fails with a reason.
+bool stretch(const QVector<float> &in, int rate, double speed, double pitch, QVector<float> *out, QString *error);
 
 } // namespace ai
 } // namespace qb

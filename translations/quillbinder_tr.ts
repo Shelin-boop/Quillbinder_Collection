@@ -12,8 +12,8 @@
         <translation>Sistemin anahtar deposu parolayı saklamayı reddetti, bu yüzden parola her oturumda bir kez sorulur.</translation>
     </message>
     <message>
-        <source>The passphrase could not be kept in the system&apos;s key store, so it is asked for once in each session.</source>
-        <translation>Parola sistemin anahtar deposunda saklanamadı, bu yüzden parola her oturumda bir kez sorulur.</translation>
+        <source>The passphrase could not be confirmed as kept in the system&apos;s key store, so it is asked for once in each session.</source>
+        <translation>Parolanın sistemin anahtar deposunda saklandığı doğrulanamadı, bu yüzden parola her oturumda bir kez sorulur.</translation>
     </message>
     <message>
         <source>Remember the passphrase on this device</source>
@@ -23,12 +23,20 @@
 <context>
     <name>Engine</name>
     <message>
+        <source>The recording could not be read.</source>
+        <translation>Kayıt okunamadı.</translation>
+    </message>
+    <message>
         <source>A transcription is still running.</source>
         <translation>Bir yazıya dökme işlemi hâlâ çalışıyor.</translation>
     </message>
     <message>
         <source>No model is installed.</source>
         <translation>Hiçbir model kurulu değil.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 okunamıyor.</translation>
     </message>
     <message>
         <source>Quillbinder asks for permission to use the microphone. Allow it, then press Record again.</source>
@@ -45,6 +53,14 @@
     <message>
         <source>The microphone &quot;%1&quot; could not be opened.</source>
         <translation>&quot;%1&quot; mikrofonu açılamadı.</translation>
+    </message>
+    <message>
+        <source>The microphone stopped delivering sound at %1; what was recorded up to there is kept.</source>
+        <translation>Mikrofon %1 noktasında ses iletmeyi bıraktı; oraya kadar kaydedilenler saklandı.</translation>
+    </message>
+    <message>
+        <source>The recording could not be written to %1: %2. What was recorded up to %3 s is kept.</source>
+        <translation>Kayıt %1 içine yazılamadı: %2. %3 sn&apos;ye kadar kaydedilenler saklandı.</translation>
     </message>
 </context>
 <context>
@@ -331,6 +347,10 @@
     <message>
         <source>Not enough memory for the model &quot;%1&quot; (%2 MB): %3 is %4 % used, and the model would bring it over %5 %.</source>
         <translation>&quot;%1&quot; modeli (%2 MB) için bellek yetmiyor: %3 yüzde %4 dolu ve model bunu yüzde %5 üzerine çıkarırdı.</translation>
+    </message>
+    <message>
+        <source>The program is closing.</source>
+        <translation>Program kapanıyor.</translation>
     </message>
 </context>
 <context>
@@ -2066,6 +2086,10 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>Önceki bir kaydın %1 dosyası yolda ve kenara taşınamadı.</translation>
     </message>
     <message>
+        <source>%1 could not be encrypted.</source>
+        <translation>%1 şifrelenemedi.</translation>
+    </message>
+    <message>
         <source>The drive reported an error when the folder %1 was synced (%2). Nothing was changed.</source>
         <translation>%1 klasörü eşitlenirken sürücü bir hata bildirdi (%2). Hiçbir şey değiştirilmedi.</translation>
     </message>
@@ -3132,8 +3156,8 @@ What was written so far is in %2. Nothing was changed in the Scrivener project.<
         <translation>Üçüncü Taraf Lisansları</translation>
     </message>
     <message>
-        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;Apache License 2.0&lt;/b&gt;: anyone may use, copy, change and pass it on, keeping the license and the NOTICE file, which names the project and its source. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company&apos;s own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu&apos;s archive has Ubuntu&apos;s as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 kendisi &lt;b&gt;Apache License 2.0&lt;/b&gt; altındadır: herkes onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir; yeter ki lisansı ve projeyi ile kaynağını belirten NOTICE dosyasını korusun. AppImage ayrıca başka projelerin parçalarını da taşır, her biri kendi lisansı altındadır; bunlar tam lisans metinleriyle burada listelenmiştir (aynı metinler AppImage içinde &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt; klasöründedir). Qt, The Qt Company&apos;nin Qt %3 için kendi derlemesidir; diğer kitaplıklar Ubuntu 24.04&apos;ün kitaplıklarıdır. Her birinin kaynak kodu, kullanılan sürümüyle birebir, proje sayfasındaki &lt;a href=&quot;%2&quot;&gt;Üçüncü taraf kaynak kodu&lt;/a&gt; sürümünde, lisansının altında adı yazılı dosyadadır (Ubuntu&apos;nun arşivinde de Ubuntu&apos;nun sürümleri vardır). AppImage içindeki kitaplıkları kendi derlemelerinizle değiştirebilirsiniz. Eklentiler kendi lisans dosyalarını taşır.&lt;/p&gt;</translation>
+        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;GNU General Public License, version 3 or later&lt;/b&gt;: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code; its text and the NOTICE file, which names the project and its source, are the first entry. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company&apos;s own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu&apos;s archive has Ubuntu&apos;s as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;%1 kendisi &lt;b&gt;GNU Genel Kamu Lisansı, sürüm 3 veya üstü&lt;/b&gt; altındadır: kopyalar ve değişiklikler aynı lisans altında kalıp kaynak kodlarıyla birlikte verildiği sürece herkes onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir; lisansın metni ve projeyi ile kaynağını adlandıran NOTICE dosyası ilk girdidir. AppImage ayrıca başka projelerin parçalarını da taşır, her biri kendi lisansı altındadır; bunlar tam lisans metinleriyle burada listelenmiştir (aynı metinler AppImage içinde &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt; altındadır). Qt, The Qt Company&apos;nin kendi Qt %3 derlemesidir; diğer kitaplıklar Ubuntu 24.04&apos;ün kitaplıklarıdır. Her birinin, kullanılan sürümüyle birebir kaynak kodu, proje sayfasındaki &lt;a href=&quot;%2&quot;&gt;Üçüncü taraf kaynak kodu&lt;/a&gt; sürümünde, lisansının altında adı yazılı dosyadadır (Ubuntu&apos;nunkiler Ubuntu&apos;nun arşivinde de var). AppImage içindeki kitaplıkları kendi derlemelerinizle değiştirebilirsiniz. Eklentiler kendi lisans dosyalarını taşır.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1
@@ -4386,14 +4410,6 @@ Kaynak: %1</translation>
         <translation>Programda kısayol: Pencere &gt; Karalama Defteri (Seçenekler &gt; Klavye). Her programda: masaüstünün &lt;code&gt;%1&lt;/code&gt; komutunu çalıştırmasını sağlayın (bkz. Seçenekler &gt; Klavye).</translation>
     </message>
     <message>
-        <source>%1 is no WAV file</source>
-        <translation>%1 bir WAV dosyası değil</translation>
-    </message>
-    <message>
-        <source>%1: a WAV format that is not read here</source>
-        <translation>%1: burada okunmayan bir WAV biçimi</translation>
-    </message>
-    <message>
         <source>The AI engine is not installed (or could not be loaded). Install it under File &gt; Options &gt; Speech.</source>
         <translation>Yapay zekâ motoru kurulu değil (veya yüklenemedi). Dosya &gt; Seçenekler &gt; Konuşma altından kurun.</translation>
     </message>
@@ -4406,8 +4422,8 @@ Kaynak: %1</translation>
         <translation>Model yüklenmedi: bellek başka bir yerde gerekiyor.</translation>
     </message>
     <message>
-        <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing, or a smaller model.</source>
-        <translation>Model ekran kartına yüklenemedi. Seçenekler &gt; Konuşma &gt; İşleme altında işlemciyi veya daha küçük bir model seçin.</translation>
+        <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing.</source>
+        <translation>Model grafik kartına yüklenemedi. Seçenekler &gt; Konuşma &gt; İşleme altında işlemciyi seçin.</translation>
     </message>
     <message>
         <source>The model could not be loaded (damaged file, or not enough memory).</source>
@@ -4418,36 +4434,20 @@ Kaynak: %1</translation>
         <translation>Yapay zekâ motoru bir parçayı yazıya dökemedi.</translation>
     </message>
     <message>
+        <source>The model is not loaded any more; this piece was not written.</source>
+        <translation>Model artık yüklü değil; bu parça yazılmadı.</translation>
+    </message>
+    <message>
         <source>Small</source>
         <translation>Küçük</translation>
     </message>
     <message>
-        <source>Download 190 MB, memory about 0.5 GB. Fast, also on older processors. Recognition is good for clear speech; translation into English only rough. For quick notes.</source>
-        <translation>190 MB indirme, yaklaşık 0,5 GB bellek. Eski işlemcilerde de hızlıdır. Net konuşmada tanıma iyidir; İngilizceye çeviri yalnızca kabaca. Hızlı notlar için.</translation>
+        <source>Large v3 Turbo (8 bit)</source>
+        <translation>Large v3 Turbo (8 bit)</translation>
     </message>
     <message>
-        <source>Medium</source>
-        <translation>Orta</translation>
-    </message>
-    <message>
-        <source>Download 539 MB, memory about 1.2 GB. Keeps up with speech on most processors of recent years (estimate). Good recognition and translation.</source>
-        <translation>539 MB indirme, yaklaşık 1,2 GB bellek. Son yılların çoğu işlemcisinde konuşmaya yetişir (tahmin). İyi tanıma ve çeviri.</translation>
-    </message>
-    <message>
-        <source>Large v3</source>
-        <translation>Large v3</translation>
-    </message>
-    <message>
-        <source>Download about 1.1 GB, memory about 2 GB. The best recognition and translation. On a processor often slower than speech: in long stretches the text falls behind (estimate). A graphics card helps.</source>
-        <translation>Yaklaşık 1,1 GB indirme, yaklaşık 2 GB bellek. En iyi tanıma ve çeviri. İşlemcide çoğunlukla konuşmadan yavaştır: uzun bölümlerde metin geride kalır (tahmin). Ekran kartı yardımcı olur.</translation>
-    </message>
-    <message>
-        <source>Large v3 Turbo</source>
-        <translation>Large v3 Turbo</translation>
-    </message>
-    <message>
-        <source>Download 574 MB, memory about 0.9 GB. Recognition close to Large v3 and faster, but it cannot translate: what is said in the fallback language stays in that language.</source>
-        <translation>574 MB indirme, yaklaşık 0,9 GB bellek. Large v3&apos;e yakın tanıma ve daha hızlı, ancak çeviri yapamaz: yedek dilde söylenenler o dilde kalır.</translation>
+        <source>Download 874 MB, memory about 1.6 GB. Recognition close to Large v3 and faster, but it cannot translate: what is said in the fallback language stays in that language.</source>
+        <translation>İndirme 874 MB, bellek yaklaşık 1,6 GB. Tanıma Large v3&apos;e yakın ve daha hızlı, ancak çeviri yapamaz: yedek dilde söylenenler o dilde kalır.</translation>
     </message>
     <message>
         <source>The file cannot be read: %1</source>
@@ -4476,6 +4476,14 @@ Kaynak: %1</translation>
     <message>
         <source>The recording cannot be written: %1</source>
         <translation>Kayıt yazılamıyor: %1</translation>
+    </message>
+    <message>
+        <source>not all of the sound could be written</source>
+        <translation>sesin tamamı yazılamadı</translation>
+    </message>
+    <message>
+        <source>the recording&apos;s header could not be written</source>
+        <translation>kaydın başlığı yazılamadı</translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -4668,6 +4676,14 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     <message>
         <source> s</source>
         <translation> sn</translation>
+    </message>
+    <message>
+        <source>The model knows English only; Speech Transcription needs one for many languages.</source>
+        <translation>Model yalnızca İngilizce biliyor; Konuşmayı Yazıya Dökme için çok dilli bir model gerekir.</translation>
+    </message>
+    <message>
+        <source>Shortcut: Window &gt; Scratch Pad (Options &gt; Keyboard).</source>
+        <translation>Kısayol: Pencere &gt; Karalama Defteri (Seçenekler &gt; Klavye).</translation>
     </message>
 </context>
 <context>
@@ -4889,54 +4905,6 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Model (bu bilgisayarda konuşma tanıma)</translation>
     </message>
     <message>
-        <source>%1 (recommended)</source>
-        <translation>%1 (önerilen)</translation>
-    </message>
-    <message>
-        <source>Model:</source>
-        <translation>Model:</translation>
-    </message>
-    <message>
-        <source>Installed:</source>
-        <translation>Kurulu:</translation>
-    </message>
-    <message>
-        <source>Download and Use</source>
-        <translation>İndir ve Kullan</translation>
-    </message>
-    <message>
-        <source>Use a File I Downloaded…</source>
-        <translation>İndirdiğim Bir Dosyayı Kullan…</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Kaldır</translation>
-    </message>
-    <message>
-        <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
-        <translation>whisper.cpp&apos;nin Hugging Face üzerindeki model dosyaları (kullanılabilir özgün kaynak)</translation>
-    </message>
-    <message>
-        <source>Other address:</source>
-        <translation>Başka adres:</translation>
-    </message>
-    <message>
-        <source>https://... (a folder with the model files, or the address of one file)</source>
-        <translation>https://... (model dosyalarının bulunduğu bir klasör veya tek bir dosyanın adresi)</translation>
-    </message>
-    <message>
-        <source>Source:</source>
-        <translation>Kaynak:</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Durdur</translation>
-    </message>
-    <message>
-        <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
-        <translation>Model, seçtiğinizde bir kez indirilir; ondan sonra bu bilgisayardan hiçbir şey çıkmaz. Kullanılmadan önce denetlenir: sağlama toplamı, dosyadaki model açıklaması ve kısa bir deneme yazıya dökmesi. Ancak ondan sonra kullanımdaki modelin yerini alır; o model silinir.</translation>
-    </message>
-    <message>
         <source>Processing</source>
         <translation>İşleme</translation>
     </message>
@@ -4951,6 +4919,34 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     <message>
         <source>The number of processor cores and the time after which a model that is not used is unloaded are set for all AI functions together, in File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>İşlemci çekirdeklerinin sayısı ve kullanılmayan bir modelin bellekten boşaltılacağı süre, tüm yapay zekâ işlevleri için birlikte Dosya &gt; Seçenekler &gt; Genel &gt; Yapay Zekâ Modelleri altında ayarlanır.</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Bu bilgisayardaki bir yapay zekâ modeli tarafından üretildi.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Ayrıntılar...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Bununla ilgili daha fazlası için Yardım &gt; Hakkında, Yapay Zekâ Modelleri sekmesi</translation>
+    </message>
+    <message>
+        <source>In use:</source>
+        <translation>Kullanımda:</translation>
+    </message>
+    <message>
+        <source>Download Window…</source>
+        <translation>İndirme Penceresi…</translation>
+    </message>
+    <message>
+        <source>The program&apos;s window that downloads, checks and removes the models of the AI functions</source>
+        <translation>Yapay zekâ işlevlerinin modellerini indiren, denetleyen ve kaldıran program penceresi</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>İşlemci çekirdekleri ve boşaltma: Dosya &gt; Seçenekler &gt; Genel &gt; Yapay Zekâ Modelleri.</translation>
     </message>
     <message>
         <source>Fast</source>
@@ -5045,24 +5041,16 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Klasör:</translation>
     </message>
     <message>
-        <source>When the microphone starts:</source>
-        <translation>Mikrofon başladığında:</translation>
+        <source>no model yet (Transcribe is struck through until it is downloaded)</source>
+        <translation>henüz model yok (indirilene kadar Yazıya Dök üstü çizili görünür)</translation>
     </message>
     <message>
-        <source>Transcribe live (the text follows a few seconds after each pause)</source>
-        <translation>Canlı yazıya dök (metin her duraklamadan birkaç saniye sonra gelir)</translation>
+        <source>%1 (%2), provided by the add-on &quot;Transcription Model&quot;</source>
+        <translation>%1 (%2), &quot;Yazıya Dökme Modeli&quot; eklentisi tarafından sağlanır</translation>
     </message>
     <message>
-        <source>Record only: the text is written later, when you press Transcribe in the list (uses little power: for a laptop on battery or a phone)</source>
-        <translation>Yalnızca kaydet: metin sonra, listedeki Yazıya Dök düğmesine bastığınızda yazılır (az güç kullanır: pille çalışan dizüstü bilgisayar veya telefon için)</translation>
-    </message>
-    <message>
-        <source>Write into the text as I speak</source>
-        <translation>Konuşurken metne yaz</translation>
-    </message>
-    <message>
-        <source>Each piece of live speech is also inserted at the cursor of the text you are editing.</source>
-        <translation>Canlı konuşmanın her parçası, düzenlediğiniz metnin imlecine de eklenir.</translation>
+        <source>Whisper large-v3-turbo, 8 bit (%1, %2)</source>
+        <translation>Whisper large-v3-turbo, 8 bit (%1, %2)</translation>
     </message>
     <message>
         <source>Delete a recording once its text is written</source>
@@ -5093,14 +5081,6 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Yazıya Dökmelerin Klasörü</translation>
     </message>
     <message>
-        <source>Model File</source>
-        <translation>Model Dosyası</translation>
-    </message>
-    <message>
-        <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation>whisper.cpp modelleri (*.bin);;Tüm dosyalar (*)</translation>
-    </message>
-    <message>
         <source>Install a model first.</source>
         <translation>Önce bir model kurun.</translation>
     </message>
@@ -5121,16 +5101,8 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Konuşmadan yavaş: uzun bölümlerde metin geride kalıyor.</translation>
     </message>
     <message>
-        <source>none yet</source>
-        <translation>henüz yok</translation>
-    </message>
-    <message>
-        <source>%1 (%2, %3)</source>
-        <translation>%1 (%2, %3)</translation>
-    </message>
-    <message>
-        <source>Download Again</source>
-        <translation>Yeniden İndir</translation>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Yapay zekâ motoru ve grafik kartları denetleniyor ...</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -5164,13 +5136,13 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <source>whisper translates only into English: with %1 as the main language, what you say in %2 stays in %2.</source>
         <translation>whisper yalnızca İngilizceye çevirir: ana dil %1 iken %2 dilinde söyledikleriniz %2 dilinde kalır.</translation>
     </message>
+    <message>
+        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
+        <translation>Model, seçtiğinizde bir kez indirilir (Hugging Face&apos;teki whisper.cpp model dosyalarından); ondan sonra bu bilgisayardan hiçbir şey çıkmaz. Başka bir model &quot;Yazıya Dökme Modeli&quot; eklentisiyle kurulabilir.</translation>
+    </message>
 </context>
 <context>
     <name>SpeechTool</name>
-    <message>
-        <source>Start or stop speech transcription (the arrow beside the button: microphone and options)</source>
-        <translation>Konuşmayı yazıya dökmeyi başlat veya durdur (düğmenin yanındaki ok: mikrofon ve seçenekler)</translation>
-    </message>
     <message>
         <source>Record &amp;Only</source>
         <translation>&amp;Yalnızca Kaydet</translation>
@@ -5182,6 +5154,10 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     <message>
         <source>The transcriptions in the inspector</source>
         <translation>Denetçideki yazıya dökmeler</translation>
+    </message>
+    <message>
+        <source>Speech Transcription 1.11 needs Quillbinder 0.100.0 or later.</source>
+        <translation>Konuşmayı Yazıya Dökme 1.11, Quillbinder 0.100.0 veya daha yenisini gerektirir.</translation>
     </message>
     <message>
         <source>Speech transcriptions</source>
@@ -5224,6 +5200,10 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>&amp;Konuşmayı Yazıya Dökme</translation>
     </message>
     <message>
+        <source>Start or stop a recording (the arrow beside the button: microphone and options)</source>
+        <translation>Kaydı başlat veya durdur (düğmenin yanındaki ok: mikrofon ve seçenekler)</translation>
+    </message>
+    <message>
         <source>Show Transcri&amp;ptions</source>
         <translation>Yazıya Dökmeleri &amp;Göster</translation>
     </message>
@@ -5236,20 +5216,16 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Konuşma motoru hasarlı (giriş noktası yok).</translation>
     </message>
     <message>
+        <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
+        <translation>Bir yazıya dökme işlemi çalışıyor. Kaydetmek için iptal edin veya bitmesini bekleyin.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Henüz kurulu bir konuşma modeli yok.</translation>
     </message>
     <message>
         <source>Speech Transcription</source>
         <translation>Konuşmayı Yazıya Dökme</translation>
-    </message>
-    <message>
-        <source>No speech model is installed yet. Choose one under File &gt; Options &gt; Speech; it is downloaded once, after that everything runs on this computer.</source>
-        <translation>Henüz kurulu bir konuşma modeli yok. Dosya &gt; Seçenekler &gt; Konuşma altından birini seçin; bir kez indirilir, ondan sonra her şey bu bilgisayarda çalışır.</translation>
-    </message>
-    <message>
-        <source>Open the Options</source>
-        <translation>Seçenekleri Aç</translation>
     </message>
     <message>
         <source>The transcription file cannot be written: %1</source>
@@ -5260,92 +5236,32 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Kayıt artık yok.</translation>
     </message>
     <message>
+        <source>The text of &quot;%1&quot; could not be written: %2 The recording is kept and can be transcribed again.</source>
+        <translation>&quot;%1&quot; metni yazılamadı: %2 Kayıt saklandı ve yeniden yazıya dökülebilir.</translation>
+    </message>
+    <message>
+        <source>The text of &quot;%1&quot; could not be saved. The recording is kept.</source>
+        <translation>&quot;%1&quot; metni kaydedilemedi. Kayıt saklandı.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: no text was found in it.</source>
+        <translation>&quot;%1&quot; kaydı saklandı: içinde metin bulunamadı.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: the trash cannot take it on this drive.</source>
+        <translation>&quot;%1&quot; kaydı saklandı: çöp kutusu bu sürücüde onu alamıyor.</translation>
+    </message>
+    <message>
+        <source>Not started: %1 (%2)</source>
+        <translation>Başlatılmadı: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The text file cannot be written: %1</source>
+        <translation>Metin dosyası yazılamıyor: %1</translation>
+    </message>
+    <message>
         <source>Stop speech transcription</source>
         <translation>Konuşmayı yazıya dökmeyi durdur</translation>
-    </message>
-    <message>
-        <source>The address %1 is not used: models are downloaded only from https:// addresses. Change the address in the options.</source>
-        <translation>%1 adresi kullanılmıyor: modeller yalnızca https:// adreslerinden indirilir. Adresi seçeneklerde değiştirin.</translation>
-    </message>
-    <message>
-        <source>Downloading %1 from %2 ...</source>
-        <translation>%1, %2 adresinden indiriliyor ...</translation>
-    </message>
-    <message>
-        <source>The model cannot be saved in %1.</source>
-        <translation>Model %1 içine kaydedilemiyor.</translation>
-    </message>
-    <message>
-        <source>Download stopped. A new download continues where this one stopped.</source>
-        <translation>İndirme durduruldu. Yeni bir indirme bunun kaldığı yerden devam eder.</translation>
-    </message>
-    <message>
-        <source>The download failed: %1. Try again (it continues where it stopped), choose another address, or use a file you downloaded yourself.</source>
-        <translation>İndirme başarısız oldu: %1. Yeniden deneyin (kaldığı yerden devam eder), başka bir adres seçin veya kendiniz indirdiğiniz bir dosyayı kullanın.</translation>
-    </message>
-    <message>
-        <source>Copying %1 ...</source>
-        <translation>%1 kopyalanıyor ...</translation>
-    </message>
-    <message>
-        <source>The file could not be copied to %1 (the disk may be full).</source>
-        <translation>Dosya %1 konumuna kopyalanamadı (disk dolu olabilir).</translation>
-    </message>
-    <message>
-        <source>Checking the model (checksum, description, test transcription) ...</source>
-        <translation>Model denetleniyor (sağlama toplamı, açıklama, deneme yazıya dökmesi) ...</translation>
-    </message>
-    <message>
-        <source>Not installed: the downloaded file does not have the known checksum of &quot;%1&quot; (it may be damaged, or not the file of the official source). The model in use stays. Try again later.</source>
-        <translation>Kurulmadı: indirilen dosya, &quot;%1&quot; için bilinen sağlama toplamına sahip değil (hasarlı olabilir veya resmî kaynağın dosyası değil). Kullanımdaki model kalıyor. Daha sonra yeniden deneyin.</translation>
-    </message>
-    <message>
-        <source>The file differs from the one Quillbinder knows for &quot;%1&quot; (its checksum is another). Use it only if you trust where it comes from: it is read by the speech engine. Check and use it?</source>
-        <translation>Dosya, Quillbinder&apos;ın &quot;%1&quot; için bildiğinden farklı (sağlama toplamı başka). Yalnızca geldiği yere güveniyorsanız kullanın: konuşma motoru tarafından okunur. Denetlenip kullanılsın mı?</translation>
-    </message>
-    <message>
-        <source>The file is not one of the models Quillbinder knows (its checksum is another). Use it only if you trust where it comes from: it is read by the speech engine. Check and use it?</source>
-        <translation>Dosya, Quillbinder&apos;ın bildiği modellerden biri değil (sağlama toplamı başka). Yalnızca geldiği yere güveniyorsanız kullanın: konuşma motoru tarafından okunur. Denetlenip kullanılsın mı?</translation>
-    </message>
-    <message>
-        <source>Not installed: the file differs from the known one. The model in use stays.</source>
-        <translation>Kurulmadı: dosya bilinenden farklı. Kullanımdaki model kalıyor.</translation>
-    </message>
-    <message>
-        <source>The file is not a usable model: %1</source>
-        <translation>Dosya kullanılabilir bir model değil: %1</translation>
-    </message>
-    <message>
-        <source>it knows English only</source>
-        <translation>yalnızca İngilizce biliyor</translation>
-    </message>
-    <message>
-        <source>it wrote &quot;%1&quot;</source>
-        <translation>&quot;%1&quot; yazdı</translation>
-    </message>
-    <message>
-        <source>The model did not pass the test transcription (%1). The model in use stays.</source>
-        <translation>Model deneme yazıya dökmesini geçemedi (%1). Kullanımdaki model kalıyor.</translation>
-    </message>
-    <message>
-        <source>Installed: %1 (%2). Test transcription passed: %3 s of speech took %4 s.</source>
-        <translation>Kuruldu: %1 (%2). Deneme yazıya dökmesi geçildi: %3 sn konuşma %4 sn sürdü.</translation>
-    </message>
-    <message>
-        <source>On this computer the model is slower than speech: in long stretches the text falls behind.</source>
-        <translation>Bu bilgisayarda model konuşmadan yavaş: uzun bölümlerde metin geride kalıyor.</translation>
-    </message>
-    <message>
-        <source>Remove the model %1? Speech transcription needs a model; it can be downloaded again.</source>
-        <translation>%1 modeli kaldırılsın mı? Konuşmayı yazıya dökmek için bir model gerekir; yeniden indirilebilir.</translation>
-    </message>
-    <message>
-        <source>Remove Model</source>
-        <translation>Modeli Kaldır</translation>
-    </message>
-    <message>
-        <source>The model was removed.</source>
-        <translation>Model kaldırıldı.</translation>
     </message>
     <message>
         <source>Speech</source>
@@ -5745,6 +5661,18 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Bir yazıya dökme seçin veya başlatmak için mikrofona basın.</translation>
     </message>
     <message>
+        <source>Writing the text: %p %</source>
+        <translation>Metin yazılıyor: %p %</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Stop writing the text; the recording keeps its Transcribe button</source>
+        <translation>Metni yazmayı durdur; kaydın Yazıya Dök düğmesi kalır</translation>
+    </message>
+    <message>
         <source>Rename</source>
         <translation>Yeniden Adlandır</translation>
     </message>
@@ -5767,6 +5695,10 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     <message>
         <source>Write the text of this recording now</source>
         <translation>Bu kaydın metnini şimdi yaz</translation>
+    </message>
+    <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation>Konuşma modeli henüz indirilmedi. İndirme penceresini açmak için tıklayın.</translation>
     </message>
     <message>
         <source>This recording has no text yet. Press Transcribe in its line (or Transcribe All) to write it.</source>
@@ -5793,6 +5725,18 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Çöp Kutusuna Taşı</translation>
     </message>
     <message>
+        <source>The trash cannot take &quot;%1&quot; on this drive. Delete it for good?</source>
+        <translation>Çöp kutusu &quot;%1&quot; öğesini bu sürücüde alamıyor. Kalıcı olarak silinsin mi?</translation>
+    </message>
+    <message>
+        <source>Delete for Good</source>
+        <translation>Kalıcı Olarak Sil</translation>
+    </message>
+    <message>
+        <source>Kept, because the trash cannot take it: %1</source>
+        <translation>Saklandı, çünkü çöp kutusu onu alamıyor: %1</translation>
+    </message>
+    <message>
         <source>The text is on the clipboard.</source>
         <translation>Metin panoda.</translation>
     </message>
@@ -5805,24 +5749,24 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Metin imlecin olduğu yere eklendi.</translation>
     </message>
     <message>
-        <source>No speech model yet: File &gt; Options &gt; Speech.</source>
-        <translation>Henüz konuşma modeli yok: Dosya &gt; Seçenekler &gt; Konuşma.</translation>
+        <source>Recording works without the speech model. To write the text of a recording, the model is needed: press the struck-through Transcribe to download it.</source>
+        <translation>Kaydetme, konuşma modeli olmadan da çalışır. Bir kaydın metnini yazmak için model gerekir: indirmek için üstü çizili Yazıya Dök düğmesine basın.</translation>
     </message>
     <message>
-        <source>Ready. Press the microphone (toolbar or above) to start.</source>
-        <translation>Hazır. Başlatmak için mikrofona basın (araç çubuğunda veya yukarıda).</translation>
+        <source>Ready. Press the microphone (toolbar or above) to record; the text is written afterwards with Transcribe.</source>
+        <translation>Hazır. Kaydetmek için mikrofona basın (araç çubuğu veya yukarıda); metin sonradan Yazıya Dök ile yazılır.</translation>
+    </message>
+    <message>
+        <source>Recording: the text is written afterwards, with Transcribe in the list. Press the microphone again to stop.</source>
+        <translation>Kaydediliyor: metin sonradan, listedeki Yazıya Dök ile yazılır. Durdurmak için mikrofona yeniden basın.</translation>
+    </message>
+    <message>
+        <source>A transcription is running. Cancel it to record.</source>
+        <translation>Bir yazıya dökme işlemi çalışıyor. Kaydetmek için iptal edin.</translation>
     </message>
     <message>
         <source>Loading the model ...</source>
         <translation>Model yükleniyor ...</translation>
-    </message>
-    <message>
-        <source>Listening: speak now. A pause ends a piece; its text follows a few seconds later.</source>
-        <translation>Dinleniyor: şimdi konuşun. Bir duraklama bir parçayı bitirir; metni birkaç saniye sonra gelir.</translation>
-    </message>
-    <message>
-        <source>Recording (record only): the text is written later, with Transcribe in the list. Press the microphone again to stop.</source>
-        <translation>Kaydediliyor (yalnızca kayıt): metin sonra, listedeki Yazıya Dök ile yazılır. Durdurmak için mikrofona yeniden basın.</translation>
     </message>
     <message>
         <source>Writing the text of the recording: %1 % read ...</source>
@@ -5835,6 +5779,100 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     <message>
         <source>Finished. The text can be edited and copied now.</source>
         <translation>Bitti. Metin artık düzenlenebilir ve kopyalanabilir.</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelTool</name>
+    <message>
+        <source>Transcription &amp;Model…</source>
+        <translation>Yazıya Dökme &amp;Modeli…</translation>
+    </message>
+    <message>
+        <source>Use a model file of your own for Speech Transcription</source>
+        <translation>Konuşmayı Yazıya Dökme için kendi model dosyanızı kullanın</translation>
+    </message>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Yazıya Dökme Modeli</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelWindow</name>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Yazıya Dökme Modeli</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Konuşmayı Yazıya Dökme, bir kaydın metnini tek bir modelle, Whisper large-v3-turbo (8 bit) ile yazar; model programın indirme penceresiyle indirilir. Burada onun yerine kendi model dosyanızı kullanabilirsiniz: çok dilli bir whisper.cpp modeli (.bin dosyası). Önce denetlenir: dosyadaki açıklama ve kısa bir kaydın deneme yazıya dökmesi; program bunu kendi ayrı sürecinde çalıştırır. Bu, bozuk dosyaları bulur, zarar vermek için hazırlanmış dosyaları değil: yalnızca güvendiğiniz kaynaklardan model dosyaları kullanın. Bu eklenti açıkken dosya standart modelin yerini alır; eklentiyi kaldırırsanız veya kapatırsanız standart model yeniden kullanılır.</translation>
+    </message>
+    <message>
+        <source>Choose Model File…</source>
+        <translation>Model Dosyası Seç…</translation>
+    </message>
+    <message>
+        <source>Use the Standard Model</source>
+        <translation>Standart Modeli Kullan</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Durdur</translation>
+    </message>
+    <message>
+        <source>%1 passed the test transcription and is used now instead of the standard model.</source>
+        <translation>%1 deneme yazıya dökmesini geçti ve artık standart model yerine kullanılıyor.</translation>
+    </message>
+    <message>
+        <source>%1 is not used: %2</source>
+        <translation>%1 kullanılmıyor: %2</translation>
+    </message>
+    <message>
+        <source>The model in use stays.</source>
+        <translation>Kullanımdaki model kalır.</translation>
+    </message>
+    <message>
+        <source>Model File</source>
+        <translation>Model Dosyası</translation>
+    </message>
+    <message>
+        <source>whisper.cpp models (*.bin);;All files (*)</source>
+        <translation>whisper.cpp modelleri (*.bin);;Tüm dosyalar (*)</translation>
+    </message>
+    <message>
+        <source>In use: %1 (%2), your model file. %3</source>
+        <translation>Kullanımda: %1 (%2), kendi model dosyanız. %3</translation>
+    </message>
+    <message>
+        <source>In use: the standard model (your model file %1 is no longer there or was changed).</source>
+        <translation>Kullanımda: standart model (model dosyanız %1 artık yok veya değiştirildi).</translation>
+    </message>
+    <message>
+        <source>In use: the standard model, Whisper large-v3-turbo (8 bit).</source>
+        <translation>Kullanımda: standart model, Whisper large-v3-turbo (8 bit).</translation>
+    </message>
+    <message>
+        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
+        <translation>Kendi model dosyanız Android&apos;de desteklenmiyor: denetim, programın ikinci bir sürecini gerektirir. Kullanımdaki model kalır.</translation>
+    </message>
+    <message>
+        <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
+        <translation>Konuşmayı Yazıya Dökme&apos;nin deneme kaydı yok: önce Konuşmayı Yazıya Dökme&apos;yi açın (Eklenti Yöneticisi). Kullanımdaki model kalır.</translation>
+    </message>
+    <message>
+        <source>%1 is not checked now: %2</source>
+        <translation>%1 şimdi denetlenmiyor: %2</translation>
+    </message>
+    <message>
+        <source>this computer does not have the memory for it at the moment.</source>
+        <translation>bu bilgisayarda şu an bunun için yeterli bellek yok.</translation>
+    </message>
+    <message>
+        <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
+        <translation>%1 (%2) denetleniyor: deneme yazıya dökmesi kendi ayrı sürecinde çalışıyor. Bu bir dakika veya daha uzun sürebilir ...</translation>
+    </message>
+    <message>
+        <source>The standard model is used again.</source>
+        <translation>Standart model yeniden kullanılıyor.</translation>
     </message>
 </context>
 <context>
@@ -5948,12 +5986,22 @@ Move the whole Quillbinder folder to a place of your own, for example C:\Users\&
 
 Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneğin C:\Users\&lt;adınız&gt;\Quillbinder, ve programı oradan başlatın. Program Files ve diğer korumalı klasörler çalışmaz, çünkü program yönetici haklarına ihtiyaç duymaz.</translation>
     </message>
+    <message>
+        <source>Not every part of the program could be installed:
+%1
+
+Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.</source>
+        <translation>Programın her parçası kurulamadı:
+%1
+
+Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi &gt; Parçaları Onar yeniden dener.</translation>
+    </message>
 </context>
 <context>
     <name>playback</name>
     <message>
-        <source>Playing audio and video inside the program needs the add-on &quot;Media Playback&quot; (Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Ses ve videoyu program içinde oynatmak &quot;Media Playback&quot; eklentisini gerektirir (Yardım &gt; Eklentiler ve Güncellemeler &gt; Güncelleme veya Eklenti Kur; Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi).</translation>
+        <source>Playing audio and video inside the program needs the part &quot;Media Playback&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>Sesi ve videoyu program içinde oynatmak, kapalı veya eksik olan &quot;Medya Oynatma&quot; bölümünü gerektirir (Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi).</translation>
     </message>
     <message>
         <source>Audio and video cannot be played here: %1</source>
@@ -6011,6 +6059,14 @@ Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneği
         <translation>İçeriği</translation>
     </message>
     <message>
+        <source>&lt;b&gt;Built-in parts and spelling dictionaries&lt;/b&gt; — untick to switch one off; only a downloaded dictionary can be removed</source>
+        <translation>&lt;b&gt;Yerleşik parçalar ve yazım sözlükleri&lt;/b&gt; — birini kapatmak için işaretini kaldırın; yalnızca indirilmiş bir sözlük kaldırılabilir</translation>
+    </message>
+    <message>
+        <source>Part</source>
+        <translation>Parça</translation>
+    </message>
+    <message>
         <source>Install From File…</source>
         <translation>Dosyadan Kur…</translation>
     </message>
@@ -6023,8 +6079,20 @@ Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneği
         <translation>Klasörü Aç</translation>
     </message>
     <message>
+        <source>Repair Parts</source>
+        <translation>Parçaları Onar</translation>
+    </message>
+    <message>
+        <source>Installs the parts of the program again that are missing or damaged, from the program&apos;s own files.</source>
+        <translation>Programın eksik veya hasarlı parçalarını, programın kendi dosyalarından yeniden kurar.</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Kapat</translation>
+    </message>
+    <message>
+        <source>The parts of the program are in order. A part that was installed again is used after a restart.</source>
+        <translation>Programın parçaları düzgün. Yeniden kurulan bir parça, yeniden başlatmadan sonra kullanılır.</translation>
     </message>
     <message>
         <source>The change could not be saved, so it will be undone when the program starts again.
@@ -6086,6 +6154,14 @@ Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneği
 <context>
     <name>qb::AiDownloads</name>
     <message>
+        <source>The %1 dictionary</source>
+        <translation>%1 sözlüğü</translation>
+    </message>
+    <message>
+        <source>Kokoro Engine</source>
+        <translation>Kokoro Motoru</translation>
+    </message>
+    <message>
         <source>Handwriting Engine</source>
         <translation>El Yazısı Motoru</translation>
     </message>
@@ -6094,12 +6170,20 @@ Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneği
         <translation>Yapay Zekâ Motoru</translation>
     </message>
     <message>
+        <source>Another model can be installed via add-on.</source>
+        <translation>Başka bir model eklentiyle kurulabilir.</translation>
+    </message>
+    <message>
         <source>%1 is not a package of the %2.</source>
         <translation>%1, %2 paketi değil.</translation>
     </message>
     <message>
         <source>Another download is running.</source>
         <translation>Başka bir indirme sürüyor.</translation>
+    </message>
+    <message>
+        <source>A folder for the download could not be made.</source>
+        <translation>İndirme için bir klasör oluşturulamadı.</translation>
     </message>
     <message>
         <source>The model %1 is not in the catalog.</source>
@@ -6126,8 +6210,16 @@ Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneği
         <translation>Bu %1 kopyası güvenli bağlantı kuramıyor, bu yüzden indiremiyor. Güncel AppImage&apos;ı projenin sayfasından bir kez indirin.</translation>
     </message>
     <message>
+        <source>The server answered a continued download with another part of the file, so it was not kept.</source>
+        <translation>Sunucu, devam eden bir indirmeye dosyanın başka bir bölümüyle yanıt verdi, bu yüzden saklanmadı.</translation>
+    </message>
+    <message>
         <source>The download failed: the file could not be written, or is larger than announced.</source>
         <translation>İndirme başarısız oldu: dosya yazılamadı veya bildirilenden büyük.</translation>
+    </message>
+    <message>
+        <source>The download failed: the server answered %1 (%2). What was fetched is kept; try again later.</source>
+        <translation>İndirme başarısız oldu: sunucu %1 (%2) yanıtı verdi. Alınanlar saklandı; daha sonra yeniden deneyin.</translation>
     </message>
     <message>
         <source>The download failed (%1).</source>
@@ -6138,8 +6230,8 @@ Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneği
         <translation>İndirme eksik (%1 / %2 bayt).</translation>
     </message>
     <message>
-        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
-        <translation>İndirilen dosya katalogda adı geçen dosya değil (SHA-256 değeri farklı), bu yüzden saklanmadı.</translation>
+        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept. The file at its source may have been replaced: try again later, or look for a newer version of Quillbinder.</source>
+        <translation>İndirilen dosya katalogda adı geçen dosya değil (SHA-256 değeri farklı), bu yüzden saklanmadı. Kaynağındaki dosya değiştirilmiş olabilir: daha sonra yeniden deneyin veya Quillbinder&apos;ın daha yeni bir sürümüne bakın.</translation>
     </message>
     <message>
         <source>The download is incomplete.</source>
@@ -6148,6 +6240,93 @@ Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneği
     <message>
         <source>The joined file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
         <translation>Birleştirilen dosya katalogda adı geçen dosya değil (SHA-256 değeri farklı), bu yüzden saklanmadı.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiEngineBar</name>
+    <message>
+        <source>Install the Engine</source>
+        <translation>Motoru Kur</translation>
+    </message>
+    <message>
+        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
+        <translation>Bu sürümün motorunu projenin sürüm sayfasından indirir ve kurar</translation>
+    </message>
+    <message>
+        <source>Install from File...</source>
+        <translation>Dosyadan Kur...</translation>
+    </message>
+    <message>
+        <source>Installs the engine from a package file (for a computer without a connection)</source>
+        <translation>Motoru bir paket dosyasından kurar (bağlantısı olmayan bir bilgisayar için)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>The handwriting engine is not installed.</source>
+        <translation>El yazısı motoru kurulu değil.</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>Yapay zekâ motoru kurulu değil.</translation>
+    </message>
+    <message>
+        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
+        <translation>Kurulu %1 motoru Quillbinder&apos;ın başka bir sürümü için yapılmış: yeniden kurun.</translation>
+    </message>
+    <message>
+        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
+        <translation>%1 motoru kapalı (Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklentileri Yönet).</translation>
+    </message>
+    <message>
+        <source>The handwriting engine %1 is installed.</source>
+        <translation>El yazısı motoru %1 kurulu.</translation>
+    </message>
+    <message>
+        <source>The AI engine %1 is installed.</source>
+        <translation>Yapay zekâ motoru %1 kurulu.</translation>
+    </message>
+    <message>
+        <source>The new engine is used after Quillbinder is started again.</source>
+        <translation>Yeni motor, Quillbinder yeniden başlatıldıktan sonra kullanılır.</translation>
+    </message>
+    <message>
+        <source>Install Again</source>
+        <translation>Yeniden Kur</translation>
+    </message>
+    <message>
+        <source>Downloading the engine...</source>
+        <translation>Motor indiriliyor...</translation>
+    </message>
+    <message>
+        <source>Another download is running (%1). The buttons work again when it is finished.</source>
+        <translation>Başka bir indirme sürüyor (%1). Düğmeler, bittiğinde yeniden çalışır.</translation>
+    </message>
+    <message>
+        <source>Install the Engine from a File</source>
+        <translation>Motoru Dosyadan Kur</translation>
+    </message>
+    <message>
+        <source>Quillbinder packages (*.qbpkg)</source>
+        <translation>Quillbinder paketleri (*.qbpkg)</translation>
+    </message>
+    <message>
+        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
+        <translation>Bu paket Quillbinder projesi tarafından imzalanmamış, bu yüzden projenin kendi paketi olup olmadığı anlaşılamaz. Yalnızca geldiği yere güveniyorsanız kurun.</translation>
+    </message>
+    <message>
+        <source>Install Anyway</source>
+        <translation>Yine de Kur</translation>
+    </message>
+    <message>
+        <source>The engine was not installed.</source>
+        <translation>Motor kurulmadı.</translation>
+    </message>
+    <message>
+        <source>The engine is installed.</source>
+        <translation>Motor kuruldu.</translation>
     </message>
 </context>
 <context>
@@ -6295,6 +6474,252 @@ Quillbinder klasörünün tamamını kendinize ait bir yere taşıyın, örneği
     <message>
         <source>%1 is deleted.</source>
         <translation>%1 silindi.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelForm</name>
+    <message>
+        <source>Whisper</source>
+        <translation>Whisper</translation>
+    </message>
+    <message>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS</source>
+        <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Kokoro</source>
+        <translation>Kokoro</translation>
+    </message>
+    <message>
+        <source>Line model (ONNX)</source>
+        <translation>Satır modeli (ONNX)</translation>
+    </message>
+    <message>
+        <source>Word list</source>
+        <translation>Sözcük listesi</translation>
+    </message>
+    <message>
+        <source>All languages</source>
+        <translation>Tüm diller</translation>
+    </message>
+    <message>
+        <source>not downloaded</source>
+        <translation>indirilmedi</translation>
+    </message>
+    <message>
+        <source>Engine:</source>
+        <translation>Motor:</translation>
+    </message>
+    <message>
+        <source>Language:</source>
+        <translation>Dil:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Boyut:</translation>
+    </message>
+    <message>
+        <source>All Models...</source>
+        <translation>Tüm Modeller...</translation>
+    </message>
+    <message>
+        <source>Opens the window with the models of all functions: their size, whether they fit this computer, download and removal</source>
+        <translation>Tüm işlevlerin modellerinin penceresini açar: boyutları, bu bilgisayara uyup uymadıkları, indirme ve kaldırma</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Otomatik</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>Katalogda bu işlev için henüz model yok.</translation>
+    </message>
+    <message>
+        <source>downloaded</source>
+        <translation>indirildi</translation>
+    </message>
+    <message>
+        <source>not downloaded (choose it to download)</source>
+        <translation>indirilmedi (indirmek için seçin)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelWindow</name>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Sesli Okuma</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Konuşmayı Yazıya Dökme</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>El Yazısı</translation>
+    </message>
+    <message>
+        <source>Handwriting (word list)</source>
+        <translation>El Yazısı (sözcük listesi)</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Çeviri Yardımcısı</translation>
+    </message>
+    <message>
+        <source>Fits</source>
+        <translation>Uyar</translation>
+    </message>
+    <message>
+        <source>Fits later</source>
+        <translation>Sonra uyar</translation>
+    </message>
+    <message>
+        <source>Does not fit</source>
+        <translation>Uymaz</translation>
+    </message>
+    <message>
+        <source>Not known</source>
+        <translation>Bilinmiyor</translation>
+    </message>
+    <message>
+        <source>All AI Models</source>
+        <translation>Tüm Yapay Zekâ Modelleri</translation>
+    </message>
+    <message>
+        <source>AI Models</source>
+        <translation>Yapay Zekâ Modelleri</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>Function</source>
+        <translation>İşlev</translation>
+    </message>
+    <message>
+        <source>Size on disk</source>
+        <translation>Diskteki boyut</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Bellek</translation>
+    </message>
+    <message>
+        <source>This computer</source>
+        <translation>Bu bilgisayar</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Durum</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>İndir</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Kaldır</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
+        <translation>İndirmeyi durdurur; alınanlar saklanır ve sonraki indirme oradan devam eder</translation>
+    </message>
+    <message>
+        <source>Files of removed models</source>
+        <translation>Kaldırılmış modellerin dosyaları</translation>
+    </message>
+    <message>
+        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself cannot be downloaded again.</source>
+        <translation>Quillbinder&apos;ın bu sürümünün artık sunmadığı modeller diskte bu dosyaları bıraktı. Quillbinder bunları artık kullanmaz. Kaldırılacakları işaretleyin; kendiniz oraya koyduğunuz bir dosya yeniden indirilemez.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Ad</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Boyut</translation>
+    </message>
+    <message>
+        <source>Remove These Files</source>
+        <translation>Bu Dosyaları Kaldır</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>İndirilenler denetleniyor...</translation>
+    </message>
+    <message>
+        <source>Downloaded</source>
+        <translation>İndirildi</translation>
+    </message>
+    <message>
+        <source>Not published yet</source>
+        <translation>Henüz yayımlanmadı</translation>
+    </message>
+    <message>
+        <source>Not downloaded</source>
+        <translation>İndirilmedi</translation>
+    </message>
+    <message>
+        <source>Remove These Files (%1)</source>
+        <translation>Bu Dosyaları Kaldır (%1)</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>Katalogda bu işlev için henüz model yok.</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lisans: %1</translation>
+    </message>
+    <message>
+        <source>Remove Partial Download</source>
+        <translation>Kısmi İndirmeyi Kaldır</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>%1 indiriliyor...</translation>
+    </message>
+    <message>
+        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
+        <translation>%1 yalnızca ticari olmayan amaçlarla kullanılabilir (%2). İndirilsin mi?</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this computer? It can be downloaded again.</source>
+        <translation>%1 bu bilgisayardan kaldırılsın mı? Yeniden indirilebilir.</translation>
+    </message>
+    <message>
+        <source>%1 is removed.</source>
+        <translation>%1 kaldırıldı.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>ve %1 tane daha</translation>
+    </message>
+    <message>
+        <source>Remove these files for good (%1)?
+
+%2
+
+They cannot be downloaded again if you made them yourself.</source>
+        <translation>Bu dosyalar kalıcı olarak kaldırılsın mı (%1)?
+
+%2
+
+Kendiniz yaptıysanız yeniden indirilemezler.</translation>
+    </message>
+    <message>
+        <source>The files of removed models are removed.</source>
+        <translation>Kaldırılan modellerin dosyaları kaldırılır.</translation>
     </message>
 </context>
 <context>
@@ -8317,6 +8742,10 @@ Sayfa (250 sözcük): %5</translation>
         <translation>Scrivener biçimindeki bir proje şifrelenemez: Scrivener dosyalarını açamazdı. Yedekleri şifrelenebilir; bu seçenek her bilgisayara aittir, bu yüzden projenin yedeğini alan her bilgisayarda açın.</translation>
     </message>
     <message>
+        <source>The backups of an encrypted project are always encrypted.</source>
+        <translation>Şifrelenmiş bir projenin yedekleri her zaman şifrelenir.</translation>
+    </message>
+    <message>
         <source>The switch &quot;%1&quot; could not be changed.</source>
         <translation>&quot;%1&quot; seçeneği değiştirilemedi.</translation>
     </message>
@@ -9564,6 +9993,31 @@ Aşağıda istemediğiniz sürece Windows&apos;un kendi klasörlerine veya kayı
         <source>%1 of %2: %3</source>
         <translation>%1 / %2: %3</translation>
     </message>
+    <message>
+        <source>Not every part of the program could be installed:
+%1
+
+The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.</source>
+        <translation>Programın her parçası kurulamadı:
+%1
+
+Program yine de başlar. Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi &gt; Parçaları Onar yeniden dener.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::FullMessageDialog</name>
+    <message>
+        <source>Message</source>
+        <translation>İleti</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Kapat</translation>
+    </message>
 </context>
 <context>
     <name>qb::HistoryDialog</name>
@@ -10633,6 +11087,10 @@ Shortcuts you set yourself stay as they are.</source>
 
 Kendiniz belirlediğiniz kısayollar olduğu gibi kalır.</translation>
     </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Shortcuts in every program:&lt;/b&gt; give the desktop the command below.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;Her programda kısayollar:&lt;/b&gt; masaüstüne aşağıdaki komutu verin.&lt;/p&gt;</translation>
+    </message>
 </context>
 <context>
     <name>qb::KeywordsDialog</name>
@@ -11396,6 +11854,18 @@ Kendiniz belirlediğiniz kısayollar olduğu gibi kalır.</translation>
         <translation>Çöp Kutusunu &amp;Boşalt…</translation>
     </message>
     <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, ana hat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, GNU Genel Kamu Lisansı&apos;nın 3. sürümü veya sonraki herhangi bir sürümü altında özgür yazılımdır: kopyalar ve değişiklikler aynı lisans altında kalıp kaynak koduyla birlikte verildiği sürece herkes onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına aktarabilir. 0.100.0 öncesi sürümler Apache Lisansı 2.0 altındaydı. Lisans metni ve projeyi ile kaynağını adlandıran NOTICE dosyası, &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; öğesinin ilk girdisidir. Garanti verilmez.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de var) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Windows için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları programın yanındaki ayrı Qt6*.dll dosyaları ve eklenti klasörleridir; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır) ve zlib, programın içine gömülüdür.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Microsoft&apos;un Visual C++ çalışma zamanı dosyaları, yeniden dağıtılabilir kod için Microsoft&apos;un koşulları uyarınca değiştirilmeden aktarılır.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Ses ve video eklentileri Qt Multimedia&apos;yı (GNU LGPL sürüm 3) getirir. &quot;Extra Video and Audio Formats&quot; eklentisi ayrıca The Qt Company&apos;nin Qt Multimedia için derlediği FFmpeg kitaplıklarını (avcodec, avformat, avutil, swresample, swscale) getirir; bunlar GNU LGPL 2.1 veya sonrası altında lisanslıdır ve ayrı DLL dosyaları olarak değiştirilebilir; eklentinin notları sürümü ve nasıl derlendiğini belirtir. Bazı biçimlerini çalmak için patent lisansı gerekip gerekmediği ülkeye bağlıdır.&lt;/p&gt;&lt;p&gt;Bu parçaların kullanıldığı haliyle kaynak kodu, %4 içindeki &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye onların dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, ana hat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, GNU Genel Kamu Lisansı&apos;nın 3. sürümü veya sonraki herhangi bir sürümü altında özgür yazılımdır: kopyalar ve değişiklikler aynı lisans altında kalıp kaynak koduyla birlikte verildiği sürece herkes onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına aktarabilir. 0.100.0 öncesi sürümler Apache Lisansı 2.0 altındaydı. Lisans metni ve projeyi ile kaynağını adlandıran NOTICE dosyası, &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; öğesinin ilk girdisidir. Garanti verilmez.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de var) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Android için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları APK içindeki ayrı dosyalardır; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir veya APK kaynaktan yeniden derlenebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır), programın içine gömülüdür.&lt;/li&gt;&lt;li&gt;OpenSSL (web sayfalarını içe aktarmak için güvenli bağlantılar), Apache Lisansı 2.0 altında.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Android NDK&apos;nın C++ çalışma zamanı (LLVM) ile uygulamanın Java bölümündeki AndroidX ve Kotlin kitaplıkları, Apache Lisansı 2.0 altında.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Bu parçaların kullanıldığı haliyle kaynak kodu, %4 içindeki &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye onların dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, ana hat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, GNU Genel Kamu Lisansı&apos;nın 3. sürümü veya sonraki herhangi bir sürümü altında özgür yazılımdır: kopyalar ve değişiklikler aynı lisans altında kalıp kaynak koduyla birlikte verildiği sürece herkes onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına aktarabilir. 0.100.0 öncesi sürümler Apache Lisansı 2.0 altındaydı. Lisans metni ve projeyi ile kaynağını adlandıran NOTICE dosyası, &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; öğesinin ilk girdisidir. Garanti verilmez.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını (Qt, Hunspell, ICU, Breeze simgeleri ve daha fazlası) kullanır. Aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de var) bunları tam metinleriyle listeler.&lt;/p&gt;&lt;p&gt;Ses ve video eklentileri, GNU LGPL 2.1 veya sonrası altında lisanslı FFmpeg kodunu kullanır; kullanıldığı haliyle kaynak kodu, %4 içindeki &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye onların dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>Unlock the Key</source>
         <translation>Anahtarın Kilidini Aç</translation>
     </message>
@@ -12128,18 +12598,6 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
     <message>
         <source> (program update; AppImage %1)</source>
         <translation> (program güncellemesi; AppImage %1)</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlenmiştir.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür yazılımdır: herkes onu ücretli ya da ücretsiz kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir; yeter ki lisansı ve projeyi ile kaynağını belirten NOTICE dosyasını korusun. Garanti verilmez.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Windows için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları, programın yanındaki ayrı Qt6*.dll dosyaları ve eklenti klasörleridir; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır) ve zlib, programa yerleşiktir.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Microsoft&apos;un Visual C++ çalışma zamanı dosyaları, Microsoft&apos;un yeniden dağıtılabilir kod koşullarıyla değiştirilmeden aktarılır.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Ses ve video eklentileri Qt Multimedia&apos;yı getirir (GNU LGPL sürüm 3). &quot;Extra Video and Audio Formats&quot; eklentisi ayrıca The Qt Company&apos;nin Qt Multimedia için derlediği FFmpeg kitaplıklarını (avcodec, avformat, avutil, swresample, swscale) getirir; bunlar GNU LGPL 2.1 veya üzeri altında lisanslıdır ve ayrı DLL dosyaları olarak değiştirilebilir; notları sürümü ve nasıl derlendiğini belirtir. Biçimlerinden bazılarını oynatmak için patent lisansı gerekip gerekmediği ülkeye bağlıdır.&lt;/p&gt;&lt;p&gt;Bu parçaların kullanıldığı hâliyle kaynak kodu, %4 projesinin &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte&apos;nin ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projelerinizin programlar arasında taşınabilmesi için dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlenmiştir.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür yazılımdır: herkes onu ücretli ya da ücretsiz kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir; yeter ki lisansı ve projeyi ile kaynağını belirten NOTICE dosyasını korusun. Garanti verilmez.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Android için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları APK içindeki ayrı dosyalardır; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir ya da APK kaynak koddan yeniden derlenebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır), programa yerleşiktir.&lt;/li&gt;&lt;li&gt;OpenSSL (web sayfalarının içe aktarılması için güvenli bağlantılar) Apache License 2.0 altında.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Android NDK&apos;nin (LLVM) C++ çalışma zamanı ile uygulamanın Java bölümündeki AndroidX ve Kotlin kitaplıkları, Apache License 2.0 altında.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Bu parçaların kullanıldığı hâliyle kaynak kodu, %4 projesinin &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte&apos;nin ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projelerinizin programlar arasında taşınabilmesi için dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlenmiştir.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür yazılımdır: herkes onu ücretli ya da ücretsiz kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir; yeter ki lisansı ve projeyi ile kaynağını belirten NOTICE dosyasını korusun. Garanti verilmez.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını (Qt, Hunspell, ICU, Breeze simgeleri ve daha fazlası) kullanır. Aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler.&lt;/p&gt;&lt;p&gt;Ses ve video eklentileri, GNU LGPL 2.1 veya üzeri altında lisanslı FFmpeg kodunu kullanır; kullanıldığı hâliyle kaynak kodu, %4 projesinin &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte&apos;nin ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projelerinizin programlar arasında taşınabilmesi için dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&amp;Combined Text</source>
@@ -14018,12 +14476,12 @@ The project you are working on stays where it is.</source>
         <translation>Web Sayfasını İçe Aktar</translation>
     </message>
     <message>
-        <source>Web pages are imported by the add-on “Web Page Import”, which is not installed or is switched off.</source>
-        <translation>Web sayfaları “Web Page Import” eklentisiyle içe aktarılır; bu eklenti kurulu değil veya kapalı.</translation>
+        <source>Web pages are imported by the part “Web Page Import”, which is switched off or missing.</source>
+        <translation>Web sayfaları, kapalı veya eksik olan “Web Sayfası İçe Aktarma” bölümüyle içe aktarılır.</translation>
     </message>
     <message>
-        <source>Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager switches add-ons on and off.</source>
-        <translation>Yardım &gt; Eklentiler ve Güncellemeler &gt; Güncelleme veya Eklenti Kur ile kurun; Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi eklentileri açar ve kapatır.</translation>
+        <source>Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on, and &quot;Repair Parts&quot; there installs it again.</source>
+        <translation>Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi onu açar, oradaki &quot;Parçaları Onar&quot; ise yeniden kurar.</translation>
     </message>
     <message>
         <source>Add-on Manager…</source>
@@ -14286,6 +14744,10 @@ No element of the same kind exists for: %1. Their paragraphs become general text
         <translation>
             <numerusform>%Ln belge</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The project could not be saved.</source>
+        <translation>Proje kaydedilemedi.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln snapshot(s) deleted.</source>
@@ -14678,10 +15140,6 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>“%1” eklentisi %2.</translation>
     </message>
     <message>
-        <source>It turns speech into text. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>Konuşmayı metne çevirir. Yardım &gt; Eklentiler ve Güncellemeler &gt; Güncelleme veya Eklenti Kur ile kurun; Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi eklentileri gösterir ve açıp kapatır.</translation>
-    </message>
-    <message>
         <source>&amp;Translation Helper…</source>
         <translation>&amp;Çeviri Yardımcısı…</translation>
     </message>
@@ -14694,8 +15152,16 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Çeviri Yardımcısı</translation>
     </message>
     <message>
-        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>On bir dil arasında çeviri ve İngilizce yazım ile dil bilgisi için öneriler sunar. Çevirileri kesin değildir: her birini denetleyin; bunun için iki dilin de iş görecek düzeyde bilinmesi gerekir. Yardım &gt; Eklentiler ve Güncellemeler &gt; Güncelleme veya Eklenti Kur ile kurun; Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi eklentileri gösterir ve açıp kapatır.</translation>
+        <source>It is a part of the program. Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on and off, and &quot;Repair Parts&quot; there installs it again when it is missing or damaged.</source>
+        <translation>Programın bir parçasıdır. Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi onu açıp kapatır; oradaki &quot;Parçaları Onar&quot; ise eksik veya bozukken yeniden kurar.</translation>
+    </message>
+    <message>
+        <source>It turns speech into text.</source>
+        <translation>Konuşmayı metne dönüştürür.</translation>
+    </message>
+    <message>
+        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
+        <translation>On bir dil arasında çeviri için, ayrıca İngilizce yazım ve dilbilgisi için öneriler sunar. Çevirileri kesin değildir: her birini denetleyin; bunun için her iki dili de iyi bilmek gerekir.</translation>
     </message>
     <message>
         <source>Open Add-on Manager</source>
@@ -14860,6 +15326,10 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Sesli Oku</translation>
     </message>
     <message>
+        <source>Voice</source>
+        <translation>Ses</translation>
+    </message>
+    <message>
         <source>Sm&amp;all Interface</source>
         <translation>Küçük &amp;Arayüz</translation>
     </message>
@@ -14928,16 +15398,20 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Yalnızca kaydet: ses saklanır ve metni sonradan yazılabilir</translation>
     </message>
     <message>
-        <source>Record Only is off: the installed Speech Transcription add-on is too old. Update it in the Add-on Manager.</source>
-        <translation>Yalnızca Kaydet kapalı: kurulu Konuşmayı Yazıya Dökme eklentisi çok eski. Eklenti Yöneticisi&apos;nde güncelleyin.</translation>
+        <source>Record Only is off: the installed Speech Transcription is too old. Update the program.</source>
+        <translation>Yalnızca Kaydet kapalı: kurulu Konuşmayı Yazıya Dökme çok eski. Programı güncelleyin.</translation>
     </message>
     <message>
-        <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
-        <translation>Yalnızca Kaydet kapalı: Konuşmayı Yazıya Dökme eklentisi gerekir ve kurulu değil. Eklenti Yöneticisi onu ekleyebilir.</translation>
+        <source>Record Only is off: it needs Speech Transcription, which is switched off or missing. The Add-on Manager can switch it on or repair it.</source>
+        <translation>Yalnızca Kaydet kapalı: kapalı veya eksik olan Konuşmayı Yazıya Dökme&apos;yi gerektirir. Eklenti Yöneticisi onu açabilir veya onarabilir.</translation>
     </message>
     <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
         <translation>Live Sync bu cihazda kapalı. Bu paylaşılan projede çalışmak için Dosya &gt; Seçenekler &gt; Live Sync altında açın</translation>
+    </message>
+    <message>
+        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Bu paylaşılan proje salt okunur: Live Sync bu cihazda kapalı. Üzerinde çalışmak için Dosya &gt; Seçenekler &gt; Live Sync altında açın.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -17610,20 +18084,12 @@ Devam edilsin mi?</translation>
         <translation>Yapay zekâ için işlemci çekirdekleri:</translation>
     </message>
     <message>
-        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
-        <translation>Tüm yapay zekâ işlevleri için tek bir ayar. Varsayılan, çekirdeklerin dörtte üçüdür (aşağı yuvarlanır); 6 veya daha az çekirdekli bir bilgisayar bir çekirdeği boş bırakır. Yapay zekânın işi düşük öncelikle çalışır.</translation>
-    </message>
-    <message>
         <source>Unload a model after</source>
         <translation>Kullanılmayan modeli boşaltma süresi</translation>
     </message>
     <message>
         <source>minutes unused</source>
         <translation>dakika sonra</translation>
-    </message>
-    <message>
-        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
-        <translation>Kullanılmayan bir model bu sürenin sonunda bellekten boşaltılır. Bir model yüklenmeden önce, gereken belleğin (bilgisayarın veya bir grafik kartının belleği) yarısından fazlası kullanımdaysa, en uzun süredir kullanılmayan model önce boşaltılır; yeni model bu belleği yine de yüzde 80&apos;in üzerine çıkaracaksa yüklenmez ve denetçinin altındaki ileti satırı nedenini söyler. Sistem bellek sıkıntısı bildirdiğinde boştaki modeller hemen boşaltılır.</translation>
     </message>
     <message>
         <source>Memory in use:</source>
@@ -17666,12 +18132,36 @@ Devam edilsin mi?</translation>
         <translation>Sesli Okuma</translation>
     </message>
     <message>
-        <source>Scratch Pad</source>
-        <translation>Karalama Defteri</translation>
+        <source>Voice</source>
+        <translation>Ses</translation>
     </message>
     <message>
-        <source>The Scratch Pad (Window &gt; Scratch Pad) comes with the add-on &quot;Scratch Pad&quot;; once it is installed (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
-        <translation>Karalama Defteri (Pencere &gt; Karalama Defteri) &quot;Scratch Pad&quot; eklentisiyle gelir; kurulduktan sonra (Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi) klasörü ve yeni notların türü burada ayarlanır.</translation>
+        <source>Pronunciation</source>
+        <translation>Telaffuz</translation>
+    </message>
+    <message>
+        <source>A model that is not used is unloaded after this time.</source>
+        <translation>Kullanılmayan bir model bu süreden sonra bellekten boşaltılır.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 models are downloaded.</source>
+        <translation>%2 modelden %1 tanesi indirildi.</translation>
+    </message>
+    <message>
+        <source>All Models...</source>
+        <translation>Tüm Modeller...</translation>
+    </message>
+    <message>
+        <source>Opens the window with the models of all functions: size on disk, memory, whether they fit this computer, download and removal</source>
+        <translation>Tüm işlevlerin modellerinin bulunduğu pencereyi açar: diskteki boyut, bellek, bu bilgisayara sığıp sığmadıkları, indirme ve kaldırma</translation>
+    </message>
+    <message>
+        <source>Models:</source>
+        <translation>Modeller:</translation>
+    </message>
+    <message>
+        <source>Scratch Pad</source>
+        <translation>Karalama Defteri</translation>
     </message>
     <message>
         <source>No folder chosen</source>
@@ -18498,16 +18988,24 @@ Devam edilsin mi?</translation>
         <translation>Alt çizgi stili:</translation>
     </message>
     <message>
+        <source>Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); the dictionaries of the other languages of the program are downloaded when you choose one.</source>
+        <translation>İngilizce ve Almanca sözlükleri sisteminizden gelir (ör. Almanca için hunspell-de-de paketini kurun); programın diğer dillerinin sözlükleri, birini seçtiğinizde indirilir.</translation>
+    </message>
+    <message>
+        <source>%1 (%2), switched off in the Add-on Manager</source>
+        <translation>%1 (%2), Eklenti Yöneticisi&apos;nde kapatılmış</translation>
+    </message>
+    <message>
+        <source>%1 (%2), not downloaded: %3</source>
+        <translation>%1 (%2), indirilmedi: %3</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Sözlük bulunamadı</translation>
     </message>
     <message>
         <source>Dictionary:</source>
         <translation>Sözlük:</translation>
-    </message>
-    <message>
-        <source>Dictionaries come from your system (e.g. install the package hunspell-de-de for German).</source>
-        <translation>Sözlükler sisteminizden gelir (örneğin Türkçe için hunspell-tr paketini kurun).</translation>
     </message>
     <message>
         <source>View Personal Word List...</source>
@@ -18732,6 +19230,10 @@ Devam edilsin mi?</translation>
         <translation>
             <numerusform>Açık projenin kendine ait &lt;a href=&quot;show&quot;&gt;%Ln ayarı&lt;/a&gt; var; bunları saklar.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The Scratch Pad (Window &gt; Scratch Pad) is a part of the program; once it is switched on (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
+        <translation>Karalama Defteri (Pencere &gt; Karalama Defteri) programın bir parçasıdır; açıldıktan sonra (Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi) klasörü ve yeni notların türü burada ayarlanır.</translation>
     </message>
     <message>
         <source>Normal (22 px)</source>
@@ -19038,6 +19540,14 @@ Son kullanılan projeleriniz, kendi temalarınız, yerleşimleriniz, araç çubu
     <message>
         <source>The program speaks %1 from its next start.</source>
         <translation>Program bir sonraki başlatılışından itibaren %1 dilinde konuşur.</translation>
+    </message>
+    <message>
+        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
+        <translation>Tüm yapay zekâ işlevleri için tek ayar. Varsayılan, çekirdeklerin dörtte üçüdür (aşağı yuvarlanır); 6 veya daha az çekirdekli bir bilgisayar bir çekirdeği boş bırakır. Yapay zekânın işi düşük öncelikle çalışır.</translation>
+    </message>
+    <message>
+        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
+        <translation>Kullanılmayan bir model bu süreden sonra bellekten boşaltılır. Bir model yüklenmeden önce, ihtiyaç duyduğu belleğin (bilgisayarın belleği veya bir grafik kartınınki) yarısından fazlası kullanımdaysa, en uzun süredir kullanılmayan model önce boşaltılır; yeni model yine de bu belleği yüzde 80&apos;in üzerine çıkaracaksa yüklenmez ve denetçinin altındaki ileti satırı nedenini söyler. Sistem bellek sıkıntısı bildirdiğinde boştaki modeller hemen boşaltılır.</translation>
     </message>
 </context>
 <context>
@@ -20044,6 +20554,18 @@ Yazılmayanlar:
         <translation>%1 proje dosyası başka bir yerde (başka bir bilgisayar veya program) değişmişti ve bu sürüm %2 içinde saklanamadı, bu yüzden değiştirilmedi. Proje klasörünün yazılabilir olduğunu ve diskin dolu olmadığını denetleyin.</translation>
     </message>
     <message>
+        <source>Cannot write %1</source>
+        <translation>%1 yazılamıyor</translation>
+    </message>
+    <message>
+        <source>The project file was not written: it is not encrypted.</source>
+        <translation>Proje dosyası yazılmadı: şifrelenmemiş.</translation>
+    </message>
+    <message>
+        <source>The project file was not written: a save of this project is not finished.</source>
+        <translation>Proje dosyası yazılmadı: bu projenin bir kaydı bitmedi.</translation>
+    </message>
+    <message>
         <source>Cannot open %1: %2</source>
         <translation>%1 açılamıyor: %2</translation>
     </message>
@@ -20668,6 +21190,116 @@ Tek tek bölümlerin yazı tipleri, boyutları ve renkleri Markdown&apos;da koru
 %1</source>
         <translation>Bazı belgeler dönüştürülemedi:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PronunciationDialog</name>
+    <message>
+        <source>Spell the word the way it sounds, in short pieces joined by hyphens or blanks. A long vowel: double it or add a letter (&quot;ee&quot; as in &quot;meet&quot;, &quot;oo&quot; as in &quot;moon&quot;, &quot;ay&quot; as in &quot;day&quot;). A short vowel: one letter (&quot;a&quot; as in &quot;cat&quot;, &quot;i&quot; as in &quot;sit&quot;). Stress: write the stressed piece in capitals (&quot;ba-NA-na&quot;). A hard &quot;g&quot; is &quot;g&quot;, a soft one &quot;j&quot;. Example: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</source>
+        <translation>Sözcüğü duyulduğu gibi, tire veya boşlukla birleştirilmiş kısa parçalar halinde yazın. Uzun ünlü: ikiye katlayın veya bir harf ekleyin (&quot;meet&quot; içindeki gibi &quot;ee&quot;, &quot;moon&quot; içindeki gibi &quot;oo&quot;, &quot;day&quot; içindeki gibi &quot;ay&quot;). Kısa ünlü: tek harf (&quot;cat&quot; içindeki gibi &quot;a&quot;, &quot;sit&quot; içindeki gibi &quot;i&quot;). Vurgu: vurgulu parçayı büyük harflerle yazın (&quot;ba-NA-na&quot;). Sert &quot;g&quot; için &quot;g&quot;, yumuşak olan için &quot;j&quot;. Örnek: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with &quot;h&quot; or a doubled vowel (&quot;Ruhe&quot;, &quot;Beet&quot;); short vowel: before a doubled consonant (&quot;Bett&quot;, &quot;Mutter&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-ne&quot;). German spellings of sounds: &quot;sch&quot; for the sh sound, &quot;z&quot; for ts, &quot;w&quot; for English v, &quot;j&quot; for English y, &quot;ch&quot; as in &quot;ich&quot; or &quot;ach&quot;. Example: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</source>
+        <translation>Sözcüğü Almanca okuyan birinin söyleyeceği gibi yazın. Uzun ünlü: tek ünlü ve ardından tek ünsüz, ya da &quot;h&quot; veya çift ünlü (&quot;Ruhe&quot;, &quot;Beet&quot;); kısa ünlü: çift ünsüzden önce (&quot;Bett&quot;, &quot;Mutter&quot;). Vurgu: vurgulu hece büyük harflerle (&quot;ba-NA-ne&quot;). Seslerin Almanca yazımları: sh sesi için &quot;sch&quot;, ts için &quot;z&quot;, İngilizce v için &quot;w&quot;, İngilizce y için &quot;j&quot;, &quot;ich&quot; veya &quot;ach&quot; içindeki gibi &quot;ch&quot;. Örnek: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Spanish spellings of sounds: &quot;j&quot; for the throaty h, &quot;gu&quot; before e or i for a hard g, &quot;qu&quot; or &quot;k&quot; for k, &quot;ll&quot; or &quot;y&quot; for the y sound, &quot;gü&quot; for gw; &quot;h&quot; is silent. Example: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</source>
+        <translation>Sözcüğü İspanyolca okuyan birinin söyleyeceği gibi, tirelerle birleştirilmiş hecelerle yazın. İspanyolcada beş ünlü (a e i o u) vardır; uzun veya kısa ünlü yoktur. Vurgu: vurgulu hece büyük harflerle (&quot;ba-NA-na&quot;). Seslerin İspanyolca yazımları: gırtlaktan h için &quot;j&quot;, e veya i öncesinde sert g için &quot;gu&quot;, k için &quot;qu&quot; veya &quot;k&quot;, y sesi için &quot;ll&quot; veya &quot;y&quot;, gw için &quot;gü&quot;; &quot;h&quot; sessizdir. Örnek: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: &quot;é&quot; (closed) and &quot;è&quot; (open) differ, &quot;ou&quot; is the oo sound, &quot;u&quot; the rounded ee sound, &quot;eu&quot; the rounded e. Nasal vowels are written &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Stress falls on the last syllable of a group: write it in capitals (&quot;ba-na-NE&quot;). &quot;ch&quot; is the sh sound, &quot;j&quot; the zh sound, &quot;gn&quot; the ny sound. Example: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</source>
+        <translation>Sözcüğü Fransızca okuyan birinin söyleyeceği gibi, tirelerle birleştirilmiş hecelerle yazın. Ünlüler: &quot;é&quot; (kapalı) ve &quot;è&quot; (açık) farklıdır, &quot;ou&quot; u sesidir, &quot;u&quot; dudakları yuvarlayarak söylenen i sesidir, &quot;eu&quot; yuvarlak e&apos;dir. Genizsi ünlüler &quot;an&quot;, &quot;on&quot;, &quot;in&quot; diye yazılır. Vurgu bir grubun son hecesine düşer: onu büyük harflerle yazın (&quot;ba-na-NE&quot;). &quot;ch&quot; sh sesidir, &quot;j&quot; zh sesidir, &quot;gn&quot; ny sesidir. Örnek: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: &quot;é&quot; and &quot;ó&quot; are open, &quot;ê&quot; and &quot;ô&quot; closed. Nasal sounds: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). &quot;ch&quot; is the sh sound, &quot;lh&quot; the ly sound, &quot;nh&quot; the ny sound, &quot;ss&quot; a sharp s, a single &quot;s&quot; between vowels sounds like z. Example: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</source>
+        <translation>Sözcüğü Portekizce okuyan birinin söyleyeceği gibi, tirelerle birleştirilmiş hecelerle yazın. Açık ve kapalı ünlüler: &quot;é&quot; ve &quot;ó&quot; açık, &quot;ê&quot; ve &quot;ô&quot; kapalıdır. Genizsi sesler: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Vurgu: vurgulu hece büyük harflerle (&quot;ba-NA-na&quot;). &quot;ch&quot; sh sesidir, &quot;lh&quot; ly sesidir, &quot;nh&quot; ny sesidir, &quot;ss&quot; keskin bir s&apos;dir, ünlüler arasındaki tek &quot;s&quot; z gibi okunur. Örnek: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard (&quot;pala&quot; and &quot;palla&quot; differ). &quot;e&quot; and &quot;o&quot; can be open (&quot;è&quot;, &quot;ò&quot;) or closed (&quot;é&quot;, &quot;ó&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Italian spellings of sounds: &quot;c&quot; and &quot;g&quot; before e or i are soft (ch and j sounds), &quot;ch&quot; and &quot;gh&quot; keep them hard, &quot;sc&quot; before e or i is the sh sound, &quot;gn&quot; the ny sound. Example: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</source>
+        <translation>Sözcüğü İtalyanca okuyan birinin söyleyeceği gibi, tirelerle birleştirilmiş hecelerle yazın. Çift ünsüzler duyulur (&quot;pala&quot; ile &quot;palla&quot; farklıdır). &quot;e&quot; ve &quot;o&quot; açık (&quot;è&quot;, &quot;ò&quot;) veya kapalı (&quot;é&quot;, &quot;ó&quot;) olabilir. Vurgu: vurgulu hece büyük harflerle (&quot;ba-NA-na&quot;). Seslerin İtalyanca yazımları: e veya i öncesinde &quot;c&quot; ve &quot;g&quot; yumuşaktır (ç ve c sesleri), &quot;ch&quot; ve &quot;gh&quot; onları sert tutar, e veya i öncesinde &quot;sc&quot; sh sesidir, &quot;gn&quot; ny sesidir. Örnek: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals (&quot;ба-НА-н&quot;). Unstressed &quot;о&quot; sounds like &quot;а&quot; and unstressed &quot;е&quot; like &quot;и&quot;: write what you hear. Hard and soft consonants are set by the vowel after them: &quot;а, о, у, ы, э&quot; keep the consonant hard, &quot;я, ё, ю, и, е&quot; make it soft. Example: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</source>
+        <translation>Sözcüğü Rusça okuyan birinin söyleyeceği gibi, tirelerle birleştirilmiş hecelerle Kiril harfleriyle yazın. Vurgu: vurgulu hece büyük harflerle (&quot;ба-НА-н&quot;). Vurgusuz &quot;о&quot; &quot;а&quot; gibi, vurgusuz &quot;е&quot; &quot;и&quot; gibi okunur: duyduğunuzu yazın. Sert ve yumuşak ünsüzleri onlardan sonra gelen ünlü belirler: &quot;а, о, у, ы, э&quot; ünsüzü sert tutar, &quot;я, ё, ю, и, е&quot; onu yumuşatır. Örnek: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and change the spelling until it sounds right.</source>
+        <translation>Sözcüğü o dili okuyan birinin seslendireceği gibi, tirelerle birleştirilmiş kısa parçalar halinde yazın. Vurgulu parçayı büyük harflerle belirtin. Her sesi dilinizin onun için kullandığı harflerle yazın; sözcüğü Oynat ile deneyin ve kulağa doğru gelene kadar yazımı değiştirin.</translation>
+    </message>
+    <message>
+        <source>Pronunciation</source>
+        <translation>Telaffuz</translation>
+    </message>
+    <message>
+        <source>The word as you write it</source>
+        <translation>Sözcük, yazdığınız şekliyle</translation>
+    </message>
+    <message>
+        <source>Word:</source>
+        <translation>Sözcük:</translation>
+    </message>
+    <message>
+        <source>How it is spoken, spelled out</source>
+        <translation>Nasıl okunduğu, yazıyla</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Oynat</translation>
+    </message>
+    <message>
+        <source>Spoken as:</source>
+        <translation>Okunuşu:</translation>
+    </message>
+    <message>
+        <source>Hints for:</source>
+        <translation>İpuçları:</translation>
+    </message>
+    <message>
+        <source>The entry counts for every language of this project; the hints only help you to spell it for the language that reads it.</source>
+        <translation>Girdi bu projenin her dili için geçerlidir; ipuçları yalnızca onu, okuyan dile göre yazmanıza yardım eder.</translation>
+    </message>
+    <message>
+        <source>Reads the respelling with the voice that is set for Read Aloud</source>
+        <translation>Yeniden yazımı Sesli Okuma için ayarlanan sesle okur</translation>
+    </message>
+    <message>
+        <source>No Read Aloud model is installed: click to open the download window</source>
+        <translation>Kurulu Sesli Okuma modeli yok: indirme penceresini açmak için tıklayın</translation>
+    </message>
+    <message>
+        <source>Write how the word is spoken first.</source>
+        <translation>Önce sözcüğün nasıl okunduğunu yazın.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PronunciationPage</name>
+    <message>
+        <source>Open a project to keep a pronunciation list: it is saved in the project.</source>
+        <translation>Telaffuz listesi tutmak için bir proje açın: liste projede kaydedilir.</translation>
+    </message>
+    <message>
+        <source>Word</source>
+        <translation>Sözcük</translation>
+    </message>
+    <message>
+        <source>Spoken as</source>
+        <translation>Okunuşu</translation>
+    </message>
+    <message>
+        <source>Words that the voice reads wrongly (names, made-up words, foreign words) with a spelling that it reads right. The list belongs to this project and counts for every language of it.</source>
+        <translation>Sesin yanlış okuduğu sözcükler (adlar, uydurma sözcükler, yabancı sözcükler) ve onların sesin doğru okuduğu bir yazımı. Liste bu projeye aittir ve projenin her dili için geçerlidir.</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Ekle...</translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation>Değiştir...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Kaldır</translation>
     </message>
 </context>
 <context>
@@ -22626,6 +23258,29 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     </message>
 </context>
 <context>
+    <name>qb::WavRead</name>
+    <message>
+        <source>%1 is no WAV file.</source>
+        <translation>%1 bir WAV dosyası değil.</translation>
+    </message>
+    <message>
+        <source>%1 is damaged: its description of the sound is cut off.</source>
+        <translation>%1 bozuk: sesin tanımı yarıda kesilmiş.</translation>
+    </message>
+    <message>
+        <source>%1 has a WAV format that is not read here (it takes 8, 16, 24 and 32 bit sound or 32 and 64 bit float sound, with up to 32 channels).</source>
+        <translation>%1 burada okunmayan bir WAV biçimine sahip (8, 16, 24 ve 32 bit ses veya 32 ve 64 bit kayan noktalı ses, en çok 32 kanal kabul edilir).</translation>
+    </message>
+    <message>
+        <source>%1 holds no sound.</source>
+        <translation>%1 içinde ses yok.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 okunamıyor.</translation>
+    </message>
+</context>
+<context>
     <name>qb::WritingProgress</name>
     <message>
         <source>%1 / %2 today</source>
@@ -22650,6 +23305,89 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>%1 / %2 draft</source>
         <translation>Taslak %1 / %2</translation>
+    </message>
+</context>
+<context>
+    <name>qb::aboutdialog</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lisans: %1</translation>
+    </message>
+    <message>
+        <source>non-commercial use only</source>
+        <translation>yalnızca ticari olmayan kullanım</translation>
+    </message>
+    <message>
+        <source>Made by: %1</source>
+        <translation>Yapan: %1</translation>
+    </message>
+    <message>
+        <source>download %1</source>
+        <translation>indirme %1</translation>
+    </message>
+    <message>
+        <source>memory in use about %1</source>
+        <translation>kullanımdaki bellek yaklaşık %1</translation>
+    </message>
+    <message>
+        <source>languages: %1</source>
+        <translation>diller: %1</translation>
+    </message>
+    <message>
+        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
+        <translation>Çeviri Yardımcısı kurulu değil. Kurulunca lisansları burada listelenir.</translation>
+    </message>
+    <message>
+        <source>AI models</source>
+        <translation>Yapay Zekâ Modelleri</translation>
+    </message>
+    <message>
+        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
+        <translation>Yapay zekâ işlevleri modellerini bu bilgisayarda çalıştırır. Seçtiğiniz bir modelin indirilmesi dışında hiçbir şey bilgisayardan çıkmaz. Her modelin kendi lisansı vardır; modeller, lisansları ve ayar sayfalarında yer almayan ayrıntılar burada listelenir.</translation>
+    </message>
+    <message>
+        <source>All AI functions</source>
+        <translation>Tüm yapay zekâ işlevleri</translation>
+    </message>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Sesli Okuma</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Konuşmayı Yazıya Dökme</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>El Yazısı</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Çeviri Yardımcısı</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Hakkında</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Ayrıntılar...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Bununla ilgili daha fazlası için Yardım &gt; Hakkında, Yapay Zekâ Modelleri sekmesi</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Bu bilgisayardaki bir yapay zekâ modeli tarafından üretildi.</translation>
     </message>
 </context>
 <context>
@@ -22761,6 +23499,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>before 0.80.0</source>
         <translation>0.80.0 öncesi</translation>
+    </message>
+    <message>
+        <source>This replaces a part of the program (version %1).</source>
+        <translation>Bu, programın bir parçasının yerini alır (sürüm %1).</translation>
     </message>
     <message>
         <source>Replaces version %1.</source>
@@ -22883,6 +23625,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>%1 değiştirilemiyor</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.</source>
+        <translation>&quot;%1&quot; programın bir parçasıdır. Quillbinder projesi tarafından imzalanmamış bir paket onun yerini alamaz.</translation>
+    </message>
+    <message>
         <source>This program update is not signed by the Quillbinder project, so it is not installed. Program updates are installed only with the project&apos;s signature; download the update from the project&apos;s release page.</source>
         <translation>Bu program güncellemesi Quillbinder projesi tarafından imzalanmamış, bu yüzden kurulmaz. Program güncellemeleri yalnızca projenin imzasıyla kurulur; güncellemeyi projenin sürüm sayfasından indirin.</translation>
     </message>
@@ -22897,6 +23643,34 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>The file is too large to be a package.</source>
         <translation>Dosya bir paket olamayacak kadar büyük.</translation>
+    </message>
+    <message>
+        <source>%1 is not a part of the program.</source>
+        <translation>%1 programın bir parçası değil.</translation>
+    </message>
+    <message>
+        <source>%1 is not the file of the program update that carried it.</source>
+        <translation>%1, onu taşıyan program güncellemesinin dosyası değil.</translation>
+    </message>
+    <message>
+        <source>Another copy of the program is installing the parts of the program.</source>
+        <translation>Programın başka bir kopyası program parçalarını kuruyor.</translation>
+    </message>
+    <message>
+        <source>Part &quot;%1&quot; is there already.</source>
+        <translation>&quot;%1&quot; parçası zaten var.</translation>
+    </message>
+    <message>
+        <source>This program has no folder of parts to repair them from.</source>
+        <translation>Bu programın, parçaları onarmak için kullanılacak bir parça klasörü yok.</translation>
+    </message>
+    <message>
+        <source>These parts are now part of the program and are switched on: %1. Help &gt; Add-ons and Updates &gt; Add-on Manager switches each of them off.</source>
+        <translation>Bu parçalar artık programın bir parçası ve açık: %1. Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi her birini kapatabilir.</translation>
+    </message>
+    <message>
+        <source>This is a part of the program: it can be switched off, but not removed.</source>
+        <translation>Bu programın bir parçası: kapatılabilir ama kaldırılamaz.</translation>
     </message>
     <message>
         <source>The add-on is not installed.</source>
@@ -22938,8 +23712,8 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>%1 henüz yayımlanmadı.</translation>
     </message>
     <message>
-        <source>%1 needs about %2 GB of memory; this computer has %3 GB.</source>
-        <translation>%1 yaklaşık %2 GB bellek gerektiriyor; bu bilgisayarda %3 GB var.</translation>
+        <source>%1 needs about %2 GB of memory; Quillbinder uses at most 80 % of the %3 GB of this computer (%4 GB).</source>
+        <translation>%1 yaklaşık %2 GB bellek gerektirir; Quillbinder bu bilgisayarın %3 GB belleğinin en çok yüzde 80&apos;ini (%4 GB) kullanır.</translation>
     </message>
     <message>
         <source>There is not enough room on the disk for %1 (%2 MB are needed).</source>
@@ -22988,6 +23762,66 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>Stopped.</source>
         <translation>Durduruldu.</translation>
+    </message>
+    <message>
+        <source>The installed AI engine cannot change the pitch; install its newest version.</source>
+        <translation>Kurulu yapay zekâ motoru perdeyi değiştiremiyor; en yeni sürümünü kurun.</translation>
+    </message>
+    <message>
+        <source>Needs no memory of its own</source>
+        <translation>Kendine ait belleğe ihtiyaç duymaz</translation>
+    </message>
+    <message>
+        <source>Not known: this computer&apos;s memory cannot be read</source>
+        <translation>Bilinmiyor: bu bilgisayarın belleği okunamıyor</translation>
+    </message>
+    <message>
+        <source>Fits on the graphics card %1</source>
+        <translation>%1 grafik kartına sığıyor</translation>
+    </message>
+    <message>
+        <source>Does not fit: needs %1 GB; Quillbinder uses at most 80 % of the %2 GB of this computer (%3 GB)</source>
+        <translation>Sığmıyor: %1 GB gerekir; Quillbinder bu bilgisayarın %2 GB belleğinin en çok yüzde 80&apos;ini (%3 GB) kullanır</translation>
+    </message>
+    <message>
+        <source>Fits, but other models or programs must give room first (%1 % of the memory is in use)</source>
+        <translation>Sığıyor, ama önce diğer modeller veya programlar yer açmalı (belleğin yüzde %1&apos;i kullanımda)</translation>
+    </message>
+    <message>
+        <source>Fits this computer</source>
+        <translation>Bu bilgisayara sığıyor</translation>
+    </message>
+    <message>
+        <source>%1 is not a file of a removed model.</source>
+        <translation>%1 kaldırılmış bir modelin dosyası değil.</translation>
+    </message>
+    <message>
+        <source>The model file is not there.</source>
+        <translation>Model dosyası yok.</translation>
+    </message>
+    <message>
+        <source>the model to check</source>
+        <translation>denetlenecek model</translation>
+    </message>
+    <message>
+        <source>The model wrote no text for the test recording.</source>
+        <translation>Model, deneme kaydı için metin yazmadı.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine is not installed.</source>
+        <translation>Kokoro motoru kurulu değil.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
+        <translation>Kokoro motoru eksik. Ayarlar sayfasından yeniden kurun.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine could not be loaded: %1</source>
+        <translation>Kokoro motoru yüklenemedi: %1</translation>
+    </message>
+    <message>
+        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
+        <translation>Kurulu Kokoro motoru, Quillbinder&apos;ın bu sürümünün gerektirdiğinden eski. Motoru ayarlar sayfasından yeniden kurun.</translation>
     </message>
 </context>
 <context>
@@ -23165,6 +23999,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Yalnızca Quillbinder&apos;ın kendi biçimindeki projeler paylaşılabilir.</translation>
     </message>
     <message>
+        <source>Sharing ended before the host confirmed it</source>
+        <translation>Paylaşım, ana cihaz onaylamadan sona erdi</translation>
+    </message>
+    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Diğer cihaz, katılınamayan bir proje gönderdi.</translation>
     </message>
@@ -23244,6 +24082,14 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <source>Hosting cannot be handed over now: %1</source>
         <translation>Barındırma şu anda devredilemiyor: %1</translation>
     </message>
+    <message>
+        <source>This device runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>Bu cihaz, Quillbinder&apos;ın Live Sync&apos;inin başka bir sürümünü çalıştırıyor. Her iki cihazı da aynı sürüme güncelleyin.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; was changed by the other devices while this device was away for a long time, and this device can no longer follow them. Leave the project and join it again.</source>
+        <translation>&quot;%1&quot;, bu cihaz uzun süre uzaktayken diğer cihazlar tarafından değiştirildi ve bu cihaz artık onları izleyemiyor. Projeden ayrılın ve yeniden katılın.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::ServiceClient</name>
@@ -23320,8 +24166,110 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Quillbinder cüzdanı</translation>
     </message>
     <message>
+        <source>This build of Quillbinder has no access to the system&apos;s key store.</source>
+        <translation>Quillbinder&apos;ın bu sürümünün sistemin anahtar deposuna erişimi yok.</translation>
+    </message>
+    <message>
+        <source>Windows Credential Manager</source>
+        <translation>Windows Kimlik Bilgisi Yöneticisi</translation>
+    </message>
+    <message>
+        <source>Android Keystore</source>
+        <translation>Android Keystore</translation>
+    </message>
+    <message>
+        <source>KWallet or the Secret Service</source>
+        <translation>KWallet veya Secret Service</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
+        <translation>Sistemin anahtar deposu zamanında yanıt vermedi, bu yüzden parolanın saklanıp saklanmadığı belli değil. Depo parolayı yine de alırsa, parola yeniden silinir.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store is busy.</source>
+        <translation>Sistemin anahtar deposu meşgul.</translation>
+    </message>
+    <message>
         <source>no key store</source>
         <translation>anahtar deposu yok</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time.</source>
+        <translation>Sistemin anahtar deposu zamanında yanıt vermedi.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictionaries</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <translation>İspanyolca</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <translation>Fransızca</translation>
+    </message>
+    <message>
+        <source>Indonesian</source>
+        <translation>Endonezce</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <translation>İtalyanca</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <translation>Felemenkçe</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <translation>Lehçe</translation>
+    </message>
+    <message>
+        <source>Portuguese (Brazil)</source>
+        <translation>Portekizce (Brezilya)</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <translation>Rusça</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <translation>Türkçe</translation>
+    </message>
+    <message>
+        <source>Download the %1 dictionary (%2)?</source>
+        <translation>%1 sözlüğü indirilsin mi (%2)?</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictoffer</name>
+    <message>
+        <source>Spelling Dictionary</source>
+        <translation>Yazım Sözlüğü</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
+        <translation>%1 sözlüğü Eklenti Yöneticisi&apos;nde kapalı. Açılsın mı?</translation>
+    </message>
+    <message>
+        <source>Another download is running.</source>
+        <translation>Başka bir indirme çalışıyor.</translation>
+    </message>
+    <message>
+        <source>Downloading the %1 dictionary...</source>
+        <translation>%1 sözlüğü indiriliyor...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.</source>
+        <translation>Metinlerinizin yazımı bundan sonra %1 ile denetlensin mi? Hayırsa, yine %2 ile denetlenir.</translation>
     </message>
 </context>
 <context>
@@ -24239,6 +25187,14 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <source>Never</source>
         <translation>Hiçbir zaman</translation>
     </message>
+    <message>
+        <source>%1 (pair again)</source>
+        <translation>%1 (yeniden eşleştirin)</translation>
+    </message>
+    <message>
+        <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
+        <translation>Bu cihaz, bu sürümün Live Sync&apos;inin birlikte çalışmadığı 0.100.0 öncesi bir sürümle eşleştirilmiş. Onu 0.100.0 veya daha yeni bir sürüme güncelleyin, burada kaldırın ve ikisini yeniden eşleştirin.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -24875,6 +25831,38 @@ Durum: %3</translation>
         <translation>Hızlı</translation>
     </message>
     <message>
+        <source>Qwen3-TTS</source>
+        <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Kokoro</source>
+        <translation>Kokoro</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Otomatik</translation>
+    </message>
+    <message>
+        <source>The speech model is not part of this version.</source>
+        <translation>Konuşma modeli bu sürümün parçası değil.</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>Yapay zekâ motoru kurulu değil.</translation>
+    </message>
+    <message>
+        <source>The speech model is not installed.</source>
+        <translation>Konuşma modeli kurulu değil.</translation>
+    </message>
+    <message>
+        <source>No Kokoro voice is installed.</source>
+        <translation>Kurulu Kokoro sesi yok.</translation>
+    </message>
+    <message>
+        <source>loaded</source>
+        <translation>yüklü</translation>
+    </message>
+    <message>
         <source>fits on %1</source>
         <translation>%1 üzerine sığıyor</translation>
     </message>
@@ -24885,6 +25873,66 @@ Durum: %3</translation>
     <message>
         <source>fits in RAM</source>
         <translation>RAM&apos;e sığıyor</translation>
+    </message>
+    <message>
+        <source>Kokoro has no voice for this language.</source>
+        <translation>Kokoro&apos;nun bu dil için sesi yok.</translation>
+    </message>
+    <message>
+        <source>The Kokoro voice is not installed.</source>
+        <translation>Kokoro sesi kurulu değil.</translation>
+    </message>
+    <message>
+        <source>The model was chosen in the settings.</source>
+        <translation>Model ayarlarda seçildi.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because you chose it.</source>
+        <translation>Kokoro, siz seçtiğiniz için okur.</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS reads because you chose it.</source>
+        <translation>Qwen3-TTS, siz seçtiğiniz için okur.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
+        <translation>Kokoro okur, çünkü Qwen3-TTS kurulu değil.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>Kokoro okur, çünkü Qwen3-TTS bu bilgisayarda gerçek zamandan yavaş.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
+        <translation>Kokoro okur, çünkü Qwen3-TTS bu bilgisayarın belleğine sığmıyor.</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS reads.</source>
+        <translation>Qwen3-TTS okur.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 kaldırılamadı.</translation>
+    </message>
+    <message>
+        <source>The language of the style pack is not valid.</source>
+        <translation>Stil paketinin dili geçerli değil.</translation>
+    </message>
+    <message>
+        <source>The style pack cannot be read as a zip file.</source>
+        <translation>Stil paketi zip dosyası olarak okunamıyor.</translation>
+    </message>
+    <message>
+        <source>The style pack holds a file that does not belong to it (%1), so it was not installed.</source>
+        <translation>Stil paketinde ona ait olmayan bir dosya var (%1), bu yüzden kurulmadı.</translation>
+    </message>
+    <message>
+        <source>The style pack is empty.</source>
+        <translation>Stil paketi boş.</translation>
+    </message>
+    <message>
+        <source>The style pack has no file.</source>
+        <translation>Stil paketinde dosya yok.</translation>
     </message>
     <message>
         <source>The language of the voice pack is not valid.</source>
@@ -24903,6 +25951,18 @@ Durum: %3</translation>
         <translation>Ses paketi boş.</translation>
     </message>
     <message>
+        <source>This Kokoro model has no voice of this kind.</source>
+        <translation>Bu Kokoro modelinde bu türden bir ses yok.</translation>
+    </message>
+    <message>
+        <source>This style is not in the style pack.</source>
+        <translation>Bu stil, stil paketinde yok.</translation>
+    </message>
+    <message>
+        <source>%1 Kokoro could not be loaded either: %2</source>
+        <translation>%1 Kokoro da yüklenemedi: %2</translation>
+    </message>
+    <message>
         <source>%1 could not be made.</source>
         <translation>%1 oluşturulamadı.</translation>
     </message>
@@ -24915,16 +25975,8 @@ Durum: %3</translation>
         <translation>Ses paketinde dosya yok.</translation>
     </message>
     <message>
-        <source>This model does not have this voice.</source>
-        <translation>Bu modelde bu ses yok.</translation>
-    </message>
-    <message>
         <source>Voice not installed yet.</source>
         <translation>Ses henüz kurulu değil.</translation>
-    </message>
-    <message>
-        <source>This model has no style control.</source>
-        <translation>Bu modelde stil denetimi yok.</translation>
     </message>
     <message>
         <source>The voice&apos;s reference clip cannot be read.</source>
@@ -24937,6 +25989,22 @@ Durum: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Controller</name>
+    <message>
+        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
+        <translation>Qwen3-TTS okur, çünkü Kokoro yüklenemedi.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
+        <translation>Kokoro okur, çünkü Qwen3-TTS yüklenemedi: onun için yeterli boş bellek yok.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
+        <translation>Kokoro okur, çünkü Qwen3-TTS yüklenemedi.</translation>
+    </message>
+    <message>
+        <source>Read Aloud is waiting for the next sentence...</source>
+        <translation>Sesli Okuma sonraki cümleyi bekliyor...</translation>
+    </message>
     <message>
         <source>Play</source>
         <translation>Oynat</translation>
@@ -24958,6 +26026,14 @@ Durum: %3</translation>
         <translation>Sesli Oku: %1 (işaretli metin veya imleçten sona kadar)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Denetleniyor ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Sesli Oku: yapay zekâ motoru denetleniyor ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Sesli Oku: Durdur</translation>
     </message>
@@ -24968,14 +26044,6 @@ Durum: %3</translation>
     <message>
         <source>Voice</source>
         <translation>Ses</translation>
-    </message>
-    <message>
-        <source>Style</source>
-        <translation>Stil</translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation>Hız</translation>
     </message>
     <message>
         <source>Read Aloud Settings…</source>
@@ -24989,20 +26057,12 @@ Durum: %3</translation>
         <translation>bu dil için henüz model yok</translation>
     </message>
     <message>
-        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
-        <translation>Sesli Oku, işaretli metni (veya imleçten sona kadar olanı) bu bilgisayardaki bir konuşma modeliyle okur. Siz burada kurmadıkça hiçbir şey kurulmaz. Ses yalnızca çalınır, hiçbir zaman kaydedilmez.</translation>
-    </message>
-    <message>
         <source>Voice model</source>
         <translation>Ses modeli</translation>
     </message>
     <message>
         <source>Language:</source>
         <translation>Dil:</translation>
-    </message>
-    <message>
-        <source>Model:</source>
-        <translation>Model:</translation>
     </message>
     <message>
         <source>Automatic: the graphics card when the model fits into its free memory, else the computer&apos;s memory and processor.</source>
@@ -25013,36 +26073,260 @@ Durum: %3</translation>
         <translation>Cihaz:</translation>
     </message>
     <message>
+        <source>Model speed:</source>
+        <translation>Model hızı:</translation>
+    </message>
+    <message>
+        <source>Voices</source>
+        <translation>Sesler</translation>
+    </message>
+    <message>
+        <source>The ticked voices are in the drop-down of the Read Aloud toolbar. The built-in voices cannot be changed or removed; copy one to make your own.</source>
+        <translation>İşaretli sesler, Sesli Okuma araç çubuğunun açılır listesinde yer alır. Yerleşik sesler değiştirilemez veya kaldırılamaz; kendi sesinizi oluşturmak için birini kopyalayın.</translation>
+    </message>
+    <message>
+        <source>Show hidden voices</source>
+        <translation>Gizli sesleri göster</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Ad:</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ekle</translation>
+    </message>
+    <message>
+        <source>Keeps the voice and the sliders below as a new voice with this name</source>
+        <translation>Aşağıdaki sesi ve kaydırıcıları bu adla yeni bir ses olarak saklar</translation>
+    </message>
+    <message>
+        <source>Save Changes</source>
+        <translation>Değişiklikleri Kaydet</translation>
+    </message>
+    <message>
+        <source>Keeps the name, the voice and the sliders below in the voice chosen in the list</source>
+        <translation>Adı, aşağıdaki sesi ve kaydırıcıları listede seçilen sese kaydeder</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Kaldır</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Gizle</translation>
+    </message>
+    <message>
+        <source>Reading</source>
+        <translation>Okuma</translation>
+    </message>
+    <message>
+        <source>Voice:</source>
+        <translation>Ses:</translation>
+    </message>
+    <message>
+        <source>Emotion:</source>
+        <translation>Duygu:</translation>
+    </message>
+    <message>
+        <source>From whiny to happy: five steps of the voice&apos;s own style</source>
+        <translation>Sızlanmadan mutluya: sesin kendi stilinin beş adımı</translation>
+    </message>
+    <message>
+        <source>Whiny</source>
+        <translation>Sızlanan</translation>
+    </message>
+    <message>
+        <source>Happy</source>
+        <translation>Mutlu</translation>
+    </message>
+    <message>
+        <source>Expression:</source>
+        <translation>İfade:</translation>
+    </message>
+    <message>
+        <source>From calm to active: five steps of the voice&apos;s own style</source>
+        <translation>Sakinden hareketliye: sesin kendi stilinin beş adımı</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Sakin</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Hareketli</translation>
+    </message>
+    <message>
         <source>Speed:</source>
         <translation>Hız:</translation>
+    </message>
+    <message>
+        <source>How fast the voice reads</source>
+        <translation>Sesin okuma hızı</translation>
+    </message>
+    <message>
+        <source>Slower</source>
+        <translation>Daha yavaş</translation>
+    </message>
+    <message>
+        <source>Faster</source>
+        <translation>Daha hızlı</translation>
+    </message>
+    <message>
+        <source>Pitch:</source>
+        <translation>Perde:</translation>
+    </message>
+    <message>
+        <source>How high the voice reads</source>
+        <translation>Sesin ne kadar tiz okuyacağı</translation>
+    </message>
+    <message>
+        <source>Lower</source>
+        <translation>Daha alçak</translation>
+    </message>
+    <message>
+        <source>Higher</source>
+        <translation>Daha tiz</translation>
+    </message>
+    <message>
+        <source>Pause after a sentence:</source>
+        <translation>Cümleden sonra duraklama:</translation>
+    </message>
+    <message>
+        <source>Silence after each sentence</source>
+        <translation>Her cümleden sonra sessizlik</translation>
+    </message>
+    <message>
+        <source>Short</source>
+        <translation>Kısa</translation>
+    </message>
+    <message>
+        <source>Long</source>
+        <translation>Uzun</translation>
+    </message>
+    <message>
+        <source>Pause after a paragraph:</source>
+        <translation>Paragraftan sonra duraklama:</translation>
+    </message>
+    <message>
+        <source>Silence after each paragraph</source>
+        <translation>Her paragraftan sonra sessizlik</translation>
+    </message>
+    <message>
+        <source>Pauses inside a sentence:</source>
+        <translation>Cümle içindeki duraklamalar:</translation>
+    </message>
+    <message>
+        <source>The pauses at commas, colons and dashes, shorter or longer than the voice makes them</source>
+        <translation>Virgül, iki nokta ve tirelerdeki duraklamalar; sesin yaptığından daha kısa ya da daha uzun</translation>
+    </message>
+    <message>
+        <source>Shorter</source>
+        <translation>Daha kısa</translation>
+    </message>
+    <message>
+        <source>Longer</source>
+        <translation>Daha uzun</translation>
+    </message>
+    <message>
+        <source>Liveliness:</source>
+        <translation>Canlılık:</translation>
+    </message>
+    <message>
+        <source>How much the voice varies from reading to reading; the middle step is the model&apos;s own</source>
+        <translation>Sesin okumadan okumaya ne kadar değiştiği; orta basamak modelin kendi değeridir</translation>
+    </message>
+    <message>
+        <source>Even</source>
+        <translation>Düz</translation>
+    </message>
+    <message>
+        <source>Lively</source>
+        <translation>Canlı</translation>
+    </message>
+    <message>
+        <source>Same reading every time</source>
+        <translation>Her seferinde aynı okuma</translation>
+    </message>
+    <message>
+        <source>The same text is read the same way each time (a fixed seed)</source>
+        <translation>Aynı metin her seferinde aynı şekilde okunur (sabit bir tohum)</translation>
+    </message>
+    <message>
+        <source>The engine is not installed yet: install it above, then the model.</source>
+        <translation>Motor henüz kurulu değil: önce yukarıdan motoru, sonra modeli kurun.</translation>
+    </message>
+    <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Yapay zekâ motoru denetleniyor ...</translation>
+    </message>
+    <message>
+        <source>The model is not installed yet: download it above.</source>
+        <translation>Model henüz kurulu değil: yukarıdan indirin.</translation>
     </message>
     <message>
         <source>The processor cores and the minutes a model stays loaded are set for all AI functions in File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>İşlemci çekirdekleri ve bir modelin yüklü kaldığı dakikalar tüm yapay zekâ işlevleri için Dosya &gt; Seçenekler &gt; Genel &gt; Yapay Zekâ Modelleri altında ayarlanır.</translation>
     </message>
     <message>
-        <source>Automatic (%1)</source>
-        <translation>Otomatik (%1)</translation>
-    </message>
-    <message>
-        <source>Automatic</source>
-        <translation>Otomatik</translation>
-    </message>
-    <message>
-        <source>%1: %2, %3, %4</source>
-        <translation>%1: %2, %3, %4</translation>
-    </message>
-    <message>
-        <source>The engine is not installed yet: install it below, then a model.</source>
-        <translation>Motor henüz kurulu değil: aşağıdan kurun, sonra bir model.</translation>
-    </message>
-    <message>
-        <source>No model is installed for this language yet: download one below.</source>
-        <translation>Bu dil için henüz kurulu bir model yok: aşağıdan bir tane indirin.</translation>
-    </message>
-    <message>
         <source>Ready: press Play on the Read Aloud toolbar.</source>
         <translation>Hazır: Sesli Okuma araç çubuğunda Oynat&apos;a basın.</translation>
+    </message>
+    <message>
+        <source>%1 (hidden)</source>
+        <translation>%1 (gizli)</translation>
+    </message>
+    <message>
+        <source>Built-in voice</source>
+        <translation>Yerleşik ses</translation>
+    </message>
+    <message>
+        <source>Your voice</source>
+        <translation>Sizin sesiniz</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Göster</translation>
+    </message>
+    <message>
+        <source>Takes a built-in voice out of the list and the toolbar, or brings it back</source>
+        <translation>Yerleşik bir sesi listeden ve araç çubuğundan kaldırır ya da geri getirir</translation>
+    </message>
+    <message>
+        <source>Only built-in voices can be hidden; remove your own</source>
+        <translation>Yalnızca yerleşik sesler gizlenebilir; kendi sesinizi kaldırın</translation>
+    </message>
+    <message>
+        <source>Built-in voices cannot be removed</source>
+        <translation>Yerleşik sesler kaldırılamaz</translation>
+    </message>
+    <message>
+        <source>Built-in voices cannot be changed: use Add for a voice of your own</source>
+        <translation>Yerleşik sesler değiştirilemez: kendi sesiniz için Ekle&apos;yi kullanın</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>default</source>
+        <translation>varsayılan</translation>
+    </message>
+    <message>
+        <source>My Voice</source>
+        <translation>Sesim</translation>
+    </message>
+    <message>
+        <source>Remove Voice</source>
+        <translation>Sesi Kaldır</translation>
+    </message>
+    <message>
+        <source>Remove the voice &quot;%1&quot;? This cannot be undone.</source>
+        <translation>&quot;%1&quot; sesi kaldırılsın mı? Bu işlem geri alınamaz.</translation>
     </message>
     <message>
         <source>Not measured: no model is installed.</source>
@@ -25067,6 +26351,10 @@ Durum: %3</translation>
     <message>
         <source>The speed test failed: %1</source>
         <translation>Hız testi başarısız oldu: %1</translation>
+    </message>
+    <message>
+        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
+        <translation>Sesli Okuma, işaretli metni (veya imleçten sona kadar olanı) bu bilgisayardaki bir konuşma modeliyle okur. Siz burada kurana kadar hiçbir şey kurulmaz. Ses yalnızca çalınır, hiçbir zaman kaydedilmez.</translation>
     </message>
 </context>
 <context>
@@ -25107,6 +26395,17 @@ Durum: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::snapshots</name>
+    <message>
+        <source>Before takeover by %1</source>
+        <translation>%1 devralmadan önce</translation>
+    </message>
+    <message>
+        <source>Before rolling back</source>
+        <translation>Geri almadan önce</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -25115,6 +26414,10 @@ Durum: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>Diğer pencere yanıt vermedi (kapatılmış olabilir).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Denetleniyor ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>
@@ -25470,6 +26773,44 @@ Durum: %3</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Sesli Oku</translation>
+    </message>
+</context>
+<context>
+    <name>readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Sesim</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>%1 kopyası</translation>
+    </message>
+</context>
+<context>
+    <name>transcriptionmodel::Check</name>
+    <message>
+        <source>The check was stopped.</source>
+        <translation>Denetim durduruldu.</translation>
+    </message>
+    <message>
+        <source>The test transcription took too long: the model is not used.</source>
+        <translation>Deneme yazıya dökümü çok uzun sürdü: model kullanılmıyor.</translation>
+    </message>
+    <message>
+        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
+        <translation>Deneme yazıya dökümü yanıtsız bitti: dosya hasarlı ya da bu bilgisayar onu çalıştıramıyor. Model kullanılmıyor.</translation>
+    </message>
+    <message>
+        <source>The model did not pass the test transcription: %1</source>
+        <translation>Model deneme yazıya dökümünü geçemedi: %1</translation>
+    </message>
+    <message>
+        <source>no answer</source>
+        <translation>yanıt yok</translation>
+    </message>
+    <message>
+        <source>The program could not be started for the test transcription: %1</source>
+        <translation>Program, deneme yazıya dökümü için başlatılamadı: %1</translation>
     </message>
 </context>
 </TS>

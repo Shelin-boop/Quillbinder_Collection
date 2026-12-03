@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "transcription-model",
+  "name": "Transcription Model",
+  "version": "1.0",
+  "repository": "Shelin-boop/Quillbinder_Collection",
+  "commit": "7d68b0357fb5a209572d7860fdd4c1827ac88f4c",
+  "author": "The Quillbinder project",
+  "license": "GPL-3.0-or-later",
+  "reviewed": "2026-12-03",
+  "summary": "Lets Speech Transcription use a speech model file of your own instead of its standard model, after checking it: the description in the file and a test transcription that runs in a process of its own. Needs the add-on Speech Transcription.",
+  "build": {
+    "packages": [
+      "ninja-build"
+    ],
+    "steps": [
+      "cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=\"$QT_DIR\" -DQB_BUILD_TESTS=OFF",
+      "cmake --build build --target qb-transcription-model",
+      "addons/transcription-model/make-addon.sh build \"$OUT\" linux"
+    ]
+  },
+  "windows": {
+    "commit": "ccd10bc07269eb5189cacd24b1de1b1f8ab52acd",
+    "reviewed": "2026-12-02",
+    "build": {
+      "steps": [
+        "cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=\"$QT_DIR\" -DQB_BUILD_TESTS=OFF",
+        "cmake --build build --target qb-transcription-model",
+        "addons/transcription-model/make-addon.sh build \"$(cygpath -u \"$OUT\")\" windows-x64"
+      ]
+    }
+  }
+}

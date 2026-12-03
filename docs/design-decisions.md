@@ -135,6 +135,22 @@ Since 0.93.0 the same is asked of the folder's entry after the files of a save a
 - During a save nothing can change, so what lands on the disk is one consistent state, without a copy of every document and without locks around every edit. The texts are Qt documents that belong to the window's thread; a save in another thread would first need a copy of each changed document, made in the window's thread. [reasoning; not measured against the alternative]
 - The automatic save of the test project took 30 to 40 ms on a two-core machine after the work of 0.60.5. [recorded: `docs/dev-notes/saving-and-safety.md`]
 
-**Cost.** On a slow drive (a network or FUSE folder, a nearly full disk) a save can hold up typing. No figures exist for a very large project on such a drive. Help > System Information lists a long automatic-save time under "Things to look at".
+**Cost.** On a slow drive (a network or FUSE folder, a nearly full disk) a save can hold up typing. No figures exist for a very large project on such a drive. Measured on 2026-12-03 (0.100.0, system test S-R02, a test VM whose disk was shared with another busy VM, while Speech Transcription ran its large model): automatic saves of up to 2.1 s (the texts 0.4 s, the project file 1.7 s, nearly all of it waiting for the disk), and typing held up for up to 1.8 s; the same run with the other VM idle: at most 53 ms per save and 34 ms per key. [recorded: the run's timing lines] Help > System Information lists a long automatic-save time under "Things to look at".
 
 **What would change it.** Measured stalls in real use. Then the writing of the files, not the turning of documents into files, would move to a thread.
+
+## 11. The program is under the GNU GPL from 0.100.0
+
+**What.** Quillbinder's own source is under the GNU General Public License, version 3 or (at the user's option) any later version (SPDX `GPL-3.0-or-later`, `LICENSE`, `NOTICE`). Versions from 0.80.0 to 0.99.x were published under the Apache License 2.0 and versions up to 0.70.0 under the Zero-Clause BSD license; copies of those versions keep the license they came with.
+
+**Why.**
+- Parts that are under the GPL, such as the phonemizer espeak-ng (GPL-3.0-or-later) that Read Aloud's Kokoro voices need, can only be used in a program that is itself under the GPL. The earlier licenses are permissive and would have kept those parts out. [recorded: the change is listed in `docs/CHANGES.md`, 0.100.0]
+- "Or later" is the ordinary choice and nothing in the source says otherwise; the libraries the program links (Qt under the LGPL 3, parts under the Apache License 2.0, MIT and BSD licenses) can be combined with a GPL 3 program. [reasoning; this is not legal advice]
+
+**Cost.** Whoever passes the program on, changed or not, must offer the source code and keep the same license; a closed-source product cannot include it. Add-ons that are loaded into the program's process are best under a GPL-compatible license too (`docs/official-addons.md`).
+
+**What would change it.** A part that is needed and cannot be combined with the GPL, or a decision of the project to return to a permissive license (which only the holders of the copyright in all the code can make).
+
+## 12. The parts of the program come back after the update from 0.99.0 (audit BUILTIN-8)
+
+A writer who removed an official add-on in 0.99.0 gets it back, switched on, with the first start of 0.100.0, because it is a part of the program now (it can be switched off, not removed). The program cannot tell a removed add-on from one that was never installed, so it shows a notice once ("These parts are now part of the program and are switched on: ...") to a writer who had an add-ons folder before. A part switched off before stays switched off.

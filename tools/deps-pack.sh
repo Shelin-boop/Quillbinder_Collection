@@ -3,8 +3,9 @@
 #
 # FFmpeg (both sets of tools/get-ffmpeg.sh), whisper.cpp (tools/get-whisper.sh), the translator's engine libraries
 # (tools/get-translator-deps.sh; 0.93.0), the encryption libraries (tools/get-crypto.sh; 0.99.0), ONNX Runtime
-# (tools/get-onnxruntime.sh; 0.99.0) and the AI engine libraries (tools/get-ai-engine.sh; 0.99.0) are built from pinned
-# sources (ONNX Runtime: the JAR and AAR of Maven Central, pinned by their SHA-256).
+# (tools/get-onnxruntime.sh; 0.99.0), the AI engine libraries (tools/get-ai-engine.sh; 0.99.0) and espeak-ng
+# (tools/get-espeak.sh; 0.100.0) are built from pinned sources (ONNX Runtime: the JAR and AAR of Maven Central; espeak-ng:
+# Ubuntu's source package; both pinned by their SHA-256).
 # The workflow .github/workflows/deps.yml builds each of them once per recipe and puts the result as a
 # .tar.xz on a pre-release titled "not for downloading" (as qt-6.12.0-linux holds Qt).
 # tools/deps-packs.txt pins every pack by its SHA-256, as tools/get-qt.sh pins Qt's archive. get-ffmpeg.sh and
@@ -17,7 +18,7 @@
 #
 #   tools/deps-pack.sh recipe <name>                        the recipe's lines (what the hash is made of)
 #   tools/deps-pack.sh hash <name>                          its SHA-256
-#                         (the names: ffmpeg, whisper, translator, crypto, onnxruntime, aiengine)
+#                         (the names: ffmpeg, whisper, translator, crypto, onnxruntime, aiengine, espeak)
 #   tools/deps-pack.sh about <name>                         what the pack holds, its licenses and the source (the text
 #                                                           of its pre-release, made by deps.yml)
 #   tools/deps-pack.sh fetch ffmpeg <base prefix> <full prefix>
@@ -27,10 +28,11 @@
 #   tools/deps-pack.sh fetch crypto <prefix>                (static libraries, headers, licenses/)
 #   tools/deps-pack.sh fetch onnxruntime <prefix>           (headers, libonnxruntime.so*, licenses/)
 #   tools/deps-pack.sh fetch aiengine <prefix>              (shared libraries and compute modules, headers, licenses/)
+#   tools/deps-pack.sh fetch espeak <prefix>                (static library, headers, data-min/, licenses/)
 #   tools/deps-pack.sh pack ffmpeg <out dir> <base prefix> <full prefix>
 #   tools/deps-pack.sh pack whisper <out dir> <prefix>      make the pack of finished prefixes (deps.yml)
 #   tools/deps-pack.sh pack translator <out dir> <folder>
-#   tools/deps-pack.sh pack crypto|onnxruntime|aiengine <out dir> <prefix>
+#   tools/deps-pack.sh pack crypto|onnxruntime|aiengine|espeak <out dir> <prefix>
 #
 # QB_DEPS_PACK=0: never download (the release workflow: it builds from source or uses its own cache, D3).
 # QB_DEPS_REPO: the repository with the packs (default Shelin-boop/Quillbinder_Collection); "fetch" needs gh, logged in.
@@ -108,7 +110,12 @@ recipe() {
         echo "file tools/get-ai-engine.sh $(filehash tools/get-ai-engine.sh)"
         echo "file tools/ai-engine/qwentts/CMakeLists.txt $(filehash tools/ai-engine/qwentts/CMakeLists.txt)"
         ;;
-    *) die "unknown pack: $1 (ffmpeg, whisper, translator, crypto, onnxruntime or aiengine)" ;;
+    espeak)
+        # only the script (it pins the source by SHA-256): the build tools are installed by the script itself in the clean
+        # container, so a machine that only fetches the pack (without autoconf and its kin) must get the same recipe
+        echo "file tools/get-espeak.sh $(filehash tools/get-espeak.sh)"
+        ;;
+    *) die "unknown pack: $1 (ffmpeg, whisper, translator, crypto, onnxruntime, aiengine or espeak)" ;;
     esac
 }
 recipehash() { recipe "$1" | sha256sum | cut -d' ' -f1; }
@@ -153,13 +160,18 @@ fetch() {  # <name> <prefix...>
         echo "  (push the branch: .github/workflows/deps.yml builds the pack; then pin it)"
         return 1
     fi
-    if ! command -v gh >/dev/null; then
-        echo "deps-pack: no gh to download $file: building $name from source"
-        return 1
-    fi
     tag=$(tagof "$name" "$h")
     local work=$ROOT/build/deps-download id
     mkdir -p "$work"
+    if ! echo "$sum  $work/$file" | sha256sum -c --status 2>/dev/null && ! command -v gh >/dev/null; then
+        # without gh (a test machine): the public download address; the pinned SHA-256 below decides whether it is used
+        if ! curl -fsSL --retry 3 -o "$work/$file.part" "https://github.com/$REPO/releases/download/$tag/$file" 2>/dev/null; then
+            rm -f "$work/$file.part"
+            echo "deps-pack: no gh, and the download of $file from the pre-release $tag failed: building $name from source"
+            return 1
+        fi
+        mv "$work/$file.part" "$work/$file"
+    fi
     if ! echo "$sum  $work/$file" | sha256sum -c --status 2>/dev/null; then
         id=$(gh api "repos/$REPO/releases/tags/$tag" --jq ".assets[] | select(.name==\"$file\") | .id" 2>/dev/null || true)
         if [ -z "$id" ]; then
@@ -213,6 +225,12 @@ fetch() {  # <name> <prefix...>
         [ $# = 1 ] || die "fetch aiengine <prefix>"
         [ -f "$x/aiengine/version.txt" ] && [ -f "$x/aiengine/lib/libggml.so" ] || die "$file has no AI engine libraries"
         place "$x/aiengine" "$1"
+        ;;
+    espeak)
+        [ $# = 1 ] || die "fetch espeak <prefix>"
+        [ -f "$x/espeak/version.txt" ] && [ -f "$x/espeak/lib/libespeak-ng.a" ] && [ -f "$x/espeak/include/espeak-ng/espeak_ng.h" ] \
+            && [ -f "$x/espeak/data-min/phontab" ] || die "$file has no espeak-ng"
+        place "$x/espeak" "$1"
         ;;
     esac
     rm -rf "$x" "$work/$file"
@@ -275,6 +293,13 @@ pack() {  # <name> <out dir> <prefix...>
         cp -a "$1" "$s/aiengine"
         (cd "$1" && pwd) > "$s/aiengine/prefix.txt"
         ;;
+    espeak)
+        [ $# = 1 ] || die "pack espeak <out dir> <prefix>"
+        [ -f "$1/version.txt" ] && [ -f "$1/lib/libespeak-ng.a" ] && [ -f "$1/include/espeak-ng/espeak_ng.h" ] \
+            && [ -f "$1/data-min/phontab" ] || die "no finished espeak-ng in $1"
+        cp -a "$1" "$s/espeak"
+        (cd "$1" && pwd) > "$s/espeak/prefix.txt"
+        ;;
     esac
     # the same files give the same archive: names sorted, no owners, no times of the build
     XZ_OPT='-T0 -6' tar -C "$s" --sort=name --owner=0 --group=0 --numeric-owner --mtime='@0' -cJf "$out/$file" .
@@ -313,11 +338,15 @@ about() {
         echo "Inside: ggml $(setting tools/get-ai-engine.sh GGML_TAG), whisper.cpp $(setting tools/get-ai-engine.sh WHISPER_TAG), llama.cpp $(setting tools/get-ai-engine.sh LLAMA_TAG) (libllama and libmtmd only), qwentts.cpp (commit $(setting tools/get-ai-engine.sh QWENTTS_COMMIT)) and Sonic (commit $(setting tools/get-ai-engine.sh SONIC_COMMIT)), as shared libraries with the headers, built from those sources by tools/get-ai-engine.sh (compute modules per instruction set and the Vulkan module as libraries of their own, the Vulkan module where the build machine has it), and the license files of the sources. ggml.h is changed in one line: the length of a tensor's name is 128 (qwentts.cpp needs it)."
         echo "Licenses: MIT for ggml, whisper.cpp, llama.cpp and qwentts.cpp; Apache-2.0 for Sonic. The license texts are in the pack (the folder licenses). Sources: https://github.com/ggml-org/ggml, https://github.com/ggml-org/whisper.cpp, https://github.com/ggml-org/llama.cpp, https://github.com/ServeurpersoCom/qwentts.cpp and https://github.com/waywardgeek/sonic at those tags and commits."
         ;;
-    *) die "unknown pack: $1 (ffmpeg, whisper, translator, crypto, onnxruntime or aiengine)" ;;
+    espeak)
+        echo "Inside: espeak-ng $(setting tools/get-espeak.sh VERSION) (Ubuntu 24.04's source package, upstream 1.51 with Ubuntu's fixes), as a static library (with the headers), built by tools/get-espeak.sh for text-to-phonemes only (no audio output, no Sonic, no MBROLA, no Klatt, no speech player), with the data of English and German and the license files of the source."
+        echo "License: GPL-3.0-or-later (the file COPYING of the source is in the pack, the folder licenses). Source: Ubuntu's source package espeak-ng $(setting tools/get-espeak.sh VERSION) (http://archive.ubuntu.com/ubuntu/pool/main/e/espeak-ng/), its three files pinned by SHA-256 in tools/get-espeak.sh; upstream: https://github.com/espeak-ng/espeak-ng. Security: the CVEs of 1.51 (CVE-2023-49990 to CVE-2023-49994) are fixed in Ubuntu's 1.51+dfsg-12 and later, which this version is."
+        ;;
+    *) die "unknown pack: $1 (ffmpeg, whisper, translator, crypto, onnxruntime, aiengine or espeak)" ;;
     esac
 }
 
-cmd=${1:-}; [ $# -ge 2 ] || die "usage: deps-pack.sh recipe|hash|about|fetch|pack <ffmpeg|whisper|translator|crypto|onnxruntime|aiengine> ..."
+cmd=${1:-}; [ $# -ge 2 ] || die "usage: deps-pack.sh recipe|hash|about|fetch|pack <ffmpeg|whisper|translator|crypto|onnxruntime|aiengine|espeak> ..."
 shift
 case "$cmd" in
 recipe) recipe "$1" ;;

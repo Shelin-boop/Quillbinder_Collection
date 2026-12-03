@@ -10,6 +10,8 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMessageAuthenticationCode>
+#include <QRandomGenerator>
 #include <QSaveFile>
 #include <QSysInfo>
 
@@ -51,6 +53,30 @@ QByteArray DeviceIdentity::pinOfPublicKey(const QByteArray &publicKeyDer)
     return QCryptographicHash::hash(publicKeyDer, QCryptographicHash::Sha256);
 }
 
+QString DeviceIdentity::announcedId(const QByteArray &discoveryKey, qint64 hour)
+{
+    const QByteArray mac = QMessageAuthenticationCode::hash(QByteArrayLiteral("QB-LS-ID1 ") + QByteArray::number(hour), discoveryKey, QCryptographicHash::Sha256);
+    return QString::fromLatin1(mac.left(8).toHex());
+}
+
+QByteArray DeviceIdentity::newDiscoveryKey()
+{
+    QByteArray b(16, '\0');
+    QRandomGenerator::system()->generate(reinterpret_cast<quint32 *>(b.data()), reinterpret_cast<quint32 *>(b.data()) + 4);
+    return b;
+}
+
+QByteArray DeviceIdentity::pairSecret(const QByteArray &keyA, const QByteArray &keyB)
+{
+    const QByteArray lo = keyA < keyB ? keyA : keyB, hi = keyA < keyB ? keyB : keyA;
+    return QCryptographicHash::hash(QByteArrayLiteral("QB-LS-PAIR1") + lo + hi, QCryptographicHash::Sha256);
+}
+
+QByteArray DeviceIdentity::pinSecret(const QByteArray &pin)
+{
+    return QCryptographicHash::hash(QByteArrayLiteral("QB-LS-PIN1") + pin, QCryptographicHash::Sha256);
+}
+
 #ifndef QB_HAVE_BOTAN_TLS
 
 bool DeviceIdentity::available() { return false; }
@@ -90,7 +116,7 @@ static std::vector<uint8_t> fromQ(const QByteArray &b)
 }
 
 // the certificate: only the envelope TLS wants; nothing reads its dates or its name for trust
-static std::shared_ptr<Botan::X509_Certificate> makeCertificate(const Botan::Private_Key &key)
+std::shared_ptr<Botan::X509_Certificate> makeDeviceCertificate(const Botan::Private_Key &key)
 {
     Botan::X509_Cert_Options o;
     o.common_name = "Quillbinder device";
@@ -121,7 +147,7 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::createEphemeral(const QString &n
     try {
         std::unique_ptr<DeviceIdentity> id(new DeviceIdentity());
         id->d->key = std::make_shared<Botan::ECDSA_PrivateKey>(*sharedRng(), Botan::EC_Group::from_name("secp256r1"));
-        id->d->cert = makeCertificate(*id->d->key);
+        id->d->cert = makeDeviceCertificate(*id->d->key);
         finish(*id->d, &id->spki, &id->pinBytes, &id->certDer);
         id->deviceName = name.isEmpty() ? QStringLiteral("Quillbinder device") : name;
         id->instance = randomHex(8);
@@ -163,20 +189,26 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
         std::unique_ptr<DeviceIdentity> id(new DeviceIdentity());
         bool madeKey = false;
         if (st == Status::Ok) {
-            const QByteArray der = QByteArray::fromBase64(stored);
-            Botan::DataSource_Memory src(reinterpret_cast<const uint8_t *>(der.constData()), size_t(der.size()));
+            QByteArray der = QByteArray::fromBase64(stored);
             std::unique_ptr<Botan::Private_Key> k;
-            try {
-                k = Botan::PKCS8::load_key(src);
-            } catch (const std::exception &) {
+            {
+                Botan::DataSource_Memory src(reinterpret_cast<const uint8_t *>(der.constData()), size_t(der.size()));
+                try {
+                    k = Botan::PKCS8::load_key(src);
+                } catch (const std::exception &) {
+                }
             }
+            // (0.100.0, AU-26) the plain copies of the key are overwritten once it is loaded
+            der.fill('\0');
+            stored.fill('\0');
             if (!k || k->algo_name() != "ECDSA")
                 return fail(say("The device key of Live Sync in the key store is damaged."), Status::Failed);
             id->d->key = std::move(k);
         } else if (st == Status::NotFound) {
             id->d->key = std::make_shared<Botan::ECDSA_PrivateKey>(*sharedRng(), Botan::EC_Group::from_name("secp256r1"));
-            const auto ber = Botan::PKCS8::BER_encode(*id->d->key);
+            auto ber = Botan::PKCS8::BER_encode(*id->d->key);
             QByteArray b64 = QByteArray(reinterpret_cast<const char *>(ber.data()), qsizetype(ber.size())).toBase64();
+            Botan::zap(ber); // (0.100.0, AU-26)
             QString werr;
             const Status ws = keys.write(keyEntry(), b64, &werr);
             b64.fill('\0');
@@ -199,7 +231,7 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
             }
         }
         if (!id->d->cert)
-            id->d->cert = makeCertificate(*id->d->key);
+            id->d->cert = makeDeviceCertificate(*id->d->key);
         finish(*id->d, &id->spki, &id->pinBytes, &id->certDer);
         id->deviceName = madeKey ? QString() : info.value(QStringLiteral("name")).toString();
         id->instance = madeKey ? QString() : info.value(QStringLiteral("instance")).toString();
@@ -210,6 +242,8 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
                 id->deviceName = QStringLiteral("Quillbinder device");
             rewrite = true;
         }
+        if (info.contains(QStringLiteral("dsk"))) // (a key of this device for all devices, made by an earlier build: gone; every pairing has its own)
+            rewrite = true;
         if (id->instance.size() != 16) {
             id->instance = randomHex(8);
             rewrite = true;

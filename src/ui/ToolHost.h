@@ -67,7 +67,7 @@ public:
     void notifySettingsChanged() { emit settingsChanged(); }
 
     // ---- tools::ToolHost
-    int apiVersion() const override { return 130; }   // 1.3 (0.99.0)
+    int apiVersion() const override { return 140; }   // 1.4 (0.100.0); 1.3 (0.99.0)
     QString appName() const override;
     QString appVersion() const override;
     QWidget *window() const override;
@@ -109,11 +109,14 @@ public:
     QList<QPair<QString, QString>> aiDeviceChoices() override;
     QWidget *aiPanel(const QStringList &kinds, QWidget *parent) override;
     QString aiModelFile(const QString &modelId, const QString &role) const override;
+    void showAiModels(const QStringList &kinds, const QString &select) override;
 
     // The 1.1 side of a tool (inspector tabs, toolbar buttons, an options section); null for 1.0 tools.
     static tools::ToolExtension *extension(tools::ToolInterface *tool);
     // The 1.3 side of a tool (it unloads its models when asked); null for older tools.
     static tools::ToolModels *models(tools::ToolInterface *tool);
+    // 0.100.0 (item 143): the tool's licenses for Help > About (null: the tool brings none)
+    static tools::ToolLicenses *licenses(tools::ToolInterface *tool);
     // The tool a model id belongs to ("<tool id>:<name>"); null when none is loaded with that id.
     tools::ToolInterface *toolOfModel(const QString &modelId) const;
 

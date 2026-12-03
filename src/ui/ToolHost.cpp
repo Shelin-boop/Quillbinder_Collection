@@ -10,8 +10,10 @@
 #include "core/ModelMemory.h"
 #include "core/Paths.h"
 #include "core/Platform.h"
+#include "core/Timing.h"
 #include "text/TextUtil.h"
 #include "ui/AiInstallPanel.h"
+#include "ui/AiModelWindow.h"
 #include "ui/MainWindow.h"
 
 #include <QCoreApplication>
@@ -88,6 +90,10 @@ bool Host::runCommand(const QString &key)
 
 void Host::shutdownTools()
 {
+    // 0.100.0 (STF4c): the model registry's work thread and the engine's load end first: an unload under way may still ask a
+    // tool (its ToolModels), and the program must not end while a thread is inside the AI engine
+    modelmem::ModelMemory::instance().shutdown();
+    ai::Engine::instance().shutdown();
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         t->shutdown();
 }
@@ -261,18 +267,43 @@ void Host::showMessage(const QString &text, int milliseconds)
 // ------------------------------------------------------------------ 1.3 (0.99.0)
 
 namespace {
-// The registry belongs to the main thread: a call from a worker thread waits for it.
+// The registry belongs to the main thread: a call from a worker thread waits for it. 0.100.0 (STF4): with QB_TIMING, a line
+// per call says how long the calling thread waited and how much of that the window thread spent on the call itself.
 template <typename F>
-auto onMainThread(QObject *context, F fn) -> decltype(fn())
+auto onMainThread(QObject *context, const char *what, F fn) -> decltype(fn())
 {
     using R = decltype(fn());
     if (!QCoreApplication::instance() || QThread::currentThread() == QCoreApplication::instance()->thread())
         return fn();
+    const bool timed = timing::enabled();
+    QElapsedTimer waited;
+    if (timed)
+        waited.start();
+    qint64 ran = 0;
+    auto timedFn = [&fn, &ran, timed]() -> R {
+        QElapsedTimer t;
+        if (timed)
+            t.start();
+        if constexpr (std::is_void_v<R>) {
+            fn();
+            ran = timed ? t.elapsed() : 0;
+        } else {
+            R r = fn();
+            ran = timed ? t.elapsed() : 0;
+            return r;
+        }
+    };
+    auto done = [&] {
+        if (timed)
+            timing::print(QStringLiteral("registry %1 %2 ms: window thread %3, from a tool").arg(QLatin1String(what)).arg(waited.elapsed()).arg(ran));
+    };
     if constexpr (std::is_void_v<R>) {
-        QMetaObject::invokeMethod(context, fn, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(context, timedFn, Qt::BlockingQueuedConnection);
+        done();
     } else {
         R r{};
-        QMetaObject::invokeMethod(context, [&r, &fn] { r = fn(); }, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(context, [&r, &timedFn] { r = timedFn(); }, Qt::BlockingQueuedConnection);
+        done();
         return r;
     }
 }
@@ -285,7 +316,7 @@ int Host::aiThreads() const
 
 void Host::modelMessage(bool on)
 {
-    onMainThread(this, [on] {
+    onMainThread(this, "modelMessage", [on] {
         auto &mm = modelmem::ModelMemory::instance();
         if (on)
             mm.changeBegin();
@@ -315,25 +346,41 @@ tools::ToolInterface *Host::toolOfModel(const QString &modelId) const
 
 tools::ModelDecision Host::requestModelLoad(const QString &id, const QString &displayName, qint64 bytes, const QString &where)
 {
-    return onMainThread(this, [this, id, displayName, bytes, where] {
-        auto unloader = [this](const QString &modelId) {
-            tools::ToolInterface *t = toolOfModel(modelId);
-            tools::ToolModels *m = t ? models(t) : nullptr;
-            return m ? m->unloadModel(modelId) : false;
-        };
-        const modelmem::Decision d = modelmem::ModelMemory::instance().requestLoad(id, displayName, bytes, where, unloader);
+    // the unloader of a tool's model may run in the registry's work thread (STF4b): ToolModels::unloadModel from any thread
+    auto unloader = [this](const QString &modelId) {
+        tools::ToolInterface *t = toolOfModel(modelId);
+        tools::ToolModels *m = t ? models(t) : nullptr;
+        return m ? m->unloadModel(modelId) : false;
+    };
+    auto &mm = modelmem::ModelMemory::instance();
+    auto answer = [](const modelmem::Decision &d) {
         tools::ModelDecision out;
         out.allowed = d.allowed;
         out.reason = d.reason;
+        return out;
+    };
+    if (!QCoreApplication::instance() || QThread::currentThread() == QCoreApplication::instance()->thread()) {
+        const modelmem::Decision d = mm.requestLoad(id, displayName, bytes, where, unloader);
         if (!d.allowed && m_window)
             m_window->showModelMessage(d.reason, 10000);
-        return out;
-    });
+        return answer(d);
+    }
+    // 0.100.0 (STF4b): from the tool's work thread: the models that must go are unloaded in the registry's work thread, and this
+    // thread (not the window's) waits for their memory before the answer
+    const modelmem::Decision d = modelmem::ModelMemory::requestLoadFromWorker(&mm, id, displayName, bytes, where, unloader);
+    if (!d.allowed) {
+        const QString reason = d.reason;
+        QMetaObject::invokeMethod(this, [this, reason] {
+            if (m_window)
+                m_window->showModelMessage(reason, 10000);
+        }, Qt::QueuedConnection);
+    }
+    return answer(d);
 }
 
 void Host::modelLoaded(const QString &id)
 {
-    onMainThread(this, [this, id] {
+    onMainThread(this, "modelLoaded", [this, id] {
         modelmem::ModelMemory::instance().modelLoaded(id, [this](const QString &modelId) {
             tools::ToolInterface *t = toolOfModel(modelId);
             tools::ToolModels *m = t ? models(t) : nullptr;
@@ -344,17 +391,17 @@ void Host::modelLoaded(const QString &id)
 
 void Host::modelUsed(const QString &id)
 {
-    onMainThread(this, [id] { modelmem::ModelMemory::instance().modelUsed(id); });
+    onMainThread(this, "modelUsed", [id] { modelmem::ModelMemory::instance().modelUsed(id); });
 }
 
 void Host::modelUnloaded(const QString &id)
 {
-    onMainThread(this, [id] { modelmem::ModelMemory::instance().modelUnloaded(id); });
+    onMainThread(this, "modelUnloaded", [id] { modelmem::ModelMemory::instance().modelUnloaded(id); });
 }
 
 void Host::reportDeviceMemory(const QString &where, qint64 total, qint64 available)
 {
-    onMainThread(this, [where, total, available] { modelmem::ModelMemory::instance().reportDeviceMemory(where, total, available); });
+    onMainThread(this, "reportDeviceMemory", [where, total, available] { modelmem::ModelMemory::instance().reportDeviceMemory(where, total, available); });
 }
 
 // the AI engine (1.3): one engine in the process for the program and every tool (core/AiEngine.h); from any thread
@@ -376,7 +423,17 @@ int Host::aiPickDevice(const QString &choice, qint64 bytes, QString *where)
 
 QList<QPair<QString, QString>> Host::aiDeviceChoices()
 {
-    return ai::deviceChoices(ai::Engine::instance().devices());
+    ai::Engine &e = ai::Engine::instance();
+    if (!QCoreApplication::instance() || QThread::currentThread() != QCoreApplication::instance()->thread())
+        return ai::deviceChoices(e.devices());
+    // 0.100.0 (STF4b): the window's thread never loads the engine or asks it for its devices: the list read in a work thread
+    // (Engine::prepare); while that runs, the one entry ("checking", "Checking ...") says to ask again a moment later
+    if (e.isLoaded() && e.devicesKnown())
+        return ai::deviceChoices(e.knownDevices());
+    if (!e.isInstalled() || e.isPrepared())
+        return ai::deviceChoices(e.knownDevices());   // no engine (or it could not be loaded): none, as before
+    e.prepare();
+    return {qMakePair(QStringLiteral("checking"), tr("Checking ..."))};
 }
 
 QWidget *Host::aiPanel(const QStringList &kinds, QWidget *parent)
@@ -390,6 +447,11 @@ QString Host::aiModelFile(const QString &modelId, const QString &role) const
     return m ? ai::modelFile(*m, role) : QString();
 }
 
+void Host::showAiModels(const QStringList &kinds, const QString &select)
+{
+    AiModelWindow::open(kinds, m_window, select);
+}
+
 tools::ToolModels *Host::models(tools::ToolInterface *tool)
 {
 #ifdef Q_OS_ANDROID
@@ -398,6 +460,16 @@ tools::ToolModels *Host::models(tools::ToolInterface *tool)
     auto *obj = dynamic_cast<QObject *>(tool);
 #endif
     return obj ? qobject_cast<tools::ToolModels *>(obj) : nullptr;
+}
+
+tools::ToolLicenses *Host::licenses(tools::ToolInterface *tool)
+{
+#ifdef Q_OS_ANDROID
+    QObject *obj = compile::PluginManager::instance().toolObject(tool);
+#else
+    auto *obj = dynamic_cast<QObject *>(tool);
+#endif
+    return obj ? qobject_cast<tools::ToolLicenses *>(obj) : nullptr;
 }
 
 tools::ToolExtension *Host::extension(tools::ToolInterface *tool)

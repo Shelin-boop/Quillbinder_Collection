@@ -33,7 +33,7 @@ PYONLY=0
 if [ -n "$QB_SUITES" ] && { [ -z "$QB_SAMPLE" ] || [ "$QB_SAMPLE" = 0 ]; }; then
     PYONLY=1
     for n in $QB_SUITES; do
-        case $n in secwatch|deps|verlines|stshard|models5) ;; *) PYONLY=0 ;; esac
+        case $n in secwatch|deps|verlines|stshard|models5|models6|models7|v0100q) ;; *) PYONLY=0 ;; esac
     done
 fi
 if [ "$PYONLY" != 1 ] && [ ! -x $B/tests/qb_tests ]; then
@@ -258,8 +258,18 @@ runx v0990g $B/tests/qb_v0990g_tests $B/tests/qb_v0990g_tests "$OUT/shots-v0990g
 runx v0990l $B/tests/qb_v0990l_tests $B/tests/qb_v0990l_tests "$OUT/shots-v0990l"
 runx v0990j $B/tests/qb_v0990j_tests $B/tests/qb_v0990j_tests "$OUT/shots-v0990j"
 runx v0990o $B/tests/qb_v0990o_tests $B/tests/qb_v0990o_tests "$OUT/shots-v0990o"
+runx v0100f $B/tests/qb_v0100f_tests $B/tests/qb_v0100f_tests "$OUT/shots-v0100f"
+runx v0100g $B/tests/qb_v0100g_tests $B/tests/qb_v0100g_tests "$OUT/shots-v0100g"
+runx v0100e $B/tests/qb_v0100e_tests $B/tests/qb_v0100e_tests "$OUT/shots-v0100e"
+runx v0100h $B/tests/qb_v0100h_tests $B/tests/qb_v0100h_tests "$OUT/shots-v0100h"
+runx v0100k $B/tests/qb_v0100k_tests $B/tests/qb_v0100k_tests "$OUT/shots-v0100k"
+runx v0100l $B/tests/qb_v0100l_tests $B/tests/qb_v0100l_tests "$OUT/shots-v0100l"
+runx v0100p $B/tests/qb_v0100p_tests $B/tests/qb_v0100p_tests "$OUT/shots-v0100p"
+runx v0100t $B/tests/qb_v0100t_tests $B/tests/qb_v0100t_tests "$OUT/shots-v0100t"
 runx ls3 $B/tests/qb_ls3_tests $B/tests/qb_ls3_tests "$OUT/shots-ls3"
 runx lsroute $B/tests/qb_lsroute_tests $B/tests/qb_lsroute_tests "$OUT/shots-lsroute"
+runx v0100a $B/tests/qb_v0100a_tests $B/tests/qb_v0100a_tests "$OUT/shots-v0100a"
+runx v0100d $B/tests/qb_v0100d_tests $B/tests/qb_v0100d_tests "$OUT/shots-v0100d"
 runx ls4 $B/tests/qb_ls4_tests $B/tests/qb_ls4_tests "$OUT/shots-ls4"
 runx ls5 $B/tests/qb_ls5_tests $B/tests/qb_ls5_tests "$OUT/shots-ls5"
 runx ls6 $B/tests/qb_ls6_tests $B/tests/qb_ls6_tests "$OUT/shots-ls6"
@@ -267,6 +277,10 @@ runx ls7 $B/tests/qb_ls7_tests $B/tests/qb_ls7_tests "$OUT/shots-ls7"
 runx ls8 $B/tests/qb_ls8_tests $B/tests/qb_ls8_tests "$OUT/shots-ls8"
 runx ls9 $B/tests/qb_ls9_tests $B/tests/qb_ls9_tests "$OUT/shots-ls9"
 runx ls10 $B/tests/qb_ls10_tests $B/tests/qb_ls10_tests "$OUT/shots-ls10"
+runx v0100b $B/tests/qb_v0100b_tests $B/tests/qb_v0100b_tests "$OUT/shots-v0100b"
+runx v0100n $B/tests/qb_v0100n_tests $B/tests/qb_v0100n_tests "$OUT/shots-v0100n"
+runx v0100u $B/tests/qb_v0100u_tests $B/tests/qb_v0100u_tests "$OUT/shots-v0100u"
+runx v0100x $B/tests/qb_v0100x_tests $B/tests/qb_v0100x_tests "$OUT/shots-v0100x"
 runx v0940e $B/tests/qb_v0940e_tests $B/tests/qb_v0940e_tests "$OUT/shots-v0940e"
 runx v0950a $B/tests/qb_v0950a_tests $B/tests/qb_v0950a_tests "$OUT/shots-v0950a"
 runx v0950b $B/tests/qb_v0950b_tests $B/tests/qb_v0950b_tests "$OUT/shots-v0950b"
@@ -282,6 +296,12 @@ runx v0990f $B/tests/qb_v0990f_tests $B/tests/qb_v0990f_tests "$OUT/shots-v0990f
 runx welcdark $B/tests/qb_welcdark_tests $B/tests/qb_welcdark_tests "$OUT/shots-welcdark"
 runx v0990n $B/tests/qb_v0990n_tests $B/tests/qb_v0990n_tests "$OUT/shots-v0990n"
 runx v0990m $B/tests/qb_v0990m_tests $B/tests/qb_v0990m_tests "$OUT/shots-v0990m"
+runx v0100c $B/tests/qb_v0100c_tests $B/tests/qb_v0100c_tests "$OUT/shots-v0100c"
+runx v0100j $B/tests/qb_v0100j_tests $B/tests/qb_v0100j_tests "$OUT/shots-v0100j"
+runx v0100s $B/tests/qb_v0100s_tests $B/tests/qb_v0100s_tests "$OUT/shots-v0100s"
+runx v0100o $B/tests/qb_v0100o_tests $B/tests/qb_v0100o_tests "$OUT/shots-v0100o"
+runx v0100r $B/tests/qb_v0100r_tests $B/tests/qb_v0100r_tests "$OUT/shots-v0100r"
+runx v0100i $B/tests/qb_v0100i_tests $B/tests/qb_v0100i_tests "$OUT/shots-v0100i"
 runx notesplain $B/tests/qb_notesplain_tests $B/tests/qb_notesplain_tests "$OUT/shots-notesplain"
 runx mmoverview $B/tests/qb_mmoverview_tests $B/tests/qb_mmoverview_tests "$OUT/shots-mmoverview"
 runx mmfmt $B/tests/qb_mmfmt_tests $B/tests/qb_mmfmt_tests "$OUT/shots-mmfmt"
@@ -303,6 +323,12 @@ run addonentry python3 -I tests/addon_entry_tests.py
 run stshard python3 -I tests/system_test_tests.py
 # the release models-5 (handwriting model, word lists, speech models, catalog) and its workflow (0.99.0): offline, Python only
 run models5 python3 -I tests/models5_tests.py
+# the release models-6 (the style clips of Read Aloud) and its workflow (0.100.0): offline, Python only
+run models6 python3 -I tests/models6_tests.py
+# the release models-7 (Kokoro-82M for Read Aloud) and its workflow (0.100.0, item 141): offline, Python only
+run models7 python3 -I tests/models7_tests.py
+# the Translation Helper audit (0.100.0): message sets of the translation files, manifest texts, engine source: offline, Python only
+run v0100q python3 -I tests/v0100q_tests.py
 runx ls2 $B/tests/qb_ls2_tests $B/tests/qb_ls2_tests "$OUT/shots-ls2"
 # a suite that was asked for and is not there at all (a name mistyped in QB_SUITES)
 for n in $SELECTED; do

@@ -2,9 +2,7 @@
 // 1.5: the eleven languages the Translation Helper translates between, and which models a pair of them needs.
 // Qt Core only (the checks compile it alone).
 //
-// OPUS-MT models go to and from English; a pair without English in it goes through English (two models). The models
-// are named in the catalog (resources/catalog.json: "from" and "to" of each translation model); this file only knows
-// the languages and the way through English.
+// 2.0: one chat model (Qwen3) translates between any two of them; this file knows the languages and detects them.
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -25,17 +23,13 @@ QString nativeName(const QString &code);          // "Español"
 // "Español (Spanish)", for a drop-down list that is read by writers of any language; English: "English"
 QString languageLabel(const QString &code);
 
-// One step of a translation: a model from one language to another, one of them English.
-struct Step {
-    QString from, to;
-};
-// The steps of a translation from one language to another: none when both are the same, one when English is one of
-// them, else two (through English). Empty with *ok false for an unknown language.
-QList<Step> stepsFor(const QString &from, const QString &to, bool *ok = nullptr);
-// The id of the catalog model that makes a step: "opus-mt-<from>-<to>" for the models of 1.5 and 1.3 (German to English
-// is "opus-mt-de-en", English to German "opus-mt-en-de"; the catalog's "opus-mt-big-de-en" is a second choice
-// for German to English that the settings may pick).
-QString modelIdFor(const Step &step);
+// 2.0: the language a text is written in, among the eleven (by letters and by the most frequent words of each language); the
+// score is how sure it is (0: nothing to go by, the text has no letters of a known language; the result is then "en"). A single
+// word has few clues: "known" stays false when only letters (not words) decided.
+QString detectLanguageOf(const QString &text, int *score = nullptr);
+// The eleven codes as the settings keep them, "auto" not included.
+QStringList languageCodes();
+
 // The id of the dictionary of a language: "wiktionary-<code>" (English has none: WordNet is built in).
 QString dictionaryIdFor(const QString &code);
 

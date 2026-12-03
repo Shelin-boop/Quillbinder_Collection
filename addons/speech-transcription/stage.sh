@@ -18,13 +18,12 @@ if [ ! -f "$W/samples/jfk.wav" ] || [ ! -f "$BUILD/tool-plugins/speech/libqb-spe
     echo "speech-transcription: the test recording (tools/get-whisper.sh) or the speech engine is missing (build again)" >&2
     exit 3
 fi
-mkdir -p "$P/plugins" "$P/speech/lib" "$P/speech/samples" "$P/speech/qtplugins/tls" "$P/speech/licenses"
+mkdir -p "$P/plugins" "$P/speech/lib" "$P/speech/samples" "$P/speech/licenses"
 cp "$BUILD/tool-plugins/libqb-speech.so" "$P/plugins/"
 cp "$BUILD/tool-plugins/speech/libqb-speech-impl.so" "$P/speech/"
 cp "$W/samples/jfk.wav" "$P/speech/samples/"
 cp -L "$QT/lib/libQt6Multimedia.so.6" "$QT/lib/libQt6Concurrent.so.6" "$P/speech/lib/"
-cp "$QT/plugins/tls/libqopensslbackend.so" "$P/speech/qtplugins/tls/"
-strip --strip-unneeded "$P"/plugins/*.so "$P"/speech/*.so "$P"/speech/lib/*.so* "$P"/speech/qtplugins/tls/*.so 2>/dev/null || true
+strip --strip-unneeded "$P"/plugins/*.so "$P"/speech/*.so "$P"/speech/lib/*.so* 2>/dev/null || true
 
 # the license notes, with the source of exactly these libraries
 SRC_URL="$(sed -n 's/^set(APP_HOMEPAGE *"\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")/releases/tag/third-party-sources"
@@ -53,12 +52,8 @@ speech/lib/libQt6Multimedia.so.6, libQt6Concurrent.so.6
     $SRC_URL
     (also https://download.qt.io/official_releases/qt/).
 
-speech/qtplugins/tls/libqopensslbackend.so
-    Qt's TLS plugin for OpenSSL (Qt Network $QT_VERSION), The Qt Company's own build for Linux, for the
-    download of a model over https. It uses the system's OpenSSL 3.
-    Licence: GNU LGPL 3.0. Source: file $QT_FILE of the release named above.
-
-The models are not part of the add-on: the program downloads the one the writer chooses from
-whisper.cpp's model files (huggingface.co/ggerganov/whisper.cpp), OpenAI's Whisper models
-converted for whisper.cpp, or from its own list of models (Options > Speech). Licence of the models: MIT.
+The model is not part of the add-on: the program downloads it, with its own download window, from
+whisper.cpp's model files (huggingface.co/ggerganov/whisper.cpp): OpenAI's Whisper large-v3-turbo
+converted for whisper.cpp (8 bit). Since 1.11 the add-on has no download of its own (the program's TLS part
+is used). Licence of the model: MIT.
 TEXT

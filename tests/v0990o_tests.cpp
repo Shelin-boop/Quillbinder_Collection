@@ -8,7 +8,7 @@
 //
 //   xvfb-run -a ./qb_v0990o_tests /tmp/shots
 #include "core/ModelMemory.h"
-#include "ui/AiInstallPanel.h"
+#include "ui/AiModelForm.h"
 #include "ui/AppSettings.h"
 #include "ui/Theme.h"
 #include "ui/handwriting/HandwritingController.h"
@@ -375,7 +375,7 @@ static void testNoEngine()
     QStringList kinds;
     QTimer::singleShot(300, [&] {
         if (QWidget *m = QApplication::activeModalWidget()) {
-            if (auto *panel = m->findChild<AiInstallPanel *>(QStringLiteral("hwInstallPanel"))) {
+            if (auto *panel = m->findChild<AiModelForm *>(QStringLiteral("hwModelForm"))) {
                 dialogSeen = true;
                 kinds = panel->kinds();
                 m->grab().save(outDir + QStringLiteral("/hw2-install.png"));
@@ -385,7 +385,7 @@ static void testNoEngine()
     });
     inst.install(nullptr);
     check(dialogSeen && kinds == QStringList({QStringLiteral("handwriting"), QStringLiteral("wordlist")}) && !(dialogSeen && kinds.isEmpty()),
-          QStringLiteral("Install opens the panel of the handwriting engine: the line model and the word lists"), kinds.join(QLatin1Char(',')));
+          QStringLiteral("Install opens the model menus of the handwriting engine: the line model and the word lists"), kinds.join(QLatin1Char(',')));
     Recognizer::setCurrent(nullptr);
     delete r;
     check(Recognizer::current() == nullptr, QStringLiteral("the recognizer is gone with its owner"));

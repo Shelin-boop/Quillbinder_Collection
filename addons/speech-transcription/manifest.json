@@ -1,21 +1,22 @@
 {
   "id": "speech-transcription",
   "name": "Speech Transcription",
-  "version": "1.10",
-  "description": "Speech becomes text, on this computer only: a microphone button in the main toolbar starts and stops a recording (the arrow beside it chooses the microphone), and what is said is written into a new transcription file, listed in the inspector's tab \"Transcriptions\", where it can be edited and copied. You can also record only, using little power, and let the text be written later with Transcribe. Nothing is sent anywhere; a speech model is downloaded once under File > Options > Speech and then used without any connection.",
+  "version": "1.11",
+  "description": "Speech becomes text, on this computer only: a microphone button in the main toolbar starts and stops a recording (the arrow beside it chooses the microphone); the recording is a sound file in a folder of its own, listed in the inspector's tab \"Transcriptions\", and its text is written afterwards when you press Transcribe (with a progress bar and a Cancel button), where it can be edited, copied and put into your text at the cursor. Transcribe is struck through until the speech model is downloaded; a click opens the download window. Nothing is sent anywhere; the model (Whisper large-v3-turbo, 8 bit) is downloaded once and then used without any connection. The add-on \"Transcription Model\" can replace it with a model file of your own.",
   "author": "Quillbinder",
-  "minApp": "0.99.0",
+  "minApp": "0.100.0",
   "whatsNew": [
-    "Speech recognition now runs in Quillbinder's AI Engine: install it once under File > Options > Speech (it is shared with the other AI functions), and the graphics cards of the computer (NVIDIA, AMD, Intel) can be chosen for the speed",
-    "The processor cores and the time after which an unused model is freed are the program's one setting for all AI functions (File > Options > General > AI Models)",
-    "New: the button Insert at Cursor in the Transcriptions tab, and the option Write into the text as I speak",
-    "Needs Quillbinder 0.99.0 or later (older programs keep version 1.9)"
+    "Recording only: the text of a recording is written afterwards, with Transcribe (progress and Cancel); there is no live transcription any more, and no \"Write into the text as I speak\"",
+    "One model: Whisper large-v3-turbo (8 bit), downloaded with the program's download window; Transcribe is struck through while it is missing. The other models, another address and a model file of your own are gone from this add-on",
+    "New: the add-on \"Transcription Model\" brings a model file of your own, checked before it is used",
+    "The settings of 1.10 switch to the one model; the old model files are offered for removal in the download window",
+    "Needs Quillbinder 0.100.0 or later (the tool interface 1.4)"
   ],
   "details": [
-    "Recognition by whisper.cpp inside the AI Engine add-on; the model (Small, Medium, Large v3 or Large v3 Turbo) is chosen, downloaded and checked once, then used without any connection.",
-    "A main language for the text and a fallback language that is also spoken: with English as the main language, what is said in the other language is written in English.",
+    "Recognition by whisper.cpp inside the AI Engine add-on; the model is downloaded from whisper.cpp's model files on Hugging Face, checked by its SHA-256, and used without any connection afterwards.",
+    "A main language for the text and a fallback language that is also spoken: with the standard model (which cannot translate) what is said in the fallback language stays in that language.",
     "Graphics cards are used through Vulkan when the AI Engine finds one.",
-    "Brings Qt Multimedia 6.12.1 for the microphone and Qt's TLS plugin for the download.",
-    "Built for the program's runtime u2404-qt6.12-r2 (Qt 6.12.1), Quillbinder 0.99.0 and later."
+    "Brings Qt Multimedia 6.12.1 for the microphone.",
+    "Built for the program's runtime u2404-qt6.12-r2 (Qt 6.12.1), Quillbinder 0.100.0 and later."
   ]
 }

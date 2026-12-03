@@ -119,6 +119,15 @@ parts never change, so tools built for 1.0 keep working and a 1.1 tool still loa
 1.1 parts). A function that needs more of the program than the interface offers is the only reason for a program
 update; everything else of such a tool comes with an update of its add-on.
 
+**The license of your add-on (not legal advice).** Quillbinder is under the GNU General Public License, version 3 or later
+(GPL-3.0-or-later) since 0.100.0. The Free Software Foundation's view is that a plug-in that is loaded into a
+program's own process can form one work with that program. An author of an add-on that contains program code
+(a plug-in or a library the program loads) should therefore choose a GPL-compatible license, for example
+GPL-3.0-or-later, LGPL, MIT, BSD-2-Clause or Apache-2.0; an add-on that holds only data (themes, templates,
+dictionaries, models) is a different case, and its license is the author's choice. The project does not check
+this, and a license is not a reason by itself to refuse an add-on, but the add-on's license is shown and must be
+stated (an SPDX name) in the application for the official list.
+
 ---
 
 ## 7. The rules for a program update

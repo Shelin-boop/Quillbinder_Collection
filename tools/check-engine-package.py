@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a finished engine package (0.99.0): "ai-engine" or "handwriting-engine" (addons/ai-engine, addons/handwriting-engine).
+"""Checks a finished engine package (0.99.0): "ai-engine", "handwriting-engine" or (0.100.0) "kokoro-engine" (addons/ai-engine, addons/handwriting-engine, addons/kokoro-engine).
 
   check-engine-package.py <package.qbpkg> ...
 
@@ -12,15 +12,19 @@ Prints PASS/FAIL lines; the exit status is the number of failures.
 import fnmatch, json, os, re, subprocess, sys, tempfile, zipfile
 
 EXPECTED = {
-    "ai-engine": ["libqbai.so.1", "libggml.so.1", "libggml-base.so.1", "libwhisper.so.1", "libllama.so.1", "libmtmd.so.1",
+    "ai-engine": ["libqbai.so.1", "libggml.so.1", "libggml-base.so.1", "libwhisper.so.1",
                   "libqwentts.so.0", "libsonic.so.0", "libggml-cpu-*.so"],
     "handwriting-engine": ["libonnxruntime.so.1"],
+    "kokoro-engine": ["libqbkokoro.so.1", "libonnxruntime.so.1"],
 }
-OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": []}
+OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": [], "kokoro-engine": []}
 # the license text of each library's own project
-LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-llama.cpp.txt", "LICENSE-qwentts.cpp.txt",
-                          "LICENSE-sonic.txt"],
-            "handwriting-engine": ["LICENSE-onnxruntime.txt"]}
+LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-qwentts.cpp.txt",
+                          "LICENSE-sonic.txt", "miniaudio.txt", "llamafile-sgemm-MIT.txt"],
+            "handwriting-engine": ["LICENSE-onnxruntime.txt"],
+            "kokoro-engine": ["LICENSE-onnxruntime.txt", "COPYING-espeak-ng.txt"]}
+# 0.100.0: the data of espeak-ng that the Kokoro engine needs (English and German)
+KOKORO_DATA = ["intonations", "phondata", "phonindex", "phontab", "en_dict", "de_dict", "lang/gmw/en-US", "lang/gmw/de"]
 # the base system: what every Linux with glibc has (the AppImage's own rule)
 BASE = {"linux-vdso.so.1", "ld-linux-x86-64.so.2", "libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1",
         "libstdc++.so.6", "libgcc_s.so.1"}
@@ -86,6 +90,9 @@ def check_package(pkg):
         lacking = [l for l in LICENSES[engine] if l not in have]
         check(not lacking and len(licenses) >= (6 if engine == "ai-engine" else 1),
               "%s: the license files (%d), each library's own among them" % (name, len(licenses)), "missing: %s" % lacking)
+        named = set(re.findall(r"[A-Za-z0-9._+-]+\.txt", readme)) - {"README.txt"}
+        absent = sorted(n for n in named if n not in have)
+        check(not absent, "%s: every license file the README names is in the package" % name, "named but missing: %s" % absent)
         with tempfile.TemporaryDirectory() as tmp:
             for p in listed:
                 if p.startswith("engine/lib/"):
@@ -103,13 +110,16 @@ def check_package(pkg):
                     if target.startswith(libdir + os.sep):
                         continue
                     outside.append("%s needs %s (%s)" % (lib, needed, target))
-                if engine == "ai-engine":
+                if engine == "ai-engine" or lib == "libqbkokoro.so.1":
                     rp = runpath(full)
                     if rp is not None and rp != "$ORIGIN":
                         paths.append("%s: %r" % (lib, rp))
             check(not outside, "%s: every library needs nothing outside the package and the base system" % name, "; ".join(outside))
-            if engine == "ai-engine":
-                check(not paths, "%s: every library has RUNPATH $ORIGIN" % name, "; ".join(paths))
+            if engine in ("ai-engine", "kokoro-engine"):
+                check(not paths, "%s: every library of ours has RUNPATH $ORIGIN" % name, "; ".join(paths))
+        if engine == "kokoro-engine":
+            lacking = [d for d in KOKORO_DATA if "engine/espeak-ng-data/" + d not in listed]
+            check(not lacking, "%s: espeak-ng's data for English and German" % name, "missing: %s" % lacking)
 
 
 def main(args):

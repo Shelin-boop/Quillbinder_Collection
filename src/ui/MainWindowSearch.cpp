@@ -307,10 +307,19 @@ int MainWindow::deleteOldSnapshots(bool ask)
     QString err;
     QApplication::setOverrideCursor(Qt::WaitCursor);
     const int n = snapshots::removeAll(m_project.get(), &err);
-    m_project->save(); // a Scrivener-format project takes them out of the .scriv with this full save
-    QApplication::restoreOverrideCursor();
+    // 0.100.0 (S-I11): the inspector is refreshed before the save, not after it: it reads the notes of the selected document
+    // (also one in the Trash), and a text that is only shown counts as changed until the next save, so the project was not
+    // "saved in full at once" when this function ended
     refreshInspector();
     updateSnapshotAction();
+    // a Scrivener-format project takes them out of the .scriv with this full save; its result is checked (0.100.0)
+    QString saveErr;
+    const bool saved = m_project->save(&saveErr);
+    QApplication::restoreOverrideCursor();
+    if (!saved) {
+        const QString why = saveErr.isEmpty() ? tr("The project could not be saved.") : saveErr;
+        err = err.isEmpty() ? why : err + QLatin1Char('\n') + why;
+    }
     if (!err.isEmpty())
         QMessageBox::warning(this, tr("Delete Old Snapshots"), err);
     else if (ask)

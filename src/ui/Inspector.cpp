@@ -327,6 +327,7 @@ QWidget *Inspector::buildNotesTab()
     head->addWidget(m_imageToggle);
     cl->addLayout(head);
     m_synopsis = new CardEdit(card);
+    m_synopsis->setObjectName(QStringLiteral("synopsisEdit"));
     m_synopsis->setPlaceholderText(tr("Synopsis: a short summary shown on index cards and in the outliner."));
     m_synopsis->setMinimumHeight(90);
     cl->addWidget(m_synopsis, 1);
@@ -390,6 +391,7 @@ QWidget *Inspector::buildNotesTab()
     m_notesScope->addItems({tr("Document Notes"), tr("Project Notes")});
     nl->addWidget(m_notesScope);
     m_notes = new TextEditor(notesBox);
+    m_notes->setObjectName(QStringLiteral("documentNotes"));
     m_notes->setFrameShape(QFrame::StyledPanel);
     m_notes->setLineWrapMode(QTextEdit::WidgetWidth);
     nl->addWidget(m_notes, 1);
@@ -461,6 +463,7 @@ void Inspector::refreshNotesTab()
     const bool hasItem = m_item && m_project;
     m_cardTitle->setEnabled(hasItem);
     m_synopsis->setEnabled(hasItem);
+    refreshLiveReadOnly();
     m_cardTitle->setText(hasItem ? m_item->title : QString());
     if (!m_synopsis->hasFocus() || !hasItem || m_synopsis->toPlainText() != m_item->synopsis) {
         if (!(m_synopsis->hasFocus() && hasItem && m_synopsis->toPlainText() == m_item->synopsis))
@@ -1165,7 +1168,7 @@ QWidget *Inspector::buildSnapshotsTab()
         const int r = m_snapList->currentRow();
         if (r < 0 || r >= m_snaps.size() || !m_project)
             return;
-        if (ask::question(this, tr("Delete Snapshot"), tr("Delete the snapshot \"%1\"?").arg(m_snaps[r].title), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete Snapshot"))
+        if (ask::question(this, tr("Delete Snapshot"), tr("Delete the snapshot \"%1\"?").arg(snapshots::displayTitle(m_snaps[r].title)), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete Snapshot"))
             != QMessageBox::Yes)
             return;
         snapshots::remove(m_project, m_snaps[r]);
@@ -1178,7 +1181,7 @@ QWidget *Inspector::buildSnapshotsTab()
         const auto answer = QMessageBox::question(
             this, tr("Roll Back"),
             tr("Replace the current text with the snapshot \"%1\"?\n\nDo you want to take a snapshot of the current "
-               "text first?").arg(m_snaps[r].title),
+               "text first?").arg(snapshots::displayTitle(m_snaps[r].title)),
             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::Yes);
         if (answer == QMessageBox::Cancel)
             return;
@@ -1201,7 +1204,7 @@ QWidget *Inspector::buildSnapshotsTab()
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS")
                 && QMessageBox::question(this, tr("Roll Back"),
                                          tr("The snapshot \"%1\" holds no text (it may be damaged). Replace the current "
-                                            "text with an empty one?").arg(s.title),
+                                            "text with an empty one?").arg(snapshots::displayTitle(s.title)),
                                          QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                        == QMessageBox::Yes)
                 allowEmpty = true;
@@ -1223,7 +1226,7 @@ QWidget *Inspector::buildSnapshotsTab()
             // 0.81.1 (audit of 0.81.0, F-01): the text's file was damaged; it was kept, and the snapshot's text is saved
             const QString note = tr("The file of this text was damaged. It was kept as a copy:\n%1\n\nThe text of the snapshot "
                                     "\"%2\" is now the document's text; it can be edited again and is saved with the next save.")
-                                     .arg(QDir::toNativeSeparators(kept), s.title);
+                                     .arg(QDir::toNativeSeparators(kept), snapshots::displayTitle(s.title));
             if (QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 setProperty("qbLastRollBackNote", note);
             else
@@ -1261,7 +1264,7 @@ void Inspector::refreshSnapshots()
     if (m_project && m_item && m_item->hasText()) {
         m_snaps = snapshots::list(m_project, m_item->id);
         for (const Snapshot &s : m_snaps) {
-            auto *li = new QListWidgetItem(s.title + QStringLiteral("  —  ") + s.date.toString(QStringLiteral("yyyy-MM-dd HH:mm")));
+            auto *li = new QListWidgetItem(snapshots::displayTitle(s.title) + QStringLiteral("  —  ") + s.date.toString(QStringLiteral("yyyy-MM-dd HH:mm")));
             li->setFlags(li->flags() | Qt::ItemIsEditable);
             m_snapList->addItem(li);
         }
@@ -1388,6 +1391,18 @@ public:
     NoteKind kind = NoteKind::None;
 };
 } // namespace
+
+void Inspector::refreshLiveReadOnly()
+{
+    const bool ro = m_project && m_project->liveReadOnly();
+    m_cardTitle->setReadOnly(ro);
+    m_synopsis->setReadOnly(ro);
+    for (auto it = m_noteCards.cbegin(); it != m_noteCards.cend(); ++it) {
+        auto *card = static_cast<NoteCard *>(it.value());
+        if (card && card->edit)
+            card->edit->setReadOnly(ro || isInlineNote(card->kind));
+    }
+}
 
 QWidget *Inspector::buildCommentsTab()
 {
@@ -1590,7 +1605,7 @@ void Inspector::refreshScopeComments()
             card->edit->setFrameShape(QFrame::NoFrame);
             card->edit->setPlainText(n.text);
             const bool inlineNote = isInlineNote(n.kind);
-            card->edit->setReadOnly(inlineNote);
+            card->edit->setReadOnly(inlineNote || (m_project && m_project->liveReadOnly()));
             card->edit->setToolTip(inlineNote ? tr("Inline notes are edited directly in the text.") : QString());
             cl->addWidget(card->edit);
             const QColor bg = kindColor(n);
@@ -1785,7 +1800,7 @@ void Inspector::refreshComments()
         card->setPalette(pal);
         card->edit->setPalette(pal);
         const bool inlineNote = isInlineNote(n.kind);
-        card->edit->setReadOnly(inlineNote);
+        card->edit->setReadOnly(inlineNote || (m_project && m_project->liveReadOnly()));
         card->edit->setToolTip(inlineNote ? tr("Inline notes are edited directly in the text.") : QString());
         if (card->edit->toPlainText() != n.text && !card->edit->hasFocus()) {
             m_updating = true;

@@ -158,9 +158,33 @@ bool Discovery::publish(const QString &id, quint16 port, bool pairingOpen)
 {
     if (!m_running || !mdns::validInstanceId(id) || port == 0)
         return false;
-    m_id = id;
+    return publishSet({Pub{id, pairingOpen}}, port);
+}
+
+bool Discovery::publishSet(const QList<Pub> &ids, quint16 port)
+{
+    if (!m_running || port == 0)
+        return false;
+    for (const Pub &p : ids)
+        if (!mdns::validInstanceId(p.id))
+            return false;
+    if (ids.isEmpty()) {
+        unpublish();
+        return true;
+    }
+    if (m_published) { // (the ids that are not announced any more say goodbye)
+        QList<Pub> gone;
+        for (const Pub &o : std::as_const(m_pubs)) {
+            bool kept = false;
+            for (const Pub &n : ids)
+                kept = kept || n.id == o.id;
+            if (!kept)
+                gone << o;
+        }
+        sendGoodbye(gone);
+    }
+    m_pubs = ids;
     m_port = port;
-    m_pairing = pairingOpen;
     m_published = true;
     sendAnnouncement(120);
     m_announceTimer->start(m_gap);
@@ -168,12 +192,24 @@ bool Discovery::publish(const QString &id, quint16 port, bool pairingOpen)
     return true;
 }
 
+bool Discovery::ownsId(const QString &id) const
+{
+    for (const Pub &p : m_pubs)
+        if (p.id == id)
+            return true;
+    return false;
+}
+
 void Discovery::setPairingOpen(bool open)
 {
-    if (m_pairing == open)
-        return;
-    m_pairing = open;
-    if (m_published)
+    bool changed = false;
+    for (Pub &p : m_pubs) {
+        if (p.pairing != open) {
+            p.pairing = open;
+            changed = true;
+        }
+    }
+    if (changed && m_published)
         sendAnnouncement(120);
 }
 
@@ -189,9 +225,20 @@ void Discovery::unpublish()
 
 void Discovery::sendAnnouncement(quint32 ttl)
 {
-    const QByteArray p = mdns::build(mdns::announcement(m_id, m_port, m_t->localAddresses(), m_pairing, ttl));
-    if (!p.isEmpty())
-        m_t->send(p);
+    for (const Pub &pub : std::as_const(m_pubs)) {
+        const QByteArray p = mdns::build(mdns::announcement(pub.id, m_port, m_t->localAddresses(), pub.pairing, ttl));
+        if (!p.isEmpty())
+            m_t->send(p);
+    }
+}
+
+void Discovery::sendGoodbye(const QList<Pub> &pubs)
+{
+    for (const Pub &pub : pubs) {
+        const QByteArray p = mdns::build(mdns::announcement(pub.id, m_port, m_t->localAddresses(), pub.pairing, 0));
+        if (!p.isEmpty())
+            m_t->send(p);
+    }
 }
 
 void Discovery::sendQuery()
@@ -237,9 +284,11 @@ void Discovery::onQuery(const mdns::Message &m)
         return;
     bool ours = false;
     for (const mdns::Question &q : m.questions) {
-        if ((q.type == mdns::kTypePtr && q.name == mdns::serviceName()) || q.name == mdns::instanceName(m_id)
-            || q.name == mdns::hostName(m_id))
+        if (q.type == mdns::kTypePtr && q.name == mdns::serviceName())
             ours = true;
+        for (const Pub &pub : std::as_const(m_pubs))
+            if (q.name == mdns::instanceName(pub.id) || q.name == mdns::hostName(pub.id))
+                ours = true;
     }
     if (!ours)
         return;
@@ -268,7 +317,7 @@ void Discovery::onResponse(const mdns::Message &m, const QHostAddress &from)
         } else {
             continue;
         }
-        if (!mdns::validInstanceId(id) || (m_published && id == m_id))
+        if (!mdns::validInstanceId(id) || (m_published && ownsId(id)))
             continue;
         if (!m_entries.contains(id) && m_entries.size() >= kMaxPeers)
             continue;
@@ -329,7 +378,7 @@ void Discovery::update(const QString &id)
     if (it == m_entries.end())
         return;
     Entry &e = *it;
-    if (!e.havePtr || !e.haveSrv || e.info.version != 1)
+    if (!e.havePtr || !e.haveSrv || e.info.version != mdns::kDiscoveryVersion)
         return;
     if (e.info.addresses.isEmpty() && !e.sawA && acceptable(e.from))   // no A record: the sender's own address
         e.info.addresses << e.from;

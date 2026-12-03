@@ -1,4 +1,5 @@
 #include "SpeechLogic.h"
+#include "core/TestSwitches.h"
 
 #include <QDir>
 #include <QFile>
@@ -8,6 +9,7 @@
 #include <QLocale>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QThread>
 #include <QtEndian>
 #include <cmath>
 #include <cstring>
@@ -18,35 +20,15 @@ namespace speech {
 
 QList<CatalogEntry> catalog()
 {
-    // Files and SHA-1 sums of whisper.cpp's model list (huggingface.co/ggerganov/whisper.cpp,
-    // models/README.md of whisper.cpp v1.9.5 and the source's README). Sizes as the source gives
-    // them; the memory and speed notes are estimates (0.61, not measured on the writer's computer).
-    // SHA-256 (0.64.1): the Git LFS ids of the files on Hugging Face (its API's file list, read on
-    // 2026-11-09); Small's file was downloaded that day and has both sums.
+    // 0.100.0 (item 140): the one model, Whisper large-v3-turbo (8 bit) of whisper.cpp's model files on Hugging Face. The program's
+    // catalog (resources/ai/models.json, id "whisper-large-v3-turbo-q8") holds the same file, size and SHA-256 and downloads it.
     QList<CatalogEntry> list;
-    list << CatalogEntry{QStringLiteral("small"), QObject::tr("Small"), QStringLiteral("ggml-small-q5_1.bin"),
-                         QStringLiteral("6fe57ddcfdd1c6b07cdcc73aaf620810ce5fc771"),
-                         QStringLiteral("ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"), 190000000LL, 12, 12, 80, true,
-                         QObject::tr("Download 190 MB, memory about 0.5 GB. Fast, also on older processors. "
-                                     "Recognition is good for clear speech; translation into English only rough. "
-                                     "For quick notes.")};
-    list << CatalogEntry{QStringLiteral("medium"), QObject::tr("Medium"), QStringLiteral("ggml-medium-q5_0.bin"),
-                         QStringLiteral("7718d4c1ec62ca96998f058114db98236937490e"),
-                         QStringLiteral("19fea4b380c3a618ec4723c3eef2eb785ffba0d0538cf43f8f235e7b3b34220f"), 539000000LL, 24, 24, 80, true,
-                         QObject::tr("Download 539 MB, memory about 1.2 GB. Keeps up with speech on most processors of "
-                                     "recent years (estimate). Good recognition and translation.")};
-    list << CatalogEntry{QStringLiteral("large-v3"), QObject::tr("Large v3"), QStringLiteral("ggml-large-v3-q5_0.bin"),
-                         QStringLiteral("e6e2ed78495d403bef4b7cff42ef4aaadcfea8de"),
-                         QStringLiteral("d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1"), 1080000000LL, 32, 32, 128, true,
-                         QObject::tr("Download about 1.1 GB, memory about 2 GB. The best recognition and translation. On "
-                                     "a processor often slower than speech: in long stretches the text falls behind "
-                                     "(estimate). A graphics card helps.")};
-    list << CatalogEntry{QStringLiteral("large-v3-turbo"), QObject::tr("Large v3 Turbo"),
-                         QStringLiteral("ggml-large-v3-turbo-q5_0.bin"), QStringLiteral("e050f7970618a659205450ad97eb95a18d69c9ee"),
-                         QStringLiteral("394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"),
-                         574000000LL, 32, 4, 128, false,
-                         QObject::tr("Download 574 MB, memory about 0.9 GB. Recognition close to Large v3 and faster, but "
-                                     "it cannot translate: what is said in the fallback language stays in that language.")};
+    list << CatalogEntry{QStringLiteral("large-v3-turbo-q8"), QObject::tr("Large v3 Turbo (8 bit)"),
+                         QStringLiteral("ggml-large-v3-turbo-q8_0.bin"), QString(),
+                         QStringLiteral("317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1"), 874188075LL, 32, 4, 128,
+                         false,
+                         QObject::tr("Download 874 MB, memory about 1.6 GB. Recognition close to Large v3 and faster, but it cannot "
+                                     "translate: what is said in the fallback language stays in that language.")};
     return list;
 }
 
@@ -59,67 +41,11 @@ const CatalogEntry *catalogEntry(const QString &id)
     return nullptr;
 }
 
-const CatalogEntry *catalogEntryBySha1(const QString &sha1)
-{
-    static const QList<CatalogEntry> list = catalog();
-    for (const CatalogEntry &e : list)
-        if (e.sha1.compare(sha1, Qt::CaseInsensitive) == 0)
-            return &e;
-    return nullptr;
-}
+QString recommendedModel() { return QStringLiteral("large-v3-turbo-q8"); }
 
-const CatalogEntry *catalogEntryBySums(const QString &sha1, const QString &sha256)
-{
-    static const QList<CatalogEntry> list = catalog();
-    for (const CatalogEntry &e : list)
-        if (sumsMatch(e, sha1, sha256))
-            return &e;
-    return nullptr;
-}
+QString officialBase() { return QStringLiteral("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1"); }
 
-QString recommendedModel() { return QStringLiteral("medium"); }
-
-QString officialBase()
-{
-#ifdef QB_TEST_SWITCHES
-    // the tests point this at a local server (only in builds with the tests, 0.64.1)
-    const QString test = qEnvironmentVariable("QB_SPEECH_SOURCE");
-    if (!test.isEmpty())
-        return test;
-#endif
-    return QStringLiteral("https://huggingface.co/ggerganov/whisper.cpp/resolve/main");
-}
-
-bool addressAllowed(const QUrl &url)
-{
-    if (!url.isValid() || url.host().isEmpty())
-        return false;
-    const QString scheme = url.scheme().toLower();
-    if (scheme == QLatin1String("https"))
-        return true;
-    const QString host = url.host().toLower();
-    return scheme == QLatin1String("http")
-           && (host == QLatin1String("127.0.0.1") || host == QLatin1String("::1") || host == QLatin1String("localhost"));
-}
-
-bool sumsMatch(const CatalogEntry &e, const QString &sha1, const QString &sha256)
-{
-    if (!e.sha256.isEmpty())
-        return e.sha256.compare(sha256, Qt::CaseInsensitive) == 0;
-    return !e.sha1.isEmpty() && e.sha1.compare(sha1, Qt::CaseInsensitive) == 0;
-}
-
-QString downloadUrl(const CatalogEntry &e, const QString &otherAddress)
-{
-    QString base = otherAddress.trimmed();
-    if (base.isEmpty())
-        base = officialBase();
-    if (base.endsWith(QLatin1String(".bin"), Qt::CaseInsensitive))
-        return base;
-    while (base.endsWith(QLatin1Char('/')))
-        base.chop(1);
-    return base + QLatin1Char('/') + e.file;
-}
+QString downloadUrl(const CatalogEntry &e) { return officialBase() + QLatin1Char('/') + e.file; }
 
 QString ModelHeader::kind() const
 {
@@ -143,6 +69,9 @@ bool ModelHeader::translates() const { return ok && multilingual() && !(nAudioLa
 
 ModelHeader readModelHeader(const QString &file)
 {
+    // tests (0.100.0, STF4): a model file that is slow to answer (a network drive); the window's thread must not wait for it
+    if (const int ms = QB_TEST_ENV("QB_SPEECH_HEADER_MS").toInt())
+        QThread::msleep(ms);
     ModelHeader h;
     QFile f(file);
     if (!f.open(QIODevice::ReadOnly)) {
@@ -618,34 +547,49 @@ bool WavWriter::open(const QString &file, QString *error)
     m_path = file;
     m_samples = 0;
     m_sinceHeader = 0;
-    d->f.write(QByteArray(44, '\0'));
-    updateHeader();
+    m_error.clear();
+    if (d->f.write(QByteArray(44, '\0')) != 44 || !updateHeader()) {
+        if (error)
+            *error = QObject::tr("The recording cannot be written: %1").arg(m_error.isEmpty() ? d->f.errorString() : m_error);
+        d->f.close();
+        delete d;
+        d = nullptr;
+        return false;
+    }
     return true;
 }
 
 bool WavWriter::isOpen() const { return d && d->f.isOpen(); }
 
-void WavWriter::write(const float *samples, int n)
+bool WavWriter::write(const float *samples, int n)
 {
-    if (!isOpen() || n <= 0)
-        return;
+    if (!isOpen() || failed())
+        return false;
+    if (n <= 0)
+        return true;
     QByteArray b(n * 2, Qt::Uninitialized);
     auto *p = reinterpret_cast<uchar *>(b.data());
     for (int i = 0; i < n; ++i) {
         const int v = qBound(-32768, int(std::lround(samples[i] * 32767.f)), 32767);
         qToLittleEndian<qint16>(qint16(v), p + 2 * i);
     }
-    d->f.write(b);
+    if (d->f.write(b) != b.size()) {
+        m_error = d->f.errorString();
+        if (m_error.isEmpty())
+            m_error = QObject::tr("not all of the sound could be written");
+        return false;
+    }
     m_samples += n;
     m_sinceHeader += n;
     if (m_sinceHeader >= 16000) // about once a second
-        updateHeader();
+        return updateHeader();
+    return true;
 }
 
-void WavWriter::updateHeader()
+bool WavWriter::updateHeader()
 {
     if (!isOpen())
-        return;
+        return false;
     m_sinceHeader = 0;
     const quint32 dataBytes = quint32(qMin<qint64>(m_samples * 2, 0xffffffffLL - 36));
     QByteArray h(44, '\0');
@@ -663,17 +607,21 @@ void WavWriter::updateHeader()
     memcpy(p + 36, "data", 4);
     qToLittleEndian<quint32>(dataBytes, p + 40);
     const qint64 at = d->f.pos();
-    d->f.seek(0);
-    d->f.write(h);
-    d->f.seek(at);
-    d->f.flush();
+    if (!d->f.seek(0) || d->f.write(h) != h.size() || !d->f.seek(at) || !d->f.flush()) {
+        m_error = d->f.errorString();
+        if (m_error.isEmpty())
+            m_error = QObject::tr("the recording's header could not be written");
+        return false;
+    }
+    return true;
 }
 
 void WavWriter::close()
 {
     if (!d)
         return;
-    updateHeader();
+    if (!failed())
+        updateHeader();
     d->f.close();
     delete d;
     d = nullptr;

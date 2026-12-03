@@ -1822,7 +1822,7 @@
     <file alias="licenses/texts/qtpdf-pdfium.txt">licenses/texts/qtpdf-pdfium.txt</file>
     <file alias="licenses/texts/qtpdf-the-chromium-project.txt">licenses/texts/qtpdf-the-chromium-project.txt</file>
     <file alias="licenses/texts/qtpdf-zlib.txt">licenses/texts/qtpdf-zlib.txt</file>
-    <file alias="licenses/texts/quillbinder-Apache-2.0.txt">licenses/texts/quillbinder-Apache-2.0.txt</file>
+    <file alias="licenses/texts/quillbinder-GPL-3.0.txt">licenses/texts/quillbinder-GPL-3.0.txt</file>
     <file alias="licenses/texts/runtime-libfuse3.txt">licenses/texts/runtime-libfuse3.txt</file>
     <file alias="licenses/texts/runtime-musl.txt">licenses/texts/runtime-musl.txt</file>
     <file alias="licenses/texts/runtime-squashfuse.txt">licenses/texts/runtime-squashfuse.txt</file>

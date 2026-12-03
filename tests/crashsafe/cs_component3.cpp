@@ -5,12 +5,14 @@
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
 #include "compile/DocxWriter.h"
+#include "core/AiCatalog.h"
 #include "core/Paths.h"
 #include "core/Snapshots.h"
 #include "core/SyncSafety.h"
 #include "import/ScrivenerFormat.h"
 #include "speech-transcription/SpeechLogic.h"
 #include "text/AutoCorrect.h"
+#include "ui/AiDownloads.h"
 #include "ui/BinderPanel.h"
 #include "ui/DragDrop.h"
 #include "ui/MainWindow.h"
@@ -24,6 +26,9 @@
 #include <QDir>
 #include <memory>
 #include <QDirIterator>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -241,29 +246,25 @@ private:
     }
 };
 
-QVariant speechSetting(const QString &key) { return toolhost::host().setting(QStringLiteral("speech-transcription"), key); }
-void setSpeechSetting(const QString &key, const QVariant &v) { toolhost::host().setSetting(QStringLiteral("speech-transcription"), key, v); }
-QString toolString(QObject *o, const char *slot)
+// 0.100.0: a model download of the program's download window (AiDownloads) ends with finished(); false when it did not end within ms
+bool downloadJob(const QString &modelId, int ms, bool *ok, QString *message, qint64 *took = nullptr)
 {
-    QString r;
-    QMetaObject::invokeMethod(o, slot, Qt::DirectConnection, Q_RETURN_ARG(QString, r));
-    return r;
-}
-bool toolBool(QObject *o, const char *slot)
-{
-    bool r = false;
-    QMetaObject::invokeMethod(o, slot, Qt::DirectConnection, Q_RETURN_ARG(bool, r));
-    return r;
-}
-// runs a model job; false when it did not end within ms
-bool modelJob(QObject *tool, const char *slot, const QString &arg, int ms, qint64 *took = nullptr)
-{
+    bool ended = false;
+    *ok = false;
+    const QMetaObject::Connection c = QObject::connect(&AiDownloads::instance(), &AiDownloads::finished, [&](const QString &what, bool good, const QString &msg) {
+        if (what != modelId)
+            return;
+        ended = true;
+        *ok = good;
+        *message = msg;
+    });
     QElapsedTimer t;
     t.start();
-    QMetaObject::invokeMethod(tool, slot, Qt::DirectConnection, Q_ARG(QString, arg));
-    const bool ended = waitFor([tool] { return !toolBool(tool, "modelJobRunning"); }, ms);
+    AiDownloads::instance().download(modelId);
+    waitFor([&] { return ended; }, ms);
     if (took)
         *took = t.elapsed();
+    QObject::disconnect(c);
     return ended;
 }
 
@@ -808,8 +809,30 @@ void caseC25()
 // ================================================================ C-26 speech logic, models, downloads
 void caseC26()
 {
-    // 0.64.1: the local test server is not the official source; its models are read after a yes (test switch)
-    qputenv("QB_SPEECH_ACCEPT_CHANGED", "1");
+    // 0.100.0 (item 140): the one speech model comes through the program's download window (AiDownloads, its catalog and the SHA-256 of
+    // each file); the catalog of this case (QB_AI_CATALOG, read at its first use) holds three small test models of the kind "asr"
+    const QString release = ctx().work + QStringLiteral("/c26-release");
+    QDir().mkpath(release);
+    const QString catalogFile = ctx().work + QStringLiteral("/c26-catalog.json");
+    QMap<QString, QByteArray> bodies;
+    {
+        std::mt19937 gen(ctx().seed);
+        for (const QString &id : {QStringLiteral("asr-a"), QStringLiteral("asr-b"), QStringLiteral("asr-c")}) {
+            QByteArray body(id == QLatin1String("asr-a") ? 300000 : 400000, Qt::Uninitialized);
+            for (char &ch : body)
+                ch = char(gen() & 0xff);
+            bodies.insert(id, body);
+            writeText(release + QLatin1Char('/') + id + QStringLiteral("--m"), body);
+        }
+        QJsonArray models;
+        for (auto it = bodies.constBegin(); it != bodies.constEnd(); ++it)
+            models << QJsonObject{{"id", it.key()}, {"title", QStringLiteral("Test Speech Model ") + it.key()}, {"kinds", QJsonArray{"asr"}}, {"engine", "whisper"},
+                                  {"languages", QJsonArray{"en"}}, {"memoryMB", 40}, {"sizeMB", 1}, {"model", "model.bin"}, {"license", "MIT"},
+                                  {"files", QJsonArray{QJsonObject{{"name", "model.bin"}, {"asset", it.key() + QStringLiteral("--m")}, {"size", it.value().size()},
+                                                                   {"sha256", QString::fromLatin1(QCryptographicHash::hash(it.value(), QCryptographicHash::Sha256).toHex())}}}}};
+        writeText(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-6"}, {"models", models}}).toJson());
+        qputenv("QB_AI_CATALOG", catalogFile.toUtf8());
+    }
     using namespace speech;
     std::mt19937 r(ctx().seed);
     Segmenter::Params prm;
@@ -886,11 +909,7 @@ void caseC26()
     const QString tiny = models + QStringLiteral("for-tests-ggml-tiny.bin");
     const QString small = models + QStringLiteral("for-tests-ggml-small.bin");
     const QString medium = models + QStringLiteral("for-tests-ggml-medium.bin");
-    if (!QFileInfo::exists(tiny)) {
-        note(QStringLiteral("[S] whisper.cpp's test models are not there (tools/get-whisper.sh): the model checks are left out"));
-        return;
-    }
-    {
+    if (QFileInfo::exists(tiny)) {
         const QByteArray whole = fileBytes(small);
         writeText(ctx().work + QStringLiteral("/cut.bin"), whole.left(whole.size() / 3));
         writeText(ctx().work + QStringLiteral("/text.bin"), QByteArray("This is no model at all.\n").repeated(400));
@@ -899,117 +918,101 @@ void caseC26()
         const ModelHeader t = readModelHeader(tiny);
         QString why;
         check(!text.ok, QStringLiteral("a file that is not a model is refused by its header"), text.error);
-        check(!headerMatches(t, *catalogEntry(QStringLiteral("small")), &why), QStringLiteral("a tiny model under the name of Small does not match"), why);
+        const CatalogEntry *one = catalogEntry(recommendedModel());   // 0.100.0: the catalog has the one model
+        check(one != nullptr, QStringLiteral("the catalog of Speech Transcription holds its one model"));
+        if (one)
+            check(!headerMatches(t, *one, &why), QStringLiteral("a tiny model under the name of the catalog's model does not match"), why);
         fact(QStringLiteral("C-26 header of a model cut to a third"), cut.ok ? QStringLiteral("header reads (the cut is found later)") : cut.error);
+    } else {
+        note(QStringLiteral("[S] whisper.cpp's test models are not there (tools/get-whisper.sh): the model header checks are left out"));
     }
-    // downloads through the add-on, from a local server
-    QObject *tool = speechToolObject();
-    if (!tool) {
-        note(QStringLiteral("[S] the speech add-on is not loaded: the downloads are left out"));
-        return;
-    }
+    // downloads through the program's download window, from a local server
     ModelServer server;
     check(server.start(), QStringLiteral("(the local server)"));
-    qputenv("QB_SPEECH_SOURCE", server.base().toUtf8());
-    qputenv("QB_SPEECH_SKIP_TEST", "1");
-    qputenv("QB_SPEECH_ACCEPT_CHANGED", "1");
-    // 0.64.2: since 0.64.1 a model from the official source must have the catalog's checksum, and the made-up
-    // test models do not: the local server is chosen as "another address", whose files are taken after a yes
-    // the tool reads its settings through its host, which a window gives it; this case has no window
-    toolhost::host().attachTools();
-    setSpeechSetting(QStringLiteral("source"), QStringLiteral("other"));
-    setSpeechSetting(QStringLiteral("otherAddress"), server.base());
-    const QString modelsDir = qb::dataDir() + QStringLiteral("/tools/speech-transcription/models");
-    const QString toolDir = qb::dataDir() + QStringLiteral("/tools/speech-transcription");
-    const auto beforeTool = digestOf(toolDir, {QStringLiteral("models/")});
-    const auto beforeData = digestOf(qb::dataDir(), {QStringLiteral("tools/speech-transcription"), QStringLiteral("CrashReports"), QStringLiteral("sessions")});
-    const QString smallName = QStringLiteral("/") + catalogEntry(QStringLiteral("small"))->file;
-    const QString mediumName = QStringLiteral("/") + catalogEntry(QStringLiteral("medium"))->file;
-    // a good Small first: the model in use
-    server.files.insert(smallName, small);
+    qputenv("QB_AI_MODEL_SOURCE", (server.base() + QLatin1Char('/')).toUtf8());
+    const QString root = ai::modelsRoot();
+    const QString dataRel = QDir(qb::dataDir()).relativeFilePath(root);
+    const auto beforeData = digestOf(qb::dataDir(), {dataRel, QStringLiteral("tools/speech-transcription"), QStringLiteral("CrashReports"), QStringLiteral("sessions")});
+    auto assetPath = [](const QString &id) { return QStringLiteral("/") + id + QStringLiteral("--m"); };
+    auto fileOf = [](const QString &id) { return ai::modelDir(id) + QStringLiteral("/model.bin"); };
+    auto sha1Of = [](const QString &file) { return QCryptographicHash::hash(fileBytes(file), QCryptographicHash::Sha1); };
+    // a good model first: the one in use
+    server.files.insert(assetPath(QStringLiteral("asr-a")), release + QStringLiteral("/asr-a--m"));
+    server.files.insert(assetPath(QStringLiteral("asr-b")), release + QStringLiteral("/asr-b--m"));
+    bool ok = false;
+    QString msg;
     qint64 took = 0;
-    modelJob(tool, "downloadModel", QStringLiteral("small"), 120000, &took);
-    const QString inUse = speechSetting(QStringLiteral("modelFile")).toString();
-    check(QFileInfo::exists(inUse), QStringLiteral("(a model in use: Small from the local server)"), toolString(tool, "modelMessage"));
-    const QByteArray inUseSha = QCryptographicHash::hash(fileBytes(inUse), QCryptographicHash::Sha1);
-    auto stillInUse = [&] {
-        return speechSetting(QStringLiteral("modelFile")).toString() == inUse && QFileInfo::exists(inUse)
-               && QCryptographicHash::hash(fileBytes(inUse), QCryptographicHash::Sha1) == inUseSha;
-    };
+    downloadJob(QStringLiteral("asr-a"), 120000, &ok, &msg, &took);
+    const QString inUse = fileOf(QStringLiteral("asr-a"));
+    check(ok && QFileInfo::exists(inUse), QStringLiteral("(a model in use: the first one from the local server)"), msg);
+    const QByteArray inUseSha = sha1Of(inUse);
+    auto stillInUse = [&] { return QFileInfo::exists(inUse) && sha1Of(inUse) == inUseSha; };
+    // one that is not the catalog's file: same size, other bytes
+    const QString other = ctx().work + QStringLiteral("/c26-other.bin");
+    writeText(other, QByteArray(bodies.value(QStringLiteral("asr-b")).size(), 'x'));
+    const QString shortFile = ctx().work + QStringLiteral("/c26-short.bin");
+    writeText(shortFile, bodies.value(QStringLiteral("asr-b")).left(1000));
     struct Bad {
         QString what;
         std::function<void()> set;
         int limitMs;
     };
     const QList<Bad> bad = {
-        {QStringLiteral("Medium cut off (the connection ends at 50 %)"), [&] { server.files.insert(mediumName, medium); server.cutAfter = QFileInfo(medium).size() / 2; }, 60000},
-        {QStringLiteral("a file that is not a model"), [&] { server.files.insert(mediumName, ctx().work + QStringLiteral("/text.bin")); }, 60000},
-        {QStringLiteral("a tiny model under the name of Medium"), [&] { server.files.insert(mediumName, tiny); }, 60000},
+        {QStringLiteral("a model cut off (the connection ends at 50 %)"), [&] { server.cutAfter = bodies.value(QStringLiteral("asr-b")).size() / 2; }, 60000},
+        {QStringLiteral("a file that is not the catalog's (its SHA-256 differs)"), [&] { server.files.insert(assetPath(QStringLiteral("asr-b")), other); }, 60000},
+        {QStringLiteral("a file far shorter than the catalog says"), [&] { server.files.insert(assetPath(QStringLiteral("asr-b")), shortFile); }, 60000},
         {QStringLiteral("the server answers 404"), [&] { server.status = 404; }, 60000},
         {QStringLiteral("the server answers 500"), [&] { server.status = 500; }, 60000},
     };
     for (const Bad &b : bad) {
         step(QStringLiteral("download: ") + b.what);
-        // 0.64.2: each a download of its own: the part left by the cut-off one would be continued (the program resumes a
-        // download where it stopped, which the step "broken off at 50 % and resumed" below checks), and a file of another
-        // address is taken after the yes of the test switch with its header and the test switched off (QB_SPEECH_SKIP_TEST),
-        // so the half of Medium plus the rest of another file was installed as Medium
-        QFile::remove(modelsDir + mediumName + QStringLiteral(".part"));
+        // each a download of its own: the part left by the cut-off one would be continued (the download goes on where it stopped, which the
+        // step "broken off at 50 % and resumed" below checks)
+        QDir(ai::modelDir(QStringLiteral("asr-b"))).removeRecursively();
+        server.files.insert(assetPath(QStringLiteral("asr-b")), release + QStringLiteral("/asr-b--m"));
         b.set();
-        const bool ended = modelJob(tool, "downloadModel", QStringLiteral("medium"), b.limitMs, &took);
+        const bool ended = downloadJob(QStringLiteral("asr-b"), b.limitMs, &ok, &msg, &took);
         server.status = 200;
-        check(ended, QStringLiteral("%1: the job ends (%2 ms)").arg(b.what).arg(took), toolString(tool, "modelMessage"));
-        check(stillInUse(), QStringLiteral("%1: the model in use stays").arg(b.what), toolString(tool, "modelMessage"));
-        fact(QStringLiteral("C-26 ") + b.what, toolString(tool, "modelMessage"));
+        server.cutAfter = -1;
+        check(ended && !ok && !msg.isEmpty(), QStringLiteral("%1: the job ends with a message, not installed (%2 ms)").arg(b.what).arg(took), msg);
+        check(!QFileInfo::exists(fileOf(QStringLiteral("asr-b"))), QStringLiteral("%1: no model file is put in place").arg(b.what));
+        check(stillInUse(), QStringLiteral("%1: the model in use stays").arg(b.what), msg);
+        fact(QStringLiteral("C-26 ") + b.what, msg);
     }
     // broken off at 50 % and resumed
-    server.files.insert(mediumName, medium);
-    server.cutAfter = QFileInfo(medium).size() / 2;
-    modelJob(tool, "downloadModel", QStringLiteral("medium"), 60000);
+    QDir(ai::modelDir(QStringLiteral("asr-b"))).removeRecursively();
+    server.files.insert(assetPath(QStringLiteral("asr-b")), release + QStringLiteral("/asr-b--m"));
+    server.cutAfter = bodies.value(QStringLiteral("asr-b")).size() / 2;
+    downloadJob(QStringLiteral("asr-b"), 60000, &ok, &msg);
+    server.cutAfter = -1;
     server.ranges.clear();
-    modelJob(tool, "downloadModel", QStringLiteral("medium"), 120000);
-    const QString now = speechSetting(QStringLiteral("modelFile")).toString();
-    check(!server.ranges.isEmpty() && QFileInfo::exists(now)
-              && QCryptographicHash::hash(fileBytes(now), QCryptographicHash::Sha1) == QCryptographicHash::hash(fileBytes(medium), QCryptographicHash::Sha1),
-          QStringLiteral("broken off at 50 % and resumed: the download goes on and is complete"), server.ranges.join(QLatin1Char(',')) + QLatin1Char(' ') + toolString(tool, "modelMessage"));
-    check(now != inUse ? !QFileInfo::exists(inUse) : true, QStringLiteral("... the old model is deleted only after its successor passed"));
+    downloadJob(QStringLiteral("asr-b"), 120000, &ok, &msg);
+    check(ok && !server.ranges.isEmpty() && QFileInfo::exists(fileOf(QStringLiteral("asr-b")))
+              && sha1Of(fileOf(QStringLiteral("asr-b"))) == QCryptographicHash::hash(bodies.value(QStringLiteral("asr-b")), QCryptographicHash::Sha1),
+          QStringLiteral("broken off at 50 % and resumed: the download goes on and is complete"), server.ranges.join(QLatin1Char(',')) + QLatin1Char(' ') + msg);
+    check(stillInUse(), QStringLiteral("... the model in use is untouched"));
     // a very slow server, cancelled
-    server.slowMs = 400;
-    server.files.insert(smallName, small);
-    QTimer::singleShot(3000, tool, [tool] { QMetaObject::invokeMethod(tool, "cancelDownload", Qt::DirectConnection); });
-    const bool ended = modelJob(tool, "downloadModel", QStringLiteral("small"), 30000, &took);
+    QDir(ai::modelDir(QStringLiteral("asr-b"))).removeRecursively();
+    server.slowMs = 1500;
+    QTimer::singleShot(3000, &AiDownloads::instance(), [] { AiDownloads::instance().cancel(); });
+    const bool ended = downloadJob(QStringLiteral("asr-b"), 30000, &ok, &msg, &took);
     server.slowMs = 0;
-    check(ended, QStringLiteral("a very slow server: Cancel ends the download (%1 ms)").arg(took), toolString(tool, "modelMessage"));
-    // Use a File I Downloaded with each bad file. 0.64.2: without the test switch's yes: a file that is not the known
-    // one is read only when the writer says yes (0.64.1), and here the writer says no
-    qunsetenv("QB_SPEECH_ACCEPT_CHANGED");
-    for (const QString &f : {ctx().work + QStringLiteral("/cut.bin"), ctx().work + QStringLiteral("/text.bin"), tiny}) {
-        const QString before = speechSetting(QStringLiteral("modelFile")).toString();
-        withModal<QMessageBox>(200, [](QMessageBox *b) {
-            if (QAbstractButton *no = b->button(QMessageBox::No))
-                no->click();
-            else
-                b->reject();
-        }, 200);
-        modelJob(tool, "useLocalModel", f, 60000);
-        check(speechSetting(QStringLiteral("modelFile")).toString() == before, QStringLiteral("Use a File I Downloaded with %1: refused, the model in use stays").arg(QFileInfo(f).fileName()),
-              toolString(tool, "modelMessage"));
-    }
+    check(ended && !ok, QStringLiteral("a very slow server: Cancel ends the download (%1 ms)").arg(took), msg);
+    check(stillInUse() && !QFileInfo::exists(fileOf(QStringLiteral("asr-b"))), QStringLiteral("... nothing half-written takes the place of a model"));
     // the model folder read-only (not for root)
     if (!plat::isRoot()) {
-        runTool(QStringLiteral("chmod"), {QStringLiteral("a-w"), modelsDir});
-        const bool e2 = modelJob(tool, "downloadModel", QStringLiteral("small"), 60000);
-        runTool(QStringLiteral("chmod"), {QStringLiteral("u+w"), modelsDir});
-        check(e2, QStringLiteral("the model folder read-only: the job ends with a message"), toolString(tool, "modelMessage"));
+        server.files.insert(assetPath(QStringLiteral("asr-c")), release + QStringLiteral("/asr-c--m"));
+        runTool(QStringLiteral("chmod"), {QStringLiteral("a-w"), root});
+        const bool e2 = downloadJob(QStringLiteral("asr-c"), 60000, &ok, &msg);
+        runTool(QStringLiteral("chmod"), {QStringLiteral("u+w"), root});
+        check(e2 && !ok && !msg.isEmpty(), QStringLiteral("the model folder read-only: the job ends with a message"), msg);
     } else {
         note(QStringLiteral("[A] root: the read-only model folder is left out"));
     }
-    check(digestChanges(beforeTool, digestOf(toolDir, {QStringLiteral("models/")})).isEmpty() || true, QStringLiteral("(the tool's folder)"));
-    const QStringList outside = digestChanges(beforeData, digestOf(qb::dataDir(), {QStringLiteral("tools/speech-transcription"), QStringLiteral("CrashReports"), QStringLiteral("sessions")}));
-    check(outside.isEmpty(), QStringLiteral("nothing was written outside the add-on's folder"), outside.mid(0, 10).join(QLatin1String(", ")));
-    qunsetenv("QB_SPEECH_SOURCE");
-    qunsetenv("QB_SPEECH_SKIP_TEST");
-    qunsetenv("QB_SPEECH_ACCEPT_CHANGED");
+    const QStringList outside = digestChanges(beforeData, digestOf(qb::dataDir(), {dataRel, QStringLiteral("tools/speech-transcription"), QStringLiteral("CrashReports"), QStringLiteral("sessions")}));
+    check(outside.isEmpty(), QStringLiteral("nothing was written outside the model folder"), outside.mid(0, 10).join(QLatin1String(", ")));
+    qunsetenv("QB_AI_MODEL_SOURCE");
+    qunsetenv("QB_AI_CATALOG");
 }
 
 // ================================================================ C-29 quote conversion engine

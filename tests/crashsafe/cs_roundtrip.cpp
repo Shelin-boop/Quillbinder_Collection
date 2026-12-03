@@ -20,6 +20,7 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSet>
+#include <QThread>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -1025,6 +1026,21 @@ struct Kept {
     int cycle = 0;
 };
 
+// 0.100.0 (STF2): the backup unpacked in a thread of its own while this thread lets the events through, as the program's
+// restore does (backup::restore with the window's progress handler). Unpacked here, a synced file per entry (1,366 of
+// FX-2's .scriv) held the case's thread for 10 s and more on a slow disk: G2's freeze reports measured the disk and the
+// harness, not the program.
+bool unpackAside(const ZipReader &z, const QString &into)
+{
+    bool ok = false;
+    QThread *t = QThread::create([&] { ok = z.extractAll(into); });
+    t->start();
+    while (!t->wait(50))
+        heartbeat();
+    delete t;
+    return ok;
+}
+
 void longRun(const QString &fixture)
 {
     const bool scriv = fixture.endsWith(QLatin1String("scriv"));
@@ -1041,6 +1057,9 @@ void longRun(const QString &fixture)
     }
     QHash<QString, Exp> exp = expectationOf(p.get());
     QJsonObject model = modelOf(p.get(), scriv);
+    // 0.100.0 (STF2): a backup is packed as the window packs it: in a thread of its own, while this thread lets the events
+    // through (the window's progress handler, without its progress window); without a handler it was packed in this thread
+    backup::setProgressHandler([](const QString &, qint64, qint64, bool *) { heartbeat(); });
     const QString backups = ctx().work + QStringLiteral("/se05-backups-") + fixture;
     QList<Kept> kept;
     QStringList problems, times, afterEdits;
@@ -1140,19 +1159,25 @@ void longRun(const QString &fixture)
             p->model()->emptyTrash();
         }
         totalEdits += 9;
+        // (0.100.0, STF2: between the parts of a cycle the events are let through, so that G2's watchdog measures one
+        // operation of the program, not the case's whole cycle)
+        heartbeat();
         // autosave, the full save, sometimes a backup, close
         p->autosave();
+        heartbeat();
         t.start();
         const bool saved = p->save(&err);
         const qint64 saveMs = t.elapsed();
         if (!saved)
             problems << QStringLiteral("cycle %1: the save failed: %2").arg(cycle).arg(err);
+        heartbeat();
         // the texts in memory after saving are what the edits made (the test's own account of them)
         const QStringList now = compareExp(p.get(), exp);
         if (!now.isEmpty())
             afterEdits << QStringLiteral("cycle %1: %2").arg(cycle).arg(now.mid(0, 3).join(QLatin1String("; ")));
         model = modelOf(p.get(), scriv);
         exp = expectationOf(p.get());   // ids of the new items, moves: from here the program's state is the expectation
+        heartbeat();
         if (cycle % 3 == 0) {
             QString zip;
             if (backup::backupProject(p.get(), backups, 5, &zip, &err) && !zip.isEmpty())
@@ -1162,6 +1187,7 @@ void longRun(const QString &fixture)
         }
         const QString folder = scriv ? p->scrivenerPath : p->folderPath();
         p.reset();
+        heartbeat();
         // reopen and compare
         t.start();
         p = openIt(path);
@@ -1170,12 +1196,14 @@ void longRun(const QString &fixture)
             problems << QStringLiteral("cycle %1: it does not open: %2").arg(cycle).arg(err);
             break;
         }
+        heartbeat();
         const QStringList d = compareExp(p.get(), exp);
         const QString md = modelDifference(model, modelOf(p.get(), scriv));
         if (!d.isEmpty())
             problems << QStringLiteral("cycle %1, after reopening: %2").arg(cycle).arg(d.mid(0, 4).join(QLatin1String("; ")));
         if (!md.isEmpty())
             problems << QStringLiteral("cycle %1, after reopening, the model: %2").arg(cycle).arg(md);
+        heartbeat();
         int files = 0;
         const qint64 bytes = sizeOf(folder, &files);
         const int temps = tempFilesIn(folder);
@@ -1189,7 +1217,7 @@ void longRun(const QString &fixture)
             const QString into = ctx().work + QStringLiteral("/se05-restore-%1-%2").arg(fixture).arg(cycle);
             QDir(into).removeRecursively();
             ZipReader z(k.zip);
-            if (!z.isValid() || !z.extractAll(into)) {
+            if (!z.isValid() || !unpackAside(z, into)) {
                 problems << QStringLiteral("cycle %1: the backup of cycle %2 cannot be unpacked").arg(cycle).arg(k.cycle);
                 continue;
             }
@@ -1204,11 +1232,13 @@ void longRun(const QString &fixture)
                     restored = scriv ? QFileInfo(f).absolutePath() : f;
             }
             ++restores;
+            heartbeat();
             auto q = openIt(restored);
             if (!q) {
                 problems << QStringLiteral("cycle %1: the restored backup of cycle %2 does not open: %3").arg(cycle).arg(k.cycle).arg(err);
                 continue;
             }
+            heartbeat();
             const QStringList rd = compareExp(q.get(), k.exp);
             if (!rd.isEmpty())
                 problems << QStringLiteral("cycle %1, the backup of cycle %2: %3").arg(cycle).arg(k.cycle).arg(rd.mid(0, 4).join(QLatin1String("; ")));
@@ -1232,6 +1262,7 @@ void longRun(const QString &fixture)
     check(problems.isEmpty(), QStringLiteral("%1: after every cycle and every restore, nothing missing or altered").arg(what),
           problems.mid(0, 10).join(QLatin1Char('\n')) + (problems.size() > 10 ? QStringLiteral("\n... %1 more").arg(problems.size() - 10) : QString()));
     p.reset();
+    backup::setProgressHandler(nullptr);
 }
 
 } // namespace

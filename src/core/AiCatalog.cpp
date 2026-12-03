@@ -1,4 +1,5 @@
 #include "core/AiCatalog.h"
+#include "core/ModelMemory.h"
 
 #include "AppInfo.h"
 #include "core/Paths.h"
@@ -33,6 +34,9 @@ CatalogFile fileFrom(const QJsonObject &o)
     CatalogFile f;
     f.name = o.value(QStringLiteral("name")).toString();
     f.asset = o.value(QStringLiteral("asset")).toString();
+    f.url = o.value(QStringLiteral("url")).toString();
+    if (!f.url.startsWith(QLatin1String("https://")))
+        f.url.clear();   // a file of its own address comes over https only
     f.size = qint64(o.value(QStringLiteral("size")).toDouble());
     f.sha256 = o.value(QStringLiteral("sha256")).toString().toLower();
     for (const QJsonValue &p : o.value(QStringLiteral("parts")).toArray())
@@ -54,10 +58,10 @@ int CatalogModel::engineKind() const
 {
     if (engine == QLatin1String("whisper"))
         return QBAI_ASR_WHISPER;
-    if (engine == QLatin1String("pocket-tts"))
-        return QBAI_TTS_POCKET;
     if (engine == QLatin1String("qwen3-tts"))
         return QBAI_TTS_QWEN;
+    if (engine == QLatin1String("kokoro"))
+        return QBAI_TTS_KOKORO;   // (libqbkokoro of the package "kokoro-engine", not libqbai)
     return 0;
 }
 
@@ -77,7 +81,7 @@ bool CatalogModel::published() const
         for (const CatalogFile &p : f.parts)
             if (p.sha256.size() != 64 || p.asset.isEmpty())
                 return false;
-        if (f.parts.isEmpty() && f.asset.isEmpty())
+        if (f.parts.isEmpty() && f.asset.isEmpty() && f.url.isEmpty())
             return false;
     }
     return !files.isEmpty();
@@ -210,13 +214,39 @@ ModelFiles modelFiles(const CatalogModel &m)
     return f;
 }
 
+bool fitsOnACard(qint64 needBytes, QString *card)
+{
+    const modelmem::ModelMemory &mm = modelmem::ModelMemory::instance();
+    for (const QString &where : mm.devices()) {
+        if (!where.startsWith(QLatin1String("gpu:")))
+            continue;
+        const modelmem::DeviceFigures f = mm.device(where);
+        if (f.valid() && double(needBytes) <= modelmem::ModelMemory::kRefuseAt * double(f.total)) {
+            if (card)
+                *card = where.mid(4);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool removePathNoFollow(const QString &path)
+{
+    const QFileInfo fi(path);
+    if (fi.isSymLink())
+        return QFile::remove(path);   // the link itself; what it points to is never touched
+    if (!fi.exists())
+        return true;
+    return fi.isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
+}
+
 bool removeModel(const CatalogModel &m, QString *error)
 {
     const QString dir = modelDir(m.id);
     if (!QFileInfo::exists(dir))
         return true;
     QFile::remove(markerFile(m.id));   // first: a half-removed model never counts as installed
-    if (!QDir(dir).removeRecursively()) {
+    if (!removePathNoFollow(dir)) {
         if (error)
             *error = QCoreApplication::translate("qb::ai", "%1 could not be removed completely.").arg(QDir::toNativeSeparators(dir));
         return false;
@@ -230,9 +260,10 @@ QString downloadProblem(const CatalogModel &m)
         return QCoreApplication::translate("qb::ai", "%1 is not published yet.").arg(m.title);
     const sysmem::Figures ram = sysmem::ram();
     // the rule of the AI's memory: a model that would take more than 80 % of the computer's memory never loads
-    if (ram.valid() && m.memoryMB > 0 && double(m.memoryMB) * 1024 * 1024 > 0.8 * double(ram.total))
-        return QCoreApplication::translate("qb::ai", "%1 needs about %2 GB of memory; this computer has %3 GB.")
-            .arg(m.title, QString::number(m.memoryMB / 1024.0, 'f', 1), QString::number(double(ram.total) / (1024.0 * 1024 * 1024), 'f', 1));
+    if (ram.valid() && m.memoryMB > 0 && double(m.memoryMB) * 1024 * 1024 > 0.8 * double(ram.total) && !fitsOnACard(qint64(m.memoryMB) * 1024 * 1024))
+        return QCoreApplication::translate("qb::ai", "%1 needs about %2 GB of memory; Quillbinder uses at most 80 % of the %3 GB of this computer (%4 GB).")
+            .arg(m.title, QString::number(m.memoryMB / 1024.0, 'f', 1), QString::number(double(ram.total) / (1024.0 * 1024 * 1024), 'f', 1),
+                 QString::number(0.8 * double(ram.total) / (1024.0 * 1024 * 1024), 'f', 1));
     QDir().mkpath(modelsRoot());
     const QStorageInfo disk(modelsRoot());
     const qint64 need = m.downloadBytes() + 64LL * 1024 * 1024;
@@ -257,7 +288,9 @@ QString fileAddress(const CatalogModel &m, const CatalogFile &f)
 {
     const QString source = QB_TEST_ENV("QB_AI_MODEL_SOURCE");
     if (!source.isEmpty())
-        return fromSource(source, f.asset);
+        return fromSource(source, f.asset.isEmpty() ? f.name : f.asset);   // the tests serve a file of its own address by its name
+    if (!f.url.isEmpty())
+        return f.url;
     return QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + m.release + QLatin1Char('/') + f.asset;
 }
 
@@ -270,6 +303,9 @@ QString releaseTag()
 QString engineAsset(const QString &engineId)
 {
 #if defined(Q_OS_WIN)
+    // 0.100.0 (item 145): a spelling dictionary has no libraries: the same file on Linux and Windows
+    if (engineId.startsWith(QLatin1String("dictionary-")))
+        return engineId + QStringLiteral(".qbpkg");
     return engineId + QStringLiteral("-windows.qbpkg");
 #elif defined(Q_OS_ANDROID)
     return engineId + QStringLiteral("-android.qbpkg");

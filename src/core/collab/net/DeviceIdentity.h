@@ -43,9 +43,21 @@ public:
 
     QString name() const { return deviceName; }
     QString instanceId() const { return instance; }
+    // 0.100.0 (AU-23, LIVESYNC-11): a discovery key is made for each pairing (newDiscoveryKey, random, 16 bytes) and given to that
+    // one device. The id this device announces for that device is made from the key and the hour (announcedId), so that it changes
+    // every hour and cannot be followed from network to network; only the device that holds the key can tell whose id it is.
+    // Unpairing a device retires only the key it holds.
+    static QByteArray newDiscoveryKey();
+    // the secret two paired devices share (made from the two discovery keys of their pairing, whoever holds which); a connection
+    // proves with it that the other end is paired before any device key is shown (see TlsLink.h)
+    static QByteArray pairSecret(const QByteArray &keyA, const QByteArray &keyB);
+    // the secret that stands for "I know the pin of the server" (devices of one project that never paired with each other)
+    static QByteArray pinSecret(const QByteArray &pin);
+    // 16 lower-case hex digits: HMAC-SHA-256 of the hour number under the key, shortened
+    static QString announcedId(const QByteArray &discoveryKey, qint64 hour);
     QString deviceId() const;
     QByteArray pin() const { return pinBytes; }
-    QByteArray certificateDer() const { return certDer; }
+    QByteArray certificateDer() const { return certDer; } // (only for the files of the device; it is never shown to a peer: TlsLink.h)
     QByteArray publicKeyDer() const { return spki; }
 
     // a signature over data (ECDSA P-256 with SHA-256, fixed r||s form), for proofs, votes and membership records

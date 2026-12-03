@@ -145,6 +145,8 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-I10"), QStringLiteral("Links and mind maps: do links hold?"), 180, 180, QString(), caseSI10, true},
         {QStringLiteral("S-I11"), QStringLiteral("Delete Old Snapshots"), 90, 90, QString(), caseSI11, true},
         {QStringLiteral("S-I12"), QStringLiteral("Links that lead out of the program"), 150, 150, QStringLiteral("A"), caseSI12, true},
+        {QStringLiteral("S-I13"), QStringLiteral("Mind map with the real mouse: wheel, right button, menu, selection box"), 45, 45, QString(), caseSI13, false},
+        {QStringLiteral("S-I14"), QStringLiteral("Mind map: Undo of a note being edited, many times"), 60, 150, QString(), caseSI14, false},
         // ---- organizing, search, targets
         {QStringLiteral("S-O01"), QStringLiteral("Project search"), 120, 120, QString(), caseSO01, true},
         {QStringLiteral("S-O02"), QStringLiteral("Project replace"), 150, 150, QString(), caseSO02, true},
@@ -177,10 +179,12 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-L08"), QStringLiteral("A name of one's own for this computer"), 90, 90, QString(), caseSL08, false},
         // ---- speech
         {QStringLiteral("S-R01"), QStringLiteral("Recording: does anything break?"), 240, 240, QStringLiteral("S"), caseSR01, true},
-        {QStringLiteral("S-R02"), QStringLiteral("Recording with real recognition"), 240, 240, QStringLiteral("S"), caseSR02, true},
+        {QStringLiteral("S-R02"), QStringLiteral("Recording with real recognition"), 600, 600, QStringLiteral("S"), caseSR02, true},
         {QStringLiteral("S-R03"), QStringLiteral("Speech options and models"), 180, 180, QStringLiteral("S"), caseSR03, true},
         {QStringLiteral("S-R04"), QStringLiteral("From dictation to the manuscript"), 150, 150, QStringLiteral("S"), caseSR04, true},
         {QStringLiteral("S-R05"), QStringLiteral("Record only, transcribed later on another computer"), 180, 180, QStringLiteral("S"), caseSR05, true},
+        {QStringLiteral("S-R06"), QStringLiteral("Record only, Transcribe without the model, a failed transcription, Cancel"), 90, 90, QString(), caseSR06, false},
+        {QStringLiteral("S-R07"), QStringLiteral("The add-on Transcription Model: installed, a model file checked, off and on"), 90, 90, QString(), caseSR07, false},
         // ---- script writing, tools, add-ons, help
         {QStringLiteral("S-A01"), QStringLiteral("Script mode"), 120, 120, QString(), caseSA01, true},
         {QStringLiteral("S-A02"), QStringLiteral("Writing tools"), 120, 120, QStringLiteral("A"), caseSA02, false},
@@ -189,7 +193,10 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-A05"), QStringLiteral("The Help menu"), 90, 90, QString(), caseSA05, true},
         {QStringLiteral("S-A06"), QStringLiteral("Tool extensions of the interface 1.1"), 120, 120, QStringLiteral("S"), caseSA06, true},
         {QStringLiteral("S-A07"), QStringLiteral("The warning before packages with program code"), 90, 90, QStringLiteral("A"), caseSA07, false},
-        // ---- 0.99.0 (item 124): handwriting, encryption, the rule for the AI models, the small interface (S-J, Read Aloud, comes after its merge)
+        {QStringLiteral("S-A08"), QStringLiteral("Translation Helper 2.0: a word, a sentence, Stop, Translate Back, Into Editor, the window"), 90, 90, QString(), caseSA08, false},
+        {QStringLiteral("S-A09"), QStringLiteral("A part of the program switched off and on: its commands after a restart"), 120, 120, QString(), caseSA09, false},
+        {QStringLiteral("S-A10"), QStringLiteral("A spelling dictionary offered, downloaded after Yes, removed again"), 45, 45, QString(), caseSA10, false},
+        // ---- 0.99.0 (item 124): handwriting, encryption, the rule for the AI models, the small interface, Read Aloud; 0.100.0: S-J07 to S-J11, S-G05
         {QStringLiteral("S-H01"), QStringLiteral("Handwriting: pen and finger, the pad, the strip"), 60, 60, QString(), caseSH01, false},
         {QStringLiteral("S-H02"), QStringLiteral("Handwriting: the three modes and the button"), 60, 60, QString(), caseSH02, false},
         {QStringLiteral("S-H03"), QStringLiteral("Handwriting: the rest zone"), 45, 45, QString(), caseSH03, false},
@@ -208,6 +215,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-G02"), QStringLiteral("Models: a second model over 50 % of the memory"), 30, 30, QString(), caseSG02, false},
         {QStringLiteral("S-G03"), QStringLiteral("Models: the refusal over 80 % and its reason"), 30, 30, QString(), caseSG03, false},
         {QStringLiteral("S-G04"), QStringLiteral("Models: the message line under the inspector"), 45, 45, QString(), caseSG04, false},
+        {QStringLiteral("S-G05"), QStringLiteral("Models: the download window, a model that does not fit, Remove, the files of removed models"), 60, 60, QString(), caseSG05, false},
         {QStringLiteral("S-S01"), QStringLiteral("Small interface: on and off restore the window"), 60, 60, QString(), caseSS01, false},
         {QStringLiteral("S-S02"), QStringLiteral("Small interface: the round buttons"), 60, 60, QString(), caseSS02, false},
         {QStringLiteral("S-S03"), QStringLiteral("Small interface: upright"), 45, 45, QString(), caseSS03, false},
@@ -216,6 +224,12 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-J03"), QStringLiteral("Read Aloud: Pause and Stop"), 60, 60, QString(), caseSJ03, false},
         {QStringLiteral("S-J04"), QStringLiteral("Read Aloud: a voice the model lacks is greyed"), 45, 45, QString(), caseSJ04, false},
         {QStringLiteral("S-J05"), QStringLiteral("Read Aloud: a model that does not fit is refused with its reason"), 60, 60, QString(), caseSJ05, false},
+        {QStringLiteral("S-J06"), QStringLiteral("Read Aloud: Kokoro chosen in the settings reads (the engine of low-end computers)"), 60, 60, QString(), caseSJ06, false},
+        {QStringLiteral("S-J07"), QStringLiteral("Read Aloud: its page, sliders, presets, the toolbar's drop-down"), 60, 60, QString(), caseSJ07, false},
+        {QStringLiteral("S-J08"), QStringLiteral("Read Aloud: without the model, then with it (Play, Stop, the waiting note)"), 75, 75, QString(), caseSJ08, false},
+        {QStringLiteral("S-J09"), QStringLiteral("Read Aloud: the engine choice and the controls Kokoro hides"), 45, 45, QString(), caseSJ09, false},
+        {QStringLiteral("S-J10"), QStringLiteral("Read Aloud: the pronunciation dialog, kept in the project and its backup"), 60, 60, QString(), caseSJ10, false},
+        {QStringLiteral("S-J11"), QStringLiteral("Read Aloud: the settings of 0.99.0 come over to the one model"), 45, 45, QString(), caseSJ11, false},
         // ---- data safety
         {QStringLiteral("S-D01"), QStringLiteral("Autosave while typing on the large project"), 510, 510, QString(), caseSD01, true},
         {QStringLiteral("S-D01e"), QStringLiteral("Autosave while typing on the large project (encrypted project)"), 673, 673, QString(), caseSD01, true},
@@ -233,6 +247,15 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-Y03"), QStringLiteral("Texts that have not arrived yet"), 60, 60, QString(), caseSY03, true},
         {QStringLiteral("S-Y03e"), QStringLiteral("Texts that have not arrived yet (encrypted project)"), 88, 88, QString(), caseSY03, true},
         {QStringLiteral("S-Y04"), QStringLiteral("A writing week on two computers"), 360, 360, QString(), caseSY04, false},
+        // ---- Live Sync (0.99.0): real programs, each device with its own data folder, on this machine's own address
+        {QStringLiteral("S-F01"), QStringLiteral("Live Sync: pair, share, both write, close and open again"), 90, 170, QString(), caseSF01, false},
+        {QStringLiteral("S-F02"), QStringLiteral("Live Sync: Ask to Edit, Decline, Take Over"), 100, 100, QString(), caseSF02, false},
+        {QStringLiteral("S-F03"), QStringLiteral("Live Sync: the host killed during a stream of commits"), 220, 500, QString(), caseSF03, false},
+        {QStringLiteral("S-F04"), QStringLiteral("Live Sync: failover, the old host's return, the handback"), 230, 300, QString(), caseSF04, false},
+        {QStringLiteral("S-F05"), QStringLiteral("Live Sync: Remove a device, Stop Sharing"), 165, 165, QString(), caseSF05, false},
+        {QStringLiteral("S-F06"), QStringLiteral("Live Sync off: nothing starts, nothing listens"), 60, 60, QString(), caseSF06, false},
+        {QStringLiteral("S-F07"), QStringLiteral("Live Sync: an encrypted project hosted again after a restart"), 160, 160, QString(), caseSF07, false},
+        {QStringLiteral("S-F08"), QStringLiteral("Live Sync: a recovery draft compared, kept as a copy, taken over"), 110, 110, QString(), caseSF08, false},
         // ---- endurance
         {QStringLiteral("S-E01"), QStringLiteral("A writing day in Scrivener format"), 600, 3600, QString(), caseSE01, true},
         {QStringLiteral("S-E02"), QStringLiteral("A writing day in Quillbinder format"), 300, 1200, QString(), caseSE02, true},
@@ -264,6 +287,10 @@ const std::vector<Case> &cases()
         {QStringLiteral("U-24"), QStringLiteral("The focus line in every part and every theme"), 90, 90, QString(), caseU24, false},
         {QStringLiteral("U-25"), QStringLiteral("Link contrast in every theme"), 45, 45, QString(), caseU25, false},
         {QStringLiteral("U-26"), QStringLiteral("The menu walk: depth and names"), 90, 90, QString(), caseU26, false},
+        {QStringLiteral("U-27"), QStringLiteral("The mind map's format bar on several notes at once"), 30, 30, QString(), caseU27, false},
+        {QStringLiteral("U-28"), QStringLiteral("Navigate > Inspect lists a tab added later"), 30, 30, QString(), caseU28, false},
+        {QStringLiteral("U-29"), QStringLiteral("The welcome project in the dark theme"), 40, 40, QString(), caseU29, false},
+        {QStringLiteral("U-30"), QStringLiteral("A cut-off message opens in full, with Copy"), 30, 30, QString(), caseU30, false},
         // ---- whole program (6.4)
         {QStringLiteral("X-01"), QStringLiteral("Real start, real keys"), 240, 240, QString(), caseX01, false},
         {QStringLiteral("X-02"), QStringLiteral("Killed while typing"), 360, 360, QString(), caseX02, false},

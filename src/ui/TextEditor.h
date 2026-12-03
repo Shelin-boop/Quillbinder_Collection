@@ -57,6 +57,7 @@ public:
     void setProjectDocument(Project *project, BinderItem *item, QTextDocument *doc, bool isNotes = false);
     // Show an empty private document (the shared one is going away).
     void detachDocument();
+    void refreshLiveReadOnly();
     Project *project() const { return m_project; }
     BinderItem *item() const { return m_item; }
     bool isNotes() const { return m_isNotes; }
@@ -70,6 +71,8 @@ public:
     // (one gate per project: windows of several shared projects in one process each have their own)
     static void setLockGate(const Project *project, LockGate gate);
     static bool hasLockGate();
+    // 0.100.0 (S-F06): the editors of the project take over the follower's read-only state
+    static void refreshLiveReadOnly(const Project *project);
     // every editor that waits for the lock of this document is told the result
     static void lockResult(const Project *project, const QString &docId, bool granted);
     // whether some editor shows this document (text or notes): the window gives its lock up when none does

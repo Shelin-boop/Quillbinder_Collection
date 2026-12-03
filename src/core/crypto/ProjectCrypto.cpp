@@ -488,16 +488,31 @@ Access accessFor(const QString &projectFolder, QString *fingerprint)
         *fingerprint = s.recipients.writer;
     if (!available())
         return Access::Unavailable;
-    std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+    // REST-5 (0.100.0): the ring's lock is not held while the key store answers (that can take as long as the writer's
+    // wallet prompt); it is taken for each look at the ring
     KeyRing &ring = KeyRing::device();
     // 0.99.0 (encryption review H3): every write is encrypted to both keys, so both public keys must be here; a device
     // with only its secret key would open the project and fail at every save
     QString missing;
-    for (const QString &f : s.recipients.list())
-        if (!ring.contains(f)) {
-            missing = f;
-            break;
+    QStringList locked;
+    bool unlocked = false;
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        for (const QString &f : s.recipients.list())
+            if (!ring.contains(f)) {
+                missing = f;
+                break;
+            }
+        for (const QString &f : s.recipients.list()) {
+            if (f.isEmpty() || !ring.hasSecret(f))
+                continue;
+            if (ring.isUnlocked(f)) {
+                unlocked = true;
+                break;
+            }
+            locked << f;
         }
+    }
     auto ready = [&] {
         if (!missing.isEmpty()) {
             if (fingerprint)
@@ -506,14 +521,8 @@ Access accessFor(const QString &projectFolder, QString *fingerprint)
         }
         return Access::Ready;
     };
-    QStringList locked;
-    for (const QString &f : s.recipients.list()) {
-        if (f.isEmpty() || !ring.hasSecret(f))
-            continue;
-        if (ring.isUnlocked(f))
-            return ready();
-        locked << f;
-    }
+    if (unlocked)
+        return ready();
     // the passphrase kept on this device (a wrong one, or a store that refused, is not tried again in this session; a
     // passphrase typed later and kept is: unlockAndRemember)
     for (const QString &f : std::as_const(locked)) {
@@ -522,7 +531,11 @@ Access accessFor(const QString &projectFolder, QString *fingerprint)
         QByteArray pass;
         const KeyStore::Status st = KeyStore::system().read(KeyStore::passphraseEntry(f), &pass);
         if (st == KeyStore::Status::Ok) {
-            const Error e = ring.unlock(f, pass);
+            Error e;
+            {
+                std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+                e = ring.unlock(f, pass);
+            }
             wipe(pass);
             if (e == Error::None)
                 return ready();
@@ -543,15 +556,38 @@ Error unlockAndRemember(const QString &fingerprint, const QByteArray &passphrase
 {
     if (kept)
         *kept = false;
-    std::lock_guard<std::recursive_mutex> g(deviceRingLock());
-    const Error e = KeyRing::device().unlock(fingerprint, passphrase);
+    Error e;
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        e = KeyRing::device().unlock(fingerprint, passphrase);
+    }
     if (e != Error::None)
         return e;
+    // (the ring's lock is not held while the key store answers: REST-5)
     const KeyStore::Status st = KeyStore::system().write(KeyStore::passphraseEntry(fingerprint), passphrase);
     if (kept)
         *kept = st == KeyStore::Status::Ok;
     if (st == KeyStore::Status::Ok)
         keyStoreTried().remove(fingerprint); // the store holds the right one now
+    return e;
+}
+
+Error unlockAndRememberAsync(const QString &fingerprint, const QByteArray &passphrase, QObject *context, std::function<void(bool)> done)
+{
+    Error e;
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        e = KeyRing::device().unlock(fingerprint, passphrase);
+    }
+    if (e != Error::None)
+        return e;
+    KeyStore::system().writeAsync(KeyStore::passphraseEntry(fingerprint), passphrase, context,
+                                  [fingerprint, done](KeyStore::Status st, const QByteArray &, const QString &) {
+                                      if (st == KeyStore::Status::Ok)
+                                          keyStoreTried().remove(fingerprint);   // the store holds the right one now
+                                      if (done)
+                                          done(st == KeyStore::Status::Ok);
+                                  });
     return e;
 }
 

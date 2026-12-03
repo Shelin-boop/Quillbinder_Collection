@@ -58,7 +58,7 @@ def others(files):
     [(file, what it is, how to use it)], only those the release has. Android has neither."""
     win = lambda f: "windows" in f.lower()
     first = lambda test: next((f for f in files if test(f)), "")
-    alone = "without the add-ons; they can be installed later, one by one"
+    alone = "with its add-ons built in, without the extra video and audio formats and the engine packages (they can be installed later)"
     update = "for a Quillbinder you already have (%s)" % INSTALL
     linux = [
         (first(lambda f: f.endswith(".AppImage") and "-full-" not in f), "The program alone (the small AppImage)", alone),
@@ -98,6 +98,15 @@ def extras(files):
 SIZES = {}
 
 
+def builtin_ids(root=ROOT):
+    """The add-ons that are parts of the program (0.100.0, packaging/builtin-addons.txt): no files of their own on a release."""
+    try:
+        with open(os.path.join(root, "packaging", "builtin-addons.txt"), encoding="utf-8") as f:
+            return {l.strip() for l in f if l.strip() and not l.startswith("#")}
+    except OSError:
+        return set()
+
+
 def known_addons(root=ROOT):
     """{id: (name, one line)} of the project's own add-ons (addons/<id>/manifest.json) and the official ones (0.94.0)."""
     out = {}
@@ -130,7 +139,7 @@ def addon_rows(files, root=ROOT):
     """The add-on packages of a release, by system (0.94.0): {"linux": [(file, name, line, bytes)], "windows": ..., "android": ...}.
     Only packages of add-ons that are known (addons/ and official-addons/); the program update and the audio and video
     package have their own lines."""
-    known = known_addons(root)
+    known = {k: v for k, v in known_addons(root).items() if k not in builtin_ids(root)}
     ids = sorted(known, key=len, reverse=True)
     out = {"linux": [], "windows": [], "android": []}
     for f in files:
@@ -215,7 +224,7 @@ def shown_of(tag):
 
 
 def space_note(addon_bytes):
-    """The space the full version's add-ons take beside its button (0.94.0); nothing when the release gives no number."""
+    """The space the full version's own add-ons (the extra formats and the engines, 0.100.0) take beside its button (0.94.0); nothing when the release gives no number."""
     if addon_bytes <= 0:
         return ""
     mb = max(1, int(round(addon_bytes / 1e6)))
@@ -381,7 +390,7 @@ def page(files, tag, also=(), addon_bytes=0):
         cards.append('    <section class="system" data-system="%s">\n      <h2>%s <span>%s</span></h2>\n      %s\n    </section>'
                      % (key, html.escape(name), html.escape(detail), body))
     body = ("""  <h1>Quillbinder %(shown)s</h1>
-  <p class="lead">A writing studio for long texts. The full version: the program with all add-ons, one download.</p>
+  <p class="lead">A writing studio for long texts. The full version: the program with all its add-ons, one download.</p>
   <div id="systems">
 %(cards)s
   </div>

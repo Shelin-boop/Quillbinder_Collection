@@ -17,7 +17,11 @@
 // password); meanwhile the program's windows are drawn, but take no input.
 #include <QByteArray>
 #include <QString>
+#include <atomic>
+#include <functional>
 #include <memory>
+
+class QObject;
 
 namespace qb {
 namespace crypto {
@@ -39,6 +43,35 @@ public:
     virtual Status write(const QString &entry, const QByteArray &secret, QString *error = nullptr) = 0;
     virtual Status read(const QString &entry, QByteArray *secret, QString *error = nullptr) = 0;
     virtual Status remove(const QString &entry, QString *error = nullptr) = 0;
+
+    // REST-5 (0.100.0): the calls without waiting. The answer comes later, always through the event loop of `context`'s thread (never
+    // inside the call), as done(status, secret, error); `context` ends the callback when it is destroyed. The window stays usable
+    // meanwhile; the writer's action that needs the answer goes on in `done`. A store that has no thread of its own for the call
+    // (the test stores) answers at the next turn of the event loop.
+    using Done = std::function<void(Status status, const QByteArray &secret, const QString &error)>;
+    struct Pending {
+        std::atomic<bool> finished{false};
+        std::function<void()> onStop;
+        // "Stop waiting": done is called at once with Failed and a sentence that says so; the late answer is dropped, and a
+        // passphrase that the store takes after all is removed again (the writer was told that it was not kept)
+        void stop()
+        {
+            if (onStop)
+                onStop();
+        }
+    };
+    virtual std::shared_ptr<Pending> readAsync(const QString &entry, QObject *context, Done done);
+    virtual std::shared_ptr<Pending> writeAsync(const QString &entry, const QByteArray &secret, QObject *context, Done done);
+    virtual std::shared_ptr<Pending> removeAsync(const QString &entry, QObject *context, Done done);
+
+    // REST-5: the call of the sync functions above, made in the window's thread, shows a note with "Stop waiting" when the key
+    // store has not answered after a few seconds (a wallet prompt that waits for the writer is not a hang, so the wait is the
+    // writer's to end). The handler (set by the program's window) runs a small modal wait until `finished()` is true or the
+    // writer stops; it returns true when the writer stopped. None set (the tests, a program without windows): the wait ends by
+    // its own timeout.
+    using WaitHandler = std::function<bool(const std::function<bool()> &finished)>;
+    static void setWaitHandler(WaitHandler handler);
+    static WaitHandler currentWaitHandler();
 
     // the service name entries are kept under ("Quillbinder")
     static QString service();

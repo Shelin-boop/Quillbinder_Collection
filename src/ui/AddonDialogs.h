@@ -7,6 +7,7 @@ class QLabel;
 class QListWidget;
 class QPushButton;
 class QTreeWidget;
+class QTreeWidgetItem;
 class QTextBrowser;
 
 namespace qb {
@@ -43,6 +44,8 @@ private:
 
     QTreeWidget *m_versions;
     QTreeWidget *m_addons;
+    QTreeWidget *m_parts; // 0.100.0 (item 145): the built-in parts and the downloaded spelling dictionaries
+    QTreeWidgetItem *selectedAddon() const;
     QTextBrowser *m_details;
     QPushButton *m_useVersion, *m_removeVersion, *m_removeAddon;
     QLabel *m_restartHint;

@@ -1,11 +1,12 @@
 #pragma once
-// The panel of the add-on: the text to work on, the controls, and the result, in which each change is marked and
-// every word can be clicked for the original and for other words. In the inspector the parts stand one above the
-// other; in the add-on's window side by side (input left, output right) with the controls above and between.
-#include "Dictionary.h"
-#include "EngineApi.h"
-#include "Languages.h"
-#include "Logic.h"
+// The Translation Helper's panel (2.0, rebuilt): four panes. Input (a third), settings and operation (a sixth), output (a third)
+// and explanation (a sixth). In the inspector they stand one above the other in that order; in the separate window the
+// settings run across the top, input and output stand side by side, and the explanation runs across the bottom.
+//
+// The panel never works itself: it builds a Request in the main thread and hands it to the tool's one job queue (Jobs.h); a
+// new input or another setting replaces the job that runs, Stop ends it, and the answer comes back by id (an answer of a
+// replaced job is dropped). Nothing is carried over from run to run.
+#include "Work.h"
 
 #include <QHash>
 #include <QPlainTextEdit>
@@ -14,50 +15,47 @@
 #include <QTimer>
 #include <QWidget>
 
-#include <atomic>
-#include <memory>
-
 class QComboBox;
-class QGridLayout;
 class QLabel;
 class QMenu;
 class QProgressBar;
 class QPushButton;
+class QScrollArea;
 class QSplitter;
-class QToolButton;
 
 namespace tp {
 
 class TranslateTool;
 class Panel;
 
-// One request for other words, prepared in the main thread; the engine part may then run in any thread (it touches
-// only the engine, which has its own lock).
-struct AltJob {
-    EngineInterface *engine = nullptr;
-    QString slot;
-    ModelFiles files;
-    int threads = 0;
-    QString source, current;
-    int word = -1;
-    RunOptions options;
-};
-
-// The input: the usual editing, plus "Other Words for ..." in its context menu (English text).
+// The input: the usual editing; a single click that rests on a word for about a second shows words of a similar meaning.
 class InputEdit : public QPlainTextEdit
 {
     Q_OBJECT
 public:
-    InputEdit(tp::Panel *panel, QWidget *parent);   // tp:: because QFrame has an enum value Panel
+    explicit InputEdit(QWidget *parent);
+    void setRestDelay(int ms) { m_rest.setInterval(ms); }
+    int restDelay() const { return m_rest.interval(); }
+    // Puts the text in as one edit: Undo brings the text that was there back.
+    void replaceAll(const QString &text);
+signals:
+    void wordDoubleClicked(int position);
+    void wordRested(int position, const QPoint &globalPos);
 protected:
-    void contextMenuEvent(QContextMenuEvent *e) override;
+    void mousePressEvent(QMouseEvent *e) override;
+    void mouseMoveEvent(QMouseEvent *e) override;
+    void mouseReleaseEvent(QMouseEvent *e) override;
+    void mouseDoubleClickEvent(QMouseEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
-    void mouseDoubleClickEvent(QMouseEvent *e) override;   // 1.1: the word goes into the information area
 private:
-    tp::Panel *m_panel;
+    QTimer m_rest;
+    QPoint m_pressPos;
+    int m_restPos = -1;
+    QPoint m_restGlobal;
 };
 
-// The result: read only; a click on a word opens its menu, a double click (1.1) shows it in the information area.
+// The output: read only. A click on a word of a sentence offers other words; a click on a colored word of the lists under a
+// single word offers "Use this word"; a double click shows the dictionary description of the word in the explanation.
 class OutputView : public QTextBrowser
 {
     Q_OBJECT
@@ -67,17 +65,14 @@ public:
 signals:
     void wordClicked(int position, const QPoint &globalPos);
     void wordDoubleClicked(int position);
-    void linkClicked(const QString &href);          // a word of the suggestions under a single word (1.1)
-    void contextRequested(const QPoint &globalPos);
+    void linkClicked(const QString &href, const QPoint &globalPos);
 protected:
     void mousePressEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
     void mouseDoubleClickEvent(QMouseEvent *e) override;
-    void contextMenuEvent(QContextMenuEvent *e) override;
 private:
     QPoint m_pressPos;
-    // a click waits for the double-click time: a double click is no click (its menu would cover the word)
-    QTimer m_clickTimer;
+    QTimer m_clickTimer;   // a click waits for the double-click time: a double click is no click
     int m_clickPos = -1;
     QPoint m_clickGlobal;
 };
@@ -87,252 +82,170 @@ class Panel : public QWidget
     Q_OBJECT
 public:
     enum class Place { Inspector, Window };
+    enum class Pane { Input, Settings, Output, Explanation };
     Panel(TranslateTool *tool, Place place, QWidget *parent);
     ~Panel() override;
 
-    void setInput(const QString &text);   // (does not start live work: a run follows when wanted)
-    QString inputText() const;
-    QString resultText() const;        // the result as the writer has decided (what Copy and Into Editor give)
-    bool isBusy() const { return m_busy; }
-    void reloadSettings();             // models and rules after File > Options
+    Place place() const { return m_place; }
 
-    // the parts, for the tests
+    // ---- the text
+    void setInput(const QString &text);        // as the program does it: no run follows until runNow() or a pause in typing
+    QString inputText() const;
+    QString resultText() const;                // the top output (what Copy and Into Editor give)
     InputEdit *input() const { return m_input; }
     OutputView *output() const { return m_output; }
+    QTextBrowser *explanation() const { return m_explain; }
+
+    // ---- the panes (for the layout and the checks)
+    QWidget *pane(Pane p) const;
+    QSplitter *mainSplitter() const { return m_split; }
+    QSplitter *ioSplitter() const { return m_ioSplit; }          // the window: input beside output
+    int zoomSteps(Pane p) const { return m_zoom.value(int(p), 0); }
+    void zoomPane(Pane p, int steps);                              // Ctrl+wheel does this for the pane under the pointer
+    QLabel *fixedLine() const { return m_fixed; }
+
+    // ---- the settings pane
+    QComboBox *inLanguageBox() const { return m_inLang; }
+    QComboBox *outLanguageBox() const { return m_outLang; }
+    QComboBox *styleBox() const { return m_style; }                // Correct / By meaning (translating)
+    QComboBox *toneBox() const { return m_tone; }                  // Formal / Informal / Novel
+    QComboBox *taskBox() const { return m_task; }                  // Proofreading / Translation / Automatic
+    QPushButton *backButton() const { return m_back; }
+    QPushButton *intoEditorButton() const { return m_into; }
+    QPushButton *copyButton() const { return m_copy; }
+    QPushButton *stopButton() const { return m_stop; }
+    QPushButton *windowButton() const { return m_window; }
+    // what a writer's choice in a drop-down does (the checks use these)
+    void chooseInLanguage(const QString &code);                    // "auto" or a code
+    void chooseOutLanguage(const QString &code);
+    void chooseStyle(const QString &id);                           // "correct", "meaning"
+    void chooseTone(const QString &id);                            // "formal", "informal", "novel"
+    void chooseTask(const QString &id);                            // "auto", "proofread", "translate"
+
+    // ---- operation
+    bool isBusy() const { return m_busy; }
     QString status() const;
-    QString notes() const;
-    int changeCount() const;
-    // what a click on the word at that document position of the result offers (the tests use it without a menu)
-    struct WordInfo {
+    QLabel *statusLabel() const { return m_status; }
+    QProgressBar *progressBar() const { return m_progress; }
+    QStringList notes() const { return m_out.notes; }
+    const Outcome &outcome() const { return m_out; }
+    bool hasResult() const { return m_hasResult; }
+    int typingPause() const;
+    // a pause in typing has not run out yet
+    bool runPending() const { return m_pause.isActive(); }
+    // other words for a word of a sentence of the output: the blocking version for the checks
+    struct WordPlace {
         int unit = -1, word = -1, segment = -1;
         QString text;
     };
-    WordInfo wordAt(int position) const;
-    void setSegmentAccepted(int unit, int segment, bool accepted);
-    void setAllAccepted(bool accepted);
-    // other words for a word of the result or of the input; blocking variants for the tests
-    QList<Alternative> outputAlternatives(int unit, int word, QString *error);
-    void chooseOutputAlternative(int unit, const Alternative &a);
-    struct InputPlace {
-        int block = -1, start = -1, length = 0, word = -1;
-        QString sentence, wordText;
-    };
-    InputPlace inputPlace(int position) const;
-    QList<Alternative> inputAlternatives(const InputPlace &place, QString *error);
-    void chooseInputAlternative(const InputPlace &place, const Alternative &a);
+    WordPlace wordAt(int position) const;
+    void applyAlternative(int unit, const Alternative &a);
+    void toggleSegment(int unit, int segment);
+    // a single word: the clicked word of the lists becomes the top output
+    void useWord(const QString &word);
+    // the dictionary description of a word, in the explanation pane
+    void describe(const QString &lang, const QString &word);
+    void describeInput(int position);
+    void describeOutput(int position);
+    // the similar words for the word of the input at that position, as the click shows them
+    QList<WordClass> similarAt(int position, QString *word = nullptr, QString *lang = nullptr) const;
+    // the transient languages of Translate back: the settings come back with the next input
+    bool isTransient() const { return m_transient; }
 
-    // ---- 1.1
-    // live work: about a second after the writer stops typing, the changed sentences are worked on again
-    bool isLive() const;
-    void setLive(bool on);
-    QToolButton *liveButton() const { return m_live; }
-    // the information area: a double click on a word of the input or the result shows its spelling suggestions,
-    // words of a similar meaning and the model's other words
-    QTextBrowser *info() const { return m_info; }
-    void showInfoForOutput(int position);
-    void showInfoForInput(int position);
-    // a single word in the input: the word as it should be, and below it every suggestion for it
-    // 1.3: a class of the German dictionary (translating a German word), or a class of an English word (English to German)
-    struct DictSense {
-        QStringList english;    // the English words of the meaning
-        QString definition;
-    };
-    struct DictClass {
-        QString headword, pos, gender;
-        QList<DictSense> senses;
-        QString modelWord;      // the small model's word, for a class the dictionary has no English word for
-    };
-    struct SingleWord {
-        bool on = false;
-        QString kind;           // "proofread", "de-en" (German word to English), "en-de"; 1.5: "pair-en", "pair"
-        QString lang;           // 1.5: the language of the word (the dictionary it came from)
-        QString word;           // as typed
-        QString result;         // as it should be
-        QString resultPos;      // the word class of the chosen word (translations), empty: not known
-        QStringList spelling;   // when it is misspelled
-        QString base;           // the form the similar words are for ("walk" for "walked")
-        QList<Similar> similar;
-        QStringList modelWords; // proofreading: the model's other words (they come a moment later)
-        bool modelPending = false;
-        // 1.3
-        QList<DictClass> classes;       // the German dictionary's entries, or the classes of an English word
-        bool fromDictionary = false;    // the German dictionary had the word
-        bool fromModel = false;         // some of the words are the small model's: the warning
-        QString note;                   // what the writer should know: the dictionary is missing, a model is missing ...
-        QList<EnglishClass> meanings;   // what an English word means (WordNet)
-        QString meaningText;            // or a model's words for it
-        QString meaningModel;           // the model that wrote it
-        QString meaningNote;            // why there is none
-        bool meaningPending = false;
-        QStringList expanded;           // the lists shown in full ("more")
-    };
-    const SingleWord &singleWord() const { return m_single; }
-    int cachedSentences() const { return int(m_cache.size()); }
-
-    // ---- 1.3
-    // 1.5: Pair is every other pair of the eleven languages (one model, or two through English)
-    enum class Direction { Proofread, DeToEn, EnToDe, Pair };
-    Direction direction() const { return m_dir; }          // of the last run (or of the settings, before the first)
-    Direction directionNow() const;                        // of the settings and the text now
-    QComboBox *modelBox() const { return m_model; }
-    QComboBox *styleBox() const { return m_style; }
-    QComboBox *taskBox() const { return m_task; }
-    QPushButton *swapButton() const { return m_swap; }
-    QPushButton *backButton() const { return m_backButton; }
-    QTextBrowser *backView() const { return m_back; }
-    QStringList otherTranslations() const { return m_variants; }
-    bool variantsPending() const { return m_variantsPending; }
-    // the output pane's text of the lists under a single word, for the checks: see output()->toPlainText()
-
-    // ---- 1.4
-    // the notice at the top: what is missing (a model, the German dictionary) and a button to the add-on's options
-    QWidget *notice() const { return m_notice; }
-    QLabel *noticeLabel() const { return m_noticeText; }
-    QPushButton *noticeButton() const { return m_noticeButton; }
-    QStringList missingParts() const;      // "a translation model (German to English)", "the German dictionary" ...
-
-    // ---- 1.5: the Translation Helper
-    // the two language lists (drop-downs) of the task "Translate", and the fixed line that says the tool only suggests
-    QComboBox *fromLanguageBox() const { return m_langFrom; }
-    QComboBox *toLanguageBox() const { return m_langTo; }
-    QLabel *suggestionsLabel() const { return m_suggestions; }
-    QLabel *languageArrow() const { return m_langArrow; }
-    QString fromLanguage() const;          // the language of the text now ("de" ... ; Proofread: "en")
-    QString toLanguage() const;            // the language of the result now
-    void setLanguages(const QString &from, const QString &to);   // sets the task "Translate" and the two lists
-    // the models a pair of languages needs and the first of them that is not downloaded (catalog ids); `steps` is empty
-    // for two equal languages
-    QStringList pairModelIds(const QString &from, const QString &to, QStringList *missing = nullptr) const;
-    // the models the engine used for the last pair translation, in order (for the checks)
-    QStringList lastPairModels() const { return m_pairModels; }
-    // the text the last step of a pair translation got (English in a pair through English), for the checks
-    QString pivotText(int unit = 0) const { return m_units.value(unit).pivot; }
+    // The state of another panel (the text, the result): the panel that takes the work over when the window opens or closes.
+    void takeOver(Panel *other);
+    void reloadSettings();             // models, rules and languages after File > Options or the update (works again)
+    void reloadSettingsQuietly();      // the drop-downs show the settings (another panel changed them); no work follows
+    void moveToWindow();               // the window button of the inspector
+    void moveToInspector();            // the window button of the window
 
 public slots:
-    void swapDirection();    // German to English becomes English to German and back; the result moves into the input
-    void translateBack();    // the result translated back into the language of the input, shown under it
-    void run();
+    void runNow();                     // starts at once (no pause)
     void stop();
-    void takeFromEditor();
+    void translateBack();
     void putIntoEditor();
     void copyResult();
-    void showInputAlternatives(int position, const QPoint &globalPos);
 
 signals:
-    void finished();   // a run ended (also stopped or failed)
+    void finished();                   // a run ended (also stopped or failed)
+    void explanationShown();           // a dictionary description arrived in the explanation pane
+    void otherWordsShown(int count);   // the menu of other words for a word of the output has its words (or none)
+    void similarShown(const QString &word, int classes);   // the input's similar words were shown for the clicked word
 
 protected:
     void showEvent(QShowEvent *e) override;
+    bool eventFilter(QObject *watched, QEvent *e) override;
 
 private:
-    struct Unit {
-        QString original;    // what the writer wrote (this sentence or these sentences)
-        QString modelInput;  // what the model got (rules before the model, plain quotes)
-        QString raw;         // what the model wrote
-        QList<Segment> segments;
-        QString flag;        // why the original was kept
-        QString pivot;       // 1.5: a pair through English: what the first model wrote (the second one's input)
-    };
-    QString currentTask() const;          // "auto", "proofread", "translate"
-    QString stylePrefix() const;
-    // 1.1: what a chat model is told: "correct", "formal", "paraphrase" or "translate"
-    static QString systemFor(const QString &what);
-    static QStringList examplesFor(const QString &what);
-    bool chatModel(const QString &modelId) const;
-    void runNow(bool live);
-    void liveTyped();
-    void finishSingle();
-    void requestSingleModelWords();
-    void fillInfo();
+    struct DictionaryNote;
     void buildInspectorLayout();
     void buildWindowLayout();
-    void updateModelBox();
-    void updateModeUi();
-    void updateNotice();
-    static QString noModelText(const QString &from, const QString &to, const QStringList &missing);
-    void runSingleTranslation(const QString &word);
-    void runPair(const QString &text, const QHash<QString, QList<Segment>> &previous);
-    void translateBackPair();
-    void updateLanguageUi();
-    void syncLanguageBoxes();
-    void saveLanguages();
-    void finishSingleTranslation(const SingleWord &w, const QString &error);
-    void requestChatMeaning();
-    void requestVariants();
-    void pickWord(const QString &word, const QString &pos);
-    void showBack(const QString &html);
-    QString kindOf(Direction d) const;
-    QString workKey() const;           // "correct", "formal", "translate" or "translate-de"
-    Rules rulesForRun() const;
-    Direction directionFor(const QString &task, const QString &text) const;   // 1.4: not static (a lone word asks the dictionary)
-    void setBusy(bool busy);
+    QWidget *buildSettingsPane();
+    void fillLanguageBoxes();
+    void syncBoxesFromSettings();
+    void settingChanged();             // the writer chose something: save, then work again
+    void userTyped();
+    void startWork();
+    bool buildRequest(Request *r, QString *problem);
+    void deliver(quint64 gen, const Outcome &o);
+    void applyOutcome(const Outcome &o);
     void setStatus(const QString &text);
-    void finishRun(const QStringList &results, const QString &error, double seconds, bool stopped);
-    void linkClicked(const QString &href);
+    void setBusy(bool busy);
+    void updateButtons();
+    void updateNotice();
     void render();
     void renderSingle(QTextCursor &c, const QTextCharFormat &plain);
     QString unitText(int unit) const;
     void outputClicked(int position, const QPoint &globalPos);
-    void outputContextMenu(const QPoint &globalPos);
-    QString slot() const { return kindOf(m_dir); }
-    bool proofreading() const { return m_dir == Direction::Proofread; }
-    bool realWord(const QString &word) const;
-    bool outputJob(int unit, int word, AltJob *job, QString *error);
-    QList<Alternative> filterAlternatives(const QList<Alternative> &alts, const QString &currentWord) const;
+    void closeWordMenu();
+    bool resultOutdated() const;
+    void listClicked(const QString &href, const QPoint &globalPos);
+    void inputRested(int position, const QPoint &globalPos);
+    QString slotName() const { return QStringLiteral("main"); }
+    void saveSplitters();
+    void applyZoom();
+    void resetTransient();
+    QString languageOfInput() const;
+    QString inputWordAt(int position, QString *langOut) const;
+    void showSimilarMenu(int position, const QPoint &globalPos, const QString &word, const QList<WordClass> &classes);
+    QString htmlFor(const WordInfo &info) const;
+    QString posLabel(const QString &pos, const QString &gender) const;
 
     TranslateTool *m_tool;
     Place m_place;
+    // the panes
+    QWidget *m_inputPane = nullptr, *m_settingsPane = nullptr, *m_outputPane = nullptr, *m_explainPane = nullptr;
+    QScrollArea *m_settingsScroll = nullptr;
+    QWidget *m_settingsBody = nullptr;
     InputEdit *m_input = nullptr;
     OutputView *m_output = nullptr;
-    QComboBox *m_task = nullptr, *m_style = nullptr, *m_model = nullptr, *m_langFrom = nullptr, *m_langTo = nullptr;
-    QLabel *m_suggestions = nullptr, *m_langArrow = nullptr;
-    QPushButton *m_go = nullptr;
-    QToolButton *m_from = nullptr, *m_into = nullptr, *m_copy = nullptr, *m_stop = nullptr, *m_models = nullptr;
-    QLabel *m_status = nullptr, *m_notes = nullptr, *m_noticeText = nullptr;
+    QTextBrowser *m_explain = nullptr;
+    QLabel *m_fixed = nullptr, *m_status = nullptr, *m_notesLabel = nullptr, *m_noticeText = nullptr;
     QWidget *m_notice = nullptr;
     QPushButton *m_noticeButton = nullptr;
     QProgressBar *m_progress = nullptr;
-    QSplitter *m_split = nullptr;
-    QTextBrowser *m_info = nullptr;
-    QToolButton *m_live = nullptr;
-    QPushButton *m_swap = nullptr, *m_backButton = nullptr;
-    QTextBrowser *m_back = nullptr;
-    QGridLayout *m_controls = nullptr;     // the inspector's controls (the model box spans two columns without a style list)
-    Direction m_dir = Direction::Proofread;
-    QString m_modeKind;                    // the kind the model box shows now
-    QStringList m_variants;                // other complete translations of a short text
-    bool m_variantsPending = false;
-    int m_variantsRequest = 0;
-    int m_meaningRequest = 0;
-    int m_singleTranslationRequest = 0;
-
-    QString m_lang = QStringLiteral("en");
-    QString m_srcLang = QStringLiteral("de"), m_tgtLang = QStringLiteral("en");   // 1.5: of the last run
-    QStringList m_pairModels, m_pendingPivots;
-    QString m_styleId;
-    Plan m_plan;
-    QList<Unit> m_units;
-    QStringList m_noteList;
-    bool m_busy = false;
-    std::shared_ptr<std::atomic_bool> m_cancel;
-    QPointer<QMenu> m_wordMenu;
-    int m_request = 0;   // the latest alternatives request (older answers are dropped)
+    QSplitter *m_split = nullptr, *m_ioSplit = nullptr;
+    QComboBox *m_inLang = nullptr, *m_outLang = nullptr, *m_style = nullptr, *m_tone = nullptr, *m_task = nullptr;
+    QPushButton *m_back = nullptr, *m_into = nullptr, *m_copy = nullptr, *m_stop = nullptr, *m_window = nullptr;
     bool m_sized = false;
-
-    // 1.1
-    QTimer m_liveTimer;
-    bool m_rerun = false;           // the writer typed on while a run was busy: run again when it ends
-    bool m_liveRun = false;         // the run was started by typing (no "There is no text" message)
-    QList<int> m_sent;              // the units given to the model in this run (the others came from the cache)
-    QHash<QString, QString> m_cache;   // what the model wrote for a text, by model, instruction and text
-    QString m_runKey;               // model and instruction of this run, for the cache
-    SingleWord m_single;
-    int m_singleRequest = 0;
-    // the information area's word
-    QString m_infoWord;
-    QString m_infoContext;          // "input" or "output", and whether the word is English
-    bool m_infoEnglish = true;
-    int m_infoRequest = 0;
+    QHash<int, int> m_zoom;
+    QHash<int, int> m_baseSize;        // the font size of each pane before zooming
+    // the work
+    bool m_busy = false;
+    bool m_programmatic = false;       // the program, not the writer, changes the input
+    bool m_transient = false;          // Translate back: the languages of this run are not the settings
+    QString m_transientIn, m_transientOut;
+    quint64 m_gen = 0;                 // the job whose answer counts
+    quint64 m_job = 0;                 // its number in the queue
+    bool m_stopped = false;
+    QTimer m_pause;
+    Outcome m_out;
+    bool m_hasResult = false;
+    QPointer<QMenu> m_wordMenu;
+    int m_altRequest = 0;
+    quint64 m_resultSerial = 0;        // changes with every result that is shown, and when it is cleared (TRANSLATION-3)
+    quint64 m_describeSerial = 0;      // the lookup whose answer counts (TRANSLATION-4)
+    quint64 m_similarSerial = 0;
 };
 
 } // namespace tp

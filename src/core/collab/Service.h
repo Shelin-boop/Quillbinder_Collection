@@ -44,6 +44,8 @@ class ServiceStatus;
 class Service : public QObject {
     Q_OBJECT
 public:
+    // the sentence shown when a device of another version of Live Sync (0.99.x) is met
+    static QString wireVersionText();
     struct Config {
         QString dir;                 // Live Sync's folder (the registry, peers, device.json, replicas); default: DeviceIdentity::standardDir()
         net::DeviceIdentity *identity = nullptr; // not owned; default: this device's own (loaded at start)
@@ -253,6 +255,8 @@ private:
     QStringList ownAddresses() const;
     net::TrustPolicy memberTrust();
     bool blocked(const QString &device) const; // a test build's way to cut the network between two devices
+    void noteWireRefusal(const QString &code);
+    qint64 m_wireNoticeAt = 0;
     void onTlsLink(net::TlsLink *link);
     void route(net::TlsLink *link, const net::Frame &first);
     void answerProjectList(net::TlsLink *link, const QJsonObject &m);
@@ -287,6 +291,13 @@ private:
     std::unique_ptr<Discovery> m_discovery;
     std::unique_ptr<LocalServer> m_local;
     QString m_localName;
+    // AU-23: the id this device announces on the network now (it changes every hour; see DeviceIdentity::announcedId)
+    QList<Discovery::Pub> announcedNow();
+    qint64 announceHour() const;
+    bool peerAnnounces(const net::PeerRecord &r, const QString &id) const { return r.announces(id, announceHour()); }
+    void refreshAnnouncedId();
+    QStringList m_announced;   // the ids announced now (to be told apart from the other devices' in the list of what is found)
+    QString m_announcedKey, m_pairId;
     net::PairingWindow m_pairWindow;
     QPointer<net::PairingSession> m_pairing;
     QPointer<net::TlsLink> m_pairLink;

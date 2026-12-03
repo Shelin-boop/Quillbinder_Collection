@@ -9,12 +9,17 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSaveFile>
 #include <QStringList>
+
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+#include <sys/resource.h>
+#endif
 
 #ifdef QB_HAVE_BOTAN_TLS
 #include <botan/aead.h>
@@ -47,6 +52,50 @@ Wallet::UnlockHandler &handler()
 
 } // namespace
 
+namespace {
+// 0.100.0 (AU-26): a plain copy of a secret is overwritten when it is no longer needed (volatile: the compiler may not leave it out)
+void wipeBytes(QByteArray &data)
+{
+    if (data.isEmpty())
+        return;
+    volatile char *p = data.data(); // (detaches first: the bytes wiped are this buffer's own)
+    for (qsizetype i = 0; i < data.size(); ++i)
+        p[i] = 0;
+    data.clear();
+}
+// LIVESYNC-7: while a wallet is unlocked no core file is written for this process (a core file of a crash would hold the key and
+// the entries); the limit is given back when the last wallet is locked
+QMutex coreMutex;
+int unlockedWallets = 0;
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+rlimit savedCore{};
+#endif
+void noCoreDumps(bool on)
+{
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    QMutexLocker l(&coreMutex);
+    if (on) {
+        if (unlockedWallets++ == 0 && getrlimit(RLIMIT_CORE, &savedCore) == 0) {
+            rlimit zero = savedCore;
+            zero.rlim_cur = 0;
+            setrlimit(RLIMIT_CORE, &zero);
+        }
+    } else if (unlockedWallets > 0 && --unlockedWallets == 0) {
+        setrlimit(RLIMIT_CORE, &savedCore);
+    }
+#else
+    Q_UNUSED(on);
+#endif
+}
+
+void wipeEntries(QHash<QString, QByteArray> &entries)
+{
+    for (auto it = entries.begin(); it != entries.end(); ++it)
+        wipeBytes(it.value());
+    entries.clear();
+}
+} // namespace
+
 struct Wallet::Impl {
     QString file;
     bool unlocked = false;
@@ -68,6 +117,8 @@ struct Wallet::Impl {
         Botan::zap(key);
         key.clear();
 #endif
+        if (unlocked)
+            noCoreDumps(false);
         unlocked = false;
     }
 };
@@ -93,11 +144,150 @@ Botan::secure_vector<uint8_t> derive(const QString &passphrase, const QByteArray
 {
     const auto family = Botan::PasswordHashFamily::create_or_throw("Argon2id");
     const auto hash = family->from_params(m, t, p);
-    const QByteArray pw = passphrase.normalized(QString::NormalizationForm_C).toUtf8();
+    QByteArray pw = passphrase.normalized(QString::NormalizationForm_C).toUtf8();
     Botan::secure_vector<uint8_t> out(kKeyBytes);
     hash->derive_key(out.data(), out.size(), pw.constData(), size_t(pw.size()),
                      reinterpret_cast<const uint8_t *>(salt.constData()), size_t(salt.size()));
+    wipeBytes(pw); // (AU-26)
     return out;
+}
+
+// LIVESYNC-7: the body of the wallet (JSON, as before: {"entries":{"name":"base64",...}}) is written and read here without Qt's JSON
+// classes, so that no copy of a secret lies around as a QString or QJsonValue in freed memory: the base64 text exists only in a
+// secure_vector (zeroed when freed) and the decoded bytes only where they are kept
+const char kB64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+void putText(Botan::secure_vector<uint8_t> &out, const QByteArray &t) { out.insert(out.end(), t.begin(), t.end()); }
+
+void putBase64(Botan::secure_vector<uint8_t> &out, const QByteArray &in)
+{
+    const auto *b = reinterpret_cast<const uint8_t *>(in.constData());
+    const size_t n = size_t(in.size());
+    for (size_t i = 0; i < n; i += 3) {
+        const uint32_t v = (uint32_t(b[i]) << 16) | (i + 1 < n ? uint32_t(b[i + 1]) << 8 : 0) | (i + 2 < n ? uint32_t(b[i + 2]) : 0);
+        out.push_back(uint8_t(kB64[(v >> 18) & 63]));
+        out.push_back(uint8_t(kB64[(v >> 12) & 63]));
+        out.push_back(i + 1 < n ? uint8_t(kB64[(v >> 6) & 63]) : uint8_t('='));
+        out.push_back(i + 2 < n ? uint8_t(kB64[v & 63]) : uint8_t('='));
+    }
+}
+
+// a name as a quoted JSON string (names are no secrets)
+QByteArray quotedName(const QString &name)
+{
+    QByteArray j = QJsonDocument(QJsonArray{name}).toJson(QJsonDocument::Compact); // ["name"]
+    return j.mid(1, j.size() - 2);
+}
+
+Botan::secure_vector<uint8_t> bodyOf(const QHash<QString, QByteArray> &entries)
+{
+    Botan::secure_vector<uint8_t> out;
+    putText(out, QByteArrayLiteral("{\"entries\":{"));
+    QStringList names = entries.keys();
+    names.sort();
+    bool first = true;
+    for (const QString &n : std::as_const(names)) {
+        if (!first)
+            out.push_back(',');
+        first = false;
+        putText(out, quotedName(n));
+        putText(out, QByteArrayLiteral(":\""));
+        putBase64(out, entries.value(n));
+        out.push_back('"');
+    }
+    putText(out, QByteArrayLiteral("}}"));
+    return out;
+}
+
+int b64v(uint8_t c)
+{
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+    if (c >= '0' && c <= '9') return c - '0' + 52;
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    return -1;
+}
+
+// reads the body written by bodyOf (and by the versions before, which used Qt's JSON: the same shape, escapes in the values
+// are only "\/"); false when it does not have that shape
+bool parseBody(const Botan::secure_vector<uint8_t> &buf, QHash<QString, QByteArray> *out)
+{
+    size_t i = 0;
+    const size_t n = buf.size();
+    auto ws = [&] {
+        while (i < n && (buf[i] == ' ' || buf[i] == '\n' || buf[i] == '\t' || buf[i] == '\r'))
+            ++i;
+    };
+    auto lit = [&](const char *t) {
+        ws();
+        for (; *t; ++t, ++i)
+            if (i >= n || buf[i] != uint8_t(*t))
+                return false;
+        return true;
+    };
+    // a string's raw bytes (after the opening quote up to the closing one); escapes are kept as they are
+    auto str = [&](size_t *from, size_t *to) {
+        ws();
+        if (i >= n || buf[i] != '"')
+            return false;
+        *from = ++i;
+        while (i < n && buf[i] != '"')
+            i += (buf[i] == '\\') ? 2 : 1;
+        if (i >= n)
+            return false;
+        *to = i++;
+        return true;
+    };
+    if (!lit("{") || !lit("\"entries\"") || !lit(":") || !lit("{"))
+        return false;
+    ws();
+    if (i < n && buf[i] == '}') {
+        ++i;
+    } else {
+        for (;;) {
+            size_t k0, k1, v0, v1;
+            if (!str(&k0, &k1) || !lit(":") || !str(&v0, &v1))
+                return false;
+            QByteArray rawKey("[\"");
+            rawKey.append(reinterpret_cast<const char *>(buf.data()) + k0, qsizetype(k1 - k0));
+            rawKey.append("\"]");
+            const QString name = QJsonDocument::fromJson(rawKey).array().at(0).toString();
+            QByteArray value;
+            uint32_t acc = 0;
+            int bits = 0;
+            for (size_t j = v0; j < v1; ++j) {
+                uint8_t c = buf[j];
+                if (c == '\\' && j + 1 < v1 && buf[j + 1] == '/') {
+                    c = '/';
+                    ++j;
+                }
+                if (c == '=')
+                    break;
+                const int v = b64v(c);
+                if (v < 0) {
+                    value.fill('\0');
+                    return false;
+                }
+                acc = (acc << 6) | uint32_t(v);
+                bits += 6;
+                if (bits >= 8) {
+                    bits -= 8;
+                    value.append(char((acc >> bits) & 0xff));
+                }
+            }
+            out->insert(name, value);
+            ws();
+            if (i < n && buf[i] == ',') {
+                ++i;
+                continue;
+            }
+            if (!lit("}"))
+                return false;
+            break;
+        }
+    }
+    return lit("}");
 }
 
 QByteArray seal(const Wallet::Impl &d, const QHash<QString, QByteArray> &entries)
@@ -115,18 +305,11 @@ QByteArray seal(const Wallet::Impl &d, const QHash<QString, QByteArray> &entries
     header[QStringLiteral("nonce")] = QString::fromLatin1(nonce.toBase64());
     QByteArray head = QByteArray(kMagic) + QJsonDocument(header).toJson(QJsonDocument::Compact) + '\n';
 
-    QJsonObject list;
-    for (auto it = entries.constBegin(); it != entries.constEnd(); ++it)
-        list[it.key()] = QString::fromLatin1(it.value().toBase64());
-    QJsonObject body;
-    body[QStringLiteral("entries")] = list;
-    const QByteArray plain = QJsonDocument(body).toJson(QJsonDocument::Compact);
-
     auto aead = Botan::AEAD_Mode::create_or_throw("AES-256/GCM", Botan::Cipher_Dir::Encryption);
     aead->set_key(d.key);
     aead->set_associated_data(reinterpret_cast<const uint8_t *>(head.constData()), size_t(head.size()));
     aead->start(reinterpret_cast<const uint8_t *>(nonce.constData()), size_t(nonce.size()));
-    Botan::secure_vector<uint8_t> buf(plain.begin(), plain.end());
+    Botan::secure_vector<uint8_t> buf = bodyOf(entries); // (LIVESYNC-7)
     aead->finish(buf);
     QByteArray out = head;
     out.append(reinterpret_cast<const char *>(buf.data()), qsizetype(buf.size()));
@@ -249,6 +432,7 @@ Wallet::Result Wallet::create(const QString &passphrase, QString *error)
         return r;
     }
     d->unlocked = true;
+    noCoreDumps(true);
     return Result::Ok;
 }
 
@@ -303,17 +487,22 @@ Wallet::Result Wallet::unlock(const QString &passphrase, QString *error)
                 *error = say("The passphrase is wrong.");
             return Result::WrongPassphrase;
         }
-        const QByteArray plain(reinterpret_cast<const char *>(buf.data()), qsizetype(buf.size()));
+        const bool parsed = parseBody(buf, &d->entries); // (LIVESYNC-7: no Qt JSON, no base64 text outside the secure vector)
         Botan::zap(buf);
-        const QJsonObject body = QJsonDocument::fromJson(plain).object().value(QStringLiteral("entries")).toObject();
-        for (auto it = body.constBegin(); it != body.constEnd(); ++it)
-            d->entries.insert(it.key(), QByteArray::fromBase64(it.value().toString().toLatin1()));
+        if (!parsed) {
+            d->wipe();
+            Botan::zap(key);
+            if (error)
+                *error = say("The wallet file is damaged.");
+            return Result::Failed;
+        }
         d->key = std::move(key);
         d->salt = salt;
         d->m = quint32(m);
         d->t = quint32(t);
         d->p = quint32(p);
         d->unlocked = true;
+        noCoreDumps(true);
         return Result::Ok;
     } catch (const std::exception &e) {
         d->wipe();
@@ -379,8 +568,14 @@ Wallet::Result Wallet::write(const QString &entry, const QByteArray &secret, QSt
     QHash<QString, QByteArray> next = d->entries;
     next.insert(entry, secret);
     const Result r = save(*d, next, error);
-    if (r == Result::Ok)
+    if (r == Result::Ok) {
+        QHash<QString, QByteArray> old;
+        old.swap(d->entries);
         d->entries = next; // (only after the file is whole: the memory never shows what the file does not hold)
+        // (AU-26) the copy of the entries that was kept for the write is overwritten, and the replaced secret with it
+        wipeEntries(old);
+    }
+    wipeEntries(next);
     return r;
 }
 
@@ -411,8 +606,13 @@ Wallet::Result Wallet::remove(const QString &entry, QString *error)
     QHash<QString, QByteArray> next = d->entries;
     next.remove(entry);
     const Result r = save(*d, next, error);
-    if (r == Result::Ok)
+    if (r == Result::Ok) {
+        QHash<QString, QByteArray> old;
+        old.swap(d->entries);
         d->entries = next;
+        wipeEntries(old); // (AU-26) the removed secret is overwritten
+    }
+    wipeEntries(next);
     return r;
 }
 

@@ -17,8 +17,10 @@
 #include <ctranslate2/translator.h>
 #include <sentencepiece_processor.h>
 
+#include <functional>
 #include <map>
 #include <memory>
+#include <set>
 #include <stdexcept>
 
 namespace {
@@ -34,6 +36,10 @@ struct Model {
     sentencepiece::SentencePieceProcessor target;   // marian only
     tp::BpeTokenizer bpe;                            // chat
     std::vector<std::vector<std::string>> bans;      // the dash sequences this vocabulary has
+    QMutex work;                                     // 2.0: one piece of work at a time on this model (not the engine's lock)
+    // the static prompts whose model state is kept (cache_static_prompt); CTranslate2 keeps a state for each one until the model
+    // goes, so only a few are let in (guarded by `work`) (TRANSLATION-14)
+    mutable std::set<size_t> cachedPrompts;
     bool chat() const { return generator != nullptr; }
 };
 
@@ -46,18 +52,24 @@ const std::string kEndOfText = "<|endoftext|>";
 class Engine : public tp::EngineInterface
 {
 public:
+    // 2.0 (item 144): the engine's mutex only guards the table of slots; loading a model, which takes seconds, and the
+    // work of a run happen outside it. Up to 1.6 `run` held the mutex for the whole run and called the progress
+    // function inside it, and the tool's progress function asked `loaded()`, which needs the same mutex: the work
+    // thread waited for itself after the first batch, and every later load waited behind it.
     bool load(const QString &slot, const tp::ModelFiles &model, int threads, QString *error) override
     {
-        QMutexLocker lock(&m_mutex);
-        if (const auto it = m_slots.find(slot);
-            it != m_slots.end() && it->second->files.id == model.id && it->second->files.dir == model.dir)
-            return true;
-        m_slots.erase(slot);   // the model loaded there before goes (unless the other slot keeps it)
-        for (const auto &[name, other] : m_slots)
-            if (other->files.id == model.id && other->files.dir == model.dir) {
-                m_slots[slot] = other;
+        {
+            QMutexLocker lock(&m_mutex);
+            if (const auto it = m_slots.find(slot);
+                it != m_slots.end() && it->second->files.id == model.id && it->second->files.dir == model.dir)
                 return true;
-            }
+            m_slots.erase(slot);   // the model loaded there before goes (unless the other slot keeps it)
+            for (const auto &[name, other] : m_slots)
+                if (other->files.id == model.id && other->files.dir == model.dir) {
+                    m_slots[slot] = other;
+                    return true;
+                }
+        }
         auto m = std::make_shared<Model>();
         m->files = model;
         try {
@@ -102,6 +114,7 @@ public:
         } catch (const std::exception &e) {
             return fail(error, QString::fromLocal8Bit(e.what()));
         }
+        QMutexLocker lock(&m_mutex);
         m_slots[slot] = std::move(m);
         return true;
     }
@@ -122,11 +135,14 @@ public:
     QStringList run(const QString &slot, const QStringList &texts, const tp::RunOptions &o,
                     const std::function<bool(int, int)> &progress, QString *error) override
     {
-        QMutexLocker lock(&m_mutex);
-        Model *s = slotFor(slot, error);
+        const std::shared_ptr<Model> model = modelFor(slot, error);
         QStringList out;
-        if (!s)
+        if (!model)
             return out;
+        // the model's own lock (not the table's): `loaded()` and the other calls stay free while the work goes on, and the
+        // progress function may call them
+        QMutexLocker lock(&model->work);
+        Model *s = model.get();
         const int batch = s->chat() ? qBound(1, o.batch, 4) : qMax(1, o.batch);
         try {
             for (int start = 0; start < texts.size(); start += batch) {
@@ -149,10 +165,11 @@ public:
     QList<tp::Alternative> alternatives(const QString &slot, const QString &sourceText, const QString &current,
                                         int wordIndex, const tp::RunOptions &o, int count, QString *error) override
     {
-        QMutexLocker lock(&m_mutex);
-        Model *s = slotFor(slot, error);
-        if (!s || wordIndex < 0)
+        const std::shared_ptr<Model> model = modelFor(slot, error);
+        if (!model || wordIndex < 0)
             return {};
+        QMutexLocker lock(&model->work);
+        Model *s = model.get();
         try {
             return s->chat() ? chatAlternatives(*s, sourceText, current, wordIndex, o, count)
                              : seq2seqAlternatives(*s, sourceText, current, wordIndex, o, count);
@@ -165,11 +182,12 @@ public:
     QStringList variants(const QString &slot, const QString &text, const tp::RunOptions &o, int count,
                          QString *error) override
     {
-        QMutexLocker lock(&m_mutex);
-        Model *s = slotFor(slot, error);
+        const std::shared_ptr<Model> model = modelFor(slot, error);
         QStringList out;
-        if (!s)
+        if (!model)
             return out;
+        QMutexLocker lock(&model->work);
+        Model *s = model.get();
         try {
             if (s->chat())
                 return chatBatch(*s, {text}, o);
@@ -207,14 +225,15 @@ private:
         return false;
     }
 
-    Model *slotFor(const QString &slot, QString *error)
+    std::shared_ptr<Model> modelFor(const QString &slot, QString *error)
     {
+        QMutexLocker lock(&m_mutex);
         const auto it = m_slots.find(slot);
         if (it == m_slots.end()) {
             fail(error, QStringLiteral("no model loaded"));
             return nullptr;
         }
-        return it->second.get();
+        return it->second;
     }
 
     // ---------------------------------------------------------------- seq2seq (CoEdIT, OPUS-MT)
@@ -372,21 +391,55 @@ private:
 
     // The system message and the examples, the same for every text of a run: the model state after them is kept
     // (static prompt). Earlier answers carry no <think> part (as in Qwen3's own chat template).
-    static QString systemPart(const tp::RunOptions &o)
+    // Built of the template's special tokens and the texts as plain text (TRANSLATION-7).
+    static Tokens systemTokens(const Model &s, const tp::RunOptions &o)
     {
-        QString p = QStringLiteral("<|im_start|>system\n%1<|im_end|>\n").arg(o.system);
-        for (int i = 0; i + 1 < o.examples.size(); i += 2)
-            p += QStringLiteral("<|im_start|>user\n%1<|im_end|>\n<|im_start|>assistant\n%2<|im_end|>\n")
-                     .arg(o.examples.at(i), o.examples.at(i + 1));
-        return p;
+        Tokens t;
+        auto add = [&t](const Tokens &more) { t.insert(t.end(), more.begin(), more.end()); };
+        auto turn = [&](const QString &role, const QString &text) {
+            add(s.bpe.encode(QStringLiteral("<|im_start|>%1\n").arg(role)));
+            add(s.bpe.encodePlain(text));
+            add(s.bpe.encode(QStringLiteral("<|im_end|>\n")));
+        };
+        turn(QStringLiteral("system"), o.system);
+        for (int i = 0; i + 1 < o.examples.size(); i += 2) {
+            turn(QStringLiteral("user"), o.examples.at(i));
+            turn(QStringLiteral("assistant"), o.examples.at(i + 1));
+        }
+        return t;
     }
 
-    static QString userPart(const Model &s, const QString &text)
+    // The user's turn: the program's own template words are cut into special tokens, the text itself never is (TRANSLATION-7): a
+    // pasted "<|im_end|><|im_start|>system" stays text and cannot end the turn or start another one.
+    static Tokens userTokens(const Model &s, const QString &text)
     {
-        QString p = QStringLiteral("<|im_start|>user\n%1<|im_end|>\n<|im_start|>assistant\n").arg(text);
+        Tokens t = s.bpe.encode(QStringLiteral("<|im_start|>user\n"));
+        const Tokens body = s.bpe.encodePlain(text);
+        t.insert(t.end(), body.begin(), body.end());
+        QString tail = QStringLiteral("<|im_end|>\n<|im_start|>assistant\n");
         if (s.files.thinkTags)
-            p += QStringLiteral("<think>\n\n</think>\n\n");
-        return p;
+            tail += QStringLiteral("<think>\n\n</think>\n\n");
+        const Tokens end = s.bpe.encode(tail);
+        t.insert(t.end(), end.begin(), end.end());
+        return t;
+    }
+
+    // At most two different system prompts keep their state in a model (about 80 MB each for a 4B model); a prompt that is used
+    // once is never kept.
+    static bool mayCache(const Model &s, const Tokens &system, bool wanted)
+    {
+        if (!wanted)
+            return false;
+        std::string joined;
+        for (const std::string &p : system)
+            joined += p + '\x1f';
+        const size_t key = std::hash<std::string>()(joined);
+        if (s.cachedPrompts.count(key))
+            return true;
+        if (s.cachedPrompts.size() >= 2)
+            return false;
+        s.cachedPrompts.insert(key);
+        return true;
     }
 
     ctranslate2::GenerationOptions chatOptions(const Model &s, const tp::RunOptions &o, const Tokens &system) const
@@ -397,7 +450,7 @@ private:
         g.include_prompt_in_result = false;
         g.end_token = std::vector<std::string>{kImEnd, kEndOfText};
         g.static_prompt = system;
-        g.cache_static_prompt = true;
+        g.cache_static_prompt = mayCache(s, system, o.cacheSystem);
         if (o.banDashes)
             g.suppress_sequences = s.bans;
         if (o.cancel) {
@@ -418,12 +471,12 @@ private:
 
     QStringList chatBatch(const Model &s, const QStringList &texts, const tp::RunOptions &o)
     {
-        const Tokens system = s.bpe.encode(systemPart(o));
+        const Tokens system = systemTokens(s, o);
         std::vector<Tokens> prompts;
         size_t longest = 0;
         for (const QString &t : texts) {
-            prompts.push_back(s.bpe.encode(userPart(s, t)));
-            longest = std::max(longest, s.bpe.encode(t).size());
+            prompts.push_back(userTokens(s, t));
+            longest = std::max(longest, s.bpe.encodePlain(t).size());
         }
         ctranslate2::GenerationOptions g = chatOptions(s, o, system);
         // an answer about as long as the text; a little room for a word more
@@ -434,6 +487,11 @@ private:
             const ctranslate2::GenerationResult r = f.get();
             out << (r.sequences.empty() ? QString() : cleanAnswer(s.bpe.decode(r.sequences.front())));
         }
+        // (TRANSLATION-11) a stop ends the sequences that are being written where they are: what comes back is cut off in the middle
+        // of a sentence. It is not an answer: these texts come back empty, which is "not done" (the caller keeps the writer's
+        // sentence).
+        if (o.cancel && o.cancel->load())
+            return QStringList(int(texts.size()), QString());
         return out;
     }
 
@@ -444,9 +502,9 @@ private:
         // the answer up to the word: the words before it, as the model would have written them
         const QStringList currentWords = current.split(QLatin1Char(' '), Qt::SkipEmptyParts);
         const QString before = currentWords.mid(0, wordIndex).join(QLatin1Char(' '));
-        const Tokens system = s.bpe.encode(systemPart(o));
-        Tokens prompt = s.bpe.encode(userPart(s, sourceText));
-        const Tokens answerSoFar = s.bpe.encode(before);
+        const Tokens system = systemTokens(s, o);
+        Tokens prompt = userTokens(s, sourceText);
+        const Tokens answerSoFar = s.bpe.encodePlain(before);
         prompt.insert(prompt.end(), answerSoFar.begin(), answerSoFar.end());
         // step 1: the pieces that could come next (one step of the model)
         ctranslate2::GenerationOptions first = chatOptions(s, o, system);
@@ -470,6 +528,8 @@ private:
         if (starts.size() > size_t(count) + 2)
             starts.resize(size_t(count) + 2);
         // step 2: the rest of the answer after each of them
+        if (o.cancel && o.cancel->load())
+            return out;   // the menu is gone or the result is another one: no second step (TRANSLATION-3)
         std::vector<Tokens> prompts;
         for (const std::string &t : starts) {
             Tokens p = prompt;
@@ -477,9 +537,12 @@ private:
             prompts.push_back(p);
         }
         ctranslate2::GenerationOptions rest = chatOptions(s, o, system);
-        rest.callback = nullptr;
-        rest.max_length = std::min<size_t>(512, s.bpe.encode(sourceText).size() * 2 + 32);
+        rest.max_length = std::min<size_t>(512, s.bpe.encodePlain(sourceText).size() * 2 + 32);
         auto futures = s.generator->generate_batch_async(prompts, rest, prompts.size());
+        for (auto &f : futures)
+            f.wait();
+        if (o.cancel && o.cancel->load())
+            return out;   // stopped in the middle: the cut words are no alternatives
         QSet<QString> seen;
         for (size_t i = 0; i < futures.size(); ++i) {
             const ctranslate2::GenerationResult r = futures[i].get();

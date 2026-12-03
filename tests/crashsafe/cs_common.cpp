@@ -38,6 +38,7 @@
 #include <QIcon>
 #include <QJsonDocument>
 #include <QKeyEvent>
+#include <QListWidget>
 #include <QMenu>
 #include <QScrollArea>
 #include <QMenuBar>
@@ -78,11 +79,11 @@ int sized(int n, int smokeMax)
 }
 
 // ================================================================ results
-namespace {
 // Component cases call the libraries in long loops of their own, without the event loop a window has.
 // Between two of their steps the events are let through (at most every 200 ms), so the watchdog of G2
 // reports a single operation that holds the thread for 10 s, not the harness's loop (shakedown
 // 2026-11-09: C-02's 20 saves in a row gave a freeze report).
+// (0.100.0: called by S-E05 between the parts of a cycle too, see cs.h)
 void heartbeat()
 {
     // 0.64.2: also S-E05, whose cycles call the libraries the same way (four cycles of 2.5 s gave a freeze report)
@@ -94,7 +95,6 @@ void heartbeat()
     last.start();
     QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
 }
-} // namespace
 
 void check(bool ok, const QString &what, const QString &detail)
 {
@@ -682,8 +682,25 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     QEventLoop loop;
     QObject::connect(&snd, &QProcess::finished, &loop, &QEventLoop::quit);
     QTimer::singleShot((seconds + 120) * 1000, &loop, &QEventLoop::quit);
+    // 0.100.0 (STF4): the window thread's longest pause while the sender types (a 10 ms timer that came late) and when, so that a
+    // stall can be told apart from a slow display server and matched to the program's QB_TIMING lines
+    const qint64 gateStartNs = nowNs();
+    qint64 pauseMs = 0, pauseAtMs = 0;
+    QElapsedTimer tick;
+    tick.start();
+    QTimer watch;
+    watch.setInterval(10);
+    QObject::connect(&watch, &QTimer::timeout, [&] {
+        const qint64 gap = tick.restart() - 10;
+        if (gap > pauseMs) {
+            pauseMs = gap;
+            pauseAtMs = (nowNs() - gateStartNs) / 1000000 - gap;
+        }
+    });
+    watch.start();
     if (snd.waitForStarted(10000))
         loop.exec();
+    watch.stop();
     settle(1500);
     g_gate.active = false;
     if (snd.state() != QProcess::NotRunning) {
@@ -741,6 +758,16 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
         delays.push_back(d);
         if (!sent[i].burst)
             profileDelays.push_back(d);
+    }
+    // when the largest delay of the profile run began (its key's send), from the start of the gate
+    double largestAtS = 0;
+    {
+        double most = -1;
+        for (size_t i = 0; i < n; ++i)
+            if (!sent[i].burst && delays[i] > most) {
+                most = delays[i];
+                largestAtS = double(sent[i].ns - gateStartNs) / 1e9;
+            }
     }
     res.median = percentile(profileDelays, 0.5);
     res.p95 = percentile(profileDelays, 0.95);
@@ -806,6 +833,10 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
                    .arg(QStringLiteral("%1 % of the fast minimum, %2 % of the slow minimum")
                             .arg(100.0 * res.throughput / 20, 0, 'f', 0)
                             .arg(100.0 * res.throughput / 10, 0, 'f', 0));
+    res.line += QStringLiteral("; the largest began %1 s after the gate's start; the window thread's longest pause %2 ms at %3 s")
+                    .arg(largestAtS, 0, 'f', 1)
+                    .arg(pauseMs)
+                    .arg(pauseAtMs / 1000.0, 0, 'f', 1);
     note(res.line);
     // per key, for later study
     {
@@ -817,7 +848,8 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     QJsonObject o{{QStringLiteral("result"), res.result}, {QStringLiteral("sent"), res.sent}, {QStringLiteral("handled"), res.handled},
                   {QStringLiteral("textEqual"), res.textOk}, {QStringLiteral("medianMs"), res.median}, {QStringLiteral("p95Ms"), res.p95},
                   {QStringLiteral("p99Ms"), res.p99}, {QStringLiteral("largestMs"), res.largest}, {QStringLiteral("backlog"), res.backlog},
-                  {QStringLiteral("throughputKeysPerS"), res.throughput}};
+                  {QStringLiteral("throughputKeysPerS"), res.throughput}, {QStringLiteral("largestAtS"), largestAtS},
+                  {QStringLiteral("windowPauseMs"), pauseMs}, {QStringLiteral("windowPauseAtS"), pauseAtMs / 1000.0}};
     ctx().facts.insert(QStringLiteral("G7 ") + label + QLatin1Char(' ') + profile, o);
     check(res.result != QLatin1String("Fail"), QStringLiteral("G7 typing gate, %1, %2 writer: %3").arg(label, profile, res.result),
           diff.isEmpty() ? res.line : diff + QLatin1Char('\n') + res.line);
@@ -980,9 +1012,70 @@ QStringList menuPathOf(MainWindow *w, const QString &actionName)
     return found;
 }
 
+static QAction *entryIn(QWidget *menu, const QString &text);
+static bool openSubmenu(QMenu *m, QAction *a);
+static void closePopups();
+
+// 0.100.0 (S-W04, S-K01, S-K02): with more than ten styles Format > Style is one scrolling list (a QListWidget named
+// "styleListRows" inside a widget action), so there is no "style:<name>" action in the menu. Open the Style menu the
+// way a writer does and click the row whose Qt::UserRole is the style's name.
+static bool chooseStyleRow(MainWindow *w, const QString &styleName)
+{
+    QStringList path = menuPathOf(w, QStringLiteral("styleRedefine"));
+    if (path.size() < 2) {
+        note(QStringLiteral("no Format > Style menu found"));
+        return false;
+    }
+    path.removeLast();
+    QMenuBar *mb = w->menuBar();
+    QAction *top = entryIn(mb, path.first());
+    if (!top || !top->menu())
+        return false;
+    QTest::mouseClick(mb, Qt::LeftButton, Qt::NoModifier, mb->actionGeometry(top).center());
+    QMenu *m = top->menu();
+    if (!waitFor([m] { return m->isVisible(); }, 1500)) {
+        closePopups();
+        return false;
+    }
+    for (int i = 1; i < path.size(); ++i) {
+        settle(40);
+        QAction *a = entryIn(m, path.at(i));
+        if (!a || !a->menu() || !openSubmenu(m, a)) {
+            note(QStringLiteral("submenu did not open: %1").arg(path.at(i)));
+            closePopups();
+            return false;
+        }
+        m = a->menu();
+    }
+    settle(60);
+    QListWidget *list = m->findChild<QListWidget *>(QStringLiteral("styleListRows"));
+    if (!list) {
+        note(QStringLiteral("the style menu has no list of rows"));
+        closePopups();
+        return false;
+    }
+    for (int i = 0; i < list->count(); ++i) {
+        QListWidgetItem *it = list->item(i);
+        if (it->data(Qt::UserRole).toString() != styleName || !(it->flags() & Qt::ItemIsEnabled))
+            continue;
+        list->scrollToItem(it);
+        settle(40);
+        const QPoint c = list->visualItemRect(it).center();
+        QTest::mouseMove(list->viewport(), c);
+        QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, c);
+        settle(100);
+        return true;
+    }
+    note(QStringLiteral("the style list has no row %1").arg(styleName));
+    closePopups();
+    return false;
+}
+
 bool chooseByMenu(MainWindow *w, const QString &actionName)
 {
     const QStringList path = menuPathOf(w, actionName);
+    if (path.isEmpty() && actionName.startsWith(QLatin1String("style:")) && action(w, actionName))
+        return chooseStyleRow(w, actionName.mid(6));
     if (path.isEmpty()) {
         note(QStringLiteral("no menu bar entry for %1").arg(actionName));
         return false;

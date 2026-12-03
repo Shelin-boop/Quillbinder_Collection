@@ -27,7 +27,28 @@ bool isHashHex(const QString &s)
 // ---------------------------------------------------------------- BlobStore
 
 QString BlobStore::path(const QString &hash) const { return m_dir + QLatin1Char('/') + hash; }
-QString BlobStore::partialPath(const QString &hash) const { return m_dir + QStringLiteral("/partial/") + hash + QStringLiteral(".part"); }
+QString BlobStore::partialPath(const QString &hash) const
+{
+    // LIVESYNC-1: in a folder whose files are sealed, the bytes of a transfer that is not whole yet must not lie as plain text in the
+    // project's folder (a sync program carries it): they go to the program's private folder (owner only, removed at the program's end)
+    if (isHashHex(hash) && vault::seals(path(hash))) {
+        const QString priv = vault::privateFolder();
+        if (!priv.isEmpty())
+            return priv + QStringLiteral("/livesync-partial/") +
+                   QString::fromLatin1(QCryptographicHash::hash(m_dir.toUtf8(), QCryptographicHash::Sha256).toHex().left(16)) + QLatin1Char('/') + hash +
+                   QStringLiteral(".part");
+    }
+    return m_dir + QStringLiteral("/partial/") + hash + QStringLiteral(".part");
+}
+void BlobStore::dropStalePartials(qint64 olderThanMs)
+{
+    // the partial files of the folder itself: those of a sealed folder are leftovers of an earlier version (plain text), all go
+    const bool sealed = vault::seals(path(QString(64, QLatin1Char('0'))));
+    const QDir d(m_dir + QStringLiteral("/partial"));
+    for (const QFileInfo &fi : d.entryInfoList(QDir::Files | QDir::NoDotAndDotDot))
+        if (sealed || fi.lastModified().toMSecsSinceEpoch() < olderThanMs)
+            QFile::remove(fi.absoluteFilePath());
+}
 bool BlobStore::has(const QString &hash) const { return isHashHex(hash) && QFileInfo(path(hash)).isFile(); }
 qint64 BlobStore::size(const QString &hash) const { return has(hash) ? QFileInfo(path(hash)).size() : -1; }
 qint64 BlobStore::partialSize(const QString &hash) const
@@ -114,7 +135,7 @@ bool BlobHub::handleMessage(const QJsonObject &m)
         }
         if (m_free() < size - m_store->partialSize(hash) + kSpareBytes)
             return refuse("NO_SPACE");
-        QDir().mkpath(m_store->dir() + QStringLiteral("/partial"));
+        QDir().mkpath(QFileInfo(m_store->partialPath(hash)).absolutePath());
         const qint64 have = m_store->partialSize(hash);
         if (offset != have) { // not where the partial file ends: start again if the sender starts at 0, else refuse
             if (offset != 0)
@@ -212,15 +233,12 @@ void BlobHub::finishIn(const QString &, const In &in)
         QDir().mkpath(m_store->dir());
         ok = QFile::rename(part, m_store->path(in.hash));
     } else {
-        QByteArray all;
-        QFile r(part);
-        if (r.open(QIODevice::ReadOnly)) {
-            all = r.readAll();
-            r.close();
-            ok = !m_store->put(all).isEmpty();
-            if (ok)
-                m_store->dropPartial(in.hash);
-        }
+        // LIVESYNC-8: an encrypted store gets the file encrypted in pieces, from the partial file into the blob's place
+        QDir().mkpath(m_store->dir());
+        bool handled = false;
+        ok = vault::sealFile(part, m_store->path(in.hash), m_store->path(in.hash), nullptr, &handled) && handled;
+        if (ok)
+            m_store->dropPartial(in.hash);
     }
     if (!ok) {
         emit failed(in.hash, QStringLiteral("STORAGE_FAILED"));

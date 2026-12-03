@@ -1,0 +1,68 @@
+#!/bin/bash
+# The suites' real-model checks with the published models (0.100.0): Kokoro English and German (v0100i), Qwen3-TTS 1.7B
+# with a style clip of models-6 (v0100c) and Whisper large-v3-turbo (v0990m). For a test machine with about 12 GB of memory
+# and a build with the engines (libqbai, and libqbkokoro: tools/get-espeak.sh before configuring).
+#   tools/real-model-checks.sh [build dir] [models dir]      (default build and /workspace/real-models)
+# The model files (about 3.6 GB) are downloaded once from this repository's releases (and Whisper's from the address in
+# the catalog) and checked against the SHA-256 of resources/ai/models.json; a file that does not match is deleted and the
+# script stops. Prints one line per suite and its FAIL lines; ends with "real-model checks: <n> suite(s) failed".
+set -uo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+B=$(cd "${1:-$ROOT/build}" && pwd)
+M=${2:-/workspace/real-models}
+SHOTS=${QB_REAL_SHOTS:-/tmp/qb-real-shots}
+mkdir -p "$M/kokoro-en" "$M/kokoro-de" "$M/qwen" "$M/whisper" "$M/clips" "$SHOTS"
+REL=https://github.com/Shelin-boop/Quillbinder_Collection/releases/download
+
+# <id> <folder>: every file of a catalog entry, as "<url> <folder>/<name> <sha256>"
+list() {
+    python3 -I - "$ROOT/resources/ai/models.json" "$1" "$2" "$REL" <<'EOF'
+import json, sys
+path, mid, folder, rel = sys.argv[1:5]
+d = json.load(open(path, encoding="utf-8"))
+ms = d.get("models", d) if isinstance(d, dict) else d
+m = next(x for x in ms if x.get("id") == mid)
+for f in m["files"]:
+    url = f.get("url") or f"{rel}/{m.get('release', 'models-5')}/{f.get('asset') or f['name']}"
+    print(url, f"{folder}/{f['name']}", f["sha256"])
+EOF
+}
+fetch() {  # <url> <file> <sha256>
+    local url=$1 file=$M/$2 sha=$3
+    if [ -f "$file" ] && [ "$(sha256sum "$file" | cut -d' ' -f1)" = "$sha" ]; then return 0; fi
+    rm -f "$file.part"
+    curl -fsSL --retry 3 -o "$file.part" "$url" || { echo "DOWNLOAD FAILED $2 ($url)"; rm -f "$file.part"; exit 2; }
+    [ "$(sha256sum "$file.part" | cut -d' ' -f1)" = "$sha" ] || { echo "CHECKSUM FAILED $2"; rm -f "$file.part"; exit 2; }
+    mv "$file.part" "$file"
+}
+for spec in "kokoro-en kokoro-en" "kokoro-de-victoria kokoro-de" "kokoro-de-martin kokoro-de" "qwen3-tts-1.7b-q8 qwen" \
+            "whisper-large-v3-turbo-q8 whisper" "styles-en clips"; do
+    # shellcheck disable=SC2086
+    list $spec | while read -r url file sha; do fetch "$url" "$file" "$sha"; done || exit 2
+done
+echo "models: $(du -sh "$M" | cut -f1) in $M"
+
+# a reference clip for Qwen3-TTS: the first clip of the English style pack (no text: the clip's voice alone)
+CLIP=$(find "$M/clips/x" -name '*.wav' 2>/dev/null | sort | head -1)
+if [ -z "$CLIP" ]; then
+    rm -rf "$M/clips/x" && mkdir -p "$M/clips/x" && (cd "$M/clips/x" && unzip -q ../read-aloud-styles-en.zip)
+    CLIP=$(find "$M/clips/x" -name '*.wav' | sort | head -1)
+fi
+
+failed=0
+run() {  # <suite> <env ...>
+    local s=$1; shift
+    local exe=$B/tests/qb_${s}_tests log=$SHOTS/$s.log
+    [ -x "$exe" ] || { echo "$s: no test program $exe"; failed=$((failed + 1)); return; }
+    env QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 "$@" timeout 3600 "$exe" "$SHOTS/$s" > "$log" 2>&1
+    local rc=$?
+    echo "$s: rc=$rc, $(grep -c '^PASS' "$log") PASS, $(grep -c '^FAIL' "$log") FAIL, $(grep -c '^SKIP' "$log") SKIP; $(tail -n 1 "$log" | cut -c1-80)"
+    grep -E '^(FAIL|SKIP)' "$log" | cut -c1-200 | head -12
+    { [ $rc = 0 ] && tail -n 3 "$log" | grep -q ' 0 failure(s)\|^0 failure(s)'; } || failed=$((failed + 1))
+}
+run v0100i QB_V0100I_REAL_DIR="$M/kokoro-en" QB_V0100I_REAL_DE_DIR="$M/kokoro-de"
+run v0100s
+run v0100c QB_V0100C_REAL_DIR="$M/qwen" QB_V0100C_REAL_CLIP="$CLIP" QB_V0100C_REAL_CLIP_TEXT=""
+run v0990m QB_V0990M_REAL="$M/whisper/ggml-large-v3-turbo-q8_0.bin"
+echo "real-model checks: $failed suite(s) failed"
+[ $failed = 0 ]

@@ -22,6 +22,7 @@
 #include "ui/SearchTools.h"
 #include "ui/TextEditor.h"
 #include "ui/ToolHost.h"
+#include "../speech_test_model.h"
 
 #include <QAbstractButton>
 #include <QSettings>
@@ -991,7 +992,9 @@ void caseSI11()
     check(question.contains(QString::number(before.snapshots)) && question.contains(QRegularExpression(QStringLiteral("\\d+(\\.\\d+)? ?(kB|MB|GB|bytes)"))),
           QStringLiteral("the question names the number (%1) and the size of the snapshots").arg(before.snapshots), question);
     check(afterEsc == before.snapshots && afterEnter == before.snapshots, QStringLiteral("Esc and Enter keep them (Cancel is the default)"));
+    const QStringList unsavedBefore = p->unsavedTitles(20);
     deleteOld(w, QStringLiteral("ok"), nullptr);
+    const QStringList unsavedRightAfter = p->unsavedTitles(20);
     const snapshots::Totals after = snapshots::totals(p);
     QStringList changed;
     for (auto it = texts.begin(); it != texts.end(); ++it)
@@ -1000,7 +1003,16 @@ void caseSI11()
     check(after.snapshots == 0, QStringLiteral("after OK no snapshot is left (also of the Trash and of a document no longer there)"),
           QString::number(after.snapshots));
     check(changed.isEmpty(), QStringLiteral("the texts stay as they are"), changed.join(QLatin1String(", ")));
-    check(!p->hasUnsavedChanges(), QStringLiteral("the project was saved in full at once"));
+    check(!p->hasUnsavedChanges(), QStringLiteral("the project was saved in full at once"),
+          p->unsavedTitles(8).join(QLatin1String(" | ")));
+    if (p->hasUnsavedChanges()) {
+        QString again;
+        const QString nowUnsaved = p->unsavedTitles(20).join(QLatin1String(" | "));
+        const bool savedAgain = p->save(&again);
+        note(QStringLiteral("S-I11 unsaved before Delete Old Snapshots: [%1]; right after it: [%6], when checked: [%2]; a save by hand then: %3 (%4), unsaved [%5]")
+                 .arg(unsavedBefore.join(QLatin1String(" | ")), nowUnsaved, savedAgain ? QStringLiteral("ok") : QStringLiteral("failed"), again,
+                      p->unsavedTitles(20).join(QLatin1String(" | ")), unsavedRightAfter.join(QLatin1String(" | "))));
+    }
     // a new snapshot afterwards
     if (BinderItem *it = itemByTitle(p, QStringLiteral("Scene 1"))) {
         snapshots::take(p, it->id, QStringLiteral("A new one"), &err);
@@ -1325,6 +1337,20 @@ QList<QPair<bool, int>> pattern(int seconds)
     }
     return p;
 }
+// 0.100.0: a recording is a WAV file (16 kHz, mono, 16 bit) and has no text until Transcribe: its name is the text's with ".wav"
+QString wavOfText(const QString &txt) { return txt.left(txt.size() - 4) + QStringLiteral(".wav"); }
+// the seconds of sound a recording holds; -1: the header does not describe the file (the sizes of the header and of the file differ)
+double wavSeconds(const QString &wav)
+{
+    QFile f(wav);
+    const QByteArray b = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    if (b.size() < 44 || b.left(4) != "RIFF" || b.mid(8, 4) != "WAVE")
+        return -1;
+    const qint64 data = qFromLittleEndian<quint32>(b.constData() + 40);
+    if (data != b.size() - 44 || qFromLittleEndian<quint32>(b.constData() + 4) != quint32(b.size() - 8))
+        return -1;
+    return double(data) / 32000.0;
+}
 int pieces(const QString &text)
 {
     return int(text.count(QRegularExpression(QStringLiteral("Piece \\d+"))));
@@ -1350,10 +1376,7 @@ void caseSR01()
     check(tool != nullptr, QStringLiteral("(the speech tool is loaded)"));
     if (!tool)
         return;
-    const QString model = ctx().work + QStringLiteral("/fake-model.bin");
-    writeText(model, QByteArray(1024, 'm'));
-    toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("modelFile"), model);
-    toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("model"), QStringLiteral("small"));
+    speechtest::installCatalogModel();   // 0.100.0: the one model of the program's catalog (the fake engine reads it)
     const QString shortWav = ctx().work + QStringLiteral("/short.wav");
     const QString longWav = ctx().work + QStringLiteral("/long.wav");
     writeWav(shortWav, makeAudio(pattern(20)));
@@ -1394,8 +1417,15 @@ void caseSR01()
         TextEditor *back = showDoc(w, typed);
         check(back && rawText(back->document()) == typedModel, QStringLiteral("the typed text is all there after switching documents during the recording"));
         waitIdle(60000);
+        // 0.100.0: the recording is only sound; its text comes with Transcribe
+        const QString wav = wavOfText(file);
+        const double secs = wavSeconds(wav);
+        check(secs >= 18.0 && secs <= 22.0 && !QFileInfo::exists(file), QStringLiteral("the whole recording is in its file (%1 s), without a text yet").arg(secs, 0, 'f', 1));
+        bool going = false;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, going), Q_ARG(QString, wav));
+        waitIdle(120000);
         const QString text = readText(file);
-        check(pieces(text) >= 5 && piecesInOrder(text), QStringLiteral("every piece of the recording is in its file, in order (%1)").arg(pieces(text)), text.left(300));
+        check(going && pieces(text) >= 5 && piecesInOrder(text), QStringLiteral("every piece of the recording is in its text after Transcribe, in order (%1)").arg(pieces(text)), text.left(300));
     }
     // the typing gates while recording
     {
@@ -1521,8 +1551,8 @@ void caseSR01()
         const bool closed = w->closeProject();
         settle(500);
         waitIdle(60000);
-        check(closed && piecesInOrder(readText(file)), QStringLiteral("the project closes during a recording; the transcription stays whole"),
-              readText(file).left(200));
+        check(closed && wavSeconds(wavOfText(file)) >= 2.0, QStringLiteral("the project closes during a recording; the recording stays whole"),
+              QString::number(wavSeconds(wavOfText(file))));
         w->openProject(path);
         settle(600);
         p = w->project();
@@ -1557,8 +1587,8 @@ void caseSR01()
         waitFor([w] { return !w->isVisible(); }, 70000);
         const qint64 ms = t.elapsed();
         fact(QStringLiteral("S-R01 quit while recording"), QStringLiteral("the window closed after %1 s").arg(ms / 1000.0, 0, 'f', 1));
-        check(!w->isVisible() && ms < 70000 && pieces(readText(file)) >= 1 && piecesInOrder(readText(file)),
-              QStringLiteral("quit while recording: the window closes within a minute, the pieces written before are in the file"), readText(file).left(200));
+        check(!w->isVisible() && ms < 70000 && wavSeconds(wavOfText(file)) >= 2.0,
+              QStringLiteral("quit while recording: the window closes within a minute, the sound recorded before is in the file"), QString::number(wavSeconds(wavOfText(file))));
     }
     delete w;
 }

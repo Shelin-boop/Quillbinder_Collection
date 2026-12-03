@@ -236,6 +236,18 @@ NoteItem::NoteItem(MindMapScene *scene, int id) : BoardItem(scene, id)
     sync();
 }
 
+NoteItem::~NoteItem()
+{
+    // While the item (and its text child) is taken apart, Qt sends the focus-out of the text child; its signal must not
+    // reach the scene, which would end the editing on an item that is half gone (the crash of the system test S-I06).
+    m_editing = false;
+    if (m_text) {
+        disconnect(m_text, nullptr, this, nullptr);
+        disconnect(m_text->document(), nullptr, this, nullptr);
+        m_text->setTextInteractionFlags(Qt::NoTextInteraction);
+    }
+}
+
 void NoteItem::sync()
 {
     const Board &b = m_scene->board();
@@ -546,13 +558,22 @@ void MindMapScene::rebuild()
 {
     endEditing();
     const QList<int> sel = selectedIds();
-    for (NoteItem *n : std::as_const(m_notes))
-        delete n;
-    for (ShapeItem *s : std::as_const(m_shapes))
-        delete s;
-    m_notes.clear();
-    m_shapes.clear();
-    m_order.clear();
+    {
+        // S-I06: a selected item that is deleted tells the scene that the selection changed while it is half gone; the
+        // controller's handler then asked it for its text cursor. The items leave the lists first and nobody is told
+        // meanwhile; the selection is told once afterwards.
+        const QSignalBlocker block(this);
+        const QList<NoteItem *> notes = m_notes.values();
+        const QList<ShapeItem *> shapes = m_shapes.values();
+        m_notes.clear();
+        m_shapes.clear();
+        m_order.clear();
+        for (NoteItem *n : notes)
+            delete n;
+        for (ShapeItem *s : shapes)
+            delete s;
+    }
+    onSelectionChanged();
     syncAll();
     QList<int> keep;
     for (int id : sel)
@@ -578,11 +599,15 @@ void MindMapScene::syncAll()
         it->sync();
         it->setZValue(-1000 + z++);
     }
+    bool removed = false;
     for (auto it = m_shapes.begin(); it != m_shapes.end();) {
         if (!seen.contains(it.key())) {
             m_order.removeAll(it.key());
-            delete it.value();
+            ShapeItem *dead = it.value();
             it = m_shapes.erase(it);
+            const QSignalBlocker block(this);   // S-I06 (see rebuild)
+            delete dead;
+            removed = true;
         } else {
             ++it;
         }
@@ -603,13 +628,18 @@ void MindMapScene::syncAll()
     for (auto it = m_notes.begin(); it != m_notes.end();) {
         if (!seen.contains(it.key())) {
             m_order.removeAll(it.key());
-            delete it.value();
+            NoteItem *dead = it.value();
             it = m_notes.erase(it);
+            const QSignalBlocker block(this);   // S-I06 (see rebuild)
+            delete dead;
+            removed = true;
         } else {
             ++it;
         }
     }
     m_lines->refresh();
+    if (removed)
+        onSelectionChanged();   // told once, with the lists in order (S-I06)
     update();
 }
 

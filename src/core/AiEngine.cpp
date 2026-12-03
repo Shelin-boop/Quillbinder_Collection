@@ -1,8 +1,10 @@
 #include "core/AiEngine.h"
 
 #include "core/Addons.h"
+#include "core/KokoroEngine.h"
 #include "core/ModelMemory.h"
 #include "core/TestSwitches.h"
+#include "core/Timing.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -46,18 +48,43 @@ namespace {
 
 QString engineLibDir(const PackageState &p) { return p.dir + QStringLiteral("/engine/lib"); }
 
-// The registry of ModelMemory belongs to its thread (the main thread): a call from a worker waits for it.
+// The registry of ModelMemory belongs to its thread (the main thread): a call from a worker waits for it. 0.100.0 (STF4): with
+// QB_TIMING, a line per call says how long the worker waited and how much of that the window thread spent on the call itself.
 template <typename F>
-auto onThreadOf(QObject *context, F fn) -> decltype(fn())
+auto onThreadOf(QObject *context, const char *what, F fn) -> decltype(fn())
 {
     using R = decltype(fn());
     if (!context || QThread::currentThread() == context->thread())
         return fn();
+    const bool timed = timing::enabled();
+    QElapsedTimer waited;
+    if (timed)
+        waited.start();
+    qint64 ran = 0;
+    auto timedFn = [&fn, &ran, timed]() -> R {
+        QElapsedTimer t;
+        if (timed)
+            t.start();
+        if constexpr (std::is_void_v<R>) {
+            fn();
+            ran = timed ? t.elapsed() : 0;
+        } else {
+            R r = fn();
+            ran = timed ? t.elapsed() : 0;
+            return r;
+        }
+    };
+    auto done = [&] {
+        if (timed)
+            timing::print(QStringLiteral("registry %1 %2 ms: window thread %3").arg(QLatin1String(what)).arg(waited.elapsed()).arg(ran));
+    };
     if constexpr (std::is_void_v<R>) {
-        QMetaObject::invokeMethod(context, fn, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(context, timedFn, Qt::BlockingQueuedConnection);
+        done();
     } else {
         R r{};
-        QMetaObject::invokeMethod(context, [&r, &fn] { r = fn(); }, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(context, [&r, &timedFn] { r = timedFn(); }, Qt::BlockingQueuedConnection);
+        done();
         return r;
     }
 }
@@ -211,9 +238,23 @@ QString Engine::libraryPath() const
 
 bool Engine::ensureLoaded(QString *error)
 {
+    // 0.100.0 (STF4): with QB_TIMING, the time of the wait for this lock (another thread loading the engine) and of the steps
+    QElapsedTimer lockTime;
+    if (timing::enabled())
+        lockTime.start();
     QMutexLocker g(&m_mutex);
-    if (m_api)
+    if (m_api) {
+        if (timing::enabled() && lockTime.elapsed() >= 5)
+            timing::print(QStringLiteral("ai engine lock %1 ms: %2 (another thread was loading the engine)")
+                              .arg(lockTime.elapsed())
+                              .arg(QLatin1String(timing::threadName())));
         return true;
+    }
+    timing::Laps laps;
+    struct PrintAtEnd {
+        timing::Laps &laps;
+        ~PrintAtEnd() { laps.print(QStringLiteral("ai engine load (%1)").arg(QLatin1String(timing::threadName()))); }
+    } printAtEnd{laps};
     auto failed = [&](const QString &why) {
         m_error = why;
         if (error)
@@ -224,12 +265,17 @@ bool Engine::ensureLoaded(QString *error)
     if (path.isEmpty())
         return failed(QCoreApplication::translate("qb::ai", "The AI engine is not installed."));
     const QStringList foreign = foreignEngineLibraries(path);
+    laps.lap("package");
     if (!foreign.isEmpty())
         return failed(QCoreApplication::translate("qb::ai", "An add-on has loaded a speech engine of its own (%1). Restart "
                                                             "Quillbinder, or update that add-on, to use the AI engine.")
                           .arg(foreign.join(QLatin1String(", "))));
+    if (const int ms = QB_TEST_ENV("QB_AI_ENGINE_LOAD_MS").toInt())   // tests (STF4b): an engine that takes long to load
+        QThread::msleep(ms);
     auto *lib = new QLibrary(path);
-    if (!lib->load()) {
+    const bool libraryLoaded = lib->load();
+    laps.lap("library");
+    if (!libraryLoaded) {
         const QString why = lib->errorString();
         delete lib;
         return failed(QCoreApplication::translate("qb::ai", "The AI engine could not be loaded: %1").arg(why));
@@ -247,7 +293,8 @@ bool Engine::ensureLoaded(QString *error)
     m_api = api;
     m_loadedFrom = path;
     m_error.clear();
-    m_api->set_threads(modelmem::ModelMemory::instance().aiThreads());
+    m_api->set_threads(modelmem::ModelMemory::instance().aiThreads());   // (the engine loads its compute modules here)
+    laps.lap("compute modules");
     g.unlock();
     QMetaObject::invokeMethod(this, [this] { emit stateChanged(); }, Qt::QueuedConnection);
     return true;
@@ -271,6 +318,9 @@ QList<Device> Engine::devices(bool refresh)
     QList<Device> out;
     if (!m_api)
         return out;
+    QElapsedTimer t;
+    if (timing::enabled())
+        t.start();
     const int n = m_api->device_count(refresh ? 1 : 0);
     QSet<QString> names;
     for (int i = 0; i < n; ++i) {
@@ -294,10 +344,20 @@ QList<Device> Engine::devices(bool refresh)
         e.total = d.memory_total;
         out << e;
     }
+    {
+        QMutexLocker k(&m_knownLock);   // (STF4b) what the window's thread shows
+        m_known = out;
+        m_knownValid = true;
+    }
+    if (timing::enabled())
+        timing::print(QStringLiteral("ai devices %1 ms: %2, %3, %4 device(s)")
+                          .arg(t.elapsed())
+                          .arg(refresh ? QStringLiteral("read anew") : QStringLiteral("as known"), QLatin1String(timing::threadName()))
+                          .arg(out.size()));
     auto *mm = &modelmem::ModelMemory::instance();
     for (const Device &d : out)
         if (d.gpu && d.total > 0)
-            onThreadOf(mm, [mm, d] { mm->reportDeviceMemory(d.where(), d.total, d.free); });
+            onThreadOf(mm, "reportDeviceMemory", [mm, d] { mm->reportDeviceMemory(d.where(), d.total, d.free); });
     return out;
 }
 
@@ -311,7 +371,65 @@ void Engine::packageChanged()
 {
     if (m_api)
         m_restartNeeded = true;
+    else
+        m_prepareDone = false;   // (STF4b) not loaded yet: the next prepare() tries the new package
     emit stateChanged();
+}
+
+// ---- 0.100.0 (STF4b): the engine's load and its devices in a work thread
+
+void Engine::prepare()
+{
+    if (m_preparing || isPrepared())
+        return;
+    m_preparing = true;
+    QThread *t = QThread::create([this] {
+        if (ensureLoaded())
+            devices(true);
+    });
+    t->setObjectName(QStringLiteral("ai-engine-prepare"));
+    m_prepareThread = t;
+    connect(t, &QThread::finished, this, [this, t] {
+        t->deleteLater();
+        m_preparing = false;
+        m_prepareDone = true;
+        emit prepared();
+        emit stateChanged();
+    });
+    t->start();
+}
+
+// 0.100.0 (STF4c): at quit
+void Engine::shutdown(int timeoutMs)
+{
+    if (!m_prepareThread)
+        return;
+    QElapsedTimer t;
+    t.start();
+    while (m_prepareThread && !m_prepareThread->wait(10)) {
+        if (QCoreApplication::instance())
+            QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (t.elapsed() > timeoutMs)
+            return;   // given up: it ends with the process
+    }
+    QCoreApplication::sendPostedEvents(this);   // its end: prepared()
+}
+
+bool Engine::isPrepared() const
+{
+    return m_prepareDone || (m_api && devicesKnown());
+}
+
+QList<Device> Engine::knownDevices() const
+{
+    QMutexLocker k(&m_knownLock);
+    return m_known;
+}
+
+bool Engine::devicesKnown() const
+{
+    QMutexLocker k(&m_knownLock);
+    return m_knownValid;
 }
 
 void Engine::unloadForTests()
@@ -325,17 +443,28 @@ void Engine::unloadForTests()
     m_api = nullptr;
     m_loadedFrom.clear();
     m_restartNeeded = false;
+    m_prepareDone = false;
+    QMutexLocker k(&m_knownLock);
+    m_known.clear();
+    m_knownValid = false;
 }
 
 // ------------------------------------------------------------------ a model
 
 Model::Model(const QString &id, modelmem::ModelMemory *memory, QObject *parent)
-    : QObject(parent), m_id(id), m_memory(memory ? memory : &modelmem::ModelMemory::instance())
+    : QObject(parent), m_id(id), m_memory(memory ? memory : &modelmem::ModelMemory::instance()),
+      m_guard(std::make_shared<modelmem::UnloadGuard<Model>>())
 {
+    m_guard->object = this;
 }
 
 Model::~Model()
 {
+    {
+        // (STF4c) an unload of the registry's work thread that runs now ends first; a later one does not reach this object
+        QMutexLocker g(&m_guard->lock);
+        m_guard->object = nullptr;
+    }
     unload();
 }
 
@@ -389,13 +518,20 @@ void Model::freeModel()
             api->unload(m_model);
         m_model = nullptr;
     }
+    if (m_kokoro) {
+        if (const qbkokoro_api *api = KokoroEngine::instance().api())
+            api->unload(m_kokoro);
+        m_kokoro = nullptr;
+    }
 }
 
 bool Model::unloadIfIdle()
 {
+    if (const int ms = QB_TEST_ENV("QB_AI_UNLOAD_MS").toInt())   // tests (STF4c): a model that takes long to free
+        QThread::msleep(ms);
     if (m_busy.load() > 0 || !m_lock.tryLock())
         return false;
-    const bool had = m_model != nullptr;
+    const bool had = m_model != nullptr || m_kokoro != nullptr;
     freeModel();
     m_lock.unlock();
     if (had)
@@ -406,13 +542,13 @@ bool Model::unloadIfIdle()
 void Model::unload()
 {
     m_lock.lock();
-    const bool had = m_model != nullptr;
+    const bool had = m_model != nullptr || m_kokoro != nullptr;
     freeModel();
     m_lock.unlock();
     if (had) {
         auto *mm = m_memory;
         const QString id = m_id;
-        onThreadOf(mm, [mm, id] { mm->modelUnloaded(id); });
+        onThreadOf(mm, "modelUnloaded", [mm, id] { mm->modelUnloaded(id); });
         emit loadedChanged(false);
     }
 }
@@ -424,6 +560,9 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
             *error = why;
         return false;
     };
+    m_refused.store(false);
+    if (files.kind == QBAI_TTS_KOKORO)
+        return loadKokoro(files, error);
     Engine &engine = Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why))
@@ -441,12 +580,18 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     if (bytes <= 0)
         bytes = api->model_memory(files.kind, model.constData(), extra.isEmpty() ? nullptr : extra.constData(), 0);
     Device device = pickDevice(devices, deviceChoice, bytes, &why);
-    QPointer<Model> self(this);
-    auto unloader = [self](const QString &) { return self ? self->unloadIfIdle() : true; };
+    auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
+        QMutexLocker g(&guard->lock);
+        return guard->object ? guard->object->unloadIfIdle() : true;
+    };
     auto *mm = m_memory;
     const QString id = m_id, name = files.name.isEmpty() ? QFileInfo(files.model).completeBaseName() : files.name;
+    // 0.100.0 (STF4b): from a work thread the models that must go are unloaded in the registry's work thread, and this thread
+    // waits for their memory (ModelMemory::requestLoadFromWorker)
     auto request = [&](const Device &d) {
-        return onThreadOf(mm, [mm, id, name, bytes, d, unloader] { return mm->requestLoad(id, name, bytes, d.where(), unloader); });
+        if (QThread::currentThread() != mm->thread())
+            return modelmem::ModelMemory::requestLoadFromWorker(mm, id, name, bytes, d.where(), unloader);
+        return onThreadOf(mm, "requestLoad", [mm, id, name, bytes, d, unloader] { return mm->requestLoad(id, name, bytes, d.where(), unloader); });
     };
     const bool automatic = deviceChoice == QLatin1String("auto");
     const Device cpu = devices.isEmpty() ? Device() : devices.first();
@@ -455,8 +600,10 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
         device = cpu;   // the card is refused by the memory rule: the computer's memory and the processor
         decision = request(device);
     }
-    if (!decision.allowed)
+    if (!decision.allowed) {
+        m_refused.store(true);
         return failed(decision.reason);
+    }
     auto tryLoad = [&](const Device &d) -> qbai_model * {
         qbai_load_params p{};
         p.size = int(sizeof p);
@@ -471,7 +618,7 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     qbai_model *loaded = tryLoad(device);
     if (!loaded && automatic && device.gpu) {
         // the card did not take it after all (its driver's memory): once more on the processor
-        onThreadOf(mm, [mm, id] { mm->cancelLoad(id); });
+        onThreadOf(mm, "cancelLoad", [mm, id] { mm->cancelLoad(id); });
         device = cpu;
         decision = request(device);
         if (decision.allowed)
@@ -479,10 +626,12 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     }
     m_busy.fetch_sub(1);
     if (!loaded) {
-        if (!decision.allowed)
+        if (!decision.allowed) {
+            m_refused.store(true);
             return failed(decision.reason);
+        }
         const QString text = QString::fromUtf8(api->last_error());   // the engine's error of this thread
-        onThreadOf(mm, [mm, id] { mm->cancelLoad(id); });
+        onThreadOf(mm, "cancelLoad", [mm, id] { mm->cancelLoad(id); });
         return failed(QCoreApplication::translate("qb::ai", "The model \"%1\" could not be loaded: %2").arg(name, text));
     }
     // the facts, read once (later readers never wait for a job)
@@ -507,7 +656,85 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
         m_languages = languages;
         m_loaded = true;
     }
-    onThreadOf(mm, [mm, id, unloader] { mm->modelLoaded(id, unloader); });
+    onThreadOf(mm, "modelLoaded", [mm, id, unloader] { mm->modelLoaded(id, unloader); });
+    emit loadedChanged(true);
+    return true;
+}
+
+// 0.100.0: Kokoro runs on the processor only (ONNX Runtime's CPU provider), in libqbkokoro of the package "kokoro-engine"; it registers
+// with ModelMemory like every other model (the memory figure is the catalog's).
+bool Model::loadKokoro(const ModelFiles &files, QString *error)
+{
+    auto failed = [error](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    KokoroEngine &ke = KokoroEngine::instance();
+    QString why;
+    if (!ke.ensureLoaded(&why))
+        return failed(why);
+    if (isLoaded()) {
+        const ModelFiles had = this->files();
+        if (had.model == files.model && had.extra == files.extra && had.kind == files.kind)
+            return true;
+        unload();
+    }
+    const qbkokoro_api *api = ke.api();
+    const qint64 bytes = files.memoryBytes > 0 ? files.memoryBytes : qint64(600) * 1024 * 1024;
+    auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
+        QMutexLocker g(&guard->lock);
+        return guard->object ? guard->object->unloadIfIdle() : true;
+    };
+    auto *mm = m_memory;
+    const QString id = m_id, name = files.name.isEmpty() ? QFileInfo(files.model).completeBaseName() : files.name;
+    Device cpu;
+    cpu.id = QStringLiteral("CPU");
+    cpu.name = QCoreApplication::translate("qb::ai", "Processor (CPU)");
+    modelmem::Decision decision = QThread::currentThread() != mm->thread()
+        ? modelmem::ModelMemory::requestLoadFromWorker(mm, id, name, bytes, cpu.where(), unloader)   // STF4b
+        : mm->requestLoad(id, name, bytes, cpu.where(), unloader);
+    if (!decision.allowed) {
+        m_refused.store(true);
+        return failed(decision.reason);
+    }
+    const QByteArray model = QFile::encodeName(files.model), voices = QFile::encodeName(files.extra), data = QFile::encodeName(kokoroEspeakData()),
+                     ort = QFile::encodeName(kokoroOnnxRuntime());
+    qbkokoro_load_params p{};
+    p.size = int(sizeof p);
+    p.model_path = model.constData();
+    p.voices_path = voices.constData();
+    p.espeak_data = data.constData();
+    p.ort_library = ort.constData();
+    p.threads = modelmem::ModelMemory::instance().aiThreads();
+    m_busy.fetch_add(1);
+    qbkokoro_model *loaded = api->load(&p);
+    m_busy.fetch_sub(1);
+    if (!loaded) {
+        const QString text = QString::fromUtf8(api->last_error());
+        onThreadOf(mm, "cancelLoad", [mm, id] { mm->cancelLoad(id); });
+        return failed(QCoreApplication::translate("qb::ai", "The model \"%1\" could not be loaded: %2").arg(name, text));
+    }
+    qbkokoro_model_info info{};
+    info.size = int(sizeof info);
+    const bool haveInfo = api->model_info(loaded, &info) == QBKOKORO_OK;
+    QStringList voiceNames;
+    for (int i = 0; const char *v = api->voice_name(loaded, i); ++i)
+        voiceNames << QString::fromUtf8(v);
+    {
+        QMutexLocker g(&m_lock);
+        m_kokoro = loaded;
+        QMutexLocker f(&m_infoLock);
+        m_device = cpu;
+        m_files = files;
+        m_bytes = bytes;
+        m_rate = haveInfo ? info.sample_rate : 24000;
+        m_clone = false;
+        m_voices = voiceNames;
+        m_languages = {QStringLiteral("en"), QStringLiteral("de")};
+        m_loaded = true;
+    }
+    onThreadOf(mm, "modelLoaded", [mm, id, unloader] { mm->modelLoaded(id, unloader); });
     emit loadedChanged(true);
     return true;
 }
@@ -559,8 +786,10 @@ int asrCancel(void *user)
 
 bool Model::synthesize(const QString &text, const QString &language, const Voice &voice,
                        const std::function<bool(const float *, qint64)> &chunk, const std::atomic_bool *cancel,
-                       QVector<float> *pcm, QString *error)
+                       QVector<float> *pcm, QString *error, const SynthOptions &options)
 {
+    if (files().kind == QBAI_TTS_KOKORO)
+        return synthesizeKokoro(text, language, voice, chunk, cancel, pcm, error, options);
     Busy busy(m_busy);   // from here ModelMemory's request to unload is refused
     const qbai_api *api = Engine::instance().api();
     auto *mm = m_memory;
@@ -572,7 +801,7 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
     };
     if (!isLoaded() || !api)
         return notLoaded();
-    onThreadOf(mm, [mm, id] { mm->modelUsed(id); });   // before the lock: the main thread may wait for it
+    onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });   // before the lock: the main thread may wait for it
     const QByteArray t = text.toUtf8(), lang = language.toUtf8(), preset = voice.preset.toUtf8(),
                      clipText = voice.clipText.toUtf8(), instruct = voice.instruct.toUtf8();
     qbai_voice v{};
@@ -591,7 +820,8 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
     p.text = t.constData();
     p.language = lang.isEmpty() ? nullptr : lang.constData();
     p.voice = &v;
-    p.seed = -1;
+    p.seed = options.seed >= 0 ? options.seed : -1;
+    p.temperature = options.temperature > 0 ? float(options.temperature) : 0.0f;   // version 3: an older engine does not read it
     p.chunk = chunk ? synthChunk : nullptr;
     p.cancel = synthCancel;
     p.user = &call;
@@ -603,13 +833,72 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
             return notLoaded();
         rc = api->synthesize(m_model, &p, &out);
     }
-    onThreadOf(mm, [mm, id] { mm->modelUsed(id); });
+    onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
     if (rc != QBAI_OK) {
         api->free_pcm(&out);
         if (error)
             *error = rc == QBAI_CANCELLED ? QCoreApplication::translate("qb::ai", "Stopped.") : QString::fromUtf8(api->last_error());
         return false;
     }
+    if (pcm) {
+        pcm->resize(int(out.count));
+        if (out.count > 0)
+            std::memcpy(pcm->data(), out.samples, size_t(out.count) * sizeof(float));
+    }
+    api->free_pcm(&out);
+    return true;
+}
+
+namespace {
+int kokoroCancel(void *user)
+{
+    const auto *c = static_cast<const std::atomic_bool *>(user);
+    return c && c->load() ? 1 : 0;
+}
+} // namespace
+
+bool Model::synthesizeKokoro(const QString &text, const QString &language, const Voice &voice,
+                             const std::function<bool(const float *, qint64)> &chunk, const std::atomic_bool *cancel, QVector<float> *pcm,
+                             QString *error, const SynthOptions &options)
+{
+    Busy busy(m_busy);   // from here ModelMemory's request to unload is refused
+    const qbkokoro_api *api = KokoroEngine::instance().api();
+    auto *mm = m_memory;
+    const QString id = m_id;
+    auto notLoaded = [error] {
+        if (error)
+            *error = QCoreApplication::translate("qb::ai", "The model is not loaded.");
+        return false;
+    };
+    if (!isLoaded() || !api)
+        return notLoaded();
+    onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });   // before the lock: the main thread may wait for it
+    const QByteArray t = text.toUtf8(), lang = language.left(2).toUtf8(), v = voice.preset.toUtf8();
+    qbkokoro_synth_params p{};
+    p.size = int(sizeof p);
+    p.text = t.constData();
+    p.language = lang.constData();
+    p.voice = v.constData();
+    p.speed = options.speed > 0 ? float(options.speed) : 1.0f;
+    p.cancel = cancel ? kokoroCancel : nullptr;
+    p.user = const_cast<std::atomic_bool *>(cancel);
+    qbkokoro_pcm out{};
+    int rc = QBKOKORO_ERROR;
+    {
+        QMutexLocker g(&m_lock);
+        if (!m_kokoro)
+            return notLoaded();
+        rc = api->synthesize(m_kokoro, &p, &out);
+    }
+    onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
+    if (rc != QBKOKORO_OK) {
+        api->free_pcm(&out);
+        if (error)
+            *error = rc == QBKOKORO_CANCELLED ? QCoreApplication::translate("qb::ai", "Stopped.") : QString::fromUtf8(api->last_error());
+        return false;
+    }
+    if (chunk && out.count > 0)
+        chunk(out.samples, qint64(out.count));   // the whole sentence in one piece (Kokoro does not stream)
     if (pcm) {
         pcm->resize(int(out.count));
         if (out.count > 0)
@@ -634,7 +923,7 @@ bool Model::transcribe(const QVector<float> &pcm16k, const QString &language, bo
     };
     if (!isLoaded() || !api)
         return notLoaded();
-    onThreadOf(mm, [mm, id] { mm->modelUsed(id); });
+    onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
     const QByteArray lang = language.isEmpty() ? QByteArray("auto") : language.toUtf8();
     AsrCall call;
     call.segment = &segment;
@@ -654,7 +943,7 @@ bool Model::transcribe(const QVector<float> &pcm16k, const QString &language, bo
             return notLoaded();
         rc = api->transcribe(m_model, pcm16k.constData(), pcm16k.size(), &p, &out);
     }
-    onThreadOf(mm, [mm, id] { mm->modelUsed(id); });
+    onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
     if (rc != QBAI_OK) {
         api->free_text(out);
         if (error)
@@ -669,6 +958,11 @@ bool Model::transcribe(const QVector<float> &pcm16k, const QString &language, bo
 
 bool stretch(const QVector<float> &in, int rate, double speed, QVector<float> *out, QString *error)
 {
+    return stretch(in, rate, speed, 1.0, out, error);
+}
+
+bool stretch(const QVector<float> &in, int rate, double speed, double pitch, QVector<float> *out, QString *error)
+{
     Engine &engine = Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why)) {
@@ -678,7 +972,18 @@ bool stretch(const QVector<float> &in, int rate, double speed, QVector<float> *o
     }
     const qbai_api *api = engine.api();
     qbai_pcm pcm{};
-    const int rc = api->stretch(in.constData(), in.size(), rate, float(speed), &pcm);
+    int rc;
+    if (qFuzzyCompare(pitch, 1.0)) {
+        rc = api->stretch(in.constData(), in.size(), rate, float(speed), &pcm);
+    } else {
+        const qbai_api *v3 = engine.apiFor(3);
+        if (!v3 || v3->size < int(sizeof(qbai_api)) || !v3->stretch_pitch) {
+            if (error)
+                *error = QCoreApplication::translate("qb::ai", "The installed AI engine cannot change the pitch; install its newest version.");
+            return false;
+        }
+        rc = v3->stretch_pitch(in.constData(), in.size(), rate, float(speed), float(pitch), &pcm);
+    }
     if (rc != QBAI_OK) {
         if (error)
             *error = QString::fromUtf8(api->last_error());

@@ -3,6 +3,13 @@
 // that chain the functions as a writer meets them; the single functions are checked in
 // qb_v064_tests and qb_v061_tests.
 #include "cs.h"
+#include "../speech_test_model.h"
+#include "ui/AiDownloads.h"
+#include "ui/SearchTools.h"
+#include <QCryptographicHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
@@ -27,6 +34,11 @@
 #include <QTest>
 #include <QTextDocument>
 #include <QUuid>
+#include <cstdio>
+#ifndef Q_OS_WIN
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 #include <QtEndian>
 
 #include <cmath>
@@ -548,18 +560,15 @@ void caseSR05()
     if (!tool)
         return;
     const QString id = QStringLiteral("speech-transcription");
-    const QString model = ctx().work + QStringLiteral("/fake-model.bin");
-    writeText(model, QByteArray(1024, 'm'));
-    toolhost::host().setSetting(id, QStringLiteral("modelFile"), model);
-    toolhost::host().setSetting(id, QStringLiteral("model"), QStringLiteral("small"));
-    toolhost::host().setSetting(id, QStringLiteral("mode"), QStringLiteral("record"));
+    speechtest::installCatalogModel();   // 0.100.0: the one model of the program's catalog (the fake engine reads it)
     toolhost::host().setSetting(id, QStringLiteral("deleteRecording"), false);
     const QString speechWav = ctx().work + QStringLiteral("/walk.wav");
     writeSpeechWav(speechWav, 12);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w->project())
         return;
-    check(boolOf(tool, "recordOnly"), QStringLiteral("Record only is on (File > Options > Speech Transcription)"));
+    // 0.100.0: there is no "Record only" switch any more: a recording is only sound, its text comes with Transcribe (needs the model)
+    check(!boolOf(tool, "modelMissing"), QStringLiteral("Record first, Transcribe afterwards: the model is installed for the later Transcribe"));
     auto idle = [tool](int ms) { return waitFor([tool] { return !boolOf(tool, "isBusy") && !boolOf(tool, "isRecording"); }, ms); };
     step(QStringLiteral("three recordings, Record only, while typing in a scene"));
     QStringList texts;
@@ -639,7 +648,6 @@ void caseSR05()
               QStringLiteral("the scene typed into during the recordings and transcriptions is saved whole"));
         finishProject(w);
     }
-    toolhost::host().setSetting(id, QStringLiteral("mode"), QStringLiteral("live"));
     delete w;
 }
 
@@ -653,46 +661,108 @@ QString jfkSample()
             return c;
     return QString();
 }
-bool modelJobDone(QObject *tool, int ms) { return waitFor([tool] { return !boolOf(tool, "modelJobRunning"); }, ms); }
 } // namespace
 
 void caseSR02()
 {
+    // 0.100.0: record first, Transcribe afterwards, one model. The real model is the file of QB_SPEECH_MODEL_FILE (a Whisper model with the
+    // catalog model's header, put where the program keeps the catalog's model); the real engine is needed too.
     QObject *tool = speechObject();
     const QString model = qEnvironmentVariable("QB_SPEECH_MODEL_FILE");
     const QString jfk = jfkSample();
     if (!tool || !QFileInfo::exists(model) || jfk.isEmpty()) {
-        note(QStringLiteral("[S] no tool, no Small model (QB_SPEECH_MODEL_FILE) or no jfk.wav: left out"));
+        note(QStringLiteral("[S] no tool, no model file (QB_SPEECH_MODEL_FILE) or no jfk.wav: left out"));
         return;
     }
     const QString id = QStringLiteral("speech-transcription");
-    toolhost::host().setSetting(id, QStringLiteral("mode"), QStringLiteral("live"));
+    const QString installed = speechtest::installCatalogModel();
+    QFile::remove(installed);
+    if (!QFile::copy(model, installed)) {
+        check(false, QStringLiteral("(the model file is put in place)"), installed);
+        return;
+    }
+    // 0.100.0 (STF4): the program's timing lines (QB_TIMING, set by main for this case) go to a file; the speech lines become facts
+    const QString timingFile = ctx().dir + QStringLiteral("/timing.txt");
+#ifdef Q_OS_WIN
+    std::freopen(timingFile.toLocal8Bit().constData(), "w", stderr);
+#else
+    const int timingFd = ::open(timingFile.toLocal8Bit().constData(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (timingFd >= 0)
+        ::dup2(timingFd, 2);
+#endif
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w->project())
         return;
-    for (const int gpu : {-1, 0}) {
-        toolhost::host().setSetting(id, QStringLiteral("gpu"), gpu);
-        toolhost::host().setSetting(id, QStringLiteral("threads"), 1);
-        QMetaObject::invokeMethod(tool, "useLocalModel", Qt::DirectConnection, Q_ARG(QString, model));
-        modelJobDone(tool, 900000);
-        toolhost::host().setSetting(id, QStringLiteral("hint"), QStringLiteral("Mädchen, Straße"));
-        for (const QString &quality : {QStringLiteral("fast"), QStringLiteral("careful")}) {
-            toolhost::host().setSetting(id, QStringLiteral("quality"), quality);
-            QElapsedTimer t;
-            t.start();
+    // the settings the tool has since 1.10: "device" ("cpu", "auto" = the graphics card when there is one) and "careful" (beam search); the
+    // settings "gpu", "threads" and "quality" of earlier versions are gone. The hint is English like the sample: a hint in another language
+    // would steer the model away from it. Qt's warnings of the run are kept and named in each result.
+    static QStringList warnings;
+    static QtMessageHandler previous = nullptr;
+    warnings.clear();
+    previous = qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &ctx, const QString &msg) {
+        if (type != QtDebugMsg && warnings.size() < 40)
+            warnings << msg.left(200);
+        if (previous)
+            previous(type, ctx, msg);
+    });
+    toolhost::host().setSetting(id, QStringLiteral("main"), QStringLiteral("en"));
+    toolhost::host().setSetting(id, QStringLiteral("fallback"), QString());
+    toolhost::host().setSetting(id, QStringLiteral("hint"), QStringLiteral("Americans, country, fellow citizens"));
+    int run = 0;
+    for (const QString &device : {QStringLiteral("cpu"), QStringLiteral("auto")}) {
+        for (const bool careful : {false, true}) {
+            ++run;
+            const QString name = QStringLiteral("%1, %2").arg(device == QLatin1String("cpu") ? QStringLiteral("processor") : QStringLiteral("graphics card if there is one"),
+                                                               careful ? QStringLiteral("careful") : QStringLiteral("fast"));
+            toolhost::host().setSetting(id, QStringLiteral("device"), device);
+            toolhost::host().setSetting(id, QStringLiteral("careful"), careful);
+            warnings.clear();
             bool started = false;
             QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, jfk));
             const QString file = stringOf(tool, "recordingFile");
-            TextEditor *e = showDoc(w, textItems(w->project()).value(5));
-            if (e && gpu == -1 && quality == QLatin1String("fast"))
+            waitFor([tool] { return !boolOf(tool, "isBusy") && !boolOf(tool, "isRecording"); }, 120000);
+            settle(300);
+            const QString wav = wavOf(file);
+            const qint64 wavSize = QFileInfo(wav).size();
+            QElapsedTimer t;
+            t.start();
+            bool going = false;
+            std::fprintf(stderr, "cs: run %d starts (%s)\n", run, qPrintable(name));
+            std::fflush(stderr);
+            QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, going), Q_ARG(QString, wav));
+            // the typing gate runs while the model works; the time of the transcription itself is taken when its text file appears
+            if (TextEditor *e = showDoc(w, textItems(w->project()).value(5)); e && run == 1)
                 for (const QString &profile : {QStringLiteral("slow"), QStringLiteral("fast")})
                     typingGate(e, profile, 60, QStringLiteral("S-R02 while the model runs"));
-            waitFor([tool] { return !boolOf(tool, "isBusy"); }, 900000);
+            // at most 5 minutes per run (the whole case has 4 runs within its budget); the text file is looked at afterwards, so a run
+            // that writes no text ends with its detail instead of waiting
+            const bool ended = waitFor([&] { return !boolOf(tool, "isBusy") && !boolOf(tool, "isTranscribingRecording"); }, 300000);
+            std::fprintf(stderr, "cs: run %d ends\n", run);
+            std::fflush(stderr);
+            // the steps of this run: the start in the window thread, the model's load in the work thread, the registry's calls and
+            // the moments the window thread was held up (STF4)
+            {
+                QStringList lines;
+                bool in = false;
+                for (const QString &line : readText(timingFile).split(QLatin1Char('\n'))) {
+                    if (line.startsWith(QStringLiteral("cs: run %1 starts").arg(run)))
+                        in = true;
+                    else if (line.startsWith(QStringLiteral("cs: run %1 ends").arg(run)))
+                        in = false;
+                    else if (in && line.startsWith(QLatin1String("timing: ")) && !line.contains(QLatin1String("modelUsed")))
+                        lines << line.mid(8);
+                }
+                fact(QStringLiteral("S-R02 %1: timing").arg(name), lines.isEmpty() ? QStringLiteral("(no timing lines)") : lines.join(QLatin1String(" | ")));
+            }
             const QString text = readText(file);
-            fact(QStringLiteral("S-R02 %1, %2: s per s of speech").arg(gpu < 0 ? QStringLiteral("processor") : QStringLiteral("Vulkan"), quality), double(t.elapsed()) / 11000.0);
-            check(started && text.contains(QLatin1String("country"), Qt::CaseInsensitive), QStringLiteral("the JFK sample holds its key words (%1, %2)").arg(gpu < 0 ? QStringLiteral("processor") : QStringLiteral("Vulkan"), quality), text.left(200));
+            const QString detail = QStringLiteral("recording %1 bytes, started %2, transcribe %3, ended %4, text '%5', tool error '%6', Qt warnings: %7")
+                                       .arg(wavSize).arg(started).arg(going).arg(ended).arg(text.left(200), stringOf(tool, "lastError"), warnings.join(QLatin1String(" | ")));
+            fact(QStringLiteral("S-R02 %1: s of work per s of speech").arg(name), QStringLiteral("%1 (%2)").arg(double(t.elapsed()) / 11000.0).arg(run == 1 ? QStringLiteral("includes the typing gates") : QStringLiteral("transcription only")));
+            fact(QStringLiteral("S-R02 %1: result").arg(name), detail);
+            check(started && going && ended && text.contains(QLatin1String("country"), Qt::CaseInsensitive), QStringLiteral("the JFK sample holds its key words (%1)").arg(name), detail);
         }
     }
+    qInstallMessageHandler(previous);
     finishProject(w);
     delete w;
 }
@@ -700,8 +770,15 @@ void caseSR02()
 // ================================================================ S-R03 speech options and models
 void caseSR03()
 {
+    const QByteArray body = QByteArray("not the model\n").repeated(2000);
+    QJsonObject entry{{"id", "whisper-large-v3-turbo-q8"}, {"title", "Test Speech Model"}, {"kinds", QJsonArray{"asr"}}, {"engine", "whisper"},
+                      {"languages", QJsonArray{"en"}}, {"memoryMB", 40}, {"sizeMB", 1}, {"model", "ggml-large-v3-turbo-q8_0.bin"}, {"license", "MIT"},
+                      {"files", QJsonArray{QJsonObject{{"name", "ggml-large-v3-turbo-q8_0.bin"}, {"asset", "asr--m"}, {"size", body.size()},
+                                                       {"sha256", QString::fromLatin1(QCryptographicHash::hash(body, QCryptographicHash::Sha256).toHex())}}}}};
+    const QString catalogFile = ctx().work + QStringLiteral("/sr03-catalog.json");
+    writeText(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-6"}, {"models", QJsonArray{entry}}}).toJson());
+    qputenv("QB_AI_CATALOG", catalogFile.toUtf8());
     // 0.64.1: the local test server is not the official source; its models are read after a yes (test switch)
-    qputenv("QB_SPEECH_ACCEPT_CHANGED", "1");
     QObject *tool = speechObject();
     if (!tool) {
         note(QStringLiteral("[S] the speech tool is not loaded"));
@@ -722,24 +799,33 @@ void caseSR03()
     w->toolShowOptions(QStringLiteral("speech-transcription"));
     settle(1200);
     fact(QStringLiteral("S-R03 the controls of the Speech section"), controls.join(QLatin1String(", ")));
-    // a source address that does not answer
-    toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("source"), QStringLiteral("other"));
-    toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("otherAddress"), QStringLiteral("http://127.0.0.1:9/model.bin"));
+    // 0.100.0: the model comes through the program's download window (AiDownloads) from the address of the catalog; a source that does not
+    // answer (nothing listens there) ends the download with a message and installs nothing. The catalog of this case (read at its
+    // first use) holds the speech model under its real id with a small file.
+    qputenv("QB_AI_MODEL_SOURCE", "http://127.0.0.1:9/");
+    speechtest::removeCatalogModel();
+    check(boolOf(tool, "modelMissing"), QStringLiteral("(no speech model is installed at the start)"));
+    QString message;
+    bool ok = true;
+    bool ended = false;
     QElapsedTimer t;
     t.start();
-    QMetaObject::invokeMethod(tool, "downloadModel", Qt::DirectConnection, Q_ARG(QString, QStringLiteral("small")));
-    modelJobDone(tool, 120000);
-    fact(QStringLiteral("S-R03 a source that does not answer (ms): message"), QStringLiteral("%1: %2").arg(t.elapsed()).arg(stringOf(tool, "modelMessage")));
-    check(!stringOf(tool, "modelMessage").isEmpty(), QStringLiteral("a source that does not answer gives a message"));
-    toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("source"), QStringLiteral("official"));
-    // bad models through Use a File I Downloaded
-    const QString bad = ctx().work + QStringLiteral("/not-a-model.bin");
-    writeText(bad, QByteArray("no model\n").repeated(1000));
-    const QString before = toolhost::host().setting(QStringLiteral("speech-transcription"), QStringLiteral("modelFile")).toString();
-    QMetaObject::invokeMethod(tool, "useLocalModel", Qt::DirectConnection, Q_ARG(QString, bad));
-    modelJobDone(tool, 60000);
-    check(toolhost::host().setting(QStringLiteral("speech-transcription"), QStringLiteral("modelFile")).toString() == before,
-          QStringLiteral("a bad model never replaces the model in use"), stringOf(tool, "modelMessage"));
+    const QMetaObject::Connection c = QObject::connect(&AiDownloads::instance(), &AiDownloads::finished, [&](const QString &what, bool good, const QString &msg) {
+        if (what != QLatin1String("whisper-large-v3-turbo-q8"))
+            return;
+        ended = true;
+        ok = good;
+        message = msg;
+    });
+    AiDownloads::instance().download(QStringLiteral("whisper-large-v3-turbo-q8"));
+    waitFor([&] { return ended; }, 120000);
+    QObject::disconnect(c);
+    fact(QStringLiteral("S-R03 a source that does not answer (ms): message"), QStringLiteral("%1: %2").arg(t.elapsed()).arg(message));
+    check(ended && !ok && !message.isEmpty(), QStringLiteral("a source that does not answer gives a message"), message);
+    check(boolOf(tool, "modelMissing"), QStringLiteral("... and no model is installed by it (Transcribe stays struck through)"));
+    qunsetenv("QB_AI_MODEL_SOURCE");
+    qunsetenv("QB_AI_CATALOG");
+    // (a file of one's own that is no model is refused by the add-on "Transcription Model": case S-R07)
     finishProject(w);
     delete w;
 }
@@ -754,11 +840,8 @@ void caseSR04()
         return;
     }
     const QString id = QStringLiteral("speech-transcription");
-    const QString model = ctx().work + QStringLiteral("/fake-model.bin");
-    writeText(model, QByteArray(1024, 'm'));
-    toolhost::host().setSetting(id, QStringLiteral("modelFile"), model);
-    toolhost::host().setSetting(id, QStringLiteral("model"), QStringLiteral("small"));
-    toolhost::host().setSetting(id, QStringLiteral("mode"), QStringLiteral("live"));
+    Q_UNUSED(id);
+    speechtest::installCatalogModel();   // 0.100.0: the one model of the program's catalog (the fake engine reads it)
     const QString wav = ctx().work + QStringLiteral("/outline.wav");
     writeSpeechWav(wav, 8);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
@@ -771,8 +854,14 @@ void caseSR04()
     ++steps;
     const QString file = stringOf(tool, "recordingFile");
     waitFor([tool] { return !boolOf(tool, "isBusy"); }, 120000);
+    // 0.100.0: the dictation is recorded first (a WAV file); Transcribe afterwards writes its text
+    check(started && QFileInfo(wavOf(file)).size() > 32000 && !QFileInfo::exists(file), QStringLiteral("the dictation is recorded (sound only, no text yet)"), stringOf(tool, "lastError"));
+    bool going = false;
+    QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, going), Q_ARG(QString, wavOf(file)));
+    waitFor([tool] { return !boolOf(tool, "isBusy"); }, 120000);
+    settle(300);
     QString text = readText(file);
-    check(started && !text.isEmpty(), QStringLiteral("the dictation is written"), text.left(120));
+    check(going && !text.isEmpty(), QStringLiteral("the dictation is written"), text.left(120));
     // corrected in the tab (here: in the file, as the tab writes it), copied into a new scene
     text.replace(QStringLiteral("Piece"), QStringLiteral("Corrected piece"));
     writeText(file, text.toUtf8());
@@ -791,7 +880,15 @@ void caseSR04()
         chooseByMenu(w, QStringLiteral("style:Block Quote"));
         ++steps;
     }
-    w->convertQuotes(true, QStringLiteral("en"), w);
+    {
+        ScopedWaiter waiter(ConvertQuotesDialog::staticMetaObject.className());
+        withModal<ConvertQuotesDialog>(300, [](ConvertQuotesDialog *d) {
+            d->convert(false);
+            d->reject();
+        }, 100, waiter.alive);
+        w->convertQuotes(true, QStringLiteral("en"), w);
+        settle(400);
+    }
     ++steps;
     chapter->synopsis += QStringLiteral(" See the dictated scene (qb://%1).").arg(scene->id);
     p->notifyItemChanged(chapter);

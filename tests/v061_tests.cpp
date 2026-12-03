@@ -1,13 +1,12 @@
 // Scripted run for version 0.61: the tool interface 1.1 (tabs of writing tools in the inspector,
 // buttons of the main toolbar with a menu beside them, a section of their own in File > Options;
 // a tool built for 1.0 still works), Undo and Redo in the standard toolbar, and the add-on
-// "Speech Transcription": its parts (models and their file headers, the choice of language,
+// "Speech Transcription": its parts (the model and its file header, the choice of language,
 // pauses and pieces, text, files), the package, the button and its menu, the inspector tab, the
-// options, the model download with its checks (from a local test server: an interrupted download
-// that goes on, a wrong model behind the name, a changed file, a file of the writer's own, the old
-// model removed only after the new one is in place), a graphics card through Vulkan (Mesa's
-// lavapipe stands in for one), recordings from a WAV file and from a microphone (a PulseAudio
-// pipe source) with pieces, paragraphs and the transcription file.
+// options, recordings from a WAV file and from a microphone (a PulseAudio pipe source) and the text
+// written afterwards with Transcribe (pieces, paragraphs, the transcription file). Since 0.100.0 (item 140) there is no live
+// transcription, one model (the program's catalog, put on the disk by tests/speech_test_model.h) and no download of the add-on's own
+// (tests/v0100g_tests.cpp checks the new things).
 // Real recognition needs a real model: QB_SPEECH_MODEL_FILE=<ggml model> (else those checks are
 // reported as not run). Saves screenshots into the folder given as first argument.
 // Exit code = number of failed checks.
@@ -32,10 +31,13 @@
 #include "ui/ToolbarConfig.h"
 
 #include "speech-transcription/SpeechLogic.h"
+#include "speech_test_model.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QContextMenuEvent>
 #include <QCryptographicHash>
 #include <QDir>
@@ -175,76 +177,6 @@ static bool writeWav(const QString &file, const QVector<float> &s)
     return true;
 }
 
-// ------------------------------------------------------------------ a small web server for the downloads
-
-class TestServer : public QObject
-{
-public:
-    QTcpServer server;
-    QHash<QString, QString> files;       // path -> local file
-    qint64 cutAfter = -1;                // the next answer ends after this many bytes (an interrupted download)
-    QStringList ranges;                  // the Range headers asked for
-    int requests = 0;
-
-    bool start()
-    {
-        connect(&server, &QTcpServer::newConnection, this, [this] {
-            while (QTcpSocket *s = server.nextPendingConnection()) {
-                auto *buf = new QByteArray;
-                connect(s, &QTcpSocket::readyRead, this, [this, s, buf] {
-                    buf->append(s->readAll());
-                    if (!buf->contains("\r\n\r\n"))
-                        return;
-                    answer(s, *buf);
-                    delete buf;
-                });
-                connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
-            }
-        });
-        return server.listen(QHostAddress::LocalHost);
-    }
-    QString base() const { return QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()); }
-
-private:
-    void answer(QTcpSocket *s, const QByteArray &req)
-    {
-        ++requests;
-        const QList<QByteArray> lines = req.split('\n');
-        const QString path = QString::fromLatin1(lines.value(0).split(' ').value(1));
-        qint64 from = 0;
-        for (const QByteArray &l : lines)
-            if (l.toLower().startsWith("range:")) {
-                ranges << QString::fromLatin1(l.trimmed());
-                from = l.mid(l.indexOf('=') + 1).split('-').value(0).trimmed().toLongLong();
-            }
-        QFile f(files.value(path));
-        if (!f.open(QIODevice::ReadOnly)) {
-            s->write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-            s->disconnectFromHost();
-            return;
-        }
-        const qint64 size = f.size();
-        f.seek(from);
-        const QByteArray body = f.readAll();
-        QByteArray head = from > 0 ? "HTTP/1.1 206 Partial Content\r\n" : "HTTP/1.1 200 OK\r\n";
-        head += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
-        if (from > 0)
-            head += "Content-Range: bytes " + QByteArray::number(from) + '-' + QByteArray::number(size - 1) + '/'
-                    + QByteArray::number(size) + "\r\n";
-        head += "Connection: close\r\n\r\n";
-        s->write(head);
-        if (cutAfter >= 0) {
-            s->write(body.left(int(cutAfter)));
-            cutAfter = -1;
-            s->flush();
-            s->abort();
-            return;
-        }
-        s->write(body);
-        s->disconnectFromHost();
-    }
-};
-
 // ------------------------------------------------------------------ the tool through its slots
 
 static QObject *speechTool()
@@ -277,12 +209,6 @@ static void setSpeechSetting(const QString &key, const QVariant &v)
     toolhost::host().setSetting(QStringLiteral("speech-transcription"), key, v);
 }
 
-static bool runModelJob(QObject *tool, const char *slot, const QString &arg, int ms = 120000)
-{
-    QMetaObject::invokeMethod(tool, slot, Qt::DirectConnection, Q_ARG(QString, arg));
-    return waitFor([tool] { return !callBool(tool, "modelJobRunning"); }, ms);
-}
-
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -313,29 +239,14 @@ int main(int argc, char **argv)
     using namespace speech;
     {
         const QList<CatalogEntry> cat = catalog();
-        bool sums = cat.size() == 4;
-        for (const CatalogEntry &e : cat)
-            sums = sums && e.sha1.size() == 40 && e.sha256.size() == 64 && e.file.startsWith(QLatin1String("ggml-")) && !e.impact.isEmpty();
-        check(sums && recommendedModel() == QLatin1String("medium") && catalogEntry(QStringLiteral("medium"))
-                  && !catalogEntry(QStringLiteral("large-v3-turbo"))->translates && catalogEntry(QStringLiteral("large-v3"))->translates,
-              QStringLiteral("models: Small, Medium (recommended), Large v3, Large v3 Turbo (cannot translate), each with "
-                             "file, SHA-1 and a note on its impact"));
-        const CatalogEntry *m = catalogEntry(QStringLiteral("medium"));
-        check(downloadUrl(*m) == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin")
-                  && downloadUrl(*m, QStringLiteral("https://mirror.example/models/")) == QLatin1String("https://mirror.example/models/ggml-medium-q5_0.bin")
-                  && downloadUrl(*m, QStringLiteral("https://x.example/a/model.bin")) == QLatin1String("https://x.example/a/model.bin"),
-              QStringLiteral("download address: whisper.cpp's files on Hugging Face; another folder; another file"));
-        // 0.64.1 (audit X-8): https only (http only on this computer); SHA-256 decides
-        check(addressAllowed(QUrl(QStringLiteral("https://mirror.example/m.bin"))) && !addressAllowed(QUrl(QStringLiteral("http://mirror.example/m.bin")))
-                  && addressAllowed(QUrl(QStringLiteral("http://127.0.0.1:8080/m.bin"))) && addressAllowed(QUrl(QStringLiteral("http://localhost/m")))
-                  && !addressAllowed(QUrl(QStringLiteral("ftp://mirror.example/m.bin"))) && !addressAllowed(QUrl(QStringLiteral("file:///tmp/m.bin")))
-                  && !addressAllowed(QUrl(QStringLiteral("https:///nohost"))),
-              QStringLiteral("0.64.1: models come from https:// addresses only (http only from this computer)"));
-        const CatalogEntry *sm = catalogEntry(QStringLiteral("small"));
-        check(sumsMatch(*sm, sm->sha1, sm->sha256) && !sumsMatch(*sm, sm->sha1, QString(64, QLatin1Char('0')))
-                  && catalogEntryBySums(QString(), sm->sha256) && catalogEntryBySums(QString(), sm->sha256)->id == sm->id
-                  && !catalogEntryBySums(sm->sha1, QString(64, QLatin1Char('1'))),
-              QStringLiteral("0.64.1: a model is known by its SHA-256 (the SHA-1 alone no longer counts)"));
+        check(cat.size() == 1 && cat[0].id == QLatin1String("large-v3-turbo-q8") && recommendedModel() == cat[0].id
+                  && cat[0].file == QLatin1String("ggml-large-v3-turbo-q8_0.bin") && cat[0].approxBytes == 874188075LL
+                  && cat[0].sha256 == QLatin1String("317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1")
+                  && !cat[0].translates && !cat[0].impact.isEmpty() && !catalogEntry(QStringLiteral("medium")),
+              QStringLiteral("0.100.0: one model, Large v3 Turbo (8 bit), with its file, size, SHA-256 and a note on its impact; "
+                             "it cannot translate"));
+        check(downloadUrl(cat[0]) == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin"),
+              QStringLiteral("download address: whisper.cpp's file on Hugging Face (no other address)"));
     }
     // whisper.cpp's empty test models: in the folder tools/get-whisper.sh made (test-models/, since 2026-11-15, also when
     // it came from a ready-made pack), else in whisper.cpp's source folder
@@ -351,12 +262,20 @@ int main(int argc, char **argv)
     {
         const ModelHeader t = readModelHeader(tinyFile), md = readModelHeader(mediumFile);
         QString why;
-        const bool wrong = !headerMatches(t, *catalogEntry(QStringLiteral("medium")), &why);
-        check(t.ok && t.kind() == QLatin1String("tiny") && md.ok && md.kind() == QLatin1String("medium")
-                  && headerMatches(md, *catalogEntry(QStringLiteral("medium"))) && wrong && why.contains(QLatin1String("tiny"))
-                  && md.translates(),
-              QStringLiteral("model header: whisper.cpp's empty test models read as \"tiny\" and \"medium\"; a tiny model "
-                             "behind the name of Medium is refused"),
+        const CatalogEntry &turbo = *catalogEntry(QStringLiteral("large-v3-turbo-q8"));
+        const bool wrong = !headerMatches(t, turbo, &why);
+        QTemporaryDir th;
+        const QString turboFile = th.path() + QStringLiteral("/turbo.bin");
+        QFile tf(turboFile);
+        tf.open(QIODevice::WriteOnly);
+        tf.write(speechtest::turboHeader());
+        tf.close();
+        const ModelHeader tb = readModelHeader(turboFile);
+        check(t.ok && t.kind() == QLatin1String("tiny") && md.ok && md.kind() == QLatin1String("medium") && md.translates()
+                  && !headerMatches(md, turbo) && wrong && why.contains(QLatin1String("tiny"))
+                  && tb.ok && tb.kind() == QLatin1String("large-v3-turbo") && !tb.translates() && headerMatches(tb, turbo),
+              QStringLiteral("model header: whisper.cpp's empty test models read as \"tiny\" and \"medium\"; neither is the "
+                             "model of the catalog, whose header reads as Large v3 Turbo"),
               QStringLiteral("%1 %2 %3").arg(t.kind(), md.kind(), why));
         const ModelHeader none = readModelHeader(QStringLiteral(QB_TEST_SOURCE_DIR "/../README.md"));
         check(!none.ok && !none.error.isEmpty(), QStringLiteral("model header: a text file is no model"), none.error);
@@ -449,23 +368,28 @@ int main(int argc, char **argv)
     // ================================================================ the add-on package
     const QString pkg = buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg");
     {
+    if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
+        qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
+
         const addons::PackageInfo info = addons::inspect(pkg);
         QStringList log;
         QString err;
         bool restart = false;
         const bool ok = info.isValid() && addons::install(pkg, &log, &err, &restart);
-        check(ok && info.manifest.minApp == QLatin1String("0.99.0"),
-              QStringLiteral("the add-on package installs and needs 0.99.0 (1.10: its whisper comes from the AI Engine package)"),
+        check(ok && info.manifest.minApp == QLatin1String("0.100.0") && info.manifest.version == QLatin1String("1.11"),
+              QStringLiteral("the add-on package installs as 1.11 and needs 0.100.0 (the tool interface 1.4, the one model, the model check)"),
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
         QStringList missing;
-        for (const char *f : {"libqb-speech-impl.so", "lib/libQt6Multimedia.so.6", "qtplugins/tls/libqopensslbackend.so",
+        for (const char *f : {"libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
                               "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"})
             if (!QFileInfo::exists(dir + QLatin1Char('/') + QLatin1String(f)))
                 missing << QLatin1String(f);
         check(!dir.isEmpty() && missing.isEmpty(),
-              QStringLiteral("its files: the engine, Qt Multimedia, Qt's TLS plugin, the test recording, the licenses"),
+              QStringLiteral("its files: the engine, Qt Multimedia, the test recording, the licenses (no TLS plugin: it has no download)"),
               missing.join(QLatin1String(", ")));
+        check(!QFileInfo::exists(dir + QStringLiteral("/qtplugins/tls/libqopensslbackend.so")),
+              QStringLiteral("0.100.0: the add-on has no download of its own, so it brings no TLS plugin"));
         check(!QFileInfo::exists(dir + QStringLiteral("/lib/libwhisper.so.1")) && !QFileInfo::exists(dir + QStringLiteral("/lib/libggml.so.0")),
               QStringLiteral("1.10: the add-on carries no whisper.cpp of its own (its name would clash with the AI engine's)"));
         qint64 bytes = QFileInfo(pkg).size();
@@ -559,8 +483,8 @@ int main(int argc, char **argv)
                 e->setTextCursor(c);
                 toolhost::host().runCommand(QStringLiteral("old-tool.write"));
                 settle(100);
-                check(e->toPlainText().contains(QLatin1String("[old tool, host 130]"))
-                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 130,
+                check(e->toPlainText().contains(QLatin1String("[old tool, host 140]"))
+                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 140,
                       QStringLiteral("the 1.0 tool's command runs: it writes at the cursor and keeps a setting"),
                       e->toPlainText());
             }
@@ -691,22 +615,18 @@ int main(int argc, char **argv)
         check(list && list->item(list->count() - 1)->text() == QLatin1String("Speech")
                   && list->currentRow() == list->count() - 1,
               QStringLiteral("... its icon is the last of the row and opens the section"));
-        auto *model = dlg.findChild<QComboBox *>(QStringLiteral("speechModel"));
-        auto *impact = dlg.findChild<QLabel *>(QStringLiteral("speechImpact"));
+        auto *installed = dlg.findChild<QLabel *>(QStringLiteral("speechInstalled"));
         auto *device = dlg.findChild<QComboBox *>(QStringLiteral("speechDevice"));
         auto *langNote = dlg.findChild<QLabel *>(QStringLiteral("speechLanguageNote"));
-        check(model && model->count() == 4 && model->currentData().toString() == QLatin1String("medium") && impact
-                  && impact->text().contains(QLatin1String("539 MB")),
-              QStringLiteral("model list with Medium chosen and its impact: download size, memory, speed, translation"));
+        check(!dlg.findChild<QComboBox *>(QStringLiteral("speechModel")) && !dlg.findChild<QLabel *>(QStringLiteral("speechImpact"))
+                  && !dlg.findChild<QPushButton *>(QStringLiteral("speechDownload")) && !dlg.findChild<QPushButton *>(QStringLiteral("speechLocal"))
+                  && !dlg.findChild<QLineEdit *>(QStringLiteral("speechOtherAddress")) && !dlg.findChild<QRadioButton *>(QStringLiteral("speechSourceOther"))
+                  && installed && installed->text().contains(QLatin1String("Transcribe is struck through")),
+              QStringLiteral("0.100.0: the options have no model list, no other address and no file of one's own; they say that there is no model yet"),
+              installed ? installed->text() : QString());
         check(langNote && langNote->text().contains(QLatin1String("German")) && langNote->text().contains(QLatin1String("English")),
-              QStringLiteral("languages: main English, fallback German; the note says German is written in English"),
+              QStringLiteral("languages: main English, fallback German; the note says German is written in English or (the model cannot translate) stays"),
               langNote ? langNote->text() : QString());
-        if (model)
-            model->setCurrentIndex(model->findData(QStringLiteral("large-v3-turbo")));
-        check(langNote && langNote->text().contains(QLatin1String("cannot translate")),
-              QStringLiteral("with Large v3 Turbo the note says it cannot translate"), langNote ? langNote->text() : QString());
-        if (model)
-            model->setCurrentIndex(model->findData(QStringLiteral("medium")));
         QStringList devs;
         if (device)
             for (int i = 0; i < device->count(); ++i)
@@ -724,135 +644,56 @@ int main(int argc, char **argv)
             settle(100);
             dlg.grab().save(outDir + QStringLiteral("/05-options-lower.png"));
         }
-        // 0.64: record now, the text later
-        auto *live = dlg.findChild<QRadioButton *>(QStringLiteral("speechModeLive"));
-        auto *recOnly = dlg.findChild<QRadioButton *>(QStringLiteral("speechModeRecord"));
+        // 0.64: record now, the text later (0.100.0: the only way: no live mode, no "write into the text as I speak")
         auto *delAfter = dlg.findChild<QCheckBox *>(QStringLiteral("speechDeleteAfter"));
-        check(live && recOnly && delAfter && live->isChecked() && !recOnly->isChecked() && !delAfter->isChecked(),
-              QStringLiteral("0.64: the options offer Transcribe live (the standard on Linux) or Record only, and deleting "
-                             "a recording once its text is written (off)"));
+        check(delAfter && !delAfter->isChecked() && !dlg.findChild<QRadioButton *>(QStringLiteral("speechModeLive"))
+                  && !dlg.findChild<QRadioButton *>(QStringLiteral("speechModeRecord")) && !dlg.findChild<QCheckBox *>(QStringLiteral("speechWriteIntoText")),
+              QStringLiteral("0.100.0: no choice between live and Record only, no \"Write into the text as I speak\"; deleting a recording "
+                             "once its text is written is off"));
         auto *hint = dlg.findChild<QPlainTextEdit *>(QStringLiteral("speechHint"));
         if (hint)
             hint->setPlainText(QStringLiteral("Eleanor, Brackwater"));
-        if (recOnly)
-            recOnly->setChecked(true);
         dlg.apply();
-        check(speechSetting(QStringLiteral("mode")).toString() == QLatin1String("record"),
-              QStringLiteral("... Record only is kept by the options"));
-        setSpeechSetting(QStringLiteral("mode"), QStringLiteral("live"));
+        check(speechSetting(QStringLiteral("mode")).toString().isEmpty() && speechSetting(QStringLiteral("writeIntoText")).toString().isEmpty(),
+              QStringLiteral("... the options store no mode"));
         check(speechSetting(QStringLiteral("hint")).toString() == QLatin1String("Eleanor, Brackwater")
                   && speechSetting(QStringLiteral("main")).toString() == QLatin1String("en")
                   && speechSetting(QStringLiteral("fallback")).toString() == QLatin1String("de"),
               QStringLiteral("Apply stores the speech options"));
     }
 
-    // ================================================================ models: download and checks
-    TestServer server;
-    check(server.start(), QStringLiteral("(test server)"));
-    qputenv("QB_SPEECH_SOURCE", server.base().toUtf8());
-    QTemporaryDir copies;
-    // the empty test models of whisper.cpp under the names of the real ones
-    server.files.insert(QStringLiteral("/ggml-small-q5_1.bin"), smallFile);
-    server.files.insert(QStringLiteral("/ggml-medium-q5_0.bin"), tinyFile);   // first: the wrong model behind the name
-    const QString modelsDir = qb::dataDir() + QStringLiteral("/tools/speech-transcription/models");
-    bool done = false;
-    if (tool) {
-        // no model yet: recording asks for one
-        check(!callBool(tool, "startRecording") && callString(tool, "lastError").contains(QLatin1String("No speech model")),
-              QStringLiteral("without a model, the button says to choose one in the options"));
-        // the official source (here the test server): a file without the known checksum is refused
-        // before it is read (0.64.1, audit X-8)
-        done = runModelJob(tool, "downloadModel", QStringLiteral("medium"));
-        check(done && callString(tool, "modelMessage").contains(QLatin1String("known checksum"))
-                  && speechSetting(QStringLiteral("modelFile")).toString().isEmpty()
-                  && QDir(modelsDir).entryList(QDir::Files).isEmpty(),
-              QStringLiteral("0.64.1: from the official source, a file without the known checksum (a tiny model behind the name "
-                             "of Medium) is refused before it is read; nothing kept"),
-              callString(tool, "modelMessage"));
-        // Small: interrupted after 100 kB, then continued
-        server.cutAfter = 100000;
-        done = runModelJob(tool, "downloadModel", QStringLiteral("small"));
-        check(done && callString(tool, "modelMessage").contains(QLatin1String("download failed"))
-                  && QFileInfo(modelsDir + QStringLiteral("/ggml-small-q5_1.bin.part")).size() > 0
-                  && QFileInfo(modelsDir + QStringLiteral("/ggml-small-q5_1.bin.part")).size() <= 100000,
-              QStringLiteral("an interrupted download says so and keeps what came (up to 100 kB)"),
-              callString(tool, "modelMessage") + QStringLiteral(" part %1").arg(QFileInfo(modelsDir + QStringLiteral("/ggml-small-q5_1.bin.part")).size()));
-        done = runModelJob(tool, "downloadModel", QStringLiteral("small"));
-        check(done && !server.ranges.isEmpty() && server.ranges.last().startsWith(QLatin1String("Range: bytes="))
-                  && callString(tool, "modelMessage").contains(QLatin1String("known checksum"))
-                  && speechSetting(QStringLiteral("modelFile")).toString().isEmpty(),
-              QStringLiteral("the next download goes on at 100 kB (the test model then fails the checksum)"),
-              callString(tool, "modelMessage") + server.ranges.join(QLatin1Char(',')));
-        // another address (the test server as a mirror): a file that differs is read only after a yes
-        setSpeechSetting(QStringLiteral("source"), QStringLiteral("other"));
-        setSpeechSetting(QStringLiteral("otherAddress"), QStringLiteral("http://mirror.example/models/"));
-        int before = server.requests;
-        done = runModelJob(tool, "downloadModel", QStringLiteral("small"));
-        check(done && server.requests == before && callString(tool, "modelMessage").contains(QLatin1String("https://"))
-                  && speechSetting(QStringLiteral("modelFile")).toString().isEmpty(),
-              QStringLiteral("0.64.1: another address with http:// is not used (nothing is fetched)"), callString(tool, "modelMessage"));
-        setSpeechSetting(QStringLiteral("otherAddress"), server.base());
-        done = runModelJob(tool, "downloadModel", QStringLiteral("medium"));
-        check(done && callString(tool, "modelMessage").contains(QLatin1String("differs"))
-                  && speechSetting(QStringLiteral("modelFile")).toString().isEmpty() && QDir(modelsDir).entryList(QDir::Files).isEmpty(),
-              QStringLiteral("0.64.1: from another address, a file that differs from the known one is not read without a yes"),
-              callString(tool, "modelMessage"));
-        qputenv("QB_SPEECH_ACCEPT_CHANGED", "1");
-        done = runModelJob(tool, "downloadModel", QStringLiteral("medium"));
-        check(done && callString(tool, "modelMessage").contains(QLatin1String("not \"medium\""))
-                  && speechSetting(QStringLiteral("modelFile")).toString().isEmpty()
-                  && QDir(modelsDir).entryList(QDir::Files).isEmpty(),
-              QStringLiteral("... with a yes it is read: a tiny model behind the name of Medium is refused by the check of its "
-                             "description, nothing kept"),
-              callString(tool, "modelMessage"));
-        done = runModelJob(tool, "downloadModel", QStringLiteral("small"));
-        check(done && callString(tool, "modelMessage").contains(QLatin1String("test transcription"))
-                  && speechSetting(QStringLiteral("modelFile")).toString().isEmpty(),
-              QStringLiteral("a model that does not pass the test transcription is not used"), callString(tool, "modelMessage"));
-        // with the test transcription passed (QB_SPEECH_SKIP_TEST)
-        qputenv("QB_SPEECH_SKIP_TEST", "1");
-        done = runModelJob(tool, "downloadModel", QStringLiteral("small"));
-        const QString smallInstalled = speechSetting(QStringLiteral("modelFile")).toString();
-        check(done && callString(tool, "modelMessage").startsWith(QLatin1String("Installed: Small"))
-                  && smallInstalled == modelsDir + QStringLiteral("/ggml-small-q5_1.bin") && sha1(smallInstalled) == sha1(smallFile)
-                  && speechSetting(QStringLiteral("model")).toString() == QLatin1String("small"),
-              QStringLiteral("... then it is installed: Small, under its own name in the models folder"),
-              callString(tool, "modelMessage"));
-        // another address: a file address
-        setSpeechSetting(QStringLiteral("otherAddress"), server.base() + QStringLiteral("/mirror/medium.bin"));
-        server.files.insert(QStringLiteral("/mirror/medium.bin"), mediumFile);
-        before = server.requests;
-        done = runModelJob(tool, "downloadModel", QStringLiteral("medium"));
-        const QString mediumInstalled = speechSetting(QStringLiteral("modelFile")).toString();
-        check(done && server.requests == before + 1 && mediumInstalled == modelsDir + QStringLiteral("/ggml-medium-q5_0.bin")
-                  && !QFileInfo::exists(smallInstalled),
-              QStringLiteral("Medium from another address: installed, and only then the old model (Small) is deleted"),
-              callString(tool, "modelMessage"));
-        setSpeechSetting(QStringLiteral("source"), QStringLiteral("official"));
-        // a file the writer downloaded: copied, recognized by its description
-        QFile::copy(mediumFile, copies.path() + QStringLiteral("/my-model.bin"));
-        done = runModelJob(tool, "useLocalModel", copies.path() + QStringLiteral("/my-model.bin"));
-        check(done && callString(tool, "modelMessage").startsWith(QLatin1String("Installed: Medium"))
-                  && QFileInfo::exists(copies.path() + QStringLiteral("/my-model.bin"))
-                  && speechSetting(QStringLiteral("modelFile")).toString() == modelsDir + QStringLiteral("/my-model.bin")
-                  && !QFileInfo::exists(mediumInstalled),
-              QStringLiteral("\"Use a file I downloaded\": copied into the models folder under its name (the original stays), "
-                             "recognized as Medium; the model before it is deleted"),
-              callString(tool, "modelMessage"));
-        qunsetenv("QB_SPEECH_SKIP_TEST");
-        qunsetenv("QB_SPEECH_ACCEPT_CHANGED");
-    }
-
-    // ================================================================ recordings (pieces without a model: QB_SPEECH_FAKE)
+    // ================================================================ no model: recording works, Transcribe asks for it
     const QString wav = home.path() + QStringLiteral("/speech.wav");
     writeWav(wav, audio);
     qputenv("QB_SPEECH_FAKE", "1");
+    if (tool) {
+        bool started = false;
+        QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, wav));
+        waitFor([tool] { return !callBool(tool, "isBusy"); }, 30000);
+        settle(300);
+        const QString textOf = callString(tool, "recordingFile");
+        check(started && QFileInfo::exists(textOf.left(textOf.size() - 4) + QStringLiteral(".wav")) && !QFileInfo::exists(textOf),
+              QStringLiteral("0.100.0: without a model a recording works (a sound file, no text)"), textOf);
+        bool wrote = true;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, wrote),
+                                  Q_ARG(QString, textOf.left(textOf.size() - 4) + QStringLiteral(".wav")));
+        check(!wrote && callString(tool, "lastError").contains(QLatin1String("No speech model")),
+              QStringLiteral("... Transcribe without the model says so (and opens the download window)"), callString(tool, "lastError"));
+        QFile::remove(textOf.left(textOf.size() - 4) + QStringLiteral(".wav"));
+        // the model of the program's catalog, as if downloaded (a file with the catalog's size and a model's description)
+        const QString modelFile = speechtest::installCatalogModel();
+        check(callString(tool, "installedModelFile") == modelFile,
+              QStringLiteral("the model of the program's catalog is the one in use once it is there"), callString(tool, "installedModelFile"));
+    }
+
+    // ================================================================ recordings (pieces without a model: QB_SPEECH_FAKE)
     QString recFile;
     if (tool) {
         QAction *recAction = w.findChild<QAction *>(QStringLiteral("tool:speech-transcription.record"));
         bool started = false;
         QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, wav));
-        recFile = callString(tool, "recordingFile");
+        const QString future = callString(tool, "recordingFile");   // where the text will go
+        const QString recWav = future.left(future.size() - 4) + QStringLiteral(".wav");
         const bool checkedWhile = recAction && recAction->isChecked();
         auto *edit = panel ? panel->findChild<QPlainTextEdit *>(QStringLiteral("speechText")) : nullptr;
         const bool readOnlyWhile = edit && edit->isReadOnly();
@@ -860,9 +701,15 @@ int main(int argc, char **argv)
         w.grab().save(outDir + QStringLiteral("/06-recording.png"));
         waitFor([tool] { return !callBool(tool, "isBusy"); }, 60000);
         settle(300);
+        check(started && checkedWhile && readOnlyWhile && QFileInfo::exists(recWav) && !QFileInfo::exists(future),
+              QStringLiteral("a recording: the button is pressed, the text cannot be typed into while it runs; afterwards a sound file, no text yet"));
+        bool wrote = false;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, wrote), Q_ARG(QString, recWav));
+        waitFor([&] { return QFileInfo::exists(future) && !callBool(tool, "isBusy"); }, 60000);
+        settle(300);
+        recFile = future;
         const QString text = readFile(recFile);
-        check(started && checkedWhile && readOnlyWhile, QStringLiteral("a recording: the button is pressed, the text is read-only while it is written"));
-        check(QFileInfo(recFile).fileName().startsWith(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")))
+        check(wrote && QFileInfo(recFile).fileName().startsWith(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd")))
                   && QFileInfo(recFile).absolutePath() == home.path() + QStringLiteral("/Documents/Quillbinder Transcriptions"),
               QStringLiteral("it writes into a new file named by date and time in ~/Documents/Quillbinder Transcriptions"), recFile);
         check(text.contains(QRegularExpression(QStringLiteral("^Piece 1 \\(1\\.\\d s\\) Piece 2 \\(1\\.\\d s\\)\\n\\nPiece 3 \\(1\\.\\d s\\)$"))),
@@ -915,8 +762,6 @@ int main(int argc, char **argv)
             settle(400);
             return started;
         };
-        check(!callBool(tool, "recordOnly"), QStringLiteral("0.64: transcribing live is the standard on Linux"));
-        setSpeechSetting(QStringLiteral("mode"), QStringLiteral("record"));
         bool started = false;
         QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, wav));
         const QString future = callString(tool, "recordingFile");
@@ -960,7 +805,7 @@ int main(int argc, char **argv)
         const QString text = readFile(future);
         check(text.contains(QRegularExpression(QStringLiteral("^Piece 1 \\(1\\.\\d s\\) Piece 2 \\(1\\.\\d s\\)\\n\\nPiece 3 \\(1\\.\\d s\\)$")))
                   && !QFileInfo::exists(speech::partFileFor(future)) && QFileInfo::exists(recWav) && !nowButton(title),
-              QStringLiteral("Transcribe writes the text of the recording (the same pieces and paragraph as live); the recording "
+              QStringLiteral("Transcribe writes the text of the recording (pieces and paragraphs); the recording "
                              "stays, the button goes"),
               text);
         check(edit && edit->toPlainText() == text && !edit->isReadOnly(), QStringLiteral("... the tab shows the text, which can be edited now"));
@@ -1017,7 +862,6 @@ int main(int argc, char **argv)
                   QString::number(dataBytes));
             delete wr;
         }
-        setSpeechSetting(QStringLiteral("mode"), QStringLiteral("live"));
     }
 
     // a microphone: a PulseAudio pipe source fed with the same sound in real time
@@ -1059,13 +903,19 @@ int main(int argc, char **argv)
         stopFeed = true;
         feeder->wait(5000);
         delete feeder;
+        const QString micWav = micFile.left(micFile.size() - 4) + QStringLiteral(".wav");
+        const double micSeconds = (QFileInfo(micWav).size() - 44) / 32000.0;
+        check(started && micSeconds > audio.size() / 16000.0 - 1.0 && !QFileInfo::exists(micFile) && maxLevel > 50,
+              QStringLiteral("from a microphone (a PulseAudio source): the whole recording is in a sound file, the level meter moves, no text yet"),
+              QStringLiteral("started %1 level %2 %3 s %4").arg(started).arg(maxLevel).arg(micSeconds).arg(callString(tool, "lastError")));
+        bool micText = false;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, micText), Q_ARG(QString, micWav));
+        waitFor([&] { return QFileInfo::exists(micFile) && !callBool(tool, "isBusy"); }, 60000);
         const QString text = readFile(micFile);
-        check(started && text.count(QLatin1String("Piece")) == 3 && text.contains(QLatin1String("\n\nPiece 3")) && maxLevel > 50,
-              QStringLiteral("from a microphone (a PulseAudio source): three pieces, the paragraph, the level meter moves"),
-              QStringLiteral("started %1 level %2 text [%3] %4").arg(started).arg(maxLevel).arg(text, callString(tool, "lastError")));
+        check(micText && text.count(QLatin1String("Piece")) == 3 && text.contains(QLatin1String("\n\nPiece 3")),
+              QStringLiteral("... and Transcribe writes its three pieces and the paragraph"), text);
         // 0.64: Record only from the same microphone
         {
-            setSpeechSetting(QStringLiteral("mode"), QStringLiteral("record"));
             std::atomic<bool> stop2(false);
             QThread *feeder2 = QThread::create([&] {
                 QFile f(fifo);
@@ -1104,7 +954,6 @@ int main(int argc, char **argv)
                   QStringLiteral("0.64: Record only from a microphone: the whole recording is in the file, the level meter "
                                  "moves, no text yet"),
                   QStringLiteral("%1 s, level %2, %3").arg(secs).arg(maxLevel2).arg(callString(tool, "lastError")));
-            setSpeechSetting(QStringLiteral("mode"), QStringLiteral("live"));
         }
         QProcess::execute(QStringLiteral("pactl"), {QStringLiteral("unload-module"), moduleId});
     } else {
@@ -1112,79 +961,21 @@ int main(int argc, char **argv)
     }
     qunsetenv("QB_SPEECH_FAKE");
 
-    // ================================================================ the official source (QB_SPEECH_OFFICIAL=<model id>)
-    // downloads that model from whisper.cpp's files on Hugging Face with every check (0.61.1; the
-    // network must reach huggingface.co and its download host)
-    const QString official = qEnvironmentVariable("QB_SPEECH_OFFICIAL");
-    if (tool && !official.isEmpty()) {
-        const QByteArray keep = qgetenv("QB_SPEECH_SOURCE");
-        qunsetenv("QB_SPEECH_SOURCE");
-        setSpeechSetting(QStringLiteral("device"), QStringLiteral("cpu"));
-        QElapsedTimer t;
-        t.start();
-        const bool ok = runModelJob(tool, "downloadModel", official, 1800000);
-        check(ok && callString(tool, "modelMessage").startsWith(QLatin1String("Installed")),
-              QStringLiteral("a model from the official source (Hugging Face) is downloaded and passes every check"),
-              callString(tool, "modelMessage") + QLatin1Char(' ') + callString(tool, "lastError"));
-        note(QStringLiteral("%1 (%2 s)").arg(callString(tool, "modelMessage")).arg(t.elapsed() / 1000));
-        qputenv("QB_SPEECH_SOURCE", keep);
-    }
-
-    // ================================================================ a real model (QB_SPEECH_MODEL_FILE)
-    const QString real = qEnvironmentVariable("QB_SPEECH_MODEL_FILE");
-    if (tool && QFileInfo::exists(real)) {
-        setSpeechSetting(QStringLiteral("device"), QStringLiteral("cpu"));
-        const bool ok = runModelJob(tool, "useLocalModel", real, 900000);
-        check(ok && callString(tool, "modelMessage").startsWith(QLatin1String("Installed")),
-              QStringLiteral("a real model passes the check (checksum, description, test transcription of the sample)"),
-              callString(tool, "modelMessage"));
-        note(callString(tool, "modelMessage"));
-        bool started = false;
-        QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started),
-                                  Q_ARG(QString, buildDir + QStringLiteral("/tool-plugins/speech/samples/jfk.wav")));
-        const QString f = callString(tool, "recordingFile");
-        waitFor([tool] { return !callBool(tool, "isBusy"); }, 900000);
-        const QString text = readFile(f);
-        check(started && text.contains(QLatin1String("country"), Qt::CaseInsensitive),
-              QStringLiteral("a recording with the real model writes what was said"), text);
-        note(QStringLiteral("real model wrote: %1").arg(text));
-        // more recordings: QB_SPEECH_EXTRA="<wav>=<word>|<word>;..." (main language English, fallback
-        // German, hint words from QB_SPEECH_HINT: each text must hold one of its words, e.g. English
-        // words for German speech)
-        for (const QString &spec : qEnvironmentVariable("QB_SPEECH_EXTRA").split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
-            const QString wav = spec.section(QLatin1Char('='), 0, 0);
-            const QStringList words = spec.section(QLatin1Char('='), 1).split(QLatin1Char('|'), Qt::SkipEmptyParts);
-            setSpeechSetting(QStringLiteral("main"), QStringLiteral("en"));
-            setSpeechSetting(QStringLiteral("fallback"), QStringLiteral("de"));
-            setSpeechSetting(QStringLiteral("hint"), qEnvironmentVariable("QB_SPEECH_HINT"));   // hint words, if any
-            QElapsedTimer t;
-            t.start();
-            bool go = false;
-            QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, go), Q_ARG(QString, wav));
-            const QString xf = callString(tool, "recordingFile");
-            waitFor([tool] { return !callBool(tool, "isBusy"); }, 900000);
-            const QString xt = readFile(xf);
-            bool hit = false;
-            for (const QString &wd : words)
-                hit = hit || xt.contains(wd, Qt::CaseInsensitive);
-            check(go && hit, QStringLiteral("real model, %1: the text holds one of %2").arg(QFileInfo(wav).fileName(), words.join(QLatin1String(", "))),
-                  xt);
-            note(QStringLiteral("%1 (%2 s): %3").arg(QFileInfo(wav).fileName()).arg(t.elapsed() / 1000).arg(xt.simplified()));
-        }
-    } else {
-        note(QStringLiteral("real-model checks not run (QB_SPEECH_MODEL_FILE not set: no model could be fetched here)"));
-    }
-
-    // removing the model
+    // ================================================================ the model leaves (the program's window removes it)
     if (tool) {
-        const QString f = speechSetting(QStringLiteral("modelFile")).toString();
-        check(callBool(tool, "removeModel") && !QFileInfo::exists(f) && speechSetting(QStringLiteral("modelFile")).toString().isEmpty(),
-              QStringLiteral("Remove deletes the model"));
+        speechtest::removeCatalogModel();
+        check(callString(tool, "installedModelFile").isEmpty() && callBool(tool, "modelMissing"),
+              QStringLiteral("0.100.0: the model removed in the download window: the tool has none again (Transcribe is struck through)"));
     }
     if (panel) {
         // (0.70.0: after the tool's last job, which ran longer on GitHub's runner than here; the details say why not)
         if (tool)
             waitFor([tool] { return !callBool(tool, "isBusy"); }, 60000);
+        if (auto *tl = panel->findChild<QListWidget *>(QStringLiteral("speechList")))
+            for (int i = 0; i < tl->count() && callString(panel, "currentFile").isEmpty(); ++i)
+                if (QFileInfo::exists(tl->item(i)->data(Qt::UserRole).toString()) && tl->item(i)->data(Qt::UserRole).toString().endsWith(QLatin1String(".txt")))
+                    tl->setCurrentRow(i);
+        settle(300);
         const QString shown = callString(panel, "currentFile");
         bool removed = false;
         QMetaObject::invokeMethod(panel, "remove", Qt::DirectConnection, Q_RETURN_ARG(bool, removed), Q_ARG(bool, false));

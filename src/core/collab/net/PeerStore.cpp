@@ -1,5 +1,6 @@
 // The paired devices: see PeerStore.h.
 #include "core/collab/net/PeerStore.h"
+#include "core/collab/net/DeviceIdentity.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -45,6 +46,11 @@ void PeerStore::reload()
                 r.instanceId = o.value(QStringLiteral("instance")).toString();
                 r.publicKey = QByteArray::fromBase64(o.value(QStringLiteral("key")).toString().toLatin1());
                 r.pairedAt = o.value(QStringLiteral("pairedAt")).toInteger();
+                r.discoveryKey = QByteArray::fromBase64(o.value(QStringLiteral("dsk")).toString().toLatin1());
+                r.myKey = QByteArray::fromBase64(o.value(QStringLiteral("mykey")).toString().toLatin1());
+                // 0.100.0: a pairing made by 0.99.x or by a test build with one key for all devices (no key of each direction) is
+                // not used; the device is paired again
+                r.legacy = o.value(QStringLiteral("legacy")).toBool() || r.discoveryKey.size() != 16 || r.myKey.size() != 16;
                 read.append(r);
             }
         }
@@ -57,12 +63,45 @@ void PeerStore::reload()
     list = read;
 }
 
+bool PeerRecord::announces(const QString &id, qint64 hour) const
+{
+    if (legacy || discoveryKey.isEmpty())
+        return false;
+    // (the id this device announces itself is made with myKey and never matches: the ones it hears are the peer's)
+    // LIVESYNC-10: devices on a local network often have clocks that differ by hours (a hardware clock in local time, a tablet
+    // never set): the ids of 12 hours before and after are tried (25 HMACs per peer)
+    for (qint64 h = hour - 12; h <= hour + 12; ++h)
+        if (id == DeviceIdentity::announcedId(discoveryKey, h))
+            return true;
+    return false;
+}
+
+QString PeerRecord::announcedFor(qint64 hour) const
+{
+    if (legacy || myKey.isEmpty())
+        return QString();
+    return DeviceIdentity::announcedId(myKey, hour);
+}
+
+void PeerRecord::makeKeys(PeerRecord &a, PeerRecord &b)
+{
+    a.myKey = b.discoveryKey = DeviceIdentity::newDiscoveryKey();
+    b.myKey = a.discoveryKey = DeviceIdentity::newDiscoveryKey();
+}
+
+QByteArray PeerRecord::pairSecret() const
+{
+    if (legacy || myKey.isEmpty() || discoveryKey.isEmpty())
+        return QByteArray();
+    return DeviceIdentity::pairSecret(myKey, discoveryKey);
+}
+
 bool PeerStore::contains(const QByteArray &pin) const { return find(pin); }
 
 bool PeerStore::find(const QByteArray &pin, PeerRecord *out) const
 {
     for (const PeerRecord &r : list) {
-        if (r.pin == pin) {
+        if (r.pin == pin && !r.legacy) { // (a pairing of 0.99.x is no trust)
             if (out)
                 *out = r;
             return true;
@@ -81,10 +120,16 @@ bool PeerStore::save(const QList<PeerRecord> &next, QString *error) const
         o[QStringLiteral("instance")] = r.instanceId;
         o[QStringLiteral("key")] = QString::fromLatin1(r.publicKey.toBase64());
         o[QStringLiteral("pairedAt")] = r.pairedAt;
+        if (r.legacy)
+            o[QStringLiteral("legacy")] = true;
+        if (!r.discoveryKey.isEmpty())
+            o[QStringLiteral("dsk")] = QString::fromLatin1(r.discoveryKey.toBase64());
+        if (!r.myKey.isEmpty())
+            o[QStringLiteral("mykey")] = QString::fromLatin1(r.myKey.toBase64());
         a.append(o);
     }
     QJsonObject root;
-    root[QStringLiteral("v")] = 1;
+    root[QStringLiteral("v")] = 3;
     root[QStringLiteral("peers")] = a;
     QDir().mkpath(QFileInfo(file).absolutePath());
     QSaveFile f(file);

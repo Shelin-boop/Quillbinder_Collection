@@ -1,9 +1,11 @@
 #include "ui/LicensesDialog.h"
+#include "core/collab/Gate.h"
 #include "core/TargetMath.h"
 #include "core/TestSwitches.h"
 #include "ui/Ask.h"
 #include "ui/LinkOpen.h"
 #include "ui/MainWindow.h"
+#include "ui/ReadAloudController.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/ProjectCryptoUi.h"
 #include "core/crypto/Vault.h"
@@ -2405,9 +2407,11 @@ QString MainWindow::aboutText()
               "combined text, snapshots, mind maps, objects and compile.</p>"
               "<p>Built with Qt %3.</p>"
               "<p><b>Credits</b><br>Main Developer: Claude.AI w. Opus 5.5 Extra</p>"
-              "<p><b>License</b><br>%1 is free software under the Apache License 2.0: anyone may use, copy, change "
-              "and pass it on, with or without fee, keeping the license and the NOTICE file, which names the "
-              "project and its source. Without warranty.</p>"
+              "<p><b>License</b><br>%1 is free software under the GNU General Public License, version 3 or any later "
+              "version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the "
+              "same license and come with their source code. Versions before 0.100.0 were under the Apache License "
+              "2.0. The license text and the NOTICE file, which names the project and its source, are the first entry "
+              "of <b>Third-Party Licenses…</b>. Without warranty.</p>"
               "<p>The program uses parts of other projects, each under its own license; <b>Third-Party "
               "Licenses…</b> below (also in the Help menu) lists them with their full texts:</p>"
               "<ul><li>Qt, The Qt Company's own build for Windows, under the GNU LGPL version 3. Its libraries are "
@@ -2436,9 +2440,11 @@ QString MainWindow::aboutText()
               "combined text, snapshots, mind maps, objects and compile.</p>"
               "<p>Built with Qt %3.</p>"
               "<p><b>Credits</b><br>Main Developer: Claude.AI w. Opus 5.5 Extra</p>"
-              "<p><b>License</b><br>%1 is free software under the Apache License 2.0: anyone may use, copy, change "
-              "and pass it on, with or without fee, keeping the license and the NOTICE file, which names the "
-              "project and its source. Without warranty.</p>"
+              "<p><b>License</b><br>%1 is free software under the GNU General Public License, version 3 or any later "
+              "version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the "
+              "same license and come with their source code. Versions before 0.100.0 were under the Apache License "
+              "2.0. The license text and the NOTICE file, which names the project and its source, are the first entry "
+              "of <b>Third-Party Licenses…</b>. Without warranty.</p>"
               "<p>The program uses parts of other projects, each under its own license; <b>Third-Party "
               "Licenses…</b> below (also in the Help menu) lists them with their full texts:</p>"
               "<ul><li>Qt, The Qt Company's own build for Android, under the GNU LGPL version 3. Its libraries are "
@@ -2461,9 +2467,11 @@ QString MainWindow::aboutText()
               "combined text, snapshots, mind maps, objects and compile.</p>"
               "<p>Built with Qt %3.</p>"
               "<p><b>Credits</b><br>Main Developer: Claude.AI w. Opus 5.5 Extra</p>"
-              "<p><b>License</b><br>%1 is free software under the Apache License 2.0: anyone may use, copy, change "
-              "and pass it on, with or without fee, keeping the license and the NOTICE file, which names the "
-              "project and its source. Without warranty.</p>"
+              "<p><b>License</b><br>%1 is free software under the GNU General Public License, version 3 or any later "
+              "version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the "
+              "same license and come with their source code. Versions before 0.100.0 were under the Apache License "
+              "2.0. The license text and the NOTICE file, which names the project and its source, are the first entry "
+              "of <b>Third-Party Licenses…</b>. Without warranty.</p>"
               "<p>The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its "
               "own license. <b>Third-Party Licenses…</b> below (also in the Help menu) lists them with their full "
               "texts.</p>"
@@ -2574,6 +2582,12 @@ void MainWindow::updateActions()
                           "resetIcon", "iconFromText", "manageIcons", "compareFile", "compareByChapter", "compareStepByStep",
                           "saveAs", "saveCopyScrivener", "saveCopyQuillbinder"})
         a[QLatin1String(k)]->setEnabled(has);
+    // 0.100.0 (S-F06): a shared project this device may not change (Live Sync off, Reader role): nothing that changes it is offered
+    if (has && m_project->follower() && m_project->follower()->isFixedReadOnly())
+        for (const char *k : {"newText", "newFolder", "trash", "duplicate", "rename", "split", "splitTitle", "merge", "toFolder", "toText", "group",
+                              "moveUp", "moveDown", "moveLeft", "moveRight", "sheetToObject", "emptyTrash", "importFiles", "importWebPage",
+                              "importSplit"})
+            a[QLatin1String(k)]->setEnabled(false);
     if (!has)
         a[QStringLiteral("moveOldBackups")]->setEnabled(false); // 0.93.0 (with a project: on when the Back Up menu opens)
     // without a project there is no text to search, link, zoom or split, and no binder to go to
@@ -3139,7 +3153,9 @@ void MainWindow::rebuildRecentMenu()
 {
     m_recentMenu->clear();
     for (const QString &p : AppSettings::instance().recentProjects) {
-        m_recentMenu->addAction(QFileInfo(p).completeBaseName(), this, [this, p] { openProject(p); })->setToolTip(p);
+        QAction *a = m_recentMenu->addAction(QFileInfo(p).completeBaseName(), this, [this, p] { openProject(p); });
+        a->setToolTip(p);
+        a->setProperty("qbSensitive", true); // the crash report's recent actions never write the name of a project (REST-6)
     }
     if (m_recentMenu->isEmpty())
         m_recentMenu->addAction(tr("No recent projects"))->setEnabled(false);
@@ -3642,8 +3658,9 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     AppSettings::instance().lastProjectDir = QFileInfo(proj->displayFolder()).absolutePath();
     AppSettings::instance().save();
     // for crash reports: which project, and how it is kept
-    crash::setSessionProject(proj->displayFile());
-    crash::note(QStringLiteral("project opened: %1 (%2 items)").arg(proj->title()).arg(proj->allItems().size()));
+    // (0.100.0, AU-05: the note names the project by its ID, not its title; an encrypted project is not named at all)
+    crash::setSessionProject(proj->isEncrypted() ? QString() : proj->displayFile());
+    crash::note(QStringLiteral("project opened: #%1 (%2 items)").arg(backup::projectId(proj)).arg(proj->allItems().size()));
     sysinfo::refresh(proj);
     restoreUiState();
     updateWindowTitle();
@@ -3822,6 +3839,8 @@ bool MainWindow::closeProject()
     look::activate(nullptr); // the areas show the look for new projects again
     settingslayer::activate(QString()); // the program's own settings again (0.62)
     clearBinderSteps();
+    if (m_readAloud)
+        m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
     m_project.reset();
     crash::setSessionProject(QString());
     crash::note(QStringLiteral("project closed"));

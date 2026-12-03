@@ -23,6 +23,9 @@ public:
 
     // the pieces of a text; special tokens written in it ("<|im_start|>") stay one piece each
     std::vector<std::string> encode(const QString &text) const;
+    // (TRANSLATION-7) the pieces of a text that somebody wrote: a special token written in it ("<|im_end|>") is only text, never a
+    // turn of the conversation. Every text of the writer (and every text the model made) goes through this one.
+    std::vector<std::string> encodePlain(const QString &text) const;
     // the text of pieces; special tokens are left out
     QString decode(const std::vector<std::string> &pieces) const;
 
@@ -34,7 +37,6 @@ public:
     static std::string byteLevel(const QByteArray &utf8);
 
 private:
-    std::vector<std::string> encodePlain(const QString &text) const;
     std::vector<std::string> bpe(const std::string &word) const;
 
     QRegularExpression m_split;

@@ -553,7 +553,8 @@ int main(int argc, char **argv)
               r.section(QLatin1String("== Program and system"), 1, 1).left(1500));
         check(r.contains(QLatin1String("== Process at the crash")) && r.contains(QLatin1String("VmRSS")),
               QStringLiteral("... the memory of the process at the crash"));
-        check(r.contains(QLatin1String("project opened: Signals")), QStringLiteral("... the recent actions (the project that was opened)"),
+        check(r.contains(QLatin1String("project opened: #")) && !r.contains(QLatin1String("project opened: Signals")),
+              QStringLiteral("... the recent actions (the project that was opened, by its ID and not its title: 0.100.0, AU-05)"),
               r.section(QLatin1String("== Recent actions"), 1, 1).left(800));
         const QString bt = r.section(QLatin1String("== Backtrace"), 1, 1).section(QLatin1String("== "), 0, 0);
         check(bt.contains(QLatin1String("quillbinder(")) && bt.contains(QLatin1String("_ZN")),
@@ -800,8 +801,8 @@ int main(int argc, char **argv)
         const QString acts = crash::recentActions();
         check(ed && acts.contains(QLatin1String("typing in TextEditor: 6 keys (not recorded)"))
                   && acts.contains(QLatin1String("arrow keys in TextEditor: 2 presses")) && acts.contains(QLatin1String("key End in TextEditor"))
-                  && !acts.contains(QLatin1String("secret")) && acts.contains(QLatin1String("project opened: Lighthouse")),
-              QStringLiteral("recent actions: typing is only counted, other keys and the project are named"), acts.right(900));
+                  && !acts.contains(QLatin1String("secret")) && acts.contains(QLatin1String("project opened: #")) && !acts.contains(QLatin1String("Lighthouse")),
+              QStringLiteral("recent actions: typing is only counted, other keys and the project (by its ID) are named"), acts.right(900));
     }
 
     // ---- Crash Reports

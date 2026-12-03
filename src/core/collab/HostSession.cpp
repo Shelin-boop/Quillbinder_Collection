@@ -193,8 +193,89 @@ bool HostSession::tryRecoverStorage()
     return true;
 }
 
+bool HostSession::publishProjectFile(const QString &knownSha, qint64 knownSize, QString *error)
+{
+    auto fail = [&](const QString &w) {
+        if (error)
+            *error = w;
+        return false;
+    };
+    if (m_broken && !tryRecoverStorage()) // (a save that failed after its journal: the journal is not overwritten)
+        return fail(QStringLiteral("the host's storage is not in order"));
+    if (!m_acceptCommits)
+        return fail(QStringLiteral("the host takes no commits just now"));
+    const QString name = QFileInfo(m_indexPath).fileName();
+    qint64 size = knownSize;
+    QString sha = knownSha;
+    if (sha.isEmpty() || size < 0) // (not known by the caller: read from the file)
+        sha = Manifest::fileSha256(m_folder + QLatin1Char('/') + name, &size);
+    if (sha.isEmpty())
+        return fail(QStringLiteral("the project file cannot be read"));
+    auto it = std::lower_bound(m_manifest.entries.begin(), m_manifest.entries.end(), name, [](const ManifestEntry &e, const QString &s) { return e.path < s; });
+    if (it != m_manifest.entries.end() && it->path == name && it->sha256 == sha && it->size == size)
+        return true; // the replicas have this file
+    const qint64 newSeq = m_seq + 1;
+    const qint64 at = m_clock->wallMs();
+    const QString opId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const QJsonObject logEntry{{QStringLiteral("seq"), double(newSeq)},
+                               {QStringLiteral("opId"), opId},
+                               {QStringLiteral("actor"), QStringLiteral("host")},
+                               {QStringLiteral("at"), double(at)},
+                               {QStringLiteral("ops"), QJsonArray()},
+                               {QStringLiteral("files"), QJsonArray{QJsonObject{{QStringLiteral("path"), name}, {QStringLiteral("kind"), QStringLiteral("put")}}}},
+                               {QStringLiteral("revs"), QJsonObject()},
+                               {QStringLiteral("job"), true}};
+    QString err;
+    savebatch::Batch batch(m_folder, m_folder + QStringLiteral("/settings/journal.json"));
+    bool staged = batch.stage(m_folder + QStringLiteral("/livesync/state.json"), stateJson(newSeq, m_revs, m_genReserve), QStringLiteral("state"), QStringLiteral("Live Sync"), &err);
+    if (staged)
+        staged = batch.stage(logPath(newSeq), QJsonDocument(logEntry).toJson(QJsonDocument::Compact), QStringLiteral("log"), QStringLiteral("Live Sync"), &err);
+    if (!staged || !batch.commit(&err)) {
+        if (!staged)
+            batch.drop();
+        else
+            m_broken = true;
+        return fail(err);
+    }
+    m_seq = newSeq;
+    if (it != m_manifest.entries.end() && it->path == name) {
+        it->size = size;
+        it->sha256 = sha;
+    } else {
+        ManifestEntry e;
+        e.path = name;
+        e.size = size;
+        e.sha256 = sha;
+        m_manifest.entries.insert(it, e);
+    }
+    StoredResult sr;
+    sr.seq = newSeq;
+    sr.wallMs = at;
+    m_ops.insert(opId, sr);
+    m_opOrder << std::make_pair(newSeq, opId);
+    m_logSeqs << std::make_pair(newSeq, at);
+    QJsonObject ev = make(QLatin1String(T::COMMIT_EVENT), m_uuid);
+    ev.insert(QStringLiteral("epoch"), double(m_epoch));
+    ev.insert(QStringLiteral("seq"), double(newSeq));
+    ev.insert(QStringLiteral("opId"), opId);
+    ev.insert(QStringLiteral("actor"), QStringLiteral("host"));
+    ev.insert(QStringLiteral("actorName"), m_hostName);
+    ev.insert(QStringLiteral("ops"), QJsonArray());
+    ev.insert(QStringLiteral("files"), QJsonArray{QJsonObject{{QStringLiteral("path"), name}, {QStringLiteral("kind"), QStringLiteral("put")}, {QStringLiteral("hash"), sha}, {QStringLiteral("size"), double(size)}, {QStringLiteral("rev"), 0}}});
+    ev.insert(QStringLiteral("revs"), QJsonObject());
+    ev.insert(QStringLiteral("derived"), QJsonObject());
+    for (Peer *q : m_peers)
+        sendEvent(q, ev);
+    emit committed(newSeq, opId, QStringLiteral("host"));
+    return true;
+}
+
 void HostSession::stop()
 {
+    if (m_backend && m_started) {
+        QString why;
+        m_backend->flushPending(true, &why); // what the backend holds back is written and told before the connections end
+    }
     const QList<Peer *> peers = m_peers;
     for (Peer *p : peers) {
         send(p, make(QLatin1String(T::BYE)));
@@ -279,6 +360,7 @@ void HostSession::pruneLog()
     for (const QString &h : m_incoming.hashes())
         if (QFileInfo(m_incoming.path(h)).lastModified().toMSecsSinceEpoch() < cutoff)
             m_incoming.remove(h);
+    m_incoming.dropStalePartials(cutoff);
 }
 
 // ---------------------------------------------------------------- connections
@@ -1104,8 +1186,9 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
     for (const FileOp &f : files) {
         if (f.kind != FileOp::Put)
             continue;
-        QByteArray bytes;
-        if (!m_incoming.read(f.hash, &bytes, &err) || !batch.stage(m_folder + QLatin1Char('/') + f.path, bytes, f.path, QStringLiteral("Live Sync"), &err)) {
+        // (0.100.0, AU-25: a received file is copied into place in pieces, not read whole)
+        if (!isHashHex(f.hash) || !m_incoming.has(f.hash)
+            || !batch.stageFile(m_folder + QLatin1Char('/') + f.path, m_incoming.path(f.hash), f.path, QStringLiteral("Live Sync"), &err)) {
             staged = false;
             break;
         }

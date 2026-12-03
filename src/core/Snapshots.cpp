@@ -6,6 +6,7 @@
 #include "core/DocumentStore.h"
 #include "core/Project.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -279,6 +280,16 @@ int removeAll(Project *p, QString *error)
     if (error && !failed.isEmpty())
         *error = QObject::tr("Some snapshots could not be deleted:\n%1").arg(failed.join(QLatin1Char('\n')));
     return before.snapshots - totals(p).snapshots;
+}
+
+QString displayTitle(const QString &title)
+{
+    static const QString takeover = QStringLiteral("Before takeover by ");
+    if (title.startsWith(takeover) && title.size() > takeover.size())
+        return QCoreApplication::translate("qb::snapshots", "Before takeover by %1").arg(title.mid(takeover.size()));
+    if (title == QLatin1String("Before rolling back"))
+        return QCoreApplication::translate("qb::snapshots", "Before rolling back");
+    return title;
 }
 
 bool setTitle(Project *p, const Snapshot &s, const QString &title, QString *error)

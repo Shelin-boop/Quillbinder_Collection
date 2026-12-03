@@ -13,7 +13,9 @@
 // smoke (2026-11-09): the quick profile with the shortest typing runs and loops, for a shakedown of the harness.
 #include "crashsafe/cs.h"
 
+#include "AppInfo.h"
 #include "core/Addons.h"
+#include "core/AsrCheck.h"
 #include "core/CrashGuard.h"
 #include "ui/MainWindow.h"
 
@@ -42,6 +44,12 @@ static void common(const QString &dir)
 
 int main(int argc, char **argv)
 {
+    // 0.100.0 (S-R07): this program stands in for the program in the test transcription of the add-on "Transcription Model"
+    // (`<program> --check-asr-model <model> <wav>`, core/AsrCheck.h), as src/main.cpp answers it: before anything else
+    if (argc >= 4 && QByteArray(argv[1]) == "--check-asr-model") {
+        QCoreApplication core(argc, argv);
+        return qb::ai::runCheckAsrModelCommand(QString::fromLocal8Bit(argv[2]), QString::fromLocal8Bit(argv[3]));
+    }
     const QString mode = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QString();
     if (mode == QLatin1String("--list")) {
         for (const Case &k : cases())
@@ -50,8 +58,13 @@ int main(int argc, char **argv)
         return 0;
     }
     const QString caseId = mode == QLatin1String("--case") && argc > 2 ? QString::fromLocal8Bit(argv[2]) : QString();
-    if (caseId == QLatin1String("S-D01"))
+    // (0.100.0, STF2: also the encrypted variant S-D01e, whose "saves while typing" fact was empty, so a stall of its typing
+    // gate could not be matched to a save)
+    if (caseId == QLatin1String("S-D01") || caseId == QLatin1String("S-D01e"))
         qputenv("QB_TIMING", "1");   // the save times while typing (read before the first save)
+    // 0.100.0 (STF4): S-R02 records the steps of the model's load and the window thread's late moments (QB_TIMING lines)
+    if (caseId == QLatin1String("S-R02"))
+        qputenv("QB_TIMING", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     qputenv("QB_NO_DIALOGS", "1");
@@ -122,6 +135,26 @@ int main(int argc, char **argv)
         qputenv("QBAI_FAKE_CARDS", "Big Card,8192,8000;Small Card,1024,40");
         qputenv("QB_AI_CATALOG", (QString::fromLocal8Bit(argv[3]) + QStringLiteral("/work/catalog.json")).toUtf8());
     }
+    if (caseId == QLatin1String("S-G05")) {   // 0.100.0: the download window with the fake AI engine (its cards) and a catalog of the case
+        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1")).toUtf8());
+        qputenv("QBAI_FAKE_CARDS", "Big Card,8192,8000;Small Card,1024,40");
+        qputenv("QB_AI_CATALOG", (QString::fromLocal8Bit(argv[3]) + QStringLiteral("/work/catalog.json")).toUtf8());
+    }
+    if (caseId == QLatin1String("S-A08")) {   // 0.100.0: the Translation Helper's plug-in and its stand-in engine (tests/crashsafe/tp-standin)
+        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/plugins:") + b + QStringLiteral("/tp-st/addon/plugins")).toUtf8());
+        qputenv("QB_TP_DIR", (b + QStringLiteral("/tp-st/engine")).toUtf8());
+        qputenv("TP_TEST_CATALOG", QStringLiteral(QB_TEST_SOURCE_DIR "/tests/crashsafe/tp-standin/catalog.json").toUtf8());
+    }
+    if (caseId == QLatin1String("S-R06") || caseId == QLatin1String("S-R07")) {   // 0.100.0: Speech Transcription 1.11 of the build, the fake engine
+        const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
+        qputenv("QB_AI_ENGINE_LIB", (b + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1")).toUtf8());
+        qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000");
+        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/tool-plugins")).toUtf8());
+        qputenv("QB_SPEECH_DIR", (b + QStringLiteral("/tool-plugins/speech")).toUtf8());
+        qputenv("QB_SPEECH_FAST", "1");
+    }
     common(QString::fromLocal8Bit(argv[3]));
     ctx().id = caseId;
     ctx().encrypted = caseId.endsWith(QLatin1Char('e'));
@@ -145,6 +178,17 @@ int main(int argc, char **argv)
             return 0;
         }
     }
+    // 0.100.0 (S-A09): the program's own parts are installed once per version before the plug-ins load, as src/main.cpp does
+    // (the folders of builtinFolders(): QB_BUILTIN_ADDONS in the cases)
+    if (qEnvironmentVariableIsSet("QB_BUILTIN_ADDONS"))
+        for (const QString &dir : addons::builtinFolders()) {
+            QStringList log;
+            QString error;
+            if (!addons::installBuiltin(dir, &log, &error))
+                std::printf("NOTE  built-in parts: %s\n", qPrintable(error));
+            for (const QString &l : log)
+                std::printf("NOTE  built-in parts: %s\n", qPrintable(l));
+        }
     setUpProgram();
     crash::note(QStringLiteral("case %1").arg(caseId));
     k->run();

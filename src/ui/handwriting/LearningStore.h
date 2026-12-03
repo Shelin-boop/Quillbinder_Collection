@@ -16,6 +16,11 @@ public:
     // encrypted project is open (the files would be plain; 0.99.0), or when the files could not be written.
     static bool add(const QImage &picture, const QString &correctedText);
     static int count();
+    // Drops the oldest lines until at most `keep` are left; returns how many were dropped.
+    static int trim(int keep = kMaxLines);
+    // 0.100.0 (AU-06): at most this many lines are kept; the oldest are dropped when a new one comes (a few thousand lines,
+    // some hundred MB at most)
+    static constexpr int kMaxLines = 3000;
     static int removeAll();   // returns the number of lines deleted
 };
 

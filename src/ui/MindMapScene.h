@@ -62,6 +62,7 @@ class NoteItem : public BoardItem
     Q_OBJECT
 public:
     NoteItem(MindMapScene *scene, int id);
+    ~NoteItem() override;
     void sync();                         // from the board
     QRectF frame() const override { return QRectF(0, 0, m_width, m_height); }
     void paint(QPainter *p, const QStyleOptionGraphicsItem *opt, QWidget *w) override;

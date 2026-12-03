@@ -90,4 +90,4 @@ La **versione completa** dell'AppImage (*...-full-{{LABEL}}-x86_64.AppImage*) co
 - **Aiuto > Aiuto sulle mappe mentali**: note, linee, frecce e forme, con immagini e una lavagna per esercitarsi.
 - **Aiuto > Elenco di tutti i segnaposto** e **Aiuto > Scorciatoie da tastiera…**
 - **Aiuto > Licenze di terze parti**: le licenze delle parti di altri progetti che {{APP}} usa.
-- **Aiuto > Informazioni su {{APP}}**: la versione e la licenza. {{APP}} è software libero con licenza Apache 2.0.
+- **Aiuto > Informazioni su {{APP}}**: la versione e la licenza. {{APP}} è software libero con la GNU General Public License (GPL), versione 3 o successiva.

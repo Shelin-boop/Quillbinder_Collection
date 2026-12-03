@@ -42,6 +42,9 @@ public:
     // The Play/Pause button's work
     void playPause();
     void stopReading();
+    // 0.100.0: the window or its project is closed: a reading that this window started stops (the session is the program's one)
+    void stopForClose();
+    ~Controller() override;
     // Can Play read now: the engine and a model for the language are installed
     bool ready() const;
     void fillMenu();                        // the Voice menu (also when it opens)
@@ -66,6 +69,11 @@ private:
     QToolButton *m_voice = nullptr;
     QMenu *m_menu = nullptr;
     QPointer<TextEditor> m_target;
+    bool m_started = false;                 // this controller started the running reading
+    bool m_checking = false;                // (STF4b) Play waits for the AI engine's load in a work thread
+public:
+    bool isChecking() const { return m_checking; }
+private:
     QMetaObject::Connection m_docConn;
 };
 

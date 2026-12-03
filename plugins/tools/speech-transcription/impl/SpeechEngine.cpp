@@ -4,8 +4,10 @@
 // its own) in a thread of its own. Loaded by the writing tool (libqb-speech.so) when it is first needed; see SpeechApi.h.
 #include "../SpeechApi.h"
 #include "core/TestSwitches.h"
+#include "core/Timing.h"
 #include "../SpeechLogic.h"
 #include "core/AudioBackend.h"
+#include "core/WavRead.h"
 #include "tools/QbAi.h"
 #include "tools/ToolApi.h"
 
@@ -22,6 +24,7 @@
 #include <QPermissions>
 #include <QPointer>
 #include <QThread>
+#include <QTime>
 #include <QTimer>
 #include <QtEndian>
 
@@ -46,61 +49,10 @@ QByteArray pathBytes(const QString &path)
 #endif
 }
 
-// a WAV file (PCM 8/16/24/32 bit or float) as 16 kHz mono
-bool readWav(const QString &file, QVector<float> *out, QString *error)
+// a WAV file (PCM 8/16/24/32 bit or float) as 16 kHz mono: the checked reader of core/WavRead.h (TRANSCRIPTION-6)
+bool readWav(const QString &file, QVector<float> *out, QString *error, const std::atomic<bool> *cancel = nullptr)
 {
-    QFile f(file);
-    if (!f.open(QIODevice::ReadOnly)) {
-        *error = QObject::tr("Cannot read %1").arg(file);
-        return false;
-    }
-    const QByteArray d = f.readAll();
-    if (d.size() < 44 || !d.startsWith("RIFF") || d.mid(8, 4) != "WAVE") {
-        *error = QObject::tr("%1 is no WAV file").arg(file);
-        return false;
-    }
-    int pos = 12, fmt = 0, channels = 0, rate = 0, bits = 0;
-    QByteArray data;
-    while (pos + 8 <= d.size()) {
-        const QByteArray id = d.mid(pos, 4);
-        const int len = int(qFromLittleEndian<quint32>(reinterpret_cast<const uchar *>(d.constData()) + pos + 4));
-        const auto *p = reinterpret_cast<const uchar *>(d.constData()) + pos + 8;
-        if (id == "fmt ") {
-            fmt = qFromLittleEndian<quint16>(p);
-            channels = qFromLittleEndian<quint16>(p + 2);
-            rate = int(qFromLittleEndian<quint32>(p + 4));
-            bits = qFromLittleEndian<quint16>(p + 14);
-            if (fmt == 0xfffe && len >= 26) // extensible: the sub-format's first two bytes
-                fmt = qFromLittleEndian<quint16>(p + 24);
-        } else if (id == "data") {
-            data = d.mid(pos + 8, qMin(len, int(d.size()) - pos - 8));
-        }
-        pos += 8 + len + (len & 1);
-    }
-    if (channels <= 0 || rate <= 0 || data.isEmpty() || (fmt != 1 && fmt != 3)) {
-        *error = QObject::tr("%1: a WAV format that is not read here").arg(file);
-        return false;
-    }
-    const int bytes = bits / 8;
-    const int frames = int(data.size()) / (bytes * channels);
-    QVector<float> inter(frames * channels);
-    const auto *p = reinterpret_cast<const uchar *>(data.constData());
-    for (int i = 0; i < frames * channels; ++i, p += bytes) {
-        float v = 0;
-        if (fmt == 3 && bits == 32)
-            v = qFromLittleEndian<float>(p);
-        else if (bits == 16)
-            v = qFromLittleEndian<qint16>(p) / 32768.f;
-        else if (bits == 8)
-            v = (int(*p) - 128) / 128.f;
-        else if (bits == 24)
-            v = float(qint32(quint32(p[0]) << 8 | quint32(p[1]) << 16 | quint32(p[2]) << 24) >> 8) / 8388608.f;
-        else if (bits == 32)
-            v = qFromLittleEndian<qint32>(p) / 2147483648.f;
-        inter[i] = v;
-    }
-    *out = speech::toMono16k(inter.constData(), frames, channels, rate);
-    return true;
+    return qb::wav::readMono16k(file, out, error, cancel);
 }
 
 // The model loaded in the program's AI engine. One per add-on: the live pieces, the model check and the speed test
@@ -111,6 +63,10 @@ class Holder
 public:
     QMutex mutex;
     qb::tools::ToolHost *host = nullptr;
+    std::atomic<bool> cancel{false};   // TRANSCRIPTION-12: the model's callback and the worker look at it
+    std::atomic<int> runId{0};         // the run the worker's jobs belong to: what a cancelled run left behind is dropped
+    // 0.100.0 (STF4): what the work thread does now (a fixed text), named by the window thread's watch when it was late (QB_TIMING)
+    std::atomic<const char *> step{"waiting"};
 
     static QString registryId(const EngineSettings &s)
     {
@@ -124,8 +80,11 @@ public:
     {
         if (!host)
             return nullptr;
-        const qbai_api *api = host->aiEngine(QBAI_API_VERSION);
-        return api ? api : host->aiEngine(1);
+        // the newest the program knows, then the older ones an older engine package still serves (3, 2, 1)
+        for (int v = QBAI_API_VERSION; v >= 1; --v)
+            if (const qbai_api *api = host->aiEngine(v))
+                return api;
+        return nullptr;
     }
     QString engineVersion() const
     {
@@ -137,34 +96,56 @@ public:
     bool ensure(const EngineSettings &s, QString *error)
     {
         const QString id = registryId(s);
+        // 0.100.0 (STF4): with QB_TIMING, a line with the time of each step of a load ("registry" are the calls that wait for the
+        // window's thread: their own lines say how long the window thread worked on them)
+        qb::timing::Laps laps;
         // the file's size and time count too: a model checked under a name that an earlier file had is another model
+        step = "looking at the model file";
         const QFileInfo info(s.modelFile);
         const QString stamp = QStringLiteral("%1/%2").arg(info.size()).arg(info.lastModified().toMSecsSinceEpoch());
         if (m_model && m_file == s.modelFile && m_stamp == stamp && m_device == s.device && m_id == id) {
+            step = "registry: model used";
             host->modelUsed(id);
             return true;
         }
+        struct PrintAtEnd {
+            qb::timing::Laps &laps;
+            ~PrintAtEnd() { laps.print("speech model load (work thread)"); }
+        } printAtEnd{laps};
+        laps.lap("model file");
+        step = "unloading the model before";
         drop(true);
+        laps.lap("unload before");
         auto fail = [&](const QString &e) {
             if (error)
                 *error = e;
             return false;
         };
+        step = "AI engine library";
         const qbai_api *api = engineApi();
+        laps.lap("engine library");
         if (!api)
             return fail(QObject::tr("The AI engine is not installed (or could not be loaded). Install it under File > "
                                     "Options > Speech."));
+        step = "model memory";
         const QByteArray path = pathBytes(s.modelFile);
         qint64 bytes = api->model_memory ? api->model_memory(QBAI_ASR_WHISPER, path.constData(), nullptr, 0) : 0;
         if (bytes <= 0)
             bytes = QFileInfo(s.modelFile).size();
+        laps.lap("model memory");
+        step = "devices";
         QString where;
         const int device = host->aiPickDevice(s.device, bytes, &where);
+        laps.lap("devices");
         if (device < 0)
             return fail(QObject::tr("The AI engine is not installed (or could not be loaded). Install it under File > "
                                     "Options > Speech."));
+        step = "registry: message";
         host->modelMessage(true);
+        laps.lap("registry message");
+        step = "registry: request";
         const qb::tools::ModelDecision d = host->requestModelLoad(id, QObject::tr("Speech Transcription"), bytes, where);
+        laps.lap("registry request");
         if (!d.allowed) {
             host->modelMessage(false);
             return fail(d.reason.isEmpty() ? QObject::tr("The model was not loaded: the memory is needed elsewhere.") : d.reason);
@@ -176,18 +157,22 @@ public:
         lp.model_path = path.constData();
         lp.device = device;
         lp.threads = host->aiThreads();
+        step = "loading the model";
         qbai_model *m = api->load(&lp);
+        laps.lap("load");
+        step = "registry: loaded";
         if (!m) {
             const QString detail = QString::fromUtf8(api->last_error ? api->last_error() : "");
             host->modelUnloaded(id);
             host->modelMessage(false);
             return fail((device > 0 ? QObject::tr("The model could not be loaded onto the graphics card. Choose the processor "
-                                                  "under Options > Speech > Processing, or a smaller model.")
+                                                  "under Options > Speech > Processing.")
                                     : QObject::tr("The model could not be loaded (damaged file, or not enough memory)."))
                         + (detail.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(detail)));
         }
         host->modelLoaded(id);
         host->modelMessage(false);
+        laps.lap("registry loaded");
         m_api = api;
         m_model = m;
         m_file = s.modelFile;
@@ -237,6 +222,8 @@ public:
             tp.no_timestamps = 1;
             tp.no_context = 1;
         }
+        tp.cancel = [](void *user) -> int { return static_cast<Holder *>(user)->cancel.load() ? 1 : 0; };
+        tp.user = this;
         tp.language = lang.constData();
         tp.translate = translate ? 1 : 0;
         tp.prompt = promptBytes.isEmpty() ? nullptr : promptBytes.constData();
@@ -245,6 +232,8 @@ public:
         QString out = text ? QString::fromUtf8(text) : QString();
         if (text)
             m_api->free_text(text);
+        if (rc == QBAI_CANCELLED || cancel.load())
+            return QString();   // not an error: the writer stopped it
         if (rc != QBAI_OK) {
             if (error)
                 *error = QObject::tr("The AI engine could not transcribe a piece.");
@@ -283,42 +272,81 @@ public:
     explicit Worker(Holder *holder) : m_h(holder) {}
 
 public slots:
-    void prepare(const speech::EngineSettings &s)
+    // TRANSCRIPTION-6: the recording is read and turned into 16 kHz mono here, not in the window's thread
+    void loadWav(const QString &file, int run)
+    {
+        QVector<float> audio;
+        QString error;
+        if (run != m_h->runId.load() || m_h->cancel.load()) {
+            emit wavLoaded(audio, QString(), run);   // cancelled before it began
+            return;
+        }
+        m_h->step = "reading the recording";
+        if (const int ms = QB_TEST_ENV("QB_SPEECH_READ_MS").toInt())   // tests: a slow drive
+            QThread::msleep(ms);
+        if (!readWav(file, &audio, &error, &m_h->cancel))
+            audio.clear();
+        m_h->step = "waiting";
+        emit wavLoaded(audio, audio.isEmpty() ? error : QString(), run);
+    }
+
+    void prepare(const speech::EngineSettings &s, int run)
     {
         m_s = s;
+        m_run = run;
         m_pieces = 0;
         // tests: QB_SPEECH_FAKE writes "Piece <n> (<seconds> s)" for each piece instead of running
         // the model (the pieces, the queue and the file can be checked without a real model)
         if (QB_TEST_ENV_SET("QB_SPEECH_FAKE")) {
             m_fake = true;
-            emit ready();
+            emit ready(run);
             return;
         }
         m_fake = false;
         emit state(QStringLiteral("loading"));
+        // 0.100.0 (STF4): whether the model can translate comes from its file's header, read here and not in the window's thread
+        // (the file may be slow to answer)
+        m_h->step = "reading the model's header";
+        const speech::ModelHeader header = speech::readModelHeader(s.modelFile);
+        m_s.modelTranslates = !header.ok || header.translates();
+        if (const int ms = QB_TEST_ENV("QB_SPEECH_LOAD_MS").toInt())   // tests: a model that takes long to load
+            QThread::msleep(ms);
         QString error;
         {
+            m_h->step = "waiting for the model's lock";
             QMutexLocker l(&m_h->mutex);
-            if (!m_h->ensure(s, &error)) {
-                emit failed(error);
+            const bool ok = m_h->ensure(s, &error);
+            m_h->step = "waiting";
+            if (!ok) {
+                emit failed(error, run);
                 return;
             }
         }
         m_context.clear();
-        emit ready();
+        emit ready(run);
     }
 
-    void process(const QVector<float> &audio, bool newParagraph)
+    void process(const QVector<float> &audio, bool newParagraph, int run)
     {
         ++m_pieces;
-        if (m_fake) {
-            QThread::msleep(50);
-            emit done(QStringLiteral("Piece %1 (%2 s)").arg(m_pieces).arg(audio.size() / 16000.0, 0, 'f', 1), newParagraph);
+        if (m_h->cancel.load() || run != m_h->runId.load()) {   // cancelled: the pieces still waiting are skipped
+            emit done(QString(), newParagraph, run);
             return;
         }
+        if (m_fake) {
+            QThread::msleep(50);
+            emit done(QStringLiteral("Piece %1 (%2 s)").arg(m_pieces).arg(audio.size() / 16000.0, 0, 'f', 1), newParagraph, run);
+            return;
+        }
+        m_h->step = "transcribing a piece";
+        struct StepAtEnd {
+            Holder *h;
+            ~StepAtEnd() { h->step = "waiting"; }
+        } stepAtEnd{m_h};
         QMutexLocker l(&m_h->mutex);
         if (!m_h->loaded()) {
-            emit done(QString(), newParagraph);
+            emit failed(QObject::tr("The model is not loaded any more; this piece was not written."), run);
+            emit done(QString(), newParagraph, run);
             return;
         }
         const bool translate = speech::canTranslate(m_s.mainLanguage, m_s.fallbackLanguage, m_s.modelTranslates);
@@ -342,7 +370,7 @@ public slots:
         QString error;
         QString text = m_h->run(m_s, audio, language, translate, m_context, &error);
         if (!error.isEmpty())
-            emit failed(error);
+            emit failed(error, run);   // the piece's text is missing: the run does not count as complete
         if (translate && spokenOther && m_s.keepOriginal && !text.isEmpty()) {
             const QString original = m_h->run(m_s, audio, language, false, QString(), nullptr);
             if (!original.isEmpty() && original != text)
@@ -350,20 +378,22 @@ public slots:
         }
         if (!text.isEmpty())
             m_context += QLatin1Char(' ') + text;
-        emit done(text, newParagraph);
+        emit done(text, newParagraph, run);
     }
 
 signals:
     void state(const QString &s);
-    void ready();
-    void failed(const QString &message);
-    void done(const QString &text, bool newParagraph);
+    void ready(int run);
+    void failed(const QString &message, int run);
+    void done(const QString &text, bool newParagraph, int run);
+    void wavLoaded(const QVector<float> &audio, const QString &error, int run);
 
 private:
     Holder *m_h;
     speech::EngineSettings m_s;
     QString m_context;
     int m_pieces = 0;
+    int m_run = 0;
     bool m_fake = false;
 };
 
@@ -381,37 +411,72 @@ public:
         m_worker->moveToThread(&m_thread);
         connect(&m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
         connect(m_worker, &Worker::state, this, [this](const QString &s) { report(s); });
-        connect(m_worker, &Worker::failed, this, [this](const QString &m) {
+        connect(m_worker, &Worker::failed, this, [this](const QString &m, int run) {
+            if (!m_busy || run != m_run)
+                return;   // a run that was cancelled or is over
             if (onError)
                 onError(m);
-            if (!m_modelReady) { // the model never came: nothing more to do
-                stopAudio();
-                m_feedTimer.stop();
-                m_recording = false;
-                setKeep(false);
-                m_fileFast = false;
-                m_waiting = 0;
-                m_busy = false;
-                report(QStringLiteral("finished"));
-            }
+            if (!m_modelReady)
+                abortRun();   // the model never came: nothing more to do
         });
-        connect(m_worker, &Worker::ready, this, [this] {
+        connect(m_worker, &Worker::wavLoaded, this, [this](const QVector<float> &audio, const QString &error, int run) {
+            if (!m_busy || run != m_run || !m_fileLoading)
+                return;   // the run was cancelled while the file was read
+            m_fileLoading = false;
+            if (audio.isEmpty()) {
+                if (onError)
+                    onError(error.isEmpty() ? tr("The recording could not be read.") : error);
+                abortRun();
+                return;
+            }
+            m_fileAudio = audio;
+            m_filePos = 0;
+            m_feedTimer.start();
+        });
+        connect(m_worker, &Worker::ready, this, [this](int run) {
+            if (!m_busy || run != m_run)
+                return;
+            if (m_runClock.isValid())
+                qb::timing::print(QStringLiteral("speech model ready %1 ms: after the start of the run").arg(m_runClock.elapsed()));
             m_modelReady = true;
             report(m_recording ? activeState() : QStringLiteral("transcribing %1").arg(m_waiting));
         });
-        connect(m_worker, &Worker::done, this, &Engine::pieceDone);
+        connect(m_worker, &Worker::done, this, [this](const QString &text, bool paragraph, int run) {
+            if (run == m_run)   // (a piece of a cancelled run is not counted: its run was ended at once)
+                pieceDone(text, paragraph);
+        });
         m_thread.setObjectName(QStringLiteral("speech-transcription"));
         m_thread.start();
         m_feedTimer.setInterval(100);
         connect(&m_feedTimer, &QTimer::timeout, this, &Engine::feedFromFile);
+        // TRANSCRIPTION-11: a microphone that stopped delivering sound (headset gone, audio server restarted) is noticed
+        m_micTimer.setInterval(1000);
+        connect(&m_micTimer, &QTimer::timeout, this, &Engine::checkMicrophone);
+        // 0.100.0 (STF4), QB_TIMING only: while a run is busy, a short timer of the window's thread notices when that thread was
+        // held up, and the line names what the work thread was doing then
+        m_watch.setInterval(kWatchMs);
+        connect(&m_watch, &QTimer::timeout, this, [this] {
+            const qint64 late = m_watchClock.restart() - kWatchMs;
+            if (late >= kLateMs)
+                qb::timing::print(QStringLiteral("speech window thread late %1 ms: %2 s into the run, work thread: %3")
+                                      .arg(late)
+                                      .arg(m_runClock.elapsed() / 1000.0, 0, 'f', 1)
+                                      .arg(QLatin1String(m_holder.step.load())));
+        });
     }
 
     ~Engine() override
     {
+        m_holder.cancel = true;   // the model's call returns at once, so that the thread can end
         stopAudio();
         setKeep(false);
         m_thread.quit();
-        m_thread.wait();
+        // (STF4c) a job of the worker may be inside the program's model registry: a call that waits for the window's thread
+        // (served here), or a wait for an unload, which the program's shutdown ends (ModelMemory::shutdown runs before the tools
+        // shut down); a plain wait could hang the close
+        while (!m_thread.wait(10))
+            if (QCoreApplication::instance())
+                QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
         QMutexLocker l(&m_holder.mutex);
         m_holder.drop(false);
     }
@@ -469,6 +534,9 @@ public:
             return false;
         }
         m_s = s;
+        m_holder.cancel = false;
+        m_run = ++m_holder.runId;   // what the worker still holds of an earlier, cancelled run is dropped
+        m_fileLoading = false;
         speech::Segmenter::Params sp;
         sp.sensitivity = s.sensitivity;
         sp.pauseMs = s.pauseMs;
@@ -478,26 +546,52 @@ public:
         m_modelReady = false;
         m_levelClock.start();
         if (!wavFile.isEmpty()) {
-            QString e;
-            if (!readWav(wavFile, &m_fileAudio, &e)) {
+            if (!QFileInfo::exists(wavFile)) {
                 if (error)
-                    *error = e;
+                    *error = tr("%1 cannot be read.").arg(wavFile);
                 return false;
             }
+            // TRANSCRIPTION-6: the worker reads the file and turns it into 16 kHz mono; the timer starts when it is there
+            m_fileAudio.clear();
             m_filePos = 0;
+            m_fileLoading = true;
             // a recording transcribed later: as fast as the model takes the pieces (feedFromFile
             // waits while pieces are queued); tests: faster than real time
             m_fileFast = s.fileAsFast;
             m_feedTimer.setInterval(s.fileAsFast ? 0 : QB_TEST_ENV_SET("QB_SPEECH_FAST") ? 5 : 100);
-            m_feedTimer.start();
+            QMetaObject::invokeMethod(m_worker, "loadWav", Qt::QueuedConnection, Q_ARG(QString, wavFile), Q_ARG(int, m_run));
         } else if (!startAudio(s.audioInput, error)) {
             return false;
         }
         m_recording = true;
         setKeep(true);
         m_busy = true;
-        QMetaObject::invokeMethod(m_worker, "prepare", Qt::QueuedConnection, Q_ARG(speech::EngineSettings, s));
+        watchStart();
+        QMetaObject::invokeMethod(m_worker, "prepare", Qt::QueuedConnection, Q_ARG(speech::EngineSettings, s), Q_ARG(int, m_run));
         return true;
+    }
+
+    void cancel() override
+    {
+        if (!m_busy)
+            return;
+        m_holder.cancel = true;
+        stopAudio();
+        m_feedTimer.stop();
+        m_recording = false;
+        setKeep(false);
+        m_seg.reset();   // what is buffered is not sent to the model
+        if (m_writer) {
+            m_writer->close();
+            m_writer.reset();
+        }
+        // TRANSCRIPTION-12: the run ends now, whatever the worker is still doing (loading the model, reading the file, a
+        // piece in the model). Its later answers carry the old run's number and are dropped; the model, once loaded,
+        // stays loaded for the next run, and a call into the model returns at once through the cancel flag.
+        m_fileLoading = false;
+        m_waiting = 0;
+        m_run = 0;
+        finish();
     }
 
     void stop() override
@@ -506,14 +600,7 @@ public:
             return;
         if (m_writer) {
             // record only: the file is complete; nothing else to wait for
-            stopAudio();
-            m_feedTimer.stop();
-            m_recording = false;
-            setKeep(false);
-            m_writer->close();
-            m_writer.reset();
-            m_busy = false;
-            report(QStringLiteral("finished"));
+            endRecordOnly();
             return;
         }
         stopAudio();
@@ -543,7 +630,8 @@ public:
             m_holder.mutex.unlock();
         }
     }
-    // the program's rule asks (ToolModels::unloadModel, the main thread): never waits for the worker
+    // the program's rule asks (ToolModels::unloadModel; since 0.100.0 in the program's work thread, STF4b): never waits for the
+    // worker; the model's memory is freed in the calling thread
     bool unloadModelOfId(const QString &registryId) override
     {
         if (!m_holder.mutex.tryLock())
@@ -606,11 +694,55 @@ private:
             return false;
         }
         connect(m_io, &QIODevice::readyRead, this, &Engine::readAudio);
+        m_lastSound.start();
+        m_micTimer.start();
+        connect(m_source, &QAudioSource::stateChanged, this, [this](QAudio::State st) {
+            if (st == QAudio::StoppedState && m_source && m_source->error() != QAudio::NoError && m_recording)
+                microphoneLost();
+        });
         return true;
+    }
+
+    // TRANSCRIPTION-11: the microphone is gone: what was recorded is kept, the recording ends, the writer is told
+    void checkMicrophone()
+    {
+        if (m_source && m_recording && m_lastSound.isValid() && m_lastSound.elapsed() > 8000)
+            microphoneLost();
+    }
+
+    void microphoneLost()
+    {
+        if (!m_recording || !m_source)
+            return;
+        const QString at = QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
+        const QString note = tr("The microphone stopped delivering sound at %1; what was recorded up to there is kept.").arg(at);
+        // writer: the recording is closed (its header is complete); else the pieces already heard are written
+        if (m_writer)
+            endRecordOnly();
+        else
+            stop();
+        if (onError)
+            onError(note);
+    }
+
+    // record only: close the file, the recording ends (report "finished" after the file is complete)
+    void endRecordOnly()
+    {
+        stopAudio();
+        m_feedTimer.stop();
+        m_recording = false;
+        setKeep(false);
+        if (m_writer) {
+            m_writer->close();
+            m_writer.reset();
+        }
+        m_busy = false;
+        report(QStringLiteral("finished"));
     }
 
     void stopAudio()
     {
+        m_micTimer.stop();
         if (m_source) {
             m_source->stop();
             m_source->deleteLater();
@@ -624,6 +756,7 @@ private:
         if (!m_io)
             return;
         const QByteArray d = m_io->readAll();
+        m_lastSound.restart();
         const int bpf = m_format.bytesPerFrame();
         if (bpf <= 0)
             return;
@@ -707,7 +840,17 @@ private:
     void feed(const QVector<float> &mono)
     {
         if (m_writer) {
-            m_writer->write(mono.constData(), int(mono.size()));
+            if (!m_writer->write(mono.constData(), int(mono.size()))) {
+                // TRANSCRIPTION-5: the disk is full or the drive is gone: the recording ends here and says so
+                const double seconds = m_writer->samples() / 16000.0;
+                const QString file = QDir::toNativeSeparators(QFileInfo(m_writer->file()).absolutePath());
+                const QString why = m_writer->errorString();
+                endRecordOnly();
+                if (onError)
+                    onError(tr("The recording could not be written to %1: %2. What was recorded up to %3 s is kept.")
+                                .arg(file, why, QString::number(seconds, 'f', 0)));
+                return;
+            }
             if (onLevel && m_levelClock.isValid() && m_levelClock.elapsed() >= 50 && !mono.isEmpty()) {
                 m_levelClock.restart();
                 double sum = 0;
@@ -733,7 +876,7 @@ private:
         for (const speech::Piece &piece : m_seg->take()) {
             ++m_waiting;
             QMetaObject::invokeMethod(m_worker, "process", Qt::QueuedConnection, Q_ARG(QVector<float>, piece.audio),
-                                      Q_ARG(bool, piece.newParagraph));
+                                      Q_ARG(bool, piece.newParagraph), Q_ARG(int, m_run));
         }
         if (m_waiting > 0 && m_modelReady)
             report(m_recording ? activeState() : QStringLiteral("transcribing %1").arg(m_waiting));
@@ -752,8 +895,24 @@ private:
             report(QStringLiteral("transcribing %1").arg(m_waiting));
     }
 
+    // the run cannot go on (the file cannot be read, the model did not come): it ends, the writer has been told
+    void abortRun()
+    {
+        watchStop("ended early");
+        stopAudio();
+        m_feedTimer.stop();
+        m_recording = false;
+        setKeep(false);
+        m_fileFast = false;
+        m_fileLoading = false;
+        m_waiting = 0;
+        m_busy = false;
+        report(QStringLiteral("finished"));
+    }
+
     void finish()
     {
+        watchStop(m_run == 0 ? "cancelled" : "finished");
         m_fileFast = false;
         m_lastPct = -1;
         m_busy = false;
@@ -769,6 +928,24 @@ private:
     {
         if (onState)
             onState(s);
+    }
+
+    // QB_TIMING only (STF4)
+    void watchStart()
+    {
+        if (!qb::timing::enabled())
+            return;
+        m_runClock.start();
+        m_watchClock.start();
+        m_watch.start();
+    }
+    void watchStop(const char *how)
+    {
+        if (!m_runClock.isValid())
+            return;
+        m_watch.stop();
+        qb::timing::print(QStringLiteral("speech run %1 ms: %2").arg(m_runClock.elapsed()).arg(QLatin1String(how)));
+        m_runClock.invalidate();
     }
 
     void setKeep(bool on)
@@ -796,10 +973,19 @@ private:
     int m_lastPct = -1;
     QScopedPointer<speech::WavWriter> m_writer;   // record only (0.64)
     QElapsedTimer m_levelClock;
+    QElapsedTimer m_lastSound;   // when the microphone last delivered sound
+    QTimer m_micTimer;
     int m_waiting = 0;
     bool m_recording = false;
-    bool m_busy = false;
+    std::atomic<bool> m_busy{false};   // (read by the program's unload request in its work thread: STF4b)
     bool m_modelReady = false;
+    bool m_fileLoading = false;   // the worker is reading the recording (TRANSCRIPTION-6)
+    int m_run = 0;                // the number of the run in progress (Holder::runId); 0 after Cancel
+    // QB_TIMING only (STF4): the window thread's watch during a run
+    static constexpr int kWatchMs = 25;
+    static constexpr int kLateMs = 100;
+    QTimer m_watch;
+    QElapsedTimer m_watchClock, m_runClock;
 };
 
 } // namespace

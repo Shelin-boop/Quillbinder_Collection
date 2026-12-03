@@ -209,7 +209,10 @@ void LiveSyncPage::refreshDevices()
     m_devices->clear();
     for (const collab::DeviceStatus &d : liveSyncControl().model()->devices()) {
         const QString seen = d.online ? tr("Online now") : (d.lastSeen.isValid() ? QLocale().toString(d.lastSeen, QLocale::ShortFormat) : tr("Never"));
-        auto *it = new QTreeWidgetItem(m_devices, {d.name, seen});
+        auto *it = new QTreeWidgetItem(m_devices, {d.needsRepairing ? tr("%1 (pair again)").arg(d.name) : d.name, seen});
+        if (d.needsRepairing) // LIVESYNC-6
+            it->setToolTip(0, tr("This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. "
+                                 "Update it to 0.100.0 or newer, remove it here and pair the two again."));
         it->setData(0, Qt::UserRole, d.deviceId);
         if (d.deviceId == keep)
             m_devices->setCurrentItem(it);

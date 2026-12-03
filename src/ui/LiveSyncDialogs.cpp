@@ -266,10 +266,12 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
         m_state->setText(tr("Waiting for the other device..."));
     });
     connect(m_match, &QPushButton::clicked, this, [&c, this] {
-        c.answerPairing(true);
+        // the waiting text first: when this is the second device to answer, answerPairing() finishes the pairing at once
+        // and the dialog's finished() slot sets "Paired" (it must not be overwritten afterward)
         m_match->setEnabled(false);
         m_differ->setEnabled(false);
         m_state->setText(tr("Waiting for the other device to confirm..."));
+        c.answerPairing(true);
     });
     connect(m_differ, &QPushButton::clicked, this, [&c, this] {
         c.answerPairing(false);
@@ -412,12 +414,18 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] {
         QTreeWidgetItem *it = m_tree->currentItem();
         m_join->setEnabled(it && !it->data(0, Qt::UserRole).toString().isEmpty());
+        if (!m_joinError.isEmpty() && !m_rebuilding) { // the choice changed: the old reason is no longer about it
+            m_joinError.clear();
+            if (m_progress->isHidden())
+                m_note->clear();
+        }
     });
     connect(m_join, &QPushButton::clicked, this, [&c, this] {
         QTreeWidgetItem *it = m_tree->currentItem();
         if (!it || it->data(0, Qt::UserRole).toString().isEmpty())
             return;
         m_join->setEnabled(false);
+        m_joinError.clear();
         m_progress->setValue(0);
         m_progress->show();
         m_note->setText(tr("Copying the project..."));
@@ -438,12 +446,23 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
             emit openProject(folderOrError);
             this->close();
         } else {
-            m_note->setText(tr("The project could not be joined: %1").arg(folderOrError));
+            m_joinError = tr("The project could not be joined: %1").arg(folderOrError);
+            m_note->setText(m_joinError);
+            m_listSignature.clear();
             refresh();
         }
     });
     connect(&c, &LiveSyncControl::discoveredChanged, this, &JoinDialog::refresh);
     connect(c.model(), &collab::StatusModel::devicesChanged, this, &JoinDialog::refresh);
+    // the list of the paired devices' projects is asked for in the background and is some seconds old (remoteProjects()): the
+    // window reads it again now and then, so that a device paired a moment ago, or a project shared a moment ago, shows up by itself
+    auto *again = new QTimer(this);
+    again->setInterval(5000);
+    connect(again, &QTimer::timeout, this, [this] {
+        if (isVisible() && m_progress->isHidden())
+            refresh();
+    });
+    again->start();
     refresh();
 }
 
@@ -451,9 +470,24 @@ void JoinDialog::refresh()
 {
     LiveSyncControl &c = liveSyncControl();
     const QString keep = m_tree->currentItem() ? m_tree->currentItem()->data(0, Qt::UserRole).toString() : QString();
+    // LIVESYNC-9: rebuild the tree (which a screen reader announces) only when its content changed
+    QString sig = c.enabled() ? QStringLiteral("on") : QStringLiteral("off");
+    if (c.enabled()) {
+        for (const RemoteProject &r : c.remoteProjects())
+            sig += QLatin1Char('\n') + r.uuid + QLatin1Char('|') + r.title + QLatin1Char('|') + r.hostDeviceId + QLatin1Char('|') + r.hostName +
+                   QLatin1Char('|') + (r.hostOnline ? QLatin1Char('1') : QLatin1Char('0'));
+        for (const DiscoveredDevice &d : c.discovered())
+            if (!d.paired)
+                sig += QLatin1Char('\n') + QStringLiteral("d|") + d.name + QLatin1Char('|') + d.address;
+    }
+    if (sig == m_listSignature)
+        return;
+    m_listSignature = sig;
+    m_rebuilding = true;
     m_tree->clear();
     if (!c.enabled()) {
         m_note->setText(tr("Live Sync is off. Turn it on in File > Options > Live Sync first."));
+        m_rebuilding = false;
         return;
     }
     QStringList pairedWithProjects;
@@ -474,10 +508,15 @@ void JoinDialog::refresh()
             it->setFlags(it->flags() & ~Qt::ItemIsSelectable);
             it->setToolTip(0, tr("Pair this device first (Pair a Device...); then its projects are listed here."));
         }
+    m_rebuilding = false;
     if (m_tree->topLevelItemCount() == 0)
         m_note->setText(tr("No shared projects found. Pair the device that shares the project first."));
-    else if (!m_progress->isVisible())
-        m_note->clear();
+    else if (!m_progress->isVisible()) {
+        if (m_joinError.isEmpty())
+            m_note->clear();
+        else
+            m_note->setText(m_joinError);
+    }
 }
 
 // ================================================================== hosted projects

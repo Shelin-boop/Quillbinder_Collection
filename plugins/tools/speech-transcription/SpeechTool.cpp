@@ -1,5 +1,6 @@
 #include "SpeechTool.h"
 #include "core/TestSwitches.h"
+#include "core/Timing.h"
 #include "ui/Ask.h"
 #include "tools/QbAi.h"
 
@@ -11,7 +12,6 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QCoreApplication>
-#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDoubleSpinBox>
@@ -19,6 +19,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QFileSystemWatcher>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -30,16 +31,10 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
-#include <QNetworkAccessManager>
-#include <QNetworkProxyFactory>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
-#include <QRadioButton>
-#include <QSaveFile>
-#include <atomic>
 #include <memory>
 #include <QSignalBlocker>
 #include <QSpinBox>
@@ -130,8 +125,8 @@ QList<Command> SpeechTool::commands() const
     rec.text = tr("&Speech Transcription");
     rec.place = QStringLiteral("edit/writing-tools");
     rec.icon = QStringLiteral("audio-input-microphone");
-    rec.toolTip = tr("Start or stop speech transcription (the arrow beside the button: microphone and options)");
-    // 0.99.0: records only (no model, the text later), whatever the option says; the small interface's round button
+    rec.toolTip = tr("Start or stop a recording (the arrow beside the button: microphone and options)");
+    // 0.99.0: the small interface's round button; since 1.11 it does what the main button does (every recording is only a recording)
     Command only;
     only.key = kRecordOnly;
     only.text = tr("Record &Only");
@@ -150,6 +145,22 @@ QList<Command> SpeechTool::commands() const
 void SpeechTool::setHost(ToolHost *host)
 {
     m_host = host;
+    migrateSettings();
+}
+
+// 0.100.0 (item 140): the settings of 1.10 and before. There is one model now (the catalog's), no live mode, no other address:
+// the old keys are cleared once, so that a program that was updated from 0.99.0 starts with the one model and records only. The
+// old model files stay where they are; the download window offers them for removal (core/AiModelInfo.h).
+void SpeechTool::migrateSettings()
+{
+    // TRANSCRIPTION-8: a program older than 0.100.0 (interface below 1.4) has no catalog entry for the model: the settings of 1.10
+    // stay as they are there, and nothing here works
+    if (!m_host || !hostSupported() || setting(QStringLiteral("settingsVersion"), 0).toInt() >= 2)
+        return;
+    for (const char *old : {"mode", "writeIntoText", "source", "otherAddress", "modelFile"})
+        setSetting(QString::fromLatin1(old), QVariant());
+    setSetting(QStringLiteral("model"), QString::fromLatin1(kModelId));
+    setSetting(QStringLiteral("settingsVersion"), 2);
 }
 
 QString SpeechTool::optionsPage() const
@@ -158,8 +169,17 @@ QString SpeechTool::optionsPage() const
     return m_host && m_host->apiVersion() >= 110 ? QStringLiteral("Section") : QStringLiteral("General");
 }
 
+bool SpeechTool::hostSupported() const
+{
+    return m_host && m_host->apiVersion() >= 140;
+}
+
 void SpeechTool::run(const QString &key)
 {
+    if (m_host && !hostSupported()) {
+        m_host->showMessage(tr("Speech Transcription 1.11 needs Quillbinder 0.100.0 or later."), 8000);
+        return;
+    }
     if (key == kRecord)
         toggleRecording();
     else if (key == kRecordOnly) {
@@ -167,6 +187,8 @@ void SpeechTool::run(const QString &key)
             stopRecording();
         else if (!isBusy())
             startRecordOnly(QString());
+        else
+            refuseRecording();
     } else if (key == kShow && m_host && m_host->apiVersion() >= 110)
         m_host->showInspectorTab(kTab);
 }
@@ -178,9 +200,11 @@ void SpeechTool::shutdown()
     if (!m_transcribingWav.isEmpty()) {
         m_transcribeStopped = true; // the recording keeps its Transcribe button
         m_queue.clear();
-    }
-    if (m_engine && m_engine->isRecording())
+        if (m_engine)
+            m_engine->cancel();     // TRANSCRIPTION-12: the model's call is stopped, not waited for
+    } else if (m_engine && m_engine->isRecording()) {
         m_engine->stop();
+    }
     QElapsedTimer t;
     t.start();
     while (m_engine && m_engine->isBusy() && t.elapsed() < 60000) {
@@ -278,45 +302,82 @@ QString SpeechTool::folder() const
     return f.isEmpty() ? speech::defaultFolder() : f;
 }
 
-QString SpeechTool::modelsDir() const
-{
-    const QString d = (m_host ? m_host->dataDir(id()) : QDir::tempPath()) + QStringLiteral("/models");
-    QDir().mkpath(d);
-    return d;
-}
-
-QString SpeechTool::ownModelFile() const
-{
-    const QString f = setting(QStringLiteral("modelFile")).toString();
-    return !f.isEmpty() && QFileInfo::exists(f) ? f : QString();
-}
-
-// 1.10: the model of the program's catalog ("whisper-<id>", installed in File > Options > Speech with the AI panel) is
-// used when no model of the add-on's own download is installed
+// 1.10: the model of the program's catalog (kModelId, installed with the program's download window) is used when no add-on
+// provides one
 QString SpeechTool::catalogModelFile() const
 {
     if (!m_host || m_host->apiVersion() < 130)
         return QString();
-    QString id = setting(QStringLiteral("model")).toString();
-    if (!speech::catalogEntry(id))
-        id = speech::recommendedModel();
-    return m_host->aiModelFile(QStringLiteral("whisper-") + id, QStringLiteral("model"));
+    return m_host->aiModelFile(QString::fromLatin1(kModelId), QStringLiteral("model"));
+}
+
+// 0.100.0: the add-on "Transcription Model" keeps the model file the writer chose and checked in its own settings
+// (file, size, checked); it counts only while that add-on is installed and switched on (it then has a folder of its own in
+// the content the program hands out), and the file is there with the size that was checked
+QString SpeechTool::providedModelFile() const
+{
+    if (!m_host || m_host->contentDirs(QString::fromLatin1(kProviderId)).isEmpty())
+        return QString();
+    const QString provider = QString::fromLatin1(kProviderId);
+    if (!m_host->setting(provider, QStringLiteral("checked"), false).toBool())
+        return QString();
+    const QString file = m_host->setting(provider, QStringLiteral("file")).toString();
+    const QFileInfo fi(file);
+    // TRANSCRIPTION-10: the file that was checked, not another of the same size: size and modification time must both be unchanged
+    if (file.isEmpty() || !fi.isFile() || fi.size() != m_host->setting(provider, QStringLiteral("size"), 0).toLongLong()
+        || fi.lastModified().toMSecsSinceEpoch() != m_host->setting(provider, QStringLiteral("mtime"), 0).toLongLong())
+        return QString();
+    return file;
+}
+
+SpeechTool::ModelProbe SpeechTool::probeModel() const
+{
+    ModelProbe p;
+    if (m_host && !m_host->contentDirs(QString::fromLatin1(kProviderId)).isEmpty()) {
+        const QString provider = QString::fromLatin1(kProviderId);
+        if (m_host->setting(provider, QStringLiteral("checked"), false).toBool()) {
+            p.file = m_host->setting(provider, QStringLiteral("file")).toString();
+            p.size = m_host->setting(provider, QStringLiteral("size"), 0).toLongLong();
+            p.mtime = m_host->setting(provider, QStringLiteral("mtime"), 0).toLongLong();
+            p.provided = !p.file.isEmpty();
+        }
+    }
+    p.catalog = catalogModelFile();
+    return p;
+}
+
+// as providedModelFile() / installedModelFile(), on what probeModel() gathered (this one touches the file)
+bool SpeechTool::probeMissing(const ModelProbe &p)
+{
+    if (p.provided) {
+        const QFileInfo fi(p.file);
+        if (fi.isFile() && fi.size() == p.size && fi.lastModified().toMSecsSinceEpoch() == p.mtime)
+            return false;
+    }
+    return p.catalog.isEmpty();
 }
 
 QString SpeechTool::installedModelFile() const
 {
-    const QString f = ownModelFile();
+    const QString f = providedModelFile();
     return f.isEmpty() ? catalogModelFile() : f;
 }
 
 QString SpeechTool::installedModelId() const
 {
-    if (!ownModelFile().isEmpty())
-        return setting(QStringLiteral("model")).toString();
-    if (catalogModelFile().isEmpty())
-        return QString();
-    const QString id = setting(QStringLiteral("model")).toString();
-    return speech::catalogEntry(id) ? id : speech::recommendedModel();
+    if (!providedModelFile().isEmpty())
+        return QStringLiteral("file");
+    return catalogModelFile().isEmpty() ? QString() : QString::fromLatin1(kModelId);
+}
+
+void SpeechTool::showModelWindow()
+{
+    if (!m_host)
+        return;
+    if (m_host->apiVersion() >= 140)
+        m_host->showAiModels({QStringLiteral("asr")}, QString::fromLatin1(kModelId));
+    else if (m_host->apiVersion() >= 110)
+        m_host->showOptions(id());   // an older program: the options hold the model
 }
 
 QString SpeechTool::speechDir() const
@@ -339,8 +400,8 @@ speech::EngineSettings SpeechTool::engineSettings() const
     speech::EngineSettings s;
     s.modelFile = installedModelFile();
     s.modelId = installedModelId().isEmpty() ? QStringLiteral("file") : installedModelId();
-    const speech::ModelHeader h = speech::readModelHeader(s.modelFile);
-    s.modelTranslates = !h.ok || h.translates();
+    // 0.100.0 (STF4): whether the model can translate is read from its file by the engine's work thread (Worker::prepare), not
+    // here: this runs in the window's thread, and the model file may be slow to answer (TRANSCRIPTION-14)
     s.device = setting(QStringLiteral("device"), QStringLiteral("auto")).toString();   // 1.10: "auto", "cpu", "gpu:<name>"
     s.mainLanguage = setting(QStringLiteral("main"), QStringLiteral("en")).toString();
     s.fallbackLanguage = setting(QStringLiteral("fallback"), QStringLiteral("de")).toString();
@@ -403,8 +464,17 @@ speech::EngineInterface *SpeechTool::engine(QString *error)
     };
     m_engine->onError = [this](const QString &m) {
         m_lastError = m;
+        if (!m_transcribingWav.isEmpty() && !m_runFailed) {
+            m_runFailed = true;   // TRANSCRIPTION-3: the text is not complete (the first reason is kept)
+            m_runError = m;
+        }
         if (m_panel)
             m_panel->setState(QStringLiteral("error ") + m);
+        // a recording that ended on a fault (full disk, microphone gone): the writer must see it
+        if (m_transcribingWav.isEmpty() && !quiet())
+            QTimer::singleShot(0, this, [this, m] {
+                QMessageBox::warning(m_host ? m_host->window() : nullptr, tr("Speech Transcription"), m);
+            });
     };
     return m_engine;
 }
@@ -421,81 +491,32 @@ void SpeechTool::toggleRecording()
         stopRecording();
     else if (!isBusy())
         startRecording();
+    else
+        refuseRecording();
 }
 
-bool SpeechTool::recordOnly() const
+// TRANSCRIPTION-4: the engine works on one thing at a time; a recording cannot start while a text is being written. Said, not
+// swallowed: the status line, the message line of the window and a note; the buttons are put back.
+bool SpeechTool::refuseRecording()
 {
-    // Android: record now, the text later (0.64). 1.10: also a runtime check (and a test switch), so that this branch is
-    // compiled and checked on every system
-    bool phone = false;
-#ifdef Q_OS_ANDROID
-    phone = true;
-#endif
-    if (QB_TEST_ENV_SET("QB_SPEECH_ANDROID") || QSysInfo::productType() == QLatin1String("android"))
-        phone = true;
-    const QString standard = phone ? QStringLiteral("record") : QStringLiteral("live");
-    QString mode = setting(QStringLiteral("mode"), standard).toString();
-    if (mode.isEmpty())
-        mode = standard;
-    return mode == QLatin1String("record");
+    m_lastError = tr("A transcription is running. Cancel it to record, or wait until it is finished.");
+    if (m_panel)
+        m_panel->setState(QStringLiteral("error ") + m_lastError);
+    if (m_host && m_host->apiVersion() >= 110)
+        m_host->showMessage(m_lastError, 8000);
+    if (!quiet())
+        QMessageBox::information(m_host ? m_host->window() : nullptr, tr("Speech Transcription"), m_lastError);
+    updateCommand();   // the buttons show "not recording" again
+    return false;
 }
 
 bool SpeechTool::startRecording(const QString &wavFile)
 {
     m_lastError.clear();
-    QWidget *parent = m_host ? m_host->window() : nullptr;
-    if (recordOnly())
-        return startRecordOnly(wavFile);
-    if (installedModelFile().isEmpty()) {
-        m_lastError = tr("No speech model is installed yet.");
-        if (!quiet()) {
-            QMessageBox box(QMessageBox::Information, tr("Speech Transcription"),
-                            tr("No speech model is installed yet. Choose one under File > Options > Speech; it is "
-                               "downloaded once, after that everything runs on this computer."),
-                            QMessageBox::Cancel, parent);
-            QPushButton *open = box.addButton(tr("Open the Options"), QMessageBox::AcceptRole);
-            box.exec();
-            if (box.clickedButton() == open && m_host && m_host->apiVersion() >= 110)
-                m_host->showOptions(id());
-        }
-        return false;
-    }
-    QString error;
-    speech::EngineInterface *e = engine(&error);
-    if (!e) {
-        m_lastError = error;
-        if (!quiet())
-            QMessageBox::warning(parent, tr("Speech Transcription"), error);
-        return false;
-    }
-    m_recFile = speech::newTranscriptFile(folder(), QDateTime::currentDateTime());
-    QFile f(m_recFile);
-    if (!f.open(QIODevice::WriteOnly)) {
-        m_lastError = tr("The transcription file cannot be written: %1").arg(f.errorString());
-        if (!quiet())
-            QMessageBox::warning(parent, tr("Speech Transcription"), m_lastError);
-        return false;
-    }
-    f.close();
-    m_tail.clear();
-    if (!e->start(engineSettings(), &error, wavFile)) {
-        QFile::remove(m_recFile);
-        m_recFile.clear();
-        m_lastError = error;
-        if (!quiet())
-            QMessageBox::warning(parent, tr("Speech Transcription"), error);
-        return false;
-    }
-    if (m_host && m_host->apiVersion() >= 110)
-        m_host->showInspectorTab(kTab);
-    if (m_panel)
-        m_panel->recordingStarted(m_recFile);
-    updateCommand();
-    emit recordingChanged(true);
-    return true;
+    return startRecordOnly(wavFile);
 }
 
-// Record only (0.64): the microphone into "<date time>.wav" in the transcription folder; no model
+// A recording (since 1.11 the only way): the microphone into "<date time>.wav" in the transcription folder; no model
 // is needed or loaded. The list shows the recording with a Transcribe button.
 bool SpeechTool::startRecordOnly(const QString &wavFile)
 {
@@ -542,27 +563,24 @@ bool SpeechTool::transcribeRecording(const QString &wav)
             m_queue << wav; // after the one that runs
         return true;
     }
+    // 0.100.0 (STF4): with QB_TIMING, the time of each step of the window's thread (the model is loaded by the work thread: its
+    // steps are the line "speech model load")
+    qb::timing::Laps laps;
     if (installedModelFile().isEmpty()) {
+        // 0.100.0: Transcribe is struck through without the model; a click opens the download window
         m_queue.clear();
         m_lastError = tr("No speech model is installed yet.");
-        if (!quiet()) {
-            QMessageBox box(QMessageBox::Information, tr("Speech Transcription"),
-                            tr("No speech model is installed yet. Choose one under File > Options > Speech; it is "
-                               "downloaded once, after that everything runs on this computer."),
-                            QMessageBox::Cancel, parent);
-            QPushButton *open = box.addButton(tr("Open the Options"), QMessageBox::AcceptRole);
-            box.exec();
-            if (box.clickedButton() == open && m_host && m_host->apiVersion() >= 110)
-                m_host->showOptions(id());
-        }
+        showModelWindow();
         return false;
     }
+    laps.lap("model check");
     QString error;
     speech::EngineInterface *e = engine(&error);
     if (!e || !QFileInfo::exists(wav)) {
         m_lastError = e ? tr("The recording is no longer there.") : error;
         return false;
     }
+    laps.lap("engine");
     const QString text = QFileInfo(wav).absolutePath() + QLatin1Char('/') + QFileInfo(wav).completeBaseName() + QStringLiteral(".txt");
     m_recFile = speech::partFileFor(text);
     QFile::remove(m_recFile);
@@ -574,10 +592,14 @@ bool SpeechTool::transcribeRecording(const QString &wav)
     }
     f.close();
     m_tail.clear();
+    laps.lap("text file");
     speech::EngineSettings s = engineSettings();
     s.fileAsFast = true;
+    laps.lap("settings");
     m_transcribingWav = wav;
     m_transcribeStopped = false;
+    m_runFailed = false;
+    m_runError.clear();
     if (!e->start(s, &error, wav)) {
         QFile::remove(m_recFile);
         m_recFile.clear();
@@ -587,9 +609,13 @@ bool SpeechTool::transcribeRecording(const QString &wav)
             QMessageBox::warning(parent, tr("Speech Transcription"), error);
         return false;
     }
+    laps.lap("start");
     if (m_panel)
         m_panel->transcriptionStarted(text);
+    laps.lap("list");
     updateCommand();
+    laps.lap("buttons");
+    laps.print("speech transcribe start (window thread)");
     return true;
 }
 
@@ -611,41 +637,95 @@ int SpeechTool::transcribeAll()
 
 bool SpeechTool::isTranscribingRecording() const { return !m_transcribingWav.isEmpty(); }
 
+// Cancel in the panel: the rest of the recording is not read, the ones waiting are dropped, the recording keeps its Transcribe button
+void SpeechTool::cancelTranscription()
+{
+    if (!m_transcribingWav.isEmpty())
+        stopRecording();
+    else
+        m_queue.clear();
+}
+
 void SpeechTool::stopRecording()
 {
     if (!m_transcribingWav.isEmpty()) {
         m_transcribeStopped = true; // the rest of the recording is not read: it stays without text
         m_queue.clear();
-    }
-    if (m_engine)
+        if (m_engine)
+            m_engine->cancel();    // TRANSCRIPTION-12: no flush of the buffer, the model's call is stopped
+    } else if (m_engine) {
         m_engine->stop();
+    }
     updateCommand();
 }
 
-// the recording was read to its end: its text is complete
+// the recording was read to its end: its text is complete (only when nothing failed on the way)
 void SpeechTool::finishRecordingText()
 {
     const QString wav = m_transcribingWav;
     const QString part = m_recFile;
+    const bool failed = m_runFailed;
+    const QString why = m_runError;
     m_transcribingWav.clear();
     m_recFile.clear();
+    m_runFailed = false;
+    m_runError.clear();
     const QString text = part.left(part.size() - 5); // without ".part"
+    const QString name = QFileInfo(wav).completeBaseName();
+    QString notice;
     if (m_transcribeStopped) {
         QFile::remove(part);
+    } else if (failed) {
+        // TRANSCRIPTION-3: like Cancel: no text that looks complete, the recording stays and keeps its Transcribe button; the
+        // recordings still waiting are not started (they would meet the same fault)
+        QFile::remove(part);
+        m_queue.clear();
+        notice = tr("The text of \"%1\" could not be written: %2 The recording is kept and can be transcribed again.").arg(name, why);
     } else {
         QFile::remove(text);
-        QFile::rename(part, text);
-        if (setting(QStringLiteral("deleteRecording"), false).toBool() && QFileInfo::exists(text) && !QFile::moveToTrash(wav))
-            QFile::remove(wav);
+        if (!QFile::rename(part, text)) {
+            QFile::remove(part);
+            notice = tr("The text of \"%1\" could not be saved. The recording is kept.").arg(name);
+        } else if (setting(QStringLiteral("deleteRecording"), false).toBool()) {
+            // only after a run without a fault and with a text; never for good when the trash fails
+            if (QFileInfo(text).size() <= 0)
+                notice = tr("The recording \"%1\" was kept: no text was found in it.").arg(name);
+            else if (QFileInfo::exists(wav) && !QFile::moveToTrash(wav))
+                notice = tr("The recording \"%1\" was kept: the trash cannot take it on this drive.").arg(name);
+        }
     }
     m_transcribeStopped = false;
     if (m_panel)
         m_panel->transcriptionFinished(text);
+    if (!notice.isEmpty()) {
+        m_lastError = notice;
+        if (m_panel)
+            m_panel->setState(QStringLiteral("error ") + notice);
+        if (failed && !quiet())
+            QTimer::singleShot(0, this, [this, notice] {
+                QMessageBox::warning(m_host ? m_host->window() : nullptr, tr("Speech Transcription"), notice);
+            });
+    }
     if (!m_queue.isEmpty())
-        QTimer::singleShot(0, this, [this] {
-            if (!m_queue.isEmpty())
-                transcribeRecording(m_queue.takeFirst());
-        });
+        QTimer::singleShot(0, this, [this] { startNextQueued(); });
+}
+
+// TRANSCRIPTION-15: the next recording that can start; one that cannot (gone, renamed, the folder not writable) is skipped
+// and named, the others go on
+void SpeechTool::startNextQueued()
+{
+    QStringList skipped;
+    while (!m_queue.isEmpty() && !isBusy()) {
+        const QString wav = m_queue.takeFirst();
+        if (transcribeRecording(wav))
+            break;
+        skipped << QFileInfo(wav).completeBaseName();
+    }
+    if (!skipped.isEmpty() && m_panel) {
+        const QString note = tr("Not started: %1 (%2)").arg(skipped.join(QStringLiteral(", ")), m_lastError);
+        m_panel->setState(QStringLiteral("error ") + note);
+        m_panel->refresh();
+    }
 }
 
 void SpeechTool::onText(const QString &text, bool newParagraph)
@@ -655,16 +735,18 @@ void SpeechTool::onText(const QString &text, bool newParagraph)
         return;
     // written at once: what was said is safe even if the program ends
     QFile f(m_recFile);
-    if (f.open(QIODevice::Append)) {
-        f.write(add.toUtf8());
-        f.close();
+    const QByteArray bytes = add.toUtf8();
+    if (!f.open(QIODevice::Append) || f.write(bytes) != bytes.size() || !f.flush()) {
+        // TRANSCRIPTION-5: pieces that cannot be written make the run incomplete (it is then not kept as the text)
+        if (!m_runFailed) {
+            m_runFailed = true;
+            m_runError = tr("The text file cannot be written: %1").arg(f.errorString());
+        }
     }
+    f.close();
     m_tail = (m_tail + add).right(8);
     if (m_panel)
         m_panel->appendPiece(add);
-    // 1.10 (UR-11): "Write into the text as I speak": also at the cursor of the text being edited (live speech only)
-    if (m_transcribingWav.isEmpty() && m_host && setting(QStringLiteral("writeIntoText"), false).toBool() && m_host->canInsertText())
-        m_host->insertText(add);
 }
 
 void SpeechTool::onState(const QString &state)
@@ -677,7 +759,7 @@ void SpeechTool::onState(const QString &state)
         else if (!m_queue.isEmpty()) // recordings that waited for a live recording to end
             QTimer::singleShot(0, this, [this] {
                 if (!m_queue.isEmpty() && !isBusy())
-                    transcribeRecording(m_queue.takeFirst());
+                    startNextQueued();
             });
         updateCommand();
         emit recordingChanged(false);
@@ -693,325 +775,6 @@ void SpeechTool::updateCommand()
                             on ? tr("Stop speech transcription") : QString());
     if (m_panel)
         m_panel->setRecording(on);
-}
-
-// ------------------------------------------------------------------ models
-
-void SpeechTool::downloadModel(const QString &id)
-{
-    const speech::CatalogEntry *e = speech::catalogEntry(id);
-    if (!e || m_job != Job::None)
-        return;
-    // Qt's TLS plugin comes with the add-on (the program has none); proxies as the system says
-    static bool tls = false;
-    if (!tls) {
-        tls = true;
-        if (QFileInfo::exists(speechDir() + QStringLiteral("/qtplugins")))
-            QCoreApplication::addLibraryPath(speechDir() + QStringLiteral("/qtplugins"));
-        QNetworkProxyFactory::setUseSystemConfiguration(true);
-    }
-    if (!m_net)
-        m_net = new QNetworkAccessManager(this);
-    const QString other = setting(QStringLiteral("source")).toString() == QLatin1String("other")
-                              ? setting(QStringLiteral("otherAddress")).toString()
-                              : QString();
-    const QUrl url(speech::downloadUrl(*e, other));
-    // 0.64.1 (audit X-8): models come over https only (http only from this computer)
-    if (!speech::addressAllowed(url)) {
-        m_job = Job::Download;
-        finishJob(false, tr("The address %1 is not used: models are downloaded only from https:// addresses. Change the "
-                            "address in the options.")
-                             .arg(url.toString()));
-        return;
-    }
-    m_job = Job::Download;
-    m_jobId = id;
-    m_cancelled = false;
-    m_partFile = modelsDir() + QLatin1Char('/') + e->file + QStringLiteral(".part");
-    const qint64 have = QFileInfo(m_partFile).size();
-    QNetworkRequest req(url);
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    req.setHeader(QNetworkRequest::UserAgentHeader,
-                  QStringLiteral("%1/%2").arg(m_host ? m_host->appName() : QStringLiteral("Quillbinder"),
-                                             m_host ? m_host->appVersion() : QString()));
-    if (have > 0) // an interrupted download goes on where it stopped
-        req.setRawHeader("Range", "bytes=" + QByteArray::number(have) + '-');
-    m_modelMessage = tr("Downloading %1 from %2 ...").arg(e->title, url.host());
-    auto *file = new QFile(m_partFile, this);
-    if (!file->open(QIODevice::ReadWrite)) {
-        delete file;
-        finishJob(false, tr("The model cannot be saved in %1.").arg(modelsDir()));
-        return;
-    }
-    file->seek(file->size());
-    QNetworkReply *reply = m_net->get(req);
-    m_reply = reply;
-    // 0.64.2: every handler works on its own reply (not on m_reply, which a later download
-    // replaces and the end of this one clears); a crash in the system test came from a late
-    // signal of an earlier reply.
-    auto first = std::make_shared<bool>(true);
-    connect(reply, &QNetworkReply::readyRead, this, [reply, file, first, have] {
-        if (!reply->isOpen())
-            return;
-        if (*first) {
-            *first = false;
-            // the server sent the whole file instead of the rest
-            if (have > 0 && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200) {
-                file->resize(0);
-                file->seek(0);
-            }
-        }
-        file->write(reply->readAll());
-    });
-    connect(reply, &QNetworkReply::downloadProgress, this, [this, reply, have](qint64 done, qint64 total) {
-        const bool rest = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 206;
-        emit modelProgress((rest ? have : 0) + done, total > 0 ? (rest ? have : 0) + total : -1);
-    });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, file, e] {
-        if (reply->isOpen())
-            file->write(reply->readAll());
-        file->close();
-        file->deleteLater();
-        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        const QNetworkReply::NetworkError err = reply->error();
-        const QString errText = reply->errorString();
-        disconnect(reply, nullptr, this, nullptr);
-        reply->deleteLater();
-        if (m_reply == reply)
-            m_reply = nullptr;
-        if (m_cancelled) {
-            finishJob(false, tr("Download stopped. A new download continues where this one stopped."));
-            return;
-        }
-        if (status == 416) { // the part on disk is complete already
-            checkAndInstall(m_partFile, e->id, true);
-            return;
-        }
-        if (err != QNetworkReply::NoError) {
-            finishJob(false, tr("The download failed: %1. Try again (it continues where it stopped), choose another "
-                                "address, or use a file you downloaded yourself.")
-                                 .arg(errText));
-            return;
-        }
-        checkAndInstall(m_partFile, e->id, true);
-    });
-}
-
-void SpeechTool::cancelDownload()
-{
-    if (m_job == Job::Download && m_reply) {
-        m_cancelled = true;
-        m_reply->abort();
-    }
-}
-
-void SpeechTool::useLocalModel(const QString &file)
-{
-    if (m_job != Job::None || !QFileInfo::exists(file))
-        return;
-    m_job = Job::Check;
-    m_jobId.clear();
-    // copied next to the other models first (the original stays where it is)
-    const QString part = modelsDir() + QLatin1Char('/') + QFileInfo(file).fileName() + QStringLiteral(".part");
-    m_modelMessage = tr("Copying %1 ...").arg(QFileInfo(file).fileName());
-    QFile::remove(part);
-    // 0.93.0: the result of the copy counts (a full disk or a cut-off copy left a part of the file, which then went on to
-    // the check as if it were the model): the copy must have succeeded and be as large as the original
-    auto copied = std::make_shared<std::atomic<bool>>(false);
-    QThread *t = QThread::create([file, part, copied] {
-        QFile::copy(file, part);
-        copied->store(QFileInfo(part).size() == QFileInfo(file).size() && QFileInfo(part).size() > 0);
-    });
-    connect(t, &QThread::finished, this, [this, t, part, copied] {
-        t->deleteLater();
-        if (!copied->load()) {
-            QFile::remove(part);
-            finishJob(false, tr("The file could not be copied to %1 (the disk may be full).").arg(modelsDir()));
-            return;
-        }
-        checkAndInstall(part, QString(), false);
-    });
-    t->start();
-}
-
-void SpeechTool::checkAndInstall(const QString &file, const QString &expectedId, bool fromDownload)
-{
-    // 0.64.1 (the external audit's X-8): the sums are judged first, before the file is read as a
-    // model; a file from the official source must be the known one; any other file that is not a
-    // known model is read only when the writer says so
-    m_job = Job::Check;
-    m_modelMessage = tr("Checking the model (checksum, description, test transcription) ...");
-    emit modelProgress(0, 0);
-    struct Sums {
-        QString sha1, sha256;
-    };
-    auto sums = std::make_shared<Sums>();
-    QThread *t = QThread::create([file, sums] {
-        QFile f(file);
-        if (!f.open(QIODevice::ReadOnly))
-            return;
-        QCryptographicHash h1(QCryptographicHash::Sha1), h256(QCryptographicHash::Sha256);
-        QByteArray buf;
-        while (!(buf = f.read(4 << 20)).isEmpty()) {
-            h1.addData(buf);
-            h256.addData(buf);
-        }
-        sums->sha1 = QString::fromLatin1(h1.result().toHex());
-        sums->sha256 = QString::fromLatin1(h256.result().toHex());
-    });
-    connect(t, &QThread::finished, this, [=] {
-        t->deleteLater();
-        const speech::CatalogEntry *entry = expectedId.isEmpty() ? speech::catalogEntryBySums(sums->sha1, sums->sha256)
-                                                                 : speech::catalogEntry(expectedId);
-        const bool sumOk = entry && speech::sumsMatch(*entry, sums->sha1, sums->sha256);
-        const bool official = fromDownload && setting(QStringLiteral("source")).toString() != QLatin1String("other");
-        if (!sumOk && official) {
-            QFile::remove(file);
-            finishJob(false, tr("Not installed: the downloaded file does not have the known checksum of \"%1\" (it may be "
-                                "damaged, or not the file of the official source). The model in use stays. Try again later.")
-                                 .arg(entry ? entry->title : expectedId));
-            return;
-        }
-        if (!sumOk) {
-            bool yes = m_acceptChanged;
-#ifdef QB_TEST_SWITCHES
-            yes = yes || qEnvironmentVariableIsSet("QB_SPEECH_ACCEPT_CHANGED");
-#endif
-            if (!yes && !quiet())
-                yes = qb::ask::question(m_host ? m_host->window() : nullptr, tr("Speech Transcription"),
-                                            entry ? tr("The file differs from the one Quillbinder knows for \"%1\" (its "
-                                                       "checksum is another). Use it only if you trust where it comes from: "
-                                                       "it is read by the speech engine. Check and use it?")
-                                                        .arg(entry->title)
-                                                  : tr("The file is not one of the models Quillbinder knows (its checksum is "
-                                                       "another). Use it only if you trust where it comes from: it is read by "
-                                                       "the speech engine. Check and use it?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-                      == QMessageBox::Yes;
-            if (!yes) {
-                QFile::remove(file);
-                finishJob(false, tr("Not installed: the file differs from the known one. The model in use stays."));
-                return;
-            }
-        }
-        checkModelFile(file, sumOk ? entry : nullptr, expectedId);
-    });
-    t->start();
-}
-
-void SpeechTool::checkModelFile(const QString &file, const speech::CatalogEntry *known, const QString &expectedId)
-{
-    QString engineError;
-    speech::EngineInterface *e = engine(&engineError);
-    const speech::EngineSettings settings = [this, file] {
-        speech::EngineSettings s = engineSettings();
-        s.modelFile = file;
-        return s;
-    }();
-    const QString sample = samplePath();
-    struct Result {
-        speech::ModelHeader header;
-        speech::TestResult test;
-    };
-    auto result = std::make_shared<Result>();
-    qb::tools::ToolHost *host = m_host;
-    QThread *t = QThread::create([file, e, settings, sample, result, host] {
-        result->header = speech::readModelHeader(file);
-        if (host)
-            host->lowerThreadPriority();   // the AI's work runs at a low priority (tool interface 1.3)
-        if (result->header.ok && e)
-            result->test = e->transcribeFile(sample, settings, false);
-    });
-    connect(t, &QThread::finished, this, [=] {
-        t->deleteLater();
-        const speech::CatalogEntry *entry = known ? known : (!expectedId.isEmpty() ? speech::catalogEntry(expectedId) : nullptr);
-        if (!entry && result->header.ok)
-            entry = speech::catalogEntry(result->header.kind()); // a file of a known kind, another version
-        const bool sumOk = known != nullptr;
-        QString why;
-        const bool headOk = entry ? speech::headerMatches(result->header, *entry, &why)
-                                  : (result->header.ok && result->header.multilingual());
-        if (!headOk) {
-            QFile::remove(file);
-            finishJob(false, tr("The file is not a usable model: %1")
-                                 .arg(why.isEmpty() ? (result->header.error.isEmpty() ? tr("it knows English only")
-                                                                                     : result->header.error)
-                                                    : why));
-            return;
-        }
-        if (!e) {
-            finishJob(false, engineError);
-            return;
-        }
-        // the sample says "... ask not what your country can do for you ..." (J. F. Kennedy, 1961)
-        const bool testOk = result->test.ok && result->test.text.contains(QStringLiteral("country"), Qt::CaseInsensitive);
-        bool skipTest = false;
-#ifdef QB_TEST_SWITCHES
-        skipTest = qEnvironmentVariableIsSet("QB_SPEECH_SKIP_TEST");
-#endif
-        if (!testOk && !skipTest) {
-            QFile::remove(file);
-            const QString got = result->test.error.isEmpty()
-                                    ? tr("it wrote \"%1\"").arg(result->test.text.left(80))
-                                    : result->test.error;
-            finishJob(false, tr("The model did not pass the test transcription (%1). The model in use stays.").arg(got));
-            return;
-        }
-        // in place of the old model, which goes only now
-        QString target = file;
-        if (target.endsWith(QLatin1String(".part")))
-            target.chop(5);
-        if (entry && sumOk)
-            target = modelsDir() + QLatin1Char('/') + entry->file;
-        const QString previous = ownModelFile();
-        if (m_engine)
-            m_engine->unloadModel();
-        if (target != file) {
-            if (target == previous)
-                QFile::remove(previous);
-            QFile::remove(target);
-            QFile::rename(file, target);
-        }
-        setSetting(QStringLiteral("model"), entry ? entry->id : QStringLiteral("file"));
-        setSetting(QStringLiteral("modelFile"), target);
-        if (!previous.isEmpty() && previous != target && QFileInfo(previous).absolutePath() == QFileInfo(modelsDir()).absoluteFilePath())
-            QFile::remove(previous);
-        const double ratio = result->test.audioSeconds > 0 ? result->test.seconds / result->test.audioSeconds : 0;
-        finishJob(true, tr("Installed: %1 (%2). Test transcription passed: %3 s of speech took %4 s.")
-                            .arg(entry ? entry->title : QFileInfo(target).fileName(), sizeText(QFileInfo(target).size()))
-                            .arg(result->test.audioSeconds, 0, 'f', 1)
-                            .arg(result->test.seconds, 0, 'f', 1)
-                        + (ratio > 1.0 ? QLatin1Char(' ') + tr("On this computer the model is slower than speech: in long "
-                                                               "stretches the text falls behind.")
-                                       : QString()));
-    });
-    t->start();
-}
-
-void SpeechTool::finishJob(bool ok, const QString &message)
-{
-    m_job = Job::None;
-    m_modelMessage = message;
-    emit modelJobFinished(ok, message);
-}
-
-bool SpeechTool::removeModel()
-{
-    const QString f = ownModelFile();
-    if (f.isEmpty() || isBusy() || m_job != Job::None)
-        return false;
-    if (!quiet()
-        && qb::ask::question(m_host ? m_host->window() : nullptr, tr("Speech Transcription"),
-                                 tr("Remove the model %1? Speech transcription needs a model; it can be downloaded again.")
-                                     .arg(QFileInfo(f).fileName()), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Remove Model"))
-               != QMessageBox::Yes)
-        return false;
-    if (m_engine)
-        m_engine->unloadModel();
-    QFile::remove(f);
-    setSetting(QStringLiteral("modelFile"), QString());
-    setSetting(QStringLiteral("model"), QString());
-    m_modelMessage = tr("The model was removed.");
-    return true;
 }
 
 // ==================================================================== the inspector tab
@@ -1062,6 +825,20 @@ TranscriptPanel::TranscriptPanel(SpeechTool *tool, QWidget *parent) : QWidget(pa
     m_level->setMaximumHeight(6);
     m_level->hide();
     lay->addWidget(m_level);
+    // 0.100.0: the progress of a recording's text and the way to stop it
+    auto *transRow = new QHBoxLayout;
+    m_transProgress = new QProgressBar(this);
+    m_transProgress->setObjectName(QStringLiteral("speechTranscribeProgress"));
+    m_transProgress->setRange(0, 100);
+    m_transProgress->setFormat(tr("Writing the text: %p %"));
+    m_transCancel = new QPushButton(tr("Cancel"), this);
+    m_transCancel->setObjectName(QStringLiteral("speechTranscribeCancel"));
+    m_transCancel->setToolTip(tr("Stop writing the text; the recording keeps its Transcribe button"));
+    transRow->addWidget(m_transProgress, 1);
+    transRow->addWidget(m_transCancel);
+    lay->addLayout(transRow);
+    m_transProgress->hide();
+    m_transCancel->hide();
     m_status = new QLabel(this);
     m_status->setObjectName(QStringLiteral("speechStatus"));
     m_status->setWordWrap(true);
@@ -1112,6 +889,18 @@ TranscriptPanel::TranscriptPanel(SpeechTool *tool, QWidget *parent) : QWidget(pa
             m_saveTimer->start();
     });
     connect(m_tool, &SpeechTool::recordingChanged, this, &TranscriptPanel::setRecording);
+    connect(m_transCancel, &QPushButton::clicked, m_tool, &SpeechTool::cancelTranscription);
+    // the model comes with the program's download window or goes with the add-on "Transcription Model": Transcribe is struck
+    // through while there is none (the plugin has no signal of those, so the state is looked at now and then)
+    m_modelTimer = new QTimer(this);
+    m_modelTimer->setInterval(1000);   // (the look is made in a thread of its own: cheap)
+    connect(m_modelTimer, &QTimer::timeout, this, &TranscriptPanel::refreshModelState);
+    m_modelTimer->start();
+    // TRANSCRIPTION-14: the first look is made in a thread too (until it answers, the model counts as there); the file is
+    // never asked in the window's thread
+    m_forceModelCheck = true;
+    refreshModelState();
+    m_forceModelCheck = false;
     refresh();
     setState(QString());
 }
@@ -1160,7 +949,17 @@ void TranscriptPanel::refresh()
             b->setAutoRaise(true);
             b->setEnabled(!m_tool->queuedRecordings().contains(t.audio));
             const QString wav = t.audio;
+            if (m_modelMissing) {
+                QFont f = b->font();
+                f.setStrikeOut(true);   // 0.100.0: no model yet; a click opens the download window
+                b->setFont(f);
+                b->setToolTip(tr("The speech model is not downloaded yet. Click to open the download window."));
+            }
             connect(b, &QToolButton::clicked, m_tool, [this, wav, b] {
+                if (m_tool->modelMissing()) {
+                    m_tool->showModelWindow();
+                    return;
+                }
                 b->setText(tr("Waiting"));
                 b->setEnabled(false);
                 m_tool->transcribeRecording(wav);
@@ -1278,6 +1077,8 @@ bool TranscriptPanel::rename(const QString &title)
     const QString wav = QFileInfo(m_file).absolutePath() + QLatin1Char('/') + QFileInfo(m_file).completeBaseName() + QStringLiteral(".wav");
     const QString wavTarget = QFileInfo(target).absolutePath() + QLatin1Char('/') + safe + QStringLiteral(".wav");
     const bool hasText = QFileInfo::exists(m_file), hasWav = QFileInfo::exists(wav);
+    if (hasWav)
+        m_tool->forgetQueued(wav);   // TRANSCRIPTION-15: a waiting recording that is renamed leaves the queue
     if (QFileInfo::exists(target) || (hasWav && QFileInfo::exists(wavTarget)) || (!hasText && !hasWav))
         return false;
     if (hasText && !QFile::rename(m_file, target))
@@ -1303,9 +1104,24 @@ bool TranscriptPanel::remove(bool ask)
     m_file.clear();
     // the text and its recording (0.64)
     const QString wav = QFileInfo(f).absolutePath() + QLatin1Char('/') + QFileInfo(f).completeBaseName() + QStringLiteral(".wav");
-    for (const QString &x : {f, wav})
-        if (QFileInfo::exists(x) && !QFile::moveToTrash(x))
+    m_tool->forgetQueued(wav);   // TRANSCRIPTION-15
+    QStringList kept;
+    for (const QString &x : {f, wav}) {
+        if (!QFileInfo::exists(x) || QFile::moveToTrash(x))
+            continue;
+        // TRANSCRIPTION-7: the trash cannot take it (a USB stick, a network drive): never deleted for good without asking
+        const bool forGood = ask && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
+                             && qb::ask::question(this, tr("Speech Transcription"),
+                                                  tr("The trash cannot take \"%1\" on this drive. Delete it for good?").arg(QFileInfo(x).fileName()),
+                                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete for Good"))
+                                    == QMessageBox::Yes;
+        if (forGood)
             QFile::remove(x);
+        else
+            kept << QFileInfo(x).fileName();
+    }
+    if (!kept.isEmpty())
+        m_status->setText(tr("Kept, because the trash cannot take it: %1").arg(kept.join(QStringLiteral(", "))));
     m_loading = true;
     m_edit->clear();
     m_loading = false;
@@ -1399,17 +1215,16 @@ void TranscriptPanel::setState(const QString &state)
     QString text;
     if (state.isEmpty()) {
         text = m_tool->installedModelFile().isEmpty()
-                   ? tr("No speech model yet: File > Options > Speech.")
-                   : tr("Ready. Press the microphone (toolbar or above) to start.");
+                   ? tr("Recording works without the speech model. To write the text of a recording, the model is needed: "
+                        "press the struck-through Transcribe to download it.")
+                   : tr("Ready. Press the microphone (toolbar or above) to record; the text is written afterwards with Transcribe.");
     } else if (state == QLatin1String("loading")) {
         text = tr("Loading the model ...");
-    } else if (state == QLatin1String("listening")) {
-        text = tr("Listening: speak now. A pause ends a piece; its text follows a few seconds later.");
     } else if (state == QLatin1String("recording")) {
-        text = tr("Recording (record only): the text is written later, with Transcribe in the list. Press the "
-                  "microphone again to stop.");
+        text = tr("Recording: the text is written afterwards, with Transcribe in the list. Press the microphone again to stop.");
     } else if (state.startsWith(QLatin1String("reading"))) {
-        text = tr("Writing the text of the recording: %1 % read ...").arg(state.section(QLatin1Char(' '), 1));
+        m_percent = qBound(0, state.section(QLatin1Char(' '), 1).toInt(), 100);
+        text = tr("Writing the text of the recording: %1 % read ...").arg(m_percent);
     } else if (state.startsWith(QLatin1String("transcribing"))) {
         text = tr("Writing the last pieces (%1 waiting) ...").arg(state.section(QLatin1Char(' '), 1));
     } else if (state == QLatin1String("finished")) {
@@ -1417,7 +1232,41 @@ void TranscriptPanel::setState(const QString &state)
     } else if (state.startsWith(QLatin1String("error "))) {
         text = state.mid(6);
     }
+    if (!state.startsWith(QLatin1String("reading")) && !state.startsWith(QLatin1String("transcribing")))
+        m_percent = state == QLatin1String("loading") && m_tool->isTranscribingRecording() ? 0 : -1;
     m_status->setText(text);
+    updateButtons();
+}
+
+int TranscriptPanel::transcribeProgress() const { return m_tool->isTranscribingRecording() ? qMax(0, m_percent) : -1; }
+
+void TranscriptPanel::showEvent(QShowEvent *e)
+{
+    QWidget::showEvent(e);
+    refreshModelState();   // looked at again as the panel appears (it is not looked at while the panel is hidden)
+}
+
+void TranscriptPanel::refreshModelState()
+{
+    // TRANSCRIPTION-14: a model file on a network drive may be slow to answer: nothing is asked while the panel is hidden, and
+    // the file is looked at in a thread of its own (one at a time); the answer is used when it comes
+    if ((!isVisible() && !m_forceModelCheck) || m_probing)
+        return;
+    m_probing = true;
+    const SpeechTool::ModelProbe probe = m_tool->probeModel();
+    auto missing = std::make_shared<bool>(false);
+    QThread *t = QThread::create([probe, missing] { *missing = SpeechTool::probeMissing(probe); });
+    connect(t, &QThread::finished, t, &QObject::deleteLater);
+    connect(t, &QThread::finished, this, [this, missing] {
+        m_probing = false;
+        if (*missing == m_modelMissing)
+            return;
+        m_modelMissing = *missing;
+        refresh();   // the lines' buttons are made anew
+        if (!m_tool->isBusy())
+            setState(QString());
+    });
+    t->start();
 }
 
 void TranscriptPanel::setRecording(bool on)
@@ -1442,6 +1291,10 @@ void TranscriptPanel::setRecording(bool on)
 
 void TranscriptPanel::updateButtons()
 {
+    // TRANSCRIPTION-4: no recording while a text is being written (the engine works on one thing at a time): the button says so
+    const bool blocked = m_tool->isBusy() && !m_tool->isRecording();
+    m_record->setEnabled(!blocked);
+    m_record->setToolTip(blocked ? tr("A transcription is running. Cancel it to record.") : tr("Start or stop speech transcription"));
     const bool has = !m_file.isEmpty();
     const bool locked = has && m_file == m_recordingFile && m_tool->isBusy();
     m_rename->setEnabled(has && !locked);
@@ -1449,7 +1302,16 @@ void TranscriptPanel::updateButtons()
     m_copy->setEnabled(has && QFileInfo::exists(m_file));
     m_insert->setEnabled(has && !m_edit->toPlainText().trimmed().isEmpty());
     m_transcribeAll->setVisible(m_pending > 0);
-    m_transcribeAll->setEnabled(m_pending > 0 && !m_tool->isBusy());
+    // while there is no model the button stays usable: it opens the download window (the text is struck through)
+    m_transcribeAll->setEnabled(m_pending > 0 && (m_modelMissing || !m_tool->isBusy()));
+    QFont f = m_transcribeAll->font();
+    f.setStrikeOut(m_modelMissing);
+    m_transcribeAll->setFont(f);
+    const bool writing = m_tool->isTranscribingRecording();
+    m_transProgress->setVisible(writing);
+    m_transCancel->setVisible(writing);
+    if (writing)
+        m_transProgress->setValue(qMax(0, m_percent));
 }
 
 // ==================================================================== File > Options > Speech
@@ -1460,6 +1322,25 @@ class SpeechOptions : public QObject, public OptionsSection
 {
     // 0.70.0: its texts in their own translation context (the class has no Q_OBJECT, so tr() was QObject's)
     static QString tr(const char *s, const char *c = nullptr, int n = -1) { return QCoreApplication::translate("SpeechOptions", s, c, n); }
+    // 0.100.0 (item 143): a note of one line: the first sentence of a longer text, else the text cut at a word (the whole text
+    // is the tool tip)
+    static QString oneLine(const QString &text, int max = 100)
+    {
+        const QString plain = text.simplified();
+        if (plain.size() <= max)
+            return plain;
+        const int dot = plain.indexOf(QRegularExpression(QStringLiteral("[.!?](\\s|$)")));
+        if (dot > 0 && dot + 1 <= max)
+            return plain.left(dot + 1);
+        const int paren = plain.lastIndexOf(QStringLiteral(" ("), max);
+        if (paren >= 30)
+            return plain.left(paren);
+        QString cut = plain.left(max - 3);
+        const int space = cut.lastIndexOf(QLatin1Char(' '));
+        if (space > max / 2)
+            cut = cut.left(space);
+        return cut + QStringLiteral("...");
+    }
 public:
     SpeechOptions(SpeechTool *tool, QWidget *parent);
     QWidget *widget() override { return m_w; }
@@ -1469,22 +1350,17 @@ private:
     void showModel();
     void fillDevices();
     void updateLanguageNote();
-    void setBusy(bool busy);
 
     SpeechTool *m_tool;
     QWidget *m_w;
-    QComboBox *m_model, *m_device, *m_accuracy, *m_main, *m_fallback, *m_sensitivity, *m_input;
-    QLabel *m_impact, *m_installed, *m_message, *m_deviceNote, *m_langNote, *m_speed;
-    QPushButton *m_download, *m_local, *m_remove, *m_cancel, *m_speedTest;
-    QRadioButton *m_official, *m_other;
-    QLineEdit *m_otherAddress, *m_folder;
-    QProgressBar *m_progress;
-    QWidget *m_progressRow;
+    QComboBox *m_device, *m_accuracy, *m_main, *m_fallback, *m_sensitivity, *m_input;
+    QLabel *m_installed, *m_message, *m_deviceNote, *m_langNote, *m_speed;
+    QPushButton *m_models, *m_speedTest;
+    QLineEdit *m_folder;
     QLabel *m_shared;
     QWidget *m_aiPanel = nullptr;
     QDoubleSpinBox *m_pause, *m_paragraph;
-    QCheckBox *m_keepOriginal, *m_guard, *m_context, *m_deleteAfter, *m_writeInto;
-    QRadioButton *m_live, *m_recordOnly;
+    QCheckBox *m_keepOriginal, *m_guard, *m_context, *m_deleteAfter;
     QPlainTextEdit *m_hint;
 };
 
@@ -1501,6 +1377,35 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
         l->setFont(f);
         return l;
     };
+
+    // 0.100.0 (item 143): the page keeps the AI note and a "Details..." link; the explanations are in Help > About, tab AI models
+    {
+        auto *row = new QWidget(m_w);
+        row->setObjectName(QStringLiteral("aiNoteRow"));
+        auto *h = new QHBoxLayout(row);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto *aiNote = new QLabel(tr("Made by an AI model on this computer."), row);
+        aiNote->setObjectName(QStringLiteral("aiNote"));
+        h->addWidget(aiNote);
+        auto *details = new QPushButton(tr("Details..."), row);
+        details->setObjectName(QStringLiteral("detailsLink"));
+        details->setProperty("aboutPart", QStringLiteral("speech"));
+        details->setFlat(true);
+        details->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        details->setCursor(Qt::PointingHandCursor);
+        QFont df = details->font();
+        df.setUnderline(true);
+        details->setFont(df);
+        details->setToolTip(tr("More about this in Help > About, tab AI models"));
+        connect(details, &QPushButton::clicked, details, [this] {
+            // (the main window's own slot: it shows About at the part of the tab; a program without it shows nothing)
+            if (m_tool->host() && m_tool->host()->window())
+                QMetaObject::invokeMethod(m_tool->host()->window(), "showAboutPart", Q_ARG(QString, QStringLiteral("speech")));
+        });
+        h->addWidget(details);
+        h->addStretch(1);
+        lay->addWidget(row);
+    }
 
     // ---- model
     auto *modelBox = new QGroupBox(tr("Model (speech recognition on this computer)"), m_w);
@@ -1519,58 +1424,18 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
             });
         }
     }
-    m_model = new QComboBox(modelBox);
-    m_model->setObjectName(QStringLiteral("speechModel"));
-    for (const speech::CatalogEntry &e : speech::catalog())
-        m_model->addItem(e.id == speech::recommendedModel() ? tr("%1 (recommended)").arg(e.title) : e.title, e.id);
-    mf->addRow(tr("Model:"), m_model);
-    m_impact = note();
-    m_impact->setObjectName(QStringLiteral("speechImpact"));
-    mf->addRow(QString(), m_impact);
+    // 0.100.0 (item 140): one model. The program's panel above lists it (download, check, removal); the line below says which
+    // model is in use, and the button opens the program's download window
     m_installed = note();
     m_installed->setObjectName(QStringLiteral("speechInstalled"));
-    mf->addRow(tr("Installed:"), m_installed);
-    auto *buttons = new QHBoxLayout;
-    m_download = new QPushButton(tr("Download and Use"), modelBox);
-    m_download->setObjectName(QStringLiteral("speechDownload"));
-    m_local = new QPushButton(tr("Use a File I Downloaded…"), modelBox);
-    m_local->setObjectName(QStringLiteral("speechLocal"));
-    m_remove = new QPushButton(tr("Remove"), modelBox);
-    m_remove->setObjectName(QStringLiteral("speechRemove"));
-    buttons->addWidget(m_download);
-    buttons->addWidget(m_local);
-    buttons->addWidget(m_remove);
-    buttons->addStretch(1);
-    mf->addRow(QString(), buttons);
-    m_official = new QRadioButton(tr("whisper.cpp's model files on Hugging Face (the usable original source)"), modelBox);
-    m_official->setObjectName(QStringLiteral("speechSourceOfficial"));
-    m_other = new QRadioButton(tr("Other address:"), modelBox);
-    m_other->setObjectName(QStringLiteral("speechSourceOther"));
-    m_otherAddress = new QLineEdit(modelBox);
-    m_otherAddress->setObjectName(QStringLiteral("speechOtherAddress"));
-    m_otherAddress->setPlaceholderText(tr("https://... (a folder with the model files, or the address of one file)"));
-    auto *otherRow = new QHBoxLayout;
-    otherRow->addWidget(m_other);
-    otherRow->addWidget(m_otherAddress, 1);
-    mf->addRow(tr("Source:"), m_official);
-    mf->addRow(QString(), otherRow);
-    m_progressRow = new QWidget(modelBox);
-    auto *prog = new QHBoxLayout(m_progressRow);
-    prog->setContentsMargins(0, 0, 0, 0);
-    m_progress = new QProgressBar(m_progressRow);
-    m_progress->setObjectName(QStringLiteral("speechProgress"));
-    m_cancel = new QPushButton(tr("Stop"), m_progressRow);
-    m_cancel->setObjectName(QStringLiteral("speechCancel"));
-    prog->addWidget(m_progress, 1);
-    prog->addWidget(m_cancel);
-    mf->addRow(m_progressRow);
+    mf->addRow(tr("In use:"), m_installed);
+    m_models = new QPushButton(tr("Download Window…"), modelBox);
+    m_models->setObjectName(QStringLiteral("speechModels"));
+    m_models->setToolTip(tr("The program's window that downloads, checks and removes the models of the AI functions"));
+    mf->addRow(QString(), m_models);
     m_message = note();
     m_message->setObjectName(QStringLiteral("speechMessage"));
     mf->addRow(QString(), m_message);
-    mf->addRow(QString(), note(tr("The model is downloaded once, when you choose it; after that nothing leaves this "
-                                  "computer. Before it is used it is checked: its checksum, the description of the model "
-                                  "in the file, and a short test transcription. Only then does it replace the model in "
-                                  "use, which is deleted.")));
     lay->addWidget(modelBox);
 
     // ---- processing
@@ -1582,8 +1447,9 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     m_deviceNote = note();
     pf->addRow(QString(), m_deviceNote);
     // 1.10 (decision 9): the cores and the time after which an unused model is unloaded are the program's one setting
-    m_shared = note(tr("The number of processor cores and the time after which a model that is not used is unloaded are set "
-                       "for all AI functions together, in File > Options > General > AI Models."));
+    m_shared = note(tr("Processor cores and unloading: File > Options > General > AI Models."));
+    m_shared->setToolTip(tr("The number of processor cores and the time after which a model that is not used is unloaded are set "
+                            "for all AI functions together, in File > Options > General > AI Models."));
     m_shared->setObjectName(QStringLiteral("speechSharedSettings"));
     pf->addRow(m_shared);
     m_accuracy = new QComboBox(procBox);
@@ -1668,27 +1534,12 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     ff->addWidget(m_folder, 1);
     ff->addWidget(choose);
     fv->addLayout(ff);
-    // 0.64: record now, write the text later (little power: nothing but the microphone runs)
-    fv->addWidget(new QLabel(tr("When the microphone starts:"), fileBox));
-    m_live = new QRadioButton(tr("Transcribe live (the text follows a few seconds after each pause)"), fileBox);
-    m_live->setObjectName(QStringLiteral("speechModeLive"));
-    m_recordOnly = new QRadioButton(tr("Record only: the text is written later, when you press Transcribe in the list "
-                                       "(uses little power: for a laptop on battery or a phone)"),
-                                    fileBox);
-    m_recordOnly->setObjectName(QStringLiteral("speechModeRecord"));
-    fv->addWidget(m_live);
-    fv->addWidget(m_recordOnly);
-    // 1.10 (UR-11): the text also goes into the open text while it is spoken; the transcription is kept in the tab as always
-    m_writeInto = new QCheckBox(tr("Write into the text as I speak"), fileBox);
-    m_writeInto->setObjectName(QStringLiteral("speechWriteIntoText"));
-    m_writeInto->setToolTip(tr("Each piece of live speech is also inserted at the cursor of the text you are editing."));
-    fv->addWidget(m_writeInto);
     m_deleteAfter = new QCheckBox(tr("Delete a recording once its text is written"), fileBox);
     m_deleteAfter->setObjectName(QStringLiteral("speechDeleteAfter"));
     fv->addWidget(m_deleteAfter);
-    fv->addWidget(note(tr("Recordings are kept in the folder above, beside the texts (about 1.9 MB per minute). To "
-                          "transcribe a recording on another computer, choose a folder your sync program keeps the "
-                          "same on both.")));
+    m_folder->setToolTip(tr("Recordings are kept in the folder above, beside the texts (about 1.9 MB per minute). To "
+                            "transcribe a recording on another computer, choose a folder your sync program keeps the "
+                            "same on both."));
     lay->addWidget(fileBox);
     auto *advBox = new QGroupBox(tr("Advanced"), m_w);
     auto *af = new QVBoxLayout(advBox);
@@ -1702,13 +1553,6 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     lay->addStretch(1);
 
     // ---- values
-    const QString modelId = m_tool->setting(QStringLiteral("model")).toString();
-    const int mi = m_model->findData(speech::catalogEntry(modelId) ? modelId : speech::recommendedModel());
-    m_model->setCurrentIndex(qMax(0, mi));
-    const bool other = m_tool->setting(QStringLiteral("source")).toString() == QLatin1String("other");
-    m_official->setChecked(!other);
-    m_other->setChecked(other);
-    m_otherAddress->setText(m_tool->setting(QStringLiteral("otherAddress")).toString());
     const speech::EngineSettings s = m_tool->engineSettings();
     // a language stored by an older version that is not one of the 11 stays selectable
     for (QComboBox *box : {m_main, m_fallback}) {
@@ -1727,11 +1571,7 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     m_folder->setText(m_tool->folder());
     m_guard->setChecked(s.silenceGuard);
     m_context->setChecked(s.useContext);
-    m_recordOnly->setChecked(m_tool->recordOnly());
-    m_live->setChecked(!m_tool->recordOnly());
     m_deleteAfter->setChecked(m_tool->setting(QStringLiteral("deleteRecording"), false).toBool());
-    m_writeInto->setChecked(m_tool->setting(QStringLiteral("writeIntoText"), false).toBool());
-    m_progressRow->hide();
 
     // microphones and graphics cards need the engine; without it the lists say why
     QString error;
@@ -1747,11 +1587,6 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
     if (!error.isEmpty())
         m_message->setText(error);
 
-    connect(m_model, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] {
-        showModel();
-        fillDevices();
-        updateLanguageNote();
-    });
     connect(m_main, qOverload<int>(&QComboBox::currentIndexChanged), this, &SpeechOptions::updateLanguageNote);
     connect(m_fallback, qOverload<int>(&QComboBox::currentIndexChanged), this, &SpeechOptions::updateLanguageNote);
     connect(choose, &QPushButton::clicked, this, [this] {
@@ -1759,42 +1594,7 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
         if (!d.isEmpty())
             m_folder->setText(d);
     });
-    connect(m_download, &QPushButton::clicked, this, [this] {
-        apply(); // the source and the device as shown
-        setBusy(true);
-        m_tool->downloadModel(m_model->currentData().toString());
-    });
-    connect(m_local, &QPushButton::clicked, this, [this] {
-        const QString f = QFileDialog::getOpenFileName(m_w, tr("Model File"), QDir::homePath(),
-                                                       tr("whisper.cpp models (*.bin);;All files (*)"));
-        if (f.isEmpty())
-            return;
-        apply();
-        setBusy(true);
-        m_tool->useLocalModel(f);
-    });
-    connect(m_remove, &QPushButton::clicked, this, [this] {
-        m_tool->removeModel();
-        m_message->setText(m_tool->modelMessage());
-        showModel();
-    });
-    connect(m_cancel, &QPushButton::clicked, m_tool, &SpeechTool::cancelDownload);
-    connect(m_tool, &SpeechTool::modelProgress, this, [this](qint64 done, qint64 total) {
-        m_message->setText(m_tool->modelMessage());
-        if (total > 0) {
-            m_progress->setRange(0, 1000);
-            m_progress->setValue(int(done * 1000 / total));
-            m_progress->setFormat(QStringLiteral("%1 / %2").arg(sizeText(done), sizeText(total)));
-        } else {
-            m_progress->setRange(0, 0);
-        }
-    });
-    connect(m_tool, &SpeechTool::modelJobFinished, this, [this](bool, const QString &msg) {
-        setBusy(false);
-        m_message->setText(msg);
-        showModel();
-        fillDevices();
-    });
+    connect(m_models, &QPushButton::clicked, this, [this] { m_tool->showModelWindow(); });
     connect(m_speedTest, &QPushButton::clicked, this, [this] {
         apply();
         QString err;
@@ -1836,43 +1636,62 @@ SpeechOptions::SpeechOptions(SpeechTool *tool, QWidget *parent) : QObject(nullpt
 
 void SpeechOptions::showModel()
 {
-    const speech::CatalogEntry *e = speech::catalogEntry(m_model->currentData().toString());
-    m_impact->setText(e ? e->impact : QString());
     const QString file = m_tool->installedModelFile();
     if (file.isEmpty()) {
-        m_installed->setText(tr("none yet"));
+        m_installed->setText(tr("no model yet (Transcribe is struck through until it is downloaded)"));
+    } else if (m_tool->installedModelId() == QLatin1String("file")) {
+        m_installed->setText(tr("%1 (%2), provided by the add-on \"Transcription Model\"")
+                                 .arg(QFileInfo(file).fileName(), sizeText(QFileInfo(file).size())));
     } else {
-        const speech::CatalogEntry *in = speech::catalogEntry(m_tool->installedModelId());
-        m_installed->setText(tr("%1 (%2, %3)").arg(in ? in->title : QFileInfo(file).fileName(), sizeText(QFileInfo(file).size()),
-                                                  QFileInfo(file).fileName()));
+        m_installed->setText(tr("Whisper large-v3-turbo, 8 bit (%1, %2)").arg(sizeText(QFileInfo(file).size()), QFileInfo(file).fileName()));
     }
-    m_remove->setEnabled(!m_tool->ownModelFile().isEmpty());
-    m_download->setText(e && m_tool->installedModelId() == e->id ? tr("Download Again") : tr("Download and Use"));
 }
 
 void SpeechOptions::fillDevices()
 {
     // 1.10 (item 117): the program's list: Automatic, the processor, and the graphics cards the AI engine found (Vulkan)
-    const QString chosen = m_device->count() ? m_device->currentData().toString()
-                                             : m_tool->setting(QStringLiteral("device"), QStringLiteral("auto")).toString();
+    // (a list that still says "Checking ..." keeps the stored choice)
+    const QString shown = m_device->count() ? m_device->currentData().toString() : QString();
+    const QString chosen = !shown.isEmpty() && shown != QLatin1String("checking")
+        ? shown
+        : m_tool->setting(QStringLiteral("device"), QStringLiteral("auto")).toString();
     m_device->clear();
     qb::tools::ToolHost *host = m_tool->host();
-    if (host && host->apiVersion() >= 130)
-        host->aiEngine(QBAI_API_VERSION);   // the cards are known once the engine is loaded (null: not installed)
+    // the cards are known once the engine is loaded (null: not installed). 0.100.0 (STF4b): a program of interface 1.4 loads it and
+    // reads its cards in a work thread of its own and answers "checking" meanwhile; the list is asked again until it is there
+    if (host && host->apiVersion() >= 130 && host->apiVersion() < 140)
+        host->aiEngine(QBAI_API_VERSION);
     const QList<QPair<QString, QString>> choices = host && host->apiVersion() >= 130 ? host->aiDeviceChoices()
                                                                                     : QList<QPair<QString, QString>>();
+    if (choices.size() == 1 && choices.first().first == QLatin1String("checking")) {
+        m_device->addItem(choices.first().second, QStringLiteral("checking"));
+        m_device->setEnabled(false);
+        const QString wait = tr("Checking the AI engine and the graphics cards ...");
+        m_deviceNote->setText(wait);
+        m_deviceNote->setToolTip(QString());
+        m_device->setToolTip(wait);
+        QTimer::singleShot(200, this, [this, page = QPointer<QWidget>(m_w)] {
+            if (page)
+                fillDevices();
+        });
+        return;
+    }
+    m_device->setEnabled(true);
     for (const auto &c : choices)
         m_device->addItem(c.second, c.first);
     if (m_device->count() == 0) {
         m_device->addItem(tr("Automatic"), QStringLiteral("auto"));
         m_device->addItem(tr("Processor (CPU)"), QStringLiteral("cpu"));
     }
-    if (m_device->count() <= 2)
-        m_deviceNote->setText(tr("No graphics card that the AI engine can use (Vulkan) was found, or the engine is not installed; "
-                                 "the processor computes."));
-    else
-        m_deviceNote->setText(tr("Automatic takes a graphics card with enough free memory for the model, else the processor. "
-                                 "A graphics card is usually much faster; the speed test shows how much on this computer."));
+    // (one short line; the whole sentence is the tool tip of the list)
+    const QString deviceText = m_device->count() <= 2
+        ? tr("No graphics card that the AI engine can use (Vulkan) was found, or the engine is not installed; "
+             "the processor computes.")
+        : tr("Automatic takes a graphics card with enough free memory for the model, else the processor. "
+             "A graphics card is usually much faster; the speed test shows how much on this computer.");
+    m_deviceNote->setText(oneLine(deviceText));
+    m_deviceNote->setToolTip(deviceText);
+    m_device->setToolTip(deviceText);
     int idx = m_device->findData(chosen);
     if (idx < 0) {
         // a card that is not there now stays named (it may be back later) but is not offered silently
@@ -1885,8 +1704,8 @@ void SpeechOptions::updateLanguageNote()
 {
     const QString mainLang = m_main->currentData().toString();
     const QString fb = m_fallback->currentData().toString();
-    const speech::CatalogEntry *e = speech::catalogEntry(m_model->currentData().toString());
-    const bool translates = !e || e->translates;
+    const speech::ModelHeader header = speech::readModelHeader(m_tool->installedModelFile());
+    const bool translates = !header.ok || header.translates();   // the standard model (turbo) cannot translate
     QString t;
     if (fb.isEmpty() || fb == mainLang)
         t = tr("Everything is written in %1.").arg(speech::languageName(mainLang));
@@ -1899,26 +1718,15 @@ void SpeechOptions::updateLanguageNote()
     else
         t = tr("whisper translates only into English: with %1 as the main language, what you say in %2 stays in %2.")
                 .arg(speech::languageName(mainLang), speech::languageName(fb));
-    m_langNote->setText(t);
+    m_langNote->setText(oneLine(t));
+    m_langNote->setToolTip(t);
     m_keepOriginal->setEnabled(speech::canTranslate(mainLang, fb, translates));
-}
-
-void SpeechOptions::setBusy(bool busy)
-{
-    m_progressRow->setVisible(busy);
-    m_progress->setRange(0, 0);
-    m_download->setEnabled(!busy);
-    m_local->setEnabled(!busy);
-    m_remove->setEnabled(!busy && !m_tool->ownModelFile().isEmpty());
-    if (busy)
-        m_message->setText(m_tool->modelMessage());
 }
 
 void SpeechOptions::apply()
 {
-    m_tool->setSetting(QStringLiteral("source"), m_other->isChecked() ? QStringLiteral("other") : QStringLiteral("official"));
-    m_tool->setSetting(QStringLiteral("otherAddress"), m_otherAddress->text().trimmed());
-    m_tool->setSetting(QStringLiteral("device"), m_device->currentData().toString());
+    if (m_device->currentData().toString() != QLatin1String("checking"))   // (STF4b) the list is not there yet: the choice stays
+        m_tool->setSetting(QStringLiteral("device"), m_device->currentData().toString());
     m_tool->setSetting(QStringLiteral("careful"), m_accuracy->currentIndex() == 1);
     m_tool->setSetting(QStringLiteral("main"), m_main->currentData().toString());
     m_tool->setSetting(QStringLiteral("fallback"), m_fallback->currentData().toString());
@@ -1932,9 +1740,7 @@ void SpeechOptions::apply()
     m_tool->setSetting(QStringLiteral("folder"), folder == speech::defaultFolder() ? QString() : folder);
     m_tool->setSetting(QStringLiteral("silenceGuard"), m_guard->isChecked());
     m_tool->setSetting(QStringLiteral("useContext"), m_context->isChecked());
-    m_tool->setSetting(QStringLiteral("mode"), m_recordOnly->isChecked() ? QStringLiteral("record") : QStringLiteral("live"));
     m_tool->setSetting(QStringLiteral("deleteRecording"), m_deleteAfter->isChecked());
-    m_tool->setSetting(QStringLiteral("writeIntoText"), m_writeInto->isChecked());
     if (m_tool->panel())
         m_tool->panel()->refresh();
 }

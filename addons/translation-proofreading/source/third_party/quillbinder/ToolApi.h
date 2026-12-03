@@ -276,8 +276,22 @@ public:
     virtual ~ToolModels() = default;
     // Unloads the model `id` (as given to requestModelLoad) and frees its memory; true when it is unloaded (also when it
     // was not loaded). false: it is in use now and stays. The tool does not call modelUnloaded for this: the program
-    // takes the model off its list when the answer is true.
+    // takes the model off its list when the answer is true. Since program 0.100.0 it is called in a work thread of the
+    // program, not the window's (freeing a large model takes a while): it must be safe to call from any thread, and it may
+    // call the ToolHost (those calls wait for the window's thread, which never waits for this one).
     virtual bool unloadModel(const QString &id) = 0;
+};
+
+// ---- 1.4 (program 0.100.0)
+
+// Implemented by a tool that brings AI models with licenses of their own (next to ToolInterface; declared with
+// Q_INTERFACES). The program shows the text in Help > About, tab "AI models", under the tool's name.
+class ToolLicenses
+{
+public:
+    virtual ~ToolLicenses() = default;
+    // The licenses of the tool's models, data and engine as plain text (lines; a line may start with "- ").
+    virtual QString licenseText() const = 0;
 };
 
 } // namespace tools
@@ -289,3 +303,5 @@ Q_DECLARE_INTERFACE(qb::tools::ToolInterface, QB_TOOL_IID)
 Q_DECLARE_INTERFACE(qb::tools::ToolExtension, QB_TOOL_EXTENSION_IID)
 #define QB_TOOL_MODELS_IID "org.quillbinder.ToolModels/1.3"
 Q_DECLARE_INTERFACE(qb::tools::ToolModels, QB_TOOL_MODELS_IID)
+#define QB_TOOL_LICENSES_IID "org.quillbinder.ToolLicenses/1.4"
+Q_DECLARE_INTERFACE(qb::tools::ToolLicenses, QB_TOOL_LICENSES_IID)

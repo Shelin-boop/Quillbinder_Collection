@@ -2,6 +2,96 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.100.0: texts that lupdate cannot see (F6)
+
+- `lupdate` reads only literal `tr()`, `QT_TRANSLATE_NOOP()` and `QCoreApplication::translate()` calls. A small wrapper such as
+  `mine("...")`, `T("ctx", "...")`, `say("...")` or `dtr("...")` hides its text, and `lupdate -no-obsolete` then drops the entry.
+- Keep the wrapper and mark the literal: `mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Text"))`, `T("ctx", QT_TRANSLATE_NOOP("ctx",
+  "Text"))`. The context in the mark must be the one the wrapper passes to `translate()`. Nothing changes at run time (the macro
+  yields the plain string).
+- A wrapper must not be named `tr`: `lupdate` then parses `tr(QT_TRANSLATE_NOOP(...))` as a `tr()` call and loses the text (the
+  presets wrapper is `ptr` for that reason). Use another name (`mine`, `say`, `dtr`, `ptr`).
+- Check: copy `translations/quillbinder_de.ts`, run `lupdate -silent -locations none -no-obsolete -source-language en
+  -target-language de src plugins -ts <copy>`, and compare: no live text may be dropped. Entries left over are old wordings.
+
+## 0.100.0: less text on the settings pages (item 143)
+
+- `ui/AboutDialog.*`: About is a tabbed window (`aboutBox`, tabs `aboutTabs`: About with `aboutText`, AI models with
+  `aboutAiModels`). The AI part is HTML built from the catalog (`aiModelsHtml`), parts are anchors (general, readaloud, speech,
+  handwriting, translation). `detailsLink(part)` makes the small link; `aiNoteRow(part)` the note line with it. Moved
+  explanations are looked up with `QCoreApplication::translate` in their old context, so their translations stay where they were.
+- `OptionsDialog.cpp` `condenseHints`: after the pages are built, a hint label over 100 characters is hidden and its text becomes the
+  tool tip of the control before it; a long check box keeps its first part. Dynamic status lines use `aboutdialog::oneLine` (first
+  sentence, else cut before " (" or at a word) with the whole text as tool tip. Plugins cannot call the program: Speech Transcription
+  and Translation Helper carry a copy of `oneLine` and open About by calling the main window's slot `showAboutPart`.
+- `ToolLicenses` (tool interface 1.4): a tool's `licenseText()` goes into the part "translation".
+
+## 0.100.0: audit fixes of the AI models, downloads and Read Aloud
+
+- **Leftovers** (`core/AiModelInfo.cpp`): the default list skips links, the program's own folders (`read-aloud-voices`, `read-aloud-styles`, any `*.new`) and a catalog id's folder. Anything that removes a folder goes through `ai::removePathNoFollow()`
+  (`core/AiCatalog.*`): a link is unlinked, never followed. `AiModelWindow::removeLeftovers()` removes the ticked rows only and asks first (`setConfirmRemove(false)` in tests).
+- **Packs**: `AiDownloads::ensureReadAloudPacks(lang)` = voice pack, else style pack; `finish()` chains Qwen model -> voice pack -> style pack. Add a pack kind: unpack it in `nextPiece()` next to `voicepack` / `stylepack`.
+- **Download rules** (`AiDownloads::nextPiece`): only status 200 / 206 write bytes (`m_badStatus` drops the body of anything else); a kept `.part` is bound to its file by `<file>.part.for` (the file's SHA-256);
+  a failing piece shortens the `.part` to its own `fileOffset`; hashing of kept data calls `breathe()` (`processEvents` without user input every 4 MiB); the engine package goes into a `QTemporaryDir` (`m_engineDir`), opened `NewOnly`.
+- **Memory text**: `ai::fitsOnACard()` asks `ModelMemory` for the cards the engine reported (known after the engine was loaded once).
+- **Engine choice on the page**: `AiModelForm::setAutomaticEngine(true)` adds the first entry "Automatic" to the form's engine menu (`engineChosen(key)`, `setEngineChoice`); the page maps the key to `Settings::engine`, shows `chooseEngine().text` in `raEngineReason`, and `showEngine()` hides what `controlsFor(kokoro)` says is missing and fills the voice list from `controls.voices`. `Controller` shows the reason when Automatic picks Kokoro and on `Session::engineChanged`.
+- **Read Aloud**: `resolveModel(.., onlyInstalled=true)` returns an installed model even when its memory is not free now; `fitOf` counts a loaded model as fitting;
+  `audio::sanitize()` runs on every sentence the engine returns; the pronunciation list is limited in `normalized()` (`kMaxEntries`, `kMaxWord`, `kMaxSpoken`) and `Session::start` re-splits sentences longer than 600 characters after the respellings.
+
+## 0.100.0: Read Aloud's page, voices (presets) and the pronunciation dialog (items 136 and 138)
+
+- **Options**: `OptionsDialog::SReadAloud` (before `SExtras`) is a top point with the sub pages `Voice` (`ui/ReadAloudPage.*`) and `Pronunciation`
+  (`ui/PronunciationPage.*`); the page is no longer under `SGeneral`. The icon row's cell width is computed from the longest name (`QFontMetrics`), the icons are 26 px,
+  the row scrolls (`ScrollBarAsNeeded`, minimum width at most 640 px) instead of forcing the window wide. Keep the cell width computed when a point is added.
+- **Presets** (`core/ReadAloudPresets.*`, no windows): ids `builtin:<lang>:<voice>:<style>` (18 per language, made, not stored) and `own:<n>`; the writer's own presets,
+  the ticks of the built-in ones and the hidden ones are JSON / lists in `readaloud/presets/*` of the program's settings (per computer). `Settings` holds the values in use
+  (`speedRate`, `presetId`), a preset only copies them in (`presets::apply`); `Settings::load` gives an old 0.99.0 setting (no `presetId` key) the built-in preset of its voice and style.
+  The toolbar's drop-down (`Controller::fillMenu`) lists `presets::toolbarList(effectiveLanguage)`; its action names are `readAloudPreset:<id>`. A preset is greyed by
+  `pointAvailability()` as before.
+- **The page's buttons act at once** on the presets (the Options window's Cancel does not undo them); the language, the preset chosen and the controls are kept by `apply()`.
+  Changing the language chooses the same voice of the new language (`presets::counterpart`).
+- **The model part** is `AiEngineBar` + `AiModelForm` with `setLanguageRowAllowed(false)` (the page's own language list has the program's languages). The engine row of the form appears
+  by itself when the catalog has a second speech engine (package P9's Kokoro): that is the place for the engine choice; the page has no other engine setting.
+- **Pronunciation**: `PronunciationPage` keeps a copy of the open project's list (`look::project()`), `apply()` writes `Project::setPronunciations` and `Session::setPronunciations`;
+  `Controller::start()` passes the project's list to the session at every start. `PronunciationDialog::play()` reads the respelling through `Session::shared()` with the list set empty for that call;
+  without `modelUsable()` the button is struck through and the click opens `AiModelWindow::open({"tts"})`. The hints are `PronunciationDialog::hintFor(lang)`, one `tr()` text per language.
+- **Removed models' files**: `MainWindow::createReadAloudBar()` calls `ai::setRemovedFilesProvider` with `readaloud::removedModelFiles()`.
+- Suites: `v0100j` (new); `v0990n` follows the new menu and page (presets in the menu, no model menu on the page).
+## 0.100.0: the full text of a cut-off message, the mind map's wheel and right button, the crash S-I06
+
+- **Cut-off messages** (item 134): `FullMessageDialog` (`ui/FullMessageDialog.*`, `showFull(parent, text)`: non-modal, deleted on close, one at a
+  time, at most 90 % of the program's window) is opened by `FooterStatus::mousePressEvent` and `MessageLine::mousePressEvent`. `FooterStatus`
+  keeps `m_cutText` in `render()`: the full text while the note is elided or a mark, or the save text with its tooltip text while it is a
+  mark (`cutText()`); a mark that has a link still runs the link (the old rule). `MessageLine` shows at most 3 lines (`kMaxLines`; the label has
+  a maximum height) and `isCutOff()` compares the lines the text needs; an uncut message is ended by the click as before.
+- **The mind map's mouse** (item 139, `MindMapView`): `wheelEvent` always zooms (angleDelta.y / 120 steps of 1.15, around the pointer; the
+  steps of a touchpad are small, so the zoom is smooth); the right button: `mousePressEvent` sets `m_rightState = 1` (not inside the note
+  being edited, whose text keeps its own menu), `mouseMoveEvent` turns it into 2 (moving the map) after `startDragDistance()`, and
+  `mouseReleaseEvent` without a move calls `showContextMenu` itself when the platform sends the menu at the press
+  (`QStyleHints::contextMenuTrigger() == Press`, Linux); `contextMenuEvent` ignores a mouse-caused event while the right button is down, and
+  for the rest of the event round after a move (`m_suppressContext`, for platforms that send it at the release); a keyboard-caused one is
+  untouched (the menu key).
+- **S-I06**: `~NoteItem` cuts the text item's signals (`focusLost`, the document's `contentsChanged`) and clears `m_editing` before Qt deletes
+  the children: the focus-out Qt sends to a child that has the focus reached `MindMapScene::endEditing`, which found the dying note in
+  `m_notes` and asked it for its text cursor.
+
+## 0.100.0: the AI model menus and the download window (item 135)
+
+- Parts (each header has the API in its first comment): `ui/AiModelForm.*` (drop-down lists engine / language / size from the catalog's kinds), `ui/AiModelWindow.*`
+  (the download window; `AiModelWindow::open(kinds, page, select)`, one window per list of kinds, empty list = all functions without the voice and style packs),
+  `ui/AiEngineBar.*` (the engine line of `AiInstallPanel` as a part of its own; `AiInstallPanel` itself is unchanged, Read Aloud and Speech Transcription still use it
+  until their packages switch), `core/AiModelInfo.*` (fit, size on disk, leftovers).
+- **Fit** is the rule of `ModelMemory` (80 % line) with the computer's RAM from `sysmem::ram()` (tests inject it with `setFakeRam`): `TooLarge` when the model alone is
+  over the line, `FitsAfterUnload` when the memory in use now plus the model is over it. A graphics card's memory is not part of it (the engine reports it only when a model loads).
+- **Leftovers**: default = every folder of `<data>/ai-models` that is no catalog id. The core's list of removed models (package P3; it may also name files outside that
+  folder, such as transcription models) is handed in with `ai::setRemovedFilesProvider()`; `removeRemovedFile()` removes only what the current list names.
+- **Modality**: a window opened from a modal page (File > Options, the Handwriting install dialog) is `Qt::WindowModal` for that page's window (otherwise the page,
+  being modal, would block it); from a modeless page it is not modal. It is a `QDialog` with a Close button, so Android's Back closes it (tablet fit entry `models`).
+- **Resume** (`AiDownloads`): a stop (Cancel, a lost connection, an incomplete body) keeps `<file>.part`; the next `download()` skips finished parts of a file in parts
+  (SHA-256 of the region checked again; the last part always goes through the piece that places the file), hashes the kept bytes of the stopped piece and asks with
+  `Range: bytes=N-`. Answer 206 (its `Content-Range` must start at N) continues; any other status (200, a local file) restarts that piece; 416 restarts it too. A hash
+  mismatch, a body larger than announced or a write error removes the partial file. Engine packages are not resumed (temporary folder, small).
+
 ## 0.99.0: the format bar and the mind map (`NoteFormatTarget`)
 
 - `src/ui/NoteFormatTarget.h` is the interface; `MindMapController` implements it, `NoteFormatTarget::forWidget(focusWidget)`
@@ -41,8 +131,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 splitter and `Session`; `ui/ReadAloudController.*` (the toolbar and the Voice menu), `ui/ReadAloudPage.*` (File > Options > Read
 Aloud), `ui/MainWindowReadAloud.cpp` (the switch and the bar in the first row after Tools).
 
-- **The order of the models is one table**: `kModelOrder` in `core/ReadAloud.cpp` (Pocket TTS first where it has the language, then
-  Qwen3-TTS 0.6B, 1.7B Q4, 1.7B Q8). The default is the first that is installed, fits and (when measured) reaches real time.
+- **The order of the models is one table**: `kModelOrder` in `core/ReadAloud.cpp` (since 0.100.0 one entry, Qwen3-TTS 1.7B Q8;
+  the table stays so that a second engine can be added). The default is the first that is installed, fits and (when measured) reaches real time.
 - **Sound**: through the AI engine, not the Media Playback add-on (the program has no Qt Multimedia). `Output` (core) is
   implemented by `EngineOutput` over the version 2 table's `output_*` functions (`src/tools/QbAi.h`, `engines/qbai/output.cpp`:
   miniaudio's device part, f32 mono, a mutex-guarded queue read by the device callback, silence while paused or empty, `played`

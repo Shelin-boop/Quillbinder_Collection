@@ -2,7 +2,7 @@
 
 Quillbinder is a writing program for Linux (binder, editor, corkboard, outliner,
 inspector, compile), for writers who know Scrivener; it reads and writes Scrivener's
-file formats but is an independent program (Apache License 2.0 since 0.80.0; 0BSD before). C++17 and Qt 6.12.1,
+file formats but is an independent program (GNU GPL 3 or later, GPL-3.0-or-later, since 0.100.0; Apache License 2.0 from 0.80.0 to 0.99.x; 0BSD before). C++17 and Qt 6.12.1,
 The Qt Company's own build (since 0.80.0; Ubuntu 24.04's Qt 6.4.2 before), built on Ubuntu 24.04. Never copy text, pictures or code of Scrivener, Scapple or
 their manuals and tutorials into the source; describe functions in words of your own.
 
@@ -119,7 +119,7 @@ changed and what was checked. Preferences:
 - **Release text** (`tools/release-notes.py`): the files as before, sorted by system under a short headline each
   (`## Linux`, `## Windows`, `## Android`, `## Add-ons for every system`, `## Checking the files`); add-ons are sorted by
   their manifest (`platform`, `runtime`, `.so` files, or the packages inside a bundle). `--test` leaves out the source
-  and the news. The source note says Apache License 2.0 (it said Zero-Clause BSD until 2026-11-12).
+  and the news. The source note says GPL-3.0-or-later since 0.100.0 (Apache License 2.0 before; Zero-Clause BSD until 2026-11-12).
 - **Download page** (`tools/download-page.py`, job `download-page` of `release.yml` after `publish`; GitHub Pages of
   this repository, https://shelin-boop.github.io/Quillbinder_Collection/): a button per system for the full version, the
   visitor's system first. Needs, once, Settings > Pages > Source "GitHub Actions" (the writer).
@@ -145,7 +145,7 @@ changed and what was checked. Preferences:
 - `src/android`: Android's own code (the Android program only).
 - `.claude/agents/`: the helpers' role files (`qb-runner`, `qb-ci`, `qb-coder`, `qb-analyst`, `qb-expert`); a lead
   that cannot load them as agent types starts a general helper with the role's model and tells it to read its file.
-- `addons/`: add-on packages; `packaging/`: AppImage, update and add-on build scripts per system;
+- `addons/`: add-on packages (the parts in `packaging/builtin-addons.txt` are built in since 0.100.0; the full AppImage adds the extra formats, the engine packages and the transcription model); `packaging/`: AppImage, update and add-on build scripts per system;
   `tools/`: helper scripts; `resources/`: icons (`qbicons` themes), templates, manual.
 
 ## Developer notes by topic (`docs/dev-notes/`)
@@ -179,7 +179,7 @@ short index (under about 20 KB), so that it costs little when it is loaded.
   the workflow, and publishes when that version has no release yet. Until a version is finished, its work stays on
   branches; a commit that must reach `main` without a release carries `[skip ci]`.
 - **Full version** (0.60): `packaging/linux/build-full-appimage.sh [AppImage build dir] [add-on packages dir]` makes
-  `<Name>-<version>-full-<label>-x86_64.AppImage`: the AppImage extracted, every `addons/*` package in
+  `<Name>-<version>-full-<label>-x86_64.AppImage`: the AppImage extracted, every `addons/*` package that is no built-in part and no dictionary in
   `usr/share/quillbinder/full-addons/`, and a start script (`AppRun`) that runs `quillbinder --install` for each at the
   first start of that version (marker `~/.local/share/Quillbinder/full-addons-installed-<version>`), then the program.
   No program change; the release workflow builds and checks it, and builds a release again when it lacks one.
@@ -187,8 +187,8 @@ short index (under about 20 KB), so that it costs little when it is loaded.
   job `sign-checksums` signs it and `download-page` publishes it; every workflow that publishes the page carries it
   along (`tools/keep-update-feed.sh`); a security update is marked in `packaging/update-feed/security.json` in the
   commit that raises the version. The address is built into the program and must never change.
-- **Translation Helper** (0.92.0 as Translation and Proofreading; 1.5 since 0.95.0) is one of the project's own add-ons (`addons/translation-proofreading`, a
-  project of its own in `source/`); its engine libraries come from `tools/get-translator-deps.sh`, its models are on
+- **Translation Helper** (0.92.0 as Translation and Proofreading; 1.5 since 0.95.0) is a built-in part of the program since 0.100.0 (an add-on of the project's own, `addons/translation-proofreading`, a
+  project of its own in `source/`, listed in `packaging/builtin-addons.txt`: the twelve parts travel inside the AppImages and the update, not as release files); its engine libraries come from `tools/get-translator-deps.sh`, its models are on
   the releases `models-1` to `models-4` (`models-4`: the eleven languages, built by `translator-data-4.yml`).
 - **The security watch** (2026-11-21): `.github/workflows/security-watch.yml` checks the parts in
   `tools/security-watch.json` daily and opens an issue (label `security`) only for High or Critical findings; a
@@ -214,8 +214,9 @@ short index (under about 20 KB), so that it costs little when it is loaded.
 - **Help > Third-Party Licenses** (`src/ui/LicensesDialog.*`) shows `resources/licenses` (made by
   `tools/collect-licenses.py` from the Ubuntu packages of the AppImage's libraries; `tools/licenses-extra.json` for
   the parts that are no Ubuntu package). `packaging/linux/build-appimage.sh` fails when a library has no license text.
-- The license is the Apache License 2.0 since 0.80.0 (`LICENSE` unchanged from Apache, `NOTICE` with "Copyright 2026
-  The Quillbinder project" and the link to the public source; no person named; 0BSD up to 0.70.0). Credits:
+- The license is the GNU General Public License version 3 or later (`GPL-3.0-or-later`) since 0.100.0 (`LICENSE` is the GPL 3
+  text unchanged, `NOTICE` with "Copyright 2026 The Quillbinder project" and the link to the public source; no person
+  named; the Apache License 2.0 from 0.80.0 to 0.99.x, 0BSD up to 0.70.0). Credits:
   "Main Developer: Claude.AI w. Opus 5.5 Extra" only.
 - The view of several documents as one text is called **Combined Text** (`ViewMode::Combined`); the settings keys
   of older versions (`scriveningsTitles`, font `scriveningsTitle`) are still read. Do not use the word

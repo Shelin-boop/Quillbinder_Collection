@@ -35,7 +35,24 @@ bool LearningStore::add(const QImage &picture, const QString &correctedText)
         return false;
     }
     f.write(correctedText.toUtf8());
+    f.close();
+    trim(kMaxLines);
     return true;
+}
+
+int LearningStore::trim(int keep)
+{
+    QDir d(folder());
+    // the names start with the time in milliseconds (13 digits): the name order is the age order
+    QStringList pngs = d.entryList({QStringLiteral("*.png")}, QDir::Files, QDir::Name);
+    int dropped = 0;
+    for (int i = 0; i < int(pngs.size()) - qMax(0, keep); ++i) {
+        const QString base = pngs.at(i).chopped(4);
+        if (d.remove(pngs.at(i)))
+            ++dropped;
+        d.remove(base + QStringLiteral(".txt"));
+    }
+    return dropped;
 }
 
 int LearningStore::count()

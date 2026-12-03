@@ -4,6 +4,7 @@
 // right), a menu entry and a toolbar button, and a section in File > Options where the writer chooses and downloads
 // the models.
 #include "EngineApi.h"
+#include "Jobs.h"
 #include "Languages.h"
 #include "Logic.h"
 #include "ModelStore.h"
@@ -24,11 +25,11 @@ class Panel;
 
 class RegisteredEngine;
 
-class TranslateTool : public QObject, public qb::tools::ToolInterface, public qb::tools::ToolExtension, public qb::tools::ToolModels
+class TranslateTool : public QObject, public qb::tools::ToolInterface, public qb::tools::ToolExtension, public qb::tools::ToolModels, public qb::tools::ToolLicenses
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QB_TOOL_IID)
-    Q_INTERFACES(qb::tools::ToolInterface qb::tools::ToolExtension qb::tools::ToolModels)
+    Q_INTERFACES(qb::tools::ToolInterface qb::tools::ToolExtension qb::tools::ToolModels qb::tools::ToolLicenses)
 public:
     TranslateTool();
     ~TranslateTool() override;
@@ -71,23 +72,41 @@ public:
     // 1.1: why the model cannot be loaded into the slot now (too little free memory), or empty
     QString loadProblem(const QString &slot, const QString &modelId);
     static void lowerPriority();   // the calling thread (and the threads it starts) at a low priority
-    QString chosenModel(const QString &kind) const;   // the chosen model of the kind, if it is installed
-    // 1.3: the model that translates single words and short texts (never the large one); empty: none is installed
-    QString wordModel(const QString &kind) const;
-    QString dictionaryFile() const;   // the downloaded German dictionary, or empty
-    // ---- 1.5: the Translation Helper's eleven languages
     // The language of the program (QB_LANGUAGE, else its setting "app/language", else the system's): the language of the
     // add-on's own texts; English when it has no translation.
     QString language() const { return m_language; }
-    // The installed model that makes a step of a translation between two languages (German to English and English to
-    // German: the chosen one, a chat model not counted), or empty.
-    QString stepModel(const Step &step) const;
-    // The dictionary file of a language ("de", "es" ...), or empty when it is not downloaded (English has none: WordNet)
-    QString dictionaryFile(const QString &lang) const;
-    // The catalog model of a step (installed or not), or null
-    const CatalogModel *catalogModelFor(const Step &step) const;
-    // Slots of the engine a translation between two languages uses ("pair-1", "pair-2")
-    static QString pairSlot(int index) { return QStringLiteral("pair-") + QString::number(index + 1); }
+    // 2.0: one model is in use at a time: Qwen3 1.7B (the default) or Qwen3 4B, as File > Options > Translation Helper says; the
+    // other one when only that is downloaded; empty: none is downloaded
+    QString helperModel() const;
+    // the downloaded dictionaries, by language ("de" ...; English has none: WordNet is built in)
+    QHash<QString, QString> dictionaries() const;
+    QString dictionaryFile(const QString &lang) const;   // or empty when it is not downloaded
+    // the one queue every job goes through (Jobs.h): one job at a time, every job can be stopped
+    JobQueue *jobs() { return &m_jobs; }
+    // 2.0 (TRANSLATION-4): the lookups of a clicked word (dictionaries, WordNet, spelling) run in a queue of their own: they never
+    // wait for the model's work and never stop it, and the window's thread never does them
+    JobQueue *lookups() { return &m_lookups; }
+    // reads the English data in the queue's thread (the first panel does this when it is made)
+    void warmUp();
+    // 2.0: models of the earlier versions (CoEdIT, OPUS-MT) that are still on the disk, to offer for removal
+    struct RemovedModel {
+        QString id, title, dir;
+        qint64 bytes = 0;
+        bool isLink = false;    // a link to a folder somewhere else: removing it removes the link only
+    };
+    QList<RemovedModel> removedModels() const;
+    bool removeRemovedModels(QString *error = nullptr);   // all of them
+    // the text for Help > About > AI Models: the models, the engine, the data (kept in one place so that it can move)
+    QString licenseText() const override;   // (qb::tools::ToolLicenses 1.4: the program shows it in Help > About)
+    // the settings of version 1.6 moved to the ones of 2.0 (once, when the program gives the settings)
+    void migrateSettings();
+    bool migrated() const { return m_migrated; }
+    // a panel changed a setting: the other panels show it too
+    void panelSettingsChanged(Panel *from);
+    void openWindow(Panel *from = nullptr);       // the separate window; it takes the panel's text and result over
+    void showInspector(Panel *from = nullptr);    // the inspector tab; it takes the window's panel over, the window closes
+    Panel *inspectorPanel() const;
+    Panel *windowPanel() const;
 #ifdef TP_TEST_SWITCHES
     void setEngineForTest(EngineInterface *engine) { m_engine = engine; }   // a stand-in for the checks
 #endif
@@ -106,6 +125,7 @@ public:
 
     void updateCommandState();     // the add-on's icon and the window's on/off state on its menu entries
 
+    // kWindow is the command's key since 1.0 (toolbars refer to it); since 2.0 it opens the inspector tab
     static const QString kWindow, kInspector, kTab;
 
 signals:
@@ -114,7 +134,6 @@ signals:
     void modelsUnloaded(const QString &message, int milliseconds);
 
 private:
-    void openWindow();
     void installTranslations();
     EngineInterface *wrapped();
 
@@ -129,6 +148,10 @@ private:
     QPointer<QMenu> m_menu;
     QString m_language = QStringLiteral("en");
     QTranslator *m_translator = nullptr;
+    JobQueue m_jobs;
+    JobQueue m_lookups;
+    bool m_migrated = false;
+    bool m_warmed = false;
 };
 
 } // namespace tp

@@ -14,6 +14,7 @@
 #include <QPixmap>
 #include <QProgressBar>
 #include <QScreen>
+#include <QMessageBox>
 #include <QThread>
 #include <QVBoxLayout>
 
@@ -77,7 +78,7 @@ int FullInstallWindow::progressMaximum() const { return m_bar->maximum(); }
 
 QString FullInstallWindow::currentText() const { return m_current->text(); }
 
-int runInstallFolder(int &argc, char **argv, const QString &folder)
+int runInstallFolder(int &argc, char **argv, const QString &folder, bool builtin)
 {
     bool display = true;
 #ifdef Q_OS_LINUX
@@ -91,7 +92,7 @@ int runInstallFolder(int &argc, char **argv, const QString &folder)
     int count = 0;
     qint64 bytes = 0;
     bool ok = true;
-    if (addons::installBundledDue(folder, &count, &bytes)) {
+    if (builtin ? addons::installBuiltinDue(folder, &count, &bytes) : addons::installBundledDue(folder, &count, &bytes)) {
         if (display) {
             language::install();
             FullInstallWindow win(count, bytes);
@@ -99,12 +100,12 @@ int runInstallFolder(int &argc, char **argv, const QString &folder)
             QEventLoop loop;
             // the installation runs beside the window, so that it can paint and move
             QThread *worker = QThread::create([&] {
-                ok = addons::installBundled(folder, &log, &error,
-                                            [&win](int done, int total, const QString &name, qint64 doneBytes) {
-                                                QMetaObject::invokeMethod(
-                                                    &win, [&win, done, total, name, doneBytes] { win.setProgress(done, total, name, doneBytes); },
-                                                    Qt::QueuedConnection);
-                                            });
+                const auto shown = [&win](int done, int total, const QString &name, qint64 doneBytes) {
+                    QMetaObject::invokeMethod(
+                        &win, [&win, done, total, name, doneBytes] { win.setProgress(done, total, name, doneBytes); },
+                        Qt::QueuedConnection);
+                };
+                ok = builtin ? addons::installBuiltinFill(folder, &log, &error, shown) : addons::installBundled(folder, &log, &error, shown);
             });
             QObject::connect(worker, &QThread::finished, &loop, &QEventLoop::quit);
             worker->start();
@@ -112,8 +113,13 @@ int runInstallFolder(int &argc, char **argv, const QString &folder)
             worker->wait();
             delete worker;
             QCoreApplication::processEvents();
+            // audit BUILTIN-4: a failure is told (the start script throws the helper's output away)
+            if (!ok && !error.isEmpty())
+                QMessageBox::warning(&win, QStringLiteral(QB_APP_NAME),
+                                     QCoreApplication::translate("qb::FullInstallWindow", "Not every part of the program could be installed:\n%1\n\nThe program starts anyway. Help > Add-ons and "
+                                        "Updates > Add-on Manager > Repair Parts tries again.").arg(error));
         } else {
-            ok = addons::installBundled(folder, &log, &error);
+            ok = builtin ? addons::installBuiltinFill(folder, &log, &error) : addons::installBundled(folder, &log, &error);
         }
     }
     for (const QString &l : log)

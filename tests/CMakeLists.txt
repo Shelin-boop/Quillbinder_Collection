@@ -106,7 +106,7 @@ target_link_libraries(qb_v0212_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0212_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Version 0.40: the welcome project (first start, Help > Welcome Project, its mind map, objects and links), the Quick
-# Start Guide, Help > Third-Party Licenses and About (Apache License 2.0, credits), "Combined Text" instead of the old name, no
+# Start Guide, Help > Third-Party Licenses and About (GNU GPL 3, credits), "Combined Text" instead of the old name, no
 # tutorial left, the menu places the guide and the welcome project name, List of All Placeholders, and two
 # corrections carried over from the suite of the old tutorial (QT_QPA_PLATFORM=offscreen ./qb_v040_tests /tmp/shots).
 add_executable(qb_v040_tests v040_tests.cpp ${QB_RESOURCES_OBJECTS})
@@ -453,6 +453,8 @@ add_executable(qb_crashsafe_tests crashsafe_tests.cpp crashsafe/cs.h crashsafe/c
                crashsafe/cs_sys_writing2.cpp crashsafe/cs_sys_views.cpp crashsafe/cs_sys_more.cpp
                crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
                crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp
+               crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp
+               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
@@ -470,6 +472,11 @@ if(UNIX AND NOT APPLE)
   target_link_libraries(qbfault PRIVATE dl pthread)
   set_target_properties(qbfault PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib")
   add_dependencies(qb_crashsafe_tests qbfault)
+  # 0.99.0: the driver of real programs for the family S-F (LD_PRELOAD into quillbinder; Qt only, no symbol of the program)
+  add_library(qbdriver MODULE crashsafe/driver.cpp)
+  target_link_libraries(qbdriver PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
+  set_target_properties(qbdriver PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests PREFIX "lib" AUTOMOC OFF)
+  add_dependencies(qb_crashsafe_tests qbdriver)
 endif()
 endif()
 
@@ -597,10 +604,67 @@ add_dependencies(qb_v0990m_tests qb-fake-qbai)
 if(TARGET qb-speech-impl)
   add_dependencies(qb_v0990m_tests qb-speech qb-speech-impl)
 endif()
+# 0.100.0 (item 140): Speech Transcription 1.11 (no live transcription, the one model, Transcribe struck through, cancel, the settings of 0.99.0)
+# and the add-on "Transcription Model" (its model replaces the standard one, a bad file is refused without a crash) with the fake engine; this
+# program also answers `--check-asr-model` for the add-on's test transcription (xvfb-run -a ./qb_v0100g_tests /tmp/shots)
+add_executable(qb_v0100g_tests v0100g_tests.cpp ${QB_RESOURCES_OBJECTS}
+  ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp)
+target_include_directories(qb_v0100g_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
+target_link_libraries(qb_v0100g_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100g_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100g_tests qb-fake-qbai)
+if(TARGET qb-speech-impl)
+  add_dependencies(qb_v0100g_tests qb-speech qb-speech-impl qb-transcription-model)
+endif()
+# 0.100.0 (audit of Speech Transcription and Transcription Model, TRANSCRIPTION-1 to 15): the model check and the program loader, a failed
+# transcription keeps the recording, Record while a text is written, the WAV reader and writer, Cancel, the queue, a model file of one's own
+# (xvfb-run -a ./qb_v0100p_tests /tmp/shots)
+add_executable(qb_v0100p_tests v0100p_tests.cpp ${QB_RESOURCES_OBJECTS}
+  ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp)
+target_include_directories(qb_v0100p_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
+target_link_libraries(qb_v0100p_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100p_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100p_tests qb-fake-qbai ${APP_ID})
+if(TARGET qb-speech-impl)
+  add_dependencies(qb_v0100p_tests qb-speech qb-speech-impl qb-transcription-model)
+endif()
 # 0.99.0 (item 122): the small interface: a few round buttons, the binder and the notes as slide-in panels, the rule for Android, record only, profiles (xvfb-run -a -s "-screen 0 1920x1080x24" ./qb_v0990l_tests /tmp/shots)
 add_executable(qb_v0990l_tests v0990l_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0990l_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0990l_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.100.0 (item 145): the official add-ons become parts of the program: the list, installing them from the program's folder (the update
+# from 0.99.0), switching off, the Add-on Manager's sections, the dictionary download, the release files (xvfb-run -a ./qb_v0100h_tests /tmp/shots)
+add_executable(qb_v0100h_tests v0100h_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100h_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.100.0 (item 135, AU-08): the model menus, the download window, the files of removed models, downloads that go on after a stop
+# (a local HTTP server with and without ranges) (xvfb-run -a ./qb_v0100f_tests /tmp/shots)
+add_executable(qb_v0100f_tests v0100f_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100f_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100f_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.100.0: audit fixes of the AI models, the downloads and Read Aloud (xvfb-run -a ./qb_v0100o_tests /tmp/shots)
+add_executable(qb_v0100o_tests v0100o_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100o_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100o_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100o_tests qb-fake-qbai)
+# 0.100.0: audit fixes of the parts of the program and the dictionary downloads (xvfb-run -a ./qb_v0100r_tests /tmp/shots)
+add_executable(qb_v0100r_tests v0100r_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100r_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100r_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.100.0 (item 148): the Translation Helper 2.0 as the tree holds it: manifests, catalog, the add-on's check programs, the engine's
+# locking, documents and run lines (no window: ./qb_v0100k_tests)
+add_executable(qb_v0100k_tests v0100k_tests.cpp)
+target_link_libraries(qb_v0100k_tests PRIVATE Qt6::Core)
+target_compile_definitions(qb_v0100k_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# 0.100.0 (item 143): less text on the settings pages (no long paragraph on any page of File > Options), the AI note and the "Details..." links, Help > About with
+# the tab "AI models" (every model's license, Translation Helper's licenses), the moved texts' German translation (xvfb-run -a ./qb_v0100l_tests /tmp/shots)
+add_executable(qb_v0100l_tests v0100l_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100l_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100l_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100l_tests qb-fake-qbai)
+if(TARGET qb-speech-impl)
+  add_dependencies(qb_v0100l_tests qb-speech qb-speech-impl)
+endif()
 # 0.99.0 (item 112, handwriting part 2: the recognizer and the word layer): the model's input, the codec, greedy CTC, the word layer
 # on frames made here, the install part, and with the real model and word lists the accuracy with and without the word layer
 # (xvfb-run -a ./qb_v0990o_tests /tmp/shots)
@@ -640,6 +704,42 @@ add_executable(qb_v0990n_tests v0990n_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0990n_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0990n_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0990n_tests qb-fake-qbai)
+# 0.100.0 (items 136 and 138): Read Aloud's engine and core without a window: the one model, liveliness / seed / pitch, the pauses and the
+# gaps on synthetic audio, the style clips, the pronunciation list (in a project, a backup, an encrypted project, Live Sync), the switch of
+# a 0.99.0 setting, the files of removed models, the model state; with the fake libqbai of v0990h; one check with the real model that is
+# skipped when its files are not there (xvfb-run -a ./qb_v0100c_tests /tmp/shots)
+add_executable(qb_v0100c_tests v0100c_tests.cpp)
+target_link_libraries(qb_v0100c_tests PRIVATE qbcore Qt6::Test)
+target_compile_definitions(qb_v0100c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100c_tests qb-fake-qbai)
+# 0.100.0 (items 136 and 138): Read Aloud's settings page (the controls reach the engine's parameters), the presets and the toolbar's
+# drop-down, the emotion x expression grid, the pronunciation page and dialog (Play, struck through without a model), the twelve
+# points of File > Options, the update from 0.99.0's settings; with the fake libqbai (xvfb-run -a ./qb_v0100j_tests /tmp/shots)
+add_executable(qb_v0100j_tests v0100j_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100j_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100j_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100j_tests qb-fake-qbai)
+# 0.100.0 (item 141): Read Aloud's Kokoro: the catalog entries, the automatic choice of the engine, the controls Kokoro cannot do, the
+# phonemizer (libqbkokoro with espeak-ng), the model route through ONNX Runtime with a stand-in model (tests/data/fake-kokoro.onnx, made by
+# tests/make-fake-kokoro.py), a reading through the Session and the fall back to Kokoro; parts whose files are not there are skipped with a
+# line; one check with the real models (QB_V0100I_REAL_DIR, QB_V0100I_REAL_DE_DIR) (xvfb-run -a ./qb_v0100i_tests /tmp/shots)
+add_executable(qb_v0100i_tests v0100i_tests.cpp)
+target_link_libraries(qb_v0100i_tests PRIVATE qbcore Qt6::Test)
+target_compile_definitions(qb_v0100i_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100i_tests qb-fake-qbai)
+if(TARGET qbkokoro)
+  add_dependencies(qb_v0100i_tests qbkokoro)
+endif()
+# 0.100.0: audit fixes of the Kokoro engine (KOKORO-1 to 3, 6, 7): the voices reader compiled in, the model's output, the engine choice and the
+# fallbacks of a reading (xvfb-run -a ./qb_v0100s_tests /tmp/shots)
+add_executable(qb_v0100s_tests v0100s_tests.cpp ${CMAKE_SOURCE_DIR}/engines/kokoro/npz.cpp)
+target_link_libraries(qb_v0100s_tests PRIVATE qbcore Qt6::Test)
+target_include_directories(qb_v0100s_tests PRIVATE ${CMAKE_SOURCE_DIR}/engines/kokoro)
+target_compile_definitions(qb_v0100s_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100s_tests qb-fake-qbai)
+if(TARGET qbkokoro)
+  add_dependencies(qb_v0100s_tests qbkokoro)
+endif()
 # 0.99.0, Live Sync work package 2: discovery (the small multicast DNS writer and strict reader, responder, browser, manual
 # address, multicast lock; real multicast on the loopback interface) (./qb_ls2_tests /tmp/shots)
 add_executable(qb_ls2_tests ls2_tests.cpp)
@@ -695,6 +795,21 @@ target_link_libraries(qb_mmfmt_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_ls6_tests ls6_tests.cpp)
 target_link_libraries(qb_ls6_tests PRIVATE qbcore Qt6::Network)
 
+# 0.100.0, package P1b (Live Sync faults, part b): the chain's checkpoint, the pairing names and discovery keys, the hourly announced id,
+# the service's socket folder, the host's snapshot titles (no display) (./qb_v0100b_tests /tmp/shots)
+add_executable(qb_v0100b_tests v0100b_tests.cpp)
+target_link_libraries(qb_v0100b_tests PRIVATE qbcore Qt6::Network)
+
+# 0.100.0, the third audit of Live Sync (no display): a forged checkpoint, the socket without a runtime folder, the draft count, partial
+# transfers, the wallet's body (./qb_v0100n_tests)
+add_executable(qb_v0100n_tests v0100n_tests.cpp)
+target_link_libraries(qb_v0100n_tests PRIVATE qbcore Qt6::Network)
+
+# 0.100.0, Live Sync without 0.99 compatibility (no display): another protocol version is refused, 0.99 pairings are not used, the
+# chain's checkpoint, pairing end to end (./qb_v0100u_tests)
+add_executable(qb_v0100u_tests v0100u_tests.cpp)
+target_link_libraries(qb_v0100u_tests PRIVATE qbcore Qt6::Network)
+
 # 0.99.0, Live Sync work package 7 (the interface): the options page, the toolbar button and its menu, the inspector tab, the
 # binder's marks, the bars, the pairing / join / hosted projects / recovery drafts windows, the wallet's passphrase dialogs,
 # "off shows nothing", and the two files routed through the write gate (xvfb-run -a ./qb_ls7_tests /tmp/shots)
@@ -712,3 +827,40 @@ target_link_libraries(qb_lsroute_tests PRIVATE qbcore Qt6::Test)
 # device with three programs over TLS (xvfb-run -a ./qb_ls8_tests /tmp/shots)
 add_executable(qb_ls8_tests ls8_tests.cpp)
 target_link_libraries(qb_ls8_tests PRIVATE qbcore Qt6::Network)
+
+# 0.100.0, Live Sync faults part a: the editors of a read-only follower (S-F06), SaveBatch::stageFile (AU-25), the wallet's entries
+# after its plain copies are wiped (AU-26) (xvfb-run -a ./qb_v0100a_tests /tmp/shots)
+add_executable(qb_v0100a_tests v0100a_tests.cpp)
+target_link_libraries(qb_v0100a_tests PRIVATE qbui Qt6::Test)
+# 0.100.0 (package P8, the small ones): the full text of a cut-off message (item 134), the mind map's wheel and right button (item 139),
+# the crash S-I06 (undo of a note being edited), the version 0.100.0 in the program and the tools (item 137), the Low audit findings
+# AU-05 to AU-10 (item 130) (xvfb-run -a ./qb_v0100e_tests /tmp/shots)
+add_executable(qb_v0100e_tests v0100e_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100e_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100e_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+
+# 0.100.0 (audit of the rest, REST-1 to 12): the passphrase check, the mind map's right button and wheel, the Read Aloud page, the dictionary
+# offer, the pronunciation list, the recent actions of a crash report (xvfb-run -a ./qb_v0100t_tests /tmp/shots)
+add_executable(qb_v0100t_tests v0100t_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100t_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100t_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+
+# 0.100.0, the key store's wait (S-Z01): a wallet that never answers (a private session bus and a silent wallet) (./qb_v0100d_tests)
+add_executable(qb_v0100d_tests v0100d_tests.cpp)
+target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
+
+# 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
+# number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
+get_property(QB_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(t IN LISTS QB_TEST_TARGETS)
+  get_target_property(QB_T_TYPE ${t} TYPE)
+  if(QB_T_TYPE STREQUAL "EXECUTABLE")
+    target_sources(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/test_locale.cpp)
+  endif()
+endforeach()
+
+# 0.100.0 (the findings fixed only in part, finished): the checked WAV reader's cancel, the limits of the model check's process
+# (./qb_v0100x_tests; the other parts have their checks in v0100g, v0990f, v0100f and v0100d)
+add_executable(qb_v0100x_tests v0100x_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/transcription-model/TranscriptionModel.cpp)
+target_include_directories(qb_v0100x_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(qb_v0100x_tests PRIVATE qbcore Qt6::Widgets)

@@ -1,5 +1,6 @@
-// libqbai (0.99.0): the C interface of the AI engine package (src/tools/QbAi.h) over ggml, whisper.cpp, llama.cpp with
-// libmtmd (Pocket TTS), qwentts.cpp (Qwen3-TTS) and Sonic. Built against the pack of tools/get-ai-engine.sh
+// libqbai (0.99.0; interface version 3 since 0.100.0): the C interface of the AI engine package (src/tools/QbAi.h) over ggml,
+// whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic (Pocket TTS and with it llama.cpp left in 0.100.0: Read Aloud has one
+// model). Built against the pack of tools/get-ai-engine.sh
 // (engines/qbai/CMakeLists.txt); it lies beside those libraries in the package's engine/lib and finds them, and ggml's
 // compute modules, in its own folder (RUNPATH $ORIGIN).
 #define QBAI_BUILD 1
@@ -9,9 +10,6 @@
 
 #include <ggml-backend.h>
 #include <ggml.h>
-#include <llama.h>
-#include <mtmd-helper.h>
-#include <mtmd.h>
 #include <qwen.h>
 #include <sonic.h>
 #include <whisper.h>
@@ -104,7 +102,6 @@ void setup()
     std::call_once(g_setup, [] {
         ggml_log_set(ggmlLog, nullptr);
         whisper_log_set(ggmlLog, nullptr);
-        llama_log_set(ggmlLog, nullptr);
         qt_log_set(qwenLog, nullptr);
         const std::string dir = ownFolder();
         // the compute modules beside the libraries: the best CPU variant for this processor, Vulkan when it loads
@@ -112,7 +109,6 @@ void setup()
             ggml_backend_load_all_from_path(dir.c_str());
         else
             ggml_backend_load_all();
-        llama_backend_init();
         if (g_threads.load() <= 0) {
             const int cores = int(std::thread::hardware_concurrency());
             g_threads = cores > 6 ? cores * 3 / 4 : std::max(1, cores - 1);
@@ -244,24 +240,12 @@ int64_t modelMemory(int kind, const char *modelPath, const char *extraPath, int 
     switch (kind) {
     case QBAI_ASR_WHISPER:
         return a + a / 4 + 200 * kMiB;
-    case QBAI_TTS_POCKET:
-        return (a + b) + (a + b) / 5 + 256 * kMiB;
     case QBAI_TTS_QWEN:
         return (a + b) + (a + b) / 4 + 1024 * kMiB;
     default:
         return 0;
     }
 }
-
-struct Pocket {
-    llama_model *model = nullptr;
-    llama_context *ctx = nullptr;
-    mtmd_context *mtmd = nullptr;
-    mtmd_helper_gen_audio *gen = nullptr;
-    int rate = 24000;
-    int channels = 1;
-    bool cloning = false;
-};
 
 } // namespace
 
@@ -271,7 +255,6 @@ struct qbai_model {
     int threads = 1;
     int64_t bytes = 0;
     whisper_context *whisper = nullptr;
-    Pocket pocket;
     qt_context *qwen = nullptr;
     std::string qwenType;
     std::vector<std::string> voices, languages;
@@ -285,14 +268,6 @@ void freeModel(qbai_model *m)
         return;
     if (m->whisper)
         whisper_free(m->whisper);
-    if (m->pocket.gen)
-        mtmd_helper_gen_audio_free(m->pocket.gen);
-    if (m->pocket.mtmd)
-        mtmd_free(m->pocket.mtmd);
-    if (m->pocket.ctx)
-        llama_free(m->pocket.ctx);
-    if (m->pocket.model)
-        llama_model_free(m->pocket.model);
     if (m->qwen)
         qt_free(m->qwen);
     delete m;
@@ -331,69 +306,6 @@ qbai_model *loadWhisper(qbai_model *m, const qbai_load_params *p)
     for (int i = 0; i <= whisper_lang_max_id(); ++i)
         if (const char *code = whisper_lang_str(i))
             m->languages.emplace_back(code);
-    return m;
-}
-
-qbai_model *loadPocket(qbai_model *m, const qbai_load_params *p)
-{
-    ggml_backend_dev_t dev = p->device > 0 ? deviceHandle(p->device) : nullptr;
-    if (p->device > 0 && !dev) {
-        fail(QBAI_BAD_ARGS, "no such device");
-        freeModel(m);
-        return nullptr;
-    }
-    ggml_backend_dev_t devs[2] = {dev, nullptr};   // the CPU: an empty list, nothing is offloaded
-    llama_model_params mp = llama_model_default_params();
-    mp.devices = devs;
-    mp.n_gpu_layers = dev ? -1 : 0;
-    m->pocket.model = llama_model_load_from_file(p->model_path, mp);
-    if (!m->pocket.model) {
-        fail(QBAI_ERROR, std::string("llama.cpp could not load the model ") + p->model_path);
-        freeModel(m);
-        return nullptr;
-    }
-    llama_context_params cp = llama_context_default_params();
-    cp.embeddings = true;             // the hidden states go to the audio generation
-    cp.n_ctx = 4096;                  // one sentence or a paragraph at a time: bounds the KV cache
-    cp.n_threads = m->threads;
-    cp.n_threads_batch = m->threads;
-    m->pocket.ctx = llama_init_from_model(m->pocket.model, cp);
-    if (!m->pocket.ctx) {
-        fail(QBAI_ERROR, "llama.cpp could not make a context for the model");
-        freeModel(m);
-        return nullptr;
-    }
-    mtmd_context_params tp = mtmd_context_params_default();
-    tp.use_gpu = dev != nullptr;
-    tp.device = dev;
-    tp.n_threads = m->threads;
-    tp.print_timings = false;
-    tp.warmup = false;
-    m->pocket.mtmd = mtmd_init_from_file(p->extra_path, m->pocket.model, tp);
-    if (!m->pocket.mtmd) {
-        fail(QBAI_ERROR, std::string("libmtmd could not load ") + (p->extra_path ? p->extra_path : "(no mmproj)"));
-        freeModel(m);
-        return nullptr;
-    }
-    const mtmd_gen_audio_info info = mtmd_gen_audio_get_info(m->pocket.mtmd);
-    if (info.type != MTMD_GEN_AUDIO_TYPE_POCKETTTS) {
-        fail(QBAI_UNSUPPORTED, "the mmproj is not one of Pocket TTS");
-        freeModel(m);
-        return nullptr;
-    }
-    m->pocket.rate = info.sample_rate > 0 ? info.sample_rate : 24000;
-    m->pocket.channels = std::max(1, int(info.n_channels));
-    for (int32_t i = 0; i < info.n_voices; ++i)
-        if (const char *v = mtmd_gen_audio_voice_name(m->pocket.mtmd, i))
-            m->voices.emplace_back(v);
-    const mtmd_helper_cap cap = mtmd_helper_get_capabilities(m->pocket.model, m->pocket.mtmd);
-    m->pocket.cloning = cap.audio_gen_spk_ref && info.n_voices == 0;
-    m->pocket.gen = mtmd_helper_gen_audio_init(m->pocket.ctx, m->pocket.mtmd);
-    if (!m->pocket.gen) {
-        fail(QBAI_ERROR, "the context cannot run Pocket TTS's audio generation");
-        freeModel(m);
-        return nullptr;
-    }
     return m;
 }
 
@@ -457,8 +369,6 @@ qbai_model *load(const qbai_load_params *p)
     switch (p->kind) {
     case QBAI_ASR_WHISPER:
         return loadWhisper(m, p);
-    case QBAI_TTS_POCKET:
-        return loadPocket(m, p);
     case QBAI_TTS_QWEN:
         return loadQwen(m, p);
     default:
@@ -487,12 +397,6 @@ int modelInfo(qbai_model *m, qbai_model_info *out)
         out->sample_rate = WHISPER_SAMPLE_RATE;
         out->multilingual = whisper_is_multilingual(m->whisper);
         copyText(out->type, sizeof out->type, "whisper");
-        break;
-    case QBAI_TTS_POCKET:
-        out->sample_rate = m->pocket.rate;
-        out->multilingual = 0;
-        out->voice_clone = m->pocket.cloning ? 1 : 0;
-        copyText(out->type, sizeof out->type, "pocket-tts");
         break;
     case QBAI_TTS_QWEN:
         out->sample_rate = 24000;
@@ -699,6 +603,9 @@ int synthQwen(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
     const std::string lang = qwenLanguage(m, p->language);
     tp.lang = lang.empty() ? nullptr : lang.c_str();
     tp.seed = p->seed;
+    // version 3: the talker's temperature ("liveliness"); unset keeps the library's default
+    if (p->size >= int(sizeof(qbai_synth_params)) && p->temperature > 0.0f)
+        tp.temperature = p->temperature;
     std::vector<float> clip;
     if (v && v->clip && v->clip_samples > 0) {
         if (m->qwenType != "base")
@@ -745,135 +652,6 @@ int synthQwen(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
     return QBAI_OK;
 }
 
-// interleaved channels -> mono
-std::vector<float> toMono(const float *data, int64_t frames, int channels)
-{
-    std::vector<float> mono(size_t(std::max<int64_t>(frames, 0)));
-    for (int64_t i = 0; i < frames; ++i) {
-        float s = 0;
-        for (int c = 0; c < channels; ++c)
-            s += data[i * channels + c];
-        mono[size_t(i)] = s / float(channels);
-    }
-    return mono;
-}
-
-int synthPocket(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
-{
-    const qbai_voice *v = p->voice && p->voice->size >= int(sizeof(qbai_voice)) ? p->voice : nullptr;
-    Pocket &k = m->pocket;
-    mtmd_bitmap *voice = nullptr;
-    if (v && v->clip && v->clip_samples > 0) {
-        if (!k.cloning)
-            return fail(QBAI_UNSUPPORTED, "this Pocket TTS model has no voice encoder; choose one of its voices");
-        const std::vector<float> clip = resample(v->clip, v->clip_samples, v->clip_rate, k.rate);
-        voice = mtmd_bitmap_init_from_audio(clip.size(), clip.data());
-    } else if (!m->voices.empty()) {
-        const char *name = v && v->preset && *v->preset ? v->preset : m->voices.front().c_str();
-        voice = mtmd_gen_audio_get_voice(k.mtmd, name);
-        if (!voice)
-            return fail(QBAI_BAD_ARGS, std::string("the model has no voice \"") + name + "\"");
-    }
-    struct BitmapFree {
-        mtmd_bitmap *b;
-        ~BitmapFree() { if (b) mtmd_bitmap_free(b); }
-    } voiceGuard{voice};
-
-    const std::string text = p->text;
-    mtmd_helper_gen_audio_reset(k.gen);
-    mtmd_helper_gen_audio_inp inp = mtmd_helper_gen_audio_inp_default();
-    inp.stream = p->chunk != nullptr;
-    inp.seq_id = 0;
-    inp.prompt = text.c_str();
-    inp.prompt_len = text.size();
-    inp.speaker_ref = voice;
-    inp.out_type = MTMD_HELPER_GEN_AUDIO_OUTTYPE_PCM;
-    if (p->seed >= 0)
-        inp.seed = uint32_t(p->seed);
-    const int32_t set = mtmd_helper_gen_audio_set_input(k.gen, &inp);
-    if (set != 0)
-        return fail(set == 2 ? QBAI_BAD_ARGS : QBAI_ERROR, "Pocket TTS did not take the text");
-    llama_set_embeddings(k.ctx, true);
-    for (;;) {
-        const int32_t left = mtmd_helper_gen_audio_step_prompt(k.gen, int32_t(llama_n_batch(k.ctx)));
-        if (left < 0)
-            return fail(QBAI_ERROR, "Pocket TTS could not read the text");
-        if (left == 0)
-            break;
-        if (p->cancel && p->cancel(p->user) != 0)
-            return fail(QBAI_CANCELLED, "cancelled");
-    }
-    // the backbone's token is not used by Pocket TTS (its frames come from the hidden state), but the loop takes one
-    llama_sampler_chain_params sp = llama_sampler_chain_default_params();
-    llama_sampler *smpl = llama_sampler_chain_init(sp);
-    llama_sampler_chain_add(smpl, llama_sampler_init_top_k(40));
-    llama_sampler_chain_add(smpl, llama_sampler_init_top_p(0.95f, 1));
-    llama_sampler_chain_add(smpl, llama_sampler_init_temp(0.8f));
-    llama_sampler_chain_add(smpl, llama_sampler_init_dist(p->seed >= 0 ? uint32_t(p->seed) : LLAMA_DEFAULT_SEED));
-    struct SamplerFree {
-        llama_sampler *s;
-        ~SamplerFree() { llama_sampler_free(s); }
-    } samplerGuard{smpl};
-
-    std::vector<float> all;
-    auto take = [&](bool last) -> int {
-        int32_t rate = 0;
-        const char *data = nullptr;
-        size_t len = 0;
-        int64_t frames = 0;
-        if (last && mtmd_helper_gen_audio_flush(k.gen) != 0)
-            return fail(QBAI_ERROR, "Pocket TTS could not finish the audio");
-        if (mtmd_helper_gen_audio_get_output(k.gen, &rate, &data, &len, &frames) != 0)
-            return fail(QBAI_ERROR, "Pocket TTS gave no audio");
-        if (!data || len == 0)
-            return QBAI_OK;
-        const int64_t count = int64_t(len / sizeof(float));
-        const int64_t perChannel = k.channels > 1 ? count / k.channels : count;
-        std::vector<float> mono = k.channels > 1 ? toMono(reinterpret_cast<const float *>(data), perChannel, k.channels)
-                                                 : std::vector<float>(reinterpret_cast<const float *>(data),
-                                                                      reinterpret_cast<const float *>(data) + count);
-        if (p->chunk) {
-            if (!mono.empty() && p->chunk(mono.data(), int64_t(mono.size()), p->user) == 0)
-                return fail(QBAI_CANCELLED, "cancelled");
-        } else {
-            all = std::move(mono);   // without streaming the helper hands out the whole sentence at the end
-        }
-        return QBAI_OK;
-    };
-
-    const int32_t limit = mtmd_helper_gen_audio_max_frames(k.gen) > 0 ? mtmd_helper_gen_audio_max_frames(k.gen) : 3000;
-    llama_token sampled = llama_sampler_sample(smpl, k.ctx, -1);
-    const float *h = llama_get_embeddings_ith(k.ctx, -1);
-    std::vector<float> hState;
-    if (h)
-        hState.assign(h, h + llama_model_n_embd(k.model));
-    const float *state = hState.empty() ? nullptr : hState.data();
-    bool stop = false;
-    for (int32_t n = 0; !stop && n < limit; ++n) {
-        if (p->cancel && p->cancel(p->user) != 0)
-            return fail(QBAI_CANCELLED, "cancelled");
-        const float *next = nullptr;
-        if (mtmd_helper_gen_audio_step_gen(k.gen, sampled, state, &next, &stop) != 0)
-            return fail(QBAI_ERROR, "Pocket TTS failed while it spoke");
-        if (!next)
-            break;   // the end of the speech without a frame
-        state = next;
-        if (!stop)
-            sampled = llama_sampler_sample(smpl, k.ctx, -1);
-        if (p->chunk) {
-            const int rc = take(false);
-            if (rc != QBAI_OK)
-                return rc;
-        }
-    }
-    const int rc = take(true);
-    if (rc != QBAI_OK)
-        return rc;
-    if (!p->chunk && !putPcm(out, all.data(), int64_t(all.size()), k.rate))
-        return fail(QBAI_NO_MEMORY, "out of memory");
-    return QBAI_OK;
-}
-
 int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
 {
     t_error.clear();
@@ -883,12 +661,10 @@ int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
         out->count = 0;
         out->rate = 0;
     }
-    if (!m || !p || p->size < int(sizeof(qbai_synth_params)) || !p->text || !*p->text || (!p->chunk && !out))
+    if (!m || !p || p->size < int(QBAI_SYNTH_V2_SIZE) || !p->text || !*p->text || (!p->chunk && !out))
         return fail(QBAI_BAD_ARGS, "bad arguments");
     if (m->kind == QBAI_TTS_QWEN)
         return synthQwen(m, p, out);
-    if (m->kind == QBAI_TTS_POCKET)
-        return synthPocket(m, p, out);
     return fail(QBAI_BAD_ARGS, "the model does not speak");
 }
 
@@ -911,10 +687,14 @@ bool readAll(sonicStream s, int rate, qbai_pcm *out)
     return putPcm(out, buf.data(), std::max(got, 0), rate);
 }
 
-qbai_stretcher *stretchBegin(int rate, float speed)
+qbai_stretcher *stretchBeginPitch(int rate, float speed, float pitch)
 {
     if (rate <= 0 || !(speed >= 0.5f && speed <= 4.0f)) {
         fail(QBAI_BAD_ARGS, "speed must be between 0.5 and 4.0");
+        return nullptr;
+    }
+    if (!(pitch >= 0.5f && pitch <= 2.0f)) {
+        fail(QBAI_BAD_ARGS, "pitch must be between 0.5 and 2.0");
         return nullptr;
     }
     auto *s = new qbai_stretcher;
@@ -926,11 +706,13 @@ qbai_stretcher *stretchBegin(int rate, float speed)
         return nullptr;
     }
     sonicSetSpeed(s->stream, speed);
-    sonicSetPitch(s->stream, 1.0f);
+    sonicSetPitch(s->stream, pitch);
     sonicSetRate(s->stream, 1.0f);
     sonicSetQuality(s->stream, 1);
     return s;
 }
+
+qbai_stretcher *stretchBegin(int rate, float speed) { return stretchBeginPitch(rate, speed, 1.0f); }
 
 int stretchFeed(qbai_stretcher *s, const float *pcm, int64_t samples, qbai_pcm *out)
 {
@@ -958,11 +740,11 @@ int stretchEnd(qbai_stretcher *s, qbai_pcm *out)
     return rc;
 }
 
-int stretch(const float *pcm, int64_t samples, int rate, float speed, qbai_pcm *out)
+int stretchPitch(const float *pcm, int64_t samples, int rate, float speed, float pitch, qbai_pcm *out)
 {
     if (!out || (samples > 0 && !pcm))
         return fail(QBAI_BAD_ARGS, "bad arguments");
-    qbai_stretcher *s = stretchBegin(rate, speed);
+    qbai_stretcher *s = stretchBeginPitch(rate, speed, pitch);
     if (!s)
         return QBAI_BAD_ARGS;
     qbai_pcm first = {}, rest = {};
@@ -982,11 +764,16 @@ int stretch(const float *pcm, int64_t samples, int rate, float speed, qbai_pcm *
     return putPcm(out, all.data(), int64_t(all.size()), rate) ? QBAI_OK : fail(QBAI_NO_MEMORY, "out of memory");
 }
 
+int stretch(const float *pcm, int64_t samples, int rate, float speed, qbai_pcm *out)
+{
+    return stretchPitch(pcm, samples, rate, speed, 1.0f, out);
+}
+
 // ------------------------------------------------------------------ the table
 
 const char *engineVersion()
 {
-    static const std::string v = std::string("qbai 2; ") + QBAI_PARTS;
+    static const std::string v = std::string("qbai 3; ") + QBAI_PARTS;
     return v.c_str();
 }
 
@@ -1066,12 +853,14 @@ qbai_api makeApi(int version, int size)
     a.output_stop = outputStop;
     a.output_close = outputClose;
     a.output_played = outputPlayed;
+    a.stretch_pitch = stretchPitch;
     return a;
 }
 
-// version 1 callers get the table as they know it (the size says where it ends); version 2 the whole
+// older callers get the table as they know it (the size says where it ends); version 3 the whole
 const qbai_api kApi1 = makeApi(1, int(QBAI_API_V1_SIZE));
-const qbai_api kApi2 = makeApi(2, int(sizeof(qbai_api)));
+const qbai_api kApi2 = makeApi(2, int(QBAI_API_V2_SIZE));
+const qbai_api kApi3 = makeApi(3, int(sizeof(qbai_api)));
 
 } // namespace
 
@@ -1079,5 +868,5 @@ extern "C" const qbai_api *qbai_get_api(int version)
 {
     if (version < 1 || version > QBAI_API_VERSION)
         return nullptr;
-    return version == 1 ? &kApi1 : &kApi2;
+    return version == 1 ? &kApi1 : version == 2 ? &kApi2 : &kApi3;
 }

@@ -38,6 +38,8 @@
 #include "ui/ProjectCryptoUi.h"
 #include "text/TextUtil.h"
 
+#include <sys/resource.h>
+
 #include <QAction>
 #include <QApplication>
 #include <QCryptographicHash>
@@ -88,6 +90,31 @@ static void info(const QString &s)
 {
     std::printf("      %s\n", qPrintable(s));
     std::fflush(stdout);
+}
+
+static void pumpEvents(int ms)
+{
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < ms)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+}
+
+static QByteArray readHead(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.read(64) : QByteArray();
+}
+
+static QByteArray fileSha(const QString &path)
+{
+    QFile f(path);
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    if (!f.open(QIODevice::ReadOnly))
+        return QByteArray();
+    while (!f.atEnd())
+        h.addData(f.read(1 << 20));
+    return h.result();
 }
 
 static QByteArray readAll(const QString &path)
@@ -328,6 +355,59 @@ static void vaultBasics(const QString &W)
           QStringLiteral("a copy inside it keeps the bytes (no second encryption)"));
     check(safesave::copyFile(dir + QStringLiteral("/in2.txt"), W + QStringLiteral("/out.txt")) && readAll(W + QStringLiteral("/out.txt")) == "a file from outside",
           QStringLiteral("a copy out of it is decrypted"));
+    // LIVESYNC-8: a big file of an encrypted project is encrypted in pieces (never held whole in memory), the same OpenPGP file
+    {
+        const QString big = W + QStringLiteral("/big-plain.bin");
+        const qint64 bigSize = 160LL << 20;
+        {
+            QFile f(big);
+            QByteArray block(1 << 20, 0);
+            for (int i = 0; i < block.size(); ++i)
+                block[i] = char((i * 7 + 3) & 0xff);
+            bool wrote = f.open(QIODevice::WriteOnly);
+            for (qint64 n = 0; wrote && n < bigSize; n += block.size())
+                wrote = f.write(block) == block.size();
+            f.close();
+            check(wrote && QFileInfo(big).size() == bigSize, QStringLiteral("(a 160 MB file for the streaming checks)"));
+        }
+        bool handled = false;
+        QString sealErr;
+        check(!vault::sealFile(big, W + QStringLiteral("/outside/x.bin"), W + QStringLiteral("/big-out.bin"), &sealErr, &handled) && !handled
+                  && !QFile::exists(W + QStringLiteral("/big-out.bin")),
+              QStringLiteral("sealFile for a place outside the vault does nothing (the caller copies the file as it is)"));
+        struct rusage before, after;
+        getrusage(RUSAGE_SELF, &before);
+        const bool sealed = vault::sealFile(big, dir + QStringLiteral("/media/big.bin"), dir + QStringLiteral("/big.bin"), &sealErr, &handled);
+        getrusage(RUSAGE_SELF, &after);
+        const qint64 grewMB = (after.ru_maxrss - before.ru_maxrss) / 1024;   // (KB on Linux)
+        check(sealed && handled && vault::isSealedData(readHead(dir + QStringLiteral("/big.bin"))), QStringLiteral("sealFile writes an OpenPGP file"), sealErr);
+        check(grewMB < 100, QStringLiteral("... the 160 MB file never sat whole in memory (the peak grew by %1 MB)").arg(grewMB));
+        QString dec = W + QStringLiteral("/big-dec.bin");
+        bool copyHandled = false;
+        check(vault::copy(dir + QStringLiteral("/big.bin"), dec, &sealErr, &copyHandled) && QFileInfo(dec).size() == bigSize
+                  && fileSha(dec) == fileSha(big),
+              QStringLiteral("... and it decrypts to the same bytes"), sealErr);
+        // the save batch: a received file for an encrypted place
+        const QString target = dir + QStringLiteral("/media/received.bin");
+        QDir().mkpath(dir + QStringLiteral("/media"));
+        savebatch::Batch batch(dir, dir + QStringLiteral("/settings/test-journal.json"));
+        getrusage(RUSAGE_SELF, &before);
+        const bool staged = batch.stageFile(target, big, QStringLiteral("big"), QStringLiteral("test"), &sealErr);
+        const bool committed = staged && batch.commit(&sealErr);
+        getrusage(RUSAGE_SELF, &after);
+        check(committed && vault::isSealedData(readHead(target)), QStringLiteral("stageFile puts a plain file into an encrypted place encrypted"), sealErr);
+        check((after.ru_maxrss - before.ru_maxrss) / 1024 < 100, QStringLiteral("... without holding it whole in memory"));
+        check(vault::copy(target, dec, &sealErr, &copyHandled) && fileSha(dec) == fileSha(big), QStringLiteral("... and it decrypts to the same bytes"), sealErr);
+        qputenv("QB_TEST_SEAL_FAILS", "refused-big.bin");
+        check(!vault::sealFile(big, dir + QStringLiteral("/refused-big.bin"), dir + QStringLiteral("/refused-out.bin"), &sealErr, &handled)
+                  && handled && !QFile::exists(dir + QStringLiteral("/refused-out.bin")),
+              QStringLiteral("a file that cannot be encrypted is not written (never plain instead)"), sealErr);
+        qunsetenv("QB_TEST_SEAL_FAILS");
+        QFile::remove(big);
+        QFile::remove(dec);
+        QFile::remove(dir + QStringLiteral("/big.bin"));
+        QFile::remove(target);
+    }
     // pictures
     check(vault::saveImage(picture(Qt::red), dir + QStringLiteral("/p.png")) && vault::isSealedData(readAll(dir + QStringLiteral("/p.png"))),
           QStringLiteral("saveImage writes an encrypted picture"));
@@ -1392,6 +1472,7 @@ static void forgetFinding(const QString &W)
         check(btn != nullptr, QStringLiteral("(the Forget button is there)"));
         if (btn)
             btn->click();
+        pumpEvents(200);   // (REST-5: the key store answers in the background; the page goes on when it has)
     }
     QByteArray left;
     check(KeyStore::system().read(KeyStore::passphraseEntry(g_writer), &left) == KeyStore::Status::NotFound,
@@ -1461,6 +1542,7 @@ static void forgetFinding(const QString &W)
         EncryptionPage page;
         if (auto *btn = page.findChild<QPushButton *>(QStringLiteral("encForget")))
             btn->click();
+        pumpEvents(200);
     }
     check(KeyRing::device().isUnlocked(g_writer), QStringLiteral("forget again with the project open: still unlocked"));
     w.closeProject();

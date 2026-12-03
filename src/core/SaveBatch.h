@@ -53,6 +53,11 @@ public:
     // The new content of `target`, written beside it and synced. False with a reason (nothing changed).
     bool stage(const QString &target, const QByteArray &data, const QString &title, const QString &place,
                QString *error);
+    // 0.100.0 (AU-25): the same with the content of an existing file, copied in pieces (nothing big is held whole in memory)
+    // asStored: the content already is what the file holds on disk (an encrypted project's file as its host stores it): it is
+    // never sealed again
+    bool stageFile(const QString &target, const QString &source, const QString &title, const QString &place, QString *error,
+                   bool asStored = false);
     // Runs after the commit put every file in place (marks cleared, stamps taken)
     void after(std::function<void()> done);
     // 0.93.0: runs once every file is in place, also when the folders' sync then reports an error (stamps, what was read,
@@ -72,6 +77,8 @@ public:
     void drop();
 
 private:
+    bool stageImpl(const QString &target, const QByteArray &data, const QString &source, const QString &title, const QString &place, QString *error,
+                   bool asStored, bool sealFromFile = false);
     struct Item {
         QString target, staged, title, place;
         QByteArray sha, before;

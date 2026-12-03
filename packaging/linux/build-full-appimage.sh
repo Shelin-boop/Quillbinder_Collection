@@ -25,13 +25,18 @@ OUT="$BUILD/$APP_NAME-$VERSION-full${LABEL:+-$LABEL}-x86_64.AppImage"
 for t in appimagetool-x86_64.AppImage runtime-x86_64; do
     [ -f "$TOOLS/$t" ] || { echo "missing $TOOLS/$t (packaging/linux/build-appimage.sh fetches it)" >&2; exit 1; }
 done
-# every add-on of the source, nothing else (not the program update, not the media bundle, which
-# holds two of these packages again)
+# every add-on of the source that is not a part of the program (packaging/builtin-addons.txt: those are in the AppImage
+# already, packaging/linux/build-builtin-appimage.sh) and not a spelling dictionary (downloaded when its language is chosen),
+# nothing else (not the program update, not the media bundle, which holds two of these packages again): since 0.100.0 these
+# are the extra video and audio formats and the two engine packages
 packages=()
+BUILTIN=$(grep -v '^#' "$ROOT/packaging/builtin-addons.txt" | tr -s ' \n' '  ')
 # 0.99.0: an add-on folder with a file "may-be-missing" (the engine packages, built only where their pack is) is left out
 # when its package was not built, with a message
 for d in "$ROOT"/addons/*/; do
     id=$(basename "$d")
+    case " $BUILTIN " in *" $id "*) continue ;; esac
+    case "$id" in dictionary-*) continue ;; esac
     if [ ! -f "$ADDONS/$id.qbpkg" ] && [ -f "$d/may-be-missing" ]; then
         echo "left out: $id ($(head -1 "$d/may-be-missing"))"
         continue
@@ -50,14 +55,15 @@ cp "${packages[@]}" "$FULL/"
 cat > "$FULL/README.txt" <<TEXT
 $APP_NAME $VERSION${LABEL:+ $LABEL}, full version
 
-This AppImage is $APP_NAME with all its add-ons and the libraries they need included: audio and
-video in the commonly used formats (Media Playback with Qt Multimedia and FFmpeg, also the formats licensed under
-patents), the extra themes, the project templates, the compile format, the scriptwriting pack, the
-writing tools (Name Generator, Scratch Pad, Text Statistics) and the importers of web pages and old
-Word files. They are installed at the first start of this version (a window shows the progress), as
+This AppImage is $APP_NAME with its own add-ons built in (the extra themes, the project templates, the compile
+format, the scriptwriting pack, the writing tools, the importers, Media Playback, Speech Transcription and Translation
+Helper: the same as in the small AppImage) and, in addition, the extra video and audio formats (H.264, H.265, AAC and
+the other formats licensed under patents) and the engine packages of the AI functions and of handwriting recognition.
+These are installed at the first start of this version (a window shows the progress), as
 Help > Add-ons and Updates > Install Update or Add-on would install them, and can be switched off or
-removed in Help > Add-ons and Updates > Add-on Manager like any other add-on. Whether a patent license is needed to use some video and audio formats depends on the
-country. The licenses of every part: Help > Third-Party Licenses and the add-ons' own license files.
+removed in Help > Add-ons and Updates > Add-on Manager like any other add-on. Whether a patent license is needed to use
+some video and audio formats depends on the country. The licenses of every part: Help > Third-Party Licenses and the
+add-ons' own license files.
 TEXT
 # the start script: install the packages once per version, then start the program as before
 rm -f "$APPDIR/AppRun"
@@ -67,7 +73,12 @@ cat > "$APPDIR/AppRun" <<SCRIPT
 # version $VERSION (packaging/linux/build-full-appimage.sh), then starts the program.
 HERE=\$(dirname "\$(readlink -f "\$0")")
 BIN="\$HERE/usr/bin/$APP_ID"
+BMARK="\${XDG_DATA_HOME:-\$HOME/.local/share}/$APP_NAME/builtin-addons-installed-$VERSION"
 MARK="\${XDG_DATA_HOME:-\$HOME/.local/share}/$APP_NAME/full-addons-installed-$VERSION"
+# 0.100.0: the program's own parts first (packaging/linux/build-builtin-appimage.sh), as in the small AppImage
+if [ -d "\$HERE/usr/share/$APP_ID/builtin-addons" ] && [ ! -e "\$BMARK" ]; then
+    "\$BIN" --install-builtin-folder "\$HERE/usr/share/$APP_ID/builtin-addons" > /dev/null 2>&1
+fi
 if [ ! -e "\$MARK" ]; then
     # one call installs every package of the folder (0.94.0): with a window (the logo, a progress bar and what is
     # going on) when there is a display, else without; the marker is written when every package installed

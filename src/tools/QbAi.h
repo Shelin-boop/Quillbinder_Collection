@@ -1,9 +1,9 @@
 #pragma once
-/* The C interface of the AI engine package (0.99.0), version 1.
+/* The C interface of the AI engine package (0.99.0), version 3 since 0.100.0.
  *
  * The package "ai-engine" (addons/ai-engine) holds one ggml with its compute modules (the CPU variants and, on Linux and
- * Windows, Vulkan), whisper.cpp, llama.cpp with libmtmd (Pocket TTS), qwentts.cpp (Qwen3-TTS) and Sonic, and our wrapper
- * libqbai (engines/qbai), the only library anybody loads. The program has no link-time dependency on any of it: it opens
+ * Windows, Vulkan), whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic, and our wrapper libqbai (engines/qbai), the only
+ * library anybody loads. (Pocket TTS and llama.cpp's libraries left the package in 0.100.0: Read Aloud has one model.) The program has no link-time dependency on any of it: it opens
  * libqbai with QLibrary (dlopen) when an AI function is used, asks for qbai_get_api(QBAI_API_VERSION) and calls through
  * the struct of function pointers it returns. An add-on (Speech Transcription 1.10) gets the same struct from the
  * program (tool interface 1.3, ToolHost::aiEngine), so one process holds one engine.
@@ -36,7 +36,9 @@ extern "C" {
    qbai_transcribe_params and the function detect_language in qbai_api. A caller that wants them asks qbai_get_api(2) and falls
    back to qbai_get_api(1) (an older engine package); QBAI_API_VERSION is the newest this header knows, QBAI_API_V1_SIZE the
    size of the version 1 table. */
-#define QBAI_API_VERSION 2
+/* Version 3 (0.100.0) adds, at the end, `temperature` in qbai_synth_params and the function stretch_pitch in qbai_api; Pocket TTS
+   is gone (the kind value 2 stays unused: load refuses it). A caller asks qbai_get_api(3) for them and falls back to 2. */
+#define QBAI_API_VERSION 3
 /* the library's file name inside the package's engine/lib folder (Linux; Windows: qbai.dll) */
 #define QBAI_LIBRARY_LINUX "libqbai.so.1"
 #define QBAI_LIBRARY_WINDOWS "qbai.dll"
@@ -68,8 +70,13 @@ struct qbai_device {
 
 enum qbai_model_kind {
     QBAI_ASR_WHISPER = 1,      /* model_path: whisper.cpp's ggml .bin */
-    QBAI_TTS_POCKET = 2,       /* model_path: the Pocket TTS .gguf (llama.cpp), extra_path: its mmproj .gguf (libmtmd) */
-    QBAI_TTS_QWEN = 3          /* model_path: the Qwen3-TTS talker .gguf, extra_path: the 12 Hz tokenizer .gguf (qwentts.cpp) */
+    /* 2 was Pocket TTS (0.99.x); never reused */
+    QBAI_TTS_QWEN = 3,         /* model_path: the Qwen3-TTS talker .gguf, extra_path: the 12 Hz tokenizer .gguf (qwentts.cpp) */
+    /* 0.100.0: Kokoro (model_path: the ONNX file, extra_path: the voices .npz). NOT implemented by libqbai: the program's
+       ai::Model hands this kind to libqbkokoro of the package "kokoro-engine" (src/tools/QbKokoro.h); libqbai refuses it with
+       QBAI_BAD_ARGS like every kind it does not know. The number lives here so that a catalog entry has one kind namespace. */
+    QBAI_TTS_KOKORO = 4
+    /* 5 and above: room for more */
 };
 
 typedef struct qbai_model qbai_model;   /* one loaded model */
@@ -89,11 +96,11 @@ struct qbai_model_info {
     int device;
     int sample_rate;           /* TTS: the rate of the PCM it makes (24000); ASR: the rate it takes (16000) */
     int64_t bytes;             /* the memory it takes (the estimate of model_memory) */
-    int voices;                /* voice_name(0 .. voices-1): Pocket TTS's presets, a Qwen CustomVoice model's speakers */
+    int voices;                /* voice_name(0 .. voices-1): a Qwen CustomVoice model's speakers */
     int languages;             /* language_name(0 .. languages-1) */
     int multilingual;          /* whisper: 0 for an English-only model */
-    int voice_clone;           /* 1: a reference clip is taken (Qwen Base; Pocket TTS with its voice encoder) */
-    char type[32];             /* Qwen: "base", "custom_voice", "voice_design"; Pocket TTS: "pocket-tts"; whisper: "whisper" */
+    int voice_clone;           /* 1: a reference clip is taken (Qwen Base) */
+    char type[32];             /* Qwen: "base", "custom_voice", "voice_design"; whisper: "whisper" */
 };
 
 /* ---- speech recognition */
@@ -121,8 +128,8 @@ struct qbai_transcribe_params {
 /* ---- speech synthesis */
 struct qbai_voice {
     int size;                  /* sizeof(struct qbai_voice) */
-    const char *preset;        /* Pocket TTS: one of voice_name() (NULL: the first); Qwen CustomVoice: a speaker */
-    const float *clip;         /* a reference clip (Qwen Base; Pocket TTS with voice cloning): mono float PCM */
+    const char *preset;        /* Qwen CustomVoice: a speaker (one of voice_name()) */
+    const float *clip;         /* a reference clip (Qwen Base): mono float PCM */
     int64_t clip_samples;
     int clip_rate;             /* its sample rate; resampled to the model's rate when it differs */
     const char *clip_text;     /* what is said in the clip (Qwen Base: closer to the voice), may be NULL */
@@ -138,7 +145,7 @@ struct qbai_pcm {
 struct qbai_synth_params {
     int size;                  /* sizeof(struct qbai_synth_params) */
     const char *text;          /* one sentence or a short paragraph */
-    const char *language;      /* "en", "de", ... (Qwen: its language; NULL or "auto": the model decides; Pocket TTS: not used) */
+    const char *language;      /* "en", "de", ... (Qwen: its language; NULL or "auto": the model decides) */
     const struct qbai_voice *voice;   /* NULL: the model's default voice */
     int64_t seed;              /* -1: random */
     /* streaming: each new piece of PCM (mono, the model's rate) as soon as it is made; return 0 to stop. NULL: the whole
@@ -146,7 +153,12 @@ struct qbai_synth_params {
     int (*chunk)(const float *pcm, int64_t samples, void *user);
     int (*cancel)(void *user); /* not 0: stop (synthesize returns QBAI_CANCELLED); may run on a thread of the engine */
     void *user;
+    /* ---- version 3 (read only when `size` reaches it) */
+    float temperature;         /* > 0: the talker's sampling temperature ("liveliness"); 0 or less: the engine's own default */
 };
+
+/* offset of the first version 3 field of qbai_synth_params */
+#define QBAI_SYNTH_V2_SIZE offsetof(struct qbai_synth_params, temperature)
 
 struct qbai_stretcher;         /* Sonic's stream, for PCM that comes in pieces */
 typedef struct qbai_output qbai_output;   /* a sound output (output_open) */
@@ -209,10 +221,15 @@ struct qbai_api {
     void (*output_close)(qbai_output *out);   /* NULL is allowed */
     /* The frames played so far of what was written since the open (or the last stop). */
     int64_t (*output_played)(qbai_output *out);
+
+    /* ---- version 3 */
+    /* Sonic: speed (0.5 .. 4.0) and pitch (0.5 .. 2.0; 1.0 = unchanged) changed at once; the whole PCM in, the whole PCM out. */
+    int (*stretch_pitch)(const float *pcm, int64_t samples, int rate, float speed, float pitch, struct qbai_pcm *out);
 };
 
-/* the size of the version 1 table (what an engine package of version 1 reports in `size`) */
+/* the size of the version 1 table (what an engine package of version 1 reports in `size`), and of version 2's */
 #define QBAI_API_V1_SIZE offsetof(struct qbai_api, detect_language)
+#define QBAI_API_V2_SIZE offsetof(struct qbai_api, stretch_pitch)
 
 /* The one entry of libqbai: NULL when version is above the library's own (or below 1). The program and add-ons never
    link it: they look it up by name (QLibrary::resolve("qbai_get_api"), dlsym, GetProcAddress) as qbai_get_api_fn. */

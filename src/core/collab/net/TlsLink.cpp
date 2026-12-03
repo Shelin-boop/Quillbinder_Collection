@@ -1,15 +1,21 @@
 // The TLS 1.3 link and the listener of Live Sync: see TlsLink.h.
 #include "core/collab/net/TlsLink.h"
 
+#include "core/TestSwitches.h"
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
+#include <QJsonArray>
+#include <QMessageAuthenticationCode>
 #include <QRegularExpression>
 #include <QTimer>
 
 #ifdef QB_HAVE_BOTAN_TLS
 #include <botan/credentials_manager.h>
+#include <botan/ec_group.h>
+#include <botan/ecdsa.h>
 #include <botan/tls.h>
 #include <botan/tls_exceptn.h>
 #include <botan/tls_policy.h>
@@ -25,6 +31,20 @@ using Trust = PeerInfo::Trust;
 
 // ---- trust policies ----
 
+static std::function<QList<TrustPolicy::KnockKey>()> peerKeys(const PeerStore *peers)
+{
+    return [peers] {
+        QList<TrustPolicy::KnockKey> l;
+        if (peers)
+            for (const PeerRecord &r : peers->peers()) {
+                const QByteArray sec = r.pairSecret();
+                if (!sec.isEmpty())
+                    l.append({sec, r.pin});
+            }
+        return l;
+    };
+}
+
 TrustPolicy TrustPolicy::paired(const PeerStore *peers)
 {
     TrustPolicy p;
@@ -33,6 +53,7 @@ TrustPolicy TrustPolicy::paired(const PeerStore *peers)
             return Trust::Paired;
         return isServer ? Trust::Unknown : Reject;
     };
+    p.knockKeys = peerKeys(peers);
     return p;
 }
 
@@ -44,6 +65,8 @@ TrustPolicy TrustPolicy::pairing(std::function<bool()> open)
             return isServer ? Trust::Unknown : Reject;
         return Trust::Pairing;
     };
+    p.asksPairing = true;
+    p.pairingOpen = open ? open : std::function<bool()>([] { return true; });
     return p;
 }
 
@@ -57,13 +80,24 @@ TrustPolicy TrustPolicy::pairedOrPairing(const PeerStore *peers, std::function<b
             return Trust::Pairing;
         return isServer ? Trust::Unknown : Reject;
     };
+    p.knockKeys = peerKeys(peers);
+    p.pairingOpen = windowOpen;
     return p;
 }
 
-TrustPolicy TrustPolicy::pinned(const QByteArray &pin)
+TrustPolicy TrustPolicy::pinned(const QByteArray &pin, const PeerStore *peers)
 {
     TrustPolicy p;
     p.decide = [pin](const QByteArray &seen, bool) { return seen == pin ? Trust::Paired : Reject; };
+    p.acceptOwnPin = [] { return true; };
+    p.knockKeys = [pin, peers] {
+        QList<KnockKey> l;
+        PeerRecord r;
+        if (peers && peers->find(pin, &r) && !r.pairSecret().isEmpty())
+            l.append({r.pairSecret(), pin});
+        l.append({DeviceIdentity::pinSecret(pin), QByteArray()});
+        return l;
+    };
     return p;
 }
 
@@ -106,13 +140,17 @@ void TlsLink::onReadyRead() {}
 void TlsLink::onSocketClosed() {}
 void TlsLink::activated() {}
 void TlsLink::onFrames(const QList<Frame> &) {}
+void TlsLink::sendIdentity() {}
+void TlsLink::sendHello() {}
+void TlsLink::onAuthFrame(const Frame &) {}
+QByteArray TlsLink::tlsPeerCertificate() const { return QByteArray(); }
 void TlsLink::sendRaw(const Frame &) {}
 
 #else
 
 namespace {
 
-// the keys this side shows
+// the key this side shows in the TLS handshake: made for this connection alone (LIVESYNC-5)
 class Creds : public Botan::Credentials_Manager {
 public:
     explicit Creds(DeviceIdentity::Impl *id) : id(id) {}
@@ -161,8 +199,6 @@ struct TlsLink::Impl {
         FrameReader reader;
         QList<Frame> inbox;
         bool active = false;
-        bool rejected = false;
-        PeerInfo seen;
 
         void tls_emit_data(std::span<const uint8_t> data) override
         {
@@ -176,29 +212,23 @@ struct TlsLink::Impl {
         }
         void tls_alert(Botan::TLS::Alert) override {}
         void tls_session_activated() override { active = true; }
+        QByteArray peerCert;
         void tls_verify_cert_chain(const std::vector<Botan::X509_Certificate> &chain,
                                    const std::vector<std::optional<Botan::OCSP::Response>> &,
                                    const std::vector<Botan::Certificate_Store *> &, Botan::Usage_Type, std::string_view,
                                    const Botan::TLS::Policy &) override
         {
+            // the certificate of the handshake is a throwaway one and proves nothing about the device: only that it is well formed
+            // and signed by its own key (the channel binding ties the identity proof of the device to this very connection)
             const auto reject = [&] {
-                rejected = true;
-                throw Botan::TLS::TLS_Exception(Botan::TLS::Alert::BadCertificate, "the peer's key is not accepted");
+                throw Botan::TLS::TLS_Exception(Botan::TLS::Alert::BadCertificate, "the peer's certificate is not accepted");
             };
             if (chain.size() != 1 || !chain[0].is_self_signed())
                 reject();
             const auto key = chain[0].subject_public_key();
             if (!key || key->algo_name() != "ECDSA" || !chain[0].check_signature(*key))
                 reject();
-            const std::vector<uint8_t> &spki = chain[0].subject_public_key_info();
-            const QByteArray der(reinterpret_cast<const char *>(spki.data()), qsizetype(spki.size()));
-            seen.pin = DeviceIdentity::pinOfPublicKey(der);
-            seen.publicKey = der;
-            seen.deviceId = DeviceIdentity::deviceIdOfPin(seen.pin);
-            const Trust v = trust.decide ? trust.decide(seen.pin, server) : TrustPolicy::Reject;
-            if (v == TrustPolicy::Reject || (!server && v == Trust::Unknown))
-                reject();
-            seen.trust = v;
+            peerCert = toQ(chain[0].BER_encode());
         }
     };
 
@@ -208,6 +238,7 @@ struct TlsLink::Impl {
     std::unique_ptr<Botan::TLS::Channel> chan;
     QTimer timer;
     DeviceIdentity *self = nullptr;
+    DeviceIdentity::Impl ephemeral; // (the throwaway key and certificate of this connection)
 };
 
 bool TlsLink::available() { return true; }
@@ -219,7 +250,9 @@ TlsLink::TlsLink(QTcpSocket *socket, Role r, DeviceIdentity *self, TrustPolicy t
     qRegisterMetaType<qb::collab::net::Link::State>();
     sock->setParent(this);
     d->self = self;
-    d->creds = std::make_shared<Creds>(self->impl());
+    d->ephemeral.key = std::make_shared<Botan::ECDSA_PrivateKey>(*sharedRng(), Botan::EC_Group::from_name("secp256r1"));
+    d->ephemeral.cert = makeDeviceCertificate(*d->ephemeral.key);
+    d->creds = std::make_shared<Creds>(&d->ephemeral);
     d->cb->q = this;
     d->cb->trust = std::move(trust);
     d->cb->server = r == Role::Server;
@@ -303,7 +336,7 @@ void TlsLink::onReadyRead()
     try {
         d->chan->received_data(reinterpret_cast<const uint8_t *>(bytes.constData()), size_t(bytes.size()));
     } catch (const std::exception &) {
-        failWith(d->cb->rejected ? QStringLiteral("IDENTITY_MISMATCH") : QStringLiteral("TLS_ERROR"));
+        failWith(QStringLiteral("TLS_ERROR"));
         return;
     }
     if (d->cb->reader.error() != FrameError::None) {
@@ -343,25 +376,184 @@ void TlsLink::sendBytesForTest(const QByteArray &bytes)
     }
 }
 
+QByteArray TlsLink::tlsPeerCertificate() const { return d->cb->peerCert; }
+
+namespace {
+QByteArray knockMac(const QByteArray &secret, const QByteArray &binding)
+{
+    return QMessageAuthenticationCode::hash(QByteArrayLiteral("QB-LS-KNOCK1 ") + binding, secret, QCryptographicHash::Sha256);
+}
+bool sameBytes(const QByteArray &a, const QByteArray &b)
+{
+    if (a.size() != b.size())
+        return false;
+    uchar diff = 0;
+    for (qsizetype i = 0; i < a.size(); ++i)
+        diff |= uchar(a.at(i)) ^ uchar(b.at(i));
+    return diff == 0;
+}
+// what the device key signs: the role, the channel of this connection and (for the client) the server's pin
+QByteArray proofBytes(bool serverProof, const QByteArray &binding, const QByteArray &serverPin)
+{
+    return (serverProof ? QByteArrayLiteral("QB-LS-ID-S1 ") : QByteArrayLiteral("QB-LS-ID-C1 ")) + binding + serverPin;
+}
+} // namespace
+
 void TlsLink::activated()
 {
-    helloSent = true;
+    helloSent = true; // (the identity exchange has started; the HELLO follows it)
     proto = QStringLiteral("TLS v1.3"); // (the policy allows nothing else)
-    info.pin = d->cb->seen.pin;
-    info.publicKey = d->cb->seen.publicKey;
-    info.deviceId = d->cb->seen.deviceId;
-    info.trust = d->cb->seen.trust;
     d->timer.start(helloMs);
-    if (role == Role::Server && info.trust == Trust::Unknown) {
-        // a key we do not know: one word, then nothing more (no names, no counts)
-        sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("ERROR")}, {QStringLiteral("code"), QStringLiteral("NOT_PAIRED")}}));
-        failWith(QStringLiteral("NOT_PAIRED"));
+    try {
+        const auto k = d->chan->key_material_export("QB-LS-CHANNEL-1", "", 32);
+        binding = QByteArray(reinterpret_cast<const char *>(k.begin()), qsizetype(k.length()));
+    } catch (const std::exception &) {
+        binding.clear();
+    }
+    if (binding.size() != 32) {
+        failWith(QStringLiteral("TLS_ERROR"));
         return;
     }
+    if (role == Role::Server) {
+        phase = Phase::AwaitKnock;
+        return;
+    }
+    // the client speaks first, and only with what proves that it belongs to the server it means
+    phase = Phase::AwaitServerId;
+    if (noKnock) {
+        sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("KNOCK")}, {QStringLiteral("m"), QJsonArray()}}));
+        return;
+    }
+    if (d->cb->trust.asksPairing) {
+        sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("KNOCK")}, {QStringLiteral("pair"), true}}));
+        return;
+    }
+    QJsonArray macs;
+    if (d->cb->trust.knockKeys)
+        for (const TrustPolicy::KnockKey &k : d->cb->trust.knockKeys())
+            macs.append(QString::fromLatin1(knockMac(k.secret, binding).toHex()));
+    sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("KNOCK")}, {QStringLiteral("m"), macs}}));
+}
+
+void TlsLink::sendIdentity()
+{
+    // the proof of this device: its public key and a signature of its key over this connection's channel binding
+    QByteArray sig = d->self->sign(proofBytes(role == Role::Server, binding, role == Role::Server ? QByteArray() : info.pin));
+    if (forgeProof && !sig.isEmpty())
+        sig[0] = char(sig.at(0) ^ 0x5a);
+    sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("ID")},
+                                    {QStringLiteral("k"), QString::fromLatin1(d->self->publicKeyDer().toBase64())},
+                                    {QStringLiteral("s"), QString::fromLatin1(sig.toBase64())}}));
+}
+
+void TlsLink::sendHello()
+{
+    phase = Phase::Hello;
     if (!quiet)
         sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("HELLO")},
-                                        {QStringLiteral("v"), 1},
+                                        {QStringLiteral("v"), QB_TEST_ENV_SET("QB_LS_HELLO_V") ? QB_TEST_ENV("QB_LS_HELLO_V").toInt() : kHelloVersion}, // (the switch: a fake peer of another version)
                                         {QStringLiteral("id"), d->self->deviceId()}}));
+}
+
+// the frames of the identity exchange (before the HELLO)
+void TlsLink::onAuthFrame(const Frame &f)
+{
+    bool ok = false;
+    const QJsonObject o = f.object(&ok);
+    const QString t = o.value(QStringLiteral("t")).toString();
+    if (!ok) {
+        failWith(QStringLiteral("BAD_FRAME"));
+        return;
+    }
+    const TrustPolicy &trust = d->cb->trust;
+    const auto refuseUnknown = [&] {
+        // a stranger: one word, then nothing more (no key, no name, no count)
+        sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("ERROR")}, {QStringLiteral("code"), QStringLiteral("NOT_PAIRED")}}));
+        info.trust = Trust::Unknown;
+        failWith(QStringLiteral("NOT_PAIRED"));
+    };
+    if (phase == Phase::AwaitKnock) {
+        if (t != QLatin1String("KNOCK")) {
+            failWith(QStringLiteral("BAD_FRAME"));
+            return;
+        }
+        bool admitted = false;
+        claimedPin.clear();
+        if (o.value(QStringLiteral("pair")).toBool()) {
+            admitted = trust.pairingOpen && trust.pairingOpen();
+        } else {
+            const QJsonArray macs = o.value(QStringLiteral("m")).toArray();
+            if (macs.size() > 8) {
+                failWith(QStringLiteral("BAD_FRAME"));
+                return;
+            }
+            QList<TrustPolicy::KnockKey> keys;
+            if (trust.knockKeys)
+                keys = trust.knockKeys();
+            if (trust.acceptOwnPin ? trust.acceptOwnPin() : !trust.knockKeys)
+                keys.append({DeviceIdentity::pinSecret(d->self->pin()), QByteArray()});
+            {
+                for (const TrustPolicy::KnockKey &k : std::as_const(keys)) {
+                    const QByteArray want = knockMac(k.secret, binding);
+                    for (const QJsonValue &m : macs)
+                        if (sameBytes(QByteArray::fromHex(m.toString().toLatin1()), want)) {
+                            if (!admitted)
+                                claimedPin = k.pin; // (the first that fits: the secret of a pairing comes before the pin's)
+                            admitted = true;
+                        }
+                }
+            }
+        }
+        if (!admitted) {
+            refuseUnknown();
+            return;
+        }
+        phase = Phase::AwaitClientId;
+        sendIdentity();
+        return;
+    }
+    if (phase == Phase::AwaitServerId && t == QLatin1String("ERROR")) {
+        static const QRegularExpression valid(QStringLiteral("^[A-Z_]{1,32}$"));
+        const QString c = o.value(QStringLiteral("code")).toString();
+        failWith(valid.match(c).hasMatch() ? c : QStringLiteral("BAD_FRAME"));
+        return;
+    }
+    if ((phase == Phase::AwaitServerId || phase == Phase::AwaitClientId) && t == QLatin1String("ID")) {
+        const QByteArray der = QByteArray::fromBase64(o.value(QStringLiteral("k")).toString().toLatin1());
+        const QByteArray sig = QByteArray::fromBase64(o.value(QStringLiteral("s")).toString().toLatin1());
+        const bool fromServer = phase == Phase::AwaitServerId;
+        const QByteArray pin = DeviceIdentity::pinOfPublicKey(der);
+        if (der.isEmpty() || der.size() > 512 || sig.isEmpty() ||
+            !DeviceIdentity::verify(der, proofBytes(fromServer, binding, fromServer ? QByteArray() : d->self->pin()), sig)) {
+            failWith(QStringLiteral("IDENTITY_MISMATCH"));
+            return;
+        }
+        info.pin = pin;
+        info.publicKey = der;
+        info.deviceId = DeviceIdentity::deviceIdOfPin(pin);
+        const Trust v = trust.decide ? trust.decide(pin, role == Role::Server) : TrustPolicy::Reject;
+        if (v == TrustPolicy::Reject || (role == Role::Client && v == Trust::Unknown)) {
+            failWith(QStringLiteral("IDENTITY_MISMATCH"));
+            return;
+        }
+        info.trust = v;
+        if (role == Role::Server) {
+            // (the secret of the knock belongs to a device: another key than that device's does not come in with it)
+            if (v == Trust::Unknown || (!claimedPin.isEmpty() && claimedPin != pin)) {
+                info.pin.clear();
+                info.publicKey.clear();
+                info.deviceId.clear();
+                refuseUnknown();
+                return;
+            }
+            sendHello();
+        } else {
+            sendIdentity();
+            sendHello();
+        }
+        return;
+    }
+    failWith(QStringLiteral("BAD_FRAME"));
 }
 
 void TlsLink::onFrames(const QList<Frame> &frames)
@@ -369,6 +561,10 @@ void TlsLink::onFrames(const QList<Frame> &frames)
     for (const Frame &f : frames) {
         if (st == State::Closed)
             return;
+        if (phase != Phase::Hello) {
+            onAuthFrame(f);
+            continue;
+        }
         if (!helloSeen) {
             // the first frame is the peer's HELLO (or, for a client, the server's ERROR)
             bool ok = false;
@@ -382,6 +578,10 @@ void TlsLink::onFrames(const QList<Frame> &frames)
                 static const QRegularExpression valid(QStringLiteral("^[A-Z_]{1,32}$"));
                 const QString c = o.value(QStringLiteral("code")).toString();
                 failWith(valid.match(c).hasMatch() ? c : QStringLiteral("BAD_FRAME"));
+                return;
+            }
+            if (t == QLatin1String("HELLO") && o.value(QStringLiteral("v")).toInt() != kHelloVersion) {
+                failWith(QStringLiteral("PROTOCOL_VERSION"));
                 return;
             }
             if (t != QLatin1String("HELLO") || o.value(QStringLiteral("id")).toString() != info.deviceId) {

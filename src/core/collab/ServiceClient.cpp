@@ -21,7 +21,7 @@ ServiceClient::ServiceClient(net::Link *link, QObject *parent) : QObject(parent)
     connect(link, &net::Link::frameReceived, this, &ServiceClient::onFrame);
     connect(link, &net::Link::closed, this, [this](const QString &) {
         m_gone = true;
-        m_follower.setReadOnly(true, tr("the connection to the Live Sync service was lost"));
+        m_follower.setReadOnly(true, tr("the connection to the Live Sync service was lost"), false);
         emit serviceGone();
         emit stateChanged();
     });
@@ -122,7 +122,7 @@ void ServiceClient::applyState(const QJsonObject &m)
         mine << v.toString();
     m_follower.setMine(mine);
     m_tokens = m.value(QStringLiteral("mineTokens")).toObject();
-    m_follower.setReadOnly(m_readOnly, m_readOnlyReason);
+    m_follower.setReadOnly(m_readOnly, m_readOnlyReason, m.value(QStringLiteral("readOnlyFixed")).toBool());
 }
 
 void ServiceClient::onFrame(const Frame &f)
@@ -171,6 +171,8 @@ void ServiceClient::onFrame(const Frame &f)
                           m.value(QStringLiteral("ops")).toArray(), paths, m.value(QStringLiteral("revs")).toObject());
     } else if (t == QLatin1String(local::REPLACED)) {
         emit replicaReplaced();
+    } else if (t == QLatin1String(local::ENDED)) {
+        emit sharingEnded();
     } else if (t == QLatin1String(local::RESULT)) {
         const QString opId = m.value(QStringLiteral("opId")).toString();
         m_open.removeAll(opId);

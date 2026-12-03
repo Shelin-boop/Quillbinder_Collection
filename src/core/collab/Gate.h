@@ -41,8 +41,13 @@ public:
 
     // This device has the Reader role, or the project is not writable here for another reason (text of the reason: the
     // part of a sentence that follows "cannot be changed here:").
-    void setReadOnly(bool on, const QString &reason = QString());
+    // `fixed`: the reason does not pass by itself (the Reader role, Live Sync turned off on this device); not fixed: a state that passes
+    // (not connected, being brought up to date), where what a writer types is kept as a draft ("Your changes are kept on this device")
+    void setReadOnly(bool on, const QString &reason = QString(), bool fixed = true);
     bool isReadOnly() const { return m_readOnly; }
+    // read-only for a reason that is fixed: the fields take no input (0.100.0, S-F01/S-F06); read-only for a passing state: they take
+    // input, and the gate keeps it as a draft (the editors took keys there at 0.99.0; keys typed in a moment of reconnecting were lost)
+    bool isFixedReadOnly() const { return m_readOnly && m_readOnlyFixed; }
     // a resource ("doc:<id>", "structure", "settings", "object:<oid>", "mindmap:<id>", "project") locked by another device
     void setHeldElsewhere(const QString &resource, const QString &deviceName);
     void clearHeld(const QString &resource);
@@ -60,6 +65,7 @@ private:
     mutable QMutex m_lock;
     QStringList m_refused;
     bool m_readOnly = false;
+    bool m_readOnlyFixed = true;
     QString m_readOnlyReason;
     QHash<QString, QString> m_held; // resource -> device name
 };

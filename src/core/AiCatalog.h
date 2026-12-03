@@ -8,20 +8,22 @@
 // Format 1 (the pattern of models-4's catalog.json of Translation Helper):
 //   {"format": 1, "release": "models-5",
 //    "models": [{
-//      "id": "pocket-tts-en",                   unique; the folder <data>/ai-models/<id>
-//      "title": "Pocket TTS, English", "summary": "...",
+//      "id": "qwen3-tts-1.7b-q8",              unique; the folder <data>/ai-models/<id>
+//      "title": "Qwen3-TTS 1.7B, Q8_0", "summary": "...",
 //      "kinds": ["tts"],                        "tts", "asr", "handwriting": which settings pages show it
-//      "engine": "pocket-tts",                  "whisper", "pocket-tts", "qwen3-tts" (the AI engine) or "onnx" (handwriting)
+//      "engine": "qwen3-tts",                   "whisper", "qwen3-tts" (the AI engine), "kokoro" (0.100.0: the Kokoro engine package; model = the ONNX file, extra = the voices .npz) or "onnx" (handwriting); 0.100.0: no more "pocket-tts"
 //      "languages": ["en"],                     ISO 639-1 codes; ["*"]: many
-//      "voices": ["alba", "marius"],            optional: the preset voices (for the page; the engine lists them too)
+//      "voices": ["ryan", "vivian"],            optional: the speakers of a CustomVoice model (for the page; the engine lists them too)
 //      "license": "CC-BY-4.0", "licenseUrl": "...", "credit": "...", "source": "<the original, with its commit>",
 //      "nonCommercial": false,                  true: shown with the license before the download
 //      "sizeMB": 236,                           the download
 //      "memoryMB": 600,                         what it needs loaded (ModelMemory's figure; the engine's estimate without it)
 //      "release": "models-5",                   optional: another release than the catalog's
-//      "model": "pocket-tts.gguf",              the file the engine loads (a name of "files")
-//      "extra": "mmproj-pocket-tts.gguf",       its second file: the mmproj (Pocket TTS), the tokenizer (Qwen); optional
-//      "files": [{"name": "pocket-tts.gguf", "asset": "pocket-tts-en--pocket-tts.gguf", "size": 123, "sha256": "..."},
+//      "model": "qwen3-tts.gguf",               the file the engine loads (a name of "files")
+//      "extra": "tokenizer-12hz-Q8_0.gguf",     its second file: the tokenizer (Qwen); optional
+//      "files": [{"name": "qwen3-tts.gguf", "asset": "qwen3-tts-1.7b-q8--qwen3-tts.gguf", "size": 123, "sha256": "..."},
+//                {"name": "ggml-x.bin", "url": "https://.../ggml-x.bin", "size": 123, "sha256": "..."},   0.100.0: a file at an address of its
+//                                                                      own (not on the project's release): https only, size and SHA-256 as always
 //                {"name": "big.gguf", "size": 3000000000, "sha256": "<of the whole file>",
 //                 "parts": [{"asset": "x--big.gguf.part1", "size": ..., "sha256": "..."}, ...]}]   a file above 2 GB in parts
 //    }]}
@@ -40,6 +42,7 @@ namespace ai {
 struct CatalogFile {
     QString name;                 // in the model's folder
     QString asset;                // on the release (empty for a file in parts)
+    QString url;                  // 0.100.0: the file's own address instead of the release's (the speech model on Hugging Face); https only
     qint64 size = 0;
     QString sha256;               // lower-case hex
     QList<CatalogFile> parts;     // a file in parts: each with asset, size and sha256
@@ -74,6 +77,11 @@ struct Catalog {
 // <data>/ai-models: ~/.local/share/Quillbinder/ai-models (Windows: the folder "data" of the program folder)
 QString modelsRoot();
 QString modelDir(const QString &id);
+// Removes a file or folder; a symbolic link is removed itself and never followed (0.100.0, audit MODELS-2).
+bool removePathNoFollow(const QString &path);
+// audit MODELS-10: true when a graphics card the engine reported has room for `needBytes` by the memory rule (at most 80 % of the
+// card's memory); its name in `card`. The cards are known only after the AI engine was loaded once.
+bool fitsOnACard(qint64 needBytes, QString *card = nullptr);
 bool isInstalled(const CatalogModel &m);
 // the path of an installed model's "model" or "extra" file ("" when it is not installed)
 QString modelFile(const CatalogModel &m, const QString &role);

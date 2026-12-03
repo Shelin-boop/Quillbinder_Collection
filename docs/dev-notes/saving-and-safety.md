@@ -2,6 +2,33 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The rest of the audit (0.100.0, REST-1 to 12, suite `v0100t`)
+
+- `Passphrase.cpp`: a letter run of 3 or more is "in a word" (2.3 bits a letter) when two or more such runs exist, or when it alone looks like a word
+  (`wordLike`: no capitals in its script, or all small / all capitals / one capital first, a fifth of the letters vowels, at most 4 consonants in a row).
+  A word of the EFF list costs log2(list size) in the cheapest reading (the suggestion draws from it).
+- `KeyStore.cpp`: `gaveUpAt` (not a session flag any more): reads wait out 5 minutes after a timeout, a late answer of the abandoned job clears it, Write and
+  Remove always try. A write that timed out and is taken late is deleted again (`writeSeq` per entry: a newer write of the entry stays). `thread_local waiting`
+  refuses a second request that starts from the event loop of the first. `ProjectCrypto.cpp` takes `deviceRingLock` only around ring calls, never around the store.
+- `CrashDialogs.cpp`: `g_encryptedSeen` (sticky for the session); the recent-project actions carry the property `qbSensitive`.
+- The Read Aloud page's `shown()` sets `presetId` only when `controlsMatchPreset()`; the page's `m_presetId` stays the list's selection.
+
+## Key store without waiting, streaming seal (0.100.0, REST-5 and LIVESYNC-8 finished)
+
+- `KeyStore::readAsync/writeAsync/removeAsync(entry, context, done)`: the answer always arrives through `context`'s event loop; `Pending::stop()` ("Stop waiting") answers at once and drops the late answer; a write that the store takes after
+  being stopped is removed again. `SystemStore` runs `run()` in a thread of its own; `FallbackStore` asks the system store that way and the wallet (its unlock prompt belongs to the window's thread) in the callback. The sync calls stay for threads
+  that have to wait anyway (and for the tests); on the window's thread they show the program's wait window after `QB_TEST_KEYSTORE_ASK_MS` (3 s) through `KeyStore::setWaitHandler` (set by `ui::connectWindow`).
+  Not made asynchronous: `crypto::accessFor` (opening an encrypted project reads the key before the window can go on; its callers return a yes or no at once), so it keeps the modal "Stop waiting" window.
+- `vault::sealFile(plainSource, decidesPath, outPath, ...)` encrypts from file to file through RNP's stream (`KeyRing::encryptFile`), asks the write gate like `seal()`, honors `QB_TEST_SEAL_FAILS`. `Batch::stageFile` uses it for a plain
+  source and an encrypted target (`stageImpl(..., sealFromFile)`: the waiting file is the encrypted stream, its SHA-256 is taken from it); `BlobHub::finishIn` too. Decryption of big files was already by file (`vault::copy`, `plainPath`).
+
+## The key store's wait (0.100.0, S-Z01)
+
+`SystemStore::run` (`core/crypto/KeyStore.cpp`) waits for QtKeychain's job in a local event loop; it used to wait without end, so a desktop whose Secret Service
+or KWallet never answers froze the key wizard's last step. Now the wait ends after 20 seconds (`QB_TEST_KEYSTORE_TIMEOUT_MS` shortens it in tests): the call returns
+`Status::Failed` with "The system's key store did not answer in time.", the job (heap-allocated, `setAutoDelete(true)`, disconnected from the loop) deletes itself
+if its answer ever comes, and the store is not asked again in this session. Callers already handle `Failed` as "not remembered, asked once per session".
+
 ## 0.99.0: Live Sync's write gate (suite `ls3`, `src/core/collab/`)
 
 - **One gate for every write into a follower's folder**: `collab::gate()` is asked first by `safesave::write`, `writeFile`, `copyFile`,
@@ -846,7 +873,7 @@ were this program's:
   not `notifyItemChanged`: the project file is written with the next full save or a minute after its last write
   (`m_lastIndexWrite`); `hasUnsavedChanges()` does not count it.
 - **Timing**: `QB_TIMING=1` prints `timing: ...` lines (`src/core/Timing.h`, `timing::Laps`) for the save steps, the
-  Scrivener sync and write, and the editor's right-click menu.
+  Scrivener sync and write, and the editor's right-click menu (0.100.0: also the AI lines, `runtime-and-addons.md`, STF4).
 - **Menus**: `noUiAnimations()` in `MainWindow.cpp` (constructor, and on `QEvent::ThemeChange` in `InputWatch`) switches
   off Qt's menu, combo, tooltip and tool box effects. `SpellChecker::suggestions` keeps the words looked up
   (`s_suggested`, emptied by `setLanguage`, `addToPersonal`, `setPersonalWords`, and above 500 words).

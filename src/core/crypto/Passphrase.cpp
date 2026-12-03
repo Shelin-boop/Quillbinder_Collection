@@ -6,6 +6,7 @@
 #include <QRandomGenerator>
 #include <QSet>
 #include <cmath>
+#include <utility>
 #include <vector>
 
 namespace qb {
@@ -143,8 +144,60 @@ Strength check(const QString &passphrase)
     }
     const double pool = (hasLower ? 26 : 0) + (hasUpper ? 26 : 0) + (hasDigit ? 10 : 0) + (hasSign ? 33 : 0) + (hasOther ? 100 : 0);
     const double perChar = pool > 1 ? std::log2(pool) : 1;
-    const double perWord = std::log2(7776.0);
     auto at = [&](int i) { return lower.at(i); };
+    // 0.100.0 (AU-09): no dictionary of one language. Text that is made of words (two or more runs of letters of three or
+    // more characters, apart by spaces or dashes, in any script) costs about what words of any language cost: at most
+    // kWordLetterBits per letter, not the price of random letters. A text without such a shape counts by its length and
+    // the kinds of its characters, as before.
+    std::vector<bool> inWord(size_t(n), false);
+    {
+        // a run of letters looks like a word when it is made in a script without capitals (Chinese, Japanese, Thai ...:
+        // no spaces between words) or has the case of a word (all small, all capitals, or one capital first), vowels
+        // in a usual share and no long stretch of consonants. REST-1: one long word, or words written together, cost
+        // what a word costs, not what random letters cost; random letters (no vowels, mixed case) keep their price.
+        auto wordLike = [&](int from, int to) {
+            static const QString vowels = QString::fromUtf8("aeiouyäöüéèêàáâíìîóòôúùûåæøœ"
+                                                            "аеёиоуыэюяіїєαεηιουω");
+            int caps = 0, small = 0, others = 0, vowelCount = 0, streak = 0, maxStreak = 0;
+            for (int k = from; k < to; ++k) {
+                const QChar o = original.at(k);
+                if (o.isUpper())
+                    ++caps;
+                else if (o.isLower())
+                    ++small;
+                else
+                    ++others;
+                if (vowels.contains(at(k))) {
+                    ++vowelCount;
+                    streak = 0;
+                } else
+                    maxStreak = qMax(maxStreak, ++streak);
+            }
+            if (others * 2 > to - from)
+                return true;
+            const bool shape = caps == 0 || caps == to - from || (caps == 1 && original.at(from).isUpper());
+            return shape && vowelCount * 5 >= to - from && maxStreak <= 4;
+        };
+        std::vector<std::pair<int, int>> runList;
+        for (int i = 0; i < n;) {
+            if (!at(i).isLetter()) {
+                ++i;
+                continue;
+            }
+            int j = i;
+            while (j < n && at(j).isLetter())
+                ++j;
+            if (j - i >= 3)
+                runList.push_back({i, j});
+            i = j;
+        }
+        for (const auto &r : runList)
+            if (runList.size() >= 2 || wordLike(r.first, r.second))
+                for (int k = r.first; k < r.second; ++k)
+                    inWord[size_t(k)] = true;
+    }
+    constexpr double kWordLetterBits = 2.3;
+    const double kListWordBits = std::log2(double(qMax<qsizetype>(list().words.size(), 2)));
     // the cost of one character in its place
     auto charCost = [&](int i) -> double {
         const uint c = low.at(i);
@@ -164,10 +217,10 @@ Strength check(const QString &passphrase)
             if (keyboardNeighbors(at(i - 1), qc))
                 return 2; // along a keyboard row
         }
-        return perChar;
+        return inWord[size_t(i)] ? qMin(perChar, kWordLetterBits) : perChar;
     };
-    // the cheapest reading of the whole text: character by character, or in pieces that are words of the list, common
-    // words, years or pieces that came before
+    // the cheapest reading of the whole text: character by character, or in pieces that are common words, years or
+    // pieces that came before
     const int longest = qMax(list().longest, 12);
     std::vector<double> best(size_t(n) + 1, 0);
     for (int i = 1; i <= n; ++i) {
@@ -175,10 +228,11 @@ Strength check(const QString &passphrase)
         for (int len = 3; len <= qMin(i, longest); ++len) {
             const QString piece = lower.mid(i - len, len);
             const double caseBit = original.mid(i - len, len) != piece ? 1 : 0;
-            if (list().set.contains(piece))
-                b = qMin(b, best[size_t(i - len)] + perWord + caseBit);
             if (common().contains(piece))
                 b = qMin(b, best[size_t(i - len)] + 5 + caseBit);
+            // REST-2: a word of the list the program draws its suggestion from costs what it cost to draw it
+            if (list().set.contains(piece))
+                b = qMin(b, best[size_t(i - len)] + kListWordBits + caseBit);
             if (len == 4) {
                 bool digits = true;
                 for (QChar c : piece)

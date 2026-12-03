@@ -1,5 +1,6 @@
 #include "ui/LiveSyncServiceControl.h"
 
+#include "core/TestSwitches.h"
 #include "core/collab/Authority.h"
 #include "core/collab/net/PeerStore.h"
 #include "ui/AppSettings.h"
@@ -43,6 +44,8 @@ QString ServiceControl::pairingReasonText(const QString &code)
         return tr("There were too many pairing attempts from this device. Wait a few minutes and try again.");
     if (code == QLatin1String("BAD_FRAME"))
         return tr("The other device sent something this device does not understand. Both devices need the same version of the program.");
+    if (code == QLatin1String("PROTOCOL_VERSION"))
+        return collab::Service::wireVersionText();
     if (code == QLatin1String("NOT_PAIRED"))
         return tr("The other device does not know this device. Start the pairing again.");
     // a sentence already (it has a space or lower-case letters): shown as it is; any other code: named, not hidden
@@ -60,8 +63,19 @@ ServiceControl::ServiceControl(Service *external, QObject *parent) : LiveSyncCon
         cfg.deviceName = prefDeviceName();
         cfg.backupDir = [] { return AppSettings::instance().backupDir; }; // the writer's backup folder and number kept, as they are then
         cfg.backupKeep = [] { return AppSettings::instance().backupKeep; };
+        // the suites' switches (test builds only), as the service process reads them: several programs on one machine, each a
+        // device with a port of its own, without discovery, knowing the others' addresses (the system test's family S-F)
+        if (QB_TEST_ENV_SET("QB_LS_PORT"))
+            cfg.port = quint16(QB_TEST_ENV("QB_LS_PORT").toUInt());
+        if (QB_TEST_ENV_SET("QB_LS_NO_DISCOVERY"))
+            cfg.discovery = false;
         m_svc = new Service(cfg, this);
         m_owned = true;
+        if (QB_TEST_ENV_SET("QB_LS_PEERS")) // "<device id>=<address>:<port>;..."
+            for (const QString &part : QB_TEST_ENV("QB_LS_PEERS").split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+                const QString id = part.section(QLatin1Char('='), 0, 0), where = part.section(QLatin1Char('='), 1);
+                m_svc->setPeerAddress(id, where.section(QLatin1Char(':'), 0, 0), quint16(where.section(QLatin1Char(':'), 1).toUInt()));
+            }
     }
     wire();
     if (m_owned) // the last window is closed and the program ends: hosting may go on in a service process
@@ -98,9 +112,10 @@ bool ServiceControl::handOffHosting(const QString &program, QString *problem)
     return served;
 }
 
-bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)
+// asks the service that answers on `name` to end (W_STOP); true when none answers any more. A service that is not a background
+// service ("stopping" false: another program's window runs it) is not ended and the answer is false.
+static bool stopServiceOn(const QString &name, int timeoutMs)
 {
-    const QString name = collab::LocalLink::serverName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
     if (!collab::LocalServer::isServed(name, 300))
         return true; // none runs
     collab::LocalLink *link = collab::LocalLink::connectTo(name);
@@ -112,7 +127,7 @@ bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)
         l.exec();
     }
     bool stopping = false, answered = false;
-    connect(link, &collab::net::Link::frameReceived, link, [&](const collab::net::Frame &f) {
+    QObject::connect(link, &collab::net::Link::frameReceived, link, [&](const collab::net::Frame &f) {
         bool ok = false;
         const QJsonObject m = f.kind == collab::net::Frame::Json ? f.object(&ok) : QJsonObject();
         if (ok && collab::local::typeOf(m) == QLatin1String(collab::local::PONG) && m.value(QStringLiteral("re")).toString() == QLatin1String("stop")) {
@@ -138,6 +153,16 @@ bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)
         l.exec();
     }
     return !collab::LocalServer::isServed(name, 200);
+}
+
+bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)
+{
+    const QString dir = m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir();
+    // LIVESYNC-15: a background service of 0.99.0 that kept running over the update listens on the old name (the temporary
+    // folder); it holds the hosting of the projects, so it is asked to end as well
+    const QString legacy = collab::LocalLink::legacyServerName(dir);
+    const bool oldGone = legacy.isEmpty() || stopServiceOn(legacy, timeoutMs);
+    return stopServiceOn(collab::LocalLink::serverName(dir), timeoutMs) && oldGone;
 }
 
 ServiceControl::~ServiceControl()
@@ -176,6 +201,11 @@ void ServiceControl::setEnabled(bool on)
     m_unavailable.clear();
     if (on && !m_svc->isRunning()) {
         QString err;
+        if (m_owned) {
+            const QString legacy = collab::LocalLink::legacyServerName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
+            if (!legacy.isEmpty() && collab::LocalServer::isServed(legacy, 200))
+                stopServiceOn(legacy, 5000); // LIVESYNC-15: a 0.99.0 service that survived the update (it holds the hosting)
+        }
         if (!m_svc->start(&err) && m_owned && err.contains(QLatin1String("already")) && takeBackFromServiceProcess()) {
             err.clear();
             m_svc->start(&err); // the hosting a service process kept goes on here

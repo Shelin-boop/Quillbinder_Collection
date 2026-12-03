@@ -3,6 +3,7 @@
 //
 //   QB_SAMPLE=0 QB_SUITES=ls8 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls8_tests /tmp/shots)
 //   ./qb_ls8_tests --measure /tmp/ls8-measure                    three programs over TLS on localhost; writes results.txt
+//   ./qb_ls8_tests --measure <folder> --docs 1000 --pad 4000 [--encrypted] [--text 3000]   also the host's time per commit (p50/p95)
 // Exit code = number of failed checks.
 #include "core/Backup.h"
 #include "core/BinderItem.h"
@@ -18,13 +19,17 @@
 #include "core/collab/Gate.h"
 #include "core/collab/HostBackup.h"
 #include "core/collab/HostSession.h"
+#include "core/collab/Drafts.h"
 #include "core/collab/Manifest.h"
 #include "core/collab/PathClass.h"
+#include "core/collab/ProjectHostBackend.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Frames.h"
 #include "core/collab/net/MemLink.h"
 #include "core/collab/net/TlsLink.h"
 #include "core/collab/proto/Messages.h"
+#include "core/crypto/KeyFolder.h"
+#include "core/crypto/ProjectCrypto.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -378,7 +383,7 @@ static void testBackupState()
     w.refusals.clear();
     const MemLink::Pair pr = MemLink::createPair(QCryptographicHash::hash("host", QCryptographicHash::Sha256), QCryptographicHash::hash("devX", QCryptographicHash::Sha256), w.host.get());
     w.host->addLink(pr.a);
-    pr.b->sendJson(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", 1}, {"protoMax", 1}, {"name", "x"}}));
+    pr.b->sendJson(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", kProtocol}, {"protoMax", kProtocol}, {"name", "x"}}));
     pr.b->sendJson(make("BACKUP_REQUEST", QString::fromLatin1(kUuid)));
     settle();
     check(w.refusals.contains("NO_ACCESS") && backup::backupsFor(w.proj.get(), w.backupDir).size() == before, QStringLiteral("a request of a device that has no access is refused and starts nothing"));
@@ -654,7 +659,7 @@ static void testSecurity(const QString &tmp)
         // a paired device meeting a host with another certificate
         TlsLink *known = TlsLink::connectTo("127.0.0.1", fake.port(), knownId.get(), TrustPolicy::pinned(hostId->pin()));
         waitFor([&] { return known->state() == Link::State::Closed; }, 5000);
-        check(known->state() == Link::State::Closed && known->closeCode() == "IDENTITY_MISMATCH" && fakeServed == 0, QStringLiteral("a host with another certificate than the pinned one is refused (IDENTITY_MISMATCH)"), known->closeCode());
+        check(known->state() == Link::State::Closed && known->closeCode() == "NOT_PAIRED" && known->peer().pin.isEmpty() && fakeServed == 0, QStringLiteral("a host with another key than the pinned one is refused (0.100.0: it does not know the secret of the knock, so the client shows nothing of itself and sees nothing of it)"), known->closeCode());
         // the right one works
         TlsLink *good = TlsLink::connectTo("127.0.0.1", server.port(), knownId.get(), TrustPolicy::pinned(hostId->pin()));
         check(waitFor([&] { return good->state() == Link::State::Ready; }, 5000), QStringLiteral("the paired device with the pinned certificate does get through"));
@@ -700,7 +705,7 @@ static void testSecurity(const QString &tmp)
             got << o;
     });
     w.host->addLink(rp.a);
-    rp.b->sendJson(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", 1}, {"protoMax", 1}, {"name", "raw"}}));
+    rp.b->sendJson(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", kProtocol}, {"protoMax", kProtocol}, {"name", "raw"}}));
     rp.b->sendJson(make("JOIN", QString::fromLatin1(kUuid), QJsonObject{{"epoch", 1}, {"seq", 0}}));
     settle();
     auto lastOf = [&](const char *t) {
@@ -814,6 +819,267 @@ static qint64 percentile(QList<qint64> v, double p)
     return v.at(qMin<int>(v.size() - 1, int(std::ceil(p * v.size())) - 1));
 }
 
+// item 132: a commit of texts alone patches the counts into the project file: the bytes are those of a full write
+static void testTextCommitPatchesProjectFile(const QString &base)
+{
+    std::printf("== the host's commit of a text patches the project file\n");
+    QString err;
+    auto proj = Project::create(base + "/hostcost", "Cost", &err);
+    QStringList ids;
+    for (int i = 0; i < 20; ++i) {
+        BinderItem *it = proj->model()->createItem(proj->draft(), -1, ItemType::Text, QStringLiteral("Doc %1").arg(i));
+        proj->docs()->text(it->id)->setPlainText(QStringLiteral("some words %1\n").arg(i));
+        ids << it->id;
+    }
+    proj->save(&err);
+    proj->docs()->saveDirty(&err);
+    const QString folder = proj->folderPath();
+    proj.reset();
+    qb::collab::ProjectHostBackend be(folder);
+    check(be.open(&err), QStringLiteral("the host's project opens"), err);
+    const QString idx = QDir(folder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files).first().absoluteFilePath();
+    for (int round = 0; round < 3; ++round) {
+        const QString rel = QStringLiteral("content/") + ids.at(round) + QStringLiteral("/text.md");
+        writeBytes(folder + "/" + rel, QByteArray("a changed text with ") + QByteArray::number(round + 4) + " more words in it\n");
+        check(be.afterCommit({}, {rel}, {}, &err), QStringLiteral("the commit of one text is done"), err);
+        check(readBytes(idx) == be.project()->indexBytes(), QStringLiteral("the project file holds exactly what a full write makes (round %1)").arg(round));
+        check(be.project()->item(ids.at(round))->wordCount == 9, QStringLiteral("the words of the document are counted"));
+    }
+    const QString rel = QStringLiteral("content/") + ids.first() + QStringLiteral("/text.md");
+    check(be.afterCommit({}, {rel}, {}, &err), QStringLiteral("a commit that changes nothing is done"), err);
+    check(readBytes(idx) == be.project()->indexBytes(), QStringLiteral("and the file is still what a full write makes"));
+}
+
+// item 132: the ledger is written from the commits' own bytes; the file is what QJsonDocument makes of it
+static void testLedgerBytes(const QString &base)
+{
+    std::printf("== the ledger of authored commits\n");
+    const QString path = base + "/ledger-bytes/ledger.json";
+    qb::collab::CommitLedger l(path);
+    QJsonArray all;
+    bool same = true;
+    for (int i = 0; i < 5; ++i) {
+        qb::collab::AuthoredCommit c;
+        c.seq = i + 1;
+        c.epoch = 2;
+        c.paths << QStringLiteral("content/x%1/text.md").arg(i) << QStringLiteral("a/\"q\"");
+        c.ops.append(QJsonObject{{QStringLiteral("k"), QStringLiteral("fields")}, {QStringLiteral("id"), QStringLiteral("x")}});
+        all.append(c.toJson());
+        QString err;
+        same = same && l.add(c, &err) && readBytes(path) == QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("commits"), all}}).toJson(QJsonDocument::Compact);
+    }
+    check(same, QStringLiteral("after every commit the file holds the bytes QJsonDocument makes of the list"));
+    qb::collab::CommitLedger again(path);
+    check(again.load() && again.size() == 5 && again.after(3, 99).size() == 2, QStringLiteral("it reads back"));
+    QString err;
+    check(again.forget(3, 99, &err) && again.size() == 3 && again.add(qb::collab::AuthoredCommit{}, &err) && again.size() == 4, QStringLiteral("a forgotten part and a new commit keep the list and the file together"));
+    qb::collab::CommitLedger third(path);
+    check(third.load() && third.size() == 4, QStringLiteral("and the file has them"));
+}
+
+// item 132: an encrypted project's file is sealed whole, so the counts of a commit of texts alone are held back and written later
+static void testEncryptedCountsHeldBack(const QString &base)
+{
+    std::printf("== an encrypted project: the counts of text commits are written later, in one piece\n");
+    namespace cr = qb::crypto;
+    if (!cr::available()) {
+        check(true, QStringLiteral("(this build has no encryption: skipped)"));
+        return;
+    }
+    cr::KeyRing &ring = cr::KeyRing::device();
+    const QByteArray wp = "correct horse battery staple again", rp = "the recovery words are kept on paper";
+    const QString writerKey = ring.createKey(QStringLiteral("Held Writer"), wp);
+    const QString recoveryKey = ring.createKey(QStringLiteral("Held Recovery"), rp);
+    ring.removeKey(recoveryKey, true);
+    ring.unlock(writerKey, wp);
+    ring.save(cr::KeyRing::deviceDir());
+    cr::keyfolder::setRoles(cr::keyfolder::Roles{writerKey, recoveryKey});
+    QString err;
+    auto proj = Project::create(base + "/heldcounts", "Held", &err);
+    QStringList ids;
+    for (int i = 0; i < 20; ++i) {
+        BinderItem *it = proj->model()->createItem(proj->draft(), -1, ItemType::Text, QStringLiteral("Doc %1").arg(i));
+        proj->docs()->text(it->id)->setPlainText(QStringLiteral("some words %1\n").arg(i));
+        ids << it->id;
+    }
+    proj->save(&err);
+    proj->docs()->saveDirty(&err);
+    const QString folder = proj->folderPath();
+    proj.reset();
+    check(cr::encryptFolder(folder, cr::Recipients{writerKey, recoveryKey}, {}, &err), QStringLiteral("the project is encrypted"), err);
+    auto be = std::make_unique<qb::collab::ProjectHostBackend>(folder);
+    be->setCountsDelays(200, 800);
+    int published = 0;
+    be->setPublisher([&](const QString &sha, qint64 size, QString *) {
+        ++published;
+        return !sha.isEmpty() && size > 0;
+    });
+    check(be->open(&err), QStringLiteral("the host's project opens"), err);
+    const QString idx = QDir(folder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files).first().absoluteFilePath();
+    auto commit = [&](int doc, int words) {
+        const QString rel = QStringLiteral("content/") + ids.at(doc) + QStringLiteral("/text.md");
+        QByteArray t;
+        for (int i = 0; i < words; ++i)
+            t += "w" + QByteArray::number(i) + " ";
+        const QByteArray plain = t + "\n";
+        QByteArray sealed = plain;
+        QString why;
+        qb::vault::seal(folder + "/" + rel, sealed, &why);
+        writeBytes(folder + "/" + rel, sealed);
+        return be->afterCommit({}, {rel}, {}, &err);
+    };
+    const QByteArray before = readBytes(idx);
+    check(commit(0, 7), QStringLiteral("a text commit is done"), err);
+    check(be->project()->item(ids.at(0))->wordCount == 7, QStringLiteral("its words are counted in memory at once"));
+    check(readBytes(idx) == before && be->hasPendingCounts(), QStringLiteral("the sealed project file was not written (the counts are held back)"));
+    check(waitFor([&] { return readBytes(idx) != before; }, 5000), QStringLiteral("the held-back counts are written a moment later"));
+    QByteArray plainNow;
+    check(qb::vault::readFile(idx, &plainNow) && plainNow == be->project()->indexBytes() && qb::vault::isSealedData(readBytes(idx).left(64)),
+          QStringLiteral("the file is sealed and holds exactly what a full write makes"));
+    check(waitFor([&] { return published == 1 && !be->hasPendingCounts(); }, 3000), QStringLiteral("the replicas are told once, by a commit of the project file"), QString::number(published));
+    // a burst of commits: written at the latest after the longest wait, not after every commit
+    QElapsedTimer burst;
+    burst.start();
+    const QByteArray b2 = readBytes(idx);
+    qint64 firstWrite = -1;
+    for (int i = 1; i <= 24; ++i) {
+        commit(i % 5, 10 + i);
+        waitFor([] { return false; }, 60);
+        if (firstWrite < 0 && readBytes(idx) != b2)
+            firstWrite = burst.elapsed();
+    }
+    check(firstWrite > 0 && firstWrite < 1600, QStringLiteral("while commits keep coming the file is written within the longest wait (%1 ms)").arg(firstWrite));
+    check(waitFor([&] { return !be->hasPendingCounts(); }, 5000) && published >= 2 && published <= 4, QStringLiteral("and in a few pieces, not one per commit"), QString::number(published));
+    // the end of the project with counts held back: they are written before it closes
+    check(commit(7, 33), QStringLiteral("one more text commit"), err);
+    const QByteArray b3 = readBytes(idx);
+    be.reset();
+    {
+        auto again = Project::open(folder, &err);
+        check(readBytes(idx) != b3 && again && again->item(ids.at(7))->wordCount == 33, QStringLiteral("closing the project writes the counts that were held back"), err);
+    }
+    // the order: a state that is older than the file's or than a newer staged state never replaces it
+    auto p2 = Project::open(folder, &err);
+    check(p2 && p2->primeIndexCache(), QStringLiteral("the project opens again"), err);
+    if (p2) {
+        auto place = [&](const Project::StagedIndex &s, qb::vault::SealPlan &plan) {
+            QByteArray sealed = s.bytes;
+            qb::vault::sealWith(plan, sealed, nullptr);
+            return p2->placeIndex(s, sealed, QCryptographicHash::hash(s.bytes, QCryptographicHash::Sha256), nullptr);
+        };
+        qb::vault::SealPlan plan = qb::vault::planSeal(p2->indexFilePath(), nullptr);
+        BinderItem *d0 = p2->item(ids.at(0));
+        d0->wordCount = 1001;
+        check(p2->stageIndexCounts({ids.at(0)}), QStringLiteral("a state is staged"));
+        const Project::StagedIndex older = p2->stagedIndex();
+        d0->wordCount = 1002;
+        check(p2->stageIndexCounts({ids.at(0)}), QStringLiteral("a newer state is staged"));
+        check(place(older, plan) && p2->hasStagedIndex(), QStringLiteral("the older state is placed, but the newer one stays staged"));
+        const Project::StagedIndex newer = p2->stagedIndex();
+        check(place(newer, plan) && !p2->hasStagedIndex(), QStringLiteral("the newer state is placed and nothing is held back"));
+        QByteArray onDisk;
+        qb::vault::readFile(p2->indexFilePath(), &onDisk);
+        check(onDisk.contains("words=\"1002\""), QStringLiteral("the file holds the newer state"));
+        d0->wordCount = 1003;
+        check(p2->stageIndexCounts({ids.at(0)}), QStringLiteral("a state is staged again"));
+        const Project::StagedIndex stale = p2->stagedIndex();
+        check(p2->save(&err), QStringLiteral("a full save writes the whole file"), err);
+        check(!place(stale, plan), QStringLiteral("a state staged before the full save is refused"));
+        qb::vault::readFile(p2->indexFilePath(), &onDisk);
+        check(onDisk.contains("words=\"1003\""), QStringLiteral("and the full save's file stays"));
+    }
+    // F1: bytes that are not sealed are never put in place for a sealed project (what a refused seal would give back)
+    // F3: a save that waits in its journal is not overwritten by the held-back counts, and they stay staged
+    // F6: a project file changed from outside (a sync program, a new encryption of the folder) is not overwritten either
+    {
+        auto p3 = Project::open(folder, &err);
+        check(p3 && p3->primeIndexCache(), QStringLiteral("the project opens again (guards)"), err);
+        if (p3) {
+            qb::vault::SealPlan plan = qb::vault::planSeal(p3->indexFilePath(), nullptr);
+            auto stageWords = [&](int w) {
+                p3->item(ids.at(1))->wordCount = w;
+                return p3->stageIndexCounts({ids.at(1)});
+            };
+            auto sealedOf = [&](const Project::StagedIndex &st) {
+                QByteArray sealed = st.bytes;
+                qb::vault::sealWith(plan, sealed, nullptr);
+                return sealed;
+            };
+            const QByteArray fileBefore = readBytes(p3->indexFilePath());
+            check(stageWords(2001), QStringLiteral("counts are staged (guards)"));
+            Project::StagedIndex st = p3->stagedIndex();
+            check(!p3->placeIndex(st, st.bytes, QByteArray(), nullptr) && readBytes(p3->indexFilePath()) == fileBefore && p3->hasStagedIndex(),
+                  QStringLiteral("bytes that are not sealed are refused for a sealed project (nothing written)"));
+            const QString journal = folder + "/settings/journal.json";
+            writeBytes(journal, "{}");
+            check(!p3->placeIndex(st, sealedOf(st), QCryptographicHash::hash(st.bytes, QCryptographicHash::Sha256), nullptr) && readBytes(p3->indexFilePath()) == fileBefore
+                      && p3->hasStagedIndex(),
+                  QStringLiteral("while a save waits in its journal the project file is not written and the counts stay staged"));
+            QFile::remove(journal);
+            check(p3->placeIndex(st, sealedOf(st), QCryptographicHash::hash(st.bytes, QCryptographicHash::Sha256), nullptr) && !p3->hasStagedIndex(),
+                  QStringLiteral("and without the journal they are written"));
+            // changed from outside between staging and placing
+            check(stageWords(2002), QStringLiteral("counts are staged again"));
+            st = p3->stagedIndex();
+            const QByteArray other = sealedOf(st) + QByteArray(); // any other bytes of a valid file: the file as an outside program left it
+            {
+                auto o = Project::open(folder, &err);
+                if (o) {
+                    o->setTitle(QStringLiteral("Changed outside"));
+                    o->save(&err);
+                }
+            }
+            const QByteArray outside = readBytes(p3->indexFilePath());
+            check(outside != fileBefore && !p3->placeIndex(st, other, QCryptographicHash::hash(st.bytes, QCryptographicHash::Sha256), nullptr) && readBytes(p3->indexFilePath()) == outside,
+                  QStringLiteral("a project file changed from outside since it was read is not overwritten"));
+            check(!p3->hasStagedIndex(), QStringLiteral("and the counts are left to the next save (which keeps a copy of the other version)"));
+        }
+    }
+    // F2: a commit that makes the host open its project again (its model refused an operation) is not overwritten by held-back counts
+    {
+        auto g = Project::create(base + "/heldreopen", "Reopen", &err);
+        QStringList gids;
+        for (int i = 0; i < 5; ++i) {
+            BinderItem *it = g->model()->createItem(g->draft(), -1, ItemType::Text, QStringLiteral("Item %1").arg(i));
+            g->docs()->text(it->id)->setPlainText(QStringLiteral("some words %1\n").arg(i));
+            gids << it->id;
+        }
+        g->save(&err);
+        g->docs()->saveDirty(&err);
+        const QString gfolder = g->folderPath();
+        g.reset();
+        check(cr::encryptFolder(gfolder, cr::Recipients{writerKey, recoveryKey}, {}, &err), QStringLiteral("a second project is encrypted"), err);
+        qb::collab::ProjectHostBackend gb(gfolder);
+        gb.setCountsDelays(5000, 9000);
+        check(gb.open(&err), QStringLiteral("its host opens"), err);
+        const QString rel = QStringLiteral("content/") + gids.first() + QStringLiteral("/text.md");
+        QByteArray sealed = QByteArray("one two three\n");
+        qb::vault::seal(gfolder + "/" + rel, sealed, nullptr);
+        writeBytes(gfolder + "/" + rel, sealed);
+        check(gb.afterCommit({}, {rel}, {}, &err) && gb.hasPendingCounts(), QStringLiteral("a text commit stages its counts"), err);
+        // what HostSession does for a commit of the binder: the new project file is written before the backend is asked
+        QString newId;
+        {
+            auto o = Project::open(gfolder, &err);
+            BinderItem *added = o ? o->model()->createItem(o->draft(), -1, ItemType::Text, QStringLiteral("Made by the commit")) : nullptr;
+            newId = added ? added->id : QString();
+            if (o)
+                o->save(&err);
+        }
+        qb::collab::Op op;
+        op.kind = qb::collab::Op::ItemCreate;
+        op.id = QStringLiteral("00000000-0000-4000-8000-0000000000aa");
+        op.parent = QStringLiteral("00000000-0000-4000-8000-0000000000bb"); // not in the host's model: it refuses
+        op.element = QStringLiteral("<Item type=\"Text\"/>");
+        check(!newId.isEmpty(), QStringLiteral("the commit's new item is in the project file"), err);
+        gb.afterCommit({op}, {}, {}, &err);
+        QByteArray plainIdx;
+        qb::vault::readFile(QDir(gfolder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files).first().absoluteFilePath(), &plainIdx);
+        check(plainIdx.contains("Made by the commit"), QStringLiteral("the commit's item is still in the project file after the host opened it again"));
+        check(gb.project() && gb.project()->item(newId), QStringLiteral("and in the host's Project"));
+    }
+}
+
 static void testLatencySmoke()
 {
     std::printf("== a change reaches the other copy (in-memory smoke run)\n");
@@ -846,7 +1112,79 @@ static void testLatencySmoke()
 // ---------------------------------------------------------------- the measurement: three programs over TLS on localhost
 
 static const int kProjects = 2;
-static const int kDocsPerProject = 100;
+static int kDocsPerProject = 100; // --docs <n>
+// Options of the measurement (item 132): --docs <n> documents per project, --encrypted (the hosted folders are encrypted),
+// --pad <bytes> (a synopsis of that size for every document: the project file grows with it), --text <bytes> (every text
+// that size instead of the mixed sizes), --host-time (the host keeps the real project as a host does and times each
+// commit; --docs, --encrypted and --pad switch it on).
+static bool g_encrypted = false, g_hostTime = false;
+static int g_pad = 0, g_textBytes = 0;
+static QList<qint64> g_backendUs, g_ledgerUs; // the host's time per commit, in microseconds
+
+// The host's commit work as a host keeps it: the project's own backend (project file read, parsed, written, hashed), timed,
+// and then the ledger of the commits this device authored (a host's own commit rewrites all of it, up to 10,000 entries).
+class TimedBackend : public qb::collab::HostBackend {
+public:
+    TimedBackend(const QString &folder, const QString &ledgerPath) : m_ledgerFile(ledgerPath), m_real(folder), m_ledger(ledgerPath) {}
+    bool open(QString *error)
+    {
+        if (!m_real.open(error))
+            return false;
+        // a ledger as full as it gets (10,000 commits of one text file and one operation each)
+        QJsonArray list;
+        for (int i = 0; i < qb::collab::kKeepCommits; ++i) {
+            qb::collab::AuthoredCommit c;
+            c.seq = i + 1;
+            c.epoch = 1;
+            c.paths << QStringLiteral("content/00000000-0000-4000-8000-%1/text.md").arg(i, 12, 10, QLatin1Char('0'));
+            c.ops.append(QJsonObject{{QStringLiteral("k"), QStringLiteral("fields")}, {QStringLiteral("id"), QStringLiteral("x")}});
+            list.append(c.toJson());
+        }
+        QDir().mkpath(QFileInfo(m_ledgerFile).absolutePath());
+        // through safesave, as the ledger itself writes (an encrypted project's file is sealed by it)
+        QString why;
+        if (!qb::safesave::writeFile(m_ledgerFile, QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("commits"), list}}).toJson(QJsonDocument::Compact), &why)) {
+            if (error)
+                *error = why;
+            return false;
+        }
+        if (!m_ledger.load()) {
+            if (error)
+                *error = QStringLiteral("the ledger of the measurement could not be read back");
+            return false;
+        }
+        return true;
+    }
+    QStringList derivedPaths() const override { return m_real.derivedPaths(); }
+    void setPublisher(std::function<bool(const QString &, qint64, QString *)> p) override
+    {
+        HostBackend::setPublisher(p);
+        m_real.setPublisher(p);
+    }
+    bool flushPending(bool publish, QString *error) override { return m_real.flushPending(publish, error); }
+    QList<qint64> derivedUs() const { return m_real.derivedWriteMicros(); }
+    bool afterCommit(const qb::collab::OpList &ops, const QStringList &put, const QStringList &removed, QString *error) override
+    {
+        QElapsedTimer t;
+        t.start();
+        const bool ok = m_real.afterCommit(ops, put, removed, error);
+        g_backendUs << t.nsecsElapsed() / 1000;
+        qb::collab::AuthoredCommit c;
+        c.seq = ++m_seq + qb::collab::kKeepCommits;
+        c.epoch = 1;
+        c.paths = put;
+        t.restart();
+        m_ledger.add(c);
+        g_ledgerUs << t.nsecsElapsed() / 1000;
+        return ok;
+    }
+
+private:
+    QString m_ledgerFile;
+    qb::collab::ProjectHostBackend m_real;
+    qb::collab::CommitLedger m_ledger;
+    qint64 m_seq = 0;
+};
 
 static void writeLine(const QString &path, const QString &line)
 {
@@ -1073,7 +1411,7 @@ static int runTyper(const QString &dir)
     // control messages: the state of the host's backup (a small question and answer) and fresh locks of other documents
     for (int k = 0; k < 20; ++k) {
         const int p = k % kProjects;
-        Doc &d = prepare(p, docIds.at(p).at(1 + k % 20));
+        Doc &d = prepare(p, docIds.at(p).at(docIds.at(p).size() > 1 ? 1 + k % qMin(20, int(docIds.at(p).size()) - 1) : 0)); // (--docs may be small)
         QElapsedTimer t;
         t.start();
         const QString res = "doc:" + d.id;
@@ -1120,7 +1458,24 @@ static int runMeasure(const QString &dir)
         std::unique_ptr<Project> proj;
         std::unique_ptr<HostSession> host;
         std::unique_ptr<TlsServer> server;
+        std::unique_ptr<TimedBackend> backend;
     };
+    QString writerKey, recoveryKey;
+    if (g_encrypted) {
+        namespace cr = qb::crypto;
+        if (!cr::available()) {
+            std::printf("this build has no encryption (tools/get-crypto.sh before configure): nothing measured\n");
+            return 1;
+        }
+        cr::KeyRing &ring = cr::KeyRing::device();
+        const QByteArray wp = "correct horse battery staple again", rp = "the recovery words are kept on paper";
+        writerKey = ring.createKey(QStringLiteral("Measure Writer"), wp);
+        recoveryKey = ring.createKey(QStringLiteral("Measure Recovery"), rp);
+        ring.removeKey(recoveryKey, true);
+        ring.unlock(writerKey, wp);
+        ring.save(cr::KeyRing::deviceDir());
+        cr::keyfolder::setRoles(cr::keyfolder::Roles{writerKey, recoveryKey});
+    }
     SystemClock clock;
     auto hostId = DeviceIdentity::createEphemeral("host");
     writeBytes(dir + "/host.pin", hostId->pin().toHex());
@@ -1145,7 +1500,13 @@ static int runMeasure(const QString &dir)
         static const int sizes[] = {1000, 5000, 20000, 100000, 400000, 1000000};
         for (int i = 0; i < kDocsPerProject; ++i) {
             BinderItem *it = h->proj->model()->createItem(h->proj->draft(), -1, ItemType::Text, QStringLiteral("Doc %1").arg(i));
-            const int size = sizes[rng.bounded(6)];
+            const int size = g_textBytes > 0 ? g_textBytes : sizes[rng.bounded(6)];
+            if (g_pad > 0) {
+                QString pad;
+                while (pad.size() < g_pad)
+                    pad += QStringLiteral("synopsis%1 ").arg(rng.bounded(100000));
+                it->synopsis = pad;
+            }
             QByteArray words;
             while (words.size() < size)
                 words += "word" + QByteArray::number(rng.bounded(100000)) + " ";
@@ -1155,8 +1516,29 @@ static int runMeasure(const QString &dir)
         }
         h->proj->save(&err);
         h->proj->docs()->saveDirty(&err);
+        const QString folder = h->proj->folderPath();
+        if (g_encrypted) {
+            h->proj.reset();
+            if (!qb::crypto::encryptFolder(folder, qb::crypto::Recipients{writerKey, recoveryKey}, {}, &err)) {
+                std::printf("encrypting the folder: %s\n", qPrintable(err));
+                return 2;
+            }
+        }
+        {
+            QFileInfoList idx = QDir(folder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files);
+            if (!idx.isEmpty())
+                std::printf("project %d: project file %.2f MiB%s\n", p, idx.first().size() / 1048576.0, g_encrypted ? " (encrypted)" : "");
+        }
+        if (g_hostTime) {
+            h->proj.reset(); // the backend keeps the host's own Project
+            h->backend = std::make_unique<TimedBackend>(folder, folder + QStringLiteral("/livesync-local/ledger.json"));
+            if (!h->backend->open(&err)) {
+                std::printf("host project: %s\n", qPrintable(err));
+                return 2;
+            }
+        }
         HostSession::Options o;
-        o.folder = h->proj->folderPath();
+        o.folder = folder;
         o.uuid = measureUuid(p);
         o.hostName = "Host";
         o.clock = &clock;
@@ -1167,6 +1549,8 @@ static int runMeasure(const QString &dir)
         }
         h->server = std::make_unique<TlsServer>(hostId.get(), trust);
         h->server->listen(QHostAddress::LocalHost, 0);
+        if (h->backend)
+            h->host->setBackend(h->backend.get());
         HostSession *hs = h->host.get();
         QObject::connect(h->server.get(), &TlsServer::newLink, h->server.get(), [hs](TlsLink *l) {
             QObject::connect(l, &Link::stateChanged, l, [hs, l](Link::State st) {
@@ -1230,11 +1614,31 @@ static int runMeasure(const QString &dir)
     out += "   continuous typing (10 changes a second, 2 projects): " + describe(latContinuous, "ms") + "\n";
     out += "edit to the host's confirmation on the typing device  : " + describe(confirms, "ms") + "\n";
     out += "control message: lock asked to lock granted           : " + describe(locks, "ms") + "\n";
+    if (g_hostTime) {
+        QList<qint64> both;
+        for (int i = 0; i < qMin(g_backendUs.size(), g_ledgerUs.size()); ++i)
+            both << g_backendUs.at(i) + g_ledgerUs.at(i);
+        out += QString("host: time per commit, project file and derived files (read, parsed, written, hashed): ") + describe(g_backendUs, "us") + "\n";
+        out += QString("host: time per commit, the ledger of authored commits rewritten (%1 entries)       : ").arg(qb::collab::kKeepCommits) + describe(g_ledgerUs, "us") + "\n";
+        out += QString("host: time per commit, both together                                              : ") + describe(both, "us") + "\n";
+        {
+            QList<qint64> der;
+            for (const std::shared_ptr<Hosted> &h : hosted)
+                if (h->backend)
+                    der << h->backend->derivedUs();
+            out += QString("host: the writes of the held-back counts on the window's thread (place the file, tell the replicas)     : ") + describe(der, "us") + "\n";
+        }
+        out += QString("host: %1 project, %2 documents each, synopsis %3 bytes, texts %4\n")
+                   .arg(g_encrypted ? "encrypted" : "plain").arg(kDocsPerProject).arg(g_pad).arg(g_textBytes > 0 ? QString::number(g_textBytes) + " bytes" : QString("mixed sizes"));
+    }
     out += QString("projects: %1 of %2 documents (%3 MiB of text), 3 programs, TLS 1.3, localhost, %4 cores\n")
                .arg(kProjects).arg(kDocsPerProject).arg(totalBytes / 1048576.0, 0, 'f', 1).arg(QThread::idealThreadCount());
-    out += QString("target: p95 of edit to copy <= 10000 ms, control p95 < 1000 ms: %1, %2\n")
-               .arg(percentile(latencies, 0.95) >= 0 && percentile(latencies, 0.95) <= 10000 ? "met" : "NOT met")
-               .arg(percentile(locks, 0.95) >= 0 && percentile(locks, 0.95) < 1000 ? "met" : "NOT met");
+    if (g_encrypted)
+        out += "note: with --encrypted the other device's copy holds sealed files, its program cannot see the marks in them: the lines of the edit to the other device are empty; the host's lines are the measurement\n";
+    else
+        out += QString("target: p95 of edit to copy <= 10000 ms, control p95 < 1000 ms: %1, %2\n")
+                   .arg(percentile(latencies, 0.95) >= 0 && percentile(latencies, 0.95) <= 10000 ? "met" : "NOT met")
+                   .arg(percentile(locks, 0.95) >= 0 && percentile(locks, 0.95) < 1000 ? "met" : "NOT met");
     std::printf("%s", qPrintable(out));
     writeBytes(dir + "/results.txt", out.toUtf8());
     return 0;
@@ -1251,8 +1655,26 @@ int main(int argc, char **argv)
         return runWatcher(QString::fromLocal8Bit(argv[2]));
     if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--ls8-typer"))
         return runTyper(QString::fromLocal8Bit(argv[2]));
-    if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--measure"))
+    if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--measure")) {
+        for (int i = 3; i < argc; ++i) {
+            const QString a = QString::fromLocal8Bit(argv[i]);
+            if (a == QLatin1String("--encrypted"))
+                g_encrypted = g_hostTime = true;
+            else if (a == QLatin1String("--host-time"))
+                g_hostTime = true;
+            else if (i + 1 < argc && a == QLatin1String("--docs"))
+                kDocsPerProject = qMax(2, QString::fromLocal8Bit(argv[++i]).toInt()), g_hostTime = true;
+            else if (i + 1 < argc && a == QLatin1String("--pad"))
+                g_pad = qMax(0, QString::fromLocal8Bit(argv[++i]).toInt()), g_hostTime = true;
+            else if (i + 1 < argc && a == QLatin1String("--text"))
+                g_textBytes = qMax(0, QString::fromLocal8Bit(argv[++i]).toInt());
+            else {
+                std::printf("unknown option %s (--docs <n> --encrypted --pad <bytes> --text <bytes> --host-time)\n", argv[i]);
+                return 64;
+            }
+        }
         return runMeasure(QString::fromLocal8Bit(argv[2]));
+    }
     QTemporaryDir tmp;
     qputenv("QB_DATA_DIR", tmp.path().toUtf8() + "/data");
     testBackupDuringCommits();
@@ -1262,6 +1684,9 @@ int main(int argc, char **argv)
     testJobRecovery();
     testRestoreNewProject(tmp.path());
     testSecurity(tmp.path());
+    testTextCommitPatchesProjectFile(tmp.path());
+    testLedgerBytes(tmp.path());
+    testEncryptedCountsHeldBack(tmp.path());
     testLatencySmoke();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;

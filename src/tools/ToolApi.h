@@ -40,6 +40,8 @@
 // its table, aiPickDevice() applies the one rule of the device choice, aiPanel() is the program's panel that installs the
 // engine and the catalog's models, aiModelFile() finds an installed model. A tool never loads libqbai itself: the program
 // loads it once for itself and every tool (two copies of its libraries in one process do not work).
+// Version 1.4 (0.100.0) adds one function at the end of ToolHost: showAiModels(), the program's download window of the AI models
+// (ui/AiModelWindow.h). A tool calls it only when host->apiVersion() >= 140.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
@@ -217,7 +219,9 @@ public:
     // no engine.
     virtual int aiPickDevice(const QString &choice, qint64 bytes, QString *where) = 0;
     // The entries of a device setting: the value and its text, ("auto", "Automatic"), ("cpu", "Processor (CPU)"), then the
-    // cards of a loaded engine ("gpu:<name>", "<name>").
+    // cards of a loaded engine ("gpu:<name>", "<name>"). Since program 0.100.0, asked in the window's thread it never loads the
+    // engine there: while the program reads the engine's devices in a work thread the answer is the one entry
+    // ("checking", "Checking ..."): ask again a moment later.
     virtual QList<QPair<QString, QString>> aiDeviceChoices() = 0;
     // The program's panel for a tool's options: the engine's state with "Install the Engine" and "Install from File...", and
     // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal. Owned
@@ -227,6 +231,12 @@ public:
     // The file of an installed model of the catalog ("" when it is not installed): `role` "model" (the file the engine loads)
     // or "extra" (its mmproj or tokenizer).
     virtual QString aiModelFile(const QString &modelId, const QString &role) const = 0;
+
+    // ---- 1.4 (program 0.100.0): only when apiVersion() >= 140
+    // The program's download window of the AI models of the given catalog kinds ("asr", "tts" ...), beside the main window (it is
+    // not modal; an open one is shown again), with the model `select` chosen (empty: the first). It downloads, checks and removes
+    // models (ui/AiModelWindow.h); the tool learns of a change by asking aiModelFile() again.
+    virtual void showAiModels(const QStringList &kinds, const QString &select) = 0;
 };
 
 // A section a tool adds to File > Options (ToolInterface::optionsPage).
@@ -305,8 +315,22 @@ public:
     virtual ~ToolModels() = default;
     // Unloads the model `id` (as given to requestModelLoad) and frees its memory; true when it is unloaded (also when it
     // was not loaded). false: it is in use now and stays. The tool does not call modelUnloaded for this: the program
-    // takes the model off its list when the answer is true.
+    // takes the model off its list when the answer is true. Since program 0.100.0 it is called in a work thread of the
+    // program, not the window's (freeing a large model takes a while): it must be safe to call from any thread, and it may
+    // call the ToolHost (those calls wait for the window's thread, which never waits for this one).
     virtual bool unloadModel(const QString &id) = 0;
+};
+
+// ---- 1.4 (program 0.100.0)
+
+// Implemented by a tool that brings AI models with licenses of their own (next to ToolInterface; declared with
+// Q_INTERFACES). The program shows the text in Help > About, tab "AI models", under the tool's name.
+class ToolLicenses
+{
+public:
+    virtual ~ToolLicenses() = default;
+    // The licenses of the tool's models, data and engine as plain text (lines; a line may start with "- ").
+    virtual QString licenseText() const = 0;
 };
 
 } // namespace tools
@@ -318,3 +342,5 @@ Q_DECLARE_INTERFACE(qb::tools::ToolInterface, QB_TOOL_IID)
 Q_DECLARE_INTERFACE(qb::tools::ToolExtension, QB_TOOL_EXTENSION_IID)
 #define QB_TOOL_MODELS_IID "org.quillbinder.ToolModels/1.3"
 Q_DECLARE_INTERFACE(qb::tools::ToolModels, QB_TOOL_MODELS_IID)
+#define QB_TOOL_LICENSES_IID "org.quillbinder.ToolLicenses/1.4"
+Q_DECLARE_INTERFACE(qb::tools::ToolLicenses, QB_TOOL_LICENSES_IID)

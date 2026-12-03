@@ -5,12 +5,14 @@
 #include "core/crypto/Passphrase.h"
 #include "core/crypto/Vault.h"
 #include "core/crypto/ProjectSwitches.h"
+#include "ui/AboutDialog.h"
 #include "ui/AppSettings.h"
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncWallet.h"
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QPointer>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -68,7 +70,7 @@ QString rememberPassphrase(const QString &fingerprint, const QByteArray &passphr
     case qc::KeyStore::Status::Denied:
         return QCoreApplication::translate("EncryptionPage", "The system's key store refused to keep the passphrase, so it is asked for once in each session.");
     default:
-        return QCoreApplication::translate("EncryptionPage", "The passphrase could not be kept in the system's key store, so it is asked for once in each session.");
+        return QCoreApplication::translate("EncryptionPage", "The passphrase could not be confirmed as kept in the system's key store, so it is asked for once in each session.");
     }
 }
 
@@ -613,6 +615,9 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     m_reason->setObjectName(QStringLiteral("encReason"));
     m_reason->setWordWrap(true);
     hintlabel::style(m_reason);
+    // 0.100.0 (AU-10): the backups of an encrypted project are always encrypted: ticking "Encrypted project" shows
+    // "Encrypted backups" as on (and fixed) at once, not only after OK; unticking brings its own state back
+    connect(m_project, &QCheckBox::toggled, this, [this](bool on) { followProject(on); });
     sv->addWidget(m_backups);
     sv->addWidget(m_project);
     sv->addWidget(m_reason);
@@ -648,8 +653,10 @@ void EncryptionPage::refresh()
         it->setData(0, Qt::UserRole, k.fingerprint);
     }
     m_empty->setVisible(m_list->topLevelItemCount() == 0);
-    m_empty->setText(tr("This device has no keys yet. Create Keys makes your key and a recovery key; on another device, use Import Keys "
-                        "with the key folder."));
+    const QString noKeys = tr("This device has no keys yet. Create Keys makes your key and a recovery key; on another device, use Import Keys "
+                              "with the key folder.");
+    m_empty->setText(aboutdialog::oneLine(noKeys));   // (0.100.0, item 143: one short line; the whole text is the tool tip)
+    m_empty->setToolTip(noKeys);
     const bool haveMine = !roles.mine.isEmpty() && ring.hasSecret(roles.mine);
     m_export->setEnabled(haveMine);
     m_forget->setEnabled(haveMine);
@@ -661,8 +668,10 @@ void EncryptionPage::refresh()
     QStringList reasons;
     m_backups->blockSignals(true);
     m_project->blockSignals(true);
-    m_backups->setChecked(open && ps.backupsEncrypted && ps.backupsEncrypted());
-    m_project->setChecked(open && ps.projectEncrypted && ps.projectEncrypted());
+    const bool projectOn = open && ps.projectEncrypted && ps.projectEncrypted();
+    m_backupsOwn = open && ps.backupsEncrypted && ps.backupsEncrypted();
+    m_backups->setChecked(m_backupsOwn || projectOn);
+    m_project->setChecked(projectOn);
     m_backups->blockSignals(false);
     m_project->blockSignals(false);
     if (!open)
@@ -673,10 +682,34 @@ void EncryptionPage::refresh()
         reasons << tr("A project in Scrivener's format cannot be encrypted: Scrivener could not open its files. Its backups can be "
                       "encrypted; that switch belongs to each computer, so switch it on on every computer that makes backups of "
                       "the project.");
-    m_backups->setEnabled(open && keysReady);
+    m_backups->setEnabled(open && keysReady && !m_project->isChecked());
+    m_backups->setToolTip(m_project->isChecked() ? tr("The backups of an encrypted project are always encrypted.") : QString());
     m_project->setEnabled(open && keysReady && !scriv);
     m_reason->setText(reasons.join(QLatin1Char(' ')));
     m_reason->setVisible(!reasons.isEmpty());
+}
+
+// the switch "Encrypted project" was ticked or unticked (by hand or by refresh)
+void EncryptionPage::followProject(bool on)
+{
+    if (m_following)
+        return;
+    m_following = true;
+    const qc::ProjectSwitches &ps = qc::projectSwitches();
+    const bool open = ps.projectOpen && ps.projectOpen();
+    const bool keysReady = qc::KeyRing::device().contains(kf::roles().mine) && qc::KeyRing::device().contains(kf::roles().recovery);
+    if (on) {
+        if (m_backups->isEnabled())
+            m_backupsOwn = m_backups->isChecked();
+        m_backups->setChecked(true);
+        m_backups->setEnabled(false);
+        m_backups->setToolTip(tr("The backups of an encrypted project are always encrypted."));
+    } else {
+        m_backups->setChecked(m_backupsOwn);
+        m_backups->setEnabled(open && keysReady);
+        m_backups->setToolTip(QString());
+    }
+    m_following = false;
 }
 
 bool EncryptionPage::apply(QStringList *errors)
@@ -835,14 +868,22 @@ void EncryptionPage::forgetPassphrase()
                               "again when it needs it. An encrypted project that is open stays unlocked until it is closed. "
                               "Continue?")))
         return;
-    QString err;
-    const auto st = qc::KeyStore::system().remove(qc::KeyStore::passphraseEntry(roles.mine), &err);
-    vault::lockWhenIdle(roles.mine); // (an open encrypted project keeps its key until it closes)
-    if (st == qc::KeyStore::Status::Ok || st == qc::KeyStore::Status::NotFound)
-        say(tr("Forget the passphrase"), tr("The passphrase is forgotten on this device."));
-    else
-        say(tr("Forget the passphrase"), tr("The system's key store would not remove the passphrase: %1").arg(err), true);
-    refresh();
+    // REST-5: the key store answers in the background; the page stays usable and goes on when it has answered
+    const QString fingerprint = roles.mine;
+    setEnabled(false);
+    QPointer<EncryptionPage> self(this);
+    qc::KeyStore::system().removeAsync(qc::KeyStore::passphraseEntry(fingerprint), QCoreApplication::instance(),
+                                       [self, fingerprint](qc::KeyStore::Status st, const QByteArray &, const QString &err) {
+        vault::lockWhenIdle(fingerprint); // (an open encrypted project keeps its key until it closes)
+        if (!self)
+            return;
+        self->setEnabled(true);
+        if (st == qc::KeyStore::Status::Ok || st == qc::KeyStore::Status::NotFound)
+            self->say(tr("Forget the passphrase"), tr("The passphrase is forgotten on this device."));
+        else
+            self->say(tr("Forget the passphrase"), tr("The system's key store would not remove the passphrase: %1").arg(err), true);
+        self->refresh();
+    });
 }
 
 } // namespace qb

@@ -12,8 +12,8 @@
         <translation>Penyimpanan kunci sistem menolak menyimpan frasa sandi, sehingga frasa sandi ditanyakan sekali pada setiap sesi.</translation>
     </message>
     <message>
-        <source>The passphrase could not be kept in the system&apos;s key store, so it is asked for once in each session.</source>
-        <translation>Frasa sandi tidak dapat disimpan di penyimpanan kunci sistem, sehingga frasa sandi ditanyakan sekali pada setiap sesi.</translation>
+        <source>The passphrase could not be confirmed as kept in the system&apos;s key store, so it is asked for once in each session.</source>
+        <translation>Frasa sandi tidak dapat dipastikan tersimpan di penyimpanan kunci sistem, sehingga frasa sandi ditanyakan sekali pada setiap sesi.</translation>
     </message>
     <message>
         <source>Remember the passphrase on this device</source>
@@ -23,12 +23,20 @@
 <context>
     <name>Engine</name>
     <message>
+        <source>The recording could not be read.</source>
+        <translation>Rekaman tidak dapat dibaca.</translation>
+    </message>
+    <message>
         <source>A transcription is still running.</source>
         <translation>Transkripsi masih berjalan.</translation>
     </message>
     <message>
         <source>No model is installed.</source>
         <translation>Belum ada model yang terpasang.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 tidak dapat dibaca.</translation>
     </message>
     <message>
         <source>Quillbinder asks for permission to use the microphone. Allow it, then press Record again.</source>
@@ -45,6 +53,14 @@
     <message>
         <source>The microphone &quot;%1&quot; could not be opened.</source>
         <translation>Mikrofon &quot;%1&quot; tidak dapat dibuka.</translation>
+    </message>
+    <message>
+        <source>The microphone stopped delivering sound at %1; what was recorded up to there is kept.</source>
+        <translation>Mikrofon berhenti mengirim suara pada %1; rekaman hingga titik itu disimpan.</translation>
+    </message>
+    <message>
+        <source>The recording could not be written to %1: %2. What was recorded up to %3 s is kept.</source>
+        <translation>Rekaman tidak dapat ditulis ke %1: %2. Rekaman hingga %3 dtk disimpan.</translation>
     </message>
 </context>
 <context>
@@ -331,6 +347,10 @@
     <message>
         <source>Not enough memory for the model &quot;%1&quot; (%2 MB): %3 is %4 % used, and the model would bring it over %5 %.</source>
         <translation>Memori tidak cukup untuk model &quot;%1&quot; (%2 MB): %3 terpakai %4 %, dan model ini akan menaikkannya melebihi %5 %.</translation>
+    </message>
+    <message>
+        <source>The program is closing.</source>
+        <translation>Program sedang ditutup.</translation>
     </message>
 </context>
 <context>
@@ -2066,6 +2086,10 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>Berkas %1 dari penyimpanan sebelumnya menghalangi dan tidak dapat dipindahkan.</translation>
     </message>
     <message>
+        <source>%1 could not be encrypted.</source>
+        <translation>%1 tidak dapat dienkripsi.</translation>
+    </message>
+    <message>
         <source>The drive reported an error when the folder %1 was synced (%2). Nothing was changed.</source>
         <translation>Drive melaporkan galat saat folder %1 disinkronkan (%2). Tidak ada yang diubah.</translation>
     </message>
@@ -3132,8 +3156,8 @@ Yang sudah tertulis ada di %2. Tidak ada yang diubah di proyek Scrivener.</trans
         <translation>Lisensi Pihak Ketiga</translation>
     </message>
     <message>
-        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;Apache License 2.0&lt;/b&gt;: anyone may use, copy, change and pass it on, keeping the license and the NOTICE file, which names the project and its source. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company&apos;s own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu&apos;s archive has Ubuntu&apos;s as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 sendiri berada di bawah &lt;b&gt;Apache License 2.0&lt;/b&gt;: siapa pun boleh menggunakan, menyalin, mengubah, dan meneruskannya, dengan tetap menyertakan lisensi dan berkas NOTICE yang menyebutkan proyek dan sumbernya. AppImage juga memuat bagian dari proyek lain, masing-masing dengan lisensinya sendiri; semuanya tercantum di sini beserta teks lisensi lengkapnya (teks yang sama ada di AppImage pada &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt adalah build Qt %3 dari The Qt Company sendiri; pustaka lainnya berasal dari Ubuntu 24.04. Kode sumber masing-masing, persis pada versi yang digunakan, ada di rilis &lt;a href=&quot;%2&quot;&gt;Kode sumber pihak ketiga&lt;/a&gt; pada halaman proyek, dalam berkas yang disebutkan di bawah lisensinya (arsip Ubuntu juga memilikinya untuk bagian dari Ubuntu). Anda boleh mengganti pustaka di dalam AppImage dengan build Anda sendiri. Pengaya membawa berkas lisensinya sendiri.&lt;/p&gt;</translation>
+        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;GNU General Public License, version 3 or later&lt;/b&gt;: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code; its text and the NOTICE file, which names the project and its source, are the first entry. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company&apos;s own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu&apos;s archive has Ubuntu&apos;s as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;%1 sendiri berada di bawah &lt;b&gt;GNU General Public License, versi 3 atau lebih baru&lt;/b&gt;: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, selama salinan dan perubahannya tetap berada di bawah lisensi yang sama dan disertai kode sumbernya; teksnya dan berkas NOTICE, yang menyebutkan proyek dan sumbernya, adalah entri pertama. AppImage juga membawa bagian dari proyek lain, masing-masing dengan lisensinya sendiri; semuanya didaftar di sini dengan teks lisensi lengkapnya (teks yang sama ada di AppImage pada &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt adalah build Qt %3 buatan The Qt Company sendiri; pustaka lainnya adalah pustaka Ubuntu 24.04. Kode sumber masing-masing, tepat pada versi yang dipakai, ada di rilis &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; pada halaman proyek, dalam berkas yang disebut di bawah lisensinya (arsip Ubuntu juga memilikinya untuk milik Ubuntu). Anda boleh mengganti pustaka di dalam AppImage dengan build Anda sendiri. Pengaya membawa berkas lisensinya sendiri.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1
@@ -4386,14 +4410,6 @@ Sumber: %1</translation>
         <translation>Pintasan di dalam program: Jendela &gt; Catatan Sementara (Opsi &gt; Papan Ketik). Di setiap program: minta desktop menjalankan &lt;code&gt;%1&lt;/code&gt; (lihat Opsi &gt; Papan Ketik).</translation>
     </message>
     <message>
-        <source>%1 is no WAV file</source>
-        <translation>%1 bukan berkas WAV</translation>
-    </message>
-    <message>
-        <source>%1: a WAV format that is not read here</source>
-        <translation>%1: format WAV yang tidak dapat dibaca di sini</translation>
-    </message>
-    <message>
         <source>The AI engine is not installed (or could not be loaded). Install it under File &gt; Options &gt; Speech.</source>
         <translation>Mesin AI belum terpasang (atau tidak dapat dimuat). Instal di Berkas &gt; Opsi &gt; Ucapan.</translation>
     </message>
@@ -4406,8 +4422,8 @@ Sumber: %1</translation>
         <translation>Model tidak dimuat: memori diperlukan di tempat lain.</translation>
     </message>
     <message>
-        <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing, or a smaller model.</source>
-        <translation>Model tidak dapat dimuat ke kartu grafis. Pilih prosesor di Opsi &gt; Ucapan &gt; Pemrosesan, atau model yang lebih kecil.</translation>
+        <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing.</source>
+        <translation>Model tidak dapat dimuat ke kartu grafis. Pilih prosesor di Opsi &gt; Ucapan &gt; Pemrosesan.</translation>
     </message>
     <message>
         <source>The model could not be loaded (damaged file, or not enough memory).</source>
@@ -4418,36 +4434,20 @@ Sumber: %1</translation>
         <translation>Mesin AI tidak dapat mentranskripsikan satu potongan.</translation>
     </message>
     <message>
+        <source>The model is not loaded any more; this piece was not written.</source>
+        <translation>Model sudah tidak dimuat; bagian ini tidak ditulis.</translation>
+    </message>
+    <message>
         <source>Small</source>
         <translation>Kecil</translation>
     </message>
     <message>
-        <source>Download 190 MB, memory about 0.5 GB. Fast, also on older processors. Recognition is good for clear speech; translation into English only rough. For quick notes.</source>
-        <translation>Unduhan 190 MB, memori sekitar 0,5 GB. Cepat, juga pada prosesor yang lebih lama. Pengenalan baik untuk ucapan yang jelas; terjemahan ke bahasa Inggris hanya kasar. Untuk catatan cepat.</translation>
+        <source>Large v3 Turbo (8 bit)</source>
+        <translation>Large v3 Turbo (8 bit)</translation>
     </message>
     <message>
-        <source>Medium</source>
-        <translation>Sedang</translation>
-    </message>
-    <message>
-        <source>Download 539 MB, memory about 1.2 GB. Keeps up with speech on most processors of recent years (estimate). Good recognition and translation.</source>
-        <translation>Unduhan 539 MB, memori sekitar 1,2 GB. Mampu mengimbangi ucapan pada sebagian besar prosesor beberapa tahun terakhir (perkiraan). Pengenalan dan terjemahan baik.</translation>
-    </message>
-    <message>
-        <source>Large v3</source>
-        <translation>Large v3</translation>
-    </message>
-    <message>
-        <source>Download about 1.1 GB, memory about 2 GB. The best recognition and translation. On a processor often slower than speech: in long stretches the text falls behind (estimate). A graphics card helps.</source>
-        <translation>Unduhan sekitar 1,1 GB, memori sekitar 2 GB. Pengenalan dan terjemahan terbaik. Pada prosesor sering lebih lambat daripada ucapan: pada bagian yang panjang teks akan tertinggal (perkiraan). Kartu grafis membantu.</translation>
-    </message>
-    <message>
-        <source>Large v3 Turbo</source>
-        <translation>Large v3 Turbo</translation>
-    </message>
-    <message>
-        <source>Download 574 MB, memory about 0.9 GB. Recognition close to Large v3 and faster, but it cannot translate: what is said in the fallback language stays in that language.</source>
-        <translation>Unduhan 574 MB, memori sekitar 0,9 GB. Pengenalan mendekati Large v3 dan lebih cepat, tetapi tidak dapat menerjemahkan: apa yang diucapkan dalam bahasa cadangan tetap dalam bahasa itu.</translation>
+        <source>Download 874 MB, memory about 1.6 GB. Recognition close to Large v3 and faster, but it cannot translate: what is said in the fallback language stays in that language.</source>
+        <translation>Unduhan 874 MB, memori sekitar 1,6 GB. Pengenalan mendekati Large v3 dan lebih cepat, tetapi tidak dapat menerjemahkan: yang diucapkan dalam bahasa cadangan tetap dalam bahasa itu.</translation>
     </message>
     <message>
         <source>The file cannot be read: %1</source>
@@ -4476,6 +4476,14 @@ Sumber: %1</translation>
     <message>
         <source>The recording cannot be written: %1</source>
         <translation>Rekaman tidak dapat ditulis: %1</translation>
+    </message>
+    <message>
+        <source>not all of the sound could be written</source>
+        <translation>tidak semua suara dapat ditulis</translation>
+    </message>
+    <message>
+        <source>the recording&apos;s header could not be written</source>
+        <translation>header rekaman tidak dapat ditulis</translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -4668,6 +4676,14 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source> s</source>
         <translation> dtk</translation>
+    </message>
+    <message>
+        <source>The model knows English only; Speech Transcription needs one for many languages.</source>
+        <translation>Model hanya mengenal bahasa Inggris; Transkripsi Ucapan memerlukan model untuk banyak bahasa.</translation>
+    </message>
+    <message>
+        <source>Shortcut: Window &gt; Scratch Pad (Options &gt; Keyboard).</source>
+        <translation>Pintasan: Jendela &gt; Scratch Pad (Opsi &gt; Papan Ketik).</translation>
     </message>
 </context>
 <context>
@@ -4889,54 +4905,6 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Model (pengenalan ucapan di komputer ini)</translation>
     </message>
     <message>
-        <source>%1 (recommended)</source>
-        <translation>%1 (disarankan)</translation>
-    </message>
-    <message>
-        <source>Model:</source>
-        <translation>Model:</translation>
-    </message>
-    <message>
-        <source>Installed:</source>
-        <translation>Terpasang:</translation>
-    </message>
-    <message>
-        <source>Download and Use</source>
-        <translation>Unduh dan Gunakan</translation>
-    </message>
-    <message>
-        <source>Use a File I Downloaded…</source>
-        <translation>Gunakan Berkas yang Saya Unduh…</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Hapus</translation>
-    </message>
-    <message>
-        <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
-        <translation>Berkas model whisper.cpp di Hugging Face (sumber asli yang dapat dipakai)</translation>
-    </message>
-    <message>
-        <source>Other address:</source>
-        <translation>Alamat lain:</translation>
-    </message>
-    <message>
-        <source>https://... (a folder with the model files, or the address of one file)</source>
-        <translation>https://... (folder berisi berkas model, atau alamat satu berkas)</translation>
-    </message>
-    <message>
-        <source>Source:</source>
-        <translation>Sumber:</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Berhenti</translation>
-    </message>
-    <message>
-        <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
-        <translation>Model diunduh sekali, saat Anda memilihnya; setelah itu tidak ada yang keluar dari komputer ini. Sebelum dipakai, model diperiksa: checksum-nya, deskripsi model di dalam berkas, dan transkripsi uji singkat. Barulah setelah itu model ini menggantikan model yang sedang dipakai, yang kemudian dihapus.</translation>
-    </message>
-    <message>
         <source>Processing</source>
         <translation>Pemrosesan</translation>
     </message>
@@ -4951,6 +4919,34 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source>The number of processor cores and the time after which a model that is not used is unloaded are set for all AI functions together, in File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>Jumlah inti prosesor dan waktu setelah model yang tidak dipakai dikeluarkan dari memori diatur untuk semua fungsi AI bersama-sama, di Berkas &gt; Opsi &gt; Umum &gt; Model AI.</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Dibuat oleh model AI di komputer ini.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Rincian...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Selengkapnya di Bantuan &gt; Tentang, tab Model AI</translation>
+    </message>
+    <message>
+        <source>In use:</source>
+        <translation>Dipakai:</translation>
+    </message>
+    <message>
+        <source>Download Window…</source>
+        <translation>Jendela Unduhan…</translation>
+    </message>
+    <message>
+        <source>The program&apos;s window that downloads, checks and removes the models of the AI functions</source>
+        <translation>Jendela program yang mengunduh, memeriksa, dan menghapus model fungsi AI</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>Inti prosesor dan pengeluaran dari memori: Berkas &gt; Opsi &gt; Umum &gt; Model AI.</translation>
     </message>
     <message>
         <source>Fast</source>
@@ -5045,24 +5041,16 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Folder:</translation>
     </message>
     <message>
-        <source>When the microphone starts:</source>
-        <translation>Saat mikrofon dimulai:</translation>
+        <source>no model yet (Transcribe is struck through until it is downloaded)</source>
+        <translation>belum ada model (Transkripsikan dicoret sampai model diunduh)</translation>
     </message>
     <message>
-        <source>Transcribe live (the text follows a few seconds after each pause)</source>
-        <translation>Transkripsikan langsung (teks muncul beberapa detik setelah setiap jeda)</translation>
+        <source>%1 (%2), provided by the add-on &quot;Transcription Model&quot;</source>
+        <translation>%1 (%2), disediakan oleh pengaya &quot;Model Transkripsi&quot;</translation>
     </message>
     <message>
-        <source>Record only: the text is written later, when you press Transcribe in the list (uses little power: for a laptop on battery or a phone)</source>
-        <translation>Rekam saja: teks ditulis nanti, saat Anda menekan Transkripsikan di daftar (hemat daya: untuk laptop yang memakai baterai atau ponsel)</translation>
-    </message>
-    <message>
-        <source>Write into the text as I speak</source>
-        <translation>Tulis ke dalam teks saat saya berbicara</translation>
-    </message>
-    <message>
-        <source>Each piece of live speech is also inserted at the cursor of the text you are editing.</source>
-        <translation>Setiap potongan ucapan langsung juga disisipkan pada kursor teks yang sedang Anda edit.</translation>
+        <source>Whisper large-v3-turbo, 8 bit (%1, %2)</source>
+        <translation>Whisper large-v3-turbo, 8 bit (%1, %2)</translation>
     </message>
     <message>
         <source>Delete a recording once its text is written</source>
@@ -5093,14 +5081,6 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Folder Transkripsi</translation>
     </message>
     <message>
-        <source>Model File</source>
-        <translation>Berkas Model</translation>
-    </message>
-    <message>
-        <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation>Model whisper.cpp (*.bin);;Semua berkas (*)</translation>
-    </message>
-    <message>
         <source>Install a model first.</source>
         <translation>Instal model terlebih dahulu.</translation>
     </message>
@@ -5121,16 +5101,8 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Lebih lambat dari ucapan: pada bagian yang panjang teks akan tertinggal.</translation>
     </message>
     <message>
-        <source>none yet</source>
-        <translation>belum ada</translation>
-    </message>
-    <message>
-        <source>%1 (%2, %3)</source>
-        <translation>%1 (%2, %3)</translation>
-    </message>
-    <message>
-        <source>Download Again</source>
-        <translation>Unduh Ulang</translation>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Memeriksa mesin AI dan kartu grafis ...</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -5164,13 +5136,13 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <source>whisper translates only into English: with %1 as the main language, what you say in %2 stays in %2.</source>
         <translation>whisper hanya menerjemahkan ke bahasa Inggris: dengan %1 sebagai bahasa utama, yang Anda ucapkan dalam %2 tetap dalam %2.</translation>
     </message>
+    <message>
+        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
+        <translation>Model diunduh sekali, saat Anda memilihnya (dari berkas model whisper.cpp di Hugging Face); setelah itu tidak ada yang keluar dari komputer ini. Model lain dapat dipasang dengan pengaya &quot;Model Transkripsi&quot;.</translation>
+    </message>
 </context>
 <context>
     <name>SpeechTool</name>
-    <message>
-        <source>Start or stop speech transcription (the arrow beside the button: microphone and options)</source>
-        <translation>Mulai atau hentikan transkripsi ucapan (panah di samping tombol: mikrofon dan opsi)</translation>
-    </message>
     <message>
         <source>Record &amp;Only</source>
         <translation>Rekam &amp;Saja</translation>
@@ -5182,6 +5154,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source>The transcriptions in the inspector</source>
         <translation>Transkripsi di inspektor</translation>
+    </message>
+    <message>
+        <source>Speech Transcription 1.11 needs Quillbinder 0.100.0 or later.</source>
+        <translation>Transkripsi Ucapan 1.11 memerlukan Quillbinder 0.100.0 atau yang lebih baru.</translation>
     </message>
     <message>
         <source>Speech transcriptions</source>
@@ -5224,6 +5200,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>&amp;Transkripsi Ucapan</translation>
     </message>
     <message>
+        <source>Start or stop a recording (the arrow beside the button: microphone and options)</source>
+        <translation>Mulai atau hentikan rekaman (panah di samping tombol: mikrofon dan opsi)</translation>
+    </message>
+    <message>
         <source>Show Transcri&amp;ptions</source>
         <translation>Tampilkan Transkri&amp;psi</translation>
     </message>
@@ -5236,20 +5216,16 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Mesin ucapan rusak (tidak ada titik masuk).</translation>
     </message>
     <message>
+        <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
+        <translation>Transkripsi sedang berjalan. Batalkan untuk merekam, atau tunggu sampai selesai.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Belum ada model ucapan yang terpasang.</translation>
     </message>
     <message>
         <source>Speech Transcription</source>
         <translation>Transkripsi Ucapan</translation>
-    </message>
-    <message>
-        <source>No speech model is installed yet. Choose one under File &gt; Options &gt; Speech; it is downloaded once, after that everything runs on this computer.</source>
-        <translation>Belum ada model ucapan yang terpasang. Pilih satu di Berkas &gt; Opsi &gt; Ucapan; model diunduh sekali, setelah itu semuanya berjalan di komputer ini.</translation>
-    </message>
-    <message>
-        <source>Open the Options</source>
-        <translation>Buka Opsi</translation>
     </message>
     <message>
         <source>The transcription file cannot be written: %1</source>
@@ -5260,92 +5236,32 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Rekaman sudah tidak ada.</translation>
     </message>
     <message>
+        <source>The text of &quot;%1&quot; could not be written: %2 The recording is kept and can be transcribed again.</source>
+        <translation>Teks &quot;%1&quot; tidak dapat ditulis: %2 Rekaman disimpan dan dapat ditranskripsikan lagi.</translation>
+    </message>
+    <message>
+        <source>The text of &quot;%1&quot; could not be saved. The recording is kept.</source>
+        <translation>Teks &quot;%1&quot; tidak dapat disimpan. Rekaman disimpan.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: no text was found in it.</source>
+        <translation>Rekaman &quot;%1&quot; disimpan: tidak ditemukan teks di dalamnya.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: the trash cannot take it on this drive.</source>
+        <translation>Rekaman &quot;%1&quot; disimpan: tempat sampah tidak dapat menampungnya di drive ini.</translation>
+    </message>
+    <message>
+        <source>Not started: %1 (%2)</source>
+        <translation>Tidak dimulai: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The text file cannot be written: %1</source>
+        <translation>Berkas teks tidak dapat ditulis: %1</translation>
+    </message>
+    <message>
         <source>Stop speech transcription</source>
         <translation>Hentikan transkripsi ucapan</translation>
-    </message>
-    <message>
-        <source>The address %1 is not used: models are downloaded only from https:// addresses. Change the address in the options.</source>
-        <translation>Alamat %1 tidak dipakai: model hanya diunduh dari alamat https://. Ubah alamat di opsi.</translation>
-    </message>
-    <message>
-        <source>Downloading %1 from %2 ...</source>
-        <translation>Mengunduh %1 dari %2 ...</translation>
-    </message>
-    <message>
-        <source>The model cannot be saved in %1.</source>
-        <translation>Model tidak dapat disimpan di %1.</translation>
-    </message>
-    <message>
-        <source>Download stopped. A new download continues where this one stopped.</source>
-        <translation>Unduhan dihentikan. Unduhan baru dilanjutkan dari tempat unduhan ini berhenti.</translation>
-    </message>
-    <message>
-        <source>The download failed: %1. Try again (it continues where it stopped), choose another address, or use a file you downloaded yourself.</source>
-        <translation>Unduhan gagal: %1. Coba lagi (dilanjutkan dari tempat berhenti), pilih alamat lain, atau pakai berkas yang Anda unduh sendiri.</translation>
-    </message>
-    <message>
-        <source>Copying %1 ...</source>
-        <translation>Menyalin %1 ...</translation>
-    </message>
-    <message>
-        <source>The file could not be copied to %1 (the disk may be full).</source>
-        <translation>Berkas tidak dapat disalin ke %1 (disk mungkin penuh).</translation>
-    </message>
-    <message>
-        <source>Checking the model (checksum, description, test transcription) ...</source>
-        <translation>Memeriksa model (checksum, deskripsi, transkripsi uji) ...</translation>
-    </message>
-    <message>
-        <source>Not installed: the downloaded file does not have the known checksum of &quot;%1&quot; (it may be damaged, or not the file of the official source). The model in use stays. Try again later.</source>
-        <translation>Tidak terpasang: berkas yang diunduh tidak memiliki checksum yang dikenal dari &quot;%1&quot; (mungkin rusak, atau bukan berkas dari sumber resmi). Model yang sedang dipakai tetap. Coba lagi nanti.</translation>
-    </message>
-    <message>
-        <source>The file differs from the one Quillbinder knows for &quot;%1&quot; (its checksum is another). Use it only if you trust where it comes from: it is read by the speech engine. Check and use it?</source>
-        <translation>Berkas ini berbeda dari yang dikenal Quillbinder untuk &quot;%1&quot; (checksum-nya lain). Pakai hanya jika Anda memercayai asalnya: berkas ini dibaca oleh mesin ucapan. Periksa dan pakai?</translation>
-    </message>
-    <message>
-        <source>The file is not one of the models Quillbinder knows (its checksum is another). Use it only if you trust where it comes from: it is read by the speech engine. Check and use it?</source>
-        <translation>Berkas ini bukan salah satu model yang dikenal Quillbinder (checksum-nya lain). Pakai hanya jika Anda memercayai asalnya: berkas ini dibaca oleh mesin ucapan. Periksa dan pakai?</translation>
-    </message>
-    <message>
-        <source>Not installed: the file differs from the known one. The model in use stays.</source>
-        <translation>Tidak terpasang: berkas berbeda dari yang dikenal. Model yang sedang dipakai tetap.</translation>
-    </message>
-    <message>
-        <source>The file is not a usable model: %1</source>
-        <translation>Berkas ini bukan model yang dapat dipakai: %1</translation>
-    </message>
-    <message>
-        <source>it knows English only</source>
-        <translation>hanya mengenal bahasa Inggris</translation>
-    </message>
-    <message>
-        <source>it wrote &quot;%1&quot;</source>
-        <translation>model menulis &quot;%1&quot;</translation>
-    </message>
-    <message>
-        <source>The model did not pass the test transcription (%1). The model in use stays.</source>
-        <translation>Model tidak lolos transkripsi uji (%1). Model yang sedang dipakai tetap.</translation>
-    </message>
-    <message>
-        <source>Installed: %1 (%2). Test transcription passed: %3 s of speech took %4 s.</source>
-        <translation>Terpasang: %1 (%2). Transkripsi uji lolos: %3 dtk ucapan membutuhkan %4 dtk.</translation>
-    </message>
-    <message>
-        <source>On this computer the model is slower than speech: in long stretches the text falls behind.</source>
-        <translation>Di komputer ini model lebih lambat dari ucapan: pada bagian yang panjang teks akan tertinggal.</translation>
-    </message>
-    <message>
-        <source>Remove the model %1? Speech transcription needs a model; it can be downloaded again.</source>
-        <translation>Hapus model %1? Transkripsi ucapan membutuhkan model; model dapat diunduh lagi.</translation>
-    </message>
-    <message>
-        <source>Remove Model</source>
-        <translation>Hapus Model</translation>
-    </message>
-    <message>
-        <source>The model was removed.</source>
-        <translation>Model telah dihapus.</translation>
     </message>
     <message>
         <source>Speech</source>
@@ -5745,6 +5661,18 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Pilih transkripsi, atau tekan mikrofon untuk memulai yang baru.</translation>
     </message>
     <message>
+        <source>Writing the text: %p %</source>
+        <translation>Menulis teks: %p %</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Stop writing the text; the recording keeps its Transcribe button</source>
+        <translation>Hentikan penulisan teks; rekaman tetap memiliki tombol Transkripsikan</translation>
+    </message>
+    <message>
         <source>Rename</source>
         <translation>Ganti Nama</translation>
     </message>
@@ -5767,6 +5695,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source>Write the text of this recording now</source>
         <translation>Tulis teks rekaman ini sekarang</translation>
+    </message>
+    <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation>Model ucapan belum diunduh. Klik untuk membuka jendela unduhan.</translation>
     </message>
     <message>
         <source>This recording has no text yet. Press Transcribe in its line (or Transcribe All) to write it.</source>
@@ -5793,6 +5725,18 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Pindahkan ke Tempat Sampah</translation>
     </message>
     <message>
+        <source>The trash cannot take &quot;%1&quot; on this drive. Delete it for good?</source>
+        <translation>Tempat sampah tidak dapat menampung &quot;%1&quot; di drive ini. Hapus permanen?</translation>
+    </message>
+    <message>
+        <source>Delete for Good</source>
+        <translation>Hapus Permanen</translation>
+    </message>
+    <message>
+        <source>Kept, because the trash cannot take it: %1</source>
+        <translation>Disimpan, karena tempat sampah tidak dapat menampungnya: %1</translation>
+    </message>
+    <message>
         <source>The text is on the clipboard.</source>
         <translation>Teks ada di clipboard.</translation>
     </message>
@@ -5805,24 +5749,24 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Teks telah disisipkan pada kursor.</translation>
     </message>
     <message>
-        <source>No speech model yet: File &gt; Options &gt; Speech.</source>
-        <translation>Belum ada model ucapan: Berkas &gt; Opsi &gt; Ucapan.</translation>
+        <source>Recording works without the speech model. To write the text of a recording, the model is needed: press the struck-through Transcribe to download it.</source>
+        <translation>Merekam dapat dilakukan tanpa model ucapan. Untuk menulis teks rekaman, model diperlukan: tekan Transkripsikan yang dicoret untuk mengunduhnya.</translation>
     </message>
     <message>
-        <source>Ready. Press the microphone (toolbar or above) to start.</source>
-        <translation>Siap. Tekan mikrofon (bilah alat atau di atas) untuk memulai.</translation>
+        <source>Ready. Press the microphone (toolbar or above) to record; the text is written afterwards with Transcribe.</source>
+        <translation>Siap. Tekan mikrofon (bilah alat atau di atas) untuk merekam; teks ditulis kemudian dengan Transkripsikan.</translation>
+    </message>
+    <message>
+        <source>Recording: the text is written afterwards, with Transcribe in the list. Press the microphone again to stop.</source>
+        <translation>Merekam: teks ditulis kemudian, dengan Transkripsikan di daftar. Tekan mikrofon lagi untuk berhenti.</translation>
+    </message>
+    <message>
+        <source>A transcription is running. Cancel it to record.</source>
+        <translation>Transkripsi sedang berjalan. Batalkan untuk merekam.</translation>
     </message>
     <message>
         <source>Loading the model ...</source>
         <translation>Memuat model ...</translation>
-    </message>
-    <message>
-        <source>Listening: speak now. A pause ends a piece; its text follows a few seconds later.</source>
-        <translation>Mendengarkan: silakan bicara. Jeda mengakhiri satu bagian; teksnya muncul beberapa detik kemudian.</translation>
-    </message>
-    <message>
-        <source>Recording (record only): the text is written later, with Transcribe in the list. Press the microphone again to stop.</source>
-        <translation>Merekam (hanya rekam): teks ditulis nanti, dengan Transkripsikan di daftar. Tekan mikrofon lagi untuk berhenti.</translation>
     </message>
     <message>
         <source>Writing the text of the recording: %1 % read ...</source>
@@ -5835,6 +5779,100 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source>Finished. The text can be edited and copied now.</source>
         <translation>Selesai. Teks kini dapat diedit dan disalin.</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelTool</name>
+    <message>
+        <source>Transcription &amp;Model…</source>
+        <translation>&amp;Model Transkripsi…</translation>
+    </message>
+    <message>
+        <source>Use a model file of your own for Speech Transcription</source>
+        <translation>Gunakan berkas model Anda sendiri untuk Transkripsi Ucapan</translation>
+    </message>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Model Transkripsi</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelWindow</name>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Model Transkripsi</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Transkripsi Ucapan menulis teks rekaman dengan satu model, Whisper large-v3-turbo (8 bit), yang diunduhnya lewat jendela unduhan program. Di sini Anda dapat memakai berkas model Anda sendiri: model whisper.cpp (berkas .bin) untuk banyak bahasa. Berkas itu diperiksa lebih dahulu: deskripsi di dalam berkas, dan transkripsi uji dari rekaman pendek, yang dijalankan program dalam prosesnya sendiri. Ini menemukan berkas yang rusak, bukan berkas yang dibuat untuk merugikan: pakai hanya berkas model dari sumber yang Anda percaya. Selama pengaya ini aktif, berkas tersebut menggantikan model standar; jika Anda menghapus atau menonaktifkan pengaya, model standar dipakai lagi.</translation>
+    </message>
+    <message>
+        <source>Choose Model File…</source>
+        <translation>Pilih Berkas Model…</translation>
+    </message>
+    <message>
+        <source>Use the Standard Model</source>
+        <translation>Gunakan Model Standar</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Berhenti</translation>
+    </message>
+    <message>
+        <source>%1 passed the test transcription and is used now instead of the standard model.</source>
+        <translation>%1 lolos transkripsi uji dan kini dipakai sebagai pengganti model standar.</translation>
+    </message>
+    <message>
+        <source>%1 is not used: %2</source>
+        <translation>%1 tidak dipakai: %2</translation>
+    </message>
+    <message>
+        <source>The model in use stays.</source>
+        <translation>Model yang sedang dipakai tetap.</translation>
+    </message>
+    <message>
+        <source>Model File</source>
+        <translation>Berkas Model</translation>
+    </message>
+    <message>
+        <source>whisper.cpp models (*.bin);;All files (*)</source>
+        <translation>Model whisper.cpp (*.bin);;Semua berkas (*)</translation>
+    </message>
+    <message>
+        <source>In use: %1 (%2), your model file. %3</source>
+        <translation>Dipakai: %1 (%2), berkas model Anda. %3</translation>
+    </message>
+    <message>
+        <source>In use: the standard model (your model file %1 is no longer there or was changed).</source>
+        <translation>Dipakai: model standar (berkas model Anda %1 sudah tidak ada atau telah diubah).</translation>
+    </message>
+    <message>
+        <source>In use: the standard model, Whisper large-v3-turbo (8 bit).</source>
+        <translation>Dipakai: model standar, Whisper large-v3-turbo (8 bit).</translation>
+    </message>
+    <message>
+        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
+        <translation>Berkas model sendiri tidak didukung di Android: pemeriksaannya memerlukan proses kedua dari program. Model yang sedang dipakai tetap.</translation>
+    </message>
+    <message>
+        <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
+        <translation>Rekaman uji Transkripsi Ucapan tidak ada: aktifkan Transkripsi Ucapan terlebih dahulu (Pengelola Pengaya). Model yang sedang dipakai tetap.</translation>
+    </message>
+    <message>
+        <source>%1 is not checked now: %2</source>
+        <translation>%1 tidak diperiksa sekarang: %2</translation>
+    </message>
+    <message>
+        <source>this computer does not have the memory for it at the moment.</source>
+        <translation>komputer ini saat ini tidak memiliki memori yang cukup untuk itu.</translation>
+    </message>
+    <message>
+        <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
+        <translation>Memeriksa %1 (%2): transkripsi uji berjalan dalam prosesnya sendiri. Ini dapat memakan waktu semenit atau lebih ...</translation>
+    </message>
+    <message>
+        <source>The standard model is used again.</source>
+        <translation>Model standar dipakai lagi.</translation>
     </message>
 </context>
 <context>
@@ -5948,12 +5986,22 @@ Move the whole Quillbinder folder to a place of your own, for example C:\Users\&
 
 Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&lt;nama Anda&gt;\Quillbinder, lalu jalankan dari sana. Program Files dan folder terlindungi lainnya tidak dapat dipakai, karena program ini tidak memerlukan hak administrator.</translation>
     </message>
+    <message>
+        <source>Not every part of the program could be installed:
+%1
+
+Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.</source>
+        <translation>Tidak semua bagian program dapat dipasang:
+%1
+
+Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya &gt; Perbaiki Bagian mencoba lagi.</translation>
+    </message>
 </context>
 <context>
     <name>playback</name>
     <message>
-        <source>Playing audio and video inside the program needs the add-on &quot;Media Playback&quot; (Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Memutar audio dan video di dalam program memerlukan pengaya &quot;Media Playback&quot; (Bantuan &gt; Pengaya dan Pembaruan &gt; Instal Pembaruan atau Pengaya; Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya).</translation>
+        <source>Playing audio and video inside the program needs the part &quot;Media Playback&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>Memutar audio dan video di dalam program memerlukan komponen &quot;Pemutaran Media&quot;, yang dinonaktifkan atau tidak ada (Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya).</translation>
     </message>
     <message>
         <source>Audio and video cannot be played here: %1</source>
@@ -6011,6 +6059,14 @@ Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&
         <translation>Berisi</translation>
     </message>
     <message>
+        <source>&lt;b&gt;Built-in parts and spelling dictionaries&lt;/b&gt; — untick to switch one off; only a downloaded dictionary can be removed</source>
+        <translation>&lt;b&gt;Bagian bawaan dan kamus ejaan&lt;/b&gt; — hapus centang untuk menonaktifkan salah satunya; hanya kamus yang diunduh yang dapat dihapus</translation>
+    </message>
+    <message>
+        <source>Part</source>
+        <translation>Bagian</translation>
+    </message>
+    <message>
         <source>Install From File…</source>
         <translation>Instal dari Berkas…</translation>
     </message>
@@ -6023,8 +6079,20 @@ Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&
         <translation>Buka Folder</translation>
     </message>
     <message>
+        <source>Repair Parts</source>
+        <translation>Perbaiki Bagian</translation>
+    </message>
+    <message>
+        <source>Installs the parts of the program again that are missing or damaged, from the program&apos;s own files.</source>
+        <translation>Memasang ulang bagian program yang hilang atau rusak, dari berkas program itu sendiri.</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>The parts of the program are in order. A part that was installed again is used after a restart.</source>
+        <translation>Bagian program dalam keadaan baik. Bagian yang dipasang ulang dipakai setelah dimulai ulang.</translation>
     </message>
     <message>
         <source>The change could not be saved, so it will be undone when the program starts again.
@@ -6086,6 +6154,14 @@ Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&
 <context>
     <name>qb::AiDownloads</name>
     <message>
+        <source>The %1 dictionary</source>
+        <translation>Kamus %1</translation>
+    </message>
+    <message>
+        <source>Kokoro Engine</source>
+        <translation>Kokoro Engine</translation>
+    </message>
+    <message>
         <source>Handwriting Engine</source>
         <translation>Handwriting Engine</translation>
     </message>
@@ -6094,12 +6170,20 @@ Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&
         <translation>AI Engine</translation>
     </message>
     <message>
+        <source>Another model can be installed via add-on.</source>
+        <translation>Model lain dapat diinstal melalui pengaya.</translation>
+    </message>
+    <message>
         <source>%1 is not a package of the %2.</source>
         <translation>%1 bukan paket %2.</translation>
     </message>
     <message>
         <source>Another download is running.</source>
         <translation>Unduhan lain sedang berjalan.</translation>
+    </message>
+    <message>
+        <source>A folder for the download could not be made.</source>
+        <translation>Folder untuk unduhan tidak dapat dibuat.</translation>
     </message>
     <message>
         <source>The model %1 is not in the catalog.</source>
@@ -6126,8 +6210,16 @@ Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&
         <translation>Salinan %1 ini tidak dapat membuat sambungan aman, sehingga tidak dapat mengunduh. Unduh AppImage terbaru satu kali dari halaman proyek.</translation>
     </message>
     <message>
+        <source>The server answered a continued download with another part of the file, so it was not kept.</source>
+        <translation>Server menjawab unduhan lanjutan dengan bagian berkas yang lain, sehingga tidak disimpan.</translation>
+    </message>
+    <message>
         <source>The download failed: the file could not be written, or is larger than announced.</source>
         <translation>Unduhan gagal: berkas tidak dapat ditulis, atau lebih besar daripada yang diumumkan.</translation>
+    </message>
+    <message>
+        <source>The download failed: the server answered %1 (%2). What was fetched is kept; try again later.</source>
+        <translation>Unduhan gagal: server menjawab %1 (%2). Yang sudah diambil disimpan; coba lagi nanti.</translation>
     </message>
     <message>
         <source>The download failed (%1).</source>
@@ -6138,8 +6230,8 @@ Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&
         <translation>Unduhan tidak lengkap (%1 dari %2 byte).</translation>
     </message>
     <message>
-        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
-        <translation>Berkas yang diunduh bukan berkas yang disebut katalog (SHA-256-nya berbeda), sehingga tidak disimpan.</translation>
+        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept. The file at its source may have been replaced: try again later, or look for a newer version of Quillbinder.</source>
+        <translation>Berkas yang diunduh bukan berkas yang disebut katalog (SHA-256-nya berbeda), sehingga tidak disimpan. Berkas di sumbernya mungkin telah diganti: coba lagi nanti, atau cari versi Quillbinder yang lebih baru.</translation>
     </message>
     <message>
         <source>The download is incomplete.</source>
@@ -6148,6 +6240,93 @@ Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&
     <message>
         <source>The joined file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
         <translation>Berkas gabungan bukan berkas yang disebut katalog (SHA-256-nya berbeda), sehingga tidak disimpan.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiEngineBar</name>
+    <message>
+        <source>Install the Engine</source>
+        <translation>Instal Mesin</translation>
+    </message>
+    <message>
+        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
+        <translation>Mengunduh mesin versi ini dari halaman rilis proyek dan menginstalnya</translation>
+    </message>
+    <message>
+        <source>Install from File...</source>
+        <translation>Instal dari Berkas...</translation>
+    </message>
+    <message>
+        <source>Installs the engine from a package file (for a computer without a connection)</source>
+        <translation>Menginstal mesin dari berkas paket (untuk komputer tanpa koneksi)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>The handwriting engine is not installed.</source>
+        <translation>Mesin tulisan tangan belum terpasang.</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>Mesin AI belum terpasang.</translation>
+    </message>
+    <message>
+        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
+        <translation>Mesin %1 yang terpasang dibuat untuk versi Quillbinder yang lain: instal lagi.</translation>
+    </message>
+    <message>
+        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
+        <translation>Mesin %1 dinonaktifkan (Bantuan &gt; Pengaya dan Pembaruan &gt; Kelola Pengaya).</translation>
+    </message>
+    <message>
+        <source>The handwriting engine %1 is installed.</source>
+        <translation>Mesin tulisan tangan %1 telah terpasang.</translation>
+    </message>
+    <message>
+        <source>The AI engine %1 is installed.</source>
+        <translation>Mesin AI %1 telah terpasang.</translation>
+    </message>
+    <message>
+        <source>The new engine is used after Quillbinder is started again.</source>
+        <translation>Mesin baru dipakai setelah Quillbinder dijalankan lagi.</translation>
+    </message>
+    <message>
+        <source>Install Again</source>
+        <translation>Instal Lagi</translation>
+    </message>
+    <message>
+        <source>Downloading the engine...</source>
+        <translation>Mengunduh mesin...</translation>
+    </message>
+    <message>
+        <source>Another download is running (%1). The buttons work again when it is finished.</source>
+        <translation>Unduhan lain sedang berjalan (%1). Tombol berfungsi lagi setelah selesai.</translation>
+    </message>
+    <message>
+        <source>Install the Engine from a File</source>
+        <translation>Instal Mesin dari Berkas</translation>
+    </message>
+    <message>
+        <source>Quillbinder packages (*.qbpkg)</source>
+        <translation>Paket Quillbinder (*.qbpkg)</translation>
+    </message>
+    <message>
+        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
+        <translation>Paket ini tidak ditandatangani oleh proyek Quillbinder, sehingga tidak dapat diketahui apakah ini milik proyek. Instal hanya jika Anda memercayai asalnya.</translation>
+    </message>
+    <message>
+        <source>Install Anyway</source>
+        <translation>Tetap Instal</translation>
+    </message>
+    <message>
+        <source>The engine was not installed.</source>
+        <translation>Mesin tidak diinstal.</translation>
+    </message>
+    <message>
+        <source>The engine is installed.</source>
+        <translation>Mesin telah terpasang.</translation>
     </message>
 </context>
 <context>
@@ -6295,6 +6474,252 @@ Pindahkan seluruh folder Quillbinder ke tempat Anda sendiri, misalnya C:\Users\&
     <message>
         <source>%1 is deleted.</source>
         <translation>%1 telah dihapus.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelForm</name>
+    <message>
+        <source>Whisper</source>
+        <translation>Whisper</translation>
+    </message>
+    <message>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS</source>
+        <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Kokoro</source>
+        <translation>Kokoro</translation>
+    </message>
+    <message>
+        <source>Line model (ONNX)</source>
+        <translation>Model baris (ONNX)</translation>
+    </message>
+    <message>
+        <source>Word list</source>
+        <translation>Daftar kata</translation>
+    </message>
+    <message>
+        <source>All languages</source>
+        <translation>Semua bahasa</translation>
+    </message>
+    <message>
+        <source>not downloaded</source>
+        <translation>belum diunduh</translation>
+    </message>
+    <message>
+        <source>Engine:</source>
+        <translation>Mesin:</translation>
+    </message>
+    <message>
+        <source>Language:</source>
+        <translation>Bahasa:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Ukuran:</translation>
+    </message>
+    <message>
+        <source>All Models...</source>
+        <translation>Semua Model...</translation>
+    </message>
+    <message>
+        <source>Opens the window with the models of all functions: their size, whether they fit this computer, download and removal</source>
+        <translation>Membuka jendela berisi model semua fungsi: ukurannya, apakah cocok dengan komputer ini, unduhan, dan penghapusan</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Otomatis</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>Katalog belum memiliki model untuk fungsi ini.</translation>
+    </message>
+    <message>
+        <source>downloaded</source>
+        <translation>telah diunduh</translation>
+    </message>
+    <message>
+        <source>not downloaded (choose it to download)</source>
+        <translation>belum diunduh (pilih untuk mengunduh)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelWindow</name>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Baca Lantang</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Transkripsi Ucapan</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Tulisan Tangan</translation>
+    </message>
+    <message>
+        <source>Handwriting (word list)</source>
+        <translation>Tulisan Tangan (daftar kata)</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Pembantu Terjemahan</translation>
+    </message>
+    <message>
+        <source>Fits</source>
+        <translation>Cocok</translation>
+    </message>
+    <message>
+        <source>Fits later</source>
+        <translation>Cocok nanti</translation>
+    </message>
+    <message>
+        <source>Does not fit</source>
+        <translation>Tidak cocok</translation>
+    </message>
+    <message>
+        <source>Not known</source>
+        <translation>Tidak diketahui</translation>
+    </message>
+    <message>
+        <source>All AI Models</source>
+        <translation>Semua Model AI</translation>
+    </message>
+    <message>
+        <source>AI Models</source>
+        <translation>Model AI</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>Function</source>
+        <translation>Fungsi</translation>
+    </message>
+    <message>
+        <source>Size on disk</source>
+        <translation>Ukuran di disk</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Memori</translation>
+    </message>
+    <message>
+        <source>This computer</source>
+        <translation>Komputer ini</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Unduh</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Hapus</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
+        <translation>Menghentikan unduhan; yang sudah diambil disimpan, dan unduhan berikutnya dilanjutkan dari sana</translation>
+    </message>
+    <message>
+        <source>Files of removed models</source>
+        <translation>Berkas model yang dihapus</translation>
+    </message>
+    <message>
+        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself cannot be downloaded again.</source>
+        <translation>Model yang tidak lagi ditawarkan Quillbinder versi ini meninggalkan berkas-berkas ini di disk. Quillbinder tidak lagi memakainya. Centang yang akan dihapus; berkas yang Anda taruh sendiri tidak dapat diunduh lagi.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nama</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Ukuran</translation>
+    </message>
+    <message>
+        <source>Remove These Files</source>
+        <translation>Hapus Berkas Ini</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Memeriksa yang telah diunduh...</translation>
+    </message>
+    <message>
+        <source>Downloaded</source>
+        <translation>Telah diunduh</translation>
+    </message>
+    <message>
+        <source>Not published yet</source>
+        <translation>Belum dipublikasikan</translation>
+    </message>
+    <message>
+        <source>Not downloaded</source>
+        <translation>Belum diunduh</translation>
+    </message>
+    <message>
+        <source>Remove These Files (%1)</source>
+        <translation>Hapus Berkas Ini (%1)</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>Katalog belum memiliki model untuk fungsi ini.</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lisensi: %1</translation>
+    </message>
+    <message>
+        <source>Remove Partial Download</source>
+        <translation>Hapus Unduhan Parsial</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>Mengunduh %1...</translation>
+    </message>
+    <message>
+        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
+        <translation>%1 hanya boleh dipakai untuk tujuan nonkomersial (%2). Unduh?</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this computer? It can be downloaded again.</source>
+        <translation>Hapus %1 dari komputer ini? Model dapat diunduh lagi.</translation>
+    </message>
+    <message>
+        <source>%1 is removed.</source>
+        <translation>%1 telah dihapus.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>dan %1 lagi</translation>
+    </message>
+    <message>
+        <source>Remove these files for good (%1)?
+
+%2
+
+They cannot be downloaded again if you made them yourself.</source>
+        <translation>Hapus berkas-berkas ini secara permanen (%1)?
+
+%2
+
+Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
+    </message>
+    <message>
+        <source>The files of removed models are removed.</source>
+        <translation>Berkas model yang dihapus ikut dihapus.</translation>
     </message>
 </context>
 <context>
@@ -8317,6 +8742,10 @@ Halaman (250 kata): %5</translation>
         <translation>Proyek dalam format Scrivener tidak dapat dienkripsi: Scrivener tidak dapat membuka berkasnya. Cadangannya dapat dienkripsi; sakelar itu milik setiap komputer, jadi nyalakan di setiap komputer yang membuat cadangan proyek.</translation>
     </message>
     <message>
+        <source>The backups of an encrypted project are always encrypted.</source>
+        <translation>Cadangan proyek terenkripsi selalu terenkripsi.</translation>
+    </message>
+    <message>
         <source>The switch &quot;%1&quot; could not be changed.</source>
         <translation>Sakelar &quot;%1&quot; tidak dapat diubah.</translation>
     </message>
@@ -9564,6 +9993,31 @@ Tidak ada yang ditulis ke folder milik Windows atau ke registri, kecuali jika An
         <source>%1 of %2: %3</source>
         <translation>%1 dari %2: %3</translation>
     </message>
+    <message>
+        <source>Not every part of the program could be installed:
+%1
+
+The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.</source>
+        <translation>Tidak semua bagian program dapat dipasang:
+%1
+
+Program tetap dijalankan. Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya &gt; Perbaiki Bagian mencoba lagi.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::FullMessageDialog</name>
+    <message>
+        <source>Message</source>
+        <translation>Pesan</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Salin</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
 </context>
 <context>
     <name>qb::HistoryDialog</name>
@@ -10633,6 +11087,10 @@ Shortcuts you set yourself stay as they are.</source>
 
 Pintasan yang Anda atur sendiri tidak berubah.</translation>
     </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Shortcuts in every program:&lt;/b&gt; give the desktop the command below.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;Pintasan di setiap program:&lt;/b&gt; berikan perintah di bawah ini kepada desktop.&lt;/p&gt;</translation>
+    </message>
 </context>
 <context>
     <name>qb::KeywordsDialog</name>
@@ -11396,6 +11854,18 @@ Pintasan yang Anda atur sendiri tidak berubah.</translation>
         <translation>K&amp;osongkan Tempat Sampah…</translation>
     </message>
     <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, papan gabus, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah GNU General Public License, versi 3 atau versi yang lebih baru: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, selama salinan dan perubahan tetap berada di bawah lisensi yang sama dan disertai kode sumbernya. Versi sebelum 0.100.0 berada di bawah Apache License 2.0. Teks lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya, adalah entri pertama dari &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt;. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain, masing-masing di bawah lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mendaftarkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build milik The Qt Company sendiri untuk Windows, di bawah GNU LGPL versi 3. Pustakanya adalah berkas Qt6*.dll terpisah dan folder plugin di samping program; masing-masing dapat diganti dengan build lain dari versi yang sama.&lt;/li&gt;&lt;li&gt;Hunspell (ejaan, dipakai di bawah Mozilla Public License 1.1) dan zlib, tertanam di dalam program.&lt;/li&gt;&lt;li&gt;Kamus ejaan untuk bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: kamus Jerman di bawah GNU GPL versi 2 atau 3, Inggris Britania di bawah GNU LGPL, Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Berkas runtime Visual C++ dari Microsoft, diteruskan tanpa perubahan sesuai ketentuan Microsoft untuk kode yang dapat didistribusikan ulang.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Pengaya untuk audio dan video membawa Qt Multimedia (GNU LGPL versi 3). Pengaya &quot;Extra Video and Audio Formats&quot; juga membawa pustaka FFmpeg seperti yang dibangun oleh The Qt Company untuk Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), berlisensi GNU LGPL 2.1 atau yang lebih baru dan dapat diganti sebagai berkas DLL terpisah; catatannya menyebutkan versi dan cara pembuatannya. Perlu tidaknya lisensi paten untuk memutar sebagian formatnya bergantung pada negara.&lt;/p&gt;&lt;p&gt;Kode sumber bagian-bagian ini, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau berhubungan dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, papan gabus, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah GNU General Public License, versi 3 atau versi yang lebih baru: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, selama salinan dan perubahan tetap berada di bawah lisensi yang sama dan disertai kode sumbernya. Versi sebelum 0.100.0 berada di bawah Apache License 2.0. Teks lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya, adalah entri pertama dari &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt;. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain, masing-masing di bawah lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mendaftarkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build milik The Qt Company sendiri untuk Android, di bawah GNU LGPL versi 3. Pustakanya berupa berkas terpisah di dalam APK; masing-masing dapat diganti dengan build lain dari versi yang sama, atau APK dibangun ulang dari sumbernya.&lt;/li&gt;&lt;li&gt;Hunspell (ejaan, dipakai di bawah Mozilla Public License 1.1), tertanam di dalam program.&lt;/li&gt;&lt;li&gt;OpenSSL (koneksi aman untuk impor halaman web) di bawah Apache License 2.0.&lt;/li&gt;&lt;li&gt;Kamus ejaan untuk bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: kamus Jerman di bawah GNU GPL versi 2 atau 3, Inggris Britania di bawah GNU LGPL, Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Runtime C++ dari NDK Android (LLVM) serta pustaka AndroidX dan Kotlin pada bagian Java aplikasi, di bawah Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Kode sumber bagian-bagian ini, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau berhubungan dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, papan gabus, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah GNU General Public License, versi 3 atau versi yang lebih baru: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, selama salinan dan perubahan tetap berada di bawah lisensi yang sama dan disertai kode sumbernya. Versi sebelum 0.100.0 berada di bawah Apache License 2.0. Teks lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya, adalah entri pertama dari &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt;. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain (Qt, Hunspell, ICU, ikon Breeze, dan lainnya), masing-masing di bawah lisensinya sendiri. &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mendaftarkannya beserta teks lengkapnya.&lt;/p&gt;&lt;p&gt;Pengaya untuk audio dan video memakai kode FFmpeg, berlisensi GNU LGPL 2.1 atau yang lebih baru; kode sumbernya, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau berhubungan dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>Unlock the Key</source>
         <translation>Buka Kunci</translation>
     </message>
@@ -12128,18 +12598,6 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
     <message>
         <source> (program update; AppImage %1)</source>
         <translation> (pembaruan program; AppImage %1)</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio penulisan untuk teks panjang: binder, papan gabus, kerangka, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah Apache License 2.0: siapa pun boleh menggunakan, menyalin, mengubah, dan meneruskannya, dengan atau tanpa biaya, dengan tetap menyertakan lisensi dan berkas NOTICE yang menyebutkan proyek dan sumbernya. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini menggunakan bagian dari proyek lain, masing-masing dengan lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mencantumkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build The Qt Company sendiri untuk Windows, di bawah GNU LGPL versi 3. Pustakanya adalah berkas Qt6*.dll terpisah dan folder plugin di samping program; masing-masing dapat diganti dengan build lain dari versi yang sama.&lt;/li&gt;&lt;li&gt;Hunspell (pemeriksa ejaan, digunakan di bawah Mozilla Public License 1.1) dan zlib, tertanam di dalam program.&lt;/li&gt;&lt;li&gt;Kamus ejaan untuk bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: kamus Jerman di bawah GNU GPL versi 2 atau 3, bahasa Inggris Britania di bawah GNU LGPL, bahasa Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Berkas runtime Visual C++ dari Microsoft, diteruskan tanpa perubahan di bawah ketentuan Microsoft untuk kode yang dapat didistribusikan ulang.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Pengaya untuk audio dan video membawa Qt Multimedia (GNU LGPL versi 3). Pengaya &quot;Extra Video and Audio Formats&quot; juga membawa pustaka FFmpeg seperti yang dibangun oleh The Qt Company untuk Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), berlisensi GNU LGPL 2.1 atau yang lebih baru dan dapat diganti sebagai berkas DLL terpisah; catatannya menyebutkan versi dan cara pembuatannya. Apakah lisensi paten diperlukan untuk memutar sebagian formatnya bergantung pada negara.&lt;/p&gt;&lt;p&gt;Kode sumber bagian-bagian ini, sebagaimana digunakan, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau terhubung dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio penulisan untuk teks panjang: binder, papan gabus, kerangka, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah Apache License 2.0: siapa pun boleh menggunakan, menyalin, mengubah, dan meneruskannya, dengan atau tanpa biaya, dengan tetap menyertakan lisensi dan berkas NOTICE yang menyebutkan proyek dan sumbernya. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini menggunakan bagian dari proyek lain, masing-masing dengan lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mencantumkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build The Qt Company sendiri untuk Android, di bawah GNU LGPL versi 3. Pustakanya adalah berkas terpisah di dalam APK; masing-masing dapat diganti dengan build lain dari versi yang sama, atau APK dapat dibangun ulang dari kode sumber.&lt;/li&gt;&lt;li&gt;Hunspell (pemeriksa ejaan, digunakan di bawah Mozilla Public License 1.1), tertanam di dalam program.&lt;/li&gt;&lt;li&gt;OpenSSL (koneksi aman untuk impor halaman web) di bawah Apache License 2.0.&lt;/li&gt;&lt;li&gt;Kamus ejaan untuk bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: kamus Jerman di bawah GNU GPL versi 2 atau 3, bahasa Inggris Britania di bawah GNU LGPL, bahasa Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Runtime C++ dari NDK Android (LLVM) serta pustaka AndroidX dan Kotlin pada bagian Java aplikasi, di bawah Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Kode sumber bagian-bagian ini, sebagaimana digunakan, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau terhubung dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio penulisan untuk teks panjang: binder, papan gabus, kerangka, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah Apache License 2.0: siapa pun boleh menggunakan, menyalin, mengubah, dan meneruskannya, dengan atau tanpa biaya, dengan tetap menyertakan lisensi dan berkas NOTICE yang menyebutkan proyek dan sumbernya. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini menggunakan bagian dari proyek lain (Qt, Hunspell, ICU, ikon Breeze, dan lainnya), masing-masing dengan lisensinya sendiri. &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mencantumkannya beserta teks lengkapnya.&lt;/p&gt;&lt;p&gt;Pengaya untuk audio dan video menggunakan kode FFmpeg, berlisensi GNU LGPL 2.1 atau yang lebih baru; kode sumbernya, sebagaimana digunakan, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau terhubung dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&amp;Combined Text</source>
@@ -14018,12 +14476,12 @@ Proyek yang sedang Anda kerjakan tetap di tempatnya.</translation>
         <translation>Impor Halaman Web</translation>
     </message>
     <message>
-        <source>Web pages are imported by the add-on “Web Page Import”, which is not installed or is switched off.</source>
-        <translation>Halaman web diimpor oleh pengaya “Web Page Import”, yang belum terpasang atau sedang dimatikan.</translation>
+        <source>Web pages are imported by the part “Web Page Import”, which is switched off or missing.</source>
+        <translation>Halaman web diimpor oleh komponen “Impor Halaman Web”, yang dinonaktifkan atau tidak ada.</translation>
     </message>
     <message>
-        <source>Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager switches add-ons on and off.</source>
-        <translation>Instal dengan Bantuan &gt; Pengaya dan Pembaruan &gt; Instal Pembaruan atau Pengaya; Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya menyalakan dan mematikan pengaya.</translation>
+        <source>Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on, and &quot;Repair Parts&quot; there installs it again.</source>
+        <translation>Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya mengaktifkannya, dan &quot;Perbaiki Komponen&quot; di sana memasangnya kembali.</translation>
     </message>
     <message>
         <source>Add-on Manager…</source>
@@ -14286,6 +14744,10 @@ Tidak ada elemen sejenis untuk: %1. Paragrafnya menjadi teks umum yang mempertah
         <translation>
             <numerusform>%Ln dokumen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The project could not be saved.</source>
+        <translation>Proyek tidak dapat disimpan.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln snapshot(s) deleted.</source>
@@ -14678,10 +15140,6 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Pengaya “%1” %2.</translation>
     </message>
     <message>
-        <source>It turns speech into text. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>Pengaya ini mengubah ucapan menjadi teks. Instal dengan Bantuan &gt; Pengaya dan Pembaruan &gt; Instal Pembaruan atau Pengaya; Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya menampilkan pengaya dan menyalakan serta mematikannya.</translation>
-    </message>
-    <message>
         <source>&amp;Translation Helper…</source>
         <translation>&amp;Asisten Penerjemah…</translation>
     </message>
@@ -14694,8 +15152,16 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Asisten Penerjemah</translation>
     </message>
     <message>
-        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>Pengaya ini memberi saran untuk menerjemahkan antara sebelas bahasa serta untuk ejaan dan tata bahasa Inggris. Terjemahannya tidak tepat: periksa setiap terjemahan, yang memerlukan pengetahuan kerja tentang kedua bahasa. Instal dengan Bantuan &gt; Pengaya dan Pembaruan &gt; Instal Pembaruan atau Pengaya; Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya menampilkan pengaya dan menyalakan atau mematikannya.</translation>
+        <source>It is a part of the program. Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on and off, and &quot;Repair Parts&quot; there installs it again when it is missing or damaged.</source>
+        <translation>Ini bagian dari program. Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya menyalakan dan mematikannya, dan &quot;Perbaiki Bagian&quot; di sana memasangnya lagi saat hilang atau rusak.</translation>
+    </message>
+    <message>
+        <source>It turns speech into text.</source>
+        <translation>Mengubah ucapan menjadi teks.</translation>
+    </message>
+    <message>
+        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
+        <translation>Memberi saran untuk menerjemahkan antara sebelas bahasa serta untuk ejaan dan tata bahasa Inggris. Terjemahannya tidak tepat: periksa setiap hasilnya, yang memerlukan pengetahuan praktis tentang kedua bahasa.</translation>
     </message>
     <message>
         <source>Open Add-on Manager</source>
@@ -14860,6 +15326,10 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Baca Nyaring</translation>
     </message>
     <message>
+        <source>Voice</source>
+        <translation>Suara</translation>
+    </message>
+    <message>
         <source>Sm&amp;all Interface</source>
         <translation>Antarmuka K&amp;ecil</translation>
     </message>
@@ -14928,16 +15398,20 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Rekam saja: suaranya disimpan dan teksnya dapat ditulis nanti</translation>
     </message>
     <message>
-        <source>Record Only is off: the installed Speech Transcription add-on is too old. Update it in the Add-on Manager.</source>
-        <translation>Rekam Saja dimatikan: pengaya Transkripsi Ucapan yang terpasang terlalu lama. Perbarui di Pengelola Pengaya.</translation>
+        <source>Record Only is off: the installed Speech Transcription is too old. Update the program.</source>
+        <translation>Rekam Saja nonaktif: Transkripsi Ucapan yang terpasang terlalu lama. Perbarui program.</translation>
     </message>
     <message>
-        <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
-        <translation>Rekam Saja dimatikan: fungsi ini memerlukan pengaya Transkripsi Ucapan, yang belum terpasang. Pengelola Pengaya dapat menambahkannya.</translation>
+        <source>Record Only is off: it needs Speech Transcription, which is switched off or missing. The Add-on Manager can switch it on or repair it.</source>
+        <translation>Rekam Saja nonaktif: memerlukan Transkripsi Ucapan, yang dinonaktifkan atau tidak ada. Pengelola Pengaya dapat mengaktifkan atau memperbaikinya.</translation>
     </message>
     <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
         <translation>Live Sync dimatikan di perangkat ini. Nyalakan di Berkas &gt; Opsi &gt; Live Sync untuk mengerjakan proyek yang dibagikan ini</translation>
+    </message>
+    <message>
+        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Proyek bersama ini hanya dapat dibaca: Live Sync dimatikan di perangkat ini. Nyalakan di Berkas &gt; Opsi &gt; Live Sync untuk mengerjakannya.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -17610,20 +18084,12 @@ Lanjutkan?</translation>
         <translation>Inti CPU untuk AI:</translation>
     </message>
     <message>
-        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
-        <translation>Satu pengaturan untuk setiap fungsi AI. Bawaannya tiga perempat jumlah inti (dibulatkan ke bawah); komputer dengan 6 inti atau kurang menyisakan satu inti. Pekerjaan AI berjalan dengan prioritas rendah.</translation>
-    </message>
-    <message>
         <source>Unload a model after</source>
         <translation>Keluarkan model dari memori setelah</translation>
     </message>
     <message>
         <source>minutes unused</source>
         <translation>menit tidak dipakai</translation>
-    </message>
-    <message>
-        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
-        <translation>Model yang tidak dipakai dikeluarkan dari memori setelah waktu ini. Sebelum sebuah model dimuat, bila lebih dari separuh memori yang diperlukannya (memori komputer atau kartu grafis) sedang terpakai, model yang paling lama tidak dipakai dikeluarkan lebih dulu; bila model baru tetap akan menaikkan memori itu melebihi 80 %, model tidak dimuat, dan baris pesan di bawah inspektor menjelaskan alasannya. Bila sistem melaporkan kekurangan memori, model yang menganggur langsung dikeluarkan.</translation>
     </message>
     <message>
         <source>Memory in use:</source>
@@ -17666,12 +18132,36 @@ Lanjutkan?</translation>
         <translation>Baca Nyaring</translation>
     </message>
     <message>
-        <source>Scratch Pad</source>
-        <translation>Catatan Sementara</translation>
+        <source>Voice</source>
+        <translation>Suara</translation>
     </message>
     <message>
-        <source>The Scratch Pad (Window &gt; Scratch Pad) comes with the add-on &quot;Scratch Pad&quot;; once it is installed (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
-        <translation>Catatan Sementara (Jendela &gt; Catatan Sementara) hadir bersama pengaya &quot;Catatan Sementara&quot;; setelah terpasang (Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya), folder dan jenis catatan barunya diatur di sini.</translation>
+        <source>Pronunciation</source>
+        <translation>Pengucapan</translation>
+    </message>
+    <message>
+        <source>A model that is not used is unloaded after this time.</source>
+        <translation>Model yang tidak dipakai dibuang dari memori setelah waktu ini.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 models are downloaded.</source>
+        <translation>%1 dari %2 model telah diunduh.</translation>
+    </message>
+    <message>
+        <source>All Models...</source>
+        <translation>Semua Model...</translation>
+    </message>
+    <message>
+        <source>Opens the window with the models of all functions: size on disk, memory, whether they fit this computer, download and removal</source>
+        <translation>Membuka jendela berisi model semua fungsi: ukuran di disk, memori, apakah muat di komputer ini, unduhan, dan penghapusan</translation>
+    </message>
+    <message>
+        <source>Models:</source>
+        <translation>Model:</translation>
+    </message>
+    <message>
+        <source>Scratch Pad</source>
+        <translation>Catatan Sementara</translation>
     </message>
     <message>
         <source>No folder chosen</source>
@@ -18498,16 +18988,24 @@ Lanjutkan?</translation>
         <translation>Gaya garis bawah:</translation>
     </message>
     <message>
+        <source>Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); the dictionaries of the other languages of the program are downloaded when you choose one.</source>
+        <translation>Kamus untuk bahasa Inggris dan Jerman berasal dari sistem Anda (mis. instal paket hunspell-de-de untuk bahasa Jerman); kamus bahasa lain dari program diunduh saat Anda memilihnya.</translation>
+    </message>
+    <message>
+        <source>%1 (%2), switched off in the Add-on Manager</source>
+        <translation>%1 (%2), dimatikan di Pengelola Pengaya</translation>
+    </message>
+    <message>
+        <source>%1 (%2), not downloaded: %3</source>
+        <translation>%1 (%2), belum diunduh: %3</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Kamus tidak ditemukan</translation>
     </message>
     <message>
         <source>Dictionary:</source>
         <translation>Kamus:</translation>
-    </message>
-    <message>
-        <source>Dictionaries come from your system (e.g. install the package hunspell-de-de for German).</source>
-        <translation>Kamus berasal dari sistem Anda (misalnya instal paket hunspell-de-de untuk bahasa Jerman).</translation>
     </message>
     <message>
         <source>View Personal Word List...</source>
@@ -18732,6 +19230,10 @@ Lanjutkan?</translation>
         <translation>
             <numerusform>Proyek yang terbuka memiliki &lt;a href=&quot;show&quot;&gt;%Ln pengaturan&lt;/a&gt; sendiri, yang tetap disimpannya.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The Scratch Pad (Window &gt; Scratch Pad) is a part of the program; once it is switched on (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
+        <translation>Scratch Pad (Jendela &gt; Scratch Pad) adalah bagian dari program; setelah diaktifkan (Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya), folder dan jenis catatan baru diatur di sini.</translation>
     </message>
     <message>
         <source>Normal (22 px)</source>
@@ -19038,6 +19540,14 @@ Proyek terbaru, tema milik Anda sendiri, tata letak, bilah alat, dan pintasan pa
     <message>
         <source>The program speaks %1 from its next start.</source>
         <translation>Program berbahasa %1 mulai dari startup berikutnya.</translation>
+    </message>
+    <message>
+        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
+        <translation>Satu pengaturan untuk setiap fungsi AI. Bawaannya tiga perempat dari jumlah inti (dibulatkan ke bawah); komputer dengan 6 inti atau kurang menyisakan satu inti bebas. Pekerjaan AI berjalan dengan prioritas rendah.</translation>
+    </message>
+    <message>
+        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
+        <translation>Model yang tidak dipakai dikeluarkan dari memori setelah waktu ini. Sebelum sebuah model dimuat, bila lebih dari separuh memori yang diperlukannya (memori komputer atau kartu grafis) sedang terpakai, model yang paling lama tidak dipakai dikeluarkan lebih dulu; bila model baru tetap akan membuat memori itu melebihi 80 %, model tidak dimuat, dan baris pesan di bawah inspektor menyebutkan alasannya. Saat sistem melaporkan kekurangan memori, model yang menganggur langsung dikeluarkan.</translation>
     </message>
 </context>
 <context>
@@ -20044,6 +20554,18 @@ Tidak ditulis:
         <translation>Berkas proyek %1 diubah di tempat lain (komputer atau program lain), dan versi itu tidak dapat disimpan di %2, sehingga tidak diganti. Periksa apakah folder proyek dapat ditulisi dan disk tidak penuh.</translation>
     </message>
     <message>
+        <source>Cannot write %1</source>
+        <translation>Tidak dapat menulis %1</translation>
+    </message>
+    <message>
+        <source>The project file was not written: it is not encrypted.</source>
+        <translation>Berkas proyek tidak ditulis: tidak terenkripsi.</translation>
+    </message>
+    <message>
+        <source>The project file was not written: a save of this project is not finished.</source>
+        <translation>Berkas proyek tidak ditulis: penyimpanan proyek ini belum selesai.</translation>
+    </message>
+    <message>
         <source>Cannot open %1: %2</source>
         <translation>Tidak dapat membuka %1: %2</translation>
     </message>
@@ -20668,6 +21190,116 @@ Font, ukuran, dan warna bagian tertentu tidak dipertahankan di Markdown; huruf t
 %1</source>
         <translation>Beberapa dokumen tidak dapat dikonversi:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PronunciationDialog</name>
+    <message>
+        <source>Spell the word the way it sounds, in short pieces joined by hyphens or blanks. A long vowel: double it or add a letter (&quot;ee&quot; as in &quot;meet&quot;, &quot;oo&quot; as in &quot;moon&quot;, &quot;ay&quot; as in &quot;day&quot;). A short vowel: one letter (&quot;a&quot; as in &quot;cat&quot;, &quot;i&quot; as in &quot;sit&quot;). Stress: write the stressed piece in capitals (&quot;ba-NA-na&quot;). A hard &quot;g&quot; is &quot;g&quot;, a soft one &quot;j&quot;. Example: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</source>
+        <translation>Eja kata seperti bunyinya, dalam potongan pendek yang dihubungkan dengan tanda hubung atau spasi. Vokal panjang: gandakan atau tambahkan huruf (&quot;ee&quot; seperti pada &quot;meet&quot;, &quot;oo&quot; seperti pada &quot;moon&quot;, &quot;ay&quot; seperti pada &quot;day&quot;). Vokal pendek: satu huruf (&quot;a&quot; seperti pada &quot;cat&quot;, &quot;i&quot; seperti pada &quot;sit&quot;). Tekanan: tulis potongan yang ditekankan dengan huruf kapital (&quot;ba-NA-na&quot;). &quot;g&quot; keras adalah &quot;g&quot;, yang lembut &quot;j&quot;. Contoh: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with &quot;h&quot; or a doubled vowel (&quot;Ruhe&quot;, &quot;Beet&quot;); short vowel: before a doubled consonant (&quot;Bett&quot;, &quot;Mutter&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-ne&quot;). German spellings of sounds: &quot;sch&quot; for the sh sound, &quot;z&quot; for ts, &quot;w&quot; for English v, &quot;j&quot; for English y, &quot;ch&quot; as in &quot;ich&quot; or &quot;ach&quot;. Example: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</source>
+        <translation>Eja kata seperti cara pembaca bahasa Jerman mengucapkannya. Vokal panjang: satu vokal sebelum satu konsonan, atau dengan &quot;h&quot; atau vokal ganda (&quot;Ruhe&quot;, &quot;Beet&quot;); vokal pendek: sebelum konsonan ganda (&quot;Bett&quot;, &quot;Mutter&quot;). Tekanan: suku kata yang ditekankan dengan huruf kapital (&quot;ba-NA-ne&quot;). Ejaan Jerman untuk bunyi: &quot;sch&quot; untuk bunyi sh, &quot;z&quot; untuk ts, &quot;w&quot; untuk v Inggris, &quot;j&quot; untuk y Inggris, &quot;ch&quot; seperti pada &quot;ich&quot; atau &quot;ach&quot;. Contoh: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Spanish spellings of sounds: &quot;j&quot; for the throaty h, &quot;gu&quot; before e or i for a hard g, &quot;qu&quot; or &quot;k&quot; for k, &quot;ll&quot; or &quot;y&quot; for the y sound, &quot;gü&quot; for gw; &quot;h&quot; is silent. Example: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</source>
+        <translation>Eja kata seperti cara pembaca bahasa Spanyol mengucapkannya, dalam suku kata yang dihubungkan dengan tanda hubung. Bahasa Spanyol punya lima vokal (a e i o u) dan tidak ada vokal panjang atau pendek. Tekanan: suku kata yang ditekankan dengan huruf kapital (&quot;ba-NA-na&quot;). Ejaan Spanyol untuk bunyi: &quot;j&quot; untuk h yang serak, &quot;gu&quot; sebelum e atau i untuk g keras, &quot;qu&quot; atau &quot;k&quot; untuk k, &quot;ll&quot; atau &quot;y&quot; untuk bunyi y, &quot;gü&quot; untuk gw; &quot;h&quot; tidak dibunyikan. Contoh: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: &quot;é&quot; (closed) and &quot;è&quot; (open) differ, &quot;ou&quot; is the oo sound, &quot;u&quot; the rounded ee sound, &quot;eu&quot; the rounded e. Nasal vowels are written &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Stress falls on the last syllable of a group: write it in capitals (&quot;ba-na-NE&quot;). &quot;ch&quot; is the sh sound, &quot;j&quot; the zh sound, &quot;gn&quot; the ny sound. Example: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</source>
+        <translation>Eja kata seperti cara pembaca bahasa Prancis mengucapkannya, dalam suku kata yang dihubungkan dengan tanda hubung. Vokal: &quot;é&quot; (tertutup) dan &quot;è&quot; (terbuka) berbeda, &quot;ou&quot; adalah bunyi u, &quot;u&quot; bunyi i yang dibulatkan, &quot;eu&quot; bunyi e yang dibulatkan. Vokal sengau ditulis &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Tekanan jatuh pada suku kata terakhir dalam satu kelompok: tulis dengan huruf kapital (&quot;ba-na-NE&quot;). &quot;ch&quot; adalah bunyi sh, &quot;j&quot; bunyi zh, &quot;gn&quot; bunyi ny. Contoh: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: &quot;é&quot; and &quot;ó&quot; are open, &quot;ê&quot; and &quot;ô&quot; closed. Nasal sounds: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). &quot;ch&quot; is the sh sound, &quot;lh&quot; the ly sound, &quot;nh&quot; the ny sound, &quot;ss&quot; a sharp s, a single &quot;s&quot; between vowels sounds like z. Example: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</source>
+        <translation>Eja kata seperti cara pembaca bahasa Portugis mengucapkannya, dalam suku kata yang dihubungkan dengan tanda hubung. Vokal terbuka dan tertutup: &quot;é&quot; dan &quot;ó&quot; terbuka, &quot;ê&quot; dan &quot;ô&quot; tertutup. Bunyi sengau: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Tekanan: suku kata yang ditekankan dengan huruf kapital (&quot;ba-NA-na&quot;). &quot;ch&quot; adalah bunyi sh, &quot;lh&quot; bunyi ly, &quot;nh&quot; bunyi ny, &quot;ss&quot; s tajam, satu &quot;s&quot; di antara vokal berbunyi seperti z. Contoh: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard (&quot;pala&quot; and &quot;palla&quot; differ). &quot;e&quot; and &quot;o&quot; can be open (&quot;è&quot;, &quot;ò&quot;) or closed (&quot;é&quot;, &quot;ó&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Italian spellings of sounds: &quot;c&quot; and &quot;g&quot; before e or i are soft (ch and j sounds), &quot;ch&quot; and &quot;gh&quot; keep them hard, &quot;sc&quot; before e or i is the sh sound, &quot;gn&quot; the ny sound. Example: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</source>
+        <translation>Eja kata seperti cara pembaca bahasa Italia mengucapkannya, dalam suku kata yang dihubungkan dengan tanda hubung. Konsonan ganda terdengar (&quot;pala&quot; dan &quot;palla&quot; berbeda). &quot;e&quot; dan &quot;o&quot; dapat terbuka (&quot;è&quot;, &quot;ò&quot;) atau tertutup (&quot;é&quot;, &quot;ó&quot;). Tekanan: suku kata yang ditekankan dengan huruf kapital (&quot;ba-NA-na&quot;). Ejaan Italia untuk bunyi: &quot;c&quot; dan &quot;g&quot; sebelum e atau i lunak (bunyi ch dan j), &quot;ch&quot; dan &quot;gh&quot; tetap keras, &quot;sc&quot; sebelum e atau i adalah bunyi sh, &quot;gn&quot; bunyi ny. Contoh: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals (&quot;ба-НА-н&quot;). Unstressed &quot;о&quot; sounds like &quot;а&quot; and unstressed &quot;е&quot; like &quot;и&quot;: write what you hear. Hard and soft consonants are set by the vowel after them: &quot;а, о, у, ы, э&quot; keep the consonant hard, &quot;я, ё, ю, и, е&quot; make it soft. Example: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</source>
+        <translation>Eja kata dalam huruf Kiril seperti cara pembaca bahasa Rusia mengucapkannya, dalam suku kata yang dihubungkan dengan tanda hubung. Tekanan: suku kata yang ditekankan dengan huruf kapital (&quot;ба-НА-н&quot;). &quot;о&quot; tanpa tekanan berbunyi seperti &quot;а&quot; dan &quot;е&quot; tanpa tekanan seperti &quot;и&quot;: tulis apa yang Anda dengar. Konsonan keras dan lunak ditentukan oleh vokal sesudahnya: &quot;а, о, у, ы, э&quot; membuat konsonan tetap keras, &quot;я, ё, ю, и, е&quot; membuatnya lunak. Contoh: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and change the spelling until it sounds right.</source>
+        <translation>Eja kata seperti cara pembaca bahasa itu mengucapkannya, dalam potongan pendek yang dihubungkan dengan tanda hubung. Tandai potongan yang ditekankan dengan huruf kapital. Tulis setiap bunyi dengan huruf yang dipakai bahasa Anda untuknya; coba kata itu dengan Putar dan ubah ejaannya sampai terdengar benar.</translation>
+    </message>
+    <message>
+        <source>Pronunciation</source>
+        <translation>Pengucapan</translation>
+    </message>
+    <message>
+        <source>The word as you write it</source>
+        <translation>Kata seperti yang Anda tulis</translation>
+    </message>
+    <message>
+        <source>Word:</source>
+        <translation>Kata:</translation>
+    </message>
+    <message>
+        <source>How it is spoken, spelled out</source>
+        <translation>Cara pengucapannya, dieja</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Putar</translation>
+    </message>
+    <message>
+        <source>Spoken as:</source>
+        <translation>Diucapkan sebagai:</translation>
+    </message>
+    <message>
+        <source>Hints for:</source>
+        <translation>Petunjuk untuk:</translation>
+    </message>
+    <message>
+        <source>The entry counts for every language of this project; the hints only help you to spell it for the language that reads it.</source>
+        <translation>Entri ini berlaku untuk setiap bahasa proyek ini; petunjuk hanya membantu Anda mengejanya untuk bahasa yang membacanya.</translation>
+    </message>
+    <message>
+        <source>Reads the respelling with the voice that is set for Read Aloud</source>
+        <translation>Membaca ejaan ulang dengan suara yang diatur untuk Baca Nyaring</translation>
+    </message>
+    <message>
+        <source>No Read Aloud model is installed: click to open the download window</source>
+        <translation>Tidak ada model Baca Nyaring yang terpasang: klik untuk membuka jendela unduhan</translation>
+    </message>
+    <message>
+        <source>Write how the word is spoken first.</source>
+        <translation>Tulis dulu cara kata itu diucapkan.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PronunciationPage</name>
+    <message>
+        <source>Open a project to keep a pronunciation list: it is saved in the project.</source>
+        <translation>Buka proyek untuk menyimpan daftar pengucapan: daftar disimpan di dalam proyek.</translation>
+    </message>
+    <message>
+        <source>Word</source>
+        <translation>Kata</translation>
+    </message>
+    <message>
+        <source>Spoken as</source>
+        <translation>Diucapkan sebagai</translation>
+    </message>
+    <message>
+        <source>Words that the voice reads wrongly (names, made-up words, foreign words) with a spelling that it reads right. The list belongs to this project and counts for every language of it.</source>
+        <translation>Kata yang dibaca salah oleh suara (nama, kata rekaan, kata asing) dengan ejaan yang dibacanya dengan benar. Daftar ini milik proyek ini dan berlaku untuk setiap bahasanya.</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Tambah...</translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation>Ubah...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Hapus</translation>
     </message>
 </context>
 <context>
@@ -22626,6 +23258,29 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     </message>
 </context>
 <context>
+    <name>qb::WavRead</name>
+    <message>
+        <source>%1 is no WAV file.</source>
+        <translation>%1 bukan berkas WAV.</translation>
+    </message>
+    <message>
+        <source>%1 is damaged: its description of the sound is cut off.</source>
+        <translation>%1 rusak: deskripsi suaranya terpotong.</translation>
+    </message>
+    <message>
+        <source>%1 has a WAV format that is not read here (it takes 8, 16, 24 and 32 bit sound or 32 and 64 bit float sound, with up to 32 channels).</source>
+        <translation>%1 memiliki format WAV yang tidak dibaca di sini (hanya menerima suara 8, 16, 24, dan 32 bit atau suara float 32 dan 64 bit, dengan hingga 32 kanal).</translation>
+    </message>
+    <message>
+        <source>%1 holds no sound.</source>
+        <translation>%1 tidak berisi suara.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 tidak dapat dibaca.</translation>
+    </message>
+</context>
+<context>
     <name>qb::WritingProgress</name>
     <message>
         <source>%1 / %2 today</source>
@@ -22650,6 +23305,89 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>%1 / %2 draft</source>
         <translation>%1 / %2 draf</translation>
+    </message>
+</context>
+<context>
+    <name>qb::aboutdialog</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lisensi: %1</translation>
+    </message>
+    <message>
+        <source>non-commercial use only</source>
+        <translation>hanya untuk penggunaan nonkomersial</translation>
+    </message>
+    <message>
+        <source>Made by: %1</source>
+        <translation>Dibuat oleh: %1</translation>
+    </message>
+    <message>
+        <source>download %1</source>
+        <translation>unduhan %1</translation>
+    </message>
+    <message>
+        <source>memory in use about %1</source>
+        <translation>memori terpakai sekitar %1</translation>
+    </message>
+    <message>
+        <source>languages: %1</source>
+        <translation>bahasa: %1</translation>
+    </message>
+    <message>
+        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
+        <translation>Translation Helper belum terpasang. Lisensinya tercantum di sini setelah terpasang.</translation>
+    </message>
+    <message>
+        <source>AI models</source>
+        <translation>Model AI</translation>
+    </message>
+    <message>
+        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
+        <translation>Fungsi AI menjalankan modelnya di komputer ini. Tidak ada yang keluar darinya kecuali unduhan model yang Anda pilih. Setiap model memiliki lisensinya sendiri; model, lisensinya, dan rincian yang tidak ditampilkan halaman pengaturan tercantum di sini.</translation>
+    </message>
+    <message>
+        <source>All AI functions</source>
+        <translation>Semua fungsi AI</translation>
+    </message>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Baca Nyaring</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Transkripsi Ucapan</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Tulisan Tangan</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Translation Helper</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Tentang</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Rincian...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Selengkapnya di Bantuan &gt; Tentang, tab Model AI</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Dibuat oleh model AI di komputer ini.</translation>
     </message>
 </context>
 <context>
@@ -22761,6 +23499,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>before 0.80.0</source>
         <translation>sebelum 0.80.0</translation>
+    </message>
+    <message>
+        <source>This replaces a part of the program (version %1).</source>
+        <translation>Ini menggantikan bagian program (versi %1).</translation>
     </message>
     <message>
         <source>Replaces version %1.</source>
@@ -22883,6 +23625,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Tidak dapat mengganti %1</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.</source>
+        <translation>&quot;%1&quot; adalah bagian dari program. Paket yang tidak ditandatangani oleh proyek Quillbinder tidak dapat menggantikannya.</translation>
+    </message>
+    <message>
         <source>This program update is not signed by the Quillbinder project, so it is not installed. Program updates are installed only with the project&apos;s signature; download the update from the project&apos;s release page.</source>
         <translation>Pembaruan program ini tidak ditandatangani oleh proyek Quillbinder, sehingga tidak diinstal. Pembaruan program hanya diinstal dengan tanda tangan proyek; unduh pembaruan dari halaman rilis proyek.</translation>
     </message>
@@ -22897,6 +23643,34 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>The file is too large to be a package.</source>
         <translation>Berkas terlalu besar untuk menjadi paket.</translation>
+    </message>
+    <message>
+        <source>%1 is not a part of the program.</source>
+        <translation>%1 bukan bagian dari program.</translation>
+    </message>
+    <message>
+        <source>%1 is not the file of the program update that carried it.</source>
+        <translation>%1 bukan berkas pembaruan program yang membawanya.</translation>
+    </message>
+    <message>
+        <source>Another copy of the program is installing the parts of the program.</source>
+        <translation>Salinan program lain sedang memasang bagian-bagian program.</translation>
+    </message>
+    <message>
+        <source>Part &quot;%1&quot; is there already.</source>
+        <translation>Bagian &quot;%1&quot; sudah ada.</translation>
+    </message>
+    <message>
+        <source>This program has no folder of parts to repair them from.</source>
+        <translation>Program ini tidak memiliki folder bagian untuk memperbaikinya.</translation>
+    </message>
+    <message>
+        <source>These parts are now part of the program and are switched on: %1. Help &gt; Add-ons and Updates &gt; Add-on Manager switches each of them off.</source>
+        <translation>Bagian-bagian ini kini menjadi bagian dari program dan dinyalakan: %1. Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya mematikan masing-masing.</translation>
+    </message>
+    <message>
+        <source>This is a part of the program: it can be switched off, but not removed.</source>
+        <translation>Ini bagian dari program: dapat dimatikan, tetapi tidak dapat dihapus.</translation>
     </message>
     <message>
         <source>The add-on is not installed.</source>
@@ -22938,8 +23712,8 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>%1 belum dipublikasikan.</translation>
     </message>
     <message>
-        <source>%1 needs about %2 GB of memory; this computer has %3 GB.</source>
-        <translation>%1 memerlukan sekitar %2 GB memori; komputer ini memiliki %3 GB.</translation>
+        <source>%1 needs about %2 GB of memory; Quillbinder uses at most 80 % of the %3 GB of this computer (%4 GB).</source>
+        <translation>%1 memerlukan sekitar %2 GB memori; Quillbinder memakai paling banyak 80 % dari %3 GB komputer ini (%4 GB).</translation>
     </message>
     <message>
         <source>There is not enough room on the disk for %1 (%2 MB are needed).</source>
@@ -22988,6 +23762,66 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>Stopped.</source>
         <translation>Dihentikan.</translation>
+    </message>
+    <message>
+        <source>The installed AI engine cannot change the pitch; install its newest version.</source>
+        <translation>Mesin AI yang terpasang tidak dapat mengubah nada; instal versi terbarunya.</translation>
+    </message>
+    <message>
+        <source>Needs no memory of its own</source>
+        <translation>Tidak memerlukan memori sendiri</translation>
+    </message>
+    <message>
+        <source>Not known: this computer&apos;s memory cannot be read</source>
+        <translation>Tidak diketahui: memori komputer ini tidak dapat dibaca</translation>
+    </message>
+    <message>
+        <source>Fits on the graphics card %1</source>
+        <translation>Muat di kartu grafis %1</translation>
+    </message>
+    <message>
+        <source>Does not fit: needs %1 GB; Quillbinder uses at most 80 % of the %2 GB of this computer (%3 GB)</source>
+        <translation>Tidak muat: perlu %1 GB; Quillbinder memakai paling banyak 80 % dari %2 GB komputer ini (%3 GB)</translation>
+    </message>
+    <message>
+        <source>Fits, but other models or programs must give room first (%1 % of the memory is in use)</source>
+        <translation>Muat, tetapi model atau program lain harus memberi ruang dulu (%1 % memori sedang dipakai)</translation>
+    </message>
+    <message>
+        <source>Fits this computer</source>
+        <translation>Muat di komputer ini</translation>
+    </message>
+    <message>
+        <source>%1 is not a file of a removed model.</source>
+        <translation>%1 bukan berkas model yang dihapus.</translation>
+    </message>
+    <message>
+        <source>The model file is not there.</source>
+        <translation>Berkas model tidak ada.</translation>
+    </message>
+    <message>
+        <source>the model to check</source>
+        <translation>model yang diperiksa</translation>
+    </message>
+    <message>
+        <source>The model wrote no text for the test recording.</source>
+        <translation>Model tidak menulis teks untuk rekaman uji.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine is not installed.</source>
+        <translation>Mesin Kokoro belum terpasang.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
+        <translation>Mesin Kokoro tidak lengkap. Instal ulang dari halaman pengaturan.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine could not be loaded: %1</source>
+        <translation>Mesin Kokoro tidak dapat dimuat: %1</translation>
+    </message>
+    <message>
+        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
+        <translation>Mesin Kokoro yang terpasang lebih lama daripada yang diperlukan versi Quillbinder ini. Instal ulang mesin dari halaman pengaturan.</translation>
     </message>
 </context>
 <context>
@@ -23165,6 +23999,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Hanya proyek dalam format Quillbinder sendiri yang dapat dibagikan.</translation>
     </message>
     <message>
+        <source>Sharing ended before the host confirmed it</source>
+        <translation>Pembagian berakhir sebelum dikonfirmasi oleh host</translation>
+    </message>
+    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Perangkat lain mengirim proyek yang tidak dapat diikuti.</translation>
     </message>
@@ -23244,6 +24082,14 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <source>Hosting cannot be handed over now: %1</source>
         <translation>Hosting tidak dapat diserahkan sekarang: %1</translation>
     </message>
+    <message>
+        <source>This device runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>Perangkat ini menjalankan versi Live Sync Quillbinder yang lain. Perbarui kedua perangkat ke versi yang sama.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; was changed by the other devices while this device was away for a long time, and this device can no longer follow them. Leave the project and join it again.</source>
+        <translation>&quot;%1&quot; diubah oleh perangkat lain saat perangkat ini lama tidak terhubung, dan perangkat ini tidak dapat lagi mengikutinya. Keluar dari proyek dan gabung lagi.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::ServiceClient</name>
@@ -23320,8 +24166,110 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Dompet Quillbinder</translation>
     </message>
     <message>
+        <source>This build of Quillbinder has no access to the system&apos;s key store.</source>
+        <translation>Quillbinder versi ini tidak memiliki akses ke penyimpanan kunci sistem.</translation>
+    </message>
+    <message>
+        <source>Windows Credential Manager</source>
+        <translation>Windows Credential Manager</translation>
+    </message>
+    <message>
+        <source>Android Keystore</source>
+        <translation>Android Keystore</translation>
+    </message>
+    <message>
+        <source>KWallet or the Secret Service</source>
+        <translation>KWallet atau Secret Service</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
+        <translation>Penyimpanan kunci sistem tidak menjawab tepat waktu, jadi tidak pasti apakah passphrase tersimpan. Jika penyimpanan itu tetap menyimpannya, passphrase akan dihapus lagi.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store is busy.</source>
+        <translation>Penyimpanan kunci sistem sedang sibuk.</translation>
+    </message>
+    <message>
         <source>no key store</source>
         <translation>tidak ada penyimpanan kunci</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time.</source>
+        <translation>Penyimpanan kunci sistem tidak menjawab tepat waktu.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictionaries</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <translation>Spanyol</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <translation>Prancis</translation>
+    </message>
+    <message>
+        <source>Indonesian</source>
+        <translation>Indonesia</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <translation>Italia</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <translation>Belanda</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <translation>Polandia</translation>
+    </message>
+    <message>
+        <source>Portuguese (Brazil)</source>
+        <translation>Portugis (Brasil)</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <translation>Rusia</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <translation>Turki</translation>
+    </message>
+    <message>
+        <source>Download the %1 dictionary (%2)?</source>
+        <translation>Unduh kamus %1 (%2)?</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictoffer</name>
+    <message>
+        <source>Spelling Dictionary</source>
+        <translation>Kamus Ejaan</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
+        <translation>Kamus %1 dinonaktifkan di Pengelola Add-on. Aktifkan?</translation>
+    </message>
+    <message>
+        <source>Another download is running.</source>
+        <translation>Unduhan lain sedang berjalan.</translation>
+    </message>
+    <message>
+        <source>Downloading the %1 dictionary...</source>
+        <translation>Mengunduh kamus %1...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.</source>
+        <translation>Periksa ejaan teks Anda dalam %1 mulai sekarang? Jika tidak, teks tetap diperiksa dalam %2.</translation>
     </message>
 </context>
 <context>
@@ -24239,6 +25187,14 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <source>Never</source>
         <translation>Tidak pernah</translation>
     </message>
+    <message>
+        <source>%1 (pair again)</source>
+        <translation>%1 (pasangkan lagi)</translation>
+    </message>
+    <message>
+        <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
+        <translation>Perangkat ini dipasangkan oleh versi sebelum 0.100.0, yang tidak dapat bekerja dengan Live Sync versi ini. Perbarui ke 0.100.0 atau yang lebih baru, hapus di sini, dan pasangkan keduanya lagi.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -24875,6 +25831,38 @@ Keadaan: %3</translation>
         <translation>Cepat</translation>
     </message>
     <message>
+        <source>Qwen3-TTS</source>
+        <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Kokoro</source>
+        <translation>Kokoro</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Otomatis</translation>
+    </message>
+    <message>
+        <source>The speech model is not part of this version.</source>
+        <translation>Model ucapan bukan bagian dari versi ini.</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>Mesin AI belum terpasang.</translation>
+    </message>
+    <message>
+        <source>The speech model is not installed.</source>
+        <translation>Model ucapan belum terpasang.</translation>
+    </message>
+    <message>
+        <source>No Kokoro voice is installed.</source>
+        <translation>Tidak ada suara Kokoro yang terpasang.</translation>
+    </message>
+    <message>
+        <source>loaded</source>
+        <translation>dimuat</translation>
+    </message>
+    <message>
         <source>fits on %1</source>
         <translation>muat di %1</translation>
     </message>
@@ -24885,6 +25873,66 @@ Keadaan: %3</translation>
     <message>
         <source>fits in RAM</source>
         <translation>muat di RAM</translation>
+    </message>
+    <message>
+        <source>Kokoro has no voice for this language.</source>
+        <translation>Kokoro tidak memiliki suara untuk bahasa ini.</translation>
+    </message>
+    <message>
+        <source>The Kokoro voice is not installed.</source>
+        <translation>Suara Kokoro belum terpasang.</translation>
+    </message>
+    <message>
+        <source>The model was chosen in the settings.</source>
+        <translation>Model dipilih di pengaturan.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because you chose it.</source>
+        <translation>Kokoro membaca karena Anda memilihnya.</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS reads because you chose it.</source>
+        <translation>Qwen3-TTS membaca karena Anda memilihnya.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
+        <translation>Kokoro membaca karena Qwen3-TTS belum terpasang.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>Kokoro membaca karena Qwen3-TTS lebih lambat daripada waktu nyata di komputer ini.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
+        <translation>Kokoro membaca karena Qwen3-TTS tidak muat di memori komputer ini.</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS reads.</source>
+        <translation>Qwen3-TTS membaca.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 tidak dapat dihapus.</translation>
+    </message>
+    <message>
+        <source>The language of the style pack is not valid.</source>
+        <translation>Bahasa paket gaya tidak valid.</translation>
+    </message>
+    <message>
+        <source>The style pack cannot be read as a zip file.</source>
+        <translation>Paket gaya tidak dapat dibaca sebagai berkas zip.</translation>
+    </message>
+    <message>
+        <source>The style pack holds a file that does not belong to it (%1), so it was not installed.</source>
+        <translation>Paket gaya berisi berkas yang bukan miliknya (%1), sehingga tidak dipasang.</translation>
+    </message>
+    <message>
+        <source>The style pack is empty.</source>
+        <translation>Paket gaya kosong.</translation>
+    </message>
+    <message>
+        <source>The style pack has no file.</source>
+        <translation>Paket gaya tidak memiliki berkas.</translation>
     </message>
     <message>
         <source>The language of the voice pack is not valid.</source>
@@ -24903,6 +25951,18 @@ Keadaan: %3</translation>
         <translation>Paket suara kosong.</translation>
     </message>
     <message>
+        <source>This Kokoro model has no voice of this kind.</source>
+        <translation>Model Kokoro ini tidak memiliki suara jenis ini.</translation>
+    </message>
+    <message>
+        <source>This style is not in the style pack.</source>
+        <translation>Gaya ini tidak ada di paket gaya.</translation>
+    </message>
+    <message>
+        <source>%1 Kokoro could not be loaded either: %2</source>
+        <translation>%1 Kokoro juga tidak dapat dimuat: %2</translation>
+    </message>
+    <message>
         <source>%1 could not be made.</source>
         <translation>%1 tidak dapat dibuat.</translation>
     </message>
@@ -24915,16 +25975,8 @@ Keadaan: %3</translation>
         <translation>Paket suara tidak memiliki berkas.</translation>
     </message>
     <message>
-        <source>This model does not have this voice.</source>
-        <translation>Model ini tidak memiliki suara ini.</translation>
-    </message>
-    <message>
         <source>Voice not installed yet.</source>
         <translation>Suara belum terpasang.</translation>
-    </message>
-    <message>
-        <source>This model has no style control.</source>
-        <translation>Model ini tidak memiliki pengaturan gaya.</translation>
     </message>
     <message>
         <source>The voice&apos;s reference clip cannot be read.</source>
@@ -24937,6 +25989,22 @@ Keadaan: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Controller</name>
+    <message>
+        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
+        <translation>Qwen3-TTS membaca karena Kokoro tidak dapat dimuat.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
+        <translation>Kokoro membaca karena Qwen3-TTS tidak dapat dimuat: memori kosong tidak cukup untuknya.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
+        <translation>Kokoro membaca karena Qwen3-TTS tidak dapat dimuat.</translation>
+    </message>
+    <message>
+        <source>Read Aloud is waiting for the next sentence...</source>
+        <translation>Baca Nyaring menunggu kalimat berikutnya...</translation>
+    </message>
     <message>
         <source>Play</source>
         <translation>Putar</translation>
@@ -24958,6 +26026,14 @@ Keadaan: %3</translation>
         <translation>Baca Nyaring: %1 (teks yang ditandai, atau dari kursor sampai akhir)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Memeriksa ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Baca Nyaring: memeriksa mesin AI ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Baca Nyaring: Berhenti</translation>
     </message>
@@ -24968,14 +26044,6 @@ Keadaan: %3</translation>
     <message>
         <source>Voice</source>
         <translation>Suara</translation>
-    </message>
-    <message>
-        <source>Style</source>
-        <translation>Gaya</translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation>Kecepatan</translation>
     </message>
     <message>
         <source>Read Aloud Settings…</source>
@@ -24989,20 +26057,12 @@ Keadaan: %3</translation>
         <translation>belum ada model untuk bahasa ini</translation>
     </message>
     <message>
-        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
-        <translation>Baca Nyaring membacakan teks yang ditandai (atau dari kursor sampai akhir) dengan model ucapan di komputer ini. Tidak ada yang dipasang sampai Anda memasangnya di sini. Suara hanya diputar, tidak pernah disimpan.</translation>
-    </message>
-    <message>
         <source>Voice model</source>
         <translation>Model suara</translation>
     </message>
     <message>
         <source>Language:</source>
         <translation>Bahasa:</translation>
-    </message>
-    <message>
-        <source>Model:</source>
-        <translation>Model:</translation>
     </message>
     <message>
         <source>Automatic: the graphics card when the model fits into its free memory, else the computer&apos;s memory and processor.</source>
@@ -25013,36 +26073,260 @@ Keadaan: %3</translation>
         <translation>Perangkat:</translation>
     </message>
     <message>
+        <source>Model speed:</source>
+        <translation>Kecepatan model:</translation>
+    </message>
+    <message>
+        <source>Voices</source>
+        <translation>Suara</translation>
+    </message>
+    <message>
+        <source>The ticked voices are in the drop-down of the Read Aloud toolbar. The built-in voices cannot be changed or removed; copy one to make your own.</source>
+        <translation>Suara yang dicentang ada di daftar tarik-turun bilah alat Baca Nyaring. Suara bawaan tidak dapat diubah atau dihapus; salin salah satunya untuk membuat suara Anda sendiri.</translation>
+    </message>
+    <message>
+        <source>Show hidden voices</source>
+        <translation>Tampilkan suara tersembunyi</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Nama:</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Tambah</translation>
+    </message>
+    <message>
+        <source>Keeps the voice and the sliders below as a new voice with this name</source>
+        <translation>Menyimpan suara dan penggeser di bawah sebagai suara baru dengan nama ini</translation>
+    </message>
+    <message>
+        <source>Save Changes</source>
+        <translation>Simpan Perubahan</translation>
+    </message>
+    <message>
+        <source>Keeps the name, the voice and the sliders below in the voice chosen in the list</source>
+        <translation>Menyimpan nama, suara, dan penggeser di bawah ke suara yang dipilih di daftar</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Salin</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Hapus</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Sembunyikan</translation>
+    </message>
+    <message>
+        <source>Reading</source>
+        <translation>Membaca</translation>
+    </message>
+    <message>
+        <source>Voice:</source>
+        <translation>Suara:</translation>
+    </message>
+    <message>
+        <source>Emotion:</source>
+        <translation>Emosi:</translation>
+    </message>
+    <message>
+        <source>From whiny to happy: five steps of the voice&apos;s own style</source>
+        <translation>Dari merengek sampai gembira: lima tingkat gaya bawaan suara</translation>
+    </message>
+    <message>
+        <source>Whiny</source>
+        <translation>Merengek</translation>
+    </message>
+    <message>
+        <source>Happy</source>
+        <translation>Gembira</translation>
+    </message>
+    <message>
+        <source>Expression:</source>
+        <translation>Ekspresi:</translation>
+    </message>
+    <message>
+        <source>From calm to active: five steps of the voice&apos;s own style</source>
+        <translation>Dari tenang sampai aktif: lima tingkat gaya bawaan suara</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Tenang</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Aktif</translation>
+    </message>
+    <message>
         <source>Speed:</source>
         <translation>Kecepatan:</translation>
+    </message>
+    <message>
+        <source>How fast the voice reads</source>
+        <translation>Seberapa cepat suara membaca</translation>
+    </message>
+    <message>
+        <source>Slower</source>
+        <translation>Lebih lambat</translation>
+    </message>
+    <message>
+        <source>Faster</source>
+        <translation>Lebih cepat</translation>
+    </message>
+    <message>
+        <source>Pitch:</source>
+        <translation>Nada:</translation>
+    </message>
+    <message>
+        <source>How high the voice reads</source>
+        <translation>Setinggi apa suara membaca</translation>
+    </message>
+    <message>
+        <source>Lower</source>
+        <translation>Lebih rendah</translation>
+    </message>
+    <message>
+        <source>Higher</source>
+        <translation>Lebih tinggi</translation>
+    </message>
+    <message>
+        <source>Pause after a sentence:</source>
+        <translation>Jeda setelah kalimat:</translation>
+    </message>
+    <message>
+        <source>Silence after each sentence</source>
+        <translation>Hening setelah setiap kalimat</translation>
+    </message>
+    <message>
+        <source>Short</source>
+        <translation>Pendek</translation>
+    </message>
+    <message>
+        <source>Long</source>
+        <translation>Panjang</translation>
+    </message>
+    <message>
+        <source>Pause after a paragraph:</source>
+        <translation>Jeda setelah paragraf:</translation>
+    </message>
+    <message>
+        <source>Silence after each paragraph</source>
+        <translation>Hening setelah setiap paragraf</translation>
+    </message>
+    <message>
+        <source>Pauses inside a sentence:</source>
+        <translation>Jeda di dalam kalimat:</translation>
+    </message>
+    <message>
+        <source>The pauses at commas, colons and dashes, shorter or longer than the voice makes them</source>
+        <translation>Jeda pada koma, titik dua, dan tanda pisah, lebih pendek atau lebih panjang daripada yang dibuat suara</translation>
+    </message>
+    <message>
+        <source>Shorter</source>
+        <translation>Lebih pendek</translation>
+    </message>
+    <message>
+        <source>Longer</source>
+        <translation>Lebih panjang</translation>
+    </message>
+    <message>
+        <source>Liveliness:</source>
+        <translation>Keekspresifan:</translation>
+    </message>
+    <message>
+        <source>How much the voice varies from reading to reading; the middle step is the model&apos;s own</source>
+        <translation>Seberapa besar suara bervariasi dari satu pembacaan ke pembacaan lain; langkah tengah adalah bawaan model</translation>
+    </message>
+    <message>
+        <source>Even</source>
+        <translation>Rata</translation>
+    </message>
+    <message>
+        <source>Lively</source>
+        <translation>Hidup</translation>
+    </message>
+    <message>
+        <source>Same reading every time</source>
+        <translation>Pembacaan sama setiap kali</translation>
+    </message>
+    <message>
+        <source>The same text is read the same way each time (a fixed seed)</source>
+        <translation>Teks yang sama dibaca dengan cara yang sama setiap kali (seed tetap)</translation>
+    </message>
+    <message>
+        <source>The engine is not installed yet: install it above, then the model.</source>
+        <translation>Mesin belum terpasang: pasang di atas, lalu modelnya.</translation>
+    </message>
+    <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Memeriksa mesin AI ...</translation>
+    </message>
+    <message>
+        <source>The model is not installed yet: download it above.</source>
+        <translation>Model belum terpasang: unduh di atas.</translation>
     </message>
     <message>
         <source>The processor cores and the minutes a model stays loaded are set for all AI functions in File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>Inti prosesor dan menit sebuah model tetap dimuat diatur untuk semua fungsi AI di Berkas &gt; Opsi &gt; Umum &gt; Model AI.</translation>
     </message>
     <message>
-        <source>Automatic (%1)</source>
-        <translation>Otomatis (%1)</translation>
-    </message>
-    <message>
-        <source>Automatic</source>
-        <translation>Otomatis</translation>
-    </message>
-    <message>
-        <source>%1: %2, %3, %4</source>
-        <translation>%1: %2, %3, %4</translation>
-    </message>
-    <message>
-        <source>The engine is not installed yet: install it below, then a model.</source>
-        <translation>Mesin belum terpasang: instal di bawah, lalu sebuah model.</translation>
-    </message>
-    <message>
-        <source>No model is installed for this language yet: download one below.</source>
-        <translation>Belum ada model yang terpasang untuk bahasa ini: unduh satu di bawah.</translation>
-    </message>
-    <message>
         <source>Ready: press Play on the Read Aloud toolbar.</source>
         <translation>Siap: tekan Putar pada bilah alat Baca Nyaring.</translation>
+    </message>
+    <message>
+        <source>%1 (hidden)</source>
+        <translation>%1 (tersembunyi)</translation>
+    </message>
+    <message>
+        <source>Built-in voice</source>
+        <translation>Suara bawaan</translation>
+    </message>
+    <message>
+        <source>Your voice</source>
+        <translation>Suara sendiri</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Tampilkan</translation>
+    </message>
+    <message>
+        <source>Takes a built-in voice out of the list and the toolbar, or brings it back</source>
+        <translation>Mengeluarkan suara bawaan dari daftar dan bilah alat, atau memunculkannya kembali</translation>
+    </message>
+    <message>
+        <source>Only built-in voices can be hidden; remove your own</source>
+        <translation>Hanya suara bawaan yang bisa disembunyikan; hapus suara sendiri</translation>
+    </message>
+    <message>
+        <source>Built-in voices cannot be removed</source>
+        <translation>Suara bawaan tidak bisa dihapus</translation>
+    </message>
+    <message>
+        <source>Built-in voices cannot be changed: use Add for a voice of your own</source>
+        <translation>Suara bawaan tidak bisa diubah: gunakan Tambah untuk suara sendiri</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>default</source>
+        <translation>bawaan</translation>
+    </message>
+    <message>
+        <source>My Voice</source>
+        <translation>Suara Saya</translation>
+    </message>
+    <message>
+        <source>Remove Voice</source>
+        <translation>Hapus Suara</translation>
+    </message>
+    <message>
+        <source>Remove the voice &quot;%1&quot;? This cannot be undone.</source>
+        <translation>Hapus suara &quot;%1&quot;? Ini tidak dapat dibatalkan.</translation>
     </message>
     <message>
         <source>Not measured: no model is installed.</source>
@@ -25067,6 +26351,10 @@ Keadaan: %3</translation>
     <message>
         <source>The speed test failed: %1</source>
         <translation>Uji kecepatan gagal: %1</translation>
+    </message>
+    <message>
+        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
+        <translation>Baca Nyaring membacakan teks yang ditandai (atau dari kursor sampai akhir) dengan model ucapan di komputer ini. Tidak ada yang dipasang sampai Anda memasangnya di sini. Suaranya hanya diputar, tidak pernah disimpan.</translation>
     </message>
 </context>
 <context>
@@ -25107,6 +26395,17 @@ Keadaan: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::snapshots</name>
+    <message>
+        <source>Before takeover by %1</source>
+        <translation>Sebelum diambil alih oleh %1</translation>
+    </message>
+    <message>
+        <source>Before rolling back</source>
+        <translation>Sebelum dikembalikan</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -25115,6 +26414,10 @@ Keadaan: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>Jendela lain tidak menjawab (mungkin sudah ditutup).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Memeriksa ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>
@@ -25470,6 +26773,44 @@ Keadaan: %3</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Baca Nyaring</translation>
+    </message>
+</context>
+<context>
+    <name>readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Suara Saya</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>Salinan %1</translation>
+    </message>
+</context>
+<context>
+    <name>transcriptionmodel::Check</name>
+    <message>
+        <source>The check was stopped.</source>
+        <translation>Pemeriksaan dihentikan.</translation>
+    </message>
+    <message>
+        <source>The test transcription took too long: the model is not used.</source>
+        <translation>Transkripsi uji terlalu lama: model tidak digunakan.</translation>
+    </message>
+    <message>
+        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
+        <translation>Transkripsi uji berakhir tanpa jawaban: berkas rusak, atau komputer ini tidak dapat menjalankannya. Model tidak digunakan.</translation>
+    </message>
+    <message>
+        <source>The model did not pass the test transcription: %1</source>
+        <translation>Model tidak lulus transkripsi uji: %1</translation>
+    </message>
+    <message>
+        <source>no answer</source>
+        <translation>tidak ada jawaban</translation>
+    </message>
+    <message>
+        <source>The program could not be started for the test transcription: %1</source>
+        <translation>Program tidak dapat dimulai untuk transkripsi uji: %1</translation>
     </message>
 </context>
 </TS>

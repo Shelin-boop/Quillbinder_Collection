@@ -330,11 +330,11 @@ void MainWindow::updateSmallRecord()
                                             ? tr("Stop recording")
                                             : tr("Record only: the sound is kept and its text can be written later"));
     } else if (rec) {
-        m_smallRecordAction->setToolTip(tr("Record Only is off: the installed Speech Transcription add-on is too old. "
-                                           "Update it in the Add-on Manager."));
+        m_smallRecordAction->setToolTip(tr("Record Only is off: the installed Speech Transcription is too old. "
+                                           "Update the program."));
     } else {
-        m_smallRecordAction->setToolTip(tr("Record Only is off: it needs the add-on Speech Transcription, which is not installed. "
-                                           "The Add-on Manager can add it."));
+        m_smallRecordAction->setToolTip(tr("Record Only is off: it needs Speech Transcription, which is switched off or missing. "
+                                           "The Add-on Manager can switch it on or repair it."));
     }
 }
 

@@ -713,6 +713,8 @@ void Corkboard::editTitleOf(BinderItem *item)
 void Corkboard::startEdit(CardItem *card, bool title)
 {
     finishEdit(true);
+    if (m_project && m_project->liveReadOnly()) // 0.100.0 (S-F06): this device may not change the shared project
+        return;
     m_editCard = card;
     const QRectF local = title ? card->titleRect() : card->bodyRect();
     const QRect vr = mapFromScene(card->mapToScene(local)).boundingRect();
@@ -758,6 +760,13 @@ void Corkboard::startEdit(CardItem *card, bool title)
             });
         }
     }
+}
+
+// 0.100.0 (S-F06): the project became read-only while a card was open for editing: the edit ends without a write
+void Corkboard::refreshLiveReadOnly()
+{
+    if (m_editCard && m_project && m_project->liveReadOnly())
+        finishEdit(false);
 }
 
 void Corkboard::finishEdit(bool commit)

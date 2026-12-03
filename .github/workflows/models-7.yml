@@ -1,0 +1,269 @@
+# 0.100.0 (item 141): Kokoro-82M (int8) for Read Aloud on low-end computers, on the release "models-7" of this repository:
+#  - English: kokoro-v1.0.int8.onnx and voices-v1.0.bin of the GitHub release model-files-v1.1 of thewh1teagle/kokoro-onnx (MIT code,
+#    Apache-2.0 model), downloaded and checked by their SHA-256 (tools/models/models-7-sources.json), copied unchanged;
+#  - German: the voices Victoria and Martin of kikiri-tts (Apache-2.0) are Kokoro-82M weights as PyTorch files without an ONNX file: the job
+#    "german" (one per voice) loads them with hexgrad's `kokoro` package (KModel with Kokoro-82M's config.json), exports them to ONNX,
+#    quantizes them to int8 (onnxruntime's dynamic quantization), turns the voice tensor into the English voices' format (a NumPy .npz)
+#    and checks one synthesis of each voice (length, loudness, no clipping; the values are in the log and the summary:
+#    tools/models/kokoro-export.py). The English voices af_heart and am_michael get the same check.
+# If the German export or its quantization fails, the workflow still publishes English and says so in the summary and the release text;
+# German then waits (the German entries are listed unpublished in the catalog) for a new release. A published release is never changed
+# once it has catalog.json.
+# The job "state" stops everything when the release has its files. The jobs "english" and "german" have read permission only; "collect"
+# measures every file and writes catalog.json; "publish" (the only job with write permission; no checkout; nothing built or downloaded
+# runs there) creates the pre-release "models-7" ("not for downloading": the program fetches what it needs) and uploads the files,
+# catalog.json last.
+# After a run: put the catalog.json of the release into the program's catalog with
+#   python3 tools/models/make-catalog.py kokoro-json resources/ai/models.json --catalog catalog.json
+# Runs by pushing to a branch models-7/** and by hand (once it is on main).
+name: AI models (models-7)
+
+on:
+  push:
+    branches: ['models-7/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: models-7
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: models-7
+
+jobs:
+  state:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      there: ${{ steps.state.outputs.there }}
+    steps:
+      - name: Is it there already
+        id: state
+        run: |
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qxF catalog.json <<< "$have"; then
+            echo "The release $RELEASE_TAG has its files already: nothing to do."
+            echo "there=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "there=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  english:
+    needs: state
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && needs.state.outputs.there != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: The English files of kokoro-onnx (checked by their SHA-256)
+        run: |
+          mkdir -p out
+          python3 -I - <<'PY'
+          import hashlib, json, urllib.request
+          src = json.load(open("tools/models/models-7-sources.json"))
+          g = src["groups"]["github-kokoro-onnx"]
+          for f in g["files"]:
+              url = "https://github.com/%s/releases/download/%s/%s" % (g["repo"], g["revision"], f["path"])
+              print("fetch", url, flush=True)
+              h = hashlib.sha256()
+              with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "quillbinder-models-7"}), timeout=300) as r, open("out/" + f["path"], "wb") as o:
+                  while True:
+                      chunk = r.read(1 << 20)
+                      if not chunk:
+                          break
+                      h.update(chunk)
+                      o.write(chunk)
+              import os
+              size = os.path.getsize("out/" + f["path"])
+              assert size == f["size"], "%s: %d bytes, pinned %d" % (f["path"], size, f["size"])
+              assert h.hexdigest() == f["sha256"], "%s: SHA-256 %s, pinned %s" % (f["path"], h.hexdigest(), f["sha256"])
+              print(f["path"], size, h.hexdigest())
+          PY
+      - name: Check one synthesis of each English voice
+        run: |
+          set -o pipefail
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple "pip==26.3"
+          /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple "onnxruntime==1.32.0" "numpy==2.5.5"
+          /tmp/venv/bin/pip freeze 2>/dev/null | tee pip-versions.txt
+          fail=0
+          for v in af_heart am_michael; do
+            /tmp/venv/bin/python tools/models/kokoro-export.py check out/kokoro-v1.0.int8.onnx out/voices-v1.0.bin "$v" en "out/check-en-$v.json" | tee -a check-en.log || fail=1
+          done
+          { echo "### Kokoro English"; echo '```'; cat check-en.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p keep && cp out/check-en-*.json check-en.log pip-versions.txt keep/
+          # the model files themselves go on as they are (the catalog job measures them)
+          cp out/kokoro-v1.0.int8.onnx out/voices-v1.0.bin keep/
+          test "$fail" = 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: m7-english
+          path: keep
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
+
+  german:
+    # One voice: the export, the int8 quantization and the check. continue-on-error: a failure here never stops the English files.
+    needs: state
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && needs.state.outputs.there != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        voice: [victoria, martin]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: The weights and the voice (at the pinned commits; size and SHA-256 are checked)
+        run: python3 -I tools/models/fetch-hf.py tools/models/models-7-sources.json kikiri-${{ matrix.voice }} src
+      - name: Python packages (hash-locked; CPU build of torch; the versions are written to the summary)
+        run: |
+          python3 -m venv /tmp/venv
+          # KOKORO-5: every package except torch comes from PyPI ALONE, from tools/models/models-7-lock.txt (exact versions and the SHA-256 of
+          # the wheels, the transitive packages included), with --require-hashes --no-deps: nothing else can be pulled in. torch comes from
+          # PyTorch's CPU index ALONE (--index-url, never --extra-index-url: pip would take the highest version of a name from either index);
+          # its wheel's SHA-256 must be one of the lines of tools/models/models-7-torch.sha256 (the job stops otherwise).
+          /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple "pip==26.3"
+          /tmp/venv/bin/pip install --quiet --require-hashes --no-deps --only-binary=:all: --index-url https://pypi.org/simple -r tools/models/models-7-lock.txt
+          mkdir -p /tmp/torch-wheel
+          /tmp/venv/bin/pip download --quiet --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu --dest /tmp/torch-wheel "torch==2.11.0"
+          ( cd /tmp/torch-wheel && sha256sum torch-*.whl | tee /tmp/torch-wheel.sha256 )
+          if [ -f tools/models/models-7-torch.sha256 ]; then
+            cut -d' ' -f1 /tmp/torch-wheel.sha256 | grep -qxFf <(grep -v '^#' tools/models/models-7-torch.sha256 | awk '{print $1}') \
+              || { echo "::error::the torch wheel's SHA-256 is not the pinned one"; exit 1; }
+          else
+            echo "::error::tools/models/models-7-torch.sha256 is missing: the torch wheel cannot be hash-checked"; exit 1
+          fi
+          /tmp/venv/bin/pip install --quiet --no-index --no-deps /tmp/torch-wheel/torch-*.whl
+          /tmp/venv/bin/pip check || echo "::warning::pip check found a package whose requirement is not met (see above)"
+          /tmp/venv/bin/pip freeze 2>/dev/null | tee pip-versions.txt
+          { echo "### The Python packages of the German job"; echo '```'; cat /tmp/torch-wheel.sha256; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Export, quantize, convert the voice, check
+        run: |
+          mkdir -p out
+          set -o pipefail
+          /tmp/venv/bin/python tools/models/kokoro-export.py export ${{ matrix.voice }} \
+              src/kikiri_german_${{ matrix.voice }}_ep10.pth src/voices/${{ matrix.voice }}.pt tools/models/kokoro-config.json out 2>&1 | tee out/export-${{ matrix.voice }}.log
+      - name: The values of the check
+        if: always()
+        run: |
+          [ -f out/export-${{ matrix.voice }}.log ] || { echo "### Kokoro German, ${{ matrix.voice }}: the export did not run" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          { echo "### Kokoro German, ${{ matrix.voice }}"; echo '```'; tail -n 25 out/export-${{ matrix.voice }}.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p keep
+          cp pip-versions.txt keep/ 2>/dev/null || true
+          cp out/export-${{ matrix.voice }}.log out/check-de-${{ matrix.voice }}.json keep/ 2>/dev/null || true
+      - name: The files (only when every step passed)
+        run: cp out/kokoro-de-${{ matrix.voice }}.int8.onnx out/voices-de-${{ matrix.voice }}.npz keep/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: m7-german-${{ matrix.voice }}
+          path: keep
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
+
+  collect:
+    # no write permission: every file measured, the catalog written; English is required, German may be missing
+    needs: [state, english, german]
+    if: ${{ !cancelled() && github.repository == 'Shelin-boop/Quillbinder_Collection' && needs.state.outputs.there != 'true' && needs.english.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: m7-*
+          path: built
+      - name: The catalog
+        run: |
+          mkdir -p out
+          cp built/m7-english/kokoro-v1.0.int8.onnx built/m7-english/voices-v1.0.bin out/
+          cp tools/models/kokoro-licenses.txt out/kokoro-LICENSES.txt
+          german=""
+          for v in victoria martin; do
+            d=built/m7-german-$v
+            if [ -f "$d/kokoro-de-$v.int8.onnx" ] && [ -f "$d/voices-de-$v.npz" ] && [ -f "$d/check-de-$v.json" ]; then
+              cp "$d/kokoro-de-$v.int8.onnx" "$d/voices-de-$v.npz" out/
+              german="$german $v"
+            else
+              echo "::warning::German voice $v was not made (the export, the quantization or the check failed): it waits for a new release"
+            fi
+          done
+          cp built/m7-english/check-en-*.json out/ 2>/dev/null || true
+          for v in $german; do cp built/m7-german-$v/check-de-$v.json out/; done
+          python3 -I tools/models/make-catalog.py kokoro out out/catalog.json
+          {
+            echo "### The release models-7"
+            echo "English: made. German voices made:${german:- none (the German entries are listed as not published; the lead reports it)}"
+            python3 -I -c "
+          import json
+          for m in json.load(open('out/catalog.json'))['models']:
+              print('-', m['id'], 'published' if all(f.get('sha256') for f in m['files']) else 'NOT published', m['sizeMB'], 'MB')"
+          } | tee -a "$GITHUB_STEP_SUMMARY" out/summary.md
+          ls -la out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: models-7
+          path: out
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    # the only job with write permission: it creates the release and uploads the files; no checkout, nothing built here
+    needs: collect
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && needs.collect.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: models-7
+          path: out
+
+      - name: The release models-7
+        run: |
+          if [ ! -f out/catalog.json ]; then echo "nothing was built"; exit 0; fi
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[].name' 2>/dev/null || true)
+          if grep -qxF catalog.json <<< "$have"; then echo "the release $RELEASE_TAG has its files already"; exit 0; fi
+          {
+            echo "Kokoro-82M (8-bit) for Quillbinder's Read Aloud on computers that are too slow or have too little memory for Qwen3-TTS. Not for downloading by hand: the program fetches what it needs and checks every file's SHA-256 against its catalog."
+            echo
+            echo "- kokoro-v1.0.int8.onnx, voices-v1.0.bin: English, from the release model-files-v1.1 of kokoro-onnx (MIT) with Kokoro-82M (Apache License 2.0), unchanged."
+            echo "- kokoro-de-<voice>.int8.onnx, voices-de-<voice>.npz: the German voices Victoria and Martin of kikiri-tts (Apache License 2.0), exported to ONNX and quantized to 8 bits by tools/models/kokoro-export.py."
+            echo "- check-*.json: the values of the check of every voice (length, loudness, clipping)."
+            echo
+            cat out/summary.md
+            echo
+            echo "Made by .github/workflows/models-7.yml. catalog.json lists every model with its size and SHA-256 (it is uploaded last)."
+          } > notes.txt
+          gh release view "$RELEASE_TAG" > /dev/null 2>&1 \
+            || gh release create "$RELEASE_TAG" --prerelease --target "$GITHUB_SHA" --title "Models models-7 (not for downloading)" --notes-file notes.txt
+          # no --clobber: a file that is there is never replaced; catalog.json last, so that a stopped upload is finished by a new run
+          for f in $(ls out | grep -vxF -e catalog.json -e summary.md); do
+            if grep -qxF "$f" <<< "$have"; then echo "$f is there already"; continue; fi
+            for try in 1 2 3; do gh release upload "$RELEASE_TAG" "out/$f" && break; echo "retry $f"; sleep 20; done
+          done
+          gh release upload "$RELEASE_TAG" out/catalog.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" --jq '.assets[] | "\(.name) \(.size)"'

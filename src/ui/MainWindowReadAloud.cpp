@@ -1,12 +1,14 @@
 // 0.99.0 (item 114): Read Aloud in the main window: the switch of its toolbar and the toolbar itself (ReadAloudController.h).
 #include "ui/MainWindow.h"
 
+#include "core/AiModelInfo.h"
 #include "ui/GripBar.h"
 #include "ui/OptionsDialog.h"
 #include "ui/ReadAloudController.h"
 #include "ui/Theme.h"
 
 #include <QAction>
+#include <QFileInfo>
 #include <QMenu>
 
 namespace qb {
@@ -36,6 +38,15 @@ void MainWindow::createReadAloudActions()
 
 void MainWindow::createReadAloudBar()
 {
+    // 0.100.0: the download window lists the files that models of 0.99.0 left behind (Pocket TTS, the other sizes of Qwen3-TTS)
+    ai::setRemovedFilesProvider([] {
+        QList<ai::RemovedFile> out;
+        for (const readaloud::RemovedFile &f : readaloud::removedModelFiles()) {
+            const QString name = QFileInfo(f.path).fileName();
+            out.append({f.path, f.size, f.model.isEmpty() ? name : QStringLiteral("%1 (%2)").arg(f.model, name)});
+        }
+        return out;
+    });
     m_readAloud = new readaloud::Controller(this, [this]() -> TextEditor * { return handwritingEditor(); });
     GripBar *bar = m_readAloud->createBar();
     m_readAloudBar = bar;
@@ -48,7 +59,7 @@ void MainWindow::createReadAloudBar()
         m.exec(bar->mapToGlobal(pos));
     });
     connect(m_readAloud, &readaloud::Controller::settingsRequested, this,
-            [this] { OptionsDialog::run(this, [](OptionsDialog &d) { d.showSection(OptionsDialog::SGeneral, tr("Read Aloud")); }); });
+            [this] { OptionsDialog::run(this, [](OptionsDialog &d) { d.showSection(OptionsDialog::SReadAloud, tr("Voice")); }); });
     connect(m_readAloud, &readaloud::Controller::message, this, [this](const QString &text) { showStatusNote(text, 8000); });
     connect(&readaloud::Config::instance(), &readaloud::Config::changed, this, [this] { applyBarVisibility(); });
     bar->setVisible(readaloud::Config::instance().get().barShown);
