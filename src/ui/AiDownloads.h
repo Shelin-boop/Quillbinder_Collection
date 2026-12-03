@@ -23,6 +23,8 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QTemporaryDir>
+#include <memory>
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -53,7 +55,14 @@ public:
     // pack is published but not installed: starts its download. False when nothing was started (no Qwen model, installed
     // already, not published yet, or another job is running).
     bool ensureVoicePack(const QString &language);
+    // 0.100.0 (audit MODELS-4): the style pack of a language (catalog kind "stylepack", 25 styles per voice), unpacked into
+    // read-aloud-styles/<lang>/ by readaloud::installStylePackModel; same rules as ensureVoicePack
+    bool ensureStylePack(const QString &language);
+    // the voice pack, or when that is there already, the style pack
+    bool ensureReadAloudPacks(const QString &language);
     void cancel();
+    // audit MODELS-9: a model was removed (the download window, the install panel): every form and window that shows states hears it
+    void notifyChanged() { emit changed(); }
     bool busy() const { return !m_job.isEmpty(); }
     QString busyWith() const { return m_job; }
 
@@ -91,11 +100,12 @@ private:
     bool m_engineJob = false;
     QList<Piece> m_pieces;
     QFile m_file;
+    std::unique_ptr<QTemporaryDir> m_engineDir;   // the engine package is fetched into a folder of its own (audit MODELS-6)
     QCryptographicHash m_hash{QCryptographicHash::Sha256};
     qint64 m_pieceDone = 0;
     qint64 m_doneBefore = 0, m_total = 0;
     qint64 m_resume = 0;         // the bytes of the piece that were there already (the request asks for the rest)
-    bool m_rangeChecked = false, m_badRange = false;
+    bool m_rangeChecked = false, m_badRange = false, m_badStatus = false;
     bool m_cancelled = false, m_tooLarge = false;
     int m_requests = 0;
 };

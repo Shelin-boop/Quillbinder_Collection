@@ -641,6 +641,11 @@ target_compile_definitions(qb_v0100h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 add_executable(qb_v0100f_tests v0100f_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0100f_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0100f_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.100.0: audit fixes of the AI models, the downloads and Read Aloud (xvfb-run -a ./qb_v0100o_tests /tmp/shots)
+add_executable(qb_v0100o_tests v0100o_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100o_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100o_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100o_tests qb-fake-qbai)
 # 0.100.0 (item 148): the Translation Helper 2.0 as the tree holds it: manifests, catalog, the add-on's check programs, the engine's
 # locking, documents and run lines (no window: ./qb_v0100k_tests)
 add_executable(qb_v0100k_tests v0100k_tests.cpp)

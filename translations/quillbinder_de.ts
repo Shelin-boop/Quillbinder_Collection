@@ -6251,6 +6251,14 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 <context>
     <name>qb::AiDownloads</name>
     <message>
+        <source>The download failed: the server answered %1 (%2). What was fetched is kept; try again later.</source>
+        <translation>Der Download ist fehlgeschlagen: Der Server antwortete mit %1 (%2). Was geladen wurde, bleibt erhalten; versuchen Sie es später noch einmal.</translation>
+    </message>
+    <message>
+        <source>A folder for the download could not be made.</source>
+        <translation>Ein Ordner für den Download konnte nicht angelegt werden.</translation>
+    </message>
+    <message>
         <source>Kokoro Engine</source>
         <translation>Kokoro-Engine</translation>
     </message>
@@ -6307,8 +6315,8 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
         <translation>Der Download ist unvollständig (%1 von %2 Bytes).</translation>
     </message>
     <message>
-        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
-        <translation>Die heruntergeladene Datei ist nicht die, die der Katalog nennt (ihre SHA-256-Prüfsumme weicht ab); sie wurde nicht behalten.</translation>
+        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept. The file at its source may have been replaced: try again later, or look for a newer version of Quillbinder.</source>
+        <translation>Die heruntergeladene Datei ist nicht die, die der Katalog nennt (ihre SHA-256 weicht ab), und wurde nicht behalten. Die Datei an der Quelle wurde möglicherweise ersetzt: Versuchen Sie es später noch einmal oder suchen Sie eine neuere Version von Quillbinder.</translation>
     </message>
     <message>
         <source>The download is incomplete.</source>
@@ -6333,6 +6341,14 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 </context>
 <context>
     <name>qb::AiEngineBar</name>
+    <message>
+        <source>Another download is running (%1). The buttons work again when it is finished.</source>
+        <translation>Ein anderer Download läuft (%1). Die Schaltflächen gehen wieder, wenn er fertig ist.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
     <message>
         <source>Install the Engine</source>
         <translation>Engine installieren</translation>
@@ -6560,6 +6576,10 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 <context>
     <name>qb::AiModelForm</name>
     <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
         <source>Whisper</source>
         <translation>Whisper</translation>
     </message>
@@ -6626,6 +6646,22 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 </context>
 <context>
     <name>qb::AiModelWindow</name>
+    <message>
+        <source>Remove these files for good (%1)?
+
+%2
+
+They cannot be downloaded again if you made them yourself.</source>
+        <translation>Diese Dateien endgültig entfernen (%1)?
+
+%2
+
+Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>und %1 weitere</translation>
+    </message>
     <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>
@@ -6719,8 +6755,8 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
         <translation>Dateien entfernter Modelle</translation>
     </message>
     <message>
-        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Nothing uses them.</source>
-        <translation>Modelle, die diese Version von Quillbinder nicht mehr anbietet, haben diese Dateien auf dem Datenträger hinterlassen. Nichts verwendet sie.</translation>
+        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself cannot be downloaded again.</source>
+        <translation>Modelle, die diese Version von Quillbinder nicht mehr anbietet, haben diese Dateien auf dem Datenträger hinterlassen. Quillbinder verwendet sie nicht mehr. Haken Sie an, was entfernt werden soll; eine Datei, die Sie selbst dorthin gelegt haben, lässt sich nicht erneut herunterladen.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -23596,6 +23632,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::ai</name>
     <message>
+        <source>Fits on the graphics card %1</source>
+        <translation>Passt auf die Grafikkarte %1</translation>
+    </message>
+    <message>
         <source>%1 could not be removed completely.</source>
         <translation>%1 konnte nicht vollständig entfernt werden.</translation>
     </message>
@@ -23604,8 +23644,8 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1 ist noch nicht veröffentlicht.</translation>
     </message>
     <message>
-        <source>%1 needs about %2 GB of memory; this computer has %3 GB.</source>
-        <translation>%1 braucht etwa %2 GB Speicher; dieser Computer hat %3 GB.</translation>
+        <source>%1 needs about %2 GB of memory; Quillbinder uses at most 80 % of the %3 GB of this computer (%4 GB).</source>
+        <translation>%1 braucht etwa %2 GB Speicher; Quillbinder nutzt höchstens 80 % der %3 GB dieses Computers (%4 GB).</translation>
     </message>
     <message>
         <source>There is not enough room on the disk for %1 (%2 MB are needed).</source>
@@ -23668,8 +23708,8 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Unbekannt: Der Speicher dieses Computers lässt sich nicht auslesen</translation>
     </message>
     <message>
-        <source>Does not fit: needs %1 GB, this computer has %2 GB</source>
-        <translation>Passt nicht: braucht %1 GB, dieser Computer hat %2 GB</translation>
+        <source>Does not fit: needs %1 GB; Quillbinder uses at most 80 % of the %2 GB of this computer (%3 GB)</source>
+        <translation>Passt nicht: braucht %1 GB; Quillbinder nutzt höchstens 80 % der %2 GB dieses Computers (%3 GB)</translation>
     </message>
     <message>
         <source>Fits, but other models or programs must give room first (%1 % of the memory is in use)</source>
@@ -25556,6 +25596,10 @@ Zustand: %3</translation>
 <context>
     <name>qb::readaloud</name>
     <message>
+        <source>loaded</source>
+        <translation>geladen</translation>
+    </message>
+    <message>
         <source>Female 1</source>
         <translation>Weiblich 1</translation>
     </message>
@@ -25762,6 +25806,18 @@ Zustand: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Controller</name>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
+        <translation>Kokoro liest, weil Qwen3-TTS nicht geladen werden konnte.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
+        <translation>Kokoro liest, weil Qwen3-TTS nicht geladen werden konnte: Dafür ist nicht genug freier Speicher da.</translation>
+    </message>
+    <message>
+        <source>Read Aloud is waiting for the next sentence...</source>
+        <translation>Vorlesen wartet auf den nächsten Satz...</translation>
+    </message>
     <message>
         <source>Play</source>
         <translation>Wiedergabe</translation>

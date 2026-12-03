@@ -281,7 +281,12 @@ static void choiceTests()
         check(c.reason == QLatin1String("memory") && c.kokoro && c.model && c.model->id == QLatin1String("kokoro-en"), QStringLiteral("Qwen3-TTS does not fit the memory: Kokoro (reason memory)"), c.reason);
         Settings o = s;
         o.engine = QStringLiteral("qwen");
-        check(chooseEngine(o, none, true, huge).model == nullptr, QStringLiteral("... the setting Qwen3-TTS does not read with a model that does not fit"));
+        {
+            // audit READALOUD-6: the setting Qwen3-TTS still names the installed model; the load rule says why it cannot load
+            const EngineChoice q = chooseEngine(o, none, true, huge);
+            check(q.model && !q.kokoro && q.model->id == chooseEngine(o, none, false, huge).model->id,
+                  QStringLiteral("... the setting Qwen3-TTS keeps its installed model (the memory rule says why it cannot load, READALOUD-6)"));
+        }
         check(!c.text.isEmpty(), QStringLiteral("the choice comes with its reason in words"));
         rememberSpeed(modelId(), s.device, 1.4);
     }

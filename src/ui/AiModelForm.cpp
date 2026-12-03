@@ -100,6 +100,8 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
         if (m_filling)
             return;
         fillLanguages(m_language->currentData().toString());
+        fillSizes(QString());
+        emit engineChosen(m_engine->currentData().toString());
         chosen();
     });
     connect(m_language, &QComboBox::activated, this, [this] {
@@ -123,6 +125,27 @@ void AiModelForm::setLanguageRowAllowed(bool on)
 {
     m_languageAllowed = on;
     m_languageRow->setVisible(on && m_language->count() > 1);
+}
+
+void AiModelForm::setAutomaticEngine(bool on)
+{
+    m_auto = on;
+    refresh();
+}
+
+QString AiModelForm::engineChoice() const { return m_engine->currentData().toString(); }
+
+void AiModelForm::setEngineChoice(const QString &key)
+{
+    const int at = m_engine->findData(key);
+    if (at < 0 || at == m_engine->currentIndex())
+        return;
+    m_filling = true;
+    m_engine->setCurrentIndex(at);
+    fillLanguages(m_language->currentData().toString());
+    fillSizes(QString());
+    m_filling = false;
+    showState();
 }
 
 QString AiModelForm::model() const { return m_size->currentData().toString(); }
@@ -160,7 +183,7 @@ void AiModelForm::setModel(const QString &id)
     if (!m)
         return;
     m_filling = true;
-    fillEngines(engineKey(*m));
+    fillEngines(m_engine->currentData().toString() == QLatin1String("auto") ? QStringLiteral("auto") : engineKey(*m));
     const QString current = m_language->currentData().toString();
     fillLanguages(m->languages.contains(current) || m->languages.value(0) == QLatin1String("*") ? current : m->languages.value(0));
     fillSizes(id);
@@ -173,7 +196,8 @@ void AiModelForm::refresh()
     const QString keep = model();
     m_filling = true;
     const ai::CatalogModel *m = ai::Catalog::builtIn().model(keep);
-    fillEngines(m ? engineKey(*m) : QString());
+    const QString wasEngine = m_engine->currentData().toString();
+    fillEngines(wasEngine == QLatin1String("auto") ? wasEngine : m ? engineKey(*m) : QString());
     fillLanguages(m_language->currentData().toString());
     fillSizes(keep);
     m_filling = false;
@@ -187,6 +211,8 @@ void AiModelForm::fillEngines(const QString &want)
         if (!keys.contains(engineKey(m)))
             keys << engineKey(m);
     m_engine->clear();
+    if (m_auto && keys.size() > 1)
+        m_engine->addItem(tr("Automatic"), QStringLiteral("auto"));
     for (const QString &k : keys) {
         bool any = false;
         for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds(m_kinds))
@@ -203,7 +229,7 @@ void AiModelForm::fillLanguages(const QString &want)
     const QString engine = m_engine->currentData().toString();
     QStringList codes;
     for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds(m_kinds))
-        if (engineKey(m) == engine)
+        if (engine == QLatin1String("auto") || engineKey(m) == engine)
             for (const QString &c : m.languages)
                 if (!codes.contains(c))
                     codes << c;
@@ -216,7 +242,7 @@ void AiModelForm::fillLanguages(const QString &want)
     for (const QString &c : codes) {
         bool any = false;
         for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds(m_kinds))
-            any = any || (engineKey(m) == engine && offers(m, c) && ai::isInstalled(m));
+            any = any || ((engine == QLatin1String("auto") || engineKey(m) == engine) && offers(m, c) && ai::isInstalled(m));
         m_language->addItem(any ? languageLabel(c) : languageLabel(c) + QStringLiteral(" (") + notDownloaded() + QLatin1Char(')'), c);
     }
     int at = m_language->findData(want);
@@ -232,8 +258,9 @@ void AiModelForm::fillSizes(const QString &wantModel)
     const QString language = m_language->currentData().toString();
     QList<ai::CatalogModel> list;
     for (const ai::CatalogModel &m : ai::Catalog::builtIn().ofKinds(m_kinds))
-        if (engineKey(m) == engine && offers(m, language))
+        if ((engine == QLatin1String("auto") || engineKey(m) == engine) && offers(m, language))
             list << m;
+    if (engine != QLatin1String("auto"))   // (Automatic: the catalog's order, the main engine's model first)
     std::stable_sort(list.begin(), list.end(), [](const ai::CatalogModel &a, const ai::CatalogModel &b) { return a.memoryMB < b.memoryMB; });
     m_size->clear();
     for (const ai::CatalogModel &m : list) {

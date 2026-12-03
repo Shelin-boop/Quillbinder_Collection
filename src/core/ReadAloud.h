@@ -233,7 +233,6 @@ void rememberSpeed(const QString &modelId, const QString &deviceChoice, double r
 // installed does not count (for reading); without it the best candidate is named (for the page). Null: no model at all.
 const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> &devices, bool onlyInstalled,
                                      const ai::Catalog &catalog = ai::Catalog::builtIn());
-
 // ---- voices and styles -------------------------------------------------------------------------------------------------
 // Where the reference clips of Qwen3-TTS' voices are: <models>/read-aloud-voices/<lang>/<voice>-<style>.wav with the spoken
 // text in <voice>-<style>.txt beside it (they come with the voice pack of the language, release models-5); the flat place

@@ -88,7 +88,12 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     bl->addWidget(m_engineBar);
     m_form = new AiModelForm({QStringLiteral("tts")}, box);
     m_form->setLanguageRowAllowed(false);   // the language is chosen above (the program's languages, as the presets belong to them)
+    m_form->setAutomaticEngine(true);       // the engine row: Automatic / Qwen3-TTS / Kokoro (shown when the catalog has two engines)
     bl->addWidget(m_form);
+    m_engineReason = new QLabel(box);       // which engine reads and why, in one short line
+    m_engineReason->setObjectName(QStringLiteral("raEngineReason"));
+    m_engineReason->setWordWrap(true);
+    bl->addWidget(m_engineReason);
     auto *f2 = new QFormLayout;
     m_device = new QComboBox(box);
     m_device->setObjectName(QStringLiteral("raDevice"));
@@ -155,6 +160,7 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     // ---- the reading
     auto *rbox = new QGroupBox(tr("Reading"), this);
     auto *rl = new QFormLayout(rbox);
+    m_readingForm = rl;
     m_voice = new QComboBox(rbox);
     m_voice->setObjectName(QStringLiteral("raVoice"));
     for (const QString &id : voiceIds())
@@ -227,6 +233,13 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
         fill();
         measure();
     });
+    connect(m_form, &AiModelForm::engineChosen, this, [this](const QString &key) {
+        if (m_filling)
+            return;
+        m_keep.engine = engineSettingOf(key);
+        fill();
+        measure();
+    });
     connect(&AiDownloads::instance(), &AiDownloads::changed, this, [this] {
         fill();
         measure();
@@ -246,7 +259,7 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
             m_name->setText(p.name);
         }
         measure();
-        AiDownloads::instance().ensureVoicePack(m_keep.language);   // the voices of the chosen language, when a Qwen model is installed
+        AiDownloads::instance().ensureReadAloudPacks(m_keep.language);   // the voices and styles of the chosen language, when a Qwen model is installed
     });
     connect(m_device, &QComboBox::currentIndexChanged, this, [this] {
         if (!m_filling) {
@@ -320,9 +333,52 @@ void ReadAloudPage::fill()
         m_state->setText(tr("The model is not installed yet: download it above."));
     else
         m_state->setText(tr("Ready: press Play on the Read Aloud toolbar."));
+    m_form->setEngineChoice(engineKeyOf(m_keep.engine));
     m_filling = false;
     fillPresets();
+    showEngine();
     showSpeed();
+}
+
+QString ReadAloudPage::engineKeyOf(const QString &setting)
+{
+    return setting == QLatin1String("qwen") ? QStringLiteral("qwen3-tts") : setting == QLatin1String("kokoro") ? QStringLiteral("kokoro") : QStringLiteral("auto");
+}
+
+QString ReadAloudPage::engineSettingOf(const QString &key)
+{
+    return key == QLatin1String("qwen3-tts") ? QStringLiteral("qwen") : key == QLatin1String("kokoro") ? QStringLiteral("kokoro") : QStringLiteral("auto");
+}
+
+void ReadAloudPage::showEngine()
+{
+    ai::Engine &e = ai::Engine::instance();
+    const Settings now = shown();
+    const QList<ai::Device> devices = e.isLoaded() ? e.devices() : QList<ai::Device>();
+    EngineChoice c = chooseEngine(now, devices, true);
+    QString text = c.text;
+    if (!c.model) {
+        c = chooseEngine(now, devices, false);   // nothing installed yet: what would be downloaded
+        text = QString();
+    }
+    m_engineReason->setText(text);
+    m_engineReason->setVisible(m_form->rowVisible(AiModelForm::Row::Engine) && !text.isEmpty());
+    // the controls the engine reading now offers: Kokoro has no emotion, expression, liveliness or fixed seed, and two voices
+    const Controls ctl = controlsFor(c.kokoro);
+    const QString was = m_voice->currentData().toString();
+    const bool wasFilling = m_filling;
+    m_filling = true;
+    if (m_voice->count() != ctl.voices.size() || (m_voice->count() > 0 && !ctl.voices.contains(m_voice->itemData(0).toString()))) {
+        m_voice->clear();
+        for (const QString &id : ctl.voices)
+            m_voice->addItem(voiceLabel(id), id);
+    }
+    m_voice->setCurrentIndex(qMax(0, m_voice->findData(was)));
+    m_filling = wasFilling;
+    m_readingForm->setRowVisible(m_emotion->parentWidget(), ctl.emotionExpression);
+    m_readingForm->setRowVisible(m_expression->parentWidget(), ctl.emotionExpression);
+    m_readingForm->setRowVisible(m_lively->parentWidget(), ctl.liveliness);
+    m_readingForm->setRowVisible(m_same, ctl.seed);
 }
 
 void ReadAloudPage::fillPresets()
@@ -547,6 +603,7 @@ void ReadAloudPage::onMeasured(const QString &, double, const QString &error)
 {
     m_measuring.clear();
     showSpeed();
+    showEngine();   // Automatic may take Kokoro now (Qwen3-TTS measured slower than real time)
     if (!error.isEmpty())
         m_speed->setText(tr("The speed test failed: %1").arg(error));
 }

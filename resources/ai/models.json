@@ -922,7 +922,7 @@
    "license": "MIT",
    "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
    "credit": "Whisper large-v3-turbo by OpenAI (MIT License), converted for whisper.cpp by Georgi Gerganov",
-   "source": "https://huggingface.co/ggerganov/whisper.cpp (ggml-large-v3-turbo-q8_0.bin)",
+   "source": "https://huggingface.co/ggerganov/whisper.cpp at commit 5359861c739e955e79d9a303bcbc70fb988958b1 (ggml-large-v3-turbo-q8_0.bin)",
    "nonCommercial": false,
    "sizeMB": 874,
    "memoryMB": 1600,
