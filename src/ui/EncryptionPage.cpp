@@ -613,6 +613,9 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     m_reason->setObjectName(QStringLiteral("encReason"));
     m_reason->setWordWrap(true);
     hintlabel::style(m_reason);
+    // 0.100.0 (AU-10): the backups of an encrypted project are always encrypted: ticking "Encrypted project" shows
+    // "Encrypted backups" as on (and fixed) at once, not only after OK; unticking brings its own state back
+    connect(m_project, &QCheckBox::toggled, this, [this](bool on) { followProject(on); });
     sv->addWidget(m_backups);
     sv->addWidget(m_project);
     sv->addWidget(m_reason);
@@ -661,8 +664,10 @@ void EncryptionPage::refresh()
     QStringList reasons;
     m_backups->blockSignals(true);
     m_project->blockSignals(true);
-    m_backups->setChecked(open && ps.backupsEncrypted && ps.backupsEncrypted());
-    m_project->setChecked(open && ps.projectEncrypted && ps.projectEncrypted());
+    const bool projectOn = open && ps.projectEncrypted && ps.projectEncrypted();
+    m_backupsOwn = open && ps.backupsEncrypted && ps.backupsEncrypted();
+    m_backups->setChecked(m_backupsOwn || projectOn);
+    m_project->setChecked(projectOn);
     m_backups->blockSignals(false);
     m_project->blockSignals(false);
     if (!open)
@@ -673,10 +678,34 @@ void EncryptionPage::refresh()
         reasons << tr("A project in Scrivener's format cannot be encrypted: Scrivener could not open its files. Its backups can be "
                       "encrypted; that switch belongs to each computer, so switch it on on every computer that makes backups of "
                       "the project.");
-    m_backups->setEnabled(open && keysReady);
+    m_backups->setEnabled(open && keysReady && !m_project->isChecked());
+    m_backups->setToolTip(m_project->isChecked() ? tr("The backups of an encrypted project are always encrypted.") : QString());
     m_project->setEnabled(open && keysReady && !scriv);
     m_reason->setText(reasons.join(QLatin1Char(' ')));
     m_reason->setVisible(!reasons.isEmpty());
+}
+
+// the switch "Encrypted project" was ticked or unticked (by hand or by refresh)
+void EncryptionPage::followProject(bool on)
+{
+    if (m_following)
+        return;
+    m_following = true;
+    const qc::ProjectSwitches &ps = qc::projectSwitches();
+    const bool open = ps.projectOpen && ps.projectOpen();
+    const bool keysReady = qc::KeyRing::device().contains(kf::roles().mine) && qc::KeyRing::device().contains(kf::roles().recovery);
+    if (on) {
+        if (m_backups->isEnabled())
+            m_backupsOwn = m_backups->isChecked();
+        m_backups->setChecked(true);
+        m_backups->setEnabled(false);
+        m_backups->setToolTip(tr("The backups of an encrypted project are always encrypted."));
+    } else {
+        m_backups->setChecked(m_backupsOwn);
+        m_backups->setEnabled(open && keysReady);
+        m_backups->setToolTip(QString());
+    }
+    m_following = false;
 }
 
 bool EncryptionPage::apply(QStringList *errors)

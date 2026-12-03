@@ -96,6 +96,7 @@ private:
     void cancelDrag();
     void selectInDirection(int dx, int dy, bool add);
     void autoScroll(const QPoint &viewPos);
+    void showContextMenu(QContextMenuEvent *e);
     bool handleDispatch(QKeyEvent *e, bool trigger);
 
     MindMapScene *m_scene = nullptr;
@@ -119,6 +120,8 @@ private:
     QList<int> m_marqueeBase;
     // panning
     bool m_spaceDown = false;
+    int m_rightState = 0;            // the right button: 1 down, 2 moving the map (0.100.0)
+    bool m_suppressContext = false;
     QPoint m_panLast;
     // quick zoom (Z held down)
     bool m_quickZoom = false;

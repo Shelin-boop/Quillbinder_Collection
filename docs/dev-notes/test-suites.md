@@ -346,6 +346,18 @@ process, the real engine when built (Sonic's speed with the pitch kept; the real
 model) and `QB_AI_WHISPER_SAMPLE` (jfk.wav) a real transcription; `QB_AI_QWEN_TALKER`/`QB_AI_QWEN_CODEC` a word of Qwen3-TTS).
 The recipe checks take the packs from `QB_AI_ENGINE_DIR` and `QB_ONNXRUNTIME_DIR` (default `build/ai-engine`,
 `build/onnxruntime`). Without the pack and libqbai those parts print a line and are not counted.
+## v0100e (0.100.0: the small ones)
+
+`qb_v0100e_tests` (xvfb; needs `python3`, `sort`, `cmake` for the version checks; one window with a project): the full text of a cut-off message
+(footer note, mark, save state, message line; the window's size, Copy, Close; a short message opens nothing), the mind map's wheel (alone,
+with Ctrl, a touchpad's small steps, sideways), the right button (moves the map by as much as the pointer, no menu at the press or after
+a move, one menu at the release, the menu key, the middle button and the selection box as before), S-I06 (a note made and being edited, then
+Undo, Redo, a second note, a rebuild; the crash needs the fix out to show), the version 0.100.0 in `compareVersions`,
+`Project::compareVersionText`, the Python tools (`update-feed`, `make-package` twice, `addon-entry`, `download-page`, `security-watch`),
+`sort -V` and Android's versionCode formula, AU-05 (`sysinfo::projectLines`), AU-06 (`LearningStore::trim`, a full store), AU-07 (a local
+server sees the request of the real update check with the system's language set to German: no `Accept-Language`), AU-09 (the same
+shape in English, German, Russian and French), AU-10 (the page's two boxes). `xvfb-run -a build/tests/qb_v0100e_tests /tmp/shots`.
+
 ## v0100f (0.100.0: the model menus, the download window, resumed downloads)
 
 `qb_v0100f_tests` (49 checks): `core/AiModelInfo.*` (fits this computer by the 80 % rule with injected RAM figures, size on disk, the files of removed

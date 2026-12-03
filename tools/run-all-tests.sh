@@ -260,6 +260,7 @@ runx v0990j $B/tests/qb_v0990j_tests $B/tests/qb_v0990j_tests "$OUT/shots-v0990j
 runx v0990o $B/tests/qb_v0990o_tests $B/tests/qb_v0990o_tests "$OUT/shots-v0990o"
 runx v0100f $B/tests/qb_v0100f_tests $B/tests/qb_v0100f_tests "$OUT/shots-v0100f"
 runx v0100g $B/tests/qb_v0100g_tests $B/tests/qb_v0100g_tests "$OUT/shots-v0100g"
+runx v0100e $B/tests/qb_v0100e_tests $B/tests/qb_v0100e_tests "$OUT/shots-v0100e"
 runx ls3 $B/tests/qb_ls3_tests $B/tests/qb_ls3_tests "$OUT/shots-ls3"
 runx lsroute $B/tests/qb_lsroute_tests $B/tests/qb_lsroute_tests "$OUT/shots-lsroute"
 runx v0100a $B/tests/qb_v0100a_tests $B/tests/qb_v0100a_tests "$OUT/shots-v0100a"

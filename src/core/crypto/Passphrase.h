@@ -23,9 +23,10 @@ struct Strength {
     QString reason;   // why it is refused (a sentence for the writer; empty when ok)
 };
 // a passphrase is taken when it has at least kMinimumLength characters and an estimate of at least kMinimumBits.
-// The estimate counts each word of the list (and each common password or word of a short list) as one choice, and
-// repeated characters, runs (abc, 321) and keyboard rows (qwert, asdf) as nearly nothing; other characters count by the
-// kinds that occur (lower case, upper case, digits, other signs).
+// The estimate counts each common password or word of a short list as one choice (no dictionary of one language: 0.100.0),
+// and repeated characters, runs (abc, 321) and keyboard rows (qwert, asdf) as nearly nothing; text made of words (in any
+// script) costs at most 2.3 bits a letter; other characters count by the kinds that occur (lower case, upper case, digits,
+// other signs).
 constexpr int kMinimumLength = 12;
 constexpr double kMinimumBits = 50.0;
 Strength check(const QString &passphrase);

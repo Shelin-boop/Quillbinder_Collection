@@ -1,5 +1,7 @@
 #include "MessageLine.h"
 
+#include "FullMessageDialog.h"
+
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
@@ -19,6 +21,7 @@ MessageLine::MessageLine(QWidget *parent) : QWidget(parent)
     m_label->setObjectName(QStringLiteral("messageLineText"));
     m_label->setTextFormat(Qt::PlainText);
     m_label->setWordWrap(true);
+    m_label->setMinimumWidth(1);
     m_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     l->addWidget(m_label, 1);
     m_link = new QLabel(this);
@@ -77,6 +80,7 @@ void MessageLine::showNext()
     m_action = m.action;
     m_shownMs = m.ms;
     m_label->setText(m.text);
+    m_label->setMaximumHeight(kMaxLines * m_label->fontMetrics().lineSpacing() + 2);
     m_label->setToolTip(m.tip);
     setToolTip(m.tip);
     if (!m.linkText.isEmpty()) {
@@ -122,8 +126,25 @@ void MessageLine::paintEvent(QPaintEvent *)
     p.drawLine(0, 0, width(), 0);
 }
 
+// The label shows at most kMaxLines lines; a longer message is cut off (0.100.0, item 134).
+bool MessageLine::isCutOff() const
+{
+    if (m_text.isEmpty() && m_status.isEmpty())
+        return false;
+    const int w = qMax(1, m_label->width());
+    const int lines = m_label->fontMetrics().boundingRect(QRect(0, 0, w, 100000), Qt::TextWordWrap, m_label->text()).height()
+                      / qMax(1, m_label->fontMetrics().lineSpacing());
+    return lines > kMaxLines;
+}
+
 void MessageLine::mousePressEvent(QMouseEvent *e)
 {
+    if (e->button() == Qt::LeftButton && !m_text.isEmpty() && isCutOff()) {
+        FullMessageDialog::showFull(this, m_text);
+        dismiss();
+        e->accept();
+        return;
+    }
     if (e->button() == Qt::LeftButton && !m_text.isEmpty()) {
         dismiss();
         e->accept();

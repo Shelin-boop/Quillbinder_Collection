@@ -760,3 +760,9 @@ target_link_libraries(qb_ls8_tests PRIVATE qbcore Qt6::Network)
 # after its plain copies are wiped (AU-26) (xvfb-run -a ./qb_v0100a_tests /tmp/shots)
 add_executable(qb_v0100a_tests v0100a_tests.cpp)
 target_link_libraries(qb_v0100a_tests PRIVATE qbui Qt6::Test)
+# 0.100.0 (package P8, the small ones): the full text of a cut-off message (item 134), the mind map's wheel and right button (item 139),
+# the crash S-I06 (undo of a note being edited), the version 0.100.0 in the program and the tools (item 137), the Low audit findings
+# AU-05 to AU-10 (item 130) (xvfb-run -a ./qb_v0100e_tests /tmp/shots)
+add_executable(qb_v0100e_tests v0100e_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100e_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100e_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")

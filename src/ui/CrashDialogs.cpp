@@ -403,6 +403,36 @@ static QString inputDevices()
     return out.isEmpty() ? QStringLiteral("none reported") : out.join(QLatin1String("; "));
 }
 
+// The lines of the report's part "Project". 0.100.0 (AU-05): an encrypted project is not named: no title, no file, no folder
+// (the files' names inside it are numbers).
+QStringList projectLines(const Project *project, bool locked)
+{
+    QStringList t;
+    if (!project) {
+        t << QStringLiteral("  (none open)");
+        return t;
+    }
+    int texts = 0, words = 0;
+    for (const BinderItem *it : project->allItems())
+        if (it->hasText()) {
+            ++texts;
+            words += it->wordCount;
+        }
+    t << (locked ? QStringLiteral("  (encrypted project: its title and folder are not named here)")
+                 : QStringLiteral("  %1").arg(project->title()));
+    if (!locked)
+        t << QStringLiteral("  File: %1").arg(home(project->displayFile()));
+    t << QStringLiteral("  Kept as: %1, documents stored as %2")
+             .arg(project->scrivenerPath.isEmpty() ? QStringLiteral("%1 project").arg(QLatin1String(QB_APP_NAME))
+                                                   : (locked ? QStringLiteral("Scrivener project")
+                                                             : QStringLiteral("Scrivener project (working copy %1)").arg(home(project->folderPath()))),
+                  project->storage == StorageFormat::Rtf ? QStringLiteral("RTF") : QStringLiteral("Markdown"));
+    t << QStringLiteral("  Size: %1 items, %2 texts, %3 words").arg(project->allItems().size()).arg(texts).arg(words);
+    if (!locked)
+        t << QStringLiteral("  Folder: %1").arg(storage(project->displayFolder()));
+    return t;
+}
+
 QString text(const Project *project)
 {
     QStringList t;
@@ -578,24 +608,7 @@ QString text(const Project *project)
 
     // ---- project
     t << QString() << QStringLiteral("Project");
-    if (!project) {
-        t << QStringLiteral("  (none open)");
-    } else {
-        int texts = 0, words = 0;
-        for (const BinderItem *it : project->allItems())
-            if (it->hasText()) {
-                ++texts;
-                words += it->wordCount;
-            }
-        t << QStringLiteral("  %1").arg(project->title());
-        t << QStringLiteral("  File: %1").arg(home(project->displayFile()));
-        t << QStringLiteral("  Kept as: %1, documents stored as %2")
-                 .arg(project->scrivenerPath.isEmpty() ? QStringLiteral("%1 project").arg(QLatin1String(QB_APP_NAME))
-                                                       : QStringLiteral("Scrivener project (working copy %1)").arg(home(project->folderPath())),
-                      project->storage == StorageFormat::Rtf ? QStringLiteral("RTF") : QStringLiteral("Markdown"));
-        t << QStringLiteral("  Size: %1 items, %2 texts, %3 words").arg(project->allItems().size()).arg(texts).arg(words);
-        t << QStringLiteral("  Folder: %1").arg(storage(project->displayFolder()));
-    }
+    t << projectLines(project, project && project->isEncrypted());
 
     t << QString() << QStringLiteral("Environment variables");
     t << envList();
