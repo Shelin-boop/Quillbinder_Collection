@@ -56,6 +56,11 @@ bool isSealedData(const QByteArray &head);
 // What goes on disk for `path`: data as it is, or (in a vault folder) OpenPGP to its recipients, in place. False with
 // a reason (data unchanged): the public keys are not there, or this build has no encryption.
 bool seal(const QString &path, QByteArray &data, QString *error = nullptr);
+// LIVESYNC-8: the same as seal(), from file to file and in pieces (the file is never held whole in memory): `plainSource` (a plain
+// file) is encrypted into `outPath` as the vault wants it for `decidesPath` (the target the file is meant for: its place gives the
+// recipients and says whether it is sealed at all). The output is the same OpenPGP file as seal() makes; it is written whole or not
+// at all. *handled false: `decidesPath` is not sealed, nothing was written (the caller copies the file as it is).
+bool sealFile(const QString &plainSource, const QString &decidesPath, const QString &outPath, QString *error, bool *handled);
 // What was read from `path`: an encrypted file of a vault folder is decrypted in place (nothing comes back unless its
 // integrity check passed); anything else stays as it is. False with the reason and its kind (Locked, NoSecretKey,
 // Damaged ...): data is then empty.

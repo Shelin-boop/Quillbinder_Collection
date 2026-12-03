@@ -958,7 +958,7 @@ static const AuditEntry kAudit[] = {
     {"src/core/crypto/KeyFolder.cpp", "outside", "key folders are not project folders"},
     {"src/core/crypto/OpenPgp.cpp", "outside", "encrypts a file to another place (a conversion, a backup)"},
     {"src/core/crypto/ProjectCrypto.cpp", "skipped", "(en|de)crypting a project is not available while it is shared"},
-    {"src/core/crypto/Vault.cpp", "gated", "seal, saveImage and copy ask the gate; the rest are decrypted copies in a private folder"},
+    {"src/core/crypto/Vault.cpp", "gated", "seal, sealFile, saveImage and copy ask the gate; the rest are decrypted copies in a private folder"},
     {"src/import/FileImporter.cpp", "gated", "copies through safesave::copyChecked; a failed import removes its folder with pathsafety::removeTreeInside"},
     {"src/import/ScrivenerFormat.cpp", "outside", "Scrivener-format projects are not shared; writes the .scriv"},
     {"src/import/ScrivenerImporter.cpp", "outside", "makes a new project from a .scriv"},

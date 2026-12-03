@@ -78,7 +78,7 @@ public:
 
 private:
     bool stageImpl(const QString &target, const QByteArray &data, const QString &source, const QString &title, const QString &place, QString *error,
-                   bool asStored);
+                   bool asStored, bool sealFromFile = false);
     struct Item {
         QString target, staged, title, place;
         QByteArray sha, before;
