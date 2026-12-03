@@ -5,6 +5,32 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.100.0: the faults of the system test's Live Sync cases (part a)
+
+- **A follower that may not write makes its editors read-only** (S-F06): `Follower::isReadOnly()` (Live Sync off: `MainWindow::liveSyncOpenWithoutService`;
+  the Reader role: `ServiceClient::applyState`) is read by `TextEditor::refreshLiveReadOnly()` (when a document is put in, and for every editor of
+  the project when the state changes: `LiveSyncGlue::onState`), by `EditorPane::refreshHeader` (the title) and by `MainWindow::updateActions` (the
+  commands that change the binder). Before, the gate only kept the writes away: the editor took keys and the save counted as done.
+- **The vault in the service** (S-F07): `Service::openProject` puts the folder in the vault (`vault::Scope`) before the authority, membership and ledger
+  are read (the service process of the program has no window that did it). A copy's folder is new when it opens and gets its marker with the
+  first files: `replicaReplaced` makes the scope then and writes the Live Sync files that were written plain before (`sealLiveSyncFiles`). The files
+  a host sends are its disk's bytes (manifest and event hashes are of the stored, so for an encrypted project encrypted, bytes): a copy places them
+  **as stored** (`Batch::stageFile(..., asStored)`), never sealed again. (`vault::readFile` of a plain file in a vault folder failed for the reseal;
+  the reseal reads the bytes itself.)
+- **Sharing ended** (S-F05): `W_ENDED` (`ServiceProtocol.h`) is sent to the windows of the project by `Service::stopSharing` (also the way of Leave and of
+  being taken out) before the project is stopped; `LiveSyncGlue` opens the project again (`closeProject`, `openProject`), which no longer finds it
+  in the registry, so it opens without a follower.
+- **Take Over of a draft** (S-F08): a text that was edited in a window is not read anew while its undo steps are there (`DocumentStore::reload`), and
+  a follower compares a text it saves with what it read or handed over last (`writeEntry`). After a lost lock the window's text was its own typed
+  text, equal to the draft, so the take-over saved "no change". `liveSyncDraftAction` clears the modified mark and the undo steps and reloads first.
+- **Drafts counted** (S-F04): the state's `drafts` and `ProjectStatus::draftCount` add the authority's recovery drafts (`RecoveryDrafts::list`, the
+  reunion's) to the outbox's.
+- **Big files in pieces** (AU-25): `savebatch::Batch::stageFile` copies a file already on disk into the staged file in 1 MiB pieces and hashes it
+  from the file; `HostSession` and `ClientSession` place received blobs with it. Where the bytes have to pass through memory anyway (a follower's
+  capture in the same process, a sealed blob store, an encrypted target that has to be sealed) it reads them whole as before.
+- **Wiping** (AU-26): `Wallet.cpp` (`wipeBytes`, `wipeEntries`) and `DeviceIdentity::loadOrCreate` overwrite the plain copies of secrets after use.
+  Qt's implicit sharing: a wipe of a copy detaches first, so only the copy is wiped; the wallet's own entries are wiped by `lock()`.
+
 ## The parts
 
 - **Trust** (`collab/net/`): every device has a key pair and a self-signed certificate; the device id and the pin are made from the
