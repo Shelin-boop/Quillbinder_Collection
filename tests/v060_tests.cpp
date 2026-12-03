@@ -210,7 +210,11 @@ int main(int argc, char **argv)
         const QString shown = QString::fromLatin1(QB_APP_VERSION_SHOWN).replace(QLatin1Char(' '), QLatin1Char('-'));
         const QString appImage = kSource + QStringLiteral("/build-appimage/Quillbinder-%1-x86_64.AppImage").arg(shown);
         const QString dist = kBuild + QStringLiteral("/addons-dist");
-        const QStringList ids = QDir(kSource + QStringLiteral("/addons")).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+        // 0.100.0 (item 145): the full version's own add-ons are those that are no parts of the program and no dictionary
+        QStringList ids;
+        for (const QString &id : QDir(kSource + QStringLiteral("/addons")).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name))
+            if (!addons::isBuiltin(id) && !id.startsWith(QLatin1String("dictionary-")))
+                ids << id;
         bool havePackages = !ids.isEmpty();
         for (const QString &id : ids)
             havePackages = havePackages && QFile::exists(dist + QLatin1Char('/') + id + QStringLiteral(".qbpkg"));
@@ -244,10 +248,9 @@ int main(int argc, char **argv)
                   QStringLiteral("its first start installs every add-on, then the program runs"),
                   first + QLatin1String(" / ") + installed.join(QLatin1String(", ")));
             // an add-on removed afterwards stays removed
-            QDir(addonsDir + QStringLiteral("/themes-extra")).removeRecursively();
+            QDir(addonsDir + QStringLiteral("/media-extra-formats")).removeRecursively();
             runIn(full, {QStringLiteral("--appimage-extract-and-run"), QStringLiteral("--version")}, env, &rc);
-            check(rc == 0 && !QFileInfo::exists(addonsDir + QStringLiteral("/themes-extra"))
-                      && QFileInfo::exists(addonsDir + QStringLiteral("/media-extra-formats/media-extra/lib/libavcodec.so.63")),
+            check(rc == 0 && !QFileInfo::exists(addonsDir + QStringLiteral("/media-extra-formats")),
                   QStringLiteral("later starts install nothing again (an add-on removed by the writer stays removed)"));
             // what is inside: the packages and a text that says what the full version is
             const QString ex = work.path() + QStringLiteral("/x");
@@ -258,7 +261,7 @@ int main(int argc, char **argv)
             xp.waitForFinished(300000);
             const QString readme = QString::fromUtf8(readAll(ex + QStringLiteral("/squashfs-root/usr/share/quillbinder/full-addons/README.txt")));
             const QString appRun = QString::fromUtf8(readAll(ex + QStringLiteral("/squashfs-root/AppRun")));
-            check(readme.contains(QLatin1String("full version")) && readme.contains(QLatin1String("all its add-ons and the libraries they need"))
+            check(readme.contains(QLatin1String("full version")) && readme.contains(QLatin1String("its own add-ons built in"))
                       && readme.contains(QLatin1String("Add-on Manager")) && appRun.contains(QLatin1String("--install"))
                       && appRun.contains(QLatin1String("exec ")),
                   QStringLiteral("inside: a text that explains the full version, and the start script"), readme.left(600));
@@ -285,10 +288,10 @@ int main(int argc, char **argv)
         const QString notes = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), dist.path()}, &rc);
         const int at = notes.indexOf(QLatin1String("| media-all-formats.qbpkg"));
         check(rc == 0 && notes.contains(QLatin1String("download **media-all-formats.qbpkg**")) && at > 0
-                  && at < notes.indexOf(QLatin1String("| media-extra-formats.qbpkg")) && at < notes.indexOf(QLatin1String("| media-playback.qbpkg"))
+                  && at < notes.indexOf(QLatin1String("| media-extra-formats.qbpkg")) && !notes.contains(QLatin1String("| media-playback.qbpkg")) // (0.100.0: Media Playback is a part of the program)
                   && notes.contains(QLatin1String("one package for the commonly used formats"))
                   && notes.contains(QStringLiteral("| Quillbinder-%1-full%2-x86_64.AppImage | **The full version**").arg(v, dashLabel))
-                  && notes.contains(QLatin1String("the full version, with all add-ons and the libraries they need included")),
+                  && notes.contains(QLatin1String("the full version, which also has the extra video and audio formats and the engine packages")),
               QStringLiteral("the release text names the one media package in the steps and first among the add-ons"), notes.left(2500));
         const QString news = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), QStringLiteral("--whats-new")}, &rc);
         // the newest section of docs/CHANGES.md (0.60.0: "one package"; later versions: their first item)

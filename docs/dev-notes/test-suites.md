@@ -369,6 +369,16 @@ Undo, Redo, a second note, a rebuild; the crash needs the fix out to show), the 
 `sort -V` and Android's versionCode formula, AU-05 (`sysinfo::projectLines`), AU-06 (`LearningStore::trim`, a full store), AU-07 (a local
 server sees the request of the real update check with the system's language set to German: no `Accept-Language`), AU-09 (the same
 shape in English, German, Russian and French), AU-10 (the page's two boxes). `xvfb-run -a build/tests/qb_v0100e_tests /tmp/shots`.
+## v0100h (0.100.0: the official add-ons become parts of the program)
+
+`qb_v0100h_tests`: the list of the parts against `packaging/builtin-addons.txt` and the add-on folders; the table of the nine dictionaries
+(`core/Dictionaries.*`) against their folders and the program's languages; `addons::installBuiltin` from a folder of test packages (the update from
+0.99.0: replaced, switched-off state and settings kept, newer left alone, once per version, "there already" and nothing twice), switching a part off
+and on (`contentDirs`), no removal of a part; the Add-on Manager's two lists (`addonList`, `addonParts`), ticks and Remove; the dictionary offer with a
+local HTTP server (`QB_AI_ENGINE_SOURCE`, `QB_REQUIRE_SIGNED`: No fetches nothing, an unsigned package is refused, Yes installs, removal), the address from the
+release tag, File > Options > Corrections > Spelling (nine entries "not downloaded", No goes back, Yes downloads); `tools/release-notes.py` and
+`tools/full-addons-size.py` on a folder of test packages, the packaging scripts' text, `make-package.py core --builtin`. Needs `python3`, nothing else.
+`xvfb-run -a build/tests/qb_v0100h_tests /tmp/shots`.
 
 ## v0100f (0.100.0: the model menus, the download window, resumed downloads)
 

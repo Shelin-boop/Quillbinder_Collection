@@ -682,7 +682,7 @@ int main(int argc, char **argv)
                   && (label.isEmpty() || notes.contains(QLatin1String("Back Up Now")))
                   && notes.contains(QStringLiteral("Quillbinder-%1%2-x86_64.AppImage").arg(v, dashLabel))
                   && notes.contains(QLatin1String("Add-on \"Extra Video and Audio Formats\" 2.1"))
-                  && notes.contains(QLatin1String("Add-on \"Media Playback\" 2.1"))
+                  && !notes.contains(QLatin1String("Add-on \"Media Playback\" 2.1")) // (0.100.0: a part of the program, no release file)
                   && notes.contains(QLatin1String("not made by or connected with Literature & Latte"))
                   && notes.contains(QLatin1String("releases/tag/third-party-sources")) && notes.contains(QStringLiteral("What is new in %1").arg(shownVersion)),
               QStringLiteral("the release text: the label's note with backups, every file with what it is, non-affiliation, source code, what is new"),

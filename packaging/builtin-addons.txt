@@ -1,0 +1,18 @@
+# The official add-ons that are parts of the program since 0.100.0 (item 145): their packages travel inside the AppImage and the
+# program update (usr/share/quillbinder/builtin-addons/, builtin-addons/ beside the program file), not as release files.
+# One id per line. src/core/Addons.cpp builtinIds() is the same list (suite v0100h compares them).
+# Not in it, on purpose: transcription-model (an add-on of its own), media-extra-formats (only the full AppImage has it),
+# ai-engine and handwriting-engine (the optional engine packages, downloaded or in the full AppImage) and the nine
+# dictionary-* packages (downloaded after the writer says yes, when the language is chosen).
+format-paperback-a5
+import-web
+import-word97
+media-playback
+scriptwriting-pack
+speech-transcription
+template-memoir
+themes-extra
+tool-name-generator
+tool-scratch-pad
+tool-text-statistics
+translation-proofreading

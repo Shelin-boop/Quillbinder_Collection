@@ -51,6 +51,26 @@ def changes(version, own=""):
     return "\n".join(parts)
 
 
+# 0.100.0 (item 145): the official add-ons that are parts of the program (packaging/builtin-addons.txt, the same list as
+# src/core/Addons.cpp builtinIds()): they travel inside the AppImage and the program update and are no release files of their own.
+def builtin_ids():
+    path = os.path.join(ROOT, "packaging", "builtin-addons.txt")
+    with open(path, encoding="utf-8") as f:
+        return tuple(l.strip() for l in f if l.strip() and not l.startswith("#"))
+
+
+BUILTIN = builtin_ids()
+
+
+def is_builtin_file(f):
+    """<id>.qbpkg (and <id>-windows.qbpkg, <id>-android.qbpkg) of a built-in part."""
+    base = f[:-len(".qbpkg")] if f.endswith(".qbpkg") else f
+    for suffix in ("-windows", "-android"):
+        if base.endswith(suffix):
+            base = base[:-len(suffix)]
+    return base in BUILTIN
+
+
 def addon_info(path):
     """name, version, and the system the add-on is built for ("" = every system: no program code inside)."""
     def system_of(z, m):
@@ -81,12 +101,13 @@ def addon_note(f):
     if f.startswith("media-all-formats"):
         return (" **The commonly used audio and video formats, in one package**: installs Media Playback and Extra "
                 "Video and Audio Formats together (H.264, H.265, AAC and the other formats licensed under "
-                "patents included). Install this one, or only media-playback.qbpkg for the free formats.")
+                "patents included). Media Playback itself is part of the program.")
     if f.startswith("media-extra-formats"):
         return (" Plays H.264, H.265, AAC and the other formats licensed under patents; needs Media Playback "
                 "1.1. Optional: Media Playback plays the free formats without it.")
-    if f.startswith("media-playback"):
-        return " Plays audio and video files in free formats (MP3, Ogg, Opus, FLAC, WAV, WebM ...)."
+    if f.startswith("dictionary-"):
+        return (" A spelling dictionary. The program offers to download it when its language is chosen; this file is for a "
+                "computer without a connection.")
     if f.startswith("ai-engine"):
         return (" The engine of the AI functions that run on the computer (Read Aloud, Speech Transcription). They install it "
                 "from their settings pages; this file is for a computer without a connection. It holds no models.")
@@ -130,7 +151,7 @@ def main(dist, test=False):
     apk = [f for f in files if f.endswith(".apk")]
     # add-ons: for every system (no program code inside), for Linux, for Windows; the one-package media bundle first,
     # so that it is seen before the two add-ons it holds
-    addons = [f for f in pkgs if not f.endswith("-update.qbpkg")]
+    addons = [f for f in pkgs if not f.endswith("-update.qbpkg") and not is_builtin_file(f)]
     order = lambda f: (not f.startswith("media-all-formats"), f)
     systems = {f: addon_info(os.path.join(dist, f))[2] for f in addons}
     for f in addons:
@@ -160,12 +181,12 @@ def main(dist, test=False):
         out.append("## Linux")
         out.append("")
         if appimage and full:
-            out.append("1. Download **%s** (the program), or **%s**: the full version, with all add-ons and "
-                       "the libraries they need included." % (appimage[0], full[0]))
+            out.append("1. Download **%s** (the program, with its add-ons built in), or **%s**: the full version, which also "
+                       "has the extra video and audio formats and the engine packages." % (appimage[0], full[0]))
         elif appimage:
-            out.append("1. Download **%s**." % appimage[0])
+            out.append("1. Download **%s** (the program, with its add-ons built in)." % appimage[0])
         elif full:
-            out.append("1. Download **%s**: the full version, with all add-ons and the libraries they need included." % full[0])
+            out.append("1. Download **%s**: the full version, which also has the extra video and audio formats and the engine packages." % full[0])
         out.append("2. Make it executable: right-click > Properties > Permissions > *Is executable*, or "
                    "`chmod +x %s`." % ((appimage or full)[0] if (appimage or full) else "Quillbinder-*.AppImage"))
         out.append("3. Double-click it. Help > Add to Application Menu puts it into the menu of the desktop.")
@@ -173,18 +194,22 @@ def main(dist, test=False):
             out.append("4. For audio and video in the editor, download **media-all-formats.qbpkg** and install it with "
                        "Help > Add-ons and Updates > Install Update or Add-on: one package for the commonly used formats. (The full version has it already.)")
         out.append("")
+        out.append("The add-ons that used to be separate files (the importers, the writing tools, the themes, the templates, "
+                   "the compile format, the scriptwriting pack, Media Playback, Speech Transcription and Translation Helper) are "
+                   "part of the program now: Help > Add-ons and Updates > Add-on Manager lists them and switches each off. "
+                   "The spelling dictionaries of the program's languages are downloaded when you choose their language.")
+        out.append("")
         out.append("Already have an AppImage of Quillbinder? Replace the file with this one; settings, add-ons and "
                    "projects stay. Or install the program update with Help > Add-ons and Updates > Install Update or Add-on.")
         out.append("")
         out.append("| File | What it is |")
         out.append("|------|------------|")
         for f in appimage:
-            out.append("| %s | The program (AppImage) |" % f)
+            out.append("| %s | The program (AppImage), with its add-ons built in |" % f)
         for f in full:
-            out.append("| %s | **The full version** (AppImage): the program with all add-ons and the libraries they need "
-                       "included: the commonly used audio and video formats (also those licensed under patents), the extra themes, "
-                       "the project templates, the compile format, the scriptwriting pack, the writing tools and the "
-                       "importers. They are installed at the first start; nothing else to download. |" % f)
+            out.append("| %s | **The full version** (AppImage): the program with its built-in add-ons and also the extra video and audio "
+                       "formats (also those licensed under patents) and the engine packages of the AI functions and of handwriting "
+                       "recognition. They are installed at the first start; nothing else to download. |" % f)
         for f in update:
             out.append("| %s | Program update for an AppImage of Quillbinder you already have "
                        "(Help > Add-ons and Updates > Install Update or Add-on) |" % f)

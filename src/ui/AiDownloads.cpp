@@ -3,6 +3,7 @@
 #include "AppInfo.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
+#include "core/Dictionaries.h"
 #include "core/AiEngine.h"
 #include "core/ReadAloud.h"
 
@@ -25,6 +26,8 @@ QString okMarker(const QString &dir, const QString &name) { return dir + QString
 
 QString engineName(const QString &engineId)
 {
+    if (const dictionaries::Entry *d = dictionaries::forId(engineId)) // 0.100.0 (item 145): a spelling dictionary
+        return QCoreApplication::translate("qb::AiDownloads", "The %1 dictionary").arg(dictionaries::languageName(*d));
     return engineId == ai::handwritingEngineId() ? QCoreApplication::translate("qb::AiDownloads", "Handwriting Engine")
                                                  : QCoreApplication::translate("qb::AiDownloads", "AI Engine");
 }

@@ -6171,6 +6171,14 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
         <source>%1 packages (*.qbpkg)</source>
         <translation>%1-Pakete (*.qbpkg)</translation>
     </message>
+    <message>
+        <source>&lt;b&gt;Built-in parts and spelling dictionaries&lt;/b&gt; — untick to switch one off; only a downloaded dictionary can be removed</source>
+        <translation>&lt;b&gt;Eingebaute Teile und Rechtschreibwörterbücher&lt;/b&gt; — Haken entfernen schaltet einen Teil aus; nur ein heruntergeladenes Wörterbuch kann entfernt werden</translation>
+    </message>
+    <message>
+        <source>Part</source>
+        <translation>Teil</translation>
+    </message>
 </context>
 <context>
     <name>qb::AiDownloads</name>
@@ -6245,6 +6253,10 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
     <message>
         <source>Another model can be installed via add-on.</source>
         <translation>Ein anderes Modell lässt sich über ein Add-on einrichten.</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary</source>
+        <translation>Das Wörterbuch %1</translation>
     </message>
 </context>
 <context>
@@ -19578,6 +19590,14 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
         <source>Pronunciation</source>
         <translation>Aussprache</translation>
     </message>
+    <message>
+        <source>%1 (%2), not downloaded: %3</source>
+        <translation>%1 (%2), nicht heruntergeladen: %3</translation>
+    </message>
+    <message>
+        <source>Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); the dictionaries of the other languages of the program are downloaded when you choose one.</source>
+        <translation>Die Wörterbücher für Englisch und Deutsch kommen von Ihrem System (für Deutsch zum Beispiel das Paket hunspell-de-de installieren); die Wörterbücher der anderen Sprachen des Programms werden heruntergeladen, wenn Sie eine davon wählen.</translation>
+    </message>
 </context>
 <context>
     <name>qb::Outliner</name>
@@ -23488,6 +23508,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>Program version %1 was not removed: the list of versions could not be updated (%2).</source>
         <translation>Programmversion %1 wurde nicht entfernt: Die Liste der Versionen konnte nicht aktualisiert werden (%2).</translation>
     </message>
+    <message>
+        <source>Part &quot;%1&quot; is there already.</source>
+        <translation>Der Teil „%1“ ist schon vorhanden.</translation>
+    </message>
+    <message>
+        <source>This is a part of the program: it can be switched off, but not removed.</source>
+        <translation>Dies ist ein Teil des Programms: Er kann ausgeschaltet, aber nicht entfernt werden.</translation>
+    </message>
 </context>
 <context>
     <name>qb::ai</name>
@@ -23902,7 +23930,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::crypto</name>
     <message>
-        <source>The system's key store did not answer in time.</source>
+        <source>The system&apos;s key store did not answer in time.</source>
         <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet.</translation>
     </message>
     <message>
@@ -26580,6 +26608,72 @@ Zustand: %3</translation>
     <message>
         <source>%1 copy</source>
         <translation>%1 Kopie</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictionaries</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>Download the %1 dictionary (%2)?</source>
+        <translation>Wörterbuch %1 (%2) herunterladen?</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <translation>Spanisch</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <translation>Französisch</translation>
+    </message>
+    <message>
+        <source>Indonesian</source>
+        <translation>Indonesisch</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <translation>Italienisch</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <translation>Niederländisch</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <translation>Polnisch</translation>
+    </message>
+    <message>
+        <source>Portuguese (Brazil)</source>
+        <translation>Portugiesisch (Brasilien)</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <translation>Russisch</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <translation>Türkisch</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictoffer</name>
+    <message>
+        <source>Spelling Dictionary</source>
+        <translation>Rechtschreibwörterbuch</translation>
+    </message>
+    <message>
+        <source>Another download is running.</source>
+        <translation>Ein anderer Download läuft.</translation>
+    </message>
+    <message>
+        <source>Downloading the %1 dictionary...</source>
+        <translation>Das Wörterbuch %1 wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 </TS>

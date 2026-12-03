@@ -273,6 +273,9 @@ QString releaseTag()
 QString engineAsset(const QString &engineId)
 {
 #if defined(Q_OS_WIN)
+    // 0.100.0 (item 145): a spelling dictionary has no libraries: the same file on Linux and Windows
+    if (engineId.startsWith(QLatin1String("dictionary-")))
+        return engineId + QStringLiteral(".qbpkg");
     return engineId + QStringLiteral("-windows.qbpkg");
 #elif defined(Q_OS_ANDROID)
     return engineId + QStringLiteral("-android.qbpkg");

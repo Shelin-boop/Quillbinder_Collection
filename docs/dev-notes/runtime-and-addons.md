@@ -2,6 +2,46 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The official add-ons are parts of the program (0.100.0 beta, item 145)
+
+- **The list**: `packaging/builtin-addons.txt` (12 ids), the same as `addons::builtinIds()` (suite v0100h compares them). The add-on
+  folders in `addons/` stay (the packages are built from them); the parts are not release files. `tools/release-notes.py`,
+  `tools/download-page.py` and `tools/full-addons-size.py` read the list. "Transcription Model" (package P7) is not in it on purpose;
+  neither are `media-extra-formats` (only the full AppImage), `ai-engine` and `handwriting-engine` (they are not on the official list: no
+  `official-addons/` entry; they stay optional, in the full AppImage as before, or the download of the settings pages) and the nine `dictionary-*`.
+  The brief said 13; its list names 12 (Translation Helper counted, nothing else missing).
+- **Where the packages travel**: AppImage: `usr/share/quillbinder/builtin-addons/*.qbpkg` (`packaging/linux/build-builtin-appimage.sh`, run by
+  `release.yml` after the program update is built; it replaces the AppImage by the one with the parts and a new `AppRun` that runs
+  `quillbinder --install-builtin-folder <dir>`, with the window of the full version, marker `builtin-addons-installed-<version>`). Program update:
+  `builtin-addons/<id>.qbpkg` beside the program file, as payload files of the core package (`make-package.py core --builtin`, called by
+  `build-update.sh`; the payload hashes in the signed manifest cover them). The full AppImage is made from the AppImage with the parts and adds
+  `full-addons/` with the extra formats and the engines only. The AppImage's size is the sum of the parts: Speech Transcription (whisper.cpp),
+  Media Playback (FFmpeg) and Translation Helper (CTranslate2) are the large ones; the update file grows by the same amount (the program refuses a
+  package of more than 400 MB, `addons::inspect`).
+- **The program** (`src/core/Addons.cpp`): `builtinFolders()` (the AppImage's folder, an update's folder, `QB_BUILTIN_ADDONS` for the checks),
+  `installBuiltin()` (also called by `main.cpp` before the plug-ins load, so a program update and a start without `AppRun` install them
+  too). Rules: once per version (marker); a part of the same id in the same version with the same files, or in a newer version, is left alone
+  ("is there already"); an older one (a 0.99.0 add-on) is replaced; `finish()` does not switch the add-on on (`g_keepState`), so the state in
+  `addons/state.json` ("disabled") and the add-on's settings (`QSettings` keys, data folders) survive. Packages from these folders count as signed
+  by the program (`Unsigned::AllowAll`, as the full version's), since the file that carries them is signed. `removeAddon()` refuses a part.
+  The parts keep their own version numbers and manifests; a part's signature (add-on key) is not checked at install time.
+- **Add-on Manager** (`ui/AddonDialogs.*`): two lists, `addonList` (the others) and `addonParts` (the parts and the downloaded dictionaries); Remove is
+  on for a dictionary and an ordinary add-on, off for a part. A part with plug-ins needs a restart after a tick, as before.
+- **The dictionaries** (`core/Dictionaries.*`, `ui/DictionaryOffer.*`): table of the nine; the download is `AiDownloads::installEngine(id)` (the engine
+  packages' code: address `<project>/releases/download/<tag>/dictionary-xx.qbpkg` from `ai::releaseTag()`, `QB_AI_ENGINE_SOURCE` for the checks,
+  the project's signature required, no network object before the first Yes). Offered by File > Options > Corrections > Spelling (the list shows the
+  nine as "not downloaded") and by the language choice under General. Not done: the first start with a system language that has a dictionary asks
+  nothing (there is no window yet); the writer meets the question in Options. The sizes in the table are those of the packages of 0.100.0 (update
+  them when `dictionary-*` change).
+- **What the Windows and Android parts must do** (they build later): Windows: `packaging/windows/win-addons.sh` builds the same packages; `win-ci.sh` puts
+  the parts of `packaging/builtin-addons.txt` (the `windows-x64` ones for the add-ons with libraries) into `builtin-addons\` beside the program in the
+  zip and the setup, and into the update the way `make-package.py core --builtin` does (the Windows update is a bundle today: put them in its core
+  package instead, or keep the bundle and drop the "already there" skip); `builtinFolders()` already looks at `<appDir>/builtin-addons` and, for an
+  update, beside the program file; the full zip keeps only the extra formats and the engines; the nine dictionaries stay out (the engine packages' address
+  has no `-windows` suffix for `dictionary-*`). Android: the APK carries the parts in `assets:/builtin-addons` and `MobileStart.cpp` must call
+  `installBuiltin` on a copy of that folder before the plug-ins load (as `installFullAddons` does for the translator); the dictionaries are
+  `dictionary-xx-android.qbpkg` (`engineAsset` adds the suffix), and Android's own hunspell packs stay what they are.
+
 ## The license: GPL-3.0-or-later (0.100.0 beta)
 
 - Own source: `LICENSE` (the GPL 3 text, unchanged from Ubuntu's `common-licenses/GPL-3`), `NOTICE`, SPDX `GPL-3.0-or-later` in
