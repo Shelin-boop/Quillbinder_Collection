@@ -876,6 +876,9 @@ int main(int argc, char **argv)
         device->setCurrentIndex(device->findData(QStringLiteral("auto")));
         settle(200);
         bool hint = false;
+        // 0.100.0 (item 143): the pointer moved from a line of text into the device row's tooltip
+        for (QWidget *w : page->findChildren<QWidget *>())
+            hint = hint || w->toolTip().contains(QLatin1String("General > AI Models"));
         for (QLabel *l : page->findChildren<QLabel *>())
             hint = hint || l->text().contains(QLatin1String("General > AI Models"));
         check(hint, QStringLiteral("a pointer to the shared AI settings (cores, unload)"));
