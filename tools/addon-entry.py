@@ -57,12 +57,18 @@ def cmake_var(name):
 def relative(path, what):
     if not isinstance(path, str) or not path or path.startswith("/") or ".." in path.split("/"):
         raise EntryError("%s: %r is not a path inside the add-on's source" % (what, path))
+    # (Windows 0.100.0, audits WINwinflow-9, -12) on Windows also no backslash, drive letter or control character: each of
+    # them could leave the source folder there or write lines of their own into the workflow's outputs
+    if SYSTEM == "windows" and ("\\" in path or re.match(r"^[A-Za-z]:", path) or re.search(r"[\x00-\x1f]", path)):
+        raise EntryError("%s: %r is not a path inside the add-on's source" % (what, path))
     return path
 
 
 def strings(value, what, allow_empty=False):
     if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value) or (not value and not allow_empty):
         raise EntryError("%s must be a list of texts" % what)
+    if SYSTEM == "windows" and any(re.search(r"[\x00-\x1f]", v) for v in value):   # (audit WINwinflow-12)
+        raise EntryError("%s: a text with a line break or another control character" % what)
     return value
 
 

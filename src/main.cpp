@@ -56,8 +56,18 @@ static bool isKde()
     return d.contains("KDE") || !qgetenv("KDE_FULL_SESSION").isEmpty();
 }
 
+#if defined(Q_OS_WIN)
+#include <qt_windows.h>
+#endif
+
 int main(int argc, char **argv)
 {
+#if defined(Q_OS_WIN)
+    // Windows 0.100.0 (audit WINwinpack-9): a library that is loaded by name (ggml's compute modules load vulkan-1.dll) is
+    // looked for in the program's folder and System32 only, never in the current folder (a project folder) or the PATH;
+    // the program's own loads name their folder (LoadLibraryExW with LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR)
+    SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+#endif
     // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
     // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
     // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.

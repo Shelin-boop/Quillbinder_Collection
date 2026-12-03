@@ -206,22 +206,24 @@ get)
     rm -rf "$tmp"
     echo "from the pack $file (pre-release $(tag_of "$name"))"
     ;;
-publish)
+pack)
+    # (Windows 0.100.0, audits WINwinflow-4/-5, WINwinpack-7) the files of a pack, without any upload: <outdir> gets the
+    # .tar.xz, its .sha256, the recipe, notes.txt (the pre-release's text), tag.txt and pin.txt; the pin is the SHA-256 of
+    # the file made here. windows-packs.yml uploads them in a job of its own.
     dir=$3
+    out=$4
+    mkdir -p "$out"
     tag=$(tag_of "$name")
     file=$(file_of "$name")
-    if gh api "repos/$REPO/releases/tags/$tag" --jq '.assets[].name' 2> /dev/null | grep -qxF "$file"; then
-        echo "pack there already: $file"
-        exit 0
-    fi
-    out=$(mktemp -d)
     recipe "$name" | tr -d '\r' > "$out/recipe-$name.txt"
     tar_create "$dir" "$out/$file"
     sum=$(sha256sum "$out/$file" | cut -d' ' -f1)
     echo "$sum  $file" > "$out/$file.sha256"
     pin="$name $(hash_of "$name") $file $sum"
+    echo "$tag" > "$out/tag.txt"
+    echo "$pin" > "$out/pin.txt"
     {
-        echo "Built by .github/workflows/windows.yml (run ${GITHUB_RUN_ID:-local}, commit ${GITHUB_SHA:-local}) for packaging/windows/win-deps-pack.sh."
+        echo "Built by .github/workflows/windows-packs.yml (run ${GITHUB_RUN_ID:-local}, commit ${GITHUB_SHA:-local}) for packaging/windows/win-deps-pack.sh."
         echo "Not for downloading: working storage of the Windows build."
         echo
         about "$name" "$dir"
@@ -232,13 +234,30 @@ publish)
         cat "$out/recipe-$name.txt"
         echo '```'
     } > "$out/notes.txt"
-    gh release view "$tag" --repo "$REPO" > /dev/null 2>&1 \
-        || gh release create "$tag" --repo "$REPO" --prerelease --latest=false --target "${GITHUB_SHA:-main}" \
-               --title "$name for the Windows build, not for downloading" --notes-file "$out/notes.txt" > /dev/null
-    gh release upload "$tag" --repo "$REPO" "$out/$file" "$out/$file.sha256" "$out/recipe-$name.txt" --clobber > /dev/null
     echo "pin: $pin"
-    echo "pack published: $file ($(du -k "$out/$file" | cut -f1) KiB, pre-release $tag)"
-    rm -rf "$out"
+    echo "pack made: $file ($(du -k "$out/$file" | cut -f1) KiB)"
+    ;;
+upload)
+    # <outdir> of "pack": create the pre-release if needed and add the files; an existing file is never replaced (a pack of
+    # the same name with another SHA-256 is an error), and an API failure is an error, not "not published"
+    out=$3
+    tag=$(cat "$out/tag.txt")
+    file=$(ls "$out"/*.tar.xz | head -1); file=$(basename "$file")
+    have=$(gh api "repos/$REPO/releases/tags/$tag" --jq '.assets[] | "\(.name) \(.digest)"' 2> "$out/api.err") || {
+        grep -q 'Not Found' "$out/api.err" || { cat "$out/api.err" >&2; exit 1; }
+        gh release create "$tag" --repo "$REPO" --prerelease --latest=false --target "${GITHUB_SHA:-main}" \
+            --title "$name for the Windows build, not for downloading" --notes-file "$out/notes.txt" > /dev/null
+        have=""
+    }
+    old=$(printf '%s\n' "$have" | awk -v f="$file" '$1 == f { print $2 }')
+    new="sha256:$(cut -d' ' -f1 "$out/$file.sha256")"
+    if [ -n "$old" ]; then
+        [ "$old" = "$new" ] || { echo "win-deps-pack.sh: $file is published already with another SHA-256 ($old): not replaced" >&2; exit 1; }
+        echo "pack there already, the same file: $file"
+        exit 0
+    fi
+    gh release upload "$tag" --repo "$REPO" "$out/$file" "$out/$file.sha256" "$out/recipe-$name.txt"
+    echo "pack published: $file (pre-release $tag)"
     ;;
 *)
     sed -n '2,25p' "$0"

@@ -887,6 +887,9 @@ if(WIN32)
     get_target_property(QB_T_TYPE ${t} TYPE)
     if(QB_T_TYPE STREQUAL "EXECUTABLE")
       set_target_properties(${t} PROPERTIES EXCLUDE_FROM_ALL ON)
+      # (audit WINwintest-5) the program's code page, UTF-8, for the suites too: paths from the environment and the command
+      # line keep every letter
+      target_sources(${t} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder-utf8.manifest)
     endif()
   endforeach()
 endif()

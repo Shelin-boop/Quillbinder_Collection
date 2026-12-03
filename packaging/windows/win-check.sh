@@ -36,6 +36,14 @@ rm -rf "$DATA"
 taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 
 # ---- the version
+# (Windows 0.100.0, audit WINwintest-5) the program's manifest names UTF-8 as its code page (resources/app/quillbinder-utf8.manifest)
+if command -v mt.exe > /dev/null; then
+    MSYS_NO_PATHCONV=1 mt.exe -nologo "-inputresource:$(win "$EXE");#1" "-out:$(win "$OUT/c-manifest.xml")" > /dev/null 2>&1
+    grep -qE '<activeCodePage[^>]*>UTF-8</activeCodePage>' "$OUT/c-manifest.xml" 2>/dev/null && pass utf8-code-page \
+        || fail utf8-code-page "no activeCodePage UTF-8 in quillbinder.exe's manifest"
+else
+    fail utf8-code-page "mt.exe (Windows SDK) not found"
+fi
 run 60 "$OUT/c-version.txt" --version
 grep -q "^Quillbinder " "$OUT/c-version.txt" && pass version || fail version "$(head -c 200 "$OUT/c-version.txt")"
 ver=$(sed -n 's/^Quillbinder \([0-9.]*\).*/\1/p' "$OUT/c-version.txt" | tr -d '\r')

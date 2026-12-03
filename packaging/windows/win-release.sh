@@ -48,6 +48,9 @@ rm -rf "$WORK" && mkdir -p "$WORK/main" "$WORK/full" "$WORK/build-names"
 MAIN="$WORK/main/Quillbinder"
 [ -f "$MAIN/quillbinder.exe" ] || { say "result: no program folder in $STAGE/program-folder.zip"; exit 1; }
 [ ! -e "$MAIN/data" ] && [ ! -e "$MAIN/full-addons" ] && pass main-clean || fail main-clean "data or full-addons in the program folder"
+# (audit WINwinpack-4) the English and German dictionaries are in the program folder
+[ "$(ls "$MAIN/dictionaries"/*.dic 2>/dev/null | wc -l)" -eq 5 ] && [ -f "$MAIN/dictionaries/licenses/README.txt" ] && pass main-dictionaries \
+    || fail main-dictionaries "$(ls "$MAIN/dictionaries"/*.dic 2>/dev/null | wc -l) .dic files"
 
 # ---- the signed packages: every one of the build, none unsigned
 bundle="$SIGNED/quillbinder-$ver-windows-update.qbpkg"
@@ -57,7 +60,7 @@ is_part() { local id; id=$(basename "$1" .qbpkg); id=${id%-windows}; grep -qxF "
 singles=$(for p in $(ls "$SIGNED"/*.qbpkg | grep -v -e '/media-all-formats' -e '/core\.qbpkg$' -e '-windows-update\.qbpkg$'); do is_part "$p" || echo "$p"; done)
 fullset=$(for p in $singles; do case "$(basename "$p")" in dictionary-*|transcription-model*) continue ;; esac; echo "$p"; done)
 parts=$(ls "$MAIN/builtin-addons"/*.qbpkg 2>/dev/null | wc -l)
-[ "$parts" -ge 12 ] && [ -f "$MAIN/builtin-addons/translation-proofreading-windows.qbpkg" ] && pass main-parts \
+[ "$parts" -ge 12 ] && [ -f "$MAIN/builtin-addons/translation-proofreading.qbpkg" ] && pass main-parts \
     || fail main-parts "$parts packages in builtin-addons"
 nbuilt=$(ls "$STAGE/packages" | grep -c '\.qbpkg$')
 nsigned=$(ls "$SIGNED" | grep -c '\.qbpkg$')
@@ -107,7 +110,8 @@ rm -rf "$CM/data"
 unsigned=$(for p in $(ls "$STAGE/packages"/*.qbpkg | grep -v -e '/media-all-formats' -e '/core\.qbpkg$' -e '-windows-update\.qbpkg$'); do is_part "$p" || echo "$p"; done | head -1)
 run "$CM" 180 "$OUT/c-unsigned.txt" --install "$(cygpath -w "$unsigned")"
 rc=$?
-[ $rc -ne 0 ] && [ "$(count_addons "$CM")" -eq "$parts" ] && pass unsigned-refused \
+# (Windows 0.100.0, audit WINwintest-7) refused for the right reason: a package was tried and the program says it is not signed
+[ -n "$unsigned" ] && [ $rc -ne 0 ] && [ "$(count_addons "$CM")" -eq "$parts" ] && grep -qi 'not signed' "$OUT/c-unsigned.txt" && pass unsigned-refused \
     || fail unsigned-refused "rc=$rc add-ons $(count_addons "$CM"); $(tr '\r\n' '  ' < "$OUT/c-unsigned.txt" | head -c 300)"
 
 # the signed bundle goes in without --allow-unsigned: every add-on, and no program update of the same version

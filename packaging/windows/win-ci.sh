@@ -106,10 +106,7 @@ if [ -n "${QB_WIN_PACKS:-}" ]; then
 fi
 bash packaging/windows/win-ffmpeg.sh "$FFW" > "$OUT/ffmpeg.log" 2>&1
 rc=$?
-if [ $rc -eq 0 ] && grep -q '^FFmpeg built:' "$OUT/ffmpeg.log" && [ "${GITHUB_REPOSITORY:-}" = Shelin-boop/Quillbinder_Collection ] && [ "$STAGE" != release ]; then
-  bash packaging/windows/win-deps-pack.sh publish ffmpeg "$FFW" >> "$OUT/ffmpeg-pack.log" 2>&1 || echo "publish failed" >> "$OUT/ffmpeg-pack.log"
-  grep -E '^pin: |failed' "$OUT/ffmpeg-pack.log" | sed 's/^/ffmpeg pack: /' >> "$SUM"
-fi
+# (Windows 0.100.0, audit WINwinflow-5) a pack is published only by windows-packs.yml, never by a build run
 [ $rc -eq 0 ] || tail -30 "$OUT/ffmpeg.log" | sed 's/^/  ffmpeg: /' >> "$SUM"
 say "ffmpeg: rc=$rc, $(cut -d' ' -f1 "$FFW/version.txt" 2>/dev/null), $(ls "$FFW/bin" 2>/dev/null | grep -iE '\.dll$' | tr '\n' ' ')($(mins))$pack"
 [ $rc -eq 0 ] && export QB_FFMPEG_WIN_DIR="$(cygpath -m "$FFW")"
@@ -134,10 +131,13 @@ fi
 say "translator libraries: rc=$rc, $how, $(ls "$TPDEPS/install/lib" 2>/dev/null | grep -c '\.lib$') libraries ($(mins))"
 [ $rc -eq 0 ] && export QB_TRANSLATOR_DEPS="$TPDEPS"
 # ---- configure
+# (Windows 0.100.0) the compiler cache only where the workflow set it up (the release workflow uses none)
+LAUNCHER=""
+command -v sccache > /dev/null && LAUNCHER=sccache
 cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe \
-  -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
+  ${LAUNCHER:+-DCMAKE_CXX_COMPILER_LAUNCHER=$LAUNCHER} \
   -DCMAKE_PREFIX_PATH="$QT" \
   -DCMAKE_TOOLCHAIN_FILE="$VCPKG/scripts/buildsystems/vcpkg.cmake" \
   -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" \
@@ -219,7 +219,11 @@ say "styles: $(ls "$DIST/styles" 2>/dev/null | tr '\n' ' ')"
 say "icu or other unicode dlls: $(ls "$DIST" | grep -iE '^icu' | tr '\n' ' ')"
 # W3: spelling dictionaries (English and German, LibreOffice's), checked against their SHA-256 sums
 bash packaging/windows/win-dictionaries.sh "$DIST" > "$OUT/dictionaries.log" 2>&1
-say "dictionaries: rc=$? $(ls "$DIST/dictionaries" 2>/dev/null | grep -c '\.dic$') languages"
+drc=$?
+ndic=$(ls "$DIST/dictionaries" 2>/dev/null | grep -c '\.dic$')
+say "dictionaries: rc=$drc $ndic languages"
+# (audit WINwinpack-4) without the five English and German dictionaries no run can say "result: ok"
+[ $drc -eq 0 ] && [ "$ndic" -eq 5 ] || MISSING_PACKS="$MISSING_PACKS dictionaries"
 ls "$DIST" > "$OUT/files.txt"
 say "files: $(find "$DIST" -type f | wc -l), $(du -sm "$DIST" | cut -f1) MiB"
 
@@ -284,8 +288,9 @@ while read -r id; do
     pkg=""
     for c in "$OUT/addons/$id-windows.qbpkg" "$OUT/addons/$id.qbpkg"; do [ -f "$c" ] && { pkg=$c; break; }; done
     if [ -n "$pkg" ]; then
-        cp "$pkg" "$PARTS_DIR/"
-        BUILTIN_ARGS+=(--builtin "$(cygpath -w "$pkg")")
+        # (audit WINwinpack-1) a part is stored as <id>.qbpkg: the program takes a part only under that name (core/Addons.cpp)
+        cp "$pkg" "$PARTS_DIR/$id.qbpkg"
+        BUILTIN_ARGS+=(--builtin "$(cygpath -w "$PARTS_DIR/$id.qbpkg")")
     else
         MISSING_PARTS="$MISSING_PARTS $id"
     fi
@@ -300,7 +305,7 @@ say "zip with the parts: $(du -k "$ZIP" | cut -f1) KiB"
 runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | head -1)
 "$PY" tools/make-package.py core --binary "$(cygpath -w "$PWD/build/quillbinder.exe")" --version "$ver" \
   --runtime "$runtime" --name "Quillbinder program update (Windows)" --description "Program update to version $ver." \
-  "${BUILTIN_ARGS[@]}" "$(cygpath -w "$OUT/core.qbpkg")" > "$OUT/core-package.log" 2>&1
+  --plugins "$(cygpath -w "$PWD/$DIST/plugins")" "${BUILTIN_ARGS[@]}" "$(cygpath -w "$OUT/core.qbpkg")" > "$OUT/core-package.log" 2>&1
 say "program update: runtime $runtime, $(du -k "$OUT/core.qbpkg" 2>/dev/null | cut -f1) KiB"
 # the add-ons that stay files of their own: everything but the parts and the media-all-formats package
 others() { for p in "$OUT"/addons/*.qbpkg; do case "$p" in *media-all-formats*) continue ;; esac; is_part "$p" || echo "$p"; done; }
@@ -332,7 +337,7 @@ if [ "$STAGE" = release ]; then
   # (0.92.0: with the translator, which a release never leaves out)
   tp=0
   [ -f "$OUT/stage/packages/translation-proofreading-windows.qbpkg" ] && tp=1
-  [ -f "$PARTS_DIR/translation-proofreading-windows.qbpkg" ] && tp=1   # (Windows 0.100.0: a part of the program)
+  [ -f "$PARTS_DIR/translation-proofreading.qbpkg" ] && tp=1   # (Windows 0.100.0: a part of the program)
   if [ $selftest_ok -eq 1 ] && [ "$npk" -ge 13 ] && [ $tp -eq 1 ] && [ -z "$MISSING_PACKS" ] && [ -z "$MISSING_PARTS" ] && [ -f "$OUT/stage/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
     say "result: ok"
   else
@@ -410,9 +415,11 @@ if [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] 
   say "result: partial ok (only: $PICK; not a run before a merge$xnote)"
 elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ -n "$MISSING_PACKS" ]; then
   say "result: checks passed, packs missing:$MISSING_PACKS"
+elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ -n "$xnote" ]; then
+  # (Windows 0.100.0, audit WINwinpack-5) a run before a merge or a release has no explore suite left with failures
+  say "result: checks passed, explore suites with failures: $xfail (not a run before a merge)"
 elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ]; then
   say "result: ok"
-  [ -n "$xnote" ] && say "note: explore suites with failures: $xfail (reported, not counted)"
 elif [ $selftest_ok -eq 1 ]; then
   say "result: built, checks failed (program $crc, layout $lrc, setup $src, tests $trc)"
 else

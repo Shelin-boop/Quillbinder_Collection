@@ -303,6 +303,8 @@ jobs:
     needs: [prepare, build]
     if: inputs.publish
     runs-on: ubuntu-24.04
+    # (Windows 0.100.0, audit WINwinflow-1) the keys can be kept in this environment, limited to main (GitHub's settings)
+    environment: release
     timeout-minutes: 20
     defaults:
       run:
@@ -336,11 +338,34 @@ jobs:
           [ -n "$addon" ] && [ "$addon" != "$want" ] || { echo "::error title=Wrong add-on key::QB_ADDON_KEY is not an Ed25519 key of its own"; exit 1; }
           QB_SIGNING_KEY_FILE=/tmp/qb-signing/key.pem python3 -I tools/make-package.py certify --name "Quillbinder official add-ons" \
             /tmp/qb-signing/addon.pem /tmp/qb-signing/addon-cert.json
+          # (Windows 0.100.0, audit WINwinflow-2) the release key is needed for the certificate only: it is gone before any
+          # package of the add-on's author is opened
+          shred -u /tmp/qb-signing/key.pem 2> /dev/null || rm -f /tmp/qb-signing/key.pem
           echo "add-on key $(echo "$addon" | cut -c1-16)..., vouched for by the release key"
+
+      - name: Check the packages with the project's own tools (audits WINwinflow-2, -6)
+        env:
+          ID: ${{ needs.prepare.outputs.id }}
+        run: |
+          # this job's checkout is the project's, untouched by the author's commands: each package must be an add-on of the
+          # entry's id, with nothing but manifest.json and payload/ and no package inside it
+          python3 -I - "$ID" unsigned/addon-files/*.qbpkg <<'PY2'
+          import json, sys, zipfile
+          want = sys.argv[1]
+          for path in sys.argv[2:]:
+              z = zipfile.ZipFile(path)
+              names = z.namelist()
+              m = json.loads(z.read("manifest.json"))
+              bad = [n for n in names if n != "manifest.json" and not n.startswith("payload/")]
+              inner = [n for n in names if n.lower().endswith(".qbpkg")]
+              if m.get("kind", "addon") != "addon" or m.get("id") != want or bad or inner:
+                  sys.exit("%s: kind %r, id %r (want %r), other entries %s, packages inside %s" % (path, m.get("kind"), m.get("id"), want, bad[:5], inner[:5]))
+              print("%s: add-on %s, %d files" % (path, m.get("id"), len(names)))
+          PY2
+          python3 -I tools/addon-entry.py check-package "official-addons/$ID.json" unsigned/addon-files/*.qbpkg --windows
 
       - name: Sign and check
         env:
-          QB_SIGNING_KEY_FILE: /tmp/qb-signing/key.pem
           QB_ADDON_KEY_FILE: /tmp/qb-signing/addon.pem
           QB_ADDON_CERT: /tmp/qb-signing/addon-cert.json
         run: |

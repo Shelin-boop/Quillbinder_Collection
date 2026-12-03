@@ -238,8 +238,10 @@ for s in $SUITES $EXPLORE; do
     export QB_DATA_DIR="$(cygpath -m "$(cd "$BUILD/tests" && pwd)/data-$name")" # absolute: the suites run in build\tests
     # W4c: the speech add-on's suite in a data folder named with letters outside ASCII (as C:\Users\Jürgen\...)
     if [ "$name" = w4c ]; then
-        rm -rf "$BUILD/tests/data-$name Prüfung Ä ß"
-        export QB_DATA_DIR="$QB_DATA_DIR Prüfung Ä ß"
+        rm -rf "$BUILD/tests/data-$name Prüfung Ä ß Проверка"
+        export QB_DATA_DIR="$QB_DATA_DIR Prüfung Ä ß Проверка"   # (Windows 0.100.0: Cyrillic, outside code page 1252)
+        # (Windows 0.100.0) recognition through the AI engine built with the program (qbai.dll and the engine pack's DLLs)
+        [ -f "$BUILD/qbai/qbai.dll" ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$BUILD/qbai/qbai.dll")"
     fi
     start=$(date +%s)
     limit=900
@@ -253,7 +255,10 @@ for s in $SUITES $EXPLORE; do
     last=$(grep -E '[0-9]+ failure\(s\)' <<< "$out" | tail -1)
     echo "$name rc=$rc pass=$pass fail=$fail time=${t}s ${last:-no end line}$([ $explore -eq 1 ] && echo ' (explore)')"
     grep '^FAIL' <<< "$out" | head -40 | sed "s/^/  $name /"
-    if [ $rc -ne 0 ]; then
+    # (Windows 0.100.0, audit WINwintest-4) a suite counts as passed only with exit status 0, its end line "0 failure(s)" and
+    # at least one check; ending early with status 0 is a failure too
+    if [ $rc -ne 0 ] || ! grep -qE "(^|[^0-9])0 failure\\(s\\)" <<< "$last" || [ "$pass" -eq 0 ]; then
+        [ $rc -eq 0 ] && echo "  $name: counted as failed (end line: ${last:-none}, checks passed: $pass)"
         if [ $explore -eq 1 ]; then xbad=$((xbad + 1)); else bad=$((bad + 1)); fi
     fi
     # screenshots stay small: only the first 30 of a suite

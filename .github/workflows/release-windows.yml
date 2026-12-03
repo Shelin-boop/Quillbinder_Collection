@@ -59,8 +59,9 @@ concurrency:
 
 jobs:
   version:
-    # only in the project's own repository, like release.yml
-    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    # only in the project's own repository, like release.yml; publishing only from main (audit WINwinflow-1: the jobs after
+    # this one hold the signing keys; a trial on a branch, publish off, publishes nothing)
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && (github.ref == 'refs/heads/main' || !inputs.publish)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -105,68 +106,43 @@ jobs:
     timeout-minutes: 330   # (Windows 0.100.0: the engine packs, the program's parts and about 50 more suites)
     env:
       VCPKG_TRIPLET: x64-windows-static-md
-      SCCACHE_GHA_ENABLED: 'true'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
 
-      # pinned (W2): program updates for Windows must run on the Qt of the installed program (runtime id in
-      # CMakeLists.txt). How Qt is installed (aqtinstall 3.3.0, its patch for Qt's folders per compiler, Qt PDF of
-      # Qt 6.12): packaging/windows/win-qt.sh (0.93.0). jurplel/install-qt-action (W1 to W3) runs the same aqtinstall and
-      # cannot be patched, so the step installs and caches Qt itself.
-      - name: Qt 6.12.1 cache
-        id: qtcache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: C:\Qt\6.12.1
-          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
 
       - name: Qt 6.12.1 for MSVC 2022
         id: qt
         shell: bash
         run: |
-          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
-            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
-          fi
+          # (Windows 0.100.0, audit WINwinflow-3) the release takes nothing from GitHub's cache: Qt through aqtinstall, which
+          # checks Qt's checksums
+          bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
           test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
           test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
           echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
           echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
           ls /c/Qt/6.12.1/msvc2022_64/plugins
 
-      - name: Compiler cache
-        id: sccache
-        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
 
-      - name: vcpkg cache
-        id: vcpkgcache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ github.workspace }}/.vcpkg-cache
-          key: vcpkg-x64-windows-static-md-hunspell-zlib-v2
 
-      - name: Hunspell and zlib (vcpkg)
+      - name: Hunspell and zlib (the pinned pack)
         id: vcpkg
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # (Windows 0.100.0, audit WINwinflow-3) the pack of packaging/windows/win-packs.txt, checked by its SHA-256, instead of
+          # vcpkg's binary cache
           : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
-          bash packaging/windows/win-vcpkg.sh tool   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
-          mkdir -p .vcpkg-cache
-          export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
-          "$(cygpath -u "$VCPKG_INSTALLATION_ROOT")/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 \
-            || { tail -60 vcpkg.log; exit 1; }
-          tail -5 vcpkg.log
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
+          bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack
+          mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET" && cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET"
 
 
-      # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading" (the same
-      # key as in windows.yml, whose run on main after a Windows merge fills it; packaging/windows/win-ci.sh builds
-      # them when the folder is empty)
-      - name: Translator libraries cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ github.workspace }}/.translator-deps
-          key: translator-deps-windows-msvc-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-windows.sh') }}
 
       - name: Find Visual Studio
         id: vs
@@ -223,6 +199,8 @@ jobs:
     # as in release.yml (0.70.0, audit A S-03): the key is only here and in "sign-checksums": no third-party code runs in either
     needs: [version, build]
     runs-on: ubuntu-24.04
+    # (Windows 0.100.0, audit WINwinflow-1) the keys can be kept in this environment, limited to main (GitHub's settings)
+    environment: release
     timeout-minutes: 30
     defaults:
       run:
@@ -399,7 +377,8 @@ jobs:
               echo "$want  sources/$qt" | sha256sum -c --quiet
               echo "checked against the SHA-256 the Qt Project publishes: $qt"
             else
-              echo "::warning::the Qt Project publishes no SHA-256 beside $qt: not checked"
+              echo "::error::the Qt Project publishes no SHA-256 beside $qt: not checked (audit WINwinflow-10)"
+              exit 1
             fi
             size=$(stat -c %s "sources/$qt")
             echo "$qt: $size bytes"
@@ -426,6 +405,9 @@ jobs:
           hs=$(echo "$names" | grep '^hunspell-')
           hv=${hs#hunspell-}; hv=${hv%.tar.gz}
           curl -fsSL --retry 5 -o "sources/$hs" "https://github.com/hunspell/hunspell/archive/refs/tags/v$hv.tar.gz"
+          # (audit WINwinflow-10) the same archive as the build: the SHA-512 of the overlay port
+          hsum=$(sed -n 's/^ *SHA512 \([0-9a-f]*\).*/\1/p' packaging/windows/vcpkg-ports/hunspell/portfile.cmake)
+          [ -n "$hsum" ] && echo "$hsum  sources/$hs" | sha512sum -c --quiet || { echo "::error::$hs is not the archive the build used"; exit 1; }
           # the German dictionaries, as packaging/windows/win-dictionaries.sh fetches them (LibreOffice's repository at its tag)
           lo=$(echo "$names" | grep '^libreoffice-dictionaries-')
           lt=$(sed -n 's/^TAG=//p' packaging/windows/win-dictionaries.sh)
@@ -441,6 +423,10 @@ jobs:
           ffv=$(echo "$ffline" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)
           [ -n "$ffv" ] || { echo "::error::no FFmpeg version in the add-on's report ($ffline)"; exit 1; }
           curl -fsSL --retry 5 -o "sources/ffmpeg-$ffv.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$ffv.tar.xz"
+          # (audit WINwinflow-10) the archive the build checked: the version and SHA-256 of packaging/windows/win-ffmpeg.sh
+          [ "$ffv" = "$(sed -n 's/^VERSION=//p' packaging/windows/win-ffmpeg.sh)" ] || { echo "::error::the add-on's FFmpeg $ffv is not win-ffmpeg.sh's"; exit 1; }
+          fsum=$(sed -n 's/^SHA256=\([0-9a-f]*\).*/\1/p' packaging/windows/win-ffmpeg.sh)
+          echo "$fsum  sources/ffmpeg-$ffv.tar.xz" | sha256sum -c --quiet || { echo "::error::ffmpeg-$ffv.tar.xz is not the archive the build used"; exit 1; }
           for f in sources/*; do [ "$(stat -c %s "$f")" -gt 100000 ] || { echo "::error::$f is too small"; exit 1; }; done
           {
             echo "Quillbinder $VERSION for Windows: source code of the third-party parts"
@@ -480,6 +466,8 @@ jobs:
     # the key once more, again without third-party code: the checksum list of the Windows files and its signature
     needs: [version, assemble, sources]
     runs-on: ubuntu-24.04
+    # (Windows 0.100.0, audit WINwinflow-1) the keys can be kept in this environment, limited to main (GitHub's settings)
+    environment: release
     timeout-minutes: 30
     defaults:
       run:
@@ -506,14 +494,16 @@ jobs:
         run: |
           mkdir -p previous
           page=https://shelin-boop.github.io/Quillbinder_Collection
-          if curl -fsSL --max-time 30 -o previous/updates-1.json "$page/updates-1.json" \
-             && curl -fsSL --max-time 30 -o previous/updates-1.json.sig "$page/updates-1.json.sig" \
+          # (Windows 0.100.0, audit WINwinflow-11) with retries; a file that cannot be fetched or checked stops the release
+          # instead of making a file without the other systems
+          if curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json "$page/updates-1.json" \
+             && curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json.sig "$page/updates-1.json.sig" \
              && openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in previous/updates-1.json \
                   -sigfile previous/updates-1.json.sig; then
             echo "the published file is taken as the start"
           else
-            rm -f previous/updates-1.json previous/updates-1.json.sig
-            echo "no published file (or its signature is not the release key's): the new one names Windows only"
+            echo "::error title=Update file::the published updates-1.json could not be fetched or its signature is not the release key's"
+            exit 1
           fi
 
       - name: Checksums and their signature
@@ -553,6 +543,8 @@ jobs:
           print("Windows: program %s (%s), %d add-on(s)" % (prog.get("version"), ", ".join(k for k in ("update", "setup", "setupFull") if k in prog), len(win.get("addons") or [])))
           if missing or len(win.get("addons") or []) < 10 or prog.get("label") != "experimental":
               sys.exit("the update file's Windows block is incomplete: missing %s, %d add-ons, label %r" % (missing, len(win.get("addons") or []), prog.get("label")))
+          if "linux-x86_64" not in new["systems"]:
+              sys.exit("the update file has no block for Linux (audit WINwinflow-11)")
           if os.path.isfile(sys.argv[2]):
               old = json.load(open(sys.argv[2], encoding="utf-8"))
               for name, block in (old.get("systems") or {}).items():
@@ -637,7 +629,6 @@ jobs:
     timeout-minutes: 330   # (Windows 0.100.0: the engine packs, the program's parts and about 50 more suites)
     env:
       VCPKG_TRIPLET: x64-windows-static-md
-      SCCACHE_GHA_ENABLED: 'true'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -648,62 +639,38 @@ jobs:
           name: test-fonts
           path: test-fonts
 
-      # pinned (W2): program updates for Windows must run on the Qt of the installed program (runtime id in
-      # CMakeLists.txt). How Qt is installed (aqtinstall 3.3.0, its patch for Qt's folders per compiler, Qt PDF of
-      # Qt 6.12): packaging/windows/win-qt.sh (0.93.0). jurplel/install-qt-action (W1 to W3) runs the same aqtinstall and
-      # cannot be patched, so the step installs and caches Qt itself.
-      - name: Qt 6.12.1 cache
-        id: qtcache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: C:\Qt\6.12.1
-          key: qt-6.12.1-win64_msvc2022_64-qtmultimedia-qtimageformats-qtpdf-v1
 
       - name: Qt 6.12.1 for MSVC 2022
         id: qt
         shell: bash
         run: |
-          if [ "${{ steps.qtcache.outputs.cache-hit }}" != "true" ]; then
-            bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
-          fi
+          # (Windows 0.100.0, audit WINwinflow-3) the release takes nothing from GitHub's cache: Qt through aqtinstall, which
+          # checks Qt's checksums
+          bash packaging/windows/win-qt.sh 6.12.1 C:/Qt
           test -f /c/Qt/6.12.1/msvc2022_64/bin/Qt6Core.dll
           test -f /c/Qt/6.12.1/msvc2022_64/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake
           echo 'QT_ROOT_DIR=C:\Qt\6.12.1\msvc2022_64' >> "$GITHUB_ENV"
           echo 'C:\Qt\6.12.1\msvc2022_64\bin' >> "$GITHUB_PATH"
           ls /c/Qt/6.12.1/msvc2022_64/plugins
 
-      - name: Compiler cache
-        id: sccache
-        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
 
-      - name: vcpkg cache
-        id: vcpkgcache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ github.workspace }}/.vcpkg-cache
-          key: vcpkg-x64-windows-static-md-hunspell-zlib-v2
 
-      - name: Hunspell and zlib (vcpkg)
+      - name: Hunspell and zlib (the pinned pack)
         id: vcpkg
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # (Windows 0.100.0, audit WINwinflow-3) the pack of packaging/windows/win-packs.txt, checked by its SHA-256, instead of
+          # vcpkg's binary cache
           : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
-          bash packaging/windows/win-vcpkg.sh tool   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
-          mkdir -p .vcpkg-cache
-          export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
-          "$(cygpath -u "$VCPKG_INSTALLATION_ROOT")/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 \
-            || { tail -60 vcpkg.log; exit 1; }
-          tail -5 vcpkg.log
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
+          bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack
+          mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET" && cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET"
 
 
-      # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading" (the same
-      # key as in windows.yml, whose run on main after a Windows merge fills it; packaging/windows/win-ci.sh builds
-      # them when the folder is empty)
-      - name: Translator libraries cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ github.workspace }}/.translator-deps
-          key: translator-deps-windows-msvc-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-windows.sh') }}
 
       - name: Speech model cache (tests)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0

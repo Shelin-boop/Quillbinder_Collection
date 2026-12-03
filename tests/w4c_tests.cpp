@@ -146,11 +146,9 @@ int main(int argc, char **argv)
     const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
     QStringList missing;
 #ifdef Q_OS_WIN
-    const char *const files[] = {"../plugins/qb-speech.dll", "qb-speech-impl.dll", "Qt6Multimedia.dll", "lib/whisper.dll",
-                                 "lib/ggml.dll", "lib/ggml-base.dll", "lib/ggml-cpu-x64.dll", "lib/ggml-cpu-sse42.dll",
-                                 "lib/ggml-cpu-haswell.dll", "lib/ggml-cpu-alderlake.dll", "samples/jfk.wav",
-                                 "licenses/README.txt", "licenses/whisper.cpp-MIT.txt", "licenses/Qt-LGPL-3.0.txt",
-                                 "licenses/GPL-3.0.txt"};
+    // (Windows 0.100.0) as on Linux since 1.10: recognition is in the AI Engine package, not inside this add-on
+    const char *const files[] = {"../plugins/qb-speech.dll", "qb-speech-impl.dll", "Qt6Multimedia.dll", "samples/jfk.wav",
+                                 "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt", "licenses/GPL-3.0.txt"};
 #else
     const char *const files[] = {"../plugins/libqb-speech.so", "libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
                                  "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"};
@@ -163,22 +161,9 @@ int main(int argc, char **argv)
           dir + QLatin1String(" missing: ") + missing.join(QLatin1String(", ")));
     const QString readme = readText(dir + QStringLiteral("/licenses/README.txt"));
     const QStringList modules = QDir(dir + QStringLiteral("/lib")).entryList({QStringLiteral("*ggml-cpu-*")}, QDir::Files);
-#ifdef Q_OS_WIN
-    check(readme.contains(QLatin1String("whisper.cpp v1.9.5")) && readme.contains(QLatin1String("MIT"))
-              && readme.contains(QLatin1String("Qt6Multimedia.dll")) && !readme.contains(QLatin1String("Vulkan"))
-              && !QFileInfo::exists(dir + QStringLiteral("/lib/ggml-vulkan.dll")) && modules.size() >= 5,
-          QStringLiteral("Windows: the processor only (no graphics-card module), and the license notes name whisper.cpp and "
-                         "Qt Multimedia"),
-          modules.join(QLatin1Char(' ')));
-    check(info.manifest.description.contains(QLatin1String("processor")) && !info.manifest.description.contains(QLatin1String("6.4.2"))
-              && !info.manifest.description.contains(QLatin1String("Vulkan")),
-          QStringLiteral("Windows: the add-on's description says the processor and names no graphics cards"),
-          info.manifest.description);
-#else
     check(readme.contains(QLatin1String("AI Engine")) && readme.contains(QLatin1String("Qt Multimedia")) && modules.isEmpty(),
           QStringLiteral("1.10: the license notes say the recognition is in the AI Engine add-on; no compute modules in this add-on"),
           modules.join(QLatin1Char(' ')));
-#endif
     note(QStringLiteral("compute modules: %1").arg(modules.join(QLatin1Char(' '))));
 
     // ================================================================ the tool

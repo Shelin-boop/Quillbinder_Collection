@@ -220,7 +220,10 @@ else
     fail setup-nothing-outside "$(diff "$WORK/before.txt" "$WORK/after.txt" | grep '^[<>]' | head -6 | tr '\n' ' ' | head -c 500)"
 fi
 # the setup asks for no admin rights: its manifest says "asInvoker" (a setup that needs them says "requireAdministrator")
-if grep -a -q 'asInvoker' "$OUT/$MAIN_EXE.exe" && ! grep -a -q 'requireAdministrator' "$OUT/$MAIN_EXE.exe"; then
+# (Windows 0.100.0, audit WINwinpack-10) and the script it is made from asks for the lowest privileges
+if grep -a -q 'asInvoker' "$OUT/$MAIN_EXE.exe" && ! grep -a -q 'requireAdministrator' "$OUT/$MAIN_EXE.exe" \
+    && grep -qx 'PrivilegesRequired=lowest' <(tr -d '\r' < "$ROOT/packaging/windows/quillbinder-setup.iss") \
+    && ! grep -q '^PrivilegesRequiredOverridesAllowed' <(tr -d '\r' < "$ROOT/packaging/windows/quillbinder-setup.iss"); then
     pass setup-no-admin-rights
 else
     fail setup-no-admin-rights "the manifest: $(grep -a -o 'requestedExecutionLevel[^/]*' "$OUT/$MAIN_EXE.exe" | head -2 | tr '\n' ' ')"
