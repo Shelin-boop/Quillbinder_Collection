@@ -24260,6 +24260,30 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>The system&apos;s key store did not answer in time.</source>
         <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet.</translation>
     </message>
+    <message>
+        <source>This build of Quillbinder has no access to the system&apos;s key store.</source>
+        <translation>Diese Quillbinder-Version hat keinen Zugriff auf den Schlüsselspeicher des Systems.</translation>
+    </message>
+    <message>
+        <source>Windows Credential Manager</source>
+        <translation>Windows-Anmeldeinformationsverwaltung</translation>
+    </message>
+    <message>
+        <source>Android Keystore</source>
+        <translation>Android Keystore</translation>
+    </message>
+    <message>
+        <source>KWallet or the Secret Service</source>
+        <translation>KWallet oder der Secret Service</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
+        <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet, daher ist nicht sicher, ob die Passphrase gespeichert wurde. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store is busy.</source>
+        <translation>Der Schlüsselspeicher des Systems ist beschäftigt.</translation>
+    </message>
 </context>
 <context>
     <name>qb::dictionaries</name>
@@ -26900,6 +26924,14 @@ Zustand: %3</translation>
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
+        <translation>Das Wörterbuch %1 ist im Add-on-Manager ausgeschaltet. Einschalten?</translation>
+    </message>
+    <message>
+        <source>Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.</source>
+        <translation>Ab jetzt die Rechtschreibung Ihrer Texte in %1 prüfen? Sonst werden sie weiterhin in %2 geprüft.</translation>
     </message>
 </context>
 <context>

@@ -46,7 +46,7 @@ QString heading(const QString &part, const QString &title)
 
 QString mb(int n)
 {
-    return n >= 1000 ? mine("%1 GB").arg(QLocale().toString(n / 1000.0, 'f', 1)) : mine("%1 MB").arg(n);
+    return n >= 1000 ? mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "%1 GB")).arg(QLocale().toString(n / 1000.0, 'f', 1)) : mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "%1 MB")).arg(n);
 }
 
 // one model: its title, what it does, its license (a link to the license text), who made it, the size and the languages
@@ -58,19 +58,19 @@ QString modelEntry(const ai::CatalogModel &m)
     if (!m.license.isEmpty()) {
         const QString lic = m.licenseUrl.isEmpty() ? esc(m.license)
                                                    : QStringLiteral("<a href=\"%1\">%2</a>").arg(esc(m.licenseUrl), esc(m.license));
-        html += QStringLiteral("<br>") + mine("License: %1").arg(lic);
+        html += QStringLiteral("<br>") + mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "License: %1")).arg(lic);
         if (m.nonCommercial)
-            html += QStringLiteral(" (") + mine("non-commercial use only") + QLatin1Char(')');
+            html += QStringLiteral(" (") + mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "non-commercial use only")) + QLatin1Char(')');
     }
     if (!m.credit.isEmpty())
-        html += QStringLiteral("<br>") + mine("Made by: %1").arg(esc(m.credit));
+        html += QStringLiteral("<br>") + mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Made by: %1")).arg(esc(m.credit));
     QStringList facts;
     if (m.sizeMB > 0)
-        facts << mine("download %1").arg(mb(m.sizeMB));
+        facts << mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "download %1")).arg(mb(m.sizeMB));
     if (m.memoryMB > 0)
-        facts << mine("memory in use about %1").arg(mb(m.memoryMB));
+        facts << mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "memory in use about %1")).arg(mb(m.memoryMB));
     if (!m.languages.isEmpty() && m.languages.value(0) != QLatin1String("*"))
-        facts << mine("languages: %1").arg(m.languages.join(QStringLiteral(", ")));
+        facts << mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "languages: %1")).arg(m.languages.join(QStringLiteral(", ")));
     if (!facts.isEmpty())
         html += QStringLiteral("<br>") + esc(facts.join(QStringLiteral("; ")));
     return html + QStringLiteral("</p>");
@@ -138,7 +138,7 @@ QString translationLicenses()
         if (t->id() == QLatin1String("translation-proofreading"))
             if (tools::ToolLicenses *l = toolhost::Host::licenses(t))
                 return licenseHtml(l->licenseText());
-    return paragraph(mine("Translation Helper is not installed. Its licenses are listed here once it is."));
+    return paragraph(mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Translation Helper is not installed. Its licenses are listed here once it is.")));
 }
 
 } // namespace
@@ -146,62 +146,62 @@ QString translationLicenses()
 QString aiModelsHtml()
 {
     QString h;
-    h += QStringLiteral("<h2>") + esc(mine("AI models")) + QStringLiteral("</h2>");
-    h += paragraph(mine("The AI functions run their models on this computer. Nothing leaves it except the download of a model "
+    h += QStringLiteral("<h2>") + esc(mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "AI models"))) + QStringLiteral("</h2>");
+    h += paragraph(mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "The AI functions run their models on this computer. Nothing leaves it except the download of a model "
                         "that you choose. Every model has its own license; the models, their licenses and the details that "
-                        "the settings pages leave out are listed here."));
+                        "the settings pages leave out are listed here.")));
 
     // ---- all AI functions
-    h += heading(partGeneral(), mine("All AI functions"));
-    h += paragraph(T("qb::OptionsDialog", "One setting for every AI function. The default is three quarters of the cores (rounded "
+    h += heading(partGeneral(), mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "All AI functions")));
+    h += paragraph(T("qb::OptionsDialog", QT_TRANSLATE_NOOP("qb::OptionsDialog", "One setting for every AI function. The default is three quarters of the cores (rounded "
                                          "down); a computer with 6 cores or fewer keeps one core free. The AI's work runs at a "
-                                         "low priority."));
-    h += paragraph(T("qb::OptionsDialog", "A model that is not used is unloaded after this time. Before a model loads, when more "
+                                         "low priority.")));
+    h += paragraph(T("qb::OptionsDialog", QT_TRANSLATE_NOOP("qb::OptionsDialog", "A model that is not used is unloaded after this time. Before a model loads, when more "
                                          "than half of the memory it needs (the computer's memory or a graphics card's) is in "
                                          "use, the model unused longest is unloaded first; when the new model would still bring "
                                          "that memory over 80 %, it is not loaded, and the message line under the inspector says "
-                                         "why. When the system reports a shortage of memory, idle models are unloaded at once."));
+                                         "why. When the system reports a shortage of memory, idle models are unloaded at once.")));
     h += modelsOf(partGeneral());
 
     // ---- Read Aloud
-    h += heading(partReadAloud(), mine("Read Aloud"));
+    h += heading(partReadAloud(), mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Read Aloud")));
     h += paragraph(T("qb::readaloud::ReadAloudPage",
-                     "Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. "
-                     "Nothing is installed until you install it here. The sound is only played, never saved."));
-    h += paragraph(T("qb::readaloud::ReadAloudPage", "The processor cores and the minutes a model stays loaded are set for all AI "
-                                                     "functions in File > Options > General > AI Models."));
+                     QT_TRANSLATE_NOOP("qb::readaloud::ReadAloudPage", "Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. "
+                     "Nothing is installed until you install it here. The sound is only played, never saved.")));
+    h += paragraph(T("qb::readaloud::ReadAloudPage", QT_TRANSLATE_NOOP("qb::readaloud::ReadAloudPage", "The processor cores and the minutes a model stays loaded are set for all AI "
+                                                     "functions in File > Options > General > AI Models.")));
     h += modelsOf(partReadAloud());
 
     // ---- Speech Transcription
-    h += heading(partSpeech(), mine("Speech Transcription"));
-    h += paragraph(T("SpeechOptions", "The model is downloaded once, when you choose it (from whisper.cpp's model files on Hugging "
+    h += heading(partSpeech(), mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Speech Transcription")));
+    h += paragraph(T("SpeechOptions", QT_TRANSLATE_NOOP("SpeechOptions", "The model is downloaded once, when you choose it (from whisper.cpp's model files on Hugging "
                                       "Face); after that nothing leaves this computer. Another model can be installed with the "
-                                      "add-on \"Transcription Model\"."));
+                                      "add-on \"Transcription Model\".")));
     h += modelsOf(partSpeech());
 
     // ---- Handwriting
-    h += heading(partHandwriting(), mine("Handwriting"));
+    h += heading(partHandwriting(), mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Handwriting")));
     h += paragraph(T("qb::handwriting::HandwritingPage",
-                     "Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this "
+                     QT_TRANSLATE_NOOP("qb::handwriting::HandwritingPage", "Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this "
                      "device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files "
-                     "would be plain)."));
+                     "would be plain).")));
     h += modelsOf(partHandwriting());
 
     // ---- Translation Helper (the add-on's own list)
-    h += heading(partTranslation(), mine("Translation Helper"));
+    h += heading(partTranslation(), mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Translation Helper")));
     h += translationLicenses();
     return h;
 }
 
 QPushButton *detailsLink(const QString &part, QWidget *parent)
 {
-    auto *b = new QPushButton(mine("Details..."), parent);
+    auto *b = new QPushButton(mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Details...")), parent);
     b->setObjectName(QStringLiteral("detailsLink"));
     b->setProperty("aboutPart", part);
     b->setFlat(true);
     b->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     b->setCursor(Qt::PointingHandCursor);
-    b->setToolTip(mine("More about this in Help > About, tab AI models"));
+    b->setToolTip(mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "More about this in Help > About, tab AI models")));
     QFont f = b->font();
     f.setUnderline(true);
     b->setFont(f);
@@ -209,7 +209,7 @@ QPushButton *detailsLink(const QString &part, QWidget *parent)
     return b;
 }
 
-QString aiNoteText() { return mine("Made by an AI model on this computer."); }
+QString aiNoteText() { return mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Made by an AI model on this computer.")); }
 
 QWidget *aiNoteRow(const QString &part, QWidget *parent)
 {
@@ -247,7 +247,7 @@ void show(QWidget *parent, const QString &tab, const QString &part)
     text->setFrameShape(QFrame::NoFrame);
     text->setHtml(MainWindow::aboutText());
     top->addWidget(text, 1);
-    tabs->addTab(aboutPage, mine("About"));
+    tabs->addTab(aboutPage, mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "About")));
 
     // tab 2: the AI models
     auto *ai = new QTextBrowser(tabs);
@@ -255,7 +255,7 @@ void show(QWidget *parent, const QString &tab, const QString &part)
     ai->setOpenExternalLinks(true);
     ai->setFrameShape(QFrame::NoFrame);
     ai->setHtml(aiModelsHtml());
-    tabs->addTab(ai, mine("AI models"));
+    tabs->addTab(ai, mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "AI models")));
     lay->addWidget(tabs, 1);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &box);

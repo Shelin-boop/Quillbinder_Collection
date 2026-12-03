@@ -2,6 +2,18 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.100.0: texts that lupdate cannot see (F6)
+
+- `lupdate` reads only literal `tr()`, `QT_TRANSLATE_NOOP()` and `QCoreApplication::translate()` calls. A small wrapper such as
+  `mine("...")`, `T("ctx", "...")`, `say("...")` or `dtr("...")` hides its text, and `lupdate -no-obsolete` then drops the entry.
+- Keep the wrapper and mark the literal: `mine(QT_TRANSLATE_NOOP("qb::aboutdialog", "Text"))`, `T("ctx", QT_TRANSLATE_NOOP("ctx",
+  "Text"))`. The context in the mark must be the one the wrapper passes to `translate()`. Nothing changes at run time (the macro
+  yields the plain string).
+- A wrapper must not be named `tr`: `lupdate` then parses `tr(QT_TRANSLATE_NOOP(...))` as a `tr()` call and loses the text (the
+  presets wrapper is `ptr` for that reason). Use another name (`mine`, `say`, `dtr`, `ptr`).
+- Check: copy `translations/quillbinder_de.ts`, run `lupdate -silent -locations none -no-obsolete -source-language en
+  -target-language de src plugins -ts <copy>`, and compare: no live text may be dropped. Entries left over are old wordings.
+
 ## 0.100.0: less text on the settings pages (item 143)
 
 - `ui/AboutDialog.*`: About is a tabbed window (`aboutBox`, tabs `aboutTabs`: About with `aboutText`, AI models with
