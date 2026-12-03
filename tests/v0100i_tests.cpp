@@ -707,6 +707,23 @@ int main(int argc, char **argv)
         qputenv("QB_KOKORO_ESPEAK_DATA", g_data.toUtf8());
     if (!g_ort.isEmpty())
         qputenv("QB_KOKORO_ORT_LIB", g_ort.toUtf8());
+    // Automatic counts Kokoro only when its engine is usable (KOKORO-6): where the real engine is not built, files that are only
+    // there stand in for it (the checks that load the real engine have their own skip lines above; they use g_kokoroLib etc.)
+    {
+        const QString standIn = g_work + QStringLiteral("/kokoro-engine");
+        QDir().mkpath(standIn + QStringLiteral("/data"));
+        auto touch = [&](const char *n) {
+            QFile kf(standIn + QLatin1Char('/') + QLatin1String(n));
+            (void)kf.open(QIODevice::WriteOnly);
+            return standIn + QLatin1Char('/') + QLatin1String(n);
+        };
+        if (g_kokoroLib.isEmpty())
+            qputenv("QB_KOKORO_ENGINE_LIB", touch("libqbkokoro.so.1").toUtf8());
+        if (g_data.isEmpty())
+            qputenv("QB_KOKORO_ESPEAK_DATA", (standIn + QStringLiteral("/data")).toUtf8());
+        if (g_ort.isEmpty())
+            qputenv("QB_KOKORO_ORT_LIB", touch("libonnxruntime.so.1").toUtf8());
+    }
     qputenv("QB_AI_ENGINE_LIB", g_fakeLib.toUtf8());
     QLibrary fake(g_fakeLib);
     g_outStats = reinterpret_cast<OutStats>(fake.resolve("qbai_fake_out_stats"));

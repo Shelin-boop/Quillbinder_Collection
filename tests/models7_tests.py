@@ -60,8 +60,13 @@ check("workflow: a synthesis check per voice and the SHA-256 check of the Englis
 if yaml:
     wf = yaml.safe_load(read(os.path.join(ROOT, ".github", "workflows", "models-7.yml")))
     check("workflow: valid YAML, German does not stop the English files", wf["jobs"]["german"].get("continue-on-error") is True and "english" in str(wf["jobs"]["collect"].get("if", "")))
-r = subprocess.run([sys.executable, "-I", os.path.join(M, "kokoro-export.py"), "selftest"], capture_output=True, text=True)
-check("kokoro-export.py selftest", r.returncode == 0, r.stdout + r.stderr)
+# the selftest needs numpy (no model, no torch, no onnx); a machine without it skips that one check with a line
+has_numpy = subprocess.run([sys.executable, "-I", "-c", "import numpy"], capture_output=True).returncode == 0
+if has_numpy:
+    r = subprocess.run([sys.executable, "-I", os.path.join(M, "kokoro-export.py"), "selftest"], capture_output=True, text=True)
+    check("kokoro-export.py selftest", r.returncode == 0, r.stdout + r.stderr)
+else:
+    print("SKIP  kokoro-export.py selftest: Python's numpy is not installed here")
 for k, v in (("en", "həlˈO wˈɜɹld, ðɪs ɪz ə tˈɛst."), ("de", "ɡˈuːtən tˈɑːk, das ɪst In tˈɛst.")):
     check(f"the probe phonemes ({k}) are in the vocabulary", all(ch in vocab for ch in v if ch != " " or True), [ch for ch in v if ch not in vocab])
 print(f"{FAILS} failure(s)")
