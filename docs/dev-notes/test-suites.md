@@ -318,6 +318,10 @@ packs (`styles.json`, a bad zip, a foreign file, the clip chosen by emotion and 
 list (`core/Pronunciation`: whole words, case-insensitive, one list for all languages, applied before synthesis; in the project file, the
 backup, the encrypted project and the Live Sync diff), `modelUsable()`, and the waiting signal. One real-model check runs when `QB_V0100C_REAL_DIR` (a folder with `talker.gguf` and `tokenizer-12hz-Q8_0.gguf`), `QB_V0100C_REAL_CLIP` (a reference clip, .wav) and `QB_V0100C_REAL_CLIP_TEXT` are set and `<build>/qbai/libqbai.so.1` is the real engine; otherwise it prints a "skipped" line.
 
+## v0100s (0.100.0, audit fixes: the Kokoro engine)
+
+`qb_v0100s_tests` (a window; the fake libqbai; the voices reader `engines/kokoro/npz.cpp` is compiled into the test): hostile voices files built by hand (shapes with letters, minus signs, huge numbers, a product that overflows, 65,000 directory entries, entries that share one array, a file above 64 MB; none may throw), libqbkokoro with the stand-in models `tests/data/fake-kokoro-f16.onnx` (float16 output, refused) and `fake-kokoro-first-duration.onnx` (the waveform is the second output, found by its name; both made by `tests/make-fake-kokoro.py <file> f16|first-duration`, Python package onnx), the engine choice with the Kokoro engine package missing, the fallbacks of a reading in both directions with the reason (`load` / `memory`, `Model::lastLoadRefused()`) and the error that names both reasons. The model and session parts print a SKIP line without libqbkokoro, ONNX Runtime and espeak-ng's data. `xvfb-run -a build/tests/qb_v0100s_tests /tmp/shots`.
+
 ## v0100o (0.100.0, audit fixes: AI models, downloads, Read Aloud)
 
 `qb_v0100o_tests` (a window; the fake libqbai of v0990h; a local HTTP server and a catalog written by the suite, one block per finding named in its heading): leftovers without a provider (voice and style packs and links are not offered, a link

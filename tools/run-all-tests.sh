@@ -294,6 +294,7 @@ runx v0990n $B/tests/qb_v0990n_tests $B/tests/qb_v0990n_tests "$OUT/shots-v0990n
 runx v0990m $B/tests/qb_v0990m_tests $B/tests/qb_v0990m_tests "$OUT/shots-v0990m"
 runx v0100c $B/tests/qb_v0100c_tests $B/tests/qb_v0100c_tests "$OUT/shots-v0100c"
 runx v0100j $B/tests/qb_v0100j_tests $B/tests/qb_v0100j_tests "$OUT/shots-v0100j"
+runx v0100s $B/tests/qb_v0100s_tests $B/tests/qb_v0100s_tests "$OUT/shots-v0100s"
 runx v0100o $B/tests/qb_v0100o_tests $B/tests/qb_v0100o_tests "$OUT/shots-v0100o"
 runx v0100i $B/tests/qb_v0100i_tests $B/tests/qb_v0100i_tests "$OUT/shots-v0100i"
 runx notesplain $B/tests/qb_notesplain_tests $B/tests/qb_notesplain_tests "$OUT/shots-notesplain"

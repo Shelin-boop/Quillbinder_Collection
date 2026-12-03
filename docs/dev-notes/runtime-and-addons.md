@@ -542,6 +542,16 @@ a tag points elsewhere), none changed except where said here.
 - **Android**: ONNX Runtime's Android AAR (`libonnxruntime.so` per ABI, same C API), espeak-ng cross-built static per ABI with the NDK; the
   data files go into the package folder, not APK assets (espeak-ng reads real files). The library is loaded from the app's native-library folder.
   Not planned in this package: both need their own build scripts (no Windows or Android build of espeak-ng exists here).
+- **Audit fixes (KOKORO-1 to 7)**: no exception leaves libqbkokoro (every exported function catches; the program calls it from a worker thread); the
+  voices reader limits the file (64 MB, 512 entries, distinct data ranges, shapes parsed by hand with each size at most 2^20); the audio output is
+  found by its name and must be float32. **espeak-ng 1.51**: CVE-2023-49990 to 49994 were reported against upstream's 1.51 (fixed upstream in 1.52);
+  Ubuntu's security tracker lists espeak-ng in 24.04 (noble) as not affected (1.51+dfsg-12; Debian bug 1059060 was fixed in -12), and the pinned
+  1.51+dfsg-12build1 is a rebuild of that version, so the pinned source carries the fixes (checked on the web on 2026-12-03, not by the script; a
+  newer pin must stay at or above -12; `tools/security-watch.json` watches the part). The engine passes no more than about 1000 bytes of text to
+  espeak-ng at a time. Not done: a fuzz target for `phonemize()` and a helper process for the engine. The German models' workflow (models-7)
+  pins exact versions of torch (PyTorch's CPU index alone), kokoro, onnx, onnxruntime and numpy, without hashes (they cannot be made offline;
+  their transitive packages still float; the run's `pip freeze` is kept with the files). Automatic uses Kokoro only when `kokoroUsable()` holds,
+  and a reading that starts with Kokoro has Qwen3-TTS as its fallback (the worker's `Fallback` carries the engine kind and device).
 - **License**: espeak-ng is GPL-3.0-or-later and sits in the same process as the program (Apache-2.0) through the package: the package carries its
   license text and source reference; the maintainer should confirm this is acceptable.
 
