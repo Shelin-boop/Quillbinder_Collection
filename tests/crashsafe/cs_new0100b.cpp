@@ -584,6 +584,7 @@ void caseSI14()
         return;
     const int rounds = sized(ctx().quick ? 20 : 80, 3);
     int made = 0, undone = 0, menuOff = 0;
+    QStringList menuOn;   // the rounds in which Edit > Undo was on, and whether a note was in editing then
     QString firstBad;
     QWidget *vp = view->viewport();
     auto keyOn = [view](Qt::Key k, Qt::KeyboardModifiers m = Qt::NoModifier) {
@@ -592,9 +593,31 @@ void caseSI14()
     };
     // S-I06's path: a double click on the board, typing, Escape, Ctrl+A, Ctrl+C, Ctrl+V, then Ctrl+Z on the board until the note is
     // gone again (the paste, the text, the note); each third round asks Edit > Undo while the note is still edited first
+    // 0.100.0 (STF2): the spot of each double click is an empty place of the board. The spots' pattern reached the first note
+    // in the full profile's round 43 (80 rounds; the quick profile's 20 never did): a double click there edits that note, as it
+    // should, so no note was made and "Idea 43" was typed into "The first idea". A spot on a note or on the overview in the
+    // corner is replaced by the next one of the pattern.
+    auto spotOf = [vp](int k) {
+        return QPoint(40 + (k * 37) % qMax(60, vp->width() - 80), vp->height() - 40 - (k * 23) % qMax(40, vp->height() / 2));
+    };
+    auto emptyAt = [&](const QPoint &at) {
+        if (vp->childAt(at))
+            return false;
+        const QRect around(at - QPoint(10, 10), QSize(21, 21));
+        for (const Note &n : doc->board.notes)
+            if (const NoteItem *ni = sc->noteItem(n.id); ni && view->mapFromScene(ni->sceneBoundingRect()).boundingRect().intersects(around))
+                return false;
+        return true;
+    };
+    int spotsMoved = 0;
+    bool spotsEmpty = true;
     for (int i = 0; i < rounds; ++i) {
         const int before = doc->board.notes.size();
-        const QPoint spot(40 + (i * 37) % qMax(60, vp->width() - 80), vp->height() - 40 - (i * 23) % qMax(40, vp->height() / 2));
+        QPoint spot = spotOf(i);
+        for (int k = 1; k <= 12 && !emptyAt(spot); ++k)
+            spot = spotOf(i + 97 * k);
+        spotsMoved += spot != spotOf(i) ? 1 : 0;
+        spotsEmpty = spotsEmpty && emptyAt(spot);
         view->setFocus();
         QTest::mouseDClick(vp, Qt::LeftButton, Qt::NoModifier, spot);
         settle(120);
@@ -605,6 +628,8 @@ void caseSI14()
         if (i % 3 == 2) {
             QAction *undo = action(w, QStringLiteral("undo"));
             menuOff += undo && !undo->isEnabled() ? 1 : 0;
+            if (undo && undo->isEnabled())
+                menuOn << QStringLiteral("%1 (editing %2)").arg(i).arg(sc->editingNote() != nullptr);
             chooseByMenu(w, QStringLiteral("undo"));   // (off while the note is edited: the menu says so, nothing changes)
             settle(80);
         }
@@ -618,15 +643,25 @@ void caseSI14()
         settle(60);
         const bool back = doc->board.notes.size() == before && sc->editingNote() == nullptr;
         undone += back ? 1 : 0;
-        if ((!editing || !back) && firstBad.isEmpty())
+        if ((!editing || !back) && firstBad.isEmpty()) {
             firstBad = QStringLiteral("round %1: made %2, notes %3 -> %4, editing %5").arg(i).arg(editing).arg(before).arg(doc->board.notes.size()).arg(sc->editingNote() != nullptr);
+            QWidget *under = vp->childAt(spot);
+            firstBad += QStringLiteral("; at %1,%2 of %3 x %4: %5, popup %6, items %7")
+                            .arg(spot.x()).arg(spot.y()).arg(vp->width()).arg(vp->height())
+                            .arg(under ? QString::fromLatin1(under->metaObject()->className()) + QLatin1Char(' ') + under->objectName() : QStringLiteral("the view"))
+                            .arg(QApplication::activePopupWidget() ? QString::fromLatin1(QApplication::activePopupWidget()->metaObject()->className()) : QStringLiteral("none"))
+                            .arg(view->items(spot).size());
+        }
         while (doc->board.notes.size() > before && doc->undoStack()->canUndo()) {   // (keep the rounds alike)
             doc->undoStack()->undo();
             settle(30);
         }
     }
     shot(w, QStringLiteral("i14-board"));
-    fact(QStringLiteral("S-I14 Edit > Undo while a note is edited"), QStringLiteral("off in %1 of %2 rounds").arg(menuOff).arg((rounds + 1) / 3));
+    fact(QStringLiteral("S-I14 Edit > Undo while a note is edited"), QStringLiteral("off in %1 of %2 rounds%3").arg(menuOff).arg((rounds + 1) / 3)
+                                                                .arg(menuOn.isEmpty() ? QString() : QStringLiteral("; on in round ") + menuOn.join(QLatin1String(", "))));
+    fact(QStringLiteral("S-I14 spots of the pattern that lay on a note or the overview (another one taken)"), spotsMoved);
+    check(spotsEmpty, QStringLiteral("(every double click is on an empty place of the board)"));
     check(made == rounds, QStringLiteral("%1 times a double click on the board makes a note in editing").arg(rounds), firstBad);
     check(undone == rounds, QStringLiteral("... and after Escape, Ctrl+A, C, V, Ctrl+Z takes the paste and the note back: no crash"), firstBad);
     check(sc->editingNote() == nullptr && doc->board.notes.size() == 1 && doc->board.note(1) && doc->board.note(1)->text == QLatin1String("The first idea"),
