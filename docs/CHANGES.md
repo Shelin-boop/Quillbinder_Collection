@@ -46,6 +46,7 @@ Manual in the program) describes every function.
 - Fix (audit AU-05, Low): **a crash note and a crash report name no encrypted project**: the note "project opened" holds the project's ID, not its title, for every project; the report of an encrypted project has neither its title nor its file nor its folder, and the note of the next start keeps no project path. The names of backups keep the title and the ID (written decision, `docs/dev-notes/saving-and-safety.md`, 0.92.0); the manual now says so where it said that the names are numbers. The personal dictionary's file has no title in its name (one file in the data folder).
 - Fix (audit AU-06, Low): **the handwriting lines have a limit**: 3,000 lines at most; a new one pushes out the oldest (the default stays: kept, nothing reads them yet). The manual says so.
 - Fix (audit AU-07, Low): **the update request names no language**: it carried the system's language as Accept-Language (Qt adds it by itself); it now says "*" (any language), which is the least Qt can send (it cannot leave the line out).
+- Fix (audit AU-09, Low): **the passphrase check has no dictionary of one language**: the English word list no longer makes English words cheap; text made of words (two or more runs of letters of three or more characters, in any script) counts at most 2.3 bits a letter, other text by its length and the kinds of characters; common passwords, repeats, runs and keyboard rows are refused as before.
 
 ## 0.99.0 beta (2026-11-27)
 
