@@ -16,6 +16,9 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   (`QStyleHints::contextMenuTrigger() == Press`, Linux); `contextMenuEvent` ignores a mouse-caused event while the right button is down, and
   for the rest of the event round after a move (`m_suppressContext`, for platforms that send it at the release); a keyboard-caused one is
   untouched (the menu key).
+- **S-I06**: `~NoteItem` cuts the text item's signals (`focusLost`, the document's `contentsChanged`) and clears `m_editing` before Qt deletes
+  the children: the focus-out Qt sends to a child that has the focus reached `MindMapScene::endEditing`, which found the dying note in
+  `m_notes` and asked it for its text cursor.
 
 ## 0.100.0: the AI model menus and the download window (item 135)
 

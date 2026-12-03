@@ -41,6 +41,7 @@ Manual in the program) describes every function.
 
 - **A message that is cut off opens in full** (item 134): a click on a note in the footer, on its mark when the footer is narrow, on the save state shrunk to a mark, or on a message of the message line under the binder that needs more than three lines opens a small window with the whole text. It scrolls, has **Copy** and **Close**, and is never larger than 90 % of the program's window, so it fits the small interface and a tablet. A short message behaves as before (its click ends it).
 - **The mind map's wheel and right button** (item 139): the **mouse wheel** and a touchpad's **two-finger swipe** zoom around the pointer (with or without Ctrl; the wheel scrolled before); **holding the right button and moving** moves the map; a **right click that does not move** opens the menu when the button is let go (on Linux Qt opens it at the press: the view now holds it back, with a small movement allowance). The left-drag selection box, the middle button, Space + drag, the menu key and the touch gestures stay as they were.
+- Fix (system test S-I06): **undoing the making of a note that is being edited crashed the program** (a signal of the note's text, its focus-out while the item was taken apart, reached the scene and asked a half-deleted item for its text cursor). The note now cuts its text from the scene before it goes. A check makes the same step.
 
 ## 0.99.0 beta (2026-11-27)
 
