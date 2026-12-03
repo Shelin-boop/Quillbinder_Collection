@@ -135,7 +135,7 @@ jobs:
           # KOKORO-5: every package except torch comes from PyPI ALONE, from tools/models/models-7-lock.txt (exact versions and the SHA-256 of
           # the wheels, the transitive packages included), with --require-hashes --no-deps: nothing else can be pulled in. torch comes from
           # PyTorch's CPU index ALONE (--index-url, never --extra-index-url: pip would take the highest version of a name from either index);
-          # its wheel's SHA-256 is compared with tools/models/models-7-torch.sha256 when that file has a line for it, and printed either way.
+          # its wheel's SHA-256 must be one of the lines of tools/models/models-7-torch.sha256 (the job stops otherwise).
           /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple "pip==26.3"
           /tmp/venv/bin/pip install --quiet --require-hashes --no-deps --only-binary=:all: --index-url https://pypi.org/simple -r tools/models/models-7-lock.txt
           mkdir -p /tmp/torch-wheel
@@ -145,7 +145,7 @@ jobs:
             cut -d' ' -f1 /tmp/torch-wheel.sha256 | grep -qxFf <(grep -v '^#' tools/models/models-7-torch.sha256 | awk '{print $1}') \
               || { echo "::error::the torch wheel's SHA-256 is not the pinned one"; exit 1; }
           else
-            echo "::warning::tools/models/models-7-torch.sha256 does not exist: the torch wheel is not hash-checked (its SHA-256 is in the summary)"
+            echo "::error::tools/models/models-7-torch.sha256 is missing: the torch wheel cannot be hash-checked"; exit 1
           fi
           /tmp/venv/bin/pip install --quiet --no-index --no-deps /tmp/torch-wheel/torch-*.whl
           /tmp/venv/bin/pip check || echo "::warning::pip check found a package whose requirement is not met (see above)"

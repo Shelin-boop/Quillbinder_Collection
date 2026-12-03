@@ -88,6 +88,11 @@ check("KOKORO-5: the German job installs with --require-hashes --no-deps from th
 check("KOKORO-5: torch from PyTorch's CPU index alone, no --extra-index-url anywhere",
       "--index-url https://download.pytorch.org/whl/cpu" in wf_text and not re.search(r"^[^#\n]*--extra-index-url", wf_text, re.M))
 check("KOKORO-5: no unpinned install of a Python package in the German job", not re.search(r'"(onnx|kokoro|torch)(>=|<|")', wf_text.split("german:")[1].split("collect:")[0].replace('"torch==2.11.0"', "")))
+# KOKORO-5: the torch wheel is hash-checked too: the file exists, holds a SHA-256 line for torch 2.11.0 (CPU, cp312, x86_64), and the job stops without it
+tsha = os.path.join(M, "models-7-torch.sha256")
+tlines = [l.split() for l in (read(tsha).splitlines() if os.path.isfile(tsha) else []) if l.strip() and not l.startswith("#")]
+check("KOKORO-5: the torch wheel's SHA-256 is pinned", any(len(t) == 2 and re.fullmatch(r"[0-9a-f]{64}", t[0]) and t[1].startswith("torch-2.11.0+cpu-cp312-cp312-manylinux") and t[1].endswith("x86_64.whl") for t in tlines), tlines)
+check("KOKORO-5: a missing torch hash file stops the job", "models-7-torch.sha256 is missing" in wf_text and "::warning::tools/models/models-7-torch.sha256 does not exist" not in wf_text)
 # the selftest needs numpy (no model, no torch, no onnx); a machine without it skips that one check with a line
 has_numpy = subprocess.run([sys.executable, "-I", "-c", "import numpy"], capture_output=True).returncode == 0
 if has_numpy:
