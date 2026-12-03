@@ -35,6 +35,9 @@ for f in "$O"/licenses/*; do
     [ -f "$f" ] && cp "$f" "$LIC/"
 done
 [ -f "$O/README.txt" ] && cp "$O/README.txt" "$LIC/SOURCE-onnxruntime.txt"
+# ONNX Runtime's own MIT text: the Maven Central package the pack takes the library from carries only Microsoft's
+# third-party notices, so the text is the one the handwriting engine's recipe keeps (the same ONNX Runtime)
+[ -f "$LIC/LICENSE-onnxruntime.txt" ] || cp "$ROOT/addons/handwriting-engine/payload/engine/licenses/LICENSE-onnxruntime.txt" "$LIC/"
 cp "$ES"/licenses/* "$LIC/"
 PARTS="$(cat "$O/version.txt"); $(cat "$ES/version.txt")"
 VERSION=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$STAGE/manifest.json")
