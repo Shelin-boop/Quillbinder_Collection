@@ -111,7 +111,8 @@ bool unlockKey(QWidget *parent, const QString &fingerprint, const QString &what,
     bool done = false;
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, [&] {
         QByteArray p = pass->text().toUtf8();
-        const crypto::Error e = crypto::unlockAndRemember(fingerprint, p);
+        // REST-5: the key is unlocked here; keeping the passphrase goes on in the background (the dialog does not wait for the store)
+        const crypto::Error e = crypto::unlockAndRememberAsync(fingerprint, p, QCoreApplication::instance());
         crypto::wipe(p);
         pass->clear();
         if (e == crypto::Error::None) {
@@ -295,8 +296,40 @@ QSet<QString> secretKeysHere()
 }
 } // namespace
 
+// REST-5: the wait for the system's key store that the window thread makes (a key read when a project opens): after a few seconds this
+// note comes with "Stop waiting"; the writer's wallet prompt may take as long as it takes, the writer ends the wait. True: stopped.
+bool waitForKeyStore(const std::function<bool()> &finished)
+{
+    QWidget *parent = QApplication::activeWindow();
+    QDialog dlg(parent);
+    dlg.setObjectName(QStringLiteral("keyStoreWait"));
+    dlg.setWindowTitle(say("Waiting for the key store"));
+    auto *lay = new QVBoxLayout(&dlg);
+    auto *text = new QLabel(say("Quillbinder is waiting for the system's key store (%1). It may be asking for the password of your "
+                                "wallet or keyring in a window of its own.")
+                                .arg(crypto::KeyStore::system().name()),
+                            &dlg);
+    text->setWordWrap(true);
+    lay->addWidget(text);
+    auto *buttons = new QDialogButtonBox(&dlg);
+    QPushButton *stop = buttons->addButton(say("Stop waiting"), QDialogButtonBox::RejectRole);
+    stop->setObjectName(QStringLiteral("keyStoreWaitStop"));
+    lay->addWidget(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    QTimer poll(&dlg);
+    poll.setInterval(40);
+    QObject::connect(&poll, &QTimer::timeout, &dlg, [&] {
+        if (finished())
+            dlg.accept();
+    });
+    poll.start();
+    dlg.setMinimumWidth(420);
+    return dlg.exec() == QDialog::Rejected && !finished();
+}
+
 void connectWindow(MainWindow *window)
 {
+    crypto::KeyStore::setWaitHandler(waitForKeyStore);   // REST-5
     const QPointer<MainWindow> win(window);
     auto project = [win]() -> Project * { return win ? win->project() : nullptr; };
     crypto::ProjectSwitches &s = crypto::projectSwitches();

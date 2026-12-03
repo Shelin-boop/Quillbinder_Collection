@@ -13,12 +13,14 @@
 #include <QDBusMessage>
 #include <QElapsedTimer>
 #include <QEventLoop>
+#include <QGuiApplication>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
 
 #include <cstdio>
+#include <memory>
 
 namespace {
 int failures = 0, passes = 0;
@@ -71,9 +73,14 @@ int runSilentWallet()
 
 int main(int argc, char **argv)
 {
-    QCoreApplication app(argc, argv);
-    if (argc >= 2 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--silent-wallet"))
+    std::unique_ptr<QCoreApplication> appHolder;
+    if (argc >= 2 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--silent-wallet")) {
+        appHolder.reset(new QCoreApplication(argc, argv));
         return runSilentWallet();
+    }
+    qputenv("QT_QPA_PLATFORM", "offscreen");   // REST-5: the window thread's wait needs a GUI application
+    appHolder.reset(new QGuiApplication(argc, argv));
+    QCoreApplication &app = *appHolder;
     qputenv("QB_NO_UPDATE_CHECK", "1");
     const QString dbusDaemon = QStandardPaths::findExecutable(QStringLiteral("dbus-daemon"));
     if (dbusDaemon.isEmpty()) {
@@ -123,6 +130,75 @@ int main(int argc, char **argv)
         const auto st3 = store.remove(qc::KeyStore::passphraseEntry(QStringLiteral("ABCD")), &err);
         check(st3 == qc::KeyStore::Status::Failed && t.elapsed() >= 1000,
               QStringLiteral("... but a call the writer asked for (Forget) tries again (%1 ms)").arg(t.elapsed()));
+    }
+    if (up) {
+        namespace qc = qb::crypto;
+        qc::KeyStore &store = qc::KeyStore::system();
+        // ---- REST-5: the calls without waiting, and "Stop waiting"
+        {
+            qb::crypto::KeyStore::Status got = qb::crypto::KeyStore::Status::Ok;
+            QString gotText;
+            int calls = 0;
+            QElapsedTimer t;
+            t.start();
+            auto pending = store.writeAsync(qc::KeyStore::passphraseEntry(QStringLiteral("EF01")), QByteArray("a passphrase"), &app,
+                                            [&](qc::KeyStore::Status s, const QByteArray &, const QString &e) {
+                                                got = s;
+                                                gotText = e;
+                                                ++calls;
+                                            });
+            check(t.elapsed() < 300 && calls == 0, QStringLiteral("REST-5: writeAsync returns at once and does not answer inside the call (%1 ms)").arg(t.elapsed()));
+            int ticks = 0;
+            QTimer pulse;
+            QObject::connect(&pulse, &QTimer::timeout, [&] { ++ticks; });
+            pulse.start(20);
+            QElapsedTimer w;
+            w.start();
+            while (calls == 0 && w.elapsed() < 10000)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            check(calls == 1 && got == qc::KeyStore::Status::Failed && !gotText.isEmpty() && ticks >= 20,
+                  QStringLiteral("... the answer comes through the event loop after the wait (Failed, %1 pulses meanwhile)").arg(ticks), gotText);
+            // stopping: done at once, once
+            calls = 0;
+            QByteArray none;
+            auto p2 = store.removeAsync(qc::KeyStore::passphraseEntry(QStringLiteral("EF01")), &app,
+                                        [&](qc::KeyStore::Status s, const QByteArray &, const QString &e) {
+                                            got = s;
+                                            gotText = e;
+                                            ++calls;
+                                        });
+            w.restart();
+            while (w.elapsed() < 200)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            p2->stop();
+            check(calls == 1 && got == qc::KeyStore::Status::Failed && gotText.contains(QLatin1String("stopped")),
+                  QStringLiteral("REST-5: Stop waiting answers at once with a sentence that says so"), gotText);
+            w.restart();
+            while (w.elapsed() < 2500)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            check(calls == 1, QStringLiteral("... and the late answer of the store is dropped (done ran once)"), QString::number(calls));
+        }
+        // ---- the window thread's own wait shows "Stop waiting" after a while and the writer can end it
+        {
+            qputenv("QB_TEST_KEYSTORE_ASK_MS", "300");
+            int asked = 0;
+            qc::KeyStore::setWaitHandler([&](const std::function<bool()> &finished) {
+                ++asked;
+                QElapsedTimer h;
+                h.start();
+                while (!finished() && h.elapsed() < 400)
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                return !finished();   // the writer chose "Stop waiting"
+            });
+            QElapsedTimer t;
+            t.start();
+            QString err;
+            const auto st = store.remove(qc::KeyStore::passphraseEntry(QStringLiteral("EF02")), &err);
+            check(asked == 1 && st == qc::KeyStore::Status::Failed && t.elapsed() < 1400 && err.contains(QLatin1String("stopped")),
+                  QStringLiteral("REST-5: the window thread's wait asks the writer after a few seconds; Stop waiting ends it (%1 ms)").arg(t.elapsed()), err);
+            qc::KeyStore::setWaitHandler(nullptr);
+            qunsetenv("QB_TEST_KEYSTORE_ASK_MS");
+        }
     }
     wallet.kill();
     wallet.waitForFinished(3000);
