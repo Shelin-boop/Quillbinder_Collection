@@ -13,7 +13,7 @@ namespace presets {
 namespace {
 const char *kGroup = "readaloud/presets";
 
-QString tr(const char *s) { return QCoreApplication::translate("readaloud::presets", s); }
+QString ptr(const char *s) { return QCoreApplication::translate("readaloud::presets", s); }
 
 QJsonObject toJson(const Preset &p)
 {
@@ -156,7 +156,7 @@ QString uniqueName(const QString &want, const QString &language, const QList<Pre
     };
     QString base = want.trimmed();
     if (base.isEmpty())
-        base = tr("My Voice");
+        base = ptr(QT_TRANSLATE_NOOP("readaloud::presets", "My Voice"));
     QString name = base;
     for (int i = 2; taken(name); ++i)
         name = QStringLiteral("%1 %2").arg(base).arg(i);
@@ -273,7 +273,7 @@ QString copy(const QString &id)
     Preset p = byId(id);
     if (!p.isValid())
         return QString();
-    p.name = tr("%1 copy").arg(p.name);
+    p.name = ptr(QT_TRANSLATE_NOOP("readaloud::presets", "%1 copy")).arg(p.name);
     p.toolbar = true;
     return add(p);
 }

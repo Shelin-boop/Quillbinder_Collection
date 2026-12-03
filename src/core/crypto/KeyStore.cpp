@@ -112,7 +112,7 @@ private:
 class FallbackStore : public KeyStore {
 public:
     explicit FallbackStore(std::unique_ptr<KeyStore> primary, Wallet *wallet) : primary(std::move(primary)), wallet(wallet) {}
-    QString name() const override { return viaWallet ? say("The Quillbinder wallet") : primary->name(); }
+    QString name() const override { return viaWallet ? say(QT_TRANSLATE_NOOP("qb::crypto", "The Quillbinder wallet")) : primary->name(); }
     Status write(const QString &entry, const QByteArray &secret, QString *error) override
     {
         const Status s = primary->write(entry, secret, error);
@@ -148,7 +148,7 @@ private:
     {
         if (!Wallet::available()) {
             if (error)
-                *error = say("This build of Quillbinder has no access to the system's key store.");
+                *error = say(QT_TRANSLATE_NOOP("qb::crypto", "This build of Quillbinder has no access to the system's key store."));
             return Status::NoBackend;
         }
         const Wallet::Result r = wallet->ensureUnlocked(error);
@@ -182,11 +182,11 @@ public:
     QString name() const override
     {
 #if defined(Q_OS_WIN)
-        return say("Windows Credential Manager");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "Windows Credential Manager"));
 #elif defined(Q_OS_ANDROID)
-        return say("Android Keystore");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "Android Keystore"));
 #else
-        return say("KWallet or the Secret Service");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "KWallet or the Secret Service"));
 #endif
     }
     Status write(const QString &entry, const QByteArray &secret, QString *error) override
@@ -412,15 +412,15 @@ private:
     static Status run(const Request &r, QString *error, QString *text)
     {
         const QString timedOut = r.kind == Request::Write
-            ? say("The system's key store did not answer in time, so it is not certain that the passphrase was kept. If the "
-                  "store takes it after all, it is removed again.")
-            : say("The system's key store did not answer in time.");
+            ? say(QT_TRANSLATE_NOOP("qb::crypto", "The system's key store did not answer in time, so it is not certain that the passphrase was kept. If the "
+                  "store takes it after all, it is removed again."))
+            : say(QT_TRANSLATE_NOOP("qb::crypto", "The system's key store did not answer in time."));
         // REST-5: while one call waits, a handler that runs in its event loop (autosave, the idle lock) does not start a
         // second one behind it
         thread_local int waiting = 0;
         if (waiting > 0) {
             if (error)
-                *error = say("The system's key store is busy.");
+                *error = say(QT_TRANSLATE_NOOP("qb::crypto", "The system's key store is busy."));
             return Status::Failed;
         }
         if (gaveUp() && r.kind == Request::Read) {
@@ -472,7 +472,7 @@ private:
 
 class SystemStore : public KeyStore {
 public:
-    QString name() const override { return say("no key store"); }
+    QString name() const override { return say(QT_TRANSLATE_NOOP("qb::crypto", "no key store")); }
     Status write(const QString &, const QByteArray &, QString *error) override { return none(error); }
     Status read(const QString &, QByteArray *, QString *error) override { return none(error); }
     Status remove(const QString &, QString *error) override { return none(error); }
@@ -481,7 +481,7 @@ private:
     static Status none(QString *error)
     {
         if (error)
-            *error = say("This build of Quillbinder has no access to the system's key store.");
+            *error = say(QT_TRANSLATE_NOOP("qb::crypto", "This build of Quillbinder has no access to the system's key store."));
         return Status::NoBackend;
     }
 };

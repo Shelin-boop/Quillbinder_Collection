@@ -12,6 +12,7 @@ Manual in the program) describes every function.
 - A device that was away for so long that the other devices shortened their record of who hosted is told to leave the project and join it again.
 **Fixes after the first full test**
 
+- **Translations stay when the text files are updated**: The About window's AI models tab, the dictionary offer, the key store messages and the Read Aloud voice names are written through small helpers that the translation tool could not see; their texts are now marked, so updating the translation files no longer drops their translations. German texts for eight messages that had none were added.
 - **Read Aloud stops when its project or its window is closed**: Before, the reading could go on with no window to show it.
   At the end of the program a reading that is inside a slow step of the speech model is no longer waited for without limit.
 - **Translation Helper in the inspector:** in the narrow inspector the buttons Translate Back, Into Editor and Copy (and
