@@ -508,8 +508,8 @@ static void record(MainWindow &w, bool installed)
     settle(300);
     QToolButton *rec = button(w, QStringLiteral("record"));
     if (!installed) {
-        check(rec && !rec->isEnabled(), QStringLiteral("without the speech add-on the record button is off"));
-        check(rec->toolTip().contains(QStringLiteral("not installed")) && rec->toolTip().contains(QStringLiteral("Speech Transcription")),
+        check(rec && !rec->isEnabled(), QStringLiteral("without the speech part the record button is off"));
+        check(rec->toolTip().contains(QStringLiteral("switched off or missing")) && rec->toolTip().contains(QStringLiteral("Speech Transcription")),
               QStringLiteral("and says why"), rec->toolTip());
     } else {
         check(rec && rec->isEnabled(), QStringLiteral("with the speech add-on the record button is on"));
