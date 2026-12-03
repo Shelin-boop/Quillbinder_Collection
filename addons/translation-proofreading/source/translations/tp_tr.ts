@@ -35,6 +35,50 @@
         <source>Similar German words need the German dictionary: download it in File &gt; Options &gt; Translation Helper (Models...).</source>
         <translation>Benzer Almanca sözcükler için Almanca sözlük gerekir: Dosya &gt; Seçenekler &gt; Çeviri Yardımcısı (Modeller...) bölümünden indirin.</translation>
     </message>
+    <message>
+        <source>Noun</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Verb</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Adjective</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Adverb</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The text is in the output language already: it is proofread instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is not downloaded (File &gt; Options &gt; Translation Helper).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The %1 dictionary cannot be read: %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Translating needs the model: download it in File &gt; Options &gt; Translation Helper.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is not a word; %2 may be what you meant.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>1 dash replaced by a comma (rule: no em-dashes).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 dashes replaced (rule: no em-dashes).</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>tp::InputEdit</name>
@@ -45,6 +89,10 @@
     <message>
         <source>Other Words for “%1”...</source>
         <translation>“%1” için Diğer Sözcükler...</translation>
+    </message>
+    <message>
+        <source>Type or paste your text here. It is translated or proofread while you type: choose the languages and the style above. One word gets its meanings, similar and related words.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -367,12 +415,83 @@ By downloading it you accept its license: %2</source>
         <source>The model could not be taken from the folder: %1</source>
         <translation>Model klasörden alınamadı: %1</translation>
     </message>
+    <message>
+        <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection). The licenses of the models and the data are in Help &gt; About.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>One model does all the work: Qwen3 1.7B is the default; Qwen3 4B is better and slower. Only the one you choose is loaded.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dictionaries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>What a single word means in each language: its word classes and meanings. English needs no download (WordNet is built in). Each is a separate download under its own license, which is shown first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Models of earlier versions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove These Files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> ms</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The pause in typing after which the text is translated or proofread again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Pause in typing:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How long the pointer rests on a clicked word of the input before words of a similar meaning appear.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rest on a word:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n model(s) of earlier versions (CoEdIT and OPUS-MT) are not used any more and take %1 MB on the disk.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>- %1 (a link: only the link is removed)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>- %1 (%2 MB)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remove these folders from the disk?</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
     <message>
         <source>The result. Marked words were changed: click one to keep the original or to choose another word. Every other word can be clicked for other words, too; a double click shows a word&apos;s suggestions at the bottom.</source>
         <translation>Sonuç. İşaretli sözcükler değiştirildi: aslını korumak veya başka bir sözcük seçmek için birine tıklayın. Diğer her sözcüğe de başka sözcükleri görmek için tıklanabilir; çift tıklama, bir sözcüğün önerilerini altta gösterir.</translation>
+    </message>
+    <message>
+        <source>The result appears here. A click on a word offers other words; a double click shows what the dictionary says about it, below.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1009,6 +1128,198 @@ By downloading it you accept its license: %2</source>
         <source>The result is copied.</source>
         <translation>Sonuç kopyalandı.</translation>
     </message>
+    <message>
+        <source>Double-click a word in the text or in the result: what the dictionary says about it appears here, with the status of the work above.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This tool only suggests: every suggestion needs someone who knows both languages to check it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Options...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Input language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The language of your text; Automatic finds it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Output language</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The language of the translation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Correct stays close to the text; By meaning is free and natural.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Tone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For translating and for proofreading.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Task</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic proofreads when the text is in the output language, and translates otherwise.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>By meaning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Formal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Informal</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Novel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Proofreading</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Translation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Translate Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The top output becomes the input and is translated back into the language of the text it came from.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Puts the top output into the editor at the cursor; a selection there is replaced.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copies the top output to the clipboard.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stops the work that is running.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Inspector</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Puts the Translation Helper back into the inspector.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Opens the Translation Helper in a window of its own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waiting for you to stop typing...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No model is downloaded yet. Download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: 1 change. Click a word for other words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1: %2 changes. Click a word for other words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Translated. %1. Click a word for other words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Click to use this word</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Similar:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Related words:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The dictionary does not have this word.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 is the output now.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Keep my words</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use the correction</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No model is available for other words.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Use this word</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No similar words found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Put into the editor.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copied.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No model is downloaded yet: download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>tp::TranslateTool</name>
@@ -1059,6 +1370,66 @@ By downloading it you accept its license: %2</source>
     <message>
         <source>Model unloaded, RAM usage minimal</source>
         <translation>Model bellekten kaldırıldı, en az RAM kullanımı</translation>
+    </message>
+    <message>
+        <source>Suggestions for translating between eleven languages and for proofreading, in the inspector</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open in a Separate Window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Options...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CoEdIT (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>OPUS-MT (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cannot remove %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Translation Helper %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Dictionaries</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>- The dictionaries of the other languages are extracts of the Wiktionary (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/), downloaded separately.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>- Princeton WordNet 3.0 (meanings, words of a similar meaning and related words; WordNet license): https://wordnet.princeton.edu/license-and-commercial-use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>- The American spellings come from SCOWL by Kevin Atkinson.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Engine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The program is closing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Waiting for the model to finish loading...</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

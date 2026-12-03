@@ -153,7 +153,7 @@ public:
     bool isTransient() const { return m_transient; }
 
     // The state of another panel (the text, the result): the panel that takes the work over when the window opens or closes.
-    void takeOver(const Panel *other);
+    void takeOver(Panel *other);
     void reloadSettings();             // models, rules and languages after File > Options or the update (works again)
     void reloadSettingsQuietly();      // the drop-downs show the settings (another panel changed them); no work follows
     void moveToWindow();               // the window button of the inspector
@@ -168,6 +168,7 @@ public slots:
 
 signals:
     void finished();                   // a run ended (also stopped or failed)
+    void explanationShown();           // a dictionary description arrived in the explanation pane
     void otherWordsShown(int count);   // the menu of other words for a word of the output has its words (or none)
     void similarShown(const QString &word, int classes);   // the input's similar words were shown for the clicked word
 
@@ -196,6 +197,8 @@ private:
     void renderSingle(QTextCursor &c, const QTextCharFormat &plain);
     QString unitText(int unit) const;
     void outputClicked(int position, const QPoint &globalPos);
+    void closeWordMenu();
+    bool resultOutdated() const;
     void listClicked(const QString &href, const QPoint &globalPos);
     void inputRested(int position, const QPoint &globalPos);
     QString slotName() const { return QStringLiteral("main"); }
@@ -203,6 +206,8 @@ private:
     void applyZoom();
     void resetTransient();
     QString languageOfInput() const;
+    QString inputWordAt(int position, QString *langOut) const;
+    void showSimilarMenu(int position, const QPoint &globalPos, const QString &word, const QList<WordClass> &classes);
     QString htmlFor(const WordInfo &info) const;
     QString posLabel(const QString &pos, const QString &gender) const;
 
@@ -238,6 +243,9 @@ private:
     bool m_hasResult = false;
     QPointer<QMenu> m_wordMenu;
     int m_altRequest = 0;
+    quint64 m_resultSerial = 0;        // changes with every result that is shown, and when it is cleared (TRANSLATION-3)
+    quint64 m_describeSerial = 0;      // the lookup whose answer counts (TRANSLATION-4)
+    quint64 m_similarSerial = 0;
 };
 
 } // namespace tp

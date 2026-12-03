@@ -473,6 +473,18 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
             <numerusform>%n Modelle früherer Versionen (CoEdIT und OPUS-MT) werden nicht mehr benutzt und belegen %1 MB auf der Festplatte.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>- %1 (a link: only the link is removed)</source>
+        <translation>- %1 (eine Verknüpfung: nur die Verknüpfung wird entfernt)</translation>
+    </message>
+    <message>
+        <source>- %1 (%2 MB)</source>
+        <translation>- %1 (%2 MB)</translation>
+    </message>
+    <message>
+        <source>Remove these folders from the disk?</source>
+        <translation>Diese Ordner von der Festplatte entfernen?</translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
@@ -1416,6 +1428,14 @@ Mit dem Herunterladen akzeptieren Sie die Lizenz: %2</translation>
     <message>
         <source>Engine</source>
         <translation>Engine</translation>
+    </message>
+    <message>
+        <source>The program is closing.</source>
+        <translation>Das Programm wird geschlossen.</translation>
+    </message>
+    <message>
+        <source>Waiting for the model to finish loading...</source>
+        <translation>Warte, bis das Modell fertig geladen ist ...</translation>
     </message>
 </context>
 </TS>

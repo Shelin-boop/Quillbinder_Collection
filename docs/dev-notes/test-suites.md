@@ -574,6 +574,17 @@ SKIP; the real-model check runs when `QB_V0100I_REAL_DIR` (English: `kokoro-v1.0
 (`kokoro-de-<voice>.int8.onnx`, `voices-de-<voice>.npz`) are set (on a VM). `tests/models7_tests.py` (Python, 17 checks) checks the workflow, the
 definitions, the pins and the catalog. The system-test case S-J06 (`cs_new099c.cpp`) reads with Kokoro chosen.
 
+## v0100q (0.100.0, the audit of the Translation Helper)
+
+`tests/v0100q_tests.py` (Python, 30 checks, offline): every `tp_*.ts` of the add-on has the same texts as `tp_de.ts` (a text that is not translated
+yet is an entry with `type="unfinished"`, made by hand, never by lupdate), the two manifests agree and promise nothing the add-on does not do, and the
+source of the engine holds the fixes that need CTranslate2 to run (plain text for the writer's words, a stopped batch comes back empty, the kept prompt
+states are bounded). The behavior is checked by the add-on's own programs (`addons/translation-proofreading/source/tests`: `tp_logic_tests`,
+`tp_helper_tests`; build with `-DTP_TEST_SWITCHES=ON`, run offscreen; they need no model): the close while a model loads (a blocking call of the worker
+is answered), the order of unload and request when the model changes, a menu on an old result, Copy and Into Editor while the new result is on its way,
+moving the panel during a run, the lookups in a thread of their own, a damaged dictionary file, a special token in the writer's text, the update from
+1.6 (no language lists carried over) and the removal of old model folders (a question first; a link is only unlinked).
+
 ## The suites
 
     QB_SUITES="v040 m13" QB_SAMPLE=10 tools/run-all-tests.sh build/test-results-x11 x11   # the default run

@@ -74,6 +74,22 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
     m_removedButton->setObjectName(QStringLiteral("tpRemoveOld"));
     rb->addWidget(m_removedButton);
     connect(m_removedButton, &QPushButton::clicked, this, [this] {
+        // (TRANSLATION-10) one question, with what goes
+        QStringList list;
+        for (const auto &r : m_tool->removedModels()) {
+            list << (r.isLink ? tr("- %1 (a link: only the link is removed)").arg(r.id)
+                              : tr("- %1 (%2 MB)").arg(r.id).arg(r.bytes / 1000000));
+        }
+        if (list.isEmpty())
+            return;
+        QMessageBox box(QMessageBox::Question, m_tool->name(), tr("Remove these folders from the disk?"),
+                        QMessageBox::Cancel, m_w);
+        box.setInformativeText(list.join(QLatin1Char('\n')));
+        QPushButton *remove = box.addButton(tr("Remove These Files"), QMessageBox::DestructiveRole);
+        box.setDefaultButton(QMessageBox::Cancel);
+        box.exec();
+        if (box.clickedButton() != remove)
+            return;
         QString error;
         if (!m_tool->removeRemovedModels(&error))
             QMessageBox::warning(m_w, m_tool->name(), error);
