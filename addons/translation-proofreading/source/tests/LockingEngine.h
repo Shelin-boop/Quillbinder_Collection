@@ -24,8 +24,25 @@ public:
     int loadMs = 0;                      // how long a load takes (milliseconds, cancel-aware sleep)
     int batchMs = 0;                     // how long a batch takes
     std::function<QString(const QString &model, const QString &text)> answer;
+    // the same with what the model was told (the system message): the answer may depend on the task and the languages
+    std::function<QString(const QString &model, const QString &system, const QString &text)> answerFor;
     std::atomic_int loads{0}, runs{0}, batches{0};
     QStringList loadLog;                 // model ids in the order they were loaded (loads that finished)
+    struct Call {
+        QString slot, model, system;
+        QStringList texts, examples;
+        bool cancelled = false;          // the run was asked to stop (its cancel flag was set at the end)
+    };
+    QList<Call> calls() const
+    {
+        QMutexLocker l(&m_mutex);
+        return m_calls;
+    }
+    void clearCalls()
+    {
+        QMutexLocker l(&m_mutex);
+        m_calls.clear();
+    }
 
     // a load or a batch waits here until the check opens the gate (when gate is set)
     std::atomic_bool gate{false};
@@ -72,6 +89,10 @@ public:
     {
         ++runs;
         QString id;
+        {
+            QMutexLocker l(&m_mutex);
+            m_calls << Call{slot, m_slots.value(slot), o.system, texts, o.examples, false};
+        }
         if (legacy) {
             // the engine's run held its mutex for the whole run, progress callback included
             QMutexLocker l(&m_mutex);
@@ -131,7 +152,7 @@ private:
             --waitingInBatch;
             ++batches;
             for (const QString &t : texts.mid(start, batch))
-                out << (answer ? answer(id, t) : t);
+                out << (answerFor ? answerFor(id, o.system, t) : answer ? answer(id, t) : t);
             if ((progress && !progress(int(out.size()), int(texts.size()))) || (o.cancel && o.cancel->load())) {
                 while (out.size() < texts.size())
                     out << QString();
@@ -153,6 +174,7 @@ private:
     }
 
     mutable QMutex m_mutex;
+    QList<Call> m_calls;
     QMutex m_gateMutex;
     QWaitCondition m_gateCond;
     QHash<QString, QString> m_slots;
