@@ -275,8 +275,12 @@ void show(QWidget *parent, const QString &tab, const QString &part)
         tabs->setCurrentWidget(ai);
     const QRect area = windowcare::usableArea(parent);
     box.resize(qMin(720, area.width() - 16), qMin(700, area.height() - 40));
-    if (onAi && !part.isEmpty())
+    if (onAi && !part.isEmpty()) {
         QTimer::singleShot(0, ai, [ai, part] { ai->scrollToAnchor(part); });
+        // once more when the window's size and the text's layout have settled: the last part (Translation Helper) lies near
+        // the end, where a scroll made before the layout ended stops short of it
+        QTimer::singleShot(200, ai, [ai, part] { ai->scrollToAnchor(part); });
+    }
     box.exec();
     if (wantLicenses)
         showThirdPartyLicenses(parent);
