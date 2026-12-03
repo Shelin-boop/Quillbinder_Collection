@@ -679,30 +679,55 @@ void caseSR02()
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w->project())
         return;
-    for (const int gpu : {-1, 0}) {
-        toolhost::host().setSetting(id, QStringLiteral("gpu"), gpu);
-        toolhost::host().setSetting(id, QStringLiteral("threads"), 1);
-        toolhost::host().setSetting(id, QStringLiteral("hint"), QStringLiteral("Mädchen, Straße"));
-        for (const QString &quality : {QStringLiteral("fast"), QStringLiteral("careful")}) {
-            toolhost::host().setSetting(id, QStringLiteral("quality"), quality);
+    // the settings the tool has since 1.10: "device" ("cpu", "auto" = the graphics card when there is one) and "careful" (beam search); the
+    // settings "gpu", "threads" and "quality" of earlier versions are gone. The hint is English like the sample: a hint in another language
+    // would steer the model away from it. Qt's warnings of the run are kept and named in each result.
+    static QStringList warnings;
+    static QtMessageHandler previous = nullptr;
+    warnings.clear();
+    previous = qInstallMessageHandler([](QtMsgType type, const QMessageLogContext &ctx, const QString &msg) {
+        if (type != QtDebugMsg && warnings.size() < 40)
+            warnings << msg.left(200);
+        if (previous)
+            previous(type, ctx, msg);
+    });
+    toolhost::host().setSetting(id, QStringLiteral("main"), QStringLiteral("en"));
+    toolhost::host().setSetting(id, QStringLiteral("fallback"), QString());
+    toolhost::host().setSetting(id, QStringLiteral("hint"), QStringLiteral("Americans, country, fellow citizens"));
+    int run = 0;
+    for (const QString &device : {QStringLiteral("cpu"), QStringLiteral("auto")}) {
+        for (const bool careful : {false, true}) {
+            ++run;
+            const QString name = QStringLiteral("%1, %2").arg(device == QLatin1String("cpu") ? QStringLiteral("processor") : QStringLiteral("graphics card if there is one"),
+                                                               careful ? QStringLiteral("careful") : QStringLiteral("fast"));
+            toolhost::host().setSetting(id, QStringLiteral("device"), device);
+            toolhost::host().setSetting(id, QStringLiteral("careful"), careful);
+            warnings.clear();
             bool started = false;
             QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, jfk));
             const QString file = stringOf(tool, "recordingFile");
-            waitFor([tool] { return !boolOf(tool, "isBusy"); }, 120000);
+            waitFor([tool] { return !boolOf(tool, "isBusy") && !boolOf(tool, "isRecording"); }, 120000);
+            settle(300);
+            const QString wav = wavOf(file);
+            const qint64 wavSize = QFileInfo(wav).size();
             QElapsedTimer t;
             t.start();
             bool going = false;
-            QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, going), Q_ARG(QString, wavOf(file)));
-            TextEditor *e = showDoc(w, textItems(w->project()).value(5));
-            if (e && gpu == -1 && quality == QLatin1String("fast"))
+            QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, going), Q_ARG(QString, wav));
+            // the typing gate runs while the model works; the time of the transcription itself is taken when its text file appears
+            if (TextEditor *e = showDoc(w, textItems(w->project()).value(5)); e && run == 1)
                 for (const QString &profile : {QStringLiteral("slow"), QStringLiteral("fast")})
                     typingGate(e, profile, 60, QStringLiteral("S-R02 while the model runs"));
-            waitFor([tool] { return !boolOf(tool, "isBusy"); }, 900000);
+            const bool ended = waitFor([&] { return QFileInfo::exists(file) && !boolOf(tool, "isBusy") && !boolOf(tool, "isTranscribingRecording"); }, 900000);
             const QString text = readText(file);
-            fact(QStringLiteral("S-R02 %1, %2: s per s of speech").arg(gpu < 0 ? QStringLiteral("processor") : QStringLiteral("Vulkan"), quality), double(t.elapsed()) / 11000.0);
-            check(started && going && text.contains(QLatin1String("country"), Qt::CaseInsensitive), QStringLiteral("the JFK sample holds its key words (%1, %2)").arg(gpu < 0 ? QStringLiteral("processor") : QStringLiteral("Vulkan"), quality), text.left(200));
+            const QString detail = QStringLiteral("recording %1 bytes, started %2, transcribe %3, ended %4, text '%5', tool error '%6', Qt warnings: %7")
+                                       .arg(wavSize).arg(started).arg(going).arg(ended).arg(text.left(200), stringOf(tool, "lastError"), warnings.join(QLatin1String(" | ")));
+            fact(QStringLiteral("S-R02 %1: s of work per s of speech").arg(name), QStringLiteral("%1 (%2)").arg(double(t.elapsed()) / 11000.0).arg(run == 1 ? QStringLiteral("includes the typing gates") : QStringLiteral("transcription only")));
+            fact(QStringLiteral("S-R02 %1: result").arg(name), detail);
+            check(started && going && ended && text.contains(QLatin1String("country"), Qt::CaseInsensitive), QStringLiteral("the JFK sample holds its key words (%1)").arg(name), detail);
         }
     }
+    qInstallMessageHandler(previous);
     finishProject(w);
     delete w;
 }
