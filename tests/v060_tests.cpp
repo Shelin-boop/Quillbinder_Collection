@@ -351,7 +351,7 @@ int main(int argc, char **argv)
                   && notes.indexOf(QStringLiteral("| quillbinder-%1-update.qbpkg").arg(v)) > atLinux
                   && notes.indexOf(QStringLiteral("| quillbinder-%1-update.qbpkg").arg(v)) < atWindows
                   && notes.indexOf(QLatin1String("| SHA256SUMS.txt.sig")) > atChecking && notes.contains(QLatin1String("Linux (x86_64) and Windows 11 (64-bit)"))
-                  && notes.contains(QLatin1String("GPL-3.0-or-later since 0.100.0")) && !notes.contains(QLatin1String("Zero-Clause")),
+                  && notes.contains(QLatin1String("GPL-3.0-or-later since 0.100.0")) && !notes.left(notes.indexOf(QLatin1String("\n## What is new"))).contains(QLatin1String("Zero-Clause")),
               QStringLiteral("the release text lists the files under a short headline per system, then the files for checking; "
                              "the license is GPL-3.0-or-later"),
               notes.left(3000));

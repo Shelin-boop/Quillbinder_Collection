@@ -98,6 +98,7 @@ try:
     copy = os.path.join(work, "repo")
     for d in ("tools", "docs", os.path.join("packaging", "update-feed")):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(copy, d), ignore=shutil.ignore_patterns("dev-notes", "*.png", "__pycache__"))
+    shutil.copy(os.path.join(ROOT, "packaging", "builtin-addons.txt"), os.path.join(copy, "packaging", "builtin-addons.txt"))   # release-notes.py reads it
     level = ".".join(lin.split(".")[:2])
     wv, av = level + ".7", level + ".9"
     text = cm.replace('set(APP_VERSION_WINDOWS "%s")' % win, 'set(APP_VERSION_WINDOWS "%s")' % wv) \
@@ -179,6 +180,7 @@ try:
     dcopy = os.path.join(dry, "repo")
     for d in ("tools", "docs", os.path.join("packaging", "update-feed"), os.path.join("packaging", "linux"), ".github"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(dcopy, d), ignore=shutil.ignore_patterns("dev-notes", "*.png", "__pycache__", "licenses", "*.desktop"))
+    shutil.copy(os.path.join(ROOT, "packaging", "builtin-addons.txt"), os.path.join(dcopy, "packaging", "builtin-addons.txt"))
     dtext = cm
     for var in ("APP_VERSION", "APP_VERSION_WINDOWS", "APP_VERSION_ANDROID"):
         dtext = re.sub(r'^set\(%s "[^"]*"\)' % var, 'set(%s "1.0.0")' % var, dtext, flags=re.M)
