@@ -30,6 +30,7 @@
 #include <QProcess>
 #include <QTemporaryFile>
 #include <QTextCursor>
+#include <QTimer>
 #include <QTextDocument>
 #include <QTextDocumentFragment>
 #include <QVBoxLayout>
@@ -78,7 +79,11 @@ collab::Follower *MainWindow::liveSyncFollower() const { return m_liveSync ? m_l
 void MainWindow::liveSyncOpenWithoutService()
 {
     m_offFollower = std::make_shared<collab::Follower>();
-    m_offFollower->setReadOnly(true, tr("Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on this shared project"));
+    const QString why = tr("Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on this shared project");
+    m_offFollower->setReadOnly(true, why);
+    QTimer::singleShot(0, this, [this] { // (S-F06) said where the reasons show
+        showStatusNote(tr("This shared project is read-only: Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on it."), 0);
+    });
 }
 
 bool MainWindow::liveSyncBegin(const QString &projectFile)
@@ -374,6 +379,7 @@ void LiveSyncGlue::onState()
         if (st == int(collab::ShareState::NotConnected))
             m_window->showStatusNote(tr("Not connected. Your changes are kept on this device."), 0);
     }
+    TextEditor::refreshLiveReadOnly(m_project); // (0.100.0, S-F06) the Reader role comes and goes
     m_window->updateActions();
 }
 

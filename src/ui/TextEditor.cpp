@@ -10,6 +10,7 @@
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/collab/Gate.h"
 #include "text/AutoCorrect.h"
 #include "text/DirectFormat.h"
 #include "text/DisplayFormat.h"
@@ -221,13 +222,14 @@ void TextEditor::setProjectDocument(Project *project, BinderItem *item, QTextDoc
         setProperty("qbUnreadable", false);
         setPlaceholderText(QString());
     }
+    refreshLiveReadOnly(); // 0.100.0 (S-F06): a project this device may not change shows its texts read-only
     if (project) {
         // 0.81.1 (audit of 0.81.0, F-01): a damaged text repaired by Roll Back can be edited again
         connect(project->docs(), &DocumentStore::editableAgain, this, [this](const QString &id, bool notes) {
             if (!m_item || m_item->id != id || m_isNotes != notes || !property("qbUnreadable").toBool())
                 return;
-            setReadOnly(false);
             setProperty("qbUnreadable", false);
+            setReadOnly(property("qbLiveReadOnly").toBool());
             setPlaceholderText(QString());
         });
         connect(project->docs(), &DocumentStore::zoomChanged, this, [this] { setFont(document()->defaultFont()); });
@@ -246,6 +248,28 @@ void TextEditor::setProjectDocument(Project *project, BinderItem *item, QTextDoc
     widths::registerEditor(this);
     updateHeight();
     updateSearchSelections();
+}
+
+// 0.100.0 (S-F06): the project's follower is read-only (Live Sync turned off on this device, or the Reader role): the editor takes no
+// keys, so that nothing is typed that the gate would refuse to write
+void TextEditor::refreshLiveReadOnly()
+{
+    const bool live = m_project && m_project->follower() && m_project->follower()->isReadOnly();
+    if (live == property("qbLiveReadOnly").toBool())
+        return;
+    setProperty("qbLiveReadOnly", live);
+    if (live)
+        setReadOnly(true);
+    else if (!property("qbUnreadable").toBool())
+        setReadOnly(false);
+}
+
+void TextEditor::refreshLiveReadOnly(const Project *project)
+{
+    const QList<TextEditor *> editors = allEditors();
+    for (TextEditor *t : editors)
+        if (t->m_project == project)
+            t->refreshLiveReadOnly();
 }
 
 void TextEditor::detachDocument()
