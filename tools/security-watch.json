@@ -132,6 +132,7 @@
      "pin": {"file": "tools/get-ai-engine.sh", "pattern": "\\nSONIC_COMMIT=([0-9a-f]{40})"}},
     {"name": "espeak-ng", "version": "1.51", "repo": "https://github.com/espeak-ng/espeak-ng", "tag": "{v}",
      "uses": "the engine package kokoro-engine (Linux): the text to phonemes for Kokoro, built static from Ubuntu 24.04's source package 1.51+dfsg-12build1 (0.100.0; tools/get-espeak.sh)",
+     "note": "Upstream's 1.51 had CVE-2023-49990 to CVE-2023-49994 (fixed upstream in 1.52); Ubuntu's tracker lists noble's 1.51+dfsg-12 as not affected (Debian bug 1059060), so the pinned source carries the fixes: a finding under the name espeak-ng for 1.51 is checked against Ubuntu's package, not taken as it stands.",
      "pin": {"file": "tools/get-espeak.sh", "pattern": "\\nVERSION=([0-9.]+)"}},
     {"name": "AppImage runtime (type2-runtime)", "version": "20251108", "repo": "https://github.com/AppImage/type2-runtime", "tag": "{v}",
      "uses": "the program's AppImage on Linux: the small program in front of the packed files (it links libraries of its own)",

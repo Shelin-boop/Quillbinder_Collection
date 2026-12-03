@@ -254,6 +254,11 @@ bool phonemize(const std::string &data, const std::string &language, const std::
                 result.push_back(' ');
         } else if (cp == ' ' && piece.empty() && !result.empty() && result.back() == ' ') {
             // (one blank is enough)
+        } else if (cp == ' ' && piece.size() > 1000) {
+            // espeak-ng gets no more than about 1000 bytes of text at a time (a limit on what a crafted text can do to its buffers)
+            flush();
+            if (!result.empty() && result.back() != ' ')
+                result.push_back(' ');
         } else {
             appendUtf8(&piece, cp);
         }

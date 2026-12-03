@@ -7,7 +7,12 @@
 # espeak-ng) and version.txt.
 # The source is Ubuntu 24.04's source package espeak-ng 1.51+dfsg-12build1 (upstream's 1.51 with Ubuntu's fixes), downloaded from
 # the Ubuntu archive and checked by the SHA-256 of its three files (pinned below; the same files as `apt-get source espeak-ng`
-# fetches). The build runs in a folder of its own, takes about two minutes and needs gcc, make, autoconf, automake, libtool,
+# fetches). Security: espeak-ng 1.51 is the release that CVE-2023-49990 to CVE-2023-49994 (buffer overflows and a floating-point
+# exception on crafted text, fixed upstream in 1.52) were reported against. Ubuntu's security tracker lists espeak-ng in 24.04 (noble)
+# as "Not affected" (not vulnerable: 1.51+dfsg-12): Debian bug 1059060 was fixed in 1.51+dfsg-12, and the pinned 1.51+dfsg-12build1 is a
+# rebuild of that version, so the pinned source carries the fixes. (Checked on the web by the lead on 2026-12-03; this script cannot
+# check it offline.) A newer pin must be a version at or above -12, and tools/security-watch.json watches the part. The engine also gives
+# espeak-ng no more than about 1000 bytes of text per call (engines/kokoro/phonemize.cpp). The build runs in a folder of its own, takes about two minutes and needs gcc, make, autoconf, automake, libtool,
 # pkg-config and dpkg-dev (apt-get installs the missing ones as root). A pack of tools/deps-pack.sh was not made for it: the build is
 # small, and the pins make it exact.
 # QB_ESPEAK_POOL changes the archive address (the tests use a file:// folder).
