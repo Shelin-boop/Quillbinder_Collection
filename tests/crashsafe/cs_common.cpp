@@ -79,11 +79,11 @@ int sized(int n, int smokeMax)
 }
 
 // ================================================================ results
-namespace {
 // Component cases call the libraries in long loops of their own, without the event loop a window has.
 // Between two of their steps the events are let through (at most every 200 ms), so the watchdog of G2
 // reports a single operation that holds the thread for 10 s, not the harness's loop (shakedown
 // 2026-11-09: C-02's 20 saves in a row gave a freeze report).
+// (0.100.0: called by S-E05 between the parts of a cycle too, see cs.h)
 void heartbeat()
 {
     // 0.64.2: also S-E05, whose cycles call the libraries the same way (four cycles of 2.5 s gave a freeze report)
@@ -95,7 +95,6 @@ void heartbeat()
     last.start();
     QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
 }
-} // namespace
 
 void check(bool ok, const QString &what, const QString &detail)
 {
