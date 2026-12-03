@@ -46,6 +46,14 @@
         <source>The microphone &quot;%1&quot; could not be opened.</source>
         <translation>Das Mikrofon „%1“ konnte nicht geöffnet werden.</translation>
     </message>
+    <message>
+        <source>The microphone stopped delivering sound at %1; what was recorded up to there is kept.</source>
+        <translation>Das Mikrofon hat um %1 keinen Ton mehr geliefert; was bis dahin aufgenommen wurde, bleibt erhalten.</translation>
+    </message>
+    <message>
+        <source>The recording could not be written to %1: %2. What was recorded up to %3 s is kept.</source>
+        <translation>Die Aufnahme konnte nicht nach %1 geschrieben werden: %2. Was bis %3 s aufgenommen wurde, bleibt erhalten.</translation>
+    </message>
 </context>
 <context>
     <name>Handwriting</name>
@@ -4700,6 +4708,18 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>The model knows English only; Speech Transcription needs one for many languages.</source>
         <translation>Das Modell kennt nur Englisch; die Spracherkennung braucht eines für viele Sprachen.</translation>
     </message>
+    <message>
+        <source>The model is not loaded any more; this piece was not written.</source>
+        <translation>Das Modell ist nicht mehr geladen; dieses Stück wurde nicht geschrieben.</translation>
+    </message>
+    <message>
+        <source>not all of the sound could be written</source>
+        <translation>nicht der ganze Ton konnte geschrieben werden</translation>
+    </message>
+    <message>
+        <source>the recording&apos;s header could not be written</source>
+        <translation>der Kopf der Aufnahme konnte nicht geschrieben werden</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -5414,6 +5434,38 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Start or stop a recording (the arrow beside the button: microphone and options)</source>
         <translation>Aufnahme starten oder beenden (der Pfeil neben der Schaltfläche: Mikrofon und Einstellungen)</translation>
     </message>
+    <message>
+        <source>Speech Transcription 1.11 needs Quillbinder 0.100.0 or later.</source>
+        <translation>Speech Transcription 1.11 braucht Quillbinder 0.100.0 oder neuer.</translation>
+    </message>
+    <message>
+        <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
+        <translation>Eine Transkription läuft. Brechen Sie sie ab, um aufzunehmen, oder warten Sie, bis sie fertig ist.</translation>
+    </message>
+    <message>
+        <source>The text of &quot;%1&quot; could not be written: %2 The recording is kept and can be transcribed again.</source>
+        <translation>Der Text von „%1“ konnte nicht geschrieben werden: %2 Die Aufnahme bleibt erhalten und kann erneut transkribiert werden.</translation>
+    </message>
+    <message>
+        <source>The text of &quot;%1&quot; could not be saved. The recording is kept.</source>
+        <translation>Der Text von „%1“ konnte nicht gespeichert werden. Die Aufnahme bleibt erhalten.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: no text was found in it.</source>
+        <translation>Die Aufnahme „%1“ bleibt erhalten: Es wurde kein Text darin gefunden.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: the trash cannot take it on this drive.</source>
+        <translation>Die Aufnahme „%1“ bleibt erhalten: Der Papierkorb kann sie auf diesem Laufwerk nicht aufnehmen.</translation>
+    </message>
+    <message>
+        <source>Not started: %1 (%2)</source>
+        <translation>Nicht gestartet: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The text file cannot be written: %1</source>
+        <translation>Die Textdatei kann nicht geschrieben werden: %1</translation>
+    </message>
 </context>
 <context>
     <name>TextStatisticsTool</name>
@@ -5924,6 +5976,22 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>Recording: the text is written afterwards, with Transcribe in the list. Press the microphone again to stop.</source>
         <translation>Aufnahme läuft: Der Text wird danach mit „Transkribieren“ in der Liste geschrieben. Mit dem Mikrofon beenden Sie die Aufnahme.</translation>
+    </message>
+    <message>
+        <source>A transcription is running. Cancel it to record.</source>
+        <translation>Eine Transkription läuft. Brechen Sie sie ab, um aufzunehmen.</translation>
+    </message>
+    <message>
+        <source>The trash cannot take &quot;%1&quot; on this drive. Delete it for good?</source>
+        <translation>Der Papierkorb kann „%1“ auf diesem Laufwerk nicht aufnehmen. Endgültig löschen?</translation>
+    </message>
+    <message>
+        <source>Delete for Good</source>
+        <translation>Endgültig löschen</translation>
+    </message>
+    <message>
+        <source>Kept, because the trash cannot take it: %1</source>
+        <translation>Behalten, weil der Papierkorb sie nicht aufnehmen kann: %1</translation>
     </message>
 </context>
 <context>
@@ -26498,6 +26566,10 @@ Zustand: %3</translation>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Das Programm konnte für die Test-Transkription nicht gestartet werden: %1</translation>
     </message>
+    <message>
+        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
+        <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
+    </message>
 </context>
 <context>
     <name>TranscriptionModelWindow</name>
@@ -26564,6 +26636,14 @@ Zustand: %3</translation>
     <message>
         <source>The standard model is used again.</source>
         <translation>Das Standardmodell wird wieder verwendet.</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
+    </message>
+    <message>
+        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
+        <translation>Eine eigene Modelldatei wird unter Android nicht unterstützt: Die Prüfung braucht einen zweiten Prozess des Programms. Das verwendete Modell bleibt.</translation>
     </message>
 </context>
 <context>
@@ -26762,6 +26842,29 @@ Zustand: %3</translation>
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::WavRead</name>
+    <message>
+        <source>%1 is no WAV file.</source>
+        <translation>%1 ist keine WAV-Datei.</translation>
+    </message>
+    <message>
+        <source>%1 is damaged: its description of the sound is cut off.</source>
+        <translation>%1 ist beschädigt: Die Beschreibung des Tons ist abgeschnitten.</translation>
+    </message>
+    <message>
+        <source>%1 has a WAV format that is not read here (it takes 8, 16, 24 and 32 bit sound or 32 and 64 bit float sound, with up to 32 channels).</source>
+        <translation>%1 hat ein WAV-Format, das hier nicht gelesen wird (gelesen werden 8, 16, 24 und 32 Bit sowie 32 und 64 Bit Gleitkomma, mit bis zu 32 Kanälen).</translation>
+    </message>
+    <message>
+        <source>%1 holds no sound.</source>
+        <translation>%1 enthält keinen Ton.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kann nicht gelesen werden.</translation>
     </message>
 </context>
 </TS>

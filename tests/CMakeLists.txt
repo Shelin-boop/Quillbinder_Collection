@@ -615,6 +615,18 @@ add_dependencies(qb_v0100g_tests qb-fake-qbai)
 if(TARGET qb-speech-impl)
   add_dependencies(qb_v0100g_tests qb-speech qb-speech-impl qb-transcription-model)
 endif()
+# 0.100.0 (audit of Speech Transcription and Transcription Model, TRANSCRIPTION-1 to 15): the model check and the program loader, a failed
+# transcription keeps the recording, Record while a text is written, the WAV reader and writer, Cancel, the queue, a model file of one's own
+# (xvfb-run -a ./qb_v0100p_tests /tmp/shots)
+add_executable(qb_v0100p_tests v0100p_tests.cpp ${QB_RESOURCES_OBJECTS}
+  ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp)
+target_include_directories(qb_v0100p_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
+target_link_libraries(qb_v0100p_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100p_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100p_tests qb-fake-qbai ${APP_ID})
+if(TARGET qb-speech-impl)
+  add_dependencies(qb_v0100p_tests qb-speech qb-speech-impl qb-transcription-model)
+endif()
 # 0.99.0 (item 122): the small interface: a few round buttons, the binder and the notes as slide-in panels, the rule for Android, record only, profiles (xvfb-run -a -s "-screen 0 1920x1080x24" ./qb_v0990l_tests /tmp/shots)
 add_executable(qb_v0990l_tests v0990l_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0990l_tests PRIVATE qbui Qt6::Test)

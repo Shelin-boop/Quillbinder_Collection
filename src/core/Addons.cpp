@@ -785,7 +785,10 @@ QString trustProblem(const PackageInfo &info, Unsigned policy)
 
 PackageInfo inspect(const QByteArray &data)
 {
-    return inspectData(data, QStringLiteral(QB_APP_VERSION), 0);
+    // QB_TEST_APP_VERSION (test builds only): a suite that installs a package made for the next program version before the
+    // version number is raised
+    const QString pretend = QB_TEST_ENV("QB_TEST_APP_VERSION");
+    return inspectData(data, pretend.isEmpty() ? QStringLiteral(QB_APP_VERSION) : pretend, 0);
 }
 
 PackageInfo inspect(const QString &file)
