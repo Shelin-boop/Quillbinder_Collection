@@ -4,10 +4,10 @@
   "name": "Transcription Model",
   "version": "1.0",
   "repository": "Shelin-boop/Quillbinder_Collection",
-  "commit": "ccd10bc07269eb5189cacd24b1de1b1f8ab52acd",
+  "commit": "7d68b0357fb5a209572d7860fdd4c1827ac88f4c",
   "author": "The Quillbinder project",
   "license": "GPL-3.0-or-later",
-  "reviewed": "2026-12-02",
+  "reviewed": "2026-12-03",
   "summary": "Lets Speech Transcription use a speech model file of your own instead of its standard model, after checking it: the description in the file and a test transcription that runs in a process of its own. Needs the add-on Speech Transcription.",
   "build": {
     "packages": [
