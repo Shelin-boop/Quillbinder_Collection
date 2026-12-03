@@ -482,6 +482,22 @@ Ao baixá-lo, você aceita a licença dele: %2</translation>
         <source>Remove these folders from the disk?</source>
         <translation>Remover estas pastas do disco?</translation>
     </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Feito por um modelo de IA neste computador.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Detalhes...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Mais sobre isso em Ajuda &gt; Sobre, aba Modelos de IA</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>Núcleos do processador e descarregamento: Arquivo &gt; Opções &gt; Geral &gt; Modelos de IA.</translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
@@ -1320,6 +1336,22 @@ Ao baixá-lo, você aceita a licença dele: %2</translation>
         <source>No model is downloaded yet: download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
         <translation>Ainda não há modelo baixado: baixe o Qwen3 1.7B em Arquivo &gt; Opções &gt; Assistente de tradução.</translation>
     </message>
+    <message>
+        <source>Noun</source>
+        <translation>Substantivo</translation>
+    </message>
+    <message>
+        <source>Verb</source>
+        <translation>Verbo</translation>
+    </message>
+    <message>
+        <source>Adjective</source>
+        <translation>Adjetivo</translation>
+    </message>
+    <message>
+        <source>Adverb</source>
+        <translation>Advérbio</translation>
+    </message>
 </context>
 <context>
     <name>tp::TranslateTool</name>
@@ -1430,6 +1462,85 @@ Ao baixá-lo, você aceita a licença dele: %2</translation>
     <message>
         <source>Waiting for the model to finish loading...</source>
         <translation>Esperando o modelo terminar de carregar...</translation>
+    </message>
+    <message>
+        <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
+        <translation>O Assistente de tradução dá sugestões: traduz entre onze idiomas e revisa textos em todos eles, neste computador. Suas traduções não são precisas; confira cada uma, o que exige bom conhecimento dos dois idiomas. Baixe um modelo uma vez (ele é verificado e depois usado sem conexão).</translation>
+    </message>
+</context>
+<context>
+    <name>tp</name>
+    <message>
+        <source>The text is in the output language already: it is proofread instead.</source>
+        <translation>O texto já está no idioma de saída; em vez disso, ele é revisado.</translation>
+    </message>
+    <message>
+        <source>The engine cannot be used.</source>
+        <translation>O mecanismo não pode ser usado.</translation>
+    </message>
+    <message>
+        <source>Loading %1...</source>
+        <translation>Carregando %1...</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is not downloaded (File &gt; Options &gt; Translation Helper).</source>
+        <translation>O dicionário de %1 não foi baixado (Arquivo &gt; Opções &gt; Assistente de tradução).</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary cannot be read: %2</source>
+        <translation>Não foi possível ler o dicionário de %1: %2</translation>
+    </message>
+    <message>
+        <source>Translating needs the model: download it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Para traduzir, é preciso ter o modelo: baixe-o em Arquivo &gt; Opções &gt; Assistente de tradução.</translation>
+    </message>
+    <message>
+        <source>Working...</source>
+        <translation>Trabalhando...</translation>
+    </message>
+    <message>
+        <source>Looking the word up...</source>
+        <translation>Procurando a palavra...</translation>
+    </message>
+    <message>
+        <source>%1 is not a word; %2 may be what you meant.</source>
+        <translation>%1 não é uma palavra; talvez você quisesse dizer %2.</translation>
+    </message>
+    <message>
+        <source>The model rewrote this sentence too much; your sentence was kept. (It wrote: %1)</source>
+        <translation>O modelo reescreveu demais esta frase; sua frase foi mantida. (Ele escreveu: %1)</translation>
+    </message>
+    <message>
+        <source>The model repeated a word; your sentence was kept. (It wrote: %1)</source>
+        <translation>O modelo repetiu uma palavra; sua frase foi mantida. (Ele escreveu: %1)</translation>
+    </message>
+    <message>
+        <source>1 dash replaced by a comma (rule: no em-dashes).</source>
+        <translation>1 travessão substituído por vírgula (regra: sem travessões longos).</translation>
+    </message>
+    <message>
+        <source>%1 dashes replaced (rule: no em-dashes).</source>
+        <translation>%1 travessões substituídos (regra: sem travessões longos).</translation>
+    </message>
+    <message>
+        <source>Working: %1 of %2 sentences...</source>
+        <translation>Trabalhando: %1 de %2 frases...</translation>
+    </message>
+    <message>
+        <source>no result</source>
+        <translation>sem resultado</translation>
+    </message>
+    <message>
+        <source>1 sentence kept as you wrote it: the model&apos;s version did not look right (point at the sentence to see what it wrote).</source>
+        <translation>1 frase mantida como você a escreveu: a versão do modelo não parecia correta (aponte para a frase para ver o que ele escreveu).</translation>
+    </message>
+    <message>
+        <source>%1 sentences kept as you wrote them: the model&apos;s versions did not look right (point at a sentence to see what it wrote).</source>
+        <translation>%1 frases mantidas como você as escreveu: as versões do modelo não pareciam corretas (aponte para uma frase para ver o que ele escreveu).</translation>
+    </message>
+    <message>
+        <source>Looking for other words...</source>
+        <translation>Procurando outras palavras...</translation>
     </message>
 </context>
 </TS>

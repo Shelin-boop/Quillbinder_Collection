@@ -481,6 +481,22 @@ By downloading it you accept its license: %2</source>
         <source>Remove these folders from the disk?</source>
         <translation>Bu klasörler diskten kaldırılsın mı?</translation>
     </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Bu bilgisayardaki bir yapay zekâ modeli tarafından üretildi.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Ayrıntılar...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Daha fazlası için Yardım &gt; Hakkında, Yapay Zekâ Modelleri sekmesine bakın</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>İşlemci çekirdekleri ve bellekten kaldırma: Dosya &gt; Seçenekler &gt; Genel &gt; Yapay Zekâ Modelleri.</translation>
+    </message>
 </context>
 <context>
     <name>tp::OutputView</name>
@@ -1319,6 +1335,22 @@ By downloading it you accept its license: %2</source>
         <source>No model is downloaded yet: download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
         <translation>Henüz indirilmiş model yok: Qwen3 1.7B&apos;yi Dosya &gt; Seçenekler &gt; Çeviri Yardımcısı bölümünden indirin.</translation>
     </message>
+    <message>
+        <source>Noun</source>
+        <translation>İsim</translation>
+    </message>
+    <message>
+        <source>Verb</source>
+        <translation>Fiil</translation>
+    </message>
+    <message>
+        <source>Adjective</source>
+        <translation>Sıfat</translation>
+    </message>
+    <message>
+        <source>Adverb</source>
+        <translation>Zarf</translation>
+    </message>
 </context>
 <context>
     <name>tp::TranslateTool</name>
@@ -1429,6 +1461,85 @@ By downloading it you accept its license: %2</source>
     <message>
         <source>Waiting for the model to finish loading...</source>
         <translation>Modelin yüklenmesinin bitmesi bekleniyor...</translation>
+    </message>
+    <message>
+        <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection).</source>
+        <translation>Çeviri Yardımcısı öneriler sunar: bu bilgisayarda on bir dil arasında çeviri yapar ve hepsinde metni denetler. Çevirileri kesin değildir; her birini kontrol edin, bunun için iki dili de iyi bilmek gerekir. Bir modeli bir kez indirin (denetlenir, sonra bağlantı olmadan kullanılır).</translation>
+    </message>
+</context>
+<context>
+    <name>tp</name>
+    <message>
+        <source>The text is in the output language already: it is proofread instead.</source>
+        <translation>Metin zaten çıktı dilinde: onun yerine denetlenir.</translation>
+    </message>
+    <message>
+        <source>The engine cannot be used.</source>
+        <translation>Motor kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>Loading %1...</source>
+        <translation>%1 yükleniyor...</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is not downloaded (File &gt; Options &gt; Translation Helper).</source>
+        <translation>%1 sözlüğü indirilmemiş (Dosya &gt; Seçenekler &gt; Çeviri Yardımcısı).</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary cannot be read: %2</source>
+        <translation>%1 sözlüğü okunamıyor: %2</translation>
+    </message>
+    <message>
+        <source>Translating needs the model: download it in File &gt; Options &gt; Translation Helper.</source>
+        <translation>Çeviri için model gerekir: Dosya &gt; Seçenekler &gt; Çeviri Yardımcısı bölümünden indirin.</translation>
+    </message>
+    <message>
+        <source>Working...</source>
+        <translation>Çalışıyor...</translation>
+    </message>
+    <message>
+        <source>Looking the word up...</source>
+        <translation>Sözcük aranıyor...</translation>
+    </message>
+    <message>
+        <source>%1 is not a word; %2 may be what you meant.</source>
+        <translation>%1 bir sözcük değil; belki %2 demek istediniz.</translation>
+    </message>
+    <message>
+        <source>The model rewrote this sentence too much; your sentence was kept. (It wrote: %1)</source>
+        <translation>Model bu cümleyi çok fazla yeniden yazdı; cümleniz korundu. (Yazdığı: %1)</translation>
+    </message>
+    <message>
+        <source>The model repeated a word; your sentence was kept. (It wrote: %1)</source>
+        <translation>Model bir sözcüğü tekrarladı; cümleniz korundu. (Yazdığı: %1)</translation>
+    </message>
+    <message>
+        <source>1 dash replaced by a comma (rule: no em-dashes).</source>
+        <translation>1 tire virgülle değiştirildi (kural: uzun tire yok).</translation>
+    </message>
+    <message>
+        <source>%1 dashes replaced (rule: no em-dashes).</source>
+        <translation>%1 tire değiştirildi (kural: uzun tire yok).</translation>
+    </message>
+    <message>
+        <source>Working: %1 of %2 sentences...</source>
+        <translation>Çalışıyor: %1 / %2 cümle...</translation>
+    </message>
+    <message>
+        <source>no result</source>
+        <translation>sonuç yok</translation>
+    </message>
+    <message>
+        <source>1 sentence kept as you wrote it: the model&apos;s version did not look right (point at the sentence to see what it wrote).</source>
+        <translation>1 cümle yazdığınız gibi bırakıldı: modelin sürümü doğru görünmüyordu (ne yazdığını görmek için cümlenin üzerine gelin).</translation>
+    </message>
+    <message>
+        <source>%1 sentences kept as you wrote them: the model&apos;s versions did not look right (point at a sentence to see what it wrote).</source>
+        <translation>%1 cümle yazdığınız gibi bırakıldı: modelin sürümleri doğru görünmüyordu (ne yazdığını görmek için bir cümlenin üzerine gelin).</translation>
+    </message>
+    <message>
+        <source>Looking for other words...</source>
+        <translation>Başka sözcükler aranıyor...</translation>
     </message>
 </context>
 </TS>

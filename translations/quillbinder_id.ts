@@ -4665,6 +4665,26 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <source>The model knows English only; Speech Transcription needs one for many languages.</source>
         <translation>Model hanya mengenal bahasa Inggris; Transkripsi Ucapan memerlukan model untuk banyak bahasa.</translation>
     </message>
+    <message>
+        <source>Shortcut: Window &gt; Scratch Pad (Options &gt; Keyboard).</source>
+        <translation>Pintasan: Jendela &gt; Scratch Pad (Opsi &gt; Papan Ketik).</translation>
+    </message>
+    <message>
+        <source>%1 is no WAV file</source>
+        <translation>%1 bukan berkas WAV</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Medium</translation>
+    </message>
+    <message>
+        <source>Large v3</source>
+        <translation>Large v3</translation>
+    </message>
+    <message>
+        <source>Large v3 Turbo</source>
+        <translation>Large v3 Turbo</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -5112,6 +5132,50 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <source>whisper translates only into English: with %1 as the main language, what you say in %2 stays in %2.</source>
         <translation>whisper hanya menerjemahkan ke bahasa Inggris: dengan %1 sebagai bahasa utama, yang Anda ucapkan dalam %2 tetap dalam %2.</translation>
     </message>
+    <message>
+        <source>Model:</source>
+        <translation>Model:</translation>
+    </message>
+    <message>
+        <source>Installed:</source>
+        <translation>Terpasang:</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Hapus</translation>
+    </message>
+    <message>
+        <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
+        <translation>Berkas model whisper.cpp di Hugging Face (sumber asli yang dapat dipakai)</translation>
+    </message>
+    <message>
+        <source>Source:</source>
+        <translation>Sumber:</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Berhenti</translation>
+    </message>
+    <message>
+        <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
+        <translation>Model diunduh sekali, saat Anda memilihnya; setelah itu tidak ada yang keluar dari komputer ini. Sebelum dipakai, model diperiksa: checksum-nya, deskripsi model di dalam berkas, dan transkripsi uji singkat. Baru setelah itu model menggantikan model yang sedang dipakai, yang kemudian dihapus.</translation>
+    </message>
+    <message>
+        <source>Model File</source>
+        <translation>Berkas Model</translation>
+    </message>
+    <message>
+        <source>whisper.cpp models (*.bin);;All files (*)</source>
+        <translation>Model whisper.cpp (*.bin);;Semua berkas (*)</translation>
+    </message>
+    <message>
+        <source>none yet</source>
+        <translation>belum ada</translation>
+    </message>
+    <message>
+        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
+        <translation>Model diunduh sekali, saat Anda memilihnya (dari berkas model whisper.cpp di Hugging Face); setelah itu tidak ada yang keluar dari komputer ini. Model lain dapat dipasang dengan pengaya &quot;Model Transkripsi&quot;.</translation>
+    </message>
 </context>
 <context>
     <name>SpeechTool</name>
@@ -5238,6 +5302,14 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source>Speech</source>
         <translation>Ucapan</translation>
+    </message>
+    <message>
+        <source>The model cannot be saved in %1.</source>
+        <translation>Model tidak dapat disimpan di %1.</translation>
+    </message>
+    <message>
+        <source>The model did not pass the test transcription (%1). The model in use stays.</source>
+        <translation>Model tidak lulus transkripsi uji (%1). Model yang sedang dipakai tetap.</translation>
     </message>
 </context>
 <context>
@@ -5752,6 +5824,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <source>Finished. The text can be edited and copied now.</source>
         <translation>Selesai. Teks kini dapat diedit dan disalin.</translation>
     </message>
+    <message>
+        <source>Ready. Press the microphone (toolbar or above) to start.</source>
+        <translation>Siap. Tekan mikrofon (bilah alat atau di atas) untuk memulai.</translation>
+    </message>
 </context>
 <context>
     <name>TranscriptionModelTool</name>
@@ -5837,6 +5913,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source>The standard model is used again.</source>
         <translation>Model standar dipakai lagi.</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Transkripsi Ucapan menulis teks rekaman dengan satu model, Whisper large-v3-turbo (8 bit), yang diunduhnya lewat jendela unduhan program. Di sini Anda dapat memakai berkas model Anda sendiri: model whisper.cpp (berkas .bin) untuk banyak bahasa. Berkas itu diperiksa lebih dahulu: deskripsi di dalam berkas, dan transkripsi uji dari rekaman pendek, yang dijalankan program dalam prosesnya sendiri, sehingga berkas yang rusak tidak dapat merugikannya. Selama pengaya ini aktif, berkas tersebut menggantikan model standar; jika Anda menghapus atau menonaktifkan pengaya, model standar dipakai lagi.</translation>
     </message>
 </context>
 <context>
@@ -11047,6 +11127,10 @@ Shortcuts you set yourself stay as they are.</source>
 
 Pintasan yang Anda atur sendiri tidak berubah.</translation>
     </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Shortcuts in every program:&lt;/b&gt; give the desktop the command below.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;&lt;b&gt;Pintasan di setiap program:&lt;/b&gt; berikan perintah di bawah ini kepada desktop.&lt;/p&gt;</translation>
+    </message>
 </context>
 <context>
     <name>qb::KeywordsDialog</name>
@@ -15451,6 +15535,22 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>Teks draf kini menjadi teks &quot;%1&quot;; snapshot teks sebelumnya disimpan. Draf tetap ada di daftar.</translation>
     </message>
+    <message>
+        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
+        <translation>Pengaya ini memberi saran untuk menerjemahkan antara sebelas bahasa dan untuk ejaan serta tata bahasa Inggris. Terjemahannya tidak tepat: periksa setiap terjemahan, yang memerlukan pengetahuan praktis tentang kedua bahasa. Instal dengan Bantuan &gt; Pengaya dan Pembaruan &gt; Instal Pembaruan atau Pengaya; Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya menampilkan pengaya dan menyalakan serta mematikannya.</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, corkboard, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Penghargaan&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah Apache License 2.0: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, dengan atau tanpa biaya, dengan tetap menyertakan lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain, masing-masing di bawah lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga di menu Bantuan) mencantumkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build The Qt Company sendiri untuk Windows, di bawah GNU LGPL versi 3. Pustakanya adalah berkas Qt6*.dll terpisah dan folder plugin di samping program; masing-masing dapat diganti dengan build lain dari versi yang sama.&lt;/li&gt;&lt;li&gt;Hunspell (ejaan, dipakai di bawah Mozilla Public License 1.1) dan zlib, tertanam di dalam program.&lt;/li&gt;&lt;li&gt;Kamus ejaan bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: yang Jerman di bawah GNU GPL versi 2 atau 3, Inggris Britania di bawah GNU LGPL, Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Berkas runtime Visual C++ dari Microsoft, diteruskan tanpa perubahan sesuai ketentuan Microsoft untuk kode yang dapat didistribusikan ulang.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Pengaya untuk audio dan video membawa Qt Multimedia (GNU LGPL versi 3). Pengaya &quot;Extra Video and Audio Formats&quot; juga membawa pustaka FFmpeg seperti yang dibangun oleh The Qt Company untuk Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), berlisensi GNU LGPL 2.1 atau yang lebih baru dan dapat diganti sebagai berkas DLL terpisah; catatannya menyebutkan versi dan cara pembuatannya. Perlu tidaknya lisensi paten untuk memutar sebagian formatnya tergantung pada negara.&lt;/p&gt;&lt;p&gt;Kode sumber bagian-bagian ini, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau terkait dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, corkboard, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Penghargaan&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah Apache License 2.0: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, dengan atau tanpa biaya, dengan tetap menyertakan lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain, masing-masing di bawah lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga di menu Bantuan) mencantumkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build The Qt Company sendiri untuk Android, di bawah GNU LGPL versi 3. Pustakanya adalah berkas terpisah di dalam APK; masing-masing dapat diganti dengan build lain dari versi yang sama, atau APK dibangun ulang dari kode sumber.&lt;/li&gt;&lt;li&gt;Hunspell (ejaan, dipakai di bawah Mozilla Public License 1.1), tertanam di dalam program.&lt;/li&gt;&lt;li&gt;OpenSSL (koneksi aman untuk impor halaman web) di bawah Apache License 2.0.&lt;/li&gt;&lt;li&gt;Kamus ejaan bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: yang Jerman di bawah GNU GPL versi 2 atau 3, Inggris Britania di bawah GNU LGPL, Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Runtime C++ dari NDK Android (LLVM) serta pustaka AndroidX dan Kotlin pada bagian Java aplikasi, di bawah Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Kode sumber bagian-bagian ini, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau terkait dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, corkboard, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Penghargaan&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah Apache License 2.0: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, dengan atau tanpa biaya, dengan tetap menyertakan lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain (Qt, Hunspell, ICU, ikon Breeze, dan lainnya), masing-masing di bawah lisensinya sendiri. &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga di menu Bantuan) mencantumkannya beserta teks lengkapnya.&lt;/p&gt;&lt;p&gt;Pengaya untuk audio dan video memakai kode FFmpeg, berlisensi GNU LGPL 2.1 atau yang lebih baru; kode sumbernya, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau terkait dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -19496,6 +19596,14 @@ Proyek terbaru, tema milik Anda sendiri, tata letak, bilah alat, dan pintasan pa
     <message>
         <source>The program speaks %1 from its next start.</source>
         <translation>Program berbahasa %1 mulai dari startup berikutnya.</translation>
+    </message>
+    <message>
+        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
+        <translation>Satu pengaturan untuk setiap fungsi AI. Bawaannya tiga perempat dari jumlah inti (dibulatkan ke bawah); komputer dengan 6 inti atau kurang menyisakan satu inti bebas. Pekerjaan AI berjalan dengan prioritas rendah.</translation>
+    </message>
+    <message>
+        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
+        <translation>Model yang tidak dipakai dikeluarkan dari memori setelah waktu ini. Sebelum sebuah model dimuat, bila lebih dari separuh memori yang diperlukannya (memori komputer atau kartu grafis) sedang terpakai, model yang paling lama tidak dipakai dikeluarkan lebih dulu; bila model baru tetap akan membuat memori itu melebihi 80 %, model tidak dimuat, dan baris pesan di bawah inspektor menyebutkan alasannya. Saat sistem melaporkan kekurangan memori, model yang menganggur langsung dikeluarkan.</translation>
     </message>
 </context>
 <context>
@@ -23935,6 +24043,14 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <source>Hosting cannot be handed over now: %1</source>
         <translation>Hosting tidak dapat diserahkan sekarang: %1</translation>
     </message>
+    <message>
+        <source>This device runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>Perangkat ini menjalankan versi Live Sync Quillbinder yang lain. Perbarui kedua perangkat ke versi yang sama.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; was changed by the other devices while this device was away for a long time, and this device can no longer follow them. Leave the project and join it again.</source>
+        <translation>&quot;%1&quot; diubah oleh perangkat lain saat perangkat ini lama tidak terhubung, dan perangkat ini tidak dapat lagi mengikutinya. Keluar dari proyek dan gabung lagi.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::ServiceClient</name>
@@ -24013,6 +24129,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>no key store</source>
         <translation>tidak ada penyimpanan kunci</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time.</source>
+        <translation>Penyimpanan kunci sistem tidak menjawab tepat waktu.</translation>
     </message>
 </context>
 <context>
@@ -24985,6 +25105,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
         <translation>Perangkat ini dipasangkan sebelum versi 0.100.0. Selama tetap dipasangkan dengan cara ini, perangkat ini mengumumkan nama yang sama di setiap jaringan dan dapat diikuti. Hapus perangkat itu dan pasangkan keduanya lagi.</translation>
     </message>
+    <message>
+        <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
+        <translation>Perangkat ini dipasangkan oleh versi sebelum 0.100.0, yang tidak dapat bekerja dengan Live Sync versi ini. Perbarui ke 0.100.0 atau yang lebih baru, hapus di sini, dan pasangkan keduanya lagi.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -25831,6 +25955,14 @@ Keadaan: %3</translation>
         <source>Read Aloud Settings…</source>
         <translation>Pengaturan Baca Nyaring…</translation>
     </message>
+    <message>
+        <source>Style</source>
+        <translation>Gaya</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Kecepatan</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::ReadAloudPage</name>
@@ -26129,6 +26261,22 @@ Keadaan: %3</translation>
     <message>
         <source>The speed test failed: %1</source>
         <translation>Uji kecepatan gagal: %1</translation>
+    </message>
+    <message>
+        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
+        <translation>Baca Nyaring membacakan teks yang ditandai (atau dari kursor sampai akhir) dengan model ucapan di komputer ini. Tidak ada yang dipasang sampai Anda memasangnya di sini. Suaranya hanya diputar, tidak pernah disimpan.</translation>
+    </message>
+    <message>
+        <source>Model:</source>
+        <translation>Model:</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Otomatis</translation>
+    </message>
+    <message>
+        <source>The engine is not installed yet: install it below, then a model.</source>
+        <translation>Mesin belum terpasang: pasang di bawah, lalu sebuah model.</translation>
     </message>
 </context>
 <context>
@@ -26581,6 +26729,130 @@ Keadaan: %3</translation>
     <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Program tidak dapat dimulai untuk transkripsi uji: %1</translation>
+    </message>
+    <message>
+        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
+        <translation>Transkripsi uji berakhir tanpa jawaban: berkas rusak, atau komputer ini tidak dapat menjalankannya. Quillbinder sendiri tidak terpengaruh. Model tidak digunakan.</translation>
+    </message>
+</context>
+<context>
+    <name>speech</name>
+    <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation>Model ucapan belum diunduh. Klik untuk membuka jendela unduhan.</translation>
+    </message>
+</context>
+<context>
+    <name>readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Suara Saya</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>Salinan %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictoffer</name>
+    <message>
+        <source>Spelling Dictionary</source>
+        <translation>Kamus Ejaan</translation>
+    </message>
+    <message>
+        <source>Another download is running.</source>
+        <translation>Unduhan lain sedang berjalan.</translation>
+    </message>
+    <message>
+        <source>Downloading the %1 dictionary...</source>
+        <translation>Mengunduh kamus %1...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+</context>
+<context>
+    <name>qb::aboutdialog</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lisensi: %1</translation>
+    </message>
+    <message>
+        <source>non-commercial use only</source>
+        <translation>hanya untuk penggunaan nonkomersial</translation>
+    </message>
+    <message>
+        <source>Made by: %1</source>
+        <translation>Dibuat oleh: %1</translation>
+    </message>
+    <message>
+        <source>download %1</source>
+        <translation>unduhan %1</translation>
+    </message>
+    <message>
+        <source>memory in use about %1</source>
+        <translation>memori terpakai sekitar %1</translation>
+    </message>
+    <message>
+        <source>languages: %1</source>
+        <translation>bahasa: %1</translation>
+    </message>
+    <message>
+        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
+        <translation>Translation Helper belum terpasang. Lisensinya tercantum di sini setelah terpasang.</translation>
+    </message>
+    <message>
+        <source>AI models</source>
+        <translation>Model AI</translation>
+    </message>
+    <message>
+        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
+        <translation>Fungsi AI menjalankan modelnya di komputer ini. Tidak ada yang keluar darinya kecuali unduhan model yang Anda pilih. Setiap model memiliki lisensinya sendiri; model, lisensinya, dan rincian yang tidak ditampilkan halaman pengaturan tercantum di sini.</translation>
+    </message>
+    <message>
+        <source>All AI functions</source>
+        <translation>Semua fungsi AI</translation>
+    </message>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Baca Nyaring</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Transkripsi Ucapan</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Tulisan Tangan</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Translation Helper</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Tentang</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Rincian...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Selengkapnya di Bantuan &gt; Tentang, tab Model AI</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Dibuat oleh model AI di komputer ini.</translation>
     </message>
 </context>
 </TS>
