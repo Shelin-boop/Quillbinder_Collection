@@ -13,7 +13,7 @@
 set -euo pipefail
 COMMIT=7f2ca8f8f9a2b6ae02ea4b4b7e0ef27490568afa   # microsoft/vcpkg master, 2026-11-24
 ZLIB=1.4
-HUNSPELL=1.7.5
+HUNSPELL=1.7.6   # (Windows 0.100.0) from the overlay port packaging/windows/vcpkg-ports/hunspell
 VR=$(cygpath -u "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}")
 if [ "$(git -C "$VR" rev-parse HEAD 2> /dev/null)" != "$COMMIT" ]; then
     git -C "$VR" -c advice.detachedHead=false fetch -q --depth 1 origin "$COMMIT"
@@ -21,10 +21,10 @@ if [ "$(git -C "$VR" rev-parse HEAD 2> /dev/null)" != "$COMMIT" ]; then
 fi
 port_version() { sed -n 's/.*"version[a-z-]*": *"\([^"]*\)".*/\1/p' "$VR/ports/$1/vcpkg.json" | head -1; }
 z=$(port_version zlib)
-h=$(port_version hunspell)
+h=$(sed -n 's/.*"version[a-z-]*": *"\([^"]*\)".*/\1/p' "$(dirname "$0")/vcpkg-ports/hunspell/vcpkg.json" | head -1)
 echo "vcpkg ports at $COMMIT: zlib $z, hunspell $h"
 [ "$z" = "$ZLIB" ] || { echo "win-vcpkg.sh: vcpkg's zlib port is $z, not $ZLIB" >&2; exit 1; }
-[ "$h" = "$HUNSPELL" ] || { echo "win-vcpkg.sh: vcpkg's hunspell port is $h, not $HUNSPELL" >&2; exit 1; }
+[ "$h" = "$HUNSPELL" ] || { echo "win-vcpkg.sh: the overlay hunspell port is $h, not $HUNSPELL" >&2; exit 1; }
 if [ "${1:-}" = tool ]; then
     # the ports of a newer commit may need a newer vcpkg program than the image's (scripts/vcpkg-tool-metadata.txt)
     powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$VR/scripts/bootstrap.ps1")" -disableMetrics > /dev/null

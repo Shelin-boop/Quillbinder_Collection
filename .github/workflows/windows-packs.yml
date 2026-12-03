@@ -1,11 +1,15 @@
 # The Windows dependency packs of the engines and the encryption (Windows 0.100.0): crypto (packaging/windows/win-crypto.sh),
 # aiengine (win-ai-engine.sh, with the Vulkan SDK), onnxruntime (win-onnxruntime.sh), espeak (win-espeak.sh) and hunspell
-# (vcpkg's port). Started by hand (workflow_dispatch) on a branch; each pack is a job of its own, built only when no pack of
+# (vcpkg's port). Started by a push to a branch win-packs/... (a workflow that is not on main yet cannot be dispatched by
+# hand), the packs named in the commit message's line "[packs: ...]" (all five without one), or by hand on main; each
+# pack is a job of its own, built only when no pack of
 # its recipe is published yet (packaging/windows/win-deps-pack.sh), and published as a pre-release "not for downloading".
 # The pin line of each ("pin: <name> <recipe hash> <file> <SHA-256>") is in the job's summary: add it to
 # packaging/windows/win-packs.txt, from where windows.yml and release-windows.yml take the pack.
 name: Windows packs
 on:
+  push:
+    branches: ['win-packs/**']
   workflow_dispatch:
     inputs:
       packs:
@@ -27,8 +31,13 @@ jobs:
       - id: l
         env:
           PACKS: ${{ inputs.packs }}
+          MSG: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
+          if [ -z "$PACKS" ]; then
+            PACKS=$(printf '%s\n' "$MSG" | sed -n 's/^\[packs: *\(.*\)\]$/\1/p' | head -1)
+            [ -n "$PACKS" ] || PACKS="crypto aiengine onnxruntime espeak hunspell"
+          fi
           json=$(printf '%s\n' $PACKS | grep -xE 'crypto|aiengine|onnxruntime|espeak|hunspell' | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
           echo "packs=$json" >> "$GITHUB_OUTPUT"
           echo "$json"
@@ -65,7 +74,7 @@ jobs:
           bash packaging/windows/win-vcpkg.sh tool
           ports=zlib
           [ "${{ matrix.pack }}" = hunspell ] && ports="hunspell zlib"
-          "$VR/vcpkg.exe" install $ports --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 || { tail -60 vcpkg.log; exit 1; }
+          "$VR/vcpkg.exe" install $ports --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 || { tail -60 vcpkg.log; exit 1; }
           tail -3 vcpkg.log
       - name: Vulkan SDK
         if: matrix.pack == 'aiengine'

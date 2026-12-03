@@ -185,7 +185,7 @@ jobs:
           bash packaging/windows/win-vcpkg.sh tool >> vcpkg.log 2>&1 || { tail -30 vcpkg.log; exit 1; }
           mkdir -p .vcpkg-cache
           export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
-          "$VR/vcpkg.exe" install hunspell zlib --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
+          "$VR/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
             || { tail -60 vcpkg.log; exit 1; }
           tail -5 vcpkg.log
           if [ "$GITHUB_REPOSITORY" = Shelin-boop/Quillbinder_Collection ]; then

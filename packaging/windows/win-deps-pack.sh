@@ -55,7 +55,8 @@ recipe() {
         local vr
         vr=$(cygpath -u "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this machine}")
         echo "pack: hunspell and zlib (vcpkg, Windows x64)"
-        for p in hunspell zlib; do
+        echo "overlay ports: $(files_sum "$ROOT/packaging/windows/vcpkg-ports")"   # (Windows 0.100.0: Hunspell 1.7.6)
+        for p in zlib; do
             [ -d "$vr/ports/$p" ] || { echo "win-deps-pack.sh: no vcpkg port $p" >&2; exit 2; }
             echo "port: $p $(sed -n 's/.*"version[a-z-]*": *"\([^"]*\)".*/\1/p' "$vr/ports/$p/vcpkg.json" | head -1)#$(sed -n 's/.*"port-version": *\([0-9]*\).*/\1/p' "$vr/ports/$p/vcpkg.json" | head -1) $(files_sum "$vr/ports/$p")"
         done

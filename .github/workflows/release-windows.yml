@@ -154,7 +154,7 @@ jobs:
           bash packaging/windows/win-vcpkg.sh tool   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
           mkdir -p .vcpkg-cache
           export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
-          "$(cygpath -u "$VCPKG_INSTALLATION_ROOT")/vcpkg.exe" install hunspell zlib --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 \
+          "$(cygpath -u "$VCPKG_INSTALLATION_ROOT")/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 \
             || { tail -60 vcpkg.log; exit 1; }
           tail -5 vcpkg.log
 
@@ -698,7 +698,7 @@ jobs:
           bash packaging/windows/win-vcpkg.sh tool   # 0.93.0: the ports of a pinned vcpkg commit (zlib 1.4)
           mkdir -p .vcpkg-cache
           export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
-          "$(cygpath -u "$VCPKG_INSTALLATION_ROOT")/vcpkg.exe" install hunspell zlib --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 \
+          "$(cygpath -u "$VCPKG_INSTALLATION_ROOT")/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 \
             || { tail -60 vcpkg.log; exit 1; }
           tail -5 vcpkg.log
 
