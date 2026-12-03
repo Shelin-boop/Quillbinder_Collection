@@ -6508,6 +6508,10 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 <context>
     <name>qb::AiModelForm</name>
     <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
         <source>Whisper</source>
         <translation>Whisper</translation>
     </message>
@@ -25722,6 +25726,14 @@ Zustand: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Controller</name>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
+        <translation>Kokoro liest, weil Qwen3-TTS nicht geladen werden konnte.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
+        <translation>Kokoro liest, weil Qwen3-TTS nicht geladen werden konnte: Dafür ist nicht genug freier Speicher da.</translation>
+    </message>
     <message>
         <source>Read Aloud is waiting for the next sentence...</source>
         <translation>Vorlesen wartet auf den nächsten Satz...</translation>
