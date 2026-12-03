@@ -88,6 +88,7 @@ bool ClientSession::open(QString *error)
         for (auto it = r.constBegin(); it != r.constEnd(); ++it)
             m_revs.insert(it.key(), qint64(it.value().toDouble()));
     }
+    m_outbox->blobs().dropStalePartials(0); // LIVESYNC-1: plain leftovers of an earlier version in a sealed folder go
     return m_outbox->load(error);
 }
 

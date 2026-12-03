@@ -783,3 +783,13 @@ an upper-case id is the same id. Without the pointer rule the suite hangs, which
 chosen names and discovery keys (kept in the file, none after "They Differ"), the hourly announced id and how a paired device matches it,
 the service socket's folder and rights, the snapshot titles. The windows' texts (S-F01) and the real programs' behavior (S-F03) are checked by
 the system test's cases.
+
+## v0100n (0.100.0: Live Sync, the third audit)
+
+`qb_v0100n_tests` (no display; seconds; the forged-checkpoint part is skipped without the Botan TLS pack, the wallet part without the wallet). A
+checkpoint that names another host or base state than the trusted step, or is not signed by a member, is refused (LIVESYNC-4); the service's
+socket without `XDG_RUNTIME_DIR` is in a private folder of the user's own, a link in that place is refused, the old place (0.99.0) is known
+(LIVESYNC-3, 15); the recovery drafts are counted without reading them, a damaged one included (LIVESYNC-14); the partial files of a transfer
+and the removal of stale ones (LIVESYNC-1); the wallet's body without Qt's JSON: names with quotes, slashes and non-ASCII letters and secrets
+of every length come back, and no core file is written while it is unlocked (LIVESYNC-7). The suite sets `XDG_RUNTIME_DIR`, `XDG_CACHE_HOME` and
+`HOME` for itself and gives them back.

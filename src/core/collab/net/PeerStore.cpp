@@ -63,7 +63,9 @@ bool PeerRecord::announces(const QString &id, qint64 hour) const
 {
     if (discoveryKey.isEmpty())
         return !instanceId.isEmpty() && id == instanceId;
-    for (qint64 h = hour - 1; h <= hour + 1; ++h)
+    // LIVESYNC-10: devices on a local network often have clocks that differ by hours (a hardware clock in local time, a tablet
+    // never set): the ids of 12 hours before and after are tried (25 HMACs per peer)
+    for (qint64 h = hour - 12; h <= hour + 12; ++h)
         if (id == DeviceIdentity::announcedId(discoveryKey, h))
             return true;
     return false;

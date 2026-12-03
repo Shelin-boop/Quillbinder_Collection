@@ -110,9 +110,10 @@ bool ServiceControl::handOffHosting(const QString &program, QString *problem)
     return served;
 }
 
-bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)
+// asks the service that answers on `name` to end (W_STOP); true when none answers any more. A service that is not a background
+// service ("stopping" false: another program's window runs it) is not ended and the answer is false.
+static bool stopServiceOn(const QString &name, int timeoutMs)
 {
-    const QString name = collab::LocalLink::serverName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
     if (!collab::LocalServer::isServed(name, 300))
         return true; // none runs
     collab::LocalLink *link = collab::LocalLink::connectTo(name);
@@ -124,7 +125,7 @@ bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)
         l.exec();
     }
     bool stopping = false, answered = false;
-    connect(link, &collab::net::Link::frameReceived, link, [&](const collab::net::Frame &f) {
+    QObject::connect(link, &collab::net::Link::frameReceived, link, [&](const collab::net::Frame &f) {
         bool ok = false;
         const QJsonObject m = f.kind == collab::net::Frame::Json ? f.object(&ok) : QJsonObject();
         if (ok && collab::local::typeOf(m) == QLatin1String(collab::local::PONG) && m.value(QStringLiteral("re")).toString() == QLatin1String("stop")) {
@@ -150,6 +151,16 @@ bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)
         l.exec();
     }
     return !collab::LocalServer::isServed(name, 200);
+}
+
+bool ServiceControl::takeBackFromServiceProcess(int timeoutMs)
+{
+    const QString dir = m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir();
+    // LIVESYNC-15: a background service of 0.99.0 that kept running over the update listens on the old name (the temporary
+    // folder); it holds the hosting of the projects, so it is asked to end as well
+    const QString legacy = collab::LocalLink::legacyServerName(dir);
+    const bool oldGone = legacy.isEmpty() || stopServiceOn(legacy, timeoutMs);
+    return stopServiceOn(collab::LocalLink::serverName(dir), timeoutMs) && oldGone;
 }
 
 ServiceControl::~ServiceControl()
@@ -188,6 +199,11 @@ void ServiceControl::setEnabled(bool on)
     m_unavailable.clear();
     if (on && !m_svc->isRunning()) {
         QString err;
+        if (m_owned) {
+            const QString legacy = collab::LocalLink::legacyServerName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
+            if (!legacy.isEmpty() && collab::LocalServer::isServed(legacy, 200))
+                stopServiceOn(legacy, 5000); // LIVESYNC-15: a 0.99.0 service that survived the update (it holds the hosting)
+        }
         if (!m_svc->start(&err) && m_owned && err.contains(QLatin1String("already")) && takeBackFromServiceProcess()) {
             err.clear();
             m_svc->start(&err); // the hosting a service process kept goes on here

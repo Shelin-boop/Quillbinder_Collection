@@ -769,6 +769,12 @@ static void testStopShare(const QString &tmp)
     t.H->svc->closePairing();
     QStringList notesB;
     QObject::connect(t.B->svc.get(), &Service::notice, t.B->svc.get(), [&](const QString &n) { notesB << n; });
+    // LIVESYNC-2: a change of B that the host did not confirm (it sits in B's outbox) is not lost when the sharing ends
+    {
+        ClientSession *cs = t.B->svc->clientSession(t.uuid);
+        QString oerr;
+        check(cs && !cs->outbox().add(QJsonArray{QJsonObject{{"x", 1}}}, {}, 1, &oerr).isEmpty(), QStringLiteral("(B has a change that is not confirmed yet)"), oerr);
+    }
     check(t.H->svc->stopSharing(t.uuid), QStringLiteral("the host stops sharing"));
     auto endedAt = [&](Dev &d) {
         RegistryEntry e;
@@ -779,6 +785,13 @@ static void testStopShare(const QString &tmp)
           QStringLiteral("both other devices end their part at once: no session, the registry marks the project as stopped"));
     check(!Project::resolveProjectFile(t.replicaB).isEmpty() && !Project::resolveProjectFile(t.replicaC).isEmpty(),
           QStringLiteral("... and keep their copies as projects of their own"));
+    {
+        const QList<Service::DraftEntry> kept = t.B->svc->drafts(t.uuid);
+        check(kept.size() == 1 && kept.first().id.startsWith(QLatin1String("outbox:")) && !kept.first().reason.isEmpty() && t.B->svc->drafts(QString()).size() == 1,
+              QStringLiteral("... B's change that was not confirmed is a recovery draft, listed although the sharing has ended (LIVESYNC-2)"), QString::number(kept.size()));
+        check(!kept.isEmpty() && t.B->svc->deleteDraft(kept.first().id) && t.B->svc->drafts(t.uuid).isEmpty(), QStringLiteral("... and it can be deleted"));
+        check(t.C->svc->drafts(t.uuid).isEmpty(), QStringLiteral("... C had nothing unconfirmed: no draft"));
+    }
     check(notesB.join('|').contains(QStringLiteral("no longer shared")), QStringLiteral("... and say so"), notesB.join('|'));
     // (with the authority's 30 s without the host, a device that may host would have taken over)
     const bool noneHosts = !waitFor([&] { return t.B->svc->isHosting(t.uuid) || t.C->svc->isHosting(t.uuid); }, 3000);

@@ -206,8 +206,8 @@ static void testAnnounced()
     PeerRecord r;
     r.instanceId = QStringLiteral("0123456789abcdef");
     r.discoveryKey = key;
-    check(r.announces(now, 100000) && r.announces(now, 100001) && r.announces(now, 99999), QStringLiteral("a paired device knows the id in this hour and the two next to it"));
-    check(!r.announces(now, 100002) && !r.announces(DeviceIdentity::announcedId(other, 100000), 100000), QStringLiteral("not an id of another hour far away or of another device"));
+    check(r.announces(now, 100000) && r.announces(now, 100001) && r.announces(now, 99999), QStringLiteral("a paired device knows the id in this hour and the ones next to it"));
+    check(r.announces(now, 100012) && r.announces(now, 99988) && !r.announces(now, 100013) && !r.announces(now, 99987) && !r.announces(DeviceIdentity::announcedId(other, 100000), 100000), QStringLiteral("not an id of another hour far away or of another device"));
     check(!r.announces(r.instanceId, 100000), QStringLiteral("a device with a key is not known by its stable instance id any more"));
     PeerRecord old;
     old.instanceId = QStringLiteral("0123456789abcdef");

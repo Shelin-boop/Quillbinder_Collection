@@ -23692,6 +23692,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::collab::Service</name>
     <message>
+        <source>Sharing ended before the host confirmed it</source>
+        <translation>Das Teilen endete, bevor der Host es bestätigt hat</translation>
+    </message>
+    <message>
         <source>Hosting &quot;%1&quot; could not start: %2</source>
         <translation>Das Hosten von „%1“ konnte nicht gestartet werden: %2</translation>
     </message>
@@ -24703,6 +24707,14 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
 </context>
 <context>
     <name>qb::livesync::LiveSyncPage</name>
+    <message>
+        <source>%1 (pair again)</source>
+        <translation>%1 (erneut koppeln)</translation>
+    </message>
+    <message>
+        <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
+        <translation>Dieses Gerät wurde vor Version 0.100.0 gekoppelt. Solange es so gekoppelt bleibt, meldet sich dieses Gerät in jedem Netzwerk unter demselben Namen und kann verfolgt werden. Entfernen Sie es und koppeln Sie beide erneut.</translation>
+    </message>
     <message>
         <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>
         <translation>Live Sync hält ein Projekt auf mehreren Ihrer Geräte im selben Netzwerk gleich, solange sie verbunden sind. Es ist aus, bis Sie es einschalten. Inhalte werden zwischen Ihren gekoppelten Geräten verschlüsselt übertragen; die Dateien eines nicht verschlüsselten Projekts bleiben auf jedem Gerät lesbar, ebenso ZIP-Sicherungen eines solchen Projekts: Nutzen Sie die Verschlüsselung Ihres Geräts und ein verschlüsseltes Sicherungslaufwerk.</translation>

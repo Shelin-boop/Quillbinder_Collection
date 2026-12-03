@@ -738,6 +738,11 @@ target_link_libraries(qb_ls6_tests PRIVATE qbcore Qt6::Network)
 add_executable(qb_v0100b_tests v0100b_tests.cpp)
 target_link_libraries(qb_v0100b_tests PRIVATE qbcore Qt6::Network)
 
+# 0.100.0, the third audit of Live Sync (no display): a forged checkpoint, the socket without a runtime folder, the draft count, partial
+# transfers, the wallet's body (./qb_v0100n_tests)
+add_executable(qb_v0100n_tests v0100n_tests.cpp)
+target_link_libraries(qb_v0100n_tests PRIVATE qbcore Qt6::Network)
+
 # 0.99.0, Live Sync work package 7 (the interface): the options page, the toolbar button and its menu, the inspector tab, the
 # binder's marks, the bars, the pairing / join / hosted projects / recovery drafts windows, the wallet's passphrase dialogs,
 # "off shows nothing", and the two files routed through the write gate (xvfb-run -a ./qb_ls7_tests /tmp/shots)

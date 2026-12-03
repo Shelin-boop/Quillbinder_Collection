@@ -974,6 +974,7 @@ static const AuditEntry kAudit[] = {
     {"src/ui/MainWindow.cpp", "outside", "temporary folders of imports and removing a temporary file"},
     {"src/ui/MainWindowGroup.cpp", "outside", "a picture saved to a temporary file"},
     {"src/ui/MainWindowHelp.cpp", "outside", "moving a project folder to the trash (Delete Project) is the whole project, not a follower's file"},
+    {"src/ui/MainWindowLiveSync.cpp", "gated", "when a sharing has ended the window leaves the gate first (Project::setFollower(nullptr)) and writes what it had captured into its now own folder through safesave (LIVESYNC-2); the draft comparison's temporary file is in the private folder"},
     {"src/ui/MainWindowSettings.cpp", "gated", "exported settings go through safesave to a file the writer chooses"},
     {"src/ui/MediaView.cpp", "outside", "temporary folders of the viewer"},
     {"src/ui/MindMapController.cpp", "gated", "the board is saved by MindMap's Board::save (gated); its exports write through safesave to files the writer chooses"},
