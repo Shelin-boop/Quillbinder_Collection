@@ -82,6 +82,11 @@ struct Settings {
     int sentencePauseMs = 250;           // silence after a sentence (the model's own is cut away first), 0 .. 5000
     int paragraphPauseMs = 700;          // after a paragraph
     double innerPauseFactor = 1.0;       // the gaps inside a sentence (at commas, colons, dashes) times this: 0.25 .. 4.0; 1 = as the model made them
+    // ---- 0.100.0 (item 138, the settings page): the speed as a number (the page's slider; 0: from `speed`) and the preset the
+    // choices came from (core/ReadAloudPresets.h; "" is migrated from voice and style when the settings are loaded)
+    double speedRate = 0;                // 0.7 .. 1.4 (Sonic's speed: more is faster); 0 = speedFactor(speed)
+    QString presetId;
+    double speedValue() const { return speedRate > 0 ? speedRate : speedFactor(speed); }
     StylePoint point() const { return emotion >= 1 && expression >= 1 ? StylePoint{emotion, expression} : stylePoint(style); }
     bool barShown = true;                // the toolbar (View > Toolbars > Read Aloud): Android off, else on
     bool settingsOpened = false;         // the first click of Play has opened File > Options > Read Aloud

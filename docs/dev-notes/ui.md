@@ -2,6 +2,26 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.100.0: Read Aloud's page, voices (presets) and the pronunciation dialog (items 136 and 138)
+
+- **Options**: `OptionsDialog::SReadAloud` (before `SExtras`) is a top point with the sub pages `Voice` (`ui/ReadAloudPage.*`) and `Pronunciation`
+  (`ui/PronunciationPage.*`); the page is no longer under `SGeneral`. The icon row's cell width is computed from the longest name (`QFontMetrics`), the icons are 26 px,
+  the row scrolls (`ScrollBarAsNeeded`, minimum width at most 640 px) instead of forcing the window wide. Keep the cell width computed when a point is added.
+- **Presets** (`core/ReadAloudPresets.*`, no windows): ids `builtin:<lang>:<voice>:<style>` (18 per language, made, not stored) and `own:<n>`; the writer's own presets,
+  the ticks of the built-in ones and the hidden ones are JSON / lists in `readaloud/presets/*` of the program's settings (per computer). `Settings` holds the values in use
+  (`speedRate`, `presetId`), a preset only copies them in (`presets::apply`); `Settings::load` gives an old 0.99.0 setting (no `presetId` key) the built-in preset of its voice and style.
+  The toolbar's drop-down (`Controller::fillMenu`) lists `presets::toolbarList(effectiveLanguage)`; its action names are `readAloudPreset:<id>`. A preset is greyed by
+  `pointAvailability()` as before.
+- **The page's buttons act at once** on the presets (the Options window's Cancel does not undo them); the language, the preset chosen and the controls are kept by `apply()`.
+  Changing the language chooses the same voice of the new language (`presets::counterpart`).
+- **The model part** is `AiEngineBar` + `AiModelForm` with `setLanguageRowAllowed(false)` (the page's own language list has the program's languages). The engine row of the form appears
+  by itself when the catalog has a second speech engine (package P9's Kokoro): that is the place for the engine choice; the page has no other engine setting.
+- **Pronunciation**: `PronunciationPage` keeps a copy of the open project's list (`look::project()`), `apply()` writes `Project::setPronunciations` and `Session::setPronunciations`;
+  `Controller::start()` passes the project's list to the session at every start. `PronunciationDialog::play()` reads the respelling through `Session::shared()` with the list set empty for that call;
+  without `modelUsable()` the button is struck through and the click opens `AiModelWindow::open({"tts"})`. The hints are `PronunciationDialog::hintFor(lang)`, one `tr()` text per language.
+- **Removed models' files**: `MainWindow::createReadAloudBar()` calls `ai::setRemovedFilesProvider` with `readaloud::removedModelFiles()`.
+- Suites: `v0100j` (new); `v0990n` follows the new menu and page (presets in the menu, no model menu on the page).
+
 ## 0.100.0: the AI model menus and the download window (item 135)
 
 - Parts (each header has the API in its first comment): `ui/AiModelForm.*` (drop-down lists engine / language / size from the catalog's kinds), `ui/AiModelWindow.*`

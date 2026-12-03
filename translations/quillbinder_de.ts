@@ -15411,6 +15411,10 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>Der Text des Entwurfs ist jetzt der Text von „%1“; eine Momentaufnahme des früheren Textes bleibt erhalten. Der Entwurf bleibt in der Liste.</translation>
     </message>
+    <message>
+        <source>Voice</source>
+        <translation>Stimme</translation>
+    </message>
 </context>
 <context>
     <name>qb::ManageIconsDialog</name>
@@ -19458,6 +19462,14 @@ Ihre zuletzt verwendeten Projekte, eigene Designs, Layouts, Symbolleisten und Ta
     <message>
         <source>Opens the window with the models of all functions: size on disk, memory, whether they fit this computer, download and removal</source>
         <translation>Öffnet das Fenster mit den Modellen aller Funktionen: Größe auf dem Datenträger, Speicher, ob sie zu diesem Computer passen, Herunterladen und Entfernen</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <translation>Stimme</translation>
+    </message>
+    <message>
+        <source>Pronunciation</source>
+        <translation>Aussprache</translation>
     </message>
 </context>
 <context>
@@ -25566,6 +25578,242 @@ Zustand: %3</translation>
         <source>The speed test failed: %1</source>
         <translation>Der Geschwindigkeitstest ist fehlgeschlagen: %1</translation>
     </message>
+    <message>
+        <source>Automatic: the graphics card when the model fits into its free memory, else the computer's memory and processor.</source>
+        <translation>Automatisch: die Grafikkarte, wenn das Modell in ihren freien Speicher passt, sonst der Arbeitsspeicher und der Prozessor des Computers.</translation>
+    </message>
+    <message>
+        <source>Model speed:</source>
+        <translation>Modellgeschwindigkeit:</translation>
+    </message>
+    <message>
+        <source>Voices</source>
+        <translation>Stimmen</translation>
+    </message>
+    <message>
+        <source>The ticked voices are in the drop-down of the Read Aloud toolbar. The built-in voices cannot be changed or removed; copy one to make your own.</source>
+        <translation>Die angehakten Stimmen stehen in der Auswahlliste der Vorlesen-Werkzeugleiste. Die eingebauten Stimmen lassen sich nicht ändern oder entfernen; kopieren Sie eine, um eine eigene zu erhalten.</translation>
+    </message>
+    <message>
+        <source>Show hidden voices</source>
+        <translation>Ausgeblendete Stimmen anzeigen</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <source>Keeps the voice and the sliders below as a new voice with this name</source>
+        <translation>Speichert die Stimme und die Regler darunter als neue Stimme mit diesem Namen</translation>
+    </message>
+    <message>
+        <source>Save Changes</source>
+        <translation>Änderungen speichern</translation>
+    </message>
+    <message>
+        <source>Keeps the name, the voice and the sliders below in the voice chosen in the list</source>
+        <translation>Speichert den Namen, die Stimme und die Regler darunter in der Stimme, die in der Liste gewählt ist</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ausblenden</translation>
+    </message>
+    <message>
+        <source>Reading</source>
+        <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>Voice:</source>
+        <translation>Stimme:</translation>
+    </message>
+    <message>
+        <source>Emotion:</source>
+        <translation>Emotion:</translation>
+    </message>
+    <message>
+        <source>From whiny to happy: five steps of the voice's own style</source>
+        <translation>Von weinerlich bis fröhlich: fünf Stufen im eigenen Stil der Stimme</translation>
+    </message>
+    <message>
+        <source>Whiny</source>
+        <translation>Weinerlich</translation>
+    </message>
+    <message>
+        <source>Happy</source>
+        <translation>Fröhlich</translation>
+    </message>
+    <message>
+        <source>Expression:</source>
+        <translation>Ausdruck:</translation>
+    </message>
+    <message>
+        <source>From calm to active: five steps of the voice's own style</source>
+        <translation>Von ruhig bis aktiv: fünf Stufen im eigenen Stil der Stimme</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Ruhig</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Aktiv</translation>
+    </message>
+    <message>
+        <source>How fast the voice reads</source>
+        <translation>Wie schnell die Stimme liest</translation>
+    </message>
+    <message>
+        <source>Slower</source>
+        <translation>Langsamer</translation>
+    </message>
+    <message>
+        <source>Faster</source>
+        <translation>Schneller</translation>
+    </message>
+    <message>
+        <source>Pitch:</source>
+        <translation>Tonhöhe:</translation>
+    </message>
+    <message>
+        <source>How high the voice reads</source>
+        <translation>Wie hoch die Stimme liest</translation>
+    </message>
+    <message>
+        <source>Lower</source>
+        <translation>Tiefer</translation>
+    </message>
+    <message>
+        <source>Higher</source>
+        <translation>Höher</translation>
+    </message>
+    <message>
+        <source>Pause after a sentence:</source>
+        <translation>Pause nach einem Satz:</translation>
+    </message>
+    <message>
+        <source>Silence after each sentence</source>
+        <translation>Stille nach jedem Satz</translation>
+    </message>
+    <message>
+        <source>Short</source>
+        <translation>Kurz</translation>
+    </message>
+    <message>
+        <source>Long</source>
+        <translation>Lang</translation>
+    </message>
+    <message>
+        <source>Pause after a paragraph:</source>
+        <translation>Pause nach einem Absatz:</translation>
+    </message>
+    <message>
+        <source>Silence after each paragraph</source>
+        <translation>Stille nach jedem Absatz</translation>
+    </message>
+    <message>
+        <source>Pauses inside a sentence:</source>
+        <translation>Pausen im Satz:</translation>
+    </message>
+    <message>
+        <source>The pauses at commas, colons and dashes, shorter or longer than the voice makes them</source>
+        <translation>Die Pausen an Kommas, Doppelpunkten und Gedankenstrichen, kürzer oder länger, als die Stimme sie macht</translation>
+    </message>
+    <message>
+        <source>Shorter</source>
+        <translation>Kürzer</translation>
+    </message>
+    <message>
+        <source>Longer</source>
+        <translation>Länger</translation>
+    </message>
+    <message>
+        <source>Liveliness:</source>
+        <translation>Lebendigkeit:</translation>
+    </message>
+    <message>
+        <source>How much the voice varies from reading to reading; the middle step is the model's own</source>
+        <translation>Wie stark die Stimme von Lesung zu Lesung variiert; die mittlere Stufe ist die des Modells</translation>
+    </message>
+    <message>
+        <source>Even</source>
+        <translation>Gleichmäßig</translation>
+    </message>
+    <message>
+        <source>Lively</source>
+        <translation>Lebendig</translation>
+    </message>
+    <message>
+        <source>Same reading every time</source>
+        <translation>Jedes Mal gleich vorlesen</translation>
+    </message>
+    <message>
+        <source>The same text is read the same way each time (a fixed seed)</source>
+        <translation>Derselbe Text wird jedes Mal gleich gelesen (ein fester Startwert)</translation>
+    </message>
+    <message>
+        <source>The engine is not installed yet: install it above, then the model.</source>
+        <translation>Die Engine ist noch nicht installiert: Installieren Sie sie oben, dann das Modell.</translation>
+    </message>
+    <message>
+        <source>The model is not installed yet: download it above.</source>
+        <translation>Das Modell ist noch nicht installiert: Laden Sie es oben herunter.</translation>
+    </message>
+    <message>
+        <source>%1 (hidden)</source>
+        <translation>%1 (ausgeblendet)</translation>
+    </message>
+    <message>
+        <source>Built-in voice</source>
+        <translation>Eingebaute Stimme</translation>
+    </message>
+    <message>
+        <source>Your voice</source>
+        <translation>Ihre Stimme</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Einblenden</translation>
+    </message>
+    <message>
+        <source>Takes a built-in voice out of the list and the toolbar, or brings it back</source>
+        <translation>Nimmt eine eingebaute Stimme aus der Liste und der Werkzeugleiste oder bringt sie zurück</translation>
+    </message>
+    <message>
+        <source>Only built-in voices can be hidden; remove your own</source>
+        <translation>Nur eingebaute Stimmen lassen sich ausblenden; eigene entfernen Sie</translation>
+    </message>
+    <message>
+        <source>Built-in voices cannot be removed</source>
+        <translation>Eingebaute Stimmen lassen sich nicht entfernen</translation>
+    </message>
+    <message>
+        <source>Built-in voices cannot be changed: use Add for a voice of your own</source>
+        <translation>Eingebaute Stimmen lassen sich nicht ändern: Verwenden Sie Hinzufügen für eine eigene Stimme</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>default</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>My Voice</source>
+        <translation>Meine Stimme</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
@@ -25973,6 +26221,127 @@ Zustand: %3</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PronunciationDialog</name>
+    <message>
+        <source>Spell the word the way it sounds, in short pieces joined by hyphens or blanks. A long vowel: double it or add a letter ("ee" as in "meet", "oo" as in "moon", "ay" as in "day"). A short vowel: one letter ("a" as in "cat", "i" as in "sit"). Stress: write the stressed piece in capitals ("ba-NA-na"). A hard "g" is "g", a soft one "j". Example: "colonel" -&gt; "KER-nul".</source>
+        <translation>Schreiben Sie das Wort so, wie es klingt, in kurzen Stücken, die durch Bindestriche oder Leerzeichen verbunden sind. Ein langer Vokal: verdoppeln Sie ihn oder fügen Sie einen Buchstaben hinzu ("ee" wie in "meet", "oo" wie in "moon", "ay" wie in "day"). Ein kurzer Vokal: ein Buchstabe ("a" wie in "cat", "i" wie in "sit"). Betonung: Schreiben Sie das betonte Stück in Großbuchstaben ("ba-NA-na"). Ein hartes "g" ist "g", ein weiches "j". Beispiel: "colonel" -&gt; "KER-nul".</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with "h" or a doubled vowel ("Ruhe", "Beet"); short vowel: before a doubled consonant ("Bett", "Mutter"). Stress: the stressed syllable in capitals ("ba-NA-ne"). German spellings of sounds: "sch" for the sh sound, "z" for ts, "w" for English v, "j" for English y, "ch" as in "ich" or "ach". Example: "Orange" -&gt; "o-RANG-sche".</source>
+        <translation>Schreiben Sie das Wort so, wie ein deutscher Leser es spricht. Langer Vokal: ein Vokal vor einem einzelnen Konsonanten oder mit "h" oder einem doppelten Vokal ("Ruhe", "Beet"); kurzer Vokal: vor einem doppelten Konsonanten ("Bett", "Mutter"). Betonung: die betonte Silbe in Großbuchstaben ("ba-NA-ne"). Deutsche Schreibweisen von Lauten: "sch" für den Sch-Laut, "z" für ts, "w" für das englische v, "j" für das englische y, "ch" wie in "ich" oder "ach". Beispiel: "Orange" -&gt; "o-RANG-sche".</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals ("ba-NA-na"). Spanish spellings of sounds: "j" for the throaty h, "gu" before e or i for a hard g, "qu" or "k" for k, "ll" or "y" for the y sound, "gü" for gw; "h" is silent. Example: "whisky" -&gt; "güis-ki".</source>
+        <translation>Schreiben Sie das Wort so, wie ein spanischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Spanisch hat fünf Vokale (a e i o u) und keine langen oder kurzen. Betonung: die betonte Silbe in Großbuchstaben ("ba-NA-na"). Spanische Schreibweisen von Lauten: "j" für das kehlige h, "gu" vor e oder i für ein hartes g, "qu" oder "k" für k, "ll" oder "y" für den j-Laut, "gü" für gw; "h" bleibt stumm. Beispiel: "whisky" -&gt; "güis-ki".</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: "é" (closed) and "è" (open) differ, "ou" is the oo sound, "u" the rounded ee sound, "eu" the rounded e. Nasal vowels are written "an", "on", "in". Stress falls on the last syllable of a group: write it in capitals ("ba-na-NE"). "ch" is the sh sound, "j" the zh sound, "gn" the ny sound. Example: "week-end" -&gt; "ouik-ènd".</source>
+        <translation>Schreiben Sie das Wort so, wie ein französischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Vokale: "é" (geschlossen) und "è" (offen) unterscheiden sich, "ou" ist der U-Laut, "u" der gerundete I-Laut, "eu" das gerundete e. Nasale Vokale schreibt man "an", "on", "in". Die Betonung liegt auf der letzten Silbe einer Gruppe: Schreiben Sie sie in Großbuchstaben ("ba-na-NE"). "ch" ist der Sch-Laut, "j" der stimmhafte Sch-Laut, "gn" der nj-Laut. Beispiel: "week-end" -&gt; "ouik-ènd".</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: "é" and "ó" are open, "ê" and "ô" closed. Nasal sounds: "ão", "ã", "em", "om". Stress: the stressed syllable in capitals ("ba-NA-na"). "ch" is the sh sound, "lh" the ly sound, "nh" the ny sound, "ss" a sharp s, a single "s" between vowels sounds like z. Example: "mouse" -&gt; "mau-zi".</source>
+        <translation>Schreiben Sie das Wort so, wie ein portugiesischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Offene und geschlossene Vokale: "é" und "ó" sind offen, "ê" und "ô" geschlossen. Nasallaute: "ão", "ã", "em", "om". Betonung: die betonte Silbe in Großbuchstaben ("ba-NA-na"). "ch" ist der Sch-Laut, "lh" der lj-Laut, "nh" der nj-Laut, "ss" ein scharfes s, ein einzelnes "s" zwischen Vokalen klingt wie ein weiches s. Beispiel: "mouse" -&gt; "mau-zi".</translation>
+    </message>
+    <message>
+        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard ("pala" and "palla" differ). "e" and "o" can be open ("è", "ò") or closed ("é", "ó"). Stress: the stressed syllable in capitals ("ba-NA-na"). Italian spellings of sounds: "c" and "g" before e or i are soft (ch and j sounds), "ch" and "gh" keep them hard, "sc" before e or i is the sh sound, "gn" the ny sound. Example: "weekend" -&gt; "uìk-end".</source>
+        <translation>Schreiben Sie das Wort so, wie ein italienischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Doppelte Konsonanten hört man ("pala" und "palla" unterscheiden sich). "e" und "o" können offen ("è", "ò") oder geschlossen ("é", "ó") sein. Betonung: die betonte Silbe in Großbuchstaben ("ba-NA-na"). Italienische Schreibweisen von Lauten: "c" und "g" vor e oder i sind weich (tsch- und dsch-Laut), "ch" und "gh" halten sie hart, "sc" vor e oder i ist der Sch-Laut, "gn" der nj-Laut. Beispiel: "weekend" -&gt; "uìk-end".</translation>
+    </message>
+    <message>
+        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals ("ба-НА-н"). Unstressed "о" sounds like "а" and unstressed "е" like "и": write what you hear. Hard and soft consonants are set by the vowel after them: "а, о, у, ы, э" keep the consonant hard, "я, ё, ю, и, е" make it soft. Example: "хот-дог" -&gt; "хот-ДОГ".</source>
+        <translation>Schreiben Sie das Wort kyrillisch so, wie ein russischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Betonung: die betonte Silbe in Großbuchstaben ("ба-НА-н"). Unbetontes "о" klingt wie "а" und unbetontes "е" wie "и": Schreiben Sie, was Sie hören. Harte und weiche Konsonanten bestimmt der Vokal danach: "а, о, у, ы, э" lassen den Konsonanten hart, "я, ё, ю, и, е" machen ihn weich. Beispiel: "хот-дог" -&gt; "хот-ДОГ".</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and change the spelling until it sounds right.</source>
+        <translation>Schreiben Sie das Wort so, wie ein Leser der Sprache es ausspräche, in kurzen Stücken, die durch Bindestriche verbunden sind. Markieren Sie das betonte Stück mit Großbuchstaben. Schreiben Sie jeden Laut mit den Buchstaben, die Ihre Sprache dafür verwendet; probieren Sie das Wort mit Wiedergabe und ändern Sie die Schreibweise, bis es richtig klingt.</translation>
+    </message>
+    <message>
+        <source>Pronunciation</source>
+        <translation>Aussprache</translation>
+    </message>
+    <message>
+        <source>The word as you write it</source>
+        <translation>Das Wort, wie Sie es schreiben</translation>
+    </message>
+    <message>
+        <source>Word:</source>
+        <translation>Wort:</translation>
+    </message>
+    <message>
+        <source>How it is spoken, spelled out</source>
+        <translation>Wie es gesprochen wird, ausgeschrieben</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Wiedergabe</translation>
+    </message>
+    <message>
+        <source>Spoken as:</source>
+        <translation>Gesprochen als:</translation>
+    </message>
+    <message>
+        <source>Hints for:</source>
+        <translation>Hinweise für:</translation>
+    </message>
+    <message>
+        <source>The entry counts for every language of this project; the hints only help you to spell it for the language that reads it.</source>
+        <translation>Der Eintrag gilt für jede Sprache dieses Projekts; die Hinweise helfen Ihnen nur, ihn für die Sprache zu schreiben, die ihn liest.</translation>
+    </message>
+    <message>
+        <source>Reads the respelling with the voice that is set for Read Aloud</source>
+        <translation>Liest die Ausspracheschreibung mit der Stimme, die für Vorlesen eingestellt ist</translation>
+    </message>
+    <message>
+        <source>No Read Aloud model is installed: click to open the download window</source>
+        <translation>Es ist kein Vorlesen-Modell installiert: Klicken öffnet das Download-Fenster</translation>
+    </message>
+    <message>
+        <source>Write how the word is spoken first.</source>
+        <translation>Schreiben Sie zuerst, wie das Wort gesprochen wird.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PronunciationPage</name>
+    <message>
+        <source>Words that the voice reads wrongly (names, made-up words, foreign words) with a spelling that it reads right. The list belongs to this project and counts for every language of it.</source>
+        <translation>Wörter, die die Stimme falsch liest (Namen, erfundene Wörter, Fremdwörter), mit einer Schreibweise, die sie richtig liest. Die Liste gehört zu diesem Projekt und gilt für jede seiner Sprachen.</translation>
+    </message>
+    <message>
+        <source>Open a project to keep a pronunciation list: it is saved in the project.</source>
+        <translation>Öffnen Sie ein Projekt, um eine Aussprache-Liste zu führen: Sie wird im Projekt gespeichert.</translation>
+    </message>
+    <message>
+        <source>Word</source>
+        <translation>Wort</translation>
+    </message>
+    <message>
+        <source>Spoken as</source>
+        <translation>Gesprochen als</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation>Ändern...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+</context>
+<context>
+    <name>readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Meine Stimme</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>%1 Kopie</translation>
     </message>
 </context>
 </TS>

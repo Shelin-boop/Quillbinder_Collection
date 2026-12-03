@@ -117,6 +117,12 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
 
 void AiModelForm::setAllModelsButton(bool on) { m_all->setVisible(on); }
 
+void AiModelForm::setLanguageRowAllowed(bool on)
+{
+    m_languageAllowed = on;
+    m_languageRow->setVisible(on && m_language->count() > 1);
+}
+
 QString AiModelForm::model() const { return m_size->currentData().toString(); }
 
 bool AiModelForm::rowVisible(Row r) const
@@ -215,7 +221,7 @@ void AiModelForm::fillLanguages(const QString &want)
     if (at < 0)   // the program's own language when the function has it
         at = m_language->findData(QLocale().name().section(QLatin1Char('_'), 0, 0));
     m_language->setCurrentIndex(at >= 0 ? at : 0);
-    m_languageRow->setVisible(m_language->count() > 1);
+    m_languageRow->setVisible(m_languageAllowed && m_language->count() > 1);
 }
 
 void AiModelForm::fillSizes(const QString &wantModel)

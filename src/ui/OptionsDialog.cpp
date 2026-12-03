@@ -1,5 +1,6 @@
 #include "ui/OptionsDialog.h"
 #include "ui/handwriting/HandwritingPage.h"
+#include "ui/PronunciationPage.h"
 #include "ui/ReadAloudPage.h"
 #include "ui/AiModelWindow.h"
 #include "core/AiCatalog.h"
@@ -288,12 +289,13 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     m_pages->setWrapping(false);
     m_pages->setMovement(QListView::Static);
     m_pages->setResizeMode(QListView::Adjust);
-    m_pages->setIconSize(QSize(32, 32));
+    m_pages->setIconSize(QSize(26, 26)); // 0.100.0: a little smaller (32 px before) so that the twelve points fit the small interface and the tablets
     // each item as wide as its grid cell: without that the names are cut to the icon's width
-    const QSize cell(98, 62);
-    m_pages->setGridSize(cell);
-    m_pages->setFixedHeight(cell.height() + 8);
-    m_pages->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    // 0.100.0: twelve points; the cells are as wide as the widest name needs (98 x 62 with eleven points before), and a row wider than the
+    // window (the small interface, a tablet) scrolls instead of making the window wider
+    QSize cell(78, 54);
+    m_pages->setFixedHeight(cell.height() + 8 + 14);
+    m_pages->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_pages->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_pages->setFrameShape(QFrame::NoFrame);
     m_pages->setBackgroundRole(QPalette::Window);
@@ -305,13 +307,22 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
         {tr("Sharing"), QStringLiteral("document-export")},     {tr("Backup"), QStringLiteral("backup")},
         {tr("Encryption"), QStringLiteral("lock")},
         {tr("Live Sync"), QStringLiteral("view-refresh")},
+        {tr("Read Aloud"), QStringLiteral("player-volume")},
         {tr("Extras"), QStringLiteral("qb-mindmap")}};
+    {
+        const QFontMetrics fm(m_pages->font());
+        int widest = 70;
+        for (const auto &s : sections)
+            widest = qMax(widest, fm.horizontalAdvance(s.first) + 12);
+        cell.setWidth(widest);   // (the longest name, also in another language, fits its cell)
+        m_pages->setGridSize(cell);
+    }
     for (const auto &s : sections) {
         auto *li = new QListWidgetItem(icons::action(s.second), s.first, m_pages);
         li->setTextAlignment(Qt::AlignHCenter | Qt::AlignBottom);
         li->setSizeHint(cell - QSize(4, 2));
     }
-    m_pages->setMinimumWidth(cell.width() * int(sections.size()) + 4);
+    m_pages->setMinimumWidth(qMin(cell.width() * int(sections.size()) + 4, 640));
     lay->addWidget(m_pages);
 
     m_stack = new QStackedWidget(this);
@@ -326,6 +337,7 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     m_stack->addWidget(backupSection());
     m_stack->addWidget(encryptionSection());
     m_stack->addWidget(new livesync::LiveSyncPage(this)); // 0.99.0 (Live Sync)
+    m_stack->addWidget(readAloudSection()); // 0.100.0: Read Aloud's own point (it was a page of General)
     m_stack->addWidget(extrasSection());
     // writing tools with a section of their own (0.61): an icon after Extras each
     toolhost::host().attachTools();
@@ -357,7 +369,7 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
         li->setToolTip(t->name());
         m_toolSectionIds << t->id();
     }
-    m_pages->setMinimumWidth(cell.width() * m_pages->count() + 4);
+    m_pages->setMinimumWidth(qMin(cell.width() * m_pages->count() + 4, 640));
     // 0.90.1 (the usability review of 0.90.0, UR-02): on a screen lower than the window (a 1366 x 768 laptop) the pages
     // scroll; before, OK and Cancel could lie under the desktop's panel
     auto *stackScroll = new QScrollArea(this);
@@ -552,6 +564,17 @@ QStringList OptionsDialog::pageNames(int section) const
         for (int i = 0; i < t->count(); ++i)
             out << t->tabText(i);
     return out;
+}
+
+// ==================================================================== Read Aloud (0.100.0)
+
+QWidget *OptionsDialog::readAloudSection()
+{
+    // 0.99.0 (item 114) had the page under General; since 0.100.0 (items 136, 138) the top point Read Aloud has the voice page and,
+    // under it, the pronunciation list of the open project
+    m_readAloud = new readaloud::ReadAloudPage;
+    m_pronunciation = new PronunciationPage(look::project());
+    return subPages(SReadAloud, {{tr("Voice"), m_readAloud}, {tr("Pronunciation"), m_pronunciation}}, QStringLiteral("optReadAloudPages"));
 }
 
 // ==================================================================== General
@@ -786,9 +809,6 @@ QWidget *OptionsDialog::generalSection()
     // 0.99.0 (item 112): File > Options > Handwriting, a page of its own in the list (like AI Models); kept per device
     m_handwriting = new handwriting::HandwritingPage;
     pages.append({tr("Handwriting"), m_handwriting});
-    // 0.99.0 (item 114): File > Options > Read Aloud (the engine and the models, the language, the device); kept per device
-    m_readAloud = new readaloud::ReadAloudPage;
-    pages.append({tr("Read Aloud"), m_readAloud});
 
     // the writing tools' sections (the scratch pad's folder and the like): a page each
     toolhost::host().attachTools();
@@ -2885,6 +2905,8 @@ void OptionsDialog::apply()
         m_handwriting->apply();
     if (m_readAloud)
         m_readAloud->apply();
+    if (m_pronunciation)
+        m_pronunciation->apply();
     if (m_encryption) {
         QStringList errors;
         if (!m_encryption->apply(&errors))

@@ -1,5 +1,7 @@
 #include "core/ReadAloud.h"
 
+#include "core/ReadAloudPresets.h"
+
 #include "core/ModelMemory.h"
 #include "core/ReadAloudAudio.h"
 #include "core/Zip.h"
@@ -102,6 +104,7 @@ void Settings::clamp()
     sentencePauseMs = qBound(0, sentencePauseMs, 5000);
     paragraphPauseMs = qBound(0, paragraphPauseMs, 5000);
     innerPauseFactor = qBound(0.25, innerPauseFactor, 4.0);
+    speedRate = speedRate > 0 ? qBound(0.7, speedRate, 1.4) : 0.0;
 }
 
 // 0.100.0: what a setting of 0.99.0 may name that is gone now: Pocket TTS and the other sizes of Qwen3-TTS. The settings switch to the
@@ -149,8 +152,13 @@ Settings Settings::load()
     s.sentencePauseMs = q.value(QStringLiteral("sentencePauseMs"), s.sentencePauseMs).toInt();
     s.paragraphPauseMs = q.value(QStringLiteral("paragraphPauseMs"), s.paragraphPauseMs).toInt();
     s.innerPauseFactor = q.value(QStringLiteral("innerPauseFactor"), s.innerPauseFactor).toDouble();
+    s.speedRate = q.value(QStringLiteral("speedRate"), s.speedRate).toDouble();
+    const bool hadPreset = q.contains(QStringLiteral("presetId"));
+    s.presetId = q.value(QStringLiteral("presetId")).toString();
     q.endGroup();
     s.clamp();
+    if (!hadPreset)   // the settings of 0.99.0 (a voice and a style): the built-in preset of that voice and style
+        s.presetId = presets::builtInId(effectiveLanguage(s), s.voice, s.style);
     return s;
 }
 
@@ -174,11 +182,15 @@ void Settings::save() const
     q.setValue(QStringLiteral("sentencePauseMs"), sentencePauseMs);
     q.setValue(QStringLiteral("paragraphPauseMs"), paragraphPauseMs);
     q.setValue(QStringLiteral("innerPauseFactor"), innerPauseFactor);
+    q.setValue(QStringLiteral("speedRate"), speedRate);
+    q.setValue(QStringLiteral("presetId"), presetId);
     q.endGroup();
 }
 
 QString Settings::summary() const
 {
+    if (const presets::Preset p = presets::byId(presetId); !p.id.isEmpty())
+        return p.name;
     return QStringLiteral("%1 · %2 · %3").arg(voiceLabel(voice), styleLabel(style), speedLabel(speed));
 }
 
@@ -1248,7 +1260,7 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     w->device = s.device;
     w->language = lang;
     w->voice = voice;
-    w->speed = speedFactor(s.speed);
+    w->speed = m_settings.speedValue();
     w->pitch = m_settings.pitch;
     w->options.temperature = m_settings.temperature;
     w->options.seed = m_settings.seed;

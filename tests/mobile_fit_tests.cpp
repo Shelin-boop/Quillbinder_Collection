@@ -17,6 +17,7 @@
 //    changed at every size, upright too.
 //  - The AI model windows (0.100.0): the download window (all models, one function), the Handwriting install dialog with the
 //    model menus: inside the screen, buttons in view, one closes it, Back closes it.
+//  - File > Options > Read Aloud (the Voice and Pronunciation pages) and the dialog of one pronunciation entry (0.100.0): the same.
 //  - The pin of the fixed mind map on the selected row, by a click on it and by the row's menu; a tap on a row's
 //    padlock shows its text.
 
@@ -35,6 +36,8 @@
 #include "ui/handwriting/Recognizer.h"
 #include "ui/BinderPanel.h"
 #include "ui/MainWindow.h"
+#include "ui/OptionsDialog.h"
+#include "ui/PronunciationDialog.h"
 #include "ui/Theme.h"
 #include "ui/WindowCare.h"
 #include "ui/Zoom.h"
@@ -718,6 +721,31 @@ static void aiModelChecks(MainWindow &w)
     report(seen, QStringLiteral("the window that a missing model chosen in the menus opens"));
 }
 
+// ------------------------------------------------------------------ Read Aloud's page and the pronunciation dialog (0.100.0)
+
+// File > Options > Read Aloud (the Voice page and the Pronunciation page; the icon row has twelve points) and the dialog of one
+// pronunciation entry: each inside the screen, its buttons in view, one closes it, Back closes it
+static void readAloudChecks(MainWindow &w)
+{
+    info(QStringLiteral("---- File > Options > Read Aloud and the pronunciation dialog (%1)").arg(sizeName));
+    auto report = [&](const Seen &s, const QString &what) {
+        const bool ok = !s.window.isEmpty() && s.fits && s.buttonsIn && s.closable && s.byBack;
+        check(ok, QStringLiteral("%1: inside the screen, its buttons in view, one of them closes it, and Back closes it").arg(what),
+              s.window.isEmpty() ? QStringLiteral("not opened") : s.why);
+    };
+    for (const QString &page : {QStringLiteral("Voice"), QStringLiteral("Pronunciation")}) {
+        Seen seen;
+        QTimer::singleShot(500, &w, [&] { seen = measure(&w, QStringLiteral("readAloud") + page); });
+        OptionsDialog::run(&w, [&page](OptionsDialog &d) { d.showSection(OptionsDialog::SReadAloud, page); });
+        report(seen, QStringLiteral("File > Options > Read Aloud > %1").arg(page));
+    }
+    Seen seen;
+    QTimer::singleShot(500, &w, [&] { seen = measure(&w, QStringLiteral("pronunciationDialog")); });
+    PronunciationDialog dlg({QStringLiteral("Word"), QStringLiteral("Wurd")}, &w);
+    dlg.exec();
+    report(seen, QStringLiteral("the pronunciation dialog"));
+}
+
 // ------------------------------------------------------------------ updates and the add-ons the APK carries
 
 static void updateChecks()
@@ -900,7 +928,7 @@ int main(int argc, char **argv)
     info(QStringLiteral("(screen %1, main window %2)").arg(rectText(area), rectText(w.geometry())));
     shot(&w, QStringLiteral("main"));
 
-    // QB_FIT_ONLY="keys menus ..." runs some parts only (line, keys, keyboard, marks, back, about, menus, windows, updates, models)
+    // QB_FIT_ONLY="keys menus ..." runs some parts only (line, keys, keyboard, marks, back, about, menus, windows, updates, models, readaloud)
     const QStringList only = qEnvironmentVariable("QB_FIT_ONLY").split(QLatin1Char(' '), Qt::SkipEmptyParts);
     auto run = [&only](const char *name) { return only.isEmpty() || only.contains(QLatin1String(name)); };
     if (run("line"))
@@ -923,6 +951,8 @@ int main(int argc, char **argv)
         updateChecks();
     if (run("models"))
         aiModelChecks(w);
+    if (run("readaloud"))
+        readAloudChecks(w);
 
     w.close();
     delete wp;

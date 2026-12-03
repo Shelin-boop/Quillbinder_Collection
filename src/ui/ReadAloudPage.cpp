@@ -2,17 +2,25 @@
 
 #include "core/AiEngine.h"
 #include "ui/AiDownloads.h"
-#include "ui/AiInstallPanel.h"
+#include "ui/AiEngineBar.h"
+#include "ui/AiModelForm.h"
 #include "ui/Language.h"
 #include "ui/OptionStorage.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QGroupBox>
+#include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QLocale>
+#include <QPushButton>
+#include <QSlider>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
+#include <cmath>
 
 namespace qb {
 namespace readaloud {
@@ -25,6 +33,19 @@ QString ReadAloudPage::languageLabel(const QString &code)
     return name;
 }
 
+const QList<double> &ReadAloudPage::livelySteps()
+{
+    // five steps around the engine's own temperature (0 = nothing is passed: the engine's default, the middle step)
+    static const QList<double> v = {0.6, 0.75, 0.0, 1.05, 1.2};
+    return v;
+}
+
+const QList<double> &ReadAloudPage::innerPauseSteps()
+{
+    static const QList<double> v = {0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0};
+    return v;
+}
+
 static void enableItem(QComboBox *c, int index, bool on, const QString &tip = QString())
 {
     if (auto *m = qobject_cast<QStandardItemModel *>(c->model())) {
@@ -33,10 +54,20 @@ static void enableItem(QComboBox *c, int index, bool on, const QString &tip = QS
     }
 }
 
+static int nearestIndex(const QList<double> &steps, double v)
+{
+    int best = 0;
+    for (int i = 1; i < steps.size(); ++i)
+        if (std::fabs(steps[i] - v) < std::fabs(steps[best] - v))
+            best = i;
+    return best;
+}
+
 ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
 {
     setObjectName(QStringLiteral("readAloudPage"));
     m_keep = Config::instance().get();
+    m_presetId = m_keep.presetId;
     auto *lay = new QVBoxLayout(this);
 
     auto *intro = new QLabel(tr("Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this "
@@ -45,60 +76,177 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     intro->setWordWrap(true);
     lay->addWidget(intro);
 
+    // ---- the model: language, engine line, the short model form, device and speed test
     auto *box = new QGroupBox(tr("Voice model"), this);
-    auto *f = new QFormLayout(box);
+    auto *bl = new QVBoxLayout(box);
+    auto *f = new QFormLayout;
     m_language = new QComboBox(box);
     m_language->setObjectName(QStringLiteral("raLanguage"));
     f->addRow(tr("Language:"), m_language);
-    m_model = new QComboBox(box);
-    m_model->setObjectName(QStringLiteral("raModel"));
-    f->addRow(tr("Model:"), m_model);
+    bl->addLayout(f);
+    m_engineBar = new AiEngineBar(ai::aiEngineId(), box);
+    bl->addWidget(m_engineBar);
+    m_form = new AiModelForm({QStringLiteral("tts")}, box);
+    m_form->setLanguageRowAllowed(false);   // the language is chosen above (the program's languages, as the presets belong to them)
+    bl->addWidget(m_form);
+    auto *f2 = new QFormLayout;
     m_device = new QComboBox(box);
     m_device->setObjectName(QStringLiteral("raDevice"));
     m_device->setToolTip(tr("Automatic: the graphics card when the model fits into its free memory, else the computer's memory "
                             "and processor."));
-    f->addRow(tr("Device:"), m_device);
+    f2->addRow(tr("Device:"), m_device);
     m_speed = new QLabel(box);
     m_speed->setObjectName(QStringLiteral("raSpeed"));
     m_speed->setWordWrap(true);
-    f->addRow(tr("Speed:"), m_speed);
+    f2->addRow(tr("Model speed:"), m_speed);
     m_state = new QLabel(box);
     m_state->setObjectName(QStringLiteral("raState"));
     m_state->setWordWrap(true);
-    f->addRow(m_state);
+    f2->addRow(m_state);
+    bl->addLayout(f2);
     lay->addWidget(box);
 
     // 0.99.0: where each value is kept (File > Options tells it in the tool tip, as on the other pages): the program's,
     // for this computer's models
     qb::optstore::mark(m_language, QStringLiteral("readaloud/language"));
-    qb::optstore::mark(m_model, QStringLiteral("readaloud/model"));
     qb::optstore::mark(m_device, QStringLiteral("readaloud/device"));
 
-    m_panel = new AiInstallPanel(ai::aiEngineId(), {QStringLiteral("tts")}, this);
-    lay->addWidget(m_panel, 1);
+    // ---- the presets
+    auto *pbox = new QGroupBox(tr("Voices"), this);
+    auto *pl = new QVBoxLayout(pbox);
+    auto *phint = new QLabel(tr("The ticked voices are in the drop-down of the Read Aloud toolbar. The built-in voices cannot be "
+                                "changed or removed; copy one to make your own."),
+                             pbox);
+    phint->setWordWrap(true);
+    pl->addWidget(phint);
+    m_presets = new QListWidget(pbox);
+    m_presets->setObjectName(QStringLiteral("raPresets"));
+    m_presets->setMinimumHeight(120);
+    m_presets->setSelectionMode(QAbstractItemView::SingleSelection);
+    pl->addWidget(m_presets);
+    m_showHidden = new QCheckBox(tr("Show hidden voices"), pbox);
+    m_showHidden->setObjectName(QStringLiteral("raShowHidden"));
+    pl->addWidget(m_showHidden);
+    auto *nameRow = new QHBoxLayout;
+    nameRow->addWidget(new QLabel(tr("Name:"), pbox));
+    m_name = new QLineEdit(pbox);
+    m_name->setObjectName(QStringLiteral("raPresetName"));
+    nameRow->addWidget(m_name, 1);
+    pl->addLayout(nameRow);
+    auto *buttons = new QHBoxLayout;
+    m_add = new QPushButton(tr("Add"), pbox);
+    m_add->setObjectName(QStringLiteral("raPresetAdd"));
+    m_add->setToolTip(tr("Keeps the voice and the sliders below as a new voice with this name"));
+    m_save = new QPushButton(tr("Save Changes"), pbox);
+    m_save->setObjectName(QStringLiteral("raPresetSave"));
+    m_save->setToolTip(tr("Keeps the name, the voice and the sliders below in the voice chosen in the list"));
+    m_copy = new QPushButton(tr("Copy"), pbox);
+    m_copy->setObjectName(QStringLiteral("raPresetCopy"));
+    m_remove = new QPushButton(tr("Remove"), pbox);
+    m_remove->setObjectName(QStringLiteral("raPresetRemove"));
+    m_hide = new QPushButton(tr("Hide"), pbox);
+    m_hide->setObjectName(QStringLiteral("raPresetHide"));
+    for (QPushButton *b : {m_add, m_save, m_copy, m_remove, m_hide})
+        buttons->addWidget(b);
+    buttons->addStretch(1);
+    pl->addLayout(buttons);
+    lay->addWidget(pbox);
+
+    // ---- the reading
+    auto *rbox = new QGroupBox(tr("Reading"), this);
+    auto *rl = new QFormLayout(rbox);
+    m_voice = new QComboBox(rbox);
+    m_voice->setObjectName(QStringLiteral("raVoice"));
+    for (const QString &id : voiceIds())
+        m_voice->addItem(voiceLabel(id), id);
+    rl->addRow(tr("Voice:"), m_voice);
+    auto addSlider = [&](const QString &label, const char *name, int lo, int hi, QSlider **out, const QString &tip, const QString &left,
+                         const QString &right) {
+        auto *row = new QWidget(rbox);
+        auto *h = new QHBoxLayout(row);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto *s = new QSlider(Qt::Horizontal, row);
+        s->setObjectName(QLatin1String(name));
+        s->setRange(lo, hi);
+        s->setToolTip(tip);
+        s->setTickPosition(QSlider::TicksBelow);
+        s->setTickInterval(1);
+        s->setMinimumWidth(120);
+        auto *l = new QLabel(left, row);
+        auto *r = new QLabel(right, row);
+        l->setMinimumWidth(64);
+        r->setMinimumWidth(64);
+        l->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        auto *val = new QLabel(row);
+        val->setMinimumWidth(70);
+        val->setObjectName(QLatin1String(name) + QStringLiteral("Value"));
+        m_readouts << val;
+        h->addWidget(l);
+        h->addWidget(s, 1);
+        h->addWidget(r);
+        h->addWidget(val);
+        rl->addRow(label, row);
+        *out = s;
+    };
+    addSlider(tr("Emotion:"), "raEmotion", 1, 5, &m_emotion, tr("From whiny to happy: five steps of the voice's own style"), tr("Whiny"), tr("Happy"));
+    addSlider(tr("Expression:"), "raExpression", 1, 5, &m_expression, tr("From calm to active: five steps of the voice's own style"), tr("Calm"),
+              tr("Active"));
+    addSlider(tr("Speed:"), "raSpeedSlider", 14, 28, &m_speedSlider, tr("How fast the voice reads"), tr("Slower"), tr("Faster"));
+    addSlider(tr("Pitch:"), "raPitch", 14, 28, &m_pitch, tr("How high the voice reads"), tr("Lower"), tr("Higher"));
+    addSlider(tr("Pause after a sentence:"), "raSentencePause", 0, 30, &m_sentencePause, tr("Silence after each sentence"), tr("Short"),
+              tr("Long"));
+    addSlider(tr("Pause after a paragraph:"), "raParagraphPause", 0, 30, &m_paragraphPause, tr("Silence after each paragraph"), tr("Short"),
+              tr("Long"));
+    addSlider(tr("Pauses inside a sentence:"), "raInnerPause", 0, int(innerPauseSteps().size()) - 1, &m_inner,
+              tr("The pauses at commas, colons and dashes, shorter or longer than the voice makes them"), tr("Shorter"), tr("Longer"));
+    addSlider(tr("Liveliness:"), "raLively", 0, int(livelySteps().size()) - 1, &m_lively,
+              tr("How much the voice varies from reading to reading; the middle step is the model's own"), tr("Even"), tr("Lively"));
+    m_same = new QCheckBox(tr("Same reading every time"), rbox);
+    m_same->setObjectName(QStringLiteral("raSameReading"));
+    m_same->setToolTip(tr("The same text is read the same way each time (a fixed seed)"));
+    rl->addRow(QString(), m_same);
+    m_availability = new QLabel(rbox);
+    m_availability->setObjectName(QStringLiteral("raAvailability"));
+    m_availability->setWordWrap(true);
+    rl->addRow(m_availability);
+    lay->addWidget(rbox);
+
     auto *shared = new QLabel(tr("The processor cores and the minutes a model stays loaded are set for all AI functions in "
                                  "File > Options > General > AI Models."),
                               this);
     shared->setObjectName(QStringLiteral("raSharedHint"));
     shared->setWordWrap(true);
     lay->addWidget(shared);
+    lay->addStretch(1);
 
-    connect(m_panel, &AiInstallPanel::changed, this, [this] {
+    connect(m_engineBar, &AiEngineBar::changed, this, [this] {
+        fill();
+        measure();
+    });
+    connect(m_form, &AiModelForm::modelChosen, this, [this] {
+        fill();
+        measure();
+    });
+    connect(&AiDownloads::instance(), &AiDownloads::changed, this, [this] {
         fill();
         measure();
     });
     connect(m_language, &QComboBox::currentIndexChanged, this, [this] {
-        if (!m_filling) {
-            m_keep.language = m_language->currentData().toString();
-            m_keep.model.clear();
-            fill();
-            measure();
-            AiDownloads::instance().ensureVoicePack(m_keep.language);   // the voices of the chosen language, when a Qwen model is installed
+        if (m_filling)
+            return;
+        m_keep.language = m_language->currentData().toString();
+        m_keep.model.clear();
+        if (!m_presetId.isEmpty())
+            m_presetId = presets::counterpart(m_presetId, language());
+        fill();
+        if (const presets::Preset p = presets::byId(m_presetId); p.isValid()) {   // the same voice of the new language
+            Settings s = shown();
+            presets::apply(s, p);
+            loadControls(s);
+            m_name->setText(p.name);
         }
-    });
-    connect(m_model, &QComboBox::currentIndexChanged, this, [this] {
-        if (!m_filling)
-            measure();
+        measure();
+        AiDownloads::instance().ensureVoicePack(m_keep.language);   // the voices of the chosen language, when a Qwen model is installed
     });
     connect(m_device, &QComboBox::currentIndexChanged, this, [this] {
         if (!m_filling) {
@@ -107,9 +255,40 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
             measure();
         }
     });
+    connect(m_showHidden, &QCheckBox::toggled, this, [this] { fillPresets(); });
+    connect(m_presets, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *cur) {
+        if (m_filling || !cur)
+            return;
+        m_presetId = cur->data(Qt::UserRole).toString();
+        const presets::Preset p = presets::byId(m_presetId);
+        if (p.isValid()) {
+            Settings s = shown();
+            presets::apply(s, p);
+            loadControls(s);
+            m_name->setText(p.name);
+        }
+        showPresetState();
+    });
+    connect(m_presets, &QListWidget::itemChanged, this, [this](QListWidgetItem *it) {
+        if (!m_filling)
+            presets::setToolbar(it->data(Qt::UserRole).toString(), it->checkState() == Qt::Checked);
+    });
+    connect(m_add, &QPushButton::clicked, this, [this] { addPreset(); });
+    connect(m_save, &QPushButton::clicked, this, [this] { savePreset(); });
+    connect(m_copy, &QPushButton::clicked, this, [this] { copyPreset(); });
+    connect(m_remove, &QPushButton::clicked, this, [this] { removePreset(); });
+    connect(m_hide, &QPushButton::clicked, this, [this] { hidePreset(); });
+    for (QSlider *s : {m_emotion, m_expression, m_speedSlider, m_pitch, m_sentencePause, m_paragraphPause, m_inner, m_lively})
+        connect(s, &QSlider::valueChanged, this, [this] { showReadouts(); });
+    connect(m_voice, &QComboBox::currentIndexChanged, this, [this] { showReadouts(); });
     connect(&Session::shared(), &Session::speedMeasured, this, &ReadAloudPage::onMeasured);
     fill();
+    loadControls(m_keep);
+    if (const presets::Preset p = presets::byId(m_presetId); p.isValid())
+        m_name->setText(p.name);
 }
+
+QString ReadAloudPage::language() const { return effectiveLanguage(shown()); }
 
 void ReadAloudPage::fill()
 {
@@ -119,7 +298,6 @@ void ReadAloudPage::fill()
         engine.ensureLoaded();
     const QList<ai::Device> devices = engine.isLoaded() ? engine.devices() : QList<ai::Device>();
 
-    const QString chosenLanguage = m_keep.language;
     m_language->clear();
     for (const QString &code : language::available()) {
         m_language->addItem(languageLabel(code), code);
@@ -127,46 +305,205 @@ void ReadAloudPage::fill()
             enableItem(m_language, m_language->count() - 1, false);
     }
     m_language->setCurrentIndex(qMax(0, m_language->findData(effectiveLanguage(m_keep))));
-    Q_UNUSED(chosenLanguage);
 
     m_device->clear();
     for (const auto &p : ai::deviceChoices(devices))
         m_device->addItem(p.second, p.first);
     m_device->setCurrentIndex(qMax(0, m_device->findData(m_keep.device)));
 
-    const QString lang = effectiveLanguage(m_keep);
     Settings now = m_keep;
     now.device = m_device->currentData().toString();
-    const ai::CatalogModel *def = resolveModel(now, devices, false);
-    m_model->clear();
-    m_model->addItem(def ? tr("Automatic (%1)").arg(def->title) : tr("Automatic"), QString());
-    auto size = [](qint64 b) { return QLocale().formattedDataSize(b, 1, QLocale::DataSizeSIFormat); };
-    for (const ai::CatalogModel *m : modelsFor(lang)) {
-        const Fit fit = fitOf(*m, now.device, devices);
-        const QString text = tr("%1: %2, %3, %4").arg(m->title, size(qint64(m->sizeMB) * 1000 * 1000), m->languages.join(QLatin1Char(' ')), fit.text);
-        m_model->addItem(text, m->id);
-        if (!fit.fits)
-            enableItem(m_model, m_model->count() - 1, false, fit.text);
-    }
-    m_model->setCurrentIndex(qMax(0, m_model->findData(m_keep.model)));
-
+    m_engineBar->refresh();
     if (!engine.isInstalled())
-        m_state->setText(tr("The engine is not installed yet: install it below, then a model."));
+        m_state->setText(tr("The engine is not installed yet: install it above, then the model."));
     else if (!resolveModel(now, devices, true))
-        m_state->setText(tr("No model is installed for this language yet: download one below."));
+        m_state->setText(tr("The model is not installed yet: download it above."));
     else
         m_state->setText(tr("Ready: press Play on the Read Aloud toolbar."));
     m_filling = false;
+    fillPresets();
     showSpeed();
+}
+
+void ReadAloudPage::fillPresets()
+{
+    const bool was = m_filling;
+    m_filling = true;
+    m_presets->clear();
+    const QString lang = language();
+    int select = -1;
+    for (const presets::Preset &p : presets::all(lang, m_showHidden->isChecked())) {
+        auto *it = new QListWidgetItem(p.hidden ? tr("%1 (hidden)").arg(p.name) : p.name, m_presets);
+        it->setData(Qt::UserRole, p.id);
+        it->setFlags(it->flags() | Qt::ItemIsUserCheckable);
+        it->setCheckState(p.toolbar ? Qt::Checked : Qt::Unchecked);
+        it->setToolTip(p.builtIn ? tr("Built-in voice") : tr("Your voice"));
+        if (p.id == m_presetId)
+            select = m_presets->count() - 1;
+    }
+    if (select >= 0)
+        m_presets->setCurrentRow(select);
+    else
+        m_presetId.clear();
+    m_filling = was;
+    showPresetState();
+}
+
+void ReadAloudPage::showPresetState()
+{
+    const presets::Preset p = presets::byId(m_presetId);
+    const bool own = p.isValid() && !p.builtIn;
+    m_save->setEnabled(own);
+    m_remove->setEnabled(own);
+    m_copy->setEnabled(p.isValid());
+    m_hide->setEnabled(p.isValid() && p.builtIn);
+    m_hide->setText(p.hidden ? tr("Show") : tr("Hide"));
+    m_hide->setToolTip(p.builtIn ? tr("Takes a built-in voice out of the list and the toolbar, or brings it back")
+                                 : tr("Only built-in voices can be hidden; remove your own"));
+    m_remove->setToolTip(p.builtIn ? tr("Built-in voices cannot be removed") : QString());
+    m_save->setToolTip(p.builtIn ? tr("Built-in voices cannot be changed: use Add for a voice of your own")
+                                 : tr("Keeps the name, the voice and the sliders below in the voice chosen in the list"));
+}
+
+void ReadAloudPage::loadControls(const Settings &in)
+{
+    const bool was = m_filling;
+    m_filling = true;
+    Settings s = in;
+    s.clamp();
+    const int e = s.point().emotion, x = s.point().expression;
+    m_voice->setCurrentIndex(qMax(0, m_voice->findData(s.voice)));
+    m_emotion->setValue(e);
+    m_expression->setValue(x);
+    m_speedSlider->setValue(qRound(s.speedValue() * 20));
+    m_pitch->setValue(qRound(s.pitch * 20));
+    m_sentencePause->setValue(qBound(0, qRound(s.sentencePauseMs / 50.0), 30));
+    m_paragraphPause->setValue(qBound(0, qRound(s.paragraphPauseMs / 100.0), 30));
+    m_inner->setValue(nearestIndex(innerPauseSteps(), s.innerPauseFactor));
+    m_lively->setValue(nearestIndex(livelySteps(), s.temperature));
+    m_same->setChecked(s.seed >= 0);
+    m_filling = was;
+    showReadouts();
+}
+
+void ReadAloudPage::showReadouts()
+{
+    auto set = [this](const char *name, const QString &text) {
+        if (QLabel *l = findChild<QLabel *>(QLatin1String(name) + QStringLiteral("Value")))
+            l->setText(text);
+    };
+    set("raEmotion", QString::number(m_emotion->value()) + QStringLiteral(" / 5"));
+    set("raExpression", QString::number(m_expression->value()) + QStringLiteral(" / 5"));
+    set("raSpeedSlider", QString::number(m_speedSlider->value() / 20.0, 'f', 2) + QStringLiteral("x"));
+    set("raPitch", QString::number(m_pitch->value() / 20.0, 'f', 2) + QStringLiteral("x"));
+    set("raSentencePause", tr("%1 ms").arg(m_sentencePause->value() * 50));
+    set("raParagraphPause", tr("%1 ms").arg(m_paragraphPause->value() * 100));
+    set("raInnerPause", QString::number(innerPauseSteps().value(m_inner->value(), 1.0)) + QStringLiteral("x"));
+    set("raLively", livelySteps().value(m_lively->value()) > 0 ? QString::number(livelySteps().value(m_lively->value())) : tr("default"));
+    // can the voice read this style? (the style pack of the language is needed for the steps beside the three built-in styles)
+    const Settings s = shown();
+    ai::Engine &e = ai::Engine::instance();
+    const ai::CatalogModel *model = resolveModel(s, e.isLoaded() ? e.devices() : QList<ai::Device>(), false);
+    const Availability a = pointAvailability(model, effectiveLanguage(s), s.voice, s.point());
+    m_availability->setText(a.ok ? QString() : a.reason);
 }
 
 Settings ReadAloudPage::shown() const
 {
     Settings s = m_keep;
     s.language = m_language->currentData().toString();
-    s.model = m_model->currentData().toString();
     s.device = m_device->currentData().toString();
+    s.voice = m_voice->currentData().toString();
+    s.emotion = m_emotion->value();
+    s.expression = m_expression->value();
+    s.speedRate = m_speedSlider->value() / 20.0;
+    s.pitch = m_pitch->value() / 20.0;
+    s.sentencePauseMs = m_sentencePause->value() * 50;
+    s.paragraphPauseMs = m_paragraphPause->value() * 100;
+    s.innerPauseFactor = innerPauseSteps().value(m_inner->value(), 1.0);
+    s.temperature = livelySteps().value(m_lively->value());
+    s.seed = m_same->isChecked() ? 42 : -1;
+    s.presetId = m_presetId;
+    s.clamp();
     return s;
+}
+
+presets::Preset ReadAloudPage::presetFromControls() const
+{
+    presets::Preset p = presets::fromSettings(shown());
+    p.language = language();
+    p.name = m_name->text().trimmed();
+    return p;
+}
+
+void ReadAloudPage::selectPreset(const QString &id)
+{
+    for (int i = 0; i < m_presets->count(); ++i)
+        if (m_presets->item(i)->data(Qt::UserRole).toString() == id) {
+            m_presets->setCurrentRow(i);
+            return;
+        }
+}
+
+void ReadAloudPage::addPreset()
+{
+    presets::Preset p = presetFromControls();
+    if (p.name.isEmpty())
+        p.name = tr("My Voice");
+    const QString id = presets::add(p);
+    m_presetId = id;
+    fillPresets();
+    selectPreset(id);
+    m_name->setText(presets::byId(id).name);
+}
+
+void ReadAloudPage::savePreset()
+{
+    const presets::Preset old = presets::byId(m_presetId);
+    if (!old.isValid() || old.builtIn)
+        return;
+    presets::Preset p = presetFromControls();
+    p.id = old.id;
+    p.toolbar = old.toolbar;
+    presets::change(p);
+    fillPresets();
+    selectPreset(old.id);
+    m_name->setText(presets::byId(old.id).name);
+}
+
+void ReadAloudPage::copyPreset()
+{
+    const QString id = presets::copy(m_presetId);
+    if (id.isEmpty())
+        return;
+    m_presetId = id;
+    fillPresets();
+    selectPreset(id);
+    m_name->setText(presets::byId(id).name);
+}
+
+void ReadAloudPage::removePreset()
+{
+    const presets::Preset p = presets::byId(m_presetId);
+    if (!p.isValid() || p.builtIn)
+        return;
+    const int row = m_presets->currentRow();
+    presets::remove(p.id);
+    m_presetId.clear();
+    fillPresets();
+    if (m_presets->count() > 0)
+        m_presets->setCurrentRow(qBound(0, row - 1, m_presets->count() - 1));
+}
+
+void ReadAloudPage::hidePreset()
+{
+    const presets::Preset p = presets::byId(m_presetId);
+    if (!p.isValid() || !p.builtIn)
+        return;
+    presets::setHidden(p.id, !p.hidden);
+    if (!p.hidden && !m_showHidden->isChecked())
+        m_presetId.clear();
+    fillPresets();
 }
 
 void ReadAloudPage::showSpeed()
@@ -218,9 +555,6 @@ void ReadAloudPage::apply()
 {
     Settings s = shown();
     const Settings &now = Config::instance().get();
-    s.voice = now.voice;
-    s.style = now.style;
-    s.speed = now.speed;
     s.barShown = now.barShown;
     s.settingsOpened = now.settingsOpened;
     Config::instance().set(s);
