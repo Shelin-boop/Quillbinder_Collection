@@ -876,9 +876,11 @@ static void testEncryptedHost(const QString &tmp)
     Made m = makeProject(tmp + "/enchost", "EncShared");
     QString err;
     check(crypto::encryptFolder(m.folder, crypto::Recipients{writer, recovery}, {}, &err), QStringLiteral("a project is encrypted"), err);
+    qputenv("QB_LS_COUNTS_IDLE_MS", "100"); // (the held-back counts of a text commit are written 100 ms after it)
     auto H = makeDev(tmp, "EncHost");
     const QString uuid = H->svc->shareProject(m.folder, &err);
     check(!uuid.isEmpty() && H->svc->isHosting(uuid), QStringLiteral("the service hosts it (its Project reads the encrypted files)"), err);
+    const QByteArray idx0 = readAll(Project::resolveProjectFile(m.folder));
     Win hw;
     check(hw.open(*H->svc, m.folder), QStringLiteral("a window opens it as a follower"), hw.error);
     if (!hw.project)
@@ -898,6 +900,11 @@ static void testEncryptedHost(const QString &tmp)
           QStringLiteral("the list of documents the host's Project wrote is encrypted too"));
     QByteArray idx = readAll(Project::resolveProjectFile(m.folder));
     check(vault::isSealedData(idx.left(64)) && !idx.contains("<Item"), QStringLiteral("the project file is still encrypted"));
+    // the counts of the text commit are written by a commit of the project file alone, from the timer, while the window stays open
+    check(waitFor([&] { return readAll(Project::resolveProjectFile(m.folder)) != idx0; }, 10000), QStringLiteral("the held-back counts are written"));
+    idx = readAll(Project::resolveProjectFile(m.folder));
+    check(vault::isSealedData(idx.left(64)) && !idx.contains("<Item") && !idx.contains("QuillbinderProject"), QStringLiteral("and the project file is encrypted after that write too (never plain text)"));
+    qunsetenv("QB_LS_COUNTS_IDLE_MS");
 
     // AU-13: Live Sync's own files are sealed too; after a restart they are read through the vault
     hw.project.reset();

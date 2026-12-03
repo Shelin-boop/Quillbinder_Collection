@@ -46,6 +46,22 @@ Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 -
   commit, p50 53 ms / p95 78 ms (4 MB) and p50 53 ms / p95 82 ms (1.2 MB); both together p50 57 ms / p95 81 ms and p50 54 ms / p95 84 ms. The
   held-back write on the window's thread (place the file, tell the replicas) p50 16 ms / max 20 ms (4 MB), p50 8.6 ms / max 12 ms (1.2 MB); the
   seal itself (about 0.2 s at 4 MB) is off that thread. Before: p50 235 ms / p95 444 ms.
+- Measured again after the guards (encrypted, `--pad 4000`, 2 cores shared with the two child programs and, in earlier runs, other builds): per commit project file part p50 3.0 ms / p95 3.8 ms, ledger p50 57 ms / p95 79 ms, both p50 60 ms / p95 83 ms / max 96 ms; the held-back write on the window's thread p50 24 ms, one run's max 75 ms (a run while another build loaded the machine gave ledger p50 98 ms: the ledger's sealing and the held-back write are the parts that move with the load).
+- **The guards of `placeIndex`** (the review of the encrypted path): the held-back write comes from a timer, so `startSeal` and `flushPending` take a
+  `ServiceScope` (otherwise the window of this device, a follower on the gate, made `Gate::decide` capture the path, `vault::seal` refuse, and the
+  bytes were written and sent as plain text); `vault::planSeal` now answers a gate refusal with `seals` and `failed` both true (never "not
+  sealed"), and `placeIndex` refuses bytes that are not OpenPGP data for a sealed project. It also refuses, and leaves the counts staged, while
+  `settings/journal.json` exists (a save is waiting) and always when the project is leaving; when the file was changed from outside since it was
+  read or written here (a sync program, a recovery that rolled a save forward, a new encryption of the folder with other recipients, which
+  rewrites it) it writes nothing, drops the staged state and keeps the counts marked, so the next save goes through `saveIndex` and keeps a copy
+  of the other version. In `afterCommit`'s reopen branch the new file HostSession wrote is acknowledged (`acknowledgeIndexOnDisk`, which bumps
+  the generation and drops the staged state) before `flushPending`, so no older state is placed over a binder commit. `publishProjectFile` first
+  recovers a broken storage (`tryRecoverStorage`: a failed commit's journal is not overwritten) and refuses while the host takes no commits (a
+  backup freeze). A failing write is logged and tried again after the longest wait, not every 2 s. The plaintext copies of a job are wiped
+  (`crypto::wipe`, also in `vault::sealWith`). Checks: `ls8` (the guards: not sealed, journal, outside change, the reopen branch) and `ls5`
+  (`testEncryptedHost` with the window open and a 100 ms delay: the project file stays sealed after the held-back write; also with QB_LS_STRICT=1).
+  Not checked by a test: the `publishProjectFile` recovery guard after a commit that failed behind its journal (the fault shim needs a child
+  process); the Project-level journal check above covers what that guard protects.
 - **What is left, in plain words**: a backup taken by the host during the seconds before a held-back write carries the counts as of the last write
   (they are recomputed when a document is edited and written with the next full save); the project file as sent to a replica that joins in that
   time has the same counts. `HostSession` reads and hashes the project file once per commit (`upsert`), about 15 ms at 4 MB, which the numbers

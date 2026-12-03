@@ -42,7 +42,7 @@ public:
 
 private:
     struct SealJob;
-    void armCountsTimer();
+    void armCountsTimer(bool backOff = false);
     void startSeal();
     void finishSeal(bool publish);
     QString m_folder;

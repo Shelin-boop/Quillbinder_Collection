@@ -2239,6 +2239,28 @@ bool Project::placeIndex(const StagedIndex &s, const QByteArray &sealed, const Q
 {
     if (s.generation != m_indexGeneration || !m_indexStaged) // a full save wrote the whole file since: this state is older
         return false;
+    // a sealed project's file is never written as plain text (a refused seal gives the bytes back unchanged)
+    if (indexIsSealed() && !vault::isSealedData(sealed.left(64))) {
+        if (error)
+            *error = tr("The project file was not written: it is not encrypted.");
+        return false;
+    }
+    if (m_leaving)
+        return false;
+    // an interrupted save waits in the journal: the file is not touched until it is finished (the state stays staged)
+    if (QFileInfo::exists(journalFile())) {
+        if (error)
+            *error = tr("The project file was not written: a save of this project is not finished.");
+        return false;
+    }
+    // the file was changed by someone else since it was read or written here (a sync program, a recovery that rolled a save
+    // forward, a new encryption): it is not replaced. The counts stay for the next save, which goes through saveIndex and keeps
+    // a copy of that other version.
+    if (syncsafe::changedSince(m_indexMark, m_indexFile)) {
+        m_indexStaged = false;
+        m_countsDirty = true;
+        return false;
+    }
     QSaveFile f(m_indexFile);
     if (!f.open(QIODevice::WriteOnly) || safesave::writeRaw(f, sealed) != sealed.size() || !safesave::commit(f)) {
         if (error)

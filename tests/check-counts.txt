@@ -114,11 +114,11 @@ ls1 165
 welcdark 33
 ls3 139
 ls4 242
-ls5 211
+ls5 213
 ls6 215
 ls7 158
 lsroute 15
-ls8 130
+ls8 144
 ls9 96
 ls10 139
 v0100a 30

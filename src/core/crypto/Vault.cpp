@@ -300,8 +300,12 @@ bool seal(const QString &path, QByteArray &data, QString *error)
 SealPlan planSeal(const QString &path, QString *error)
 {
     SealPlan plan;
-    if (collab::gate().active() && !collab::gate().sealAllowed(path, error))
+    if (collab::gate().active() && !collab::gate().sealAllowed(path, error)) {
+        plan.seals = true; // refused: never "not sealed" (the bytes would go out as they are)
+        plan.failed = true;
+        plan.path = path;
         return plan;
+    }
     if (!active())
         return plan;
     const Place p = placeOf(path);
@@ -348,6 +352,7 @@ bool sealWith(const SealPlan &plan, QByteArray &data, QString *error)
             *error = say("%1 could not be encrypted: %2").arg(QDir::toNativeSeparators(plan.path), crypto::errorText(e));
         return false;
     }
+    crypto::wipe(data);
     data = out;
     return true;
 }

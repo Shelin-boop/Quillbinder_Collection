@@ -988,6 +988,96 @@ static void testEncryptedCountsHeldBack(const QString &base)
         qb::vault::readFile(p2->indexFilePath(), &onDisk);
         check(onDisk.contains("words=\"1003\""), QStringLiteral("and the full save's file stays"));
     }
+    // F1: bytes that are not sealed are never put in place for a sealed project (what a refused seal would give back)
+    // F3: a save that waits in its journal is not overwritten by the held-back counts, and they stay staged
+    // F6: a project file changed from outside (a sync program, a new encryption of the folder) is not overwritten either
+    {
+        auto p3 = Project::open(folder, &err);
+        check(p3 && p3->primeIndexCache(), QStringLiteral("the project opens again (guards)"), err);
+        if (p3) {
+            qb::vault::SealPlan plan = qb::vault::planSeal(p3->indexFilePath(), nullptr);
+            auto stageWords = [&](int w) {
+                p3->item(ids.at(1))->wordCount = w;
+                return p3->stageIndexCounts({ids.at(1)});
+            };
+            auto sealedOf = [&](const Project::StagedIndex &st) {
+                QByteArray sealed = st.bytes;
+                qb::vault::sealWith(plan, sealed, nullptr);
+                return sealed;
+            };
+            const QByteArray fileBefore = readBytes(p3->indexFilePath());
+            check(stageWords(2001), QStringLiteral("counts are staged (guards)"));
+            Project::StagedIndex st = p3->stagedIndex();
+            check(!p3->placeIndex(st, st.bytes, QByteArray(), nullptr) && readBytes(p3->indexFilePath()) == fileBefore && p3->hasStagedIndex(),
+                  QStringLiteral("bytes that are not sealed are refused for a sealed project (nothing written)"));
+            const QString journal = folder + "/settings/journal.json";
+            writeBytes(journal, "{}");
+            check(!p3->placeIndex(st, sealedOf(st), QCryptographicHash::hash(st.bytes, QCryptographicHash::Sha256), nullptr) && readBytes(p3->indexFilePath()) == fileBefore
+                      && p3->hasStagedIndex(),
+                  QStringLiteral("while a save waits in its journal the project file is not written and the counts stay staged"));
+            QFile::remove(journal);
+            check(p3->placeIndex(st, sealedOf(st), QCryptographicHash::hash(st.bytes, QCryptographicHash::Sha256), nullptr) && !p3->hasStagedIndex(),
+                  QStringLiteral("and without the journal they are written"));
+            // changed from outside between staging and placing
+            check(stageWords(2002), QStringLiteral("counts are staged again"));
+            st = p3->stagedIndex();
+            const QByteArray other = sealedOf(st) + QByteArray(); // any other bytes of a valid file: the file as an outside program left it
+            {
+                auto o = Project::open(folder, &err);
+                if (o) {
+                    o->setTitle(QStringLiteral("Changed outside"));
+                    o->save(&err);
+                }
+            }
+            const QByteArray outside = readBytes(p3->indexFilePath());
+            check(outside != fileBefore && !p3->placeIndex(st, other, QCryptographicHash::hash(st.bytes, QCryptographicHash::Sha256), nullptr) && readBytes(p3->indexFilePath()) == outside,
+                  QStringLiteral("a project file changed from outside since it was read is not overwritten"));
+            check(!p3->hasStagedIndex(), QStringLiteral("and the counts are left to the next save (which keeps a copy of the other version)"));
+        }
+    }
+    // F2: a commit that makes the host open its project again (its model refused an operation) is not overwritten by held-back counts
+    {
+        auto g = Project::create(base + "/heldreopen", "Reopen", &err);
+        QStringList gids;
+        for (int i = 0; i < 5; ++i) {
+            BinderItem *it = g->model()->createItem(g->draft(), -1, ItemType::Text, QStringLiteral("Item %1").arg(i));
+            g->docs()->text(it->id)->setPlainText(QStringLiteral("some words %1\n").arg(i));
+            gids << it->id;
+        }
+        g->save(&err);
+        g->docs()->saveDirty(&err);
+        const QString gfolder = g->folderPath();
+        g.reset();
+        check(cr::encryptFolder(gfolder, cr::Recipients{writerKey, recoveryKey}, {}, &err), QStringLiteral("a second project is encrypted"), err);
+        qb::collab::ProjectHostBackend gb(gfolder);
+        gb.setCountsDelays(5000, 9000);
+        check(gb.open(&err), QStringLiteral("its host opens"), err);
+        const QString rel = QStringLiteral("content/") + gids.first() + QStringLiteral("/text.md");
+        QByteArray sealed = QByteArray("one two three\n");
+        qb::vault::seal(gfolder + "/" + rel, sealed, nullptr);
+        writeBytes(gfolder + "/" + rel, sealed);
+        check(gb.afterCommit({}, {rel}, {}, &err) && gb.hasPendingCounts(), QStringLiteral("a text commit stages its counts"), err);
+        // what HostSession does for a commit of the binder: the new project file is written before the backend is asked
+        QString newId;
+        {
+            auto o = Project::open(gfolder, &err);
+            BinderItem *added = o ? o->model()->createItem(o->draft(), -1, ItemType::Text, QStringLiteral("Made by the commit")) : nullptr;
+            newId = added ? added->id : QString();
+            if (o)
+                o->save(&err);
+        }
+        qb::collab::Op op;
+        op.kind = qb::collab::Op::ItemCreate;
+        op.id = QStringLiteral("00000000-0000-4000-8000-0000000000aa");
+        op.parent = QStringLiteral("00000000-0000-4000-8000-0000000000bb"); // not in the host's model: it refuses
+        op.element = QStringLiteral("<Item type=\"Text\"/>");
+        check(!newId.isEmpty(), QStringLiteral("the commit's new item is in the project file"), err);
+        gb.afterCommit({op}, {}, {}, &err);
+        QByteArray plainIdx;
+        qb::vault::readFile(QDir(gfolder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files).first().absoluteFilePath(), &plainIdx);
+        check(plainIdx.contains("Made by the commit"), QStringLiteral("the commit's item is still in the project file after the host opened it again"));
+        check(gb.project() && gb.project()->item(newId), QStringLiteral("and in the host's Project"));
+    }
 }
 
 static void testLatencySmoke()
