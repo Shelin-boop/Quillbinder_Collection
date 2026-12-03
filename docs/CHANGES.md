@@ -7,7 +7,7 @@ Manual in the program) describes every function.
 
 **Fixes after the first full test**
 
-- **Read Aloud stops when its project or its window is closed.** Before, the reading could go on with no window to show it.
+- **Read Aloud stops when its project or its window is closed**: Before, the reading could go on with no window to show it.
   At the end of the program a reading that is inside a slow step of the speech model is no longer waited for without limit.
 - **Translation Helper in the inspector:** in the narrow inspector the buttons Translate Back, Into Editor and Copy (and
   Stop and Window) are in two rows and whole, no longer cut in half.
