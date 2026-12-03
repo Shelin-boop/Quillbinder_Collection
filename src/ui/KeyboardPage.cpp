@@ -15,6 +15,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeySequenceEdit>
+#include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -86,13 +87,21 @@ KeyboardPage::KeyboardPage(QWidget *parent) : QWidget(parent), m_changes(command
     // Writing tools that run without the main window (the scratch pad) can be
     // called from every program: the desktop starts "<program> --tool <key>".
     {
-        QStringList lines;
+        QStringList lines, fullCommands;
         for (const tools::Command &c : toolhost::host().allCommands()) {
             if (!c.standalone)
                 continue;
             QString label = c.text;
             label.remove(QLatin1Char('&'));
-            lines << QStringLiteral("<b>%1</b>: <code>%2</code>").arg(label.toHtmlEscaped(), toolhost::host().commandLine(c.key).toHtmlEscaped());
+            // 0.100.0 (item 143, the release's check: a long folder made the line 115 characters): the program by its file
+            // name on the page; the whole command is in the tool tip and on the clipboard with "Copy Command"
+            const QString cmd = toolhost::host().commandLine(c.key);
+            QString shown = cmd;
+            const int at = cmd.indexOf(QLatin1String(" --tool"));
+            if (at > 0)
+                shown = QFileInfo(QString(cmd.left(at)).remove(QLatin1Char('"')).remove(QLatin1Char('\''))).fileName() + cmd.mid(at);
+            lines << QStringLiteral("<b>%1</b>: <code>%2</code>").arg(label.toHtmlEscaped(), shown.toHtmlEscaped());
+            fullCommands << cmd;
         }
         if (!lines.isEmpty()) {
             auto *global = new QLabel(this);
@@ -107,6 +116,7 @@ KeyboardPage::KeyboardPage(QWidget *parent) : QWidget(parent), m_changes(command
                                "Application Menu).</p>")
                                 .arg(QLatin1String(QB_APP_NAME)));
             global->setText(tr("<p><b>Shortcuts in every program:</b> give the desktop the command below.</p>") + lines.join(QStringLiteral("<br>")));
+            global->setToolTip(global->toolTip() + QStringLiteral("<p><code>%1</code></p>").arg(fullCommands.join(QStringLiteral("<br>")).toHtmlEscaped()));
             auto *copy = new QPushButton(tr("Copy Command"), this);
             copy->setObjectName(QStringLiteral("copyGlobalCommand"));
             QString first;
