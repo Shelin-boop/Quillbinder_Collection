@@ -111,10 +111,8 @@ recipe() {
         echo "file tools/ai-engine/qwentts/CMakeLists.txt $(filehash tools/ai-engine/qwentts/CMakeLists.txt)"
         ;;
     espeak)
-        echo "make: $(first make --version)"
-        echo "autoconf: $(first autoconf --version)"
-        echo "automake: $(first automake --version)"
-        echo "libtool: $(first libtoolize --version)"
+        # only the script (it pins the source by SHA-256): the build tools are installed by the script itself in the clean
+        # container, so a machine that only fetches the pack (without autoconf and its kin) must get the same recipe
         echo "file tools/get-espeak.sh $(filehash tools/get-espeak.sh)"
         ;;
     *) die "unknown pack: $1 (ffmpeg, whisper, translator, crypto, onnxruntime, aiengine or espeak)" ;;
