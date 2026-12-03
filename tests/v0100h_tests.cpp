@@ -449,7 +449,7 @@ int main(int argc, char **argv)
     {
         const QString dist = work + QStringLiteral("/dist");
         QDir().mkpath(dist);
-        for (const QString &id : lines(kSource + QStringLiteral("/packaging/builtin-addons.txt")) + QStringList{QStringLiteral("dictionary-fr"), QStringLiteral("media-extra-formats"), QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine")})
+        for (const QString &id : lines(kSource + QStringLiteral("/packaging/builtin-addons.txt")) + QStringList{QStringLiteral("dictionary-fr"), QStringLiteral("media-extra-formats"), QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine"), QStringLiteral("kokoro-engine"), QStringLiteral("transcription-model")})
             makePackage(work, id, id, QStringLiteral("1.0"), QStringLiteral("scripts/x.json"), "{}", dist + QLatin1Char('/') + id + QStringLiteral(".qbpkg"));
         writeFile(dist + QStringLiteral("/Quillbinder-9.9.9-x86_64.AppImage"), "x");
         writeFile(dist + QStringLiteral("/Quillbinder-9.9.9-full-x86_64.AppImage"), "x");
@@ -465,7 +465,8 @@ int main(int argc, char **argv)
               QStringLiteral("... and says that the add-ons are built in and the dictionaries are downloaded"));
         const QString size = work + QStringLiteral("/size");
         const QString sizeOut = runPython({kSource + QStringLiteral("/tools/full-addons-size.py"), dist, size}, &code);
-        check(code == 0 && QFileInfo::exists(size), QStringLiteral("full-addons-size.py: counts the extra formats and the engine only (no part, no dictionary)"), sizeOut);
+        check(code == 0 && QFileInfo::exists(size) && sizeOut.contains(QLatin1String("(5 packages)")),
+              QStringLiteral("full-addons-size.py: counts the extra formats and the engine packages (Kokoro included) only (no part, no dictionary)"), sizeOut);
         const QString build = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-full-appimage.sh")));
         const QString builtinScript = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-builtin-appimage.sh")));
         const QString update = QString::fromUtf8(readAll(kSource + QStringLiteral("/packaging/linux/build-update.sh")));

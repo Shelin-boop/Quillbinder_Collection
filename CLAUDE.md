@@ -145,7 +145,7 @@ changed and what was checked. Preferences:
 - `src/android`: Android's own code (the Android program only).
 - `.claude/agents/`: the helpers' role files (`qb-runner`, `qb-ci`, `qb-coder`, `qb-analyst`, `qb-expert`); a lead
   that cannot load them as agent types starts a general helper with the role's model and tells it to read its file.
-- `addons/`: add-on packages; `packaging/`: AppImage, update and add-on build scripts per system;
+- `addons/`: add-on packages (the parts in `packaging/builtin-addons.txt` are built in since 0.100.0; the full AppImage adds the extra formats, the engine packages and the transcription model); `packaging/`: AppImage, update and add-on build scripts per system;
   `tools/`: helper scripts; `resources/`: icons (`qbicons` themes), templates, manual.
 
 ## Developer notes by topic (`docs/dev-notes/`)
@@ -179,7 +179,7 @@ short index (under about 20 KB), so that it costs little when it is loaded.
   the workflow, and publishes when that version has no release yet. Until a version is finished, its work stays on
   branches; a commit that must reach `main` without a release carries `[skip ci]`.
 - **Full version** (0.60): `packaging/linux/build-full-appimage.sh [AppImage build dir] [add-on packages dir]` makes
-  `<Name>-<version>-full-<label>-x86_64.AppImage`: the AppImage extracted, every `addons/*` package in
+  `<Name>-<version>-full-<label>-x86_64.AppImage`: the AppImage extracted, every `addons/*` package that is no built-in part and no dictionary in
   `usr/share/quillbinder/full-addons/`, and a start script (`AppRun`) that runs `quillbinder --install` for each at the
   first start of that version (marker `~/.local/share/Quillbinder/full-addons-installed-<version>`), then the program.
   No program change; the release workflow builds and checks it, and builds a release again when it lacks one.
@@ -187,8 +187,8 @@ short index (under about 20 KB), so that it costs little when it is loaded.
   job `sign-checksums` signs it and `download-page` publishes it; every workflow that publishes the page carries it
   along (`tools/keep-update-feed.sh`); a security update is marked in `packaging/update-feed/security.json` in the
   commit that raises the version. The address is built into the program and must never change.
-- **Translation Helper** (0.92.0 as Translation and Proofreading; 1.5 since 0.95.0) is one of the project's own add-ons (`addons/translation-proofreading`, a
-  project of its own in `source/`); its engine libraries come from `tools/get-translator-deps.sh`, its models are on
+- **Translation Helper** (0.92.0 as Translation and Proofreading; 1.5 since 0.95.0) is a built-in part of the program since 0.100.0 (an add-on of the project's own, `addons/translation-proofreading`, a
+  project of its own in `source/`, listed in `packaging/builtin-addons.txt`: the twelve parts travel inside the AppImages and the update, not as release files); its engine libraries come from `tools/get-translator-deps.sh`, its models are on
   the releases `models-1` to `models-4` (`models-4`: the eleven languages, built by `translator-data-4.yml`).
 - **The security watch** (2026-11-21): `.github/workflows/security-watch.yml` checks the parts in
   `tools/security-watch.json` daily and opens an issue (label `security`) only for High or Critical findings; a

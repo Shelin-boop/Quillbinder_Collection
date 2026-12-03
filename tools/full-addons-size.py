@@ -35,15 +35,19 @@ def main(argv):
     ids = sorted(d for d in os.listdir(addons) if os.path.isdir(os.path.join(addons, d))
                  and d not in builtin and not d.startswith("dictionary-"))
     total = 0
+    counted = 0
     for i in ids:
         path = os.path.join(packages, i + ".qbpkg")
+        if not os.path.isfile(path) and os.path.isfile(os.path.join(addons, i, "may-be-missing")):
+            continue   # an engine package that was not built where its pack is missing: build-full-appimage.sh leaves it out, too
         if not os.path.isfile(path):
             print("full-addons-size.py: missing %s" % path, file=sys.stderr)
             return 1
         total += unpacked_size(path)
+        counted += 1
     with open(out, "w", encoding="utf-8") as f:
         f.write("%d\n" % total)
-    print("the add-ons of the full version take %d bytes unpacked (%d packages)" % (total, len(ids)))
+    print("the add-ons of the full version take %d bytes unpacked (%d packages)" % (total, counted))
     return 0
 
 

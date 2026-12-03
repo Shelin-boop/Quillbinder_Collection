@@ -817,8 +817,10 @@ bool DocumentStore::writeEntry(const QString &key, Entry &e, QString *error)
             if (savebatch::Batch *b = savebatch::current()) {
                 b->after([this, key] {
                     auto it = m_entries.find(key);
-                    if (it != m_entries.end())
+                    if (it != m_entries.end()) {
                         it->dirty = false;
+                        it->doc->setModified(false); // (S-I11: as in the callback below)
+                    }
                 });
             } else {
                 e.dirty = false;
@@ -880,8 +882,14 @@ bool DocumentStore::writeEntry(const QString &key, Entry &e, QString *error)
                                         if (QFile::exists(other))
                                             safesave::removeFile(other);
                                         auto it = m_entries.find(key);
-                                        if (it != m_entries.end())
+                                        if (it != m_entries.end()) {
                                             it->dirty = false;
+                                            // 0.100.0 (S-I11): what is saved is not "modified" any more. A text that was only shown
+                                            // (the notes of the document in the Trash, in the inspector) has no undo step, and a
+                                            // highlighter's pass after the save (a queued rehighlight) took the leftover flag for an
+                                            // edit and made it unsaved again
+                                            it->doc->setModified(false);
+                                        }
                                     },
                                     [this, key, path, data, rtfNow] { // in place: what is on disk now
                                         auto it = m_entries.find(key);
