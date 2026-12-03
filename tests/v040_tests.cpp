@@ -1,7 +1,7 @@
 // Scripted run for version 0.40: the welcome project (made at the first start and by
 // Help > Welcome Project from resources/welcome, with its mind map, objects, links and
 // comments), Help > Quick Start Guide, Help > Third-Party Licenses and the About window
-// (Apache License 2.0 since 0.80.0, credits), the view "Combined Text" (the settings and themes of older versions
+// (GNU GPL 3 since 0.100.0, Apache License 2.0 0.80.0 to 0.99.x, credits), the view "Combined Text" (the settings and themes of older versions
 // still read), nothing left of the interactive tutorial of 0.15 to 0.30, the menu places
 // the guide and the welcome project name, Help > List of All Placeholders, and two
 // corrections carried over from the suite of the old tutorial (an index card's picture
@@ -314,19 +314,22 @@ int main(int argc, char **argv)
           QStringLiteral("version 0.40.0 or newer, shown with its label (\"%1\")").arg(QStringLiteral(QB_APP_VERSION_SHOWN)),
           QStringLiteral(QB_APP_VERSION_SHOWN));
     {
-        // 0.80.0: the Apache License 2.0, unchanged, and NOTICE naming the project and its source, no person
+        // 0.100.0: the GNU GPL version 3, unchanged, and NOTICE naming the project and its source, no person
         const QString lic = QString::fromUtf8(readAll(src + QLatin1String("/LICENSE")));
         const QString notice = QString::fromUtf8(readAll(src + QLatin1String("/NOTICE")));
-        check(lic.contains(QLatin1String("Apache License")) && lic.contains(QLatin1String("Version 2.0, January 2004"))
-                  && lic.contains(QLatin1String("END OF TERMS AND CONDITIONS"))
+        check(lic.contains(QLatin1String("GNU GENERAL PUBLIC LICENSE")) && lic.contains(QLatin1String("Version 3, 29 June 2007"))
+                  && lic.contains(QLatin1String("END OF TERMS AND CONDITIONS")) && lic.contains(QLatin1String("How to Apply These Terms"))
+                  && notice.contains(QLatin1String("GPL-3.0-or-later")) && notice.contains(QLatin1String("Apache License"))
                   && notice.contains(QLatin1String("Copyright 2026 The Quillbinder project"))
                   && notice.contains(QLatin1String("https://github.com/Shelin-boop/Quillbinder_Collection")),
-              QStringLiteral("LICENSE is the Apache License 2.0; NOTICE names the project and its source, no person"),
+              QStringLiteral("LICENSE is the GNU GPL version 3; NOTICE says GPL-3.0-or-later (Apache before 0.100.0) and names the project and its source, no person"),
               lic.left(200) + QLatin1String(" / ") + notice);
         const QString third = QString::fromUtf8(readAll(src + QLatin1String("/THIRD-PARTY.md")));
-        check(third.contains(QLatin1String("Apache License 2.0")) && third.contains(QLatin1String("NOTICE"))
+        check(third.contains(QLatin1String("GNU General Public License")) && third.contains(QLatin1String("GPL-3.0"))
+                  && third.contains(QLatin1String("NOTICE")) && third.contains(QLatin1String("Qt")) && third.contains(QLatin1String("FFmpeg"))
+                  && third.contains(QLatin1String("Breeze")) && third.contains(QLatin1String("third-party-sources"))
                   && third.contains(QLatin1String("Help > Third-Party Licenses")),
-              QStringLiteral("THIRD-PARTY.md names the Apache License 2.0, NOTICE and Help > Third-Party Licenses"));
+              QStringLiteral("THIRD-PARTY.md names the GNU General Public License (GPL-3.0), NOTICE and Help > Third-Party Licenses"));
     }
 
     auto *wp = new MainWindow;
@@ -406,12 +409,12 @@ int main(int argc, char **argv)
     // ============================================================ About and Help > Third-Party Licenses
     {
         const QString about = MainWindow::aboutText();
-        check(about.contains(QLatin1String("Apache License 2.0")) && about.contains(QLatin1String("NOTICE"))
+        check(about.contains(QLatin1String("GNU General Public License")) && about.contains(QLatin1String("NOTICE")) && !about.contains(QLatin1String("under the Apache License 2.0: anyone"))
                   && about.contains(QLatin1String("Main Developer: Claude.AI w. Opus 5.5 Extra"))
                   && !about.contains(QLatin1String("Project Manager"))
                   && !about.contains(QLatin1String("MIT")) && about.contains(QLatin1String("not made by or connected with Literature"))
                   && about.contains(QLatin1String(QB_APP_VERSION_SHOWN)),
-              QStringLiteral("About: version, the Apache License 2.0 and NOTICE, Claude as the only credit, independent of Literature & Latte"), about);
+              QStringLiteral("About: version, the GNU GPL and NOTICE, Claude as the only credit, independent of Literature & Latte"), about);
         bool button = false;
         withModal<QMessageBox>(500, [&](QMessageBox *b) {
             shot(b, QStringLiteral("v040-02-about"));
@@ -461,10 +464,10 @@ int main(int argc, char **argv)
                     list->setCurrentRow(i);
             shot(lw, QStringLiteral("v040-03-third-party-licenses"));
         }
-        check(names.size() >= 40 && first.startsWith(appName) && first.contains(QLatin1String("Apache"))
-                  && first.contains(QLatin1String("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"))
+        check(names.size() >= 40 && first.startsWith(appName) && first.contains(QLatin1String("GNU GENERAL PUBLIC LICENSE"))
+                  && first.contains(QLatin1String("TERMS AND CONDITIONS"))
                   && first.contains(QLatin1String("Copyright 2026 The Quillbinder project")),
-              QStringLiteral("Third-Party Licenses: %1 entries, the first is %2 itself with its Apache License 2.0 text").arg(names.size()).arg(appName),
+              QStringLiteral("Third-Party Licenses: %1 entries, the first is %2 itself with its GNU GPL version 3 text").arg(names.size()).arg(appName),
               names.join(QLatin1String(", ")));
         // (0.50: the source is named as a file of the release "Third-party source code", qb_v050_tests checks it)
         check(qt.contains(QLatin1String("LGPL-3")) && qt.contains(QLatin1String("The Qt Company's own build of Qt " QT_VERSION_STR))

@@ -90,4 +90,4 @@ De **volledige versie** van de AppImage (*...-full-{{LABEL}}-x86_64.AppImage*) h
 - **Help > Mindmap-help**: notities, lijnen, pijlen en vormen, met afbeeldingen en een oefenbord.
 - **Help > Lijst van alle plaatsvervangers** en **Help > Sneltoetsen…**
 - **Help > Licenties van derden**: de licenties van de onderdelen van andere projecten die {{APP}} gebruikt.
-- **Help > Over {{APP}}**: de versie en de licentie. {{APP}} is vrije software onder de Apache License 2.0.
+- **Help > Over {{APP}}**: de versie en de licentie. {{APP}} is vrije software onder de GNU General Public License (GPL), versie 3 of later.

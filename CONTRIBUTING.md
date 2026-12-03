@@ -49,8 +49,8 @@ an issue:
    read and, if it fits, applied by the project. The issue is then closed with a note, and the change is
    credited in `docs/CHANGES.md`.
 
-By offering a change you agree that it is published under the project's license, the Apache License 2.0
-(`LICENSE`, section 5).
+By offering a change you agree that it is published under the project's license, the GNU General Public License, version 3 or
+later (`LICENSE`; Apache License 2.0 for versions before 0.100.0).
 
 How the source is laid out and built: `README.md`, `CLAUDE.md` and `docs/dev-notes/`. The automated tests
 (`tests/`, run with `tools/run-all-tests.sh`) must pass with a change.

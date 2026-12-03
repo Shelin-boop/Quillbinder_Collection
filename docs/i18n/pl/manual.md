@@ -1919,7 +1919,7 @@ Jeśli {{APP}} został zatrzymany z zewnątrz albo komputer wyłączono bez zamy
 
 - Główny programista: Claude.AI w. Opus 5.5 Extra
 
-{{APP}} jest wolnym oprogramowaniem na licencji Apache License 2.0: każdy może go używać, kopiować, zmieniać i przekazywać dalej, odpłatnie lub nie, zachowując licencję i plik NOTICE, który nazywa projekt i jego źródło; bez gwarancji. Wersje do 0.70.0 były publikowane na licencji Zero-Clause BSD (0BSD). Okno O programie (w menu Pomoc) pokazuje wersję i licencję.
+{{APP}} jest od wersji 0.100.0 wolnym oprogramowaniem na licencji GNU General Public License, wersja 3 lub (według wyboru) dowolna późniejsza wersja (GPL-3.0-or-later): każdy może go używać, kopiować, zmieniać i przekazywać dalej, o ile kopie i zmiany pozostają na tej samej licencji i są przekazywane z kodem źródłowym; plik NOTICE nazywa projekt i jego źródło; bez gwarancji. Wersje od 0.80.0 do 0.99.x były publikowane na licencji Apache License 2.0, a wersje do 0.70.0 na licencji Zero-Clause BSD (0BSD); kopie tych wersji pozostają na licencji, na której je opublikowano. Okno O programie (w menu Pomoc) pokazuje wersję i licencję.
 
 {{APP}} korzysta z części innych projektów (Qt, Hunspell, ICU, ikony Breeze i inne biblioteki wewnątrz AppImage), każda na własnej licencji. **Pomoc > Licencje stron trzecich** (także przycisk okna O programie) wymienia je z pełnymi tekstami licencji; te same teksty są wewnątrz AppImage, w *usr/share/doc/quillbinder/licenses*. Kod źródłowy każdej z nich, dokładnie w użytej wersji, jest w wydaniu **Third-party source code** na stronie projektu (https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources); okno podaje plik dla każdej biblioteki, a noty licencyjne dodatków robią to samo dla swoich.
 

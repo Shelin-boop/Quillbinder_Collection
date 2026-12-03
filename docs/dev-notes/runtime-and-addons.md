@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The license: GPL-3.0-or-later (0.100.0 beta)
+
+- Own source: `LICENSE` (the GPL 3 text, unchanged from Ubuntu's `common-licenses/GPL-3`), `NOTICE`, SPDX `GPL-3.0-or-later` in
+  the AppStream file. "Or later" because nothing in the tree said "only". Third-party files keep their own headers.
+- The first entry of Help > Third-Party Licenses is `quillbinder-GPL-3.0.txt` (LICENSE then NOTICE) in `resources/licenses`,
+  `resources/licenses-windows` and `resources/licenses-android`; `tools/licenses-extra.json` and
+  `packaging/windows/collect-licenses-windows.py` name it. Keep the three copies equal to LICENSE and NOTICE when either changes.
+- Texts: About (three variants in `MainWindow::aboutText`), `LicensesDialog`, `tools/release-notes.py`, the manual's "Credits and license"
+  and the Quick Start Guide in all languages. Checks: `v040` (LICENSE, NOTICE, THIRD-PARTY.md, About, first license entry), `v050`, `v060`.
+- The official add-ons' licenses are listed in the report of the work package; only the Translation Helper's source is a project of its own.
+
 ## 0.99.0: Live Sync transport, identity, pairing, the wallet (work package 1)
 
 - **Botan modules**: `tools/get-crypto.sh` and `packaging/windows/win-crypto.sh` add `x509 tls13 argon2` to `BOTAN_MODULES`; the list is part of the

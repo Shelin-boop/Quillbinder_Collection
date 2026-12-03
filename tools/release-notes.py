@@ -283,7 +283,7 @@ def main(dist, test=False):
         return 0
     out.append("## Source code")
     out.append("")
-    out.append("Quillbinder's own source code is this repository at the tag of this release (Apache License 2.0). "
+    out.append("Quillbinder's own source code is this repository at the tag of this release (GPL-3.0-or-later since 0.100.0; earlier versions Apache-2.0). "
                "The source code of every library the program and the add-ons carry, in the versions "
                "used, is in the release [Third-party source code](%s/releases/tag/third-party-sources); "
                "THIRD-PARTY-SOURCES.txt names the files, and Help > Third-Party Licenses shows each library's "

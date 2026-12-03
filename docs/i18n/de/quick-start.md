@@ -90,4 +90,4 @@ Die **Vollversion** des AppImage (*...-full-{{LABEL}}-x86_64.AppImage*) enthält
 - **Hilfe > Mindmap-Hilfe**: Notizen, Linien, Pfeile und Formen, mit Bildern und einer Übungsfläche.
 - **Hilfe > Liste aller Platzhalter** und **Hilfe > Tastenkürzel…**
 - **Hilfe > Lizenzen von Drittanbietern**: die Lizenzen der Teile anderer Projekte, die {{APP}} verwendet.
-- **Hilfe > Über {{APP}}**: die Version und die Lizenz. {{APP}} ist freie Software unter der Apache License 2.0.
+- **Hilfe > Über {{APP}}**: die Version und die Lizenz. {{APP}} ist freie Software unter der GNU General Public License (GPL), Version 3 oder später.

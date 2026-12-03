@@ -501,7 +501,7 @@ int main(int argc, char **argv)
         QLabel *intro = nullptr;
         if (dlg)
             for (QLabel *l : dlg->findChildren<QLabel *>())
-                if (l->text().contains(QLatin1String("Apache License 2.0")))
+                if (l->text().contains(QLatin1String("GNU General Public License")))
                     intro = l;
         auto *list = dlg ? dlg->findChild<QListWidget *>(QStringLiteral("licensesList")) : nullptr;
         auto *text = dlg ? dlg->findChild<QPlainTextEdit *>(QStringLiteral("licensesText")) : nullptr;

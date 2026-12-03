@@ -51,7 +51,7 @@ Built from their sources at fixed versions by tools/get-ai-engine.sh of the Quil
 This package is built $VULKAN.
 
 engine/lib/libqbai.so.1
-    Quillbinder's wrapper (engines/qbai of the Quillbinder source, Apache License 2.0): the one
+    Quillbinder's wrapper (engines/qbai of the Quillbinder source, GPL-3.0-or-later since 0.100.0): the one
     library the program opens; the others are separate shared libraries under their own licences,
     each replaceable by another build of the same version (same file name). It holds miniaudio
     (public domain or MIT No Attribution: miniaudio.txt): the sound output of Read Aloud.

@@ -10,6 +10,17 @@ author keeps maintaining it.
 
 **Official add-ons are free.** The project charges nothing for an add-on another author wrote, and does not sell it.
 
+## The license of an add-on
+
+**License of add-ons (not legal advice).** Quillbinder is under the GNU General Public License, version 3 or later
+(GPL-3.0-or-later) since 0.100.0. The Free Software Foundation's view is that a plug-in that is loaded into a
+program's own process can form one work with that program. An author of an add-on that contains program code
+(a plug-in or a library the program loads) should therefore choose a GPL-compatible license, for example
+GPL-3.0-or-later, LGPL, MIT, BSD-2-Clause or Apache-2.0; an add-on that holds only data (themes, templates,
+dictionaries, models) is a different case, and its license is the author's choice. The project does not check
+this, and a license is not a reason by itself to refuse an add-on, but the add-on's license is shown and must be
+stated (an SPDX name) in the application for the official list.
+
 ## Three kinds of packages, three kinds of trust
 
 The project's decision of 2026-11-15:

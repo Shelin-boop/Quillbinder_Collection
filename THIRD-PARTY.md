@@ -1,12 +1,13 @@
 # Third-party parts
 
-Quillbinder's own source code and files are under the Apache License 2.0 (`LICENSE`), since 0.80.0:
-anyone may use, copy, change and pass them on, with or without fee, keeping the license and the
-`NOTICE` file, which names the project and its source. Versions up to 0.70.0 were published under the
-Zero-Clause BSD license (0BSD); copies of those versions stay under it.
+Quillbinder's own source code and files are under the GNU General Public License, version 3 or (at your option)
+any later version (GPL-3.0-or-later; `LICENSE`), since 0.100.0: anyone may use, copy, change and pass them on, as long
+as copies and changes stay under the same license and come with their source code. The `NOTICE` file names the
+project and its source. Versions from 0.80.0 to 0.99.x were published under the Apache License 2.0 and versions up
+to 0.70.0 under the Zero-Clause BSD license (0BSD); copies of those versions stay under that license.
 
 The program uses, and its AppImage carries, parts of other projects under their own licenses. None
-of them is changed by the Apache License 2.0 of Quillbinder. The full license texts of everything the
+of them is changed by the GNU General Public License of Quillbinder. The full license texts of everything the
 AppImage carries are in `resources/licenses` (made by `tools/collect-licenses.py` from the Ubuntu
 24.04 packages the libraries come from), in the AppImage under `usr/share/doc/quillbinder/licenses`,
 and in the program under **Help > Third-Party Licenses** (also a button of **Help > About**).

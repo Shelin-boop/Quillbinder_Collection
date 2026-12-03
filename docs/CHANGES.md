@@ -5,6 +5,12 @@ Manual in the program) describes every function.
 
 ## 0.100.0 beta
 
+**License: GNU General Public License 3 or later**
+
+- **Quillbinder is under the GNU General Public License, version 3 or (at your option) any later version** (SPDX `GPL-3.0-or-later`) from 0.100.0. This lets the program use parts that are themselves under the GPL, such as the phonemizer espeak-ng for Read Aloud's voices. `LICENSE` is the GPL 3 text, `NOTICE` says so and names the project and its source. Whoever passes the program on, changed or not, keeps the same license and offers the source code.
+- **Earlier versions stay as they were**: 0.80.0 to 0.99.x under the Apache License 2.0, up to 0.70.0 under the Zero-Clause BSD license; copies of them keep that license.
+- About, Help > Third-Party Licenses (its first entry is now the GPL text with `NOTICE`), the manual (all eleven languages), the Quick Start Guide, README, THIRD-PARTY.md, the AppStream file, the release text and the Windows and Android license lists say so. `docs/official-addons.md` and the developer guide tell add-on authors, neutrally and without legal advice, to choose a GPL-compatible license for add-ons that load code into the program.
+
 **Read Aloud: one model, more control (engine and core)**
 
 - **One model**: Qwen3-TTS 1.7B (Q8_0). Pocket TTS and its libraries (llama.cpp's libmtmd) left the AI engine package, the catalog, the license list and the manual; the smaller Qwen3-TTS models are no longer offered. The engine's interface is version 3 (temperature, pitch); versions 1 and 2 are still served. The settings of 0.99.0 move over; the files of the models no longer offered are listed (path, size) so that they can be removed.

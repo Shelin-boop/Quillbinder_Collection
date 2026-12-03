@@ -1,10 +1,10 @@
 [
  {
   "name": "Quillbinder",
-  "license": "Apache-2.0 (Apache License 2.0)",
+  "license": "GPL-3.0-or-later (GNU General Public License version 3 or later)",
   "where": "the program itself",
   "source": ["LICENSE", "NOTICE"],
-  "file": "quillbinder-Apache-2.0.txt",
+  "file": "quillbinder-GPL-3.0.txt",
   "url": "https://github.com/Shelin-boop/Quillbinder_Collection"
  },
  {

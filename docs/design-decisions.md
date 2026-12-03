@@ -138,3 +138,15 @@ Since 0.93.0 the same is asked of the folder's entry after the files of a save a
 **Cost.** On a slow drive (a network or FUSE folder, a nearly full disk) a save can hold up typing. No figures exist for a very large project on such a drive. Help > System Information lists a long automatic-save time under "Things to look at".
 
 **What would change it.** Measured stalls in real use. Then the writing of the files, not the turning of documents into files, would move to a thread.
+
+## 11. The program is under the GNU GPL from 0.100.0
+
+**What.** Quillbinder's own source is under the GNU General Public License, version 3 or (at the user's option) any later version (SPDX `GPL-3.0-or-later`, `LICENSE`, `NOTICE`). Versions from 0.80.0 to 0.99.x were published under the Apache License 2.0 and versions up to 0.70.0 under the Zero-Clause BSD license; copies of those versions keep the license they came with.
+
+**Why.**
+- Parts that are under the GPL, such as the phonemizer espeak-ng (GPL-3.0-or-later) that Read Aloud's Kokoro voices need, can only be used in a program that is itself under the GPL. The earlier licenses are permissive and would have kept those parts out. [recorded: the change is listed in `docs/CHANGES.md`, 0.100.0]
+- "Or later" is the ordinary choice and nothing in the source says otherwise; the libraries the program links (Qt under the LGPL 3, parts under the Apache License 2.0, MIT and BSD licenses) can be combined with a GPL 3 program. [reasoning; this is not legal advice]
+
+**Cost.** Whoever passes the program on, changed or not, must offer the source code and keep the same license; a closed-source product cannot include it. Add-ons that are loaded into the program's process are best under a GPL-compatible license too (`docs/official-addons.md`).
+
+**What would change it.** A part that is needed and cannot be combined with the GPL, or a decision of the project to return to a permissive license (which only the holders of the copyright in all the code can make).

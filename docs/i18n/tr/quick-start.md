@@ -90,4 +90,4 @@ AppImage'ın **tam sürümü** (*...-full-{{LABEL}}-x86_64.AppImage*) tüm eklen
 - **Yardım > Zihin Haritası Yardımı**: notlar, çizgiler, oklar ve şekiller; resimler ve bir alıştırma panosuyla.
 - **Yardım > Tüm Yer Tutucuların Listesi** ve **Yardım > Klavye Kısayolları…**
 - **Yardım > Üçüncü Taraf Lisansları**: {{APP}}'in kullandığı diğer projelerin parçalarının lisansları.
-- **Yardım > {{APP}} Hakkında**: sürüm ve lisans. {{APP}}, Apache License 2.0 altında özgür bir yazılımdır.
+- **Yardım > {{APP}} Hakkında**: sürüm ve lisans. {{APP}}, GNU Genel Kamu Lisansı'nın (GPL) 3. veya sonraki sürümü altında özgür bir yazılımdır.

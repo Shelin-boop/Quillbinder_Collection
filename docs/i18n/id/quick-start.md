@@ -90,4 +90,4 @@
 - **Bantuan > Bantuan Peta Pikiran**: catatan, garis, panah, dan bentuk, dengan gambar dan papan latihan.
 - **Bantuan > Daftar Semua Placeholder** dan **Bantuan > Pintasan Papan Ketik…**
 - **Bantuan > Lisensi Pihak Ketiga**: lisensi bagian-bagian proyek lain yang digunakan {{APP}}.
-- **Bantuan > Tentang {{APP}}**: versi dan lisensi. {{APP}} adalah perangkat lunak bebas di bawah Apache License 2.0.
+- **Bantuan > Tentang {{APP}}**: versi dan lisensi. {{APP}} adalah perangkat lunak bebas di bawah GNU General Public License (GPL), versi 3 atau yang lebih baru.
