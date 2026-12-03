@@ -94,6 +94,7 @@ public:
     // the switches of the open project, as the writer set them; false + sentences when one could not be applied
     bool apply(QStringList *errors = nullptr);
     void refresh();
+    void followProject(bool on);
 
 private:
     void createKeys();
@@ -107,6 +108,8 @@ private:
     QTreeWidget *m_list = nullptr;
     QLabel *m_empty = nullptr;
     QLabel *m_reason = nullptr;
+    bool m_backupsOwn = false;   // the state of "Encrypted backups" without the project switch (0.100.0)
+    bool m_following = false;
     QCheckBox *m_backups = nullptr;
     QCheckBox *m_project = nullptr;
     QPushButton *m_create = nullptr;
