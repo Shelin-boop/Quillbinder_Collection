@@ -106,7 +106,8 @@ const QHash<QString, QSet<QString>> &clueWords()
                                            "era sono ha hanno quando io tu lui lei noi voi loro del della dei delle nel nella al alla "
                                            "sul sulla"));
         h.insert(QStringLiteral("nl"), set("de het een en van dat is niet op te in voor met zijn ze hij zij wij jullie ik je dit die "
-                                           "maar ook als naar bij uit nog wel dan was waren heeft hebben wordt worden er om aan"));
+                                           "maar ook als naar bij uit nog wel dan was waren heeft hebben wordt worden er om aan over hem haar zag liep niemand "
+                                           "gaan oude weg door ons onze mijn jouw geen niets iets alles"));
         h.insert(QStringLiteral("pl"), set("i w nie na się że to jest z do jak ale co po tak za od przez dla czy był była było są "
                                            "ten ta te tego jego jej ich mnie ci go ją być będzie już tylko bardzo"));
         h.insert(QStringLiteral("tr"), set("ve bir bu da de için ile değil çok ama gibi daha ne ben sen o biz siz onlar var yok mi mı "

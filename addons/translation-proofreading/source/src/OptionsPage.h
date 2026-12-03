@@ -8,6 +8,7 @@
 
 class QButtonGroup;
 class QCheckBox;
+class QGroupBox;
 class QLabel;
 class QPlainTextEdit;
 class QProgressBar;
@@ -38,8 +39,8 @@ private:
         QProgressBar *bar = nullptr;
         QPushButton *download = nullptr, *remove = nullptr, *folder = nullptr;
     };
-    // kind: the models of that kind, one to choose (a radio button each); ids (1.5): exactly these models, nothing to choose
-    QWidget *modelGroup(const QString &kind, const QString &title, const QString &intro, const QStringList &ids = QStringList());
+    // exactly these models; `choosable`: one of them is chosen (a radio button each), as the setting `key`
+    QWidget *modelGroup(const QString &key, const QString &title, const QString &intro, const QStringList &ids, bool choosable);
     void refresh();
     void startDownload(const QString &id);
     void fromFolder(const QString &id);
@@ -48,10 +49,13 @@ private:
     QPointer<QWidget> m_w;
     QMultiHash<QString, Row> m_rows;   // by model id (1.1: a chat model has a row in both groups)
     QHash<QString, QButtonGroup *> m_groups;
-    QCheckBox *m_noDash = nullptr, *m_american = nullptr, *m_curly = nullptr, *m_ellipsis = nullptr, *m_careful = nullptr;
+    QCheckBox *m_noDash = nullptr, *m_american = nullptr, *m_curly = nullptr, *m_ellipsis = nullptr;
     QPlainTextEdit *m_replacements = nullptr;
     QLabel *m_replacementErrors = nullptr;
-    QSpinBox *m_threads = nullptr, *m_unload = nullptr;
+    QSpinBox *m_threads = nullptr, *m_unload = nullptr, *m_pause = nullptr, *m_rest = nullptr;
+    QGroupBox *m_removedBox = nullptr;
+    QLabel *m_removedText = nullptr;
+    QPushButton *m_removedButton = nullptr;
 };
 
 } // namespace tp
