@@ -69,6 +69,7 @@ private:
     QSet<QString> m_wanted; // documents whose lock was asked for by the editor
     bool m_ended = false;
     int m_lastState = -1;
+    bool m_offlineNote = false; // the "Not connected" note is shown (it has no time limit)
     std::unique_ptr<snapshots::RemoteJobs> m_jobs; // the snapshot jobs of this window's project: done by the host through the service
     QString m_jobsFolder;
 };

@@ -48,6 +48,19 @@ Manual in the program) describes every function.
 - Fix (AU-25): **a big file that Live Sync places into a project (the host's and the copies' media) is copied from the received file in pieces** (1 MiB), no longer read whole into memory first. An encrypted project, or a window of the project in the same program, still passes the content through memory.
 - Fix (AU-26): **the wallet's secrets and the device key leave no plain copy behind**: the buffers that held them (the master passphrase as bytes, the text sealed into the file, the entries replaced or removed, the device key as it is loaded) are overwritten when they are no longer needed.
 - System test (no change for a writer): S-F04 to S-F08 pass; the new suite `v0100a` (a read-only follower's editors, `SaveBatch::stageFile`, the wallet).
+## 0.100.0 (in work)
+
+**Live Sync faults, part b (system test S-F01, S-F03, U-29; audit AU-21 to AU-24)**
+
+- Fix (S-F01): **the pairing window of the second device to press Codes Match says "Paired"**, not "Waiting for the other device to confirm..." (the waiting text was set after the pairing had finished).
+- Fix (S-F01): **the pairing window names the other device by the name chosen in File > Options**, not by its host name.
+- Fix (S-F01): **"Not connected. Your changes are kept on this device." goes when the connection is back** (the note has no time limit and was never cleared).
+- Fix (U-29): **the text of a comment keeps a dark color on its light mark in the dark theme** (it was the theme's light text on the pale yellow mark, a contrast of 1.8 : 1; the text color of a note is never saved).
+- Fix (AU-21): **the proof chain of a shared project is shortened.** Once a device holds more than 800 steps it replaces all but the 400 newest by one checkpoint that it signs and that holds the running digest of the steps it replaces. A shorter chain is accepted against a chain a device already trusts only when both share the history up to the first step they have in common (so a checkpoint can never replace other history); a device that has no chain (a joining one) takes the checkpoint on its signer's word, as it takes the host's chain now; a device whose chain ends before the checkpoint has to pair again. The limit of 1,000 steps for a chain that is sent stays.
+- Fix (AU-22): **the snapshots a host makes on its own ("Before takeover by ...", "Before rolling back") are shown in the language of the device that shows them** (the title is kept in English in the project and translated where it is listed).
+- Fix (AU-23): **the id a device announces on the network changes every hour** and is made from a key of the device that it gives to each device it pairs with, so it cannot be followed from one network to the next; paired devices still find each other. Devices paired before this version have no such key: while one of them is paired, the stable id is still announced (pair them again to end it). The device's certificate is still shown to a device that connects to its port (TLS needs it); that is not changed.
+- Fix (AU-24): **the service's socket is in the user's runtime folder** (`XDG_RUNTIME_DIR`), not in the shared temporary folder, and only its owner may open it.
+- Suite `v0100b` (no display); `tools/cloud-setup.sh` installs `iproute2`.
 
 ## 0.99.0 beta (2026-11-27)
 

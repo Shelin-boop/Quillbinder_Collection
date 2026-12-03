@@ -37,6 +37,10 @@ void setRemoteJobs(const QString &projectFolder, RemoteJobs *jobs); // nullptr r
 RemoteJobs *remoteJobsFor(const QString &projectFolder);
 
 QList<Snapshot> list(Project *p, const QString &docId);   // newest first
+// 0.100.0 (AU-22): the title as it is shown. A shared project's host keeps the snapshots it makes on its own ("before a
+// takeover by <device>", "before rolling back") under an English title, whatever language the devices speak; the device that
+// shows the title translates it here. Any other title is shown as it is.
+QString displayTitle(const QString &title);
 // from: the text to store if it is not the document's own (a copy read from its file)
 // 0.93.0: the text of the document is what its newest snapshot holds (a snapshot of it would be a copy of that one)
 bool sameAsNewest(Project *p, const QString &docId);

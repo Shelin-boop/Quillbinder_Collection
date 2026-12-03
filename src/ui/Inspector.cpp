@@ -1165,7 +1165,7 @@ QWidget *Inspector::buildSnapshotsTab()
         const int r = m_snapList->currentRow();
         if (r < 0 || r >= m_snaps.size() || !m_project)
             return;
-        if (ask::question(this, tr("Delete Snapshot"), tr("Delete the snapshot \"%1\"?").arg(m_snaps[r].title), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete Snapshot"))
+        if (ask::question(this, tr("Delete Snapshot"), tr("Delete the snapshot \"%1\"?").arg(snapshots::displayTitle(m_snaps[r].title)), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete Snapshot"))
             != QMessageBox::Yes)
             return;
         snapshots::remove(m_project, m_snaps[r]);
@@ -1178,7 +1178,7 @@ QWidget *Inspector::buildSnapshotsTab()
         const auto answer = QMessageBox::question(
             this, tr("Roll Back"),
             tr("Replace the current text with the snapshot \"%1\"?\n\nDo you want to take a snapshot of the current "
-               "text first?").arg(m_snaps[r].title),
+               "text first?").arg(snapshots::displayTitle(m_snaps[r].title)),
             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::Yes);
         if (answer == QMessageBox::Cancel)
             return;
@@ -1201,7 +1201,7 @@ QWidget *Inspector::buildSnapshotsTab()
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS")
                 && QMessageBox::question(this, tr("Roll Back"),
                                          tr("The snapshot \"%1\" holds no text (it may be damaged). Replace the current "
-                                            "text with an empty one?").arg(s.title),
+                                            "text with an empty one?").arg(snapshots::displayTitle(s.title)),
                                          QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
                        == QMessageBox::Yes)
                 allowEmpty = true;
@@ -1223,7 +1223,7 @@ QWidget *Inspector::buildSnapshotsTab()
             // 0.81.1 (audit of 0.81.0, F-01): the text's file was damaged; it was kept, and the snapshot's text is saved
             const QString note = tr("The file of this text was damaged. It was kept as a copy:\n%1\n\nThe text of the snapshot "
                                     "\"%2\" is now the document's text; it can be edited again and is saved with the next save.")
-                                     .arg(QDir::toNativeSeparators(kept), s.title);
+                                     .arg(QDir::toNativeSeparators(kept), snapshots::displayTitle(s.title));
             if (QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 setProperty("qbLastRollBackNote", note);
             else
@@ -1261,7 +1261,7 @@ void Inspector::refreshSnapshots()
     if (m_project && m_item && m_item->hasText()) {
         m_snaps = snapshots::list(m_project, m_item->id);
         for (const Snapshot &s : m_snaps) {
-            auto *li = new QListWidgetItem(s.title + QStringLiteral("  —  ") + s.date.toString(QStringLiteral("yyyy-MM-dd HH:mm")));
+            auto *li = new QListWidgetItem(snapshots::displayTitle(s.title) + QStringLiteral("  —  ") + s.date.toString(QStringLiteral("yyyy-MM-dd HH:mm")));
             li->setFlags(li->flags() | Qt::ItemIsEditable);
             m_snapList->addItem(li);
         }

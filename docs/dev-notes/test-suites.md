@@ -753,3 +753,11 @@ version, another host in SRV, the 256-peer limit and the expiry of half entries)
 multicast on the loopback interface** (`UdpOptions::onlyLoopback`, a port derived from the process id so that a parallel run does not
 meet it; the checks print SKIP with the reason where multicast is impossible). The reader lowercases names (DNS is case-blind), so
 an upper-case id is the same id. Without the pointer rule the suite hangs, which the runner counts as failed.
+
+## v0100b (0.100.0: Live Sync faults, part b)
+
+`qb_v0100b_tests` (no display; about 10 s, most of it signing 900 chain steps; skipped without the Botan TLS pack). The chain's checkpoint
+(shortening, verification against a whole, a shorter or a missing trusted chain, forged and misplaced checkpoints, the limit), the pairing's
+chosen names and discovery keys (kept in the file, none after "They Differ"), the hourly announced id and how a paired device matches it,
+the service socket's folder and rights, the snapshot titles. The windows' texts (S-F01) and the real programs' behavior (S-F03) are checked by
+the system test's cases.

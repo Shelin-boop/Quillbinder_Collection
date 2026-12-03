@@ -266,10 +266,12 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
         m_state->setText(tr("Waiting for the other device..."));
     });
     connect(m_match, &QPushButton::clicked, this, [&c, this] {
-        c.answerPairing(true);
+        // the waiting text first: when this is the second device to answer, answerPairing() finishes the pairing at once
+        // and the dialog's finished() slot sets "Paired" (it must not be overwritten afterward)
         m_match->setEnabled(false);
         m_differ->setEnabled(false);
         m_state->setText(tr("Waiting for the other device to confirm..."));
+        c.answerPairing(true);
     });
     connect(m_differ, &QPushButton::clicked, this, [&c, this] {
         c.answerPairing(false);
@@ -444,6 +446,15 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     });
     connect(&c, &LiveSyncControl::discoveredChanged, this, &JoinDialog::refresh);
     connect(c.model(), &collab::StatusModel::devicesChanged, this, &JoinDialog::refresh);
+    // the list of the paired devices' projects is asked for in the background and is some seconds old (remoteProjects()): the
+    // window reads it again now and then, so that a device paired a moment ago, or a project shared a moment ago, shows up by itself
+    auto *again = new QTimer(this);
+    again->setInterval(5000);
+    connect(again, &QTimer::timeout, this, [this] {
+        if (isVisible() && m_progress->isHidden())
+            refresh();
+    });
+    again->start();
     refresh();
 }
 

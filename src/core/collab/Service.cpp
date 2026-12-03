@@ -255,7 +255,10 @@ bool Service::start(QString *error)
     if (m_cfg.discovery) {
         m_discovery.reset(Discovery::createUdp());
         if (m_discovery && m_discovery->start() && m_server)
-            m_discovery->publish(m_id->instanceId(), m_server->port(), m_pairWindow.isOpen());
+            {
+                m_announced = announcedNow();
+                m_discovery->publish(m_announced, m_server->port(), m_pairWindow.isOpen());
+            }
         if (m_discovery) {
             connect(m_discovery.get(), &Discovery::peerFound, this, &Service::discoveredChanged);
             connect(m_discovery.get(), &Discovery::peerChanged, this, &Service::discoveredChanged);
@@ -290,6 +293,7 @@ bool Service::start(QString *error)
                 p->auth->heardFrom(d); // a connected device was heard of: the connection is the heartbeat
         }
         meshTick();
+        refreshAnnouncedId();
     });
     m_presence.start();
     // the projects of the registry resume
@@ -1491,14 +1495,17 @@ void Service::wireClient(Proj *p)
         }
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "committed"}, {"seq", double(seq)}}));
         scheduleState(uuid);
+        emit projectChanged(uuid); // S-F03: the in-process model too (the toolbar button kept "Sending changes..." after the last commit)
     });
     connect(c, &ClientSession::rejected, this, [this, uuid](const QString &opId, const QJsonArray &rejects) {
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "rejected"}, {"rejects", rejects}}));
         scheduleState(uuid);
+        emit projectChanged(uuid); // (the number of changes waiting to be sent went down)
     });
     connect(c, &ClientSession::draftKept, this, [this, uuid](const QString &opId, const QString &reason) {
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "draft"}, {"reason", reason}}));
         scheduleState(uuid);
+        emit projectChanged(uuid); // (the number of changes waiting to be sent went down)
     });
     connect(c, &ClientSession::problem, this, [this, uuid](const QString &opId, const QString &code) {
         // 0.99.0 (AU-18): a host that cannot take changes is a problem the writer sees, with its reason, on every device. "Busy" is
@@ -1595,7 +1602,7 @@ void Service::connectClient(Proj *p)
         where << std::make_pair(p->entry.lastAddress, quint16(p->entry.lastPort ? p->entry.lastPort : net::TlsServer::kPreferredPort));
     if (m_discovery)
         for (const mdns::PeerInfo &pi : m_discovery->peers())
-            if (pi.id == rec.instanceId)
+            if (peerAnnounces(rec, pi.id))
                 for (const QHostAddress &a : pi.addresses)
                     where << std::make_pair(a.toString(), pi.port);
     for (const auto &a : m_addrs.value(rec.deviceId())) // (what the signed presence messages of the host named)
@@ -1964,7 +1971,7 @@ void Service::meshDial(Proj *p, const Member &mb)
         for (const net::PeerRecord &r : m_peers->peers())
             if (r.deviceId() == mb.id)
                 for (const mdns::PeerInfo &pi : m_discovery->peers())
-                    if (pi.id == r.instanceId)
+                    if (peerAnnounces(r, pi.id))
                         for (const QHostAddress &a : pi.addresses)
                             where << std::make_pair(a.toString(), pi.port);
     const qint64 now = m_clock->now();
@@ -2096,7 +2103,7 @@ void Service::onTlsLink(TlsLink *link)
             if (m_pairing)
                 return link->close(QStringLiteral("PAIRING_BUSY"));
             m_pairLink = link;
-            m_pairing = new net::PairingSession(net::PairingSession::Role::Host, link, m_id, m_peers.get(), &m_pairWindow, link);
+            m_pairing = new net::PairingSession(net::PairingSession::Role::Host, link, m_id, m_peers.get(), &m_pairWindow, link, m_cfg.deviceName);
             endPairingWith(link);
             connect(m_pairing.data(), &net::PairingSession::codeReady, this, [this](const QString &code) {
                 m_pairCode = code;
@@ -2182,13 +2189,36 @@ QString Service::fingerprint() const
     return parts.join(QLatin1Char(' '));
 }
 
+qint64 Service::announceHour() const { return (m_clock ? m_clock->wallMs() : QDateTime::currentMSecsSinceEpoch()) / 3600000; }
+
+QString Service::announcedNow() const
+{
+    // a device paired before 0.100.0 knows this device only by its instance id: while there is one, that id is announced as before
+    // (pairing the two again ends it); otherwise the id of this hour
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.discoveryKey.isEmpty())
+            return m_id->instanceId();
+    return net::DeviceIdentity::announcedId(m_id->discoveryKey(), announceHour());
+}
+
+void Service::refreshAnnouncedId()
+{
+    if (!m_discovery || !m_server || !m_discovery->published())
+        return;
+    const QString now = announcedNow();
+    if (now == m_announced)
+        return;
+    m_announced = now;
+    m_discovery->publish(now, m_server->port(), m_pairWindow.isOpen()); // (the old id says goodbye)
+}
+
 QList<Service::DiscoveredPeer> Service::discovered() const
 {
     QList<DiscoveredPeer> l;
     if (!m_discovery)
         return l;
     for (const mdns::PeerInfo &pi : m_discovery->peers()) {
-        if (pi.id == m_id->instanceId())
+        if (pi.id == m_announced)
             continue;
         DiscoveredPeer d;
         d.key = pi.id;
@@ -2197,7 +2227,7 @@ QList<Service::DiscoveredPeer> Service::discovered() const
         if (!pi.addresses.isEmpty())
             d.address = pi.addresses.first().toString();
         for (const net::PeerRecord &r : m_peers->peers())
-            if (r.instanceId == pi.id) {
+            if (peerAnnounces(r, pi.id)) {
                 d.paired = true;
                 d.name = r.name;
             }
@@ -2219,7 +2249,7 @@ void Service::fetchRemoteProjects()
         }
         if (m_discovery)
             for (const mdns::PeerInfo &pi : m_discovery->peers())
-                if (pi.id == r.instanceId && !pi.addresses.isEmpty()) {
+                if (peerAnnounces(r, pi.id) && !pi.addresses.isEmpty()) {
                     address = pi.addresses.first().toString();
                     port = pi.port;
                 }
@@ -2471,7 +2501,7 @@ void Service::pairWith(const QString &host, quint16 port)
     m_pairLink = link;
     connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
         if (st == Link::State::Ready && !m_pairing) {
-            m_pairing = new net::PairingSession(net::PairingSession::Role::Guest, link, m_id, m_peers.get(), nullptr, link);
+            m_pairing = new net::PairingSession(net::PairingSession::Role::Guest, link, m_id, m_peers.get(), nullptr, link, m_cfg.deviceName);
             endPairingWith(link);
             connect(m_pairing.data(), &net::PairingSession::codeReady, this, [this](const QString &code) {
                 m_pairCode = code;

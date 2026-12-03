@@ -53,7 +53,7 @@ struct Vote {
 };
 
 struct Proof {
-    enum Kind { Founding, Handover, Failover };
+    enum Kind { Founding, Handover, Failover, Checkpoint };
     Kind kind = Founding;
     QString project;
     qint64 epoch = 0;     // the epoch this proof opens
@@ -65,6 +65,9 @@ struct Proof {
     QString locksDigest;  // handover: SHA-256 of the lock table that moves along
     QList<Vote> votes;    // failover with three or more devices
     QByteArray signature;
+    // Checkpoint (0.100.0, AU-21): stands for the first steps of a chain that is getting long. `epoch`, `host`, `baseSeq` and
+    // `baseHash` are those of the last step it replaces; `locksDigest` holds the running digest of the steps it replaces (see
+    // chainDigests); `signer` is the device that checked those steps and wrote this record. It is only ever the first step of a chain.
 
     QJsonObject toJson() const;
     static bool fromJson(const QJsonObject &o, Proof *out, QString *why = nullptr);
@@ -92,8 +95,18 @@ struct ChainResult {
     qint64 baseSeq = 0;   // where the last step forks from the one before
     QString baseHash;
 };
-// Checks a chain from its founding against the membership. Steps that are identical to one of `trusted` (checked earlier) are
-// taken as they are; a chain that starts with another founding than the trusted one fails.
+// The running SHA-256 of a chain, one value per step: the digest of step i covers every step up to i, so that two chains that
+// share a digest share their whole history up to that step. A checkpoint holds the digest of the steps it replaces.
+QList<QByteArray> chainDigests(const QList<Proof> &chain);
+constexpr int kChainCompactAbove = 800; // a device shortens the chain it keeps when it holds more steps than this ...
+constexpr int kChainKeep = 400;         // ... and keeps this many of the newest steps as they are
+// The chain with all but its newest `keep` steps replaced by one checkpoint signed by `who` (a member that holds the whole
+// chain), or the chain unchanged when it is not longer than `keep` + 1. The result verifies against the same trusted chain.
+QList<Proof> compactedChain(const QList<Proof> &chain, const net::DeviceIdentity &who, int keep = kChainKeep);
+// Checks a chain from its founding (or from a checkpoint) against the membership. Steps that are identical to one of `trusted` (checked earlier) are
+// taken as they are; a chain that has no step in common with the trusted one, or whose first common step has another history
+// (another founding, a checkpoint that does not fit what is trusted), fails. Without a trusted chain a checkpoint counts on its
+// signer's word (a device that joins is given its chain by the host it is paired with).
 ChainResult verifyChain(const QList<Proof> &chain, const Membership &members, const QList<Proof> &trusted = {});
 
 // ---------------------------------------------------------------- the persisted view

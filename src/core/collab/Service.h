@@ -287,6 +287,12 @@ private:
     std::unique_ptr<Discovery> m_discovery;
     std::unique_ptr<LocalServer> m_local;
     QString m_localName;
+    // AU-23: the id this device announces on the network now (it changes every hour; see DeviceIdentity::announcedId)
+    QString announcedNow() const;
+    qint64 announceHour() const;
+    bool peerAnnounces(const net::PeerRecord &r, const QString &id) const { return r.announces(id, announceHour()); }
+    void refreshAnnouncedId();
+    QString m_announced;
     net::PairingWindow m_pairWindow;
     QPointer<net::PairingSession> m_pairing;
     QPointer<net::TlsLink> m_pairLink;

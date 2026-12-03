@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMessageAuthenticationCode>
 #include <QSaveFile>
 #include <QSysInfo>
 
@@ -49,6 +50,12 @@ QString DeviceIdentity::standardDir() { return QDir::cleanPath(dataDir() + QStri
 QByteArray DeviceIdentity::pinOfPublicKey(const QByteArray &publicKeyDer)
 {
     return QCryptographicHash::hash(publicKeyDer, QCryptographicHash::Sha256);
+}
+
+QString DeviceIdentity::announcedId(const QByteArray &discoveryKey, qint64 hour)
+{
+    const QByteArray mac = QMessageAuthenticationCode::hash(QByteArrayLiteral("QB-LS-ID1 ") + QByteArray::number(hour), discoveryKey, QCryptographicHash::Sha256);
+    return QString::fromLatin1(mac.left(8).toHex());
 }
 
 #ifndef QB_HAVE_BOTAN_TLS
@@ -125,6 +132,7 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::createEphemeral(const QString &n
         finish(*id->d, &id->spki, &id->pinBytes, &id->certDer);
         id->deviceName = name.isEmpty() ? QStringLiteral("Quillbinder device") : name;
         id->instance = randomHex(8);
+        id->dsk = QByteArray::fromHex(randomHex(16).toLatin1());
         return id;
     } catch (const std::exception &e) {
         if (error)
@@ -216,6 +224,11 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
                 id->deviceName = QStringLiteral("Quillbinder device");
             rewrite = true;
         }
+        id->dsk = madeKey ? QByteArray() : QByteArray::fromBase64(info.value(QStringLiteral("dsk")).toString().toLatin1());
+        if (id->dsk.size() != 16) {
+            id->dsk = QByteArray::fromHex(randomHex(16).toLatin1());
+            rewrite = true;
+        }
         if (id->instance.size() != 16) {
             id->instance = randomHex(8);
             rewrite = true;
@@ -225,6 +238,7 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
             o[QStringLiteral("v")] = 1;
             o[QStringLiteral("name")] = id->deviceName;
             o[QStringLiteral("instance")] = id->instance;
+            o[QStringLiteral("dsk")] = QString::fromLatin1(id->dsk.toBase64());
             o[QStringLiteral("cert")] = QString::fromLatin1(id->certDer.toBase64());
             QDir().mkpath(dir);
             QSaveFile f(jsonPath);

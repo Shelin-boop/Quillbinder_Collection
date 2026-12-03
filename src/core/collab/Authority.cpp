@@ -22,7 +22,10 @@ constexpr int kMaxVotes = 64;
 
 QString kindName(Proof::Kind k)
 {
-    return k == Proof::Founding ? QStringLiteral("founding") : k == Proof::Handover ? QStringLiteral("handover") : QStringLiteral("failover");
+    return k == Proof::Founding ? QStringLiteral("founding")
+           : k == Proof::Handover ? QStringLiteral("handover")
+           : k == Proof::Checkpoint ? QStringLiteral("checkpoint")
+                                    : QStringLiteral("failover");
 }
 
 bool isShortString(const QJsonValue &v, int max = 200) { return v.isString() && v.toString().toUtf8().size() <= max; }
@@ -98,6 +101,8 @@ bool Proof::fromJson(const QJsonObject &o, Proof *out, QString *why)
         p.kind = Handover;
     else if (k == QLatin1String("failover"))
         p.kind = Failover;
+    else if (k == QLatin1String("checkpoint"))
+        p.kind = Checkpoint;
     else
         return fail(QStringLiteral("unknown kind"));
     for (const char *f : {"p", "host", "signer", "bh", "ld"})
@@ -198,6 +203,42 @@ Proof makeFailover(const QString &project, qint64 previous, qint64 epoch, qint64
     return signedProof(p, newHost);
 }
 
+QList<QByteArray> chainDigests(const QList<Proof> &chain)
+{
+    QList<QByteArray> out;
+    QByteArray prev;
+    for (const Proof &p : chain) {
+        if (p.kind == Proof::Checkpoint)
+            prev = QByteArray::fromHex(p.locksDigest.toLatin1());
+        else
+            prev = QCryptographicHash::hash(prev + QJsonDocument(p.toJson()).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256);
+        out << prev;
+    }
+    return out;
+}
+
+QList<Proof> compactedChain(const QList<Proof> &chain, const net::DeviceIdentity &who, int keep)
+{
+    const int cut = int(chain.size()) - keep;
+    if (keep < 1 || cut < 2) // (one step alone is not made shorter by a checkpoint)
+        return chain;
+    const QList<QByteArray> digests = chainDigests(chain);
+    const Proof &last = chain.at(cut - 1);
+    Proof cp;
+    cp.kind = Proof::Checkpoint;
+    cp.project = last.project;
+    cp.epoch = last.epoch;
+    cp.previous = 0;
+    cp.host = last.host;
+    cp.baseSeq = last.baseSeq;
+    cp.baseHash = last.baseHash;
+    cp.locksDigest = QString::fromLatin1(digests.at(cut - 1).toHex());
+    cp = signedProof(cp, who);
+    QList<Proof> out{cp};
+    out.append(chain.mid(cut));
+    return out;
+}
+
 ChainResult verifyChain(const QList<Proof> &chain, const Membership &members, const QList<Proof> &trusted)
 {
     ChainResult r;
@@ -208,8 +249,31 @@ ChainResult verifyChain(const QList<Proof> &chain, const Membership &members, co
     };
     if (chain.isEmpty() || chain.size() > kMaxChain)
         return fail(QStringLiteral("no chain"));
-    if (!trusted.isEmpty() && !(chain.first() == trusted.first()))
-        return fail(QStringLiteral("another founding"));
+    const QList<QByteArray> digests = chainDigests(chain);
+    // the history this chain shares with the trusted one: at the oldest step that both have, the digests must be the same;
+    // steps after it may differ (a fork that is being healed); steps with the same digest are those checked before
+    QSet<qint64> knownAt;
+    if (!trusted.isEmpty()) {
+        const QList<QByteArray> td = chainDigests(trusted);
+        QHash<qint64, QByteArray> trustedAt;
+        for (int j = 0; j < trusted.size(); ++j)
+            trustedAt.insert(trusted.at(j).epoch, td.at(j));
+        bool anchored = false;
+        for (int i = 0; i < chain.size(); ++i) {
+            const auto t = trustedAt.constFind(chain.at(i).epoch);
+            if (t == trustedAt.constEnd())
+                continue;
+            if (!anchored) {
+                if (t.value() != digests.at(i))
+                    return fail(QStringLiteral("another founding"));
+                anchored = true;
+            }
+            if (t.value() == digests.at(i))
+                knownAt.insert(chain.at(i).epoch);
+        }
+        if (!anchored)
+            return fail(QStringLiteral("another founding"));
+    }
     qint64 curEpoch = 0;
     QString curHost;
     qint64 curSeq = 0;
@@ -218,13 +282,19 @@ ChainResult verifyChain(const QList<Proof> &chain, const Membership &members, co
         const Proof &p = chain.at(i);
         if (p.project != members.project)
             return fail(QStringLiteral("another project"));
-        const bool known = i < trusted.size() && trusted.at(i) == p;
+        const bool known = knownAt.contains(p.epoch);
         if (i == 0) {
-            if (p.kind != Proof::Founding || p.signer != p.host)
+            if (p.kind == Proof::Checkpoint) {
+                if (p.signer.isEmpty() || p.previous != 0 || QByteArray::fromHex(p.locksDigest.toLatin1()).size() != 32)
+                    return fail(QStringLiteral("the checkpoint is not whole"));
+            } else if (p.kind != Proof::Founding || p.signer != p.host) {
                 return fail(QStringLiteral("the chain does not start with a founding"));
+            }
         } else {
             if (p.kind == Proof::Founding)
                 return fail(QStringLiteral("a second founding"));
+            if (p.kind == Proof::Checkpoint)
+                return fail(QStringLiteral("a checkpoint after the first step"));
             if (p.previous != curEpoch || p.epoch <= p.previous)
                 return fail(QStringLiteral("the steps do not follow each other"));
         }
@@ -369,6 +439,13 @@ QString Authority::unknownDeviceWarning() const
 
 bool Authority::persist()
 {
+    // AU-21: a chain that grew long is shortened here, where every change of it is written (the shorter chain must verify
+    // against the old one and the membership, or the chain is left as it is)
+    if (m_cfg.identity && m_rec.chain.size() > kChainCompactAbove) {
+        const QList<Proof> shorter = compactedChain(m_rec.chain, *m_cfg.identity);
+        if (shorter.size() < m_rec.chain.size() && verifyChain(shorter, m_members, m_rec.chain).ok)
+            m_rec.chain = shorter;
+    }
     const QString path = m_cfg.folder + QStringLiteral("/livesync/authority.json");
     QDir().mkpath(QFileInfo(path).absolutePath());
     QString err;

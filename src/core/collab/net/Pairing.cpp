@@ -128,8 +128,8 @@ void PairingWindow::endAttempt(bool mismatch)
 
 // ---- one exchange ----
 
-PairingSession::PairingSession(Role r, Link *l, DeviceIdentity *s, PeerStore *p, PairingWindow *w, QObject *parent)
-    : QObject(parent), role(r), link(l), self(s), peers(p), window(w)
+PairingSession::PairingSession(Role r, Link *l, DeviceIdentity *s, PeerStore *p, PairingWindow *w, QObject *parent, const QString &displayName)
+    : QObject(parent), role(r), link(l), self(s), peers(p), window(w), shownName(displayName)
 {
     connect(link, &Link::frameReceived, this, &PairingSession::onFrame);
     connect(link, &Link::closed, this, [this] {
@@ -207,7 +207,7 @@ void PairingSession::start()
         commitment = pairingCommitment(self->pin(), link->peer().pin, nonceMine);
         link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_COMMIT")},
                         {QStringLiteral("c"), QString::fromLatin1(commitment.toHex())},
-                        {QStringLiteral("name"), self->name()},
+                        {QStringLiteral("name"), ownName()},
                         {QStringLiteral("instance"), self->instanceId()}});
     }
 }
@@ -243,7 +243,7 @@ void PairingSession::onFrame(const Frame &f)
         step = 2;
         link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_NONCE")},
                         {QStringLiteral("n"), QString::fromLatin1(nonceMine.toHex())},
-                        {QStringLiteral("name"), self->name()},
+                        {QStringLiteral("name"), ownName()},
                         {QStringLiteral("instance"), self->instanceId()}});
         return;
     }
@@ -278,6 +278,10 @@ void PairingSession::onFrame(const Frame &f)
     }
     if (t == QLatin1String("PAIR_CONFIRM") && step >= 2 && !theirsKnown) {
         theirs = o.value(QStringLiteral("ok")).toBool();
+        if (theirs)
+            otherKey = QByteArray::fromBase64(o.value(QStringLiteral("dsk")).toString().toLatin1());
+        if (otherKey.size() != 16)
+            otherKey.clear(); // (a device of an older version tells none: it is found by its instance id as before)
         theirsKnown = true;
         proceed();
         return;
@@ -291,7 +295,11 @@ void PairingSession::confirm(bool match)
         return;
     decided = true;
     mine = match;
-    link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_CONFIRM")}, {QStringLiteral("ok"), match}});
+    // the key of this device for discovery goes only with a "match": a device that said "differ" learns nothing
+    QJsonObject confirm{{QStringLiteral("t"), QStringLiteral("PAIR_CONFIRM")}, {QStringLiteral("ok"), match}};
+    if (match && !self->discoveryKey().isEmpty())
+        confirm.insert(QStringLiteral("dsk"), QString::fromLatin1(self->discoveryKey().toBase64()));
+    link->sendJson(confirm);
     proceed();
 }
 
@@ -312,6 +320,7 @@ void PairingSession::proceed()
     r.publicKey = link->peer().publicKey;
     r.name = otherName;
     r.instanceId = otherInstance;
+    r.discoveryKey = otherKey;
     QString err;
     if (!peers || !peers->add(r, &err)) {
         end(false, QStringLiteral("STORE"));

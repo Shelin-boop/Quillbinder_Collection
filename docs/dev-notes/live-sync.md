@@ -220,3 +220,25 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
 - **The wallet's and the keys' questions come before the service starts**: `programLiveSyncControl()` and the service process call
   `installWalletDialogs()` and `unlockSharedProjects()` first. `handOffHosting` counts the process as started only when it answers
   on the device's socket (up to 20 s).
+
+## 0.100.0: Live Sync faults, part b (package P1b)
+
+- **The chain's checkpoint (AU-21).** `Proof::Checkpoint` stands for the first steps of a chain: `epoch`, `host`, `baseSeq`, `baseHash` are those
+  of the last step it replaces, `locksDigest` holds the running digest (`chainDigests`: step i's digest is SHA-256 of step i-1's digest and the
+  step's JSON; a checkpoint's digest is the one it states), `signer` is the device that made it. `Authority::persist()` calls `compactedChain`
+  when the chain is longer than `kChainCompactAbove` (800) and keeps `kChainKeep` (400) steps; the result must verify against the old chain
+  first. `verifyChain` finds the oldest epoch both chains have and requires the same digest there (then the steps after it may differ: a fork
+  that is being healed); steps of the new chain with a digest the trusted chain has are "known" (their signatures are not checked again). A
+  chain without a trusted one (join) takes a checkpoint on its signer's word, as it takes the chain of the host it is paired with; a chain
+  with no common step is refused ("another founding"), so a device that is behind the checkpoint pairs again.
+- **Pairing names.** `PairingSession::setDisplayName` (the service gives the name chosen in the options); the identity's own name is the
+  fallback.
+- **Announced id (AU-23).** `DeviceIdentity::discoveryKey()` (16 random bytes in `device.json`, `dsk`) goes to the other device in `PAIR_CONFIRM`
+  with a "match" only, and is kept in `peers.json` (`dsk`). The announced id is `announcedId(key, hour)`, republished by `Service::refreshAnnouncedId`
+  (called each second from the presence timer; `Discovery::publish` says goodbye for the old id); `PeerRecord::announces` accepts the hour before, this
+  one and the next. A peer with no key keeps matching on its instance id and, while one exists, this device announces its instance id.
+- **Socket (AU-24).** `LocalLink::serverName` returns a path in `QStandardPaths::RuntimeLocation` (when it exists and the path is shorter than
+  100 bytes), else the plain name as before; `LocalServer::listen` sets the file's rights to the owner's.
+- **Snapshot titles (AU-22).** `snapshots::displayTitle` translates the two titles the host makes (context `qb::snapshots`); the project keeps
+  the English title.
+- **Comment marks (U-29).** `applyNoteDisplay` gives a comment with a light color a dark text (`DirectFormat::charSpec` skips notes' foreground).

@@ -1,6 +1,10 @@
 #include "core/collab/LocalLink.h"
 
 #include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
 
 namespace qb {
 namespace collab {
@@ -35,7 +39,18 @@ LocalLink *LocalLink::connectTo(const QString &name, QObject *parent)
 QString LocalLink::serverName(const QString &dataDir)
 {
     const QByteArray h = QCryptographicHash::hash(dataDir.toUtf8(), QCryptographicHash::Sha256).toHex().left(20);
-    return QStringLiteral("qb-ls-") + QString::fromLatin1(h);
+    const QString name = QStringLiteral("qb-ls-") + QString::fromLatin1(h);
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
+    // AU-24: the socket is in the user's own runtime folder (XDG_RUNTIME_DIR, owner only), never in the shared temporary folder
+    // where another user could find it, take its name or wait in front of it. (A path must fit into a socket address.)
+    const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (!run.isEmpty() && QFileInfo(run).isDir()) {
+        const QString path = QDir(run).filePath(name);
+        if (path.toUtf8().size() < 100)
+            return path;
+    }
+#endif
+    return name;
 }
 
 net::PeerInfo LocalLink::peer() const
@@ -140,6 +155,10 @@ bool LocalServer::listen(const QString &name, QString *error)
             *error = m_server.errorString();
         return false;
     }
+#ifdef Q_OS_UNIX
+    // only its owner may open the socket (UserAccessOption does it already; this makes sure of it for a name given as a path)
+    QFile::setPermissions(m_server.fullServerName(), QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+#endif
     return true;
 }
 

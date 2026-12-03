@@ -25979,4 +25979,15 @@ Zustand: %3</translation>
         <translation>Vorlesen</translation>
     </message>
 </context>
+<context>
+    <name>qb::snapshots</name>
+    <message>
+        <source>Before takeover by %1</source>
+        <translation>Vor der Übernahme durch %1</translation>
+    </message>
+    <message>
+        <source>Before rolling back</source>
+        <translation>Vor dem Zurücksetzen</translation>
+    </message>
+</context>
 </TS>

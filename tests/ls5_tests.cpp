@@ -342,7 +342,9 @@ static void testLocalLink(const QString &tmp)
 {
     std::printf("== the local link\n");
     const QString name = LocalLink::serverName(tmp + "/ll");
-    check(name.startsWith("qb-ls-") && name.size() < 40 && name == LocalLink::serverName(tmp + "/ll") && name != LocalLink::serverName(tmp + "/other"),
+    // 0.100.0 (AU-24): the name is the file's name in the user's runtime folder (a plain name where there is no such folder)
+    check(QFileInfo(name).fileName().startsWith("qb-ls-") && QFileInfo(name).fileName().size() < 40 && name.size() < 100 && name == LocalLink::serverName(tmp + "/ll") &&
+              name != LocalLink::serverName(tmp + "/other"),
           QStringLiteral("the socket's name is short and follows the data folder"));
     LocalServer server;
     QString err;
@@ -1300,6 +1302,9 @@ static void testScreens(const QString &tmp)
     // the request stays open after a Decline: the holder's bar stays, the asker's tab shows the request as open (Ask to Edit cannot be
     // used twice), and a second Decline starts the waiting time again
     useA();
+    // (one program holds the global control at a time here: a change that the first service announced while the second one was
+    // current made the first window read the second one's model; its bars are read again now that it is current)
+    uiA->refresh();
     check(barsA->findChild<QPushButton *>("barAsked:Decline") != nullptr, QStringLiteral("a declined request stays open: the first program's bar stays"));
     useB();
     check(ask && !ask->isEnabled() && B->svc->statusModel()->lockInfo(uuid, "doc:" + m.ch1).askOpen, QStringLiteral("the asker's tab shows the request as open"));
