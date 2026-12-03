@@ -18,6 +18,27 @@ writing tools' sections): no label or choice has a line over 100 characters exce
 name `detailsLink`, property `aboutPart`) opens About on the tab AI models scrolled to its part; the tab lists every catalog model
 with maker and license; the moved texts keep their German translation. Translation Helper's own page is checked by its
 add-on suite; without the add-on the part says it is not installed.
+## The system test's full run of 0.100.0: S-E05, S-I14, X-02, S-D01e (the harness `tests/crashsafe/`)
+
+- **S-E05** (`cs_roundtrip.cpp`, `longRun`): the freeze reports' main thread was in `ZipReader::extractAll` called by the case (each entry
+  written and synced, `safesave::commit`). The case now packs its backups with a progress handler like the window's
+  (`backup::setProgressHandler`, the backup in a thread of its own), unpacks in a `QThread` while it calls `heartbeat()` (as `backup::restore`
+  does with the window's handler), and calls `heartbeat()` (now declared in `cs.h`) between the parts of a cycle. A freeze report of this case
+  therefore names a single call of the program (a save or an opening); 12 cycles of the quick profile before the change gave three reports here.
+- **S-I14** (`cs_new0100b.cpp`): the double-click places follow a pattern over the inspector's board; a place on a note (or on the overview in
+  the corner, `vp->childAt`) is replaced by the pattern's next one (`k + 97`). The full profile's round 43 hit the first note before; the
+  first-bad text now names the place, the widget under it, an open popup and the items there; the fact names the rounds in which Edit > Undo
+  was on.
+- **X-02** (`cs_process.cpp`) and the **sender** (`sender.py`): with auto-repeat off (the sender switches it off) the X server drops a press of a key
+  that is down. The last key of a round killed while typing was sometimes still down in the next round (seen as "d 26,45" and "d 38" in the
+  sender's log), so that key's first press there was lost. The sender now releases every key `XQueryKeymap` reports down before it types
+  (all its users: the typing gates, X-02, X-03, the Live Sync cases). X-02 also waits for the focus (1.5 s on the main window, focused again up
+  to three times), records the focused window every 50 ms on a thread (`FocusRecord`, the sender's clock), and runs `keylog.py`, a second X
+  client that selects KeyPress on the main window and logs the text of every press; `matchSaved` lets the saved text lack only keys sent while
+  another window had the focus, keys the X server did not deliver to the window, or keys pressed during the case's own Ctrl+S (round 5). The
+  case checks that comparison on the finding's own text first.
+- **S-D01e**: `QB_TIMING` is set for S-D01e as for S-D01 (`crashsafe_tests.cpp`), so its fact "saves while typing" is filled.
+
 ## New system-test cases of 0.100.0 (the harness `tests/crashsafe/`)
 
 New files: `cs_new0100.cpp` (S-J07 to S-J11 Read Aloud, S-G05 the download window), `cs_new0100b.cpp` (S-R06, S-R07 Speech Transcription
