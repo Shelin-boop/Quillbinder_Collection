@@ -31,6 +31,17 @@ strip "$STAGE"/plugins/*.so 2>/dev/null || true
 
 ARGS=()
 for line in "$@"; do ARGS+=(--whats-new "$line"); done
+# 0.100.0 (item 145): the program's own parts (packaging/builtin-addons.txt) go inside the update, as in the AppImage; their
+# packages are the ones packaging/linux/build-addons.sh made in $OUT. A part that is not there (a local build without its
+# libraries) is left out with a message; the release workflow checks that every one was built.
+while read -r id; do
+    case "$id" in ''|'#'*) continue ;; esac
+    if [ -f "$OUT/$id.qbpkg" ]; then
+        ARGS+=(--builtin "$OUT/$id.qbpkg")
+    else
+        echo "left out of the update: $id (no $OUT/$id.qbpkg; packaging/linux/build-addons.sh)"
+    fi
+done < "$ROOT/packaging/builtin-addons.txt"
 python3 "$ROOT/tools/make-package.py" core --binary "$STAGE/$APP_ID" --plugins "$STAGE/plugins" \
     --version "$VERSION" --runtime "$RUNTIME" --name "$APP_NAME program update" \
     --description "Program update to version $VERSION." "${ARGS[@]}" \

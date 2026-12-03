@@ -335,6 +335,17 @@ process, the real engine when built (Sonic's speed with the pitch kept; the real
 model) and `QB_AI_WHISPER_SAMPLE` (jfk.wav) a real transcription; `QB_AI_QWEN_TALKER`/`QB_AI_QWEN_CODEC` a word of Qwen3-TTS).
 The recipe checks take the packs from `QB_AI_ENGINE_DIR` and `QB_ONNXRUNTIME_DIR` (default `build/ai-engine`,
 `build/onnxruntime`). Without the pack and libqbai those parts print a line and are not counted.
+## v0100h (0.100.0: the official add-ons become parts of the program)
+
+`qb_v0100h_tests`: the list of the parts against `packaging/builtin-addons.txt` and the add-on folders; the table of the nine dictionaries
+(`core/Dictionaries.*`) against their folders and the program's languages; `addons::installBuiltin` from a folder of test packages (the update from
+0.99.0: replaced, switched-off state and settings kept, newer left alone, once per version, "there already" and nothing twice), switching a part off
+and on (`contentDirs`), no removal of a part; the Add-on Manager's two lists (`addonList`, `addonParts`), ticks and Remove; the dictionary offer with a
+local HTTP server (`QB_AI_ENGINE_SOURCE`, `QB_REQUIRE_SIGNED`: No fetches nothing, an unsigned package is refused, Yes installs, removal), the address from the
+release tag, File > Options > Corrections > Spelling (nine entries "not downloaded", No goes back, Yes downloads); `tools/release-notes.py` and
+`tools/full-addons-size.py` on a folder of test packages, the packaging scripts' text, `make-package.py core --builtin`. Needs `python3`, nothing else.
+`xvfb-run -a build/tests/qb_v0100h_tests /tmp/shots`.
+
 ## v0100f (0.100.0: the model menus, the download window, resumed downloads)
 
 `qb_v0100f_tests` (49 checks): `core/AiModelInfo.*` (fits this computer by the 80 % rule with injected RAM figures, size on disk, the files of removed

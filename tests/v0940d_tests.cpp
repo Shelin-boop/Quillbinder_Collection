@@ -794,9 +794,9 @@ static void downloadPage(const QString &work)
         f.write(content);
     };
     for (const char *n : {"Quillbinder-0.94.0-beta-x86_64.AppImage", "Quillbinder-0.94.0-full-beta-x86_64.AppImage", "Quillbinder-0.94.0-beta-update.qbpkg",
-                          "media-all-formats.qbpkg", "themes-extra.qbpkg", "template-memoir-windows.qbpkg", "Quillbinder-0.94.0-windows-x64-full-setup.exe"})
+                          "media-all-formats.qbpkg", "dictionary-fr.qbpkg", "dictionary-es-windows.qbpkg", "Quillbinder-0.94.0-windows-x64-full-setup.exe"})
         touch(QString::fromLatin1(n), QByteArray());
-    touch(QStringLiteral("speech-transcription.qbpkg"), "12345678\n");
+    touch(QStringLiteral("ai-engine.qbpkg"), "12345678\n");
     touch(QStringLiteral("full-addons-size"), "250000000\n");
     int rc = 0;
     const QString log = run({QStringLiteral("-I"), kRoot + QStringLiteral("/tools/download-page.py"), names, QStringLiteral("v0.94.0-beta"), site}, &rc);
@@ -804,19 +804,20 @@ static void downloadPage(const QString &work)
     check(rc == 0 && !page.isEmpty(), QStringLiteral("tools/download-page.py writes the page"), log);
     check(page.contains(QStringLiteral("Execute")) && page.contains(QStringLiteral("KDE Plasma")) && page.contains(QStringLiteral("may ask whether to execute the file")),
           QStringLiteral("the Linux steps say that the desktop may ask whether to execute the file"));
+    // (0.100.0: the packages of the parts of the program are no release files; the add-ons here are the engine and the dictionaries)
     // Android 0.94.0 (to-do item 105): the add-ons are on the add-ons page (the site's folder addons/), the cards link to it
     const QString addons = readText(site + QStringLiteral("/addons/index.html"));
-    check(addons.contains(QStringLiteral("data-addon-file=\"speech-transcription.qbpkg\"")) && addons.contains(QStringLiteral("Speech Transcription"))
-              && addons.contains(QStringLiteral("12 MB")) && addons.contains(QStringLiteral("data-addon-file=\"themes-extra.qbpkg\""))
+    check(addons.contains(QStringLiteral("data-addon-file=\"ai-engine.qbpkg\"")) && addons.contains(QStringLiteral("AI Engine"))
+              && addons.contains(QStringLiteral("12 MB")) && addons.contains(QStringLiteral("data-addon-file=\"dictionary-fr.qbpkg\""))
               && !page.contains(QStringLiteral("data-addon-file=")) && page.contains(QStringLiteral("href=\"addons/#linux\"")),
           QStringLiteral("the add-ons of the release are listed on the add-ons page with name, one line and size; the Linux card links to it"));
     const int linuxAt = int(addons.indexOf(QStringLiteral("data-system=\"linux\"")));
     const int winAt = int(addons.indexOf(QStringLiteral("data-system=\"windows\"")));
-    const int speechAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"speech-transcription.qbpkg\"")));
-    const int memoirAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"template-memoir-windows.qbpkg\"")));
+    const int engineAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"ai-engine.qbpkg\"")));
+    const int memoirAt = int(addons.indexOf(QStringLiteral("data-addon-file=\"dictionary-es-windows.qbpkg\"")));
     // (the add-ons page lists Windows, then Linux, as the download page does without script)
-    check(speechAt > linuxAt && memoirAt > winAt && memoirAt < linuxAt && linuxAt >= 0 && winAt >= 0,
-          QStringLiteral("each add-on is listed under its own system (a package with \"windows\" in its name under Windows)"), QStringLiteral("%1 %2 %3 %4").arg(linuxAt).arg(winAt).arg(speechAt).arg(memoirAt));
+    check(engineAt > linuxAt && memoirAt > winAt && memoirAt < linuxAt && linuxAt >= 0 && winAt >= 0,
+          QStringLiteral("each add-on is listed under its own system (a package with \"windows\" in its name under Windows)"), QStringLiteral("%1 %2 %3 %4").arg(linuxAt).arg(winAt).arg(engineAt).arg(memoirAt));
     check(page.contains(QStringLiteral("250 MB")), QStringLiteral("the page reads full-addons-size (250 MB)"));
     check(!addons.contains(QStringLiteral("data-addon-file=\"media-all-formats.qbpkg\"")) && addons.contains(QStringLiteral("Audio and video add-ons"))
               && !page.contains(QStringLiteral("media-all-formats.qbpkg")),

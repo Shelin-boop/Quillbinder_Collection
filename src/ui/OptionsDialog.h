@@ -263,6 +263,8 @@ private:
     QList<QPair<QString, QString>> m_substitutions;
     QCheckBox *m_spell, *m_spellNumbers;
     QComboBox *m_spellLang, *m_spellUnderline;
+    int m_spellLangBefore = 0;
+    void fillSpellLanguages(const QString &current);
 
     // Appearance > Standard Colors (0.95.0)
     QWidget *standardColorsPage();

@@ -34,6 +34,7 @@
 #include "ui/MediaPlayback.h"
 #include "ui/MindMapDoc.h"
 #include "ui/SpellChecker.h"
+#include "ui/DictionaryOffer.h"
 #include "ui/ThemeDialogs.h"
 #include "ui/ToolHost.h"
 #include "core/ModelMemory.h"
@@ -2134,15 +2135,25 @@ QWidget *OptionsDialog::correctionsSection()
     m_spellUnderline->setCurrentIndex(qMax(0, m_spellUnderline->findData(s.spellUnderline)));
     f->addRow(tr("Underline style:"), m_spellUnderline);
     m_spellLang = new QComboBox(spell);
-    const QStringList langs = SpellChecker::instance().availableLanguages();
-    m_spellLang->addItems(langs);
-    m_spellLang->setCurrentText(s.spellLanguage);
-    if (langs.isEmpty()) {
-        m_spellLang->addItem(tr("No dictionaries found"));
-        m_spellLang->setEnabled(false);
-    }
+    m_spellLang->setObjectName(QStringLiteral("optSpellLanguage"));
+    fillSpellLanguages(s.spellLanguage);
+    connect(m_spellLang, QOverload<int>::of(&QComboBox::activated), this, [this](int i) {
+        // 0.100.0 (item 145): a dictionary that is not downloaded yet is offered; without it the choice goes back
+        if (i < 0 || !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
+            return;
+        const QString code = m_spellLang->itemData(i).toString();
+        if (dictoffer::offerForSpell(this, code))
+            fillSpellLanguages(code);
+        else
+            m_spellLang->setCurrentIndex(m_spellLangBefore);
+    });
+    connect(m_spellLang, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) {
+        if (i >= 0 && !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
+            m_spellLangBefore = i;
+    });
     f->addRow(tr("Dictionary:"), m_spellLang);
-    f->addRow(hint(tr("Dictionaries come from your system (e.g. install the package hunspell-de-de for German)."), spell));
+    f->addRow(hint(tr("Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); "
+                      "the dictionaries of the other languages of the program are downloaded when you choose one."), spell));
     auto *words = new QPushButton(tr("View Personal Word List..."), spell);
     words->setObjectName(QStringLiteral("optPersonalWords"));
     f->addRow(words);
@@ -3040,7 +3051,8 @@ void OptionsDialog::apply()
     s.spellIgnoreNumbers = m_spellNumbers->isChecked();
     s.spellUnderline = m_spellUnderline->currentData().toString();
     if (m_spellLang->isEnabled())
-        s.spellLanguage = m_spellLang->currentText();
+        s.spellLanguage = m_spellLang->currentData().toString().isEmpty() ? m_spellLang->currentText()
+                                                                           : m_spellLang->currentData().toString();
     // Sharing
     s.importCommentsInline = m_importComments->isChecked();
     s.importFootnotesInline = m_importFootnotes->isChecked();
@@ -3106,9 +3118,43 @@ void OptionsDialog::apply()
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible())
                 QMessageBox::information(this, tr("Language"),
                                          tr("The program speaks %1 from its next start.").arg(language::displayName(code)));
+            // 0.100.0 (item 145): the spelling dictionary of that language is offered (when spell checking is on and the language
+            // has one that is not here yet); the writer's own spelling language stays unless it is English
+            if (const dictionaries::Entry *e = dictionaries::forUi(code)) {
+                if (as.spellCheck && !dictionaries::installed(e->id) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
+                    && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))) {
+                    as.spellLanguage = e->spell;
+                    as.save();
+                    if (m_spellLang)
+                        fillSpellLanguages(e->spell);
+                }
+            }
         }
     }
     updateScopeInfo();
+}
+
+// 0.100.0 (item 145): the spelling languages whose dictionary is here, then the nine that can be downloaded ("not downloaded")
+void OptionsDialog::fillSpellLanguages(const QString &current)
+{
+    const QSignalBlocker block(m_spellLang);
+    m_spellLang->clear();
+    const QStringList langs = SpellChecker::instance().availableLanguages();
+    for (const QString &l : langs)
+        m_spellLang->addItem(l, l);
+    for (const dictionaries::Entry &e : dictionaries::all()) {
+        if (langs.contains(e.spell))
+            continue;
+        m_spellLang->addItem(tr("%1 (%2), not downloaded: %3").arg(dictionaries::languageName(e), e.spell, dictionaries::sizeText(e.bytes)), e.spell);
+        m_spellLang->setItemData(m_spellLang->count() - 1, true, Qt::UserRole + 1);
+    }
+    const int at = m_spellLang->findData(current);
+    m_spellLang->setCurrentIndex(at >= 0 ? at : 0);
+    m_spellLangBefore = m_spellLang->currentIndex();
+    if (m_spellLang->count() == 0) {
+        m_spellLang->addItem(tr("No dictionaries found"));
+        m_spellLang->setEnabled(false);
+    }
 }
 
 } // namespace qb

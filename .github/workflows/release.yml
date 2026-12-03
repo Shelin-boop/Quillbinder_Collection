@@ -349,6 +349,12 @@ jobs:
           for must in speech-transcription translation-proofreading; do
             [ -f "dist/$must.qbpkg" ] || { echo "::error::the add-on $must was not built"; exit 1; }
           done
+          # 0.100.0 (item 145): every part of the program (packaging/builtin-addons.txt) must be built: they go inside the
+          # AppImage and the program update, and are no release files of their own
+          while read -r part; do
+            case "$part" in ""|"#"*) continue ;; esac
+            [ -f "dist/$part.qbpkg" ] || { echo "::error::the part $part of the program was not built"; exit 1; }
+          done < packaging/builtin-addons.txt
           # 0.99.0: the engine packages are checked (the expected libraries, the licenses, nothing needed outside the
           # package and the base system); a missing one stops the release (audit AU-04: the program fetches only its own
           # version's engine, so Read Aloud, Speech Transcription and Handwriting could not be installed for that version)
@@ -358,6 +364,15 @@ jobs:
           done
           mapfile -t NEWS < <(python3 -I tools/release-notes.py --whats-new)
           BUILD=build-appimage OUT=dist tools/ci-step.sh update packaging/linux/build-update.sh "${NEWS[@]}"
+          # 0.100.0 (item 145): the parts of the program go into the AppImage (installed at its first start); the update carries
+          # them already. Their packages are then no release files: they move out of dist, and the dictionaries, the extra
+          # formats and the engine packages stay there
+          tools/ci-step.sh builtin packaging/linux/build-builtin-appimage.sh build-appimage dist
+          mkdir -p builtin-parts
+          while read -r part; do
+            case "$part" in ""|"#"*) continue ;; esac
+            mv "dist/$part.qbpkg" builtin-parts/
+          done < packaging/builtin-addons.txt
           cp build-appimage/*.AppImage dist/
           ls -la dist
 

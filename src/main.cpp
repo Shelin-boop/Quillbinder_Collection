@@ -88,6 +88,7 @@ int main(int argc, char **argv)
                         "  --no-restore       do not reopen the last project\n"
                         "  --install <file>   install a package without opening a window\n"
                         "  --install-folder <folder>  install the packages of a folder once per version (the full AppImage)\n"
+                        "  --install-builtin-folder <folder>  the same for the program's own parts (every AppImage)\n"
                         "  --allow-unsigned   with --install: also a package not signed by the project\n"
                         "  --versions         list the installed program versions\n"
                         "  --tool <key>       run a command of a writing tool without the main window\n"
@@ -118,6 +119,11 @@ int main(int argc, char **argv)
             // 0.94.0: the full AppImage's start script: every package of a folder, once per version, with a window
             qb::launcher::confirmStart();
             return qb::runInstallFolder(argc, argv, QString::fromLocal8Bit(argv[i + 1]));
+        }
+        if (a == "--install-builtin-folder" && i + 1 < argc) {
+            // 0.100.0 (item 145): the AppImage's start script: the program's own parts, once per version, with a window
+            qb::launcher::confirmStart();
+            return qb::runInstallFolder(argc, argv, QString::fromLocal8Bit(argv[i + 1]), true);
         }
         if (a == "--versions") {
             if (qEnvironmentVariableIsSet("QB_DEBUG_ENV")) // developer check: nothing of the loader leaks to child processes
@@ -289,6 +295,19 @@ int main(int argc, char **argv)
     if (!selftest)
         qb::mobile::installFullAddons(QStringLiteral("assets:/full-addons"));
 #endif
+    // 0.100.0 (item 145): the program's own parts (the former official add-ons) are installed once per version, before the
+    // plug-ins load. The AppImage's start script has done it already, with a window; this is for a program update, which
+    // carries them beside its program file, and for a start without that script.
+    if (!selftest) {
+        for (const QString &dir : qb::addons::builtinFolders()) {
+            QStringList log;
+            QString error;
+            if (!qb::addons::installBuiltin(dir, &log, &error))
+                qWarning("built-in parts: not every part could be installed: %s", qPrintable(error));
+            for (const QString &l : log)
+                qb::crash::note(QStringLiteral("built-in parts: ") + l);
+        }
+    }
     qb::compile::PluginManager::instance().load();
 
     // ---- a writing tool on its own (a desktop-wide shortcut starts this)

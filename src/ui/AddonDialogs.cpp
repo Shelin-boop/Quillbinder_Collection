@@ -1,5 +1,6 @@
 #include "ui/AddonDialogs.h"
 #include "ui/Ask.h"
+#include "core/Dictionaries.h"
 #include "AppInfo.h"
 #include "core/ItemIcons.h"
 #include "core/Launcher.h"
@@ -331,6 +332,16 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
     m_addons->setRootIsDecorated(false);
     m_addons->header()->setStretchLastSection(true);
     lay->addWidget(m_addons, 2);
+    // 0.100.0 (item 145): the parts of the program and the downloaded spelling dictionaries, in a section of their own
+    lay->addWidget(new QLabel(tr("<b>Built-in parts and spelling dictionaries</b> — untick to switch one off; "
+                                 "only a downloaded dictionary can be removed"), this));
+    m_parts = new QTreeWidget(this);
+    m_parts->setObjectName(QStringLiteral("addonParts"));
+    m_parts->setHeaderLabels({tr("Part"), tr("Version"), tr("Contains")});
+    m_parts->setRootIsDecorated(false);
+    m_parts->header()->setStretchLastSection(true);
+    lay->addWidget(m_parts, 2);
+    m_addons->setObjectName(QStringLiteral("addonList"));
     m_details = new QTextBrowser(this);
     m_details->setMaximumHeight(120);
     lay->addWidget(m_details, 1);
@@ -366,8 +377,17 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
         QDesktopServices::openUrl(QUrl::fromLocalFile(addonsRoot()));
     });
     connect(m_versions, &QTreeWidget::itemSelectionChanged, this, &AddonManagerDialog::updateButtons);
-    connect(m_addons, &QTreeWidget::itemSelectionChanged, this, &AddonManagerDialog::updateButtons);
-    connect(m_addons, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem *it, int col) {
+    connect(m_addons, &QTreeWidget::itemSelectionChanged, this, [this] {
+        if (!m_updating && m_addons->currentItem())
+            m_parts->clearSelection();
+        updateButtons();
+    });
+    connect(m_parts, &QTreeWidget::itemSelectionChanged, this, [this] {
+        if (!m_updating && m_parts->currentItem())
+            m_addons->clearSelection();
+        updateButtons();
+    });
+    const auto changed = [this](QTreeWidgetItem *it, int col) {
         if (m_updating || col != 0)
             return;
         // 0.92.0 (QBA-F05): a choice that could not be written is told (before: back to the old state after the
@@ -381,7 +401,9 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
             m_restartHint->setText(tr("Changes take effect after a restart."));
         }
         emit contentChanged();
-    });
+    };
+    connect(m_addons, &QTreeWidget::itemChanged, this, changed);
+    connect(m_parts, &QTreeWidget::itemChanged, this, changed);
     connect(m_useVersion, &QPushButton::clicked, this, [this] {
         QTreeWidgetItem *it = m_versions->currentItem();
         if (!it)
@@ -411,7 +433,7 @@ AddonManagerDialog::AddonManagerDialog(QWidget *parent) : QDialog(parent)
         refresh();
     });
     connect(m_removeAddon, &QPushButton::clicked, this, [this] {
-        QTreeWidgetItem *it = m_addons->currentItem();
+        QTreeWidgetItem *it = selectedAddon();
         if (!it)
             return;
         if (ask::question(this, windowTitle(), tr("Remove the add-on \"%1\"?").arg(it->text(0)), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Remove")) != QMessageBox::Yes)
@@ -455,8 +477,10 @@ void AddonManagerDialog::refresh()
     m_versions->resizeColumnToContents(0);
 
     m_addons->clear();
+    m_parts->clear();
     for (const Installed &in : installedAddons()) {
-        auto *it = new QTreeWidgetItem(m_addons);
+        const bool part = in.builtIn || dictionaries::forId(in.manifest.id);
+        auto *it = new QTreeWidgetItem(part ? m_parts : m_addons);
         it->setFlags(it->flags() | Qt::ItemIsUserCheckable);
         it->setCheckState(0, in.enabled ? Qt::Checked : Qt::Unchecked);
         it->setText(0, in.manifest.name);
@@ -464,6 +488,7 @@ void AddonManagerDialog::refresh()
         it->setText(2, in.otherRuntime ? tr("Built for an older program: install its new version (its code is not loaded)")
                                        : in.provides.join(QLatin1String(", ")));
         it->setData(0, Qt::UserRole, in.manifest.id);
+        it->setData(0, Qt::UserRole + 3, in.builtIn); // a part of the program: cannot be removed
         bool plugins = false;
         for (const FileEntry &fe : in.manifest.files)
             plugins = plugins || fe.path.startsWith(QLatin1String("plugins/")) || fe.path.startsWith(QLatin1String("dictionaries/"));
@@ -473,12 +498,22 @@ void AddonManagerDialog::refresh()
             d += QStringLiteral("<br><span style='color:gray'>%1</span>").arg(in.manifest.author.toHtmlEscaped());
         it->setData(0, Qt::UserRole + 2, d);
     }
-    if (m_addons->topLevelItemCount() == 0)
+    m_parts->resizeColumnToContents(0);
+    if (m_addons->topLevelItemCount() == 0 && m_parts->topLevelItemCount() == 0)
         m_details->setHtml(tr("<span style='color:gray'>No add-ons installed. Add-ons are files ending in .qbpkg; "
                               "choose \"Install From File…\" or double-click the file.</span>"));
     m_addons->resizeColumnToContents(0);
     m_updating = false;
     updateButtons();
+}
+
+QTreeWidgetItem *AddonManagerDialog::selectedAddon() const
+{
+    if (m_addons->currentItem() && m_addons->currentItem()->isSelected())
+        return m_addons->currentItem();
+    if (m_parts->currentItem() && m_parts->currentItem()->isSelected())
+        return m_parts->currentItem();
+    return m_addons->currentItem() ? m_addons->currentItem() : m_parts->currentItem();
 }
 
 void AddonManagerDialog::updateButtons()
@@ -490,8 +525,8 @@ void AddonManagerDialog::updateButtons()
     const bool usable = v && v->data(0, Qt::UserRole + 4).toBool();
     m_useVersion->setEnabled(v && !active && usable);
     m_removeVersion->setEnabled(v && !builtIn && !running);
-    QTreeWidgetItem *a = m_addons->currentItem();
-    m_removeAddon->setEnabled(a != nullptr);
+    QTreeWidgetItem *a = selectedAddon();
+    m_removeAddon->setEnabled(a != nullptr && !a->data(0, Qt::UserRole + 3).toBool());
     if (a)
         m_details->setHtml(a->data(0, Qt::UserRole + 2).toString());
 }

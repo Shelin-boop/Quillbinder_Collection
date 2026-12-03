@@ -607,6 +607,11 @@ endif()
 add_executable(qb_v0990l_tests v0990l_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0990l_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0990l_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.100.0 (item 145): the official add-ons become parts of the program: the list, installing them from the program's folder (the update
+# from 0.99.0), switching off, the Add-on Manager's sections, the dictionary download, the release files (xvfb-run -a ./qb_v0100h_tests /tmp/shots)
+add_executable(qb_v0100h_tests v0100h_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100h_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 0.100.0 (item 135, AU-08): the model menus, the download window, the files of removed models, downloads that go on after a stop
 # (a local HTTP server with and without ranges) (xvfb-run -a ./qb_v0100f_tests /tmp/shots)
 add_executable(qb_v0100f_tests v0100f_tests.cpp ${QB_RESOURCES_OBJECTS})
