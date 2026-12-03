@@ -270,6 +270,8 @@ bool Engine::ensureLoaded(QString *error)
         return failed(QCoreApplication::translate("qb::ai", "An add-on has loaded a speech engine of its own (%1). Restart "
                                                             "Quillbinder, or update that add-on, to use the AI engine.")
                           .arg(foreign.join(QLatin1String(", "))));
+    if (const int ms = QB_TEST_ENV("QB_AI_ENGINE_LOAD_MS").toInt())   // tests (STF4b): an engine that takes long to load
+        QThread::msleep(ms);
     auto *lib = new QLibrary(path);
     const bool libraryLoaded = lib->load();
     laps.lap("library");
@@ -342,6 +344,11 @@ QList<Device> Engine::devices(bool refresh)
         e.total = d.memory_total;
         out << e;
     }
+    {
+        QMutexLocker k(&m_knownLock);   // (STF4b) what the window's thread shows
+        m_known = out;
+        m_knownValid = true;
+    }
     if (timing::enabled())
         timing::print(QStringLiteral("ai devices %1 ms: %2, %3, %4 device(s)")
                           .arg(t.elapsed())
@@ -364,7 +371,48 @@ void Engine::packageChanged()
 {
     if (m_api)
         m_restartNeeded = true;
+    else
+        m_prepareDone = false;   // (STF4b) not loaded yet: the next prepare() tries the new package
     emit stateChanged();
+}
+
+// ---- 0.100.0 (STF4b): the engine's load and its devices in a work thread
+
+void Engine::prepare()
+{
+    if (m_preparing || isPrepared())
+        return;
+    m_preparing = true;
+    QThread *t = QThread::create([this] {
+        if (ensureLoaded())
+            devices(true);
+    });
+    t->setObjectName(QStringLiteral("ai-engine-prepare"));
+    connect(t, &QThread::finished, this, [this, t] {
+        t->deleteLater();
+        m_preparing = false;
+        m_prepareDone = true;
+        emit prepared();
+        emit stateChanged();
+    });
+    t->start();
+}
+
+bool Engine::isPrepared() const
+{
+    return m_prepareDone || (m_api && devicesKnown());
+}
+
+QList<Device> Engine::knownDevices() const
+{
+    QMutexLocker k(&m_knownLock);
+    return m_known;
+}
+
+bool Engine::devicesKnown() const
+{
+    QMutexLocker k(&m_knownLock);
+    return m_knownValid;
 }
 
 void Engine::unloadForTests()
@@ -378,6 +426,10 @@ void Engine::unloadForTests()
     m_api = nullptr;
     m_loadedFrom.clear();
     m_restartNeeded = false;
+    m_prepareDone = false;
+    QMutexLocker k(&m_knownLock);
+    m_known.clear();
+    m_knownValid = false;
 }
 
 // ------------------------------------------------------------------ a model
@@ -506,7 +558,11 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     auto unloader = [self](const QString &) { return self ? self->unloadIfIdle() : true; };
     auto *mm = m_memory;
     const QString id = m_id, name = files.name.isEmpty() ? QFileInfo(files.model).completeBaseName() : files.name;
+    // 0.100.0 (STF4b): from a work thread the models that must go are unloaded in the registry's work thread, and this thread
+    // waits for their memory (ModelMemory::requestLoadFromWorker)
     auto request = [&](const Device &d) {
+        if (QThread::currentThread() != mm->thread())
+            return modelmem::ModelMemory::requestLoadFromWorker(mm, id, name, bytes, d.where(), unloader);
         return onThreadOf(mm, "requestLoad", [mm, id, name, bytes, d, unloader] { return mm->requestLoad(id, name, bytes, d.where(), unloader); });
     };
     const bool automatic = deviceChoice == QLatin1String("auto");
@@ -605,7 +661,9 @@ bool Model::loadKokoro(const ModelFiles &files, QString *error)
     Device cpu;
     cpu.id = QStringLiteral("CPU");
     cpu.name = QCoreApplication::translate("qb::ai", "Processor (CPU)");
-    modelmem::Decision decision = onThreadOf(mm, "requestLoad", [mm, id, name, bytes, cpu, unloader] { return mm->requestLoad(id, name, bytes, cpu.where(), unloader); });
+    modelmem::Decision decision = QThread::currentThread() != mm->thread()
+        ? modelmem::ModelMemory::requestLoadFromWorker(mm, id, name, bytes, cpu.where(), unloader)   // STF4b
+        : mm->requestLoad(id, name, bytes, cpu.where(), unloader);
     if (!decision.allowed) {
         m_refused.store(true);
         return failed(decision.reason);

@@ -342,20 +342,36 @@ tools::ToolInterface *Host::toolOfModel(const QString &modelId) const
 
 tools::ModelDecision Host::requestModelLoad(const QString &id, const QString &displayName, qint64 bytes, const QString &where)
 {
-    return onMainThread(this, "requestModelLoad", [this, id, displayName, bytes, where] {
-        auto unloader = [this](const QString &modelId) {
-            tools::ToolInterface *t = toolOfModel(modelId);
-            tools::ToolModels *m = t ? models(t) : nullptr;
-            return m ? m->unloadModel(modelId) : false;
-        };
-        const modelmem::Decision d = modelmem::ModelMemory::instance().requestLoad(id, displayName, bytes, where, unloader);
+    // the unloader of a tool's model may run in the registry's work thread (STF4b): ToolModels::unloadModel from any thread
+    auto unloader = [this](const QString &modelId) {
+        tools::ToolInterface *t = toolOfModel(modelId);
+        tools::ToolModels *m = t ? models(t) : nullptr;
+        return m ? m->unloadModel(modelId) : false;
+    };
+    auto &mm = modelmem::ModelMemory::instance();
+    auto answer = [](const modelmem::Decision &d) {
         tools::ModelDecision out;
         out.allowed = d.allowed;
         out.reason = d.reason;
+        return out;
+    };
+    if (!QCoreApplication::instance() || QThread::currentThread() == QCoreApplication::instance()->thread()) {
+        const modelmem::Decision d = mm.requestLoad(id, displayName, bytes, where, unloader);
         if (!d.allowed && m_window)
             m_window->showModelMessage(d.reason, 10000);
-        return out;
-    });
+        return answer(d);
+    }
+    // 0.100.0 (STF4b): from the tool's work thread: the models that must go are unloaded in the registry's work thread, and this
+    // thread (not the window's) waits for their memory before the answer
+    const modelmem::Decision d = modelmem::ModelMemory::requestLoadFromWorker(&mm, id, displayName, bytes, where, unloader);
+    if (!d.allowed) {
+        const QString reason = d.reason;
+        QMetaObject::invokeMethod(this, [this, reason] {
+            if (m_window)
+                m_window->showModelMessage(reason, 10000);
+        }, Qt::QueuedConnection);
+    }
+    return answer(d);
 }
 
 void Host::modelLoaded(const QString &id)
@@ -403,7 +419,17 @@ int Host::aiPickDevice(const QString &choice, qint64 bytes, QString *where)
 
 QList<QPair<QString, QString>> Host::aiDeviceChoices()
 {
-    return ai::deviceChoices(ai::Engine::instance().devices());
+    ai::Engine &e = ai::Engine::instance();
+    if (!QCoreApplication::instance() || QThread::currentThread() != QCoreApplication::instance()->thread())
+        return ai::deviceChoices(e.devices());
+    // 0.100.0 (STF4b): the window's thread never loads the engine or asks it for its devices: the list read in a work thread
+    // (Engine::prepare); while that runs, the one entry ("checking", "Checking ...") says to ask again a moment later
+    if (e.isLoaded() && e.devicesKnown())
+        return ai::deviceChoices(e.knownDevices());
+    if (!e.isInstalled() || e.isPrepared())
+        return ai::deviceChoices(e.knownDevices());   // no engine (or it could not be loaded): none, as before
+    e.prepare();
+    return {qMakePair(QStringLiteral("checking"), tr("Checking ..."))};
 }
 
 QWidget *Host::aiPanel(const QStringList &kinds, QWidget *parent)

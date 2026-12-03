@@ -91,6 +91,7 @@ private:
     Settings m_keep;
     QString m_presetId;
     bool m_filling = false;
+    bool m_engineWait = false;   // (STF4b) the AI engine is loaded in a work thread; the page fills again then
     QString m_measuring;
 };
 

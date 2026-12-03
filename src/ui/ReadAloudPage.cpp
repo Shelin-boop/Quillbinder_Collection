@@ -314,9 +314,17 @@ void ReadAloudPage::fill()
 {
     m_filling = true;
     ai::Engine &engine = ai::Engine::instance();
-    if (engine.isInstalled())
-        engine.ensureLoaded();
-    const QList<ai::Device> devices = engine.isLoaded() ? engine.devices() : QList<ai::Device>();
+    // 0.100.0 (STF4b): the engine is loaded and its devices read in a work thread, not here; the page fills again when that is done
+    const bool checking = engine.isInstalled() && !engine.isPrepared();
+    if (checking && !m_engineWait) {
+        m_engineWait = true;
+        connect(&engine, &ai::Engine::prepared, this, [this] {
+            m_engineWait = false;
+            fill();
+        }, Qt::SingleShotConnection);
+        engine.prepare();
+    }
+    const QList<ai::Device> devices = engine.knownDevices();
 
     m_language->clear();
     for (const QString &code : language::available()) {
@@ -336,6 +344,8 @@ void ReadAloudPage::fill()
     m_engineBar->refresh();
     if (!engine.isInstalled())
         m_state->setText(tr("The engine is not installed yet: install it above, then the model."));
+    else if (checking)
+        m_state->setText(tr("Checking the AI engine ..."));
     else if (!resolveModel(now, devices, true))
         m_state->setText(tr("The model is not installed yet: download it above."));
     else
@@ -361,7 +371,7 @@ void ReadAloudPage::showEngine()
 {
     ai::Engine &e = ai::Engine::instance();
     const Settings now = shown();
-    const QList<ai::Device> devices = e.isLoaded() ? e.devices() : QList<ai::Device>();
+    const QList<ai::Device> devices = e.knownDevices();   // (STF4b: the list read in a work thread)
     EngineChoice c = chooseEngine(now, devices, true);
     QString text = c.text;
     if (!c.model) {
@@ -466,7 +476,7 @@ void ReadAloudPage::showReadouts()
     // can the voice read this style? (the style pack of the language is needed for the steps beside the three built-in styles)
     const Settings s = shown();
     ai::Engine &e = ai::Engine::instance();
-    const ai::CatalogModel *model = resolveModel(s, e.isLoaded() ? e.devices() : QList<ai::Device>(), false);
+    const ai::CatalogModel *model = resolveModel(s, e.knownDevices(), false);
     const Availability a = pointAvailability(model, effectiveLanguage(s), s.voice, s.point());
     m_availability->setText(a.ok ? QString() : a.reason);
 }
@@ -594,7 +604,7 @@ void ReadAloudPage::showSpeed()
 {
     const Settings s = shown();
     ai::Engine &e = ai::Engine::instance();
-    const ai::CatalogModel *m = resolveModel(s, e.isLoaded() ? e.devices() : QList<ai::Device>(), true);
+    const ai::CatalogModel *m = resolveModel(s, e.knownDevices(), true);
     if (!m) {
         m_speed->setText(tr("Not measured: no model is installed."));
         return;
@@ -616,13 +626,17 @@ void ReadAloudPage::showSpeed()
 
 void ReadAloudPage::measure()
 {
+    if (ai::Engine::instance().isInstalled() && !ai::Engine::instance().isPrepared()) {   // (STF4b) not while it is being loaded
+        m_speed->setText(tr("Checking the AI engine ..."));
+        return;
+    }
     showSpeed();
     const Settings s = shown();
     QString err;
     if (!Session::shared().measureSpeed(s, &err))
         return;   // no model, no engine or busy: showSpeed() says what it knows
     ai::Engine &e = ai::Engine::instance();
-    const ai::CatalogModel *m = resolveModel(s, e.devices(), true);
+    const ai::CatalogModel *m = resolveModel(s, e.knownDevices(), true);
     m_measuring = m ? m->id : QString();
     showSpeed();
 }

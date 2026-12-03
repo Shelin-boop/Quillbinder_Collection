@@ -103,6 +103,11 @@ void Controller::refresh()
     m_play->setIcon(icons::action(playing ? QStringLiteral("media-playback-pause") : QStringLiteral("media-playback-start")));
     m_play->setText(playing ? tr("Pause") : st == Session::Paused ? tr("Resume") : tr("Play"));
     m_play->setToolTip(tr("Read Aloud: %1 (the marked text, or from the cursor to the end)").arg(m_play->text()));
+    if (m_checking) {   // (STF4b) the AI engine is being loaded in a work thread: Play goes on by itself when it is there
+        m_play->setText(tr("Checking ..."));
+        m_play->setToolTip(tr("Read Aloud: checking the AI engine ..."));
+    }
+    m_play->setEnabled(!m_checking);
     m_stop->setEnabled(st != Session::Idle);
     m_stop->setToolTip(tr("Read Aloud: Stop"));
     m_voice->setToolTip(tooltip());
@@ -110,10 +115,11 @@ void Controller::refresh()
 
 bool Controller::ready() const
 {
+    // 0.100.0 (STF4b): the engine was loaded and its devices read in a work thread (Engine::prepare), never here
     ai::Engine &e = ai::Engine::instance();
-    if (!e.isInstalled() || !e.ensureLoaded())
+    if (!e.isInstalled() || !e.isLoaded())
         return false;
-    return resolveModel(Config::instance().get(), e.devices(), true) != nullptr;
+    return resolveModel(Config::instance().get(), e.knownDevices(), true) != nullptr;
 }
 
 void Controller::playPause()
@@ -135,6 +141,22 @@ void Controller::playPause()
         s.settingsOpened = true;
         Config::instance().set(s);
         emit settingsRequested();
+        return;
+    }
+    // 0.100.0 (STF4b): the first Play loads the AI engine and reads its devices in a work thread ("Checking ..." on the button);
+    // the window's thread does not wait, and Play goes on when that is done
+    ai::Engine &e = ai::Engine::instance();
+    if (m_checking)
+        return;
+    if (e.isInstalled() && !e.isPrepared()) {
+        m_checking = true;
+        refresh();
+        connect(&e, &ai::Engine::prepared, this, [this] {
+            m_checking = false;
+            refresh();
+            playPause();
+        }, Qt::SingleShotConnection);
+        e.prepare();
         return;
     }
     if (!ready()) {            // and every click while no engine (or no model) is installed
@@ -173,7 +195,7 @@ void Controller::start()
     // which engine reads, when it is not the usual one (audit READALOUD-6, package P9): Kokoro because Qwen3-TTS is not installed,
     // too slow here, or does not fit the memory
     ai::Engine &e = ai::Engine::instance();
-    const EngineChoice choice = chooseEngine(cfg, e.isLoaded() ? e.devices() : QList<ai::Device>(), true);
+    const EngineChoice choice = chooseEngine(cfg, e.knownDevices(), true);   // (STF4b: the list read in a work thread)
     if (choice.kokoro && cfg.engine == QLatin1String("auto") && !choice.text.isEmpty())
         emit message(choice.text);
 }
@@ -212,8 +234,7 @@ void Controller::fillMenu()
 {
     m_menu->clear();
     const Settings s = Config::instance().get();
-    ai::Engine &e = ai::Engine::instance();
-    const QList<ai::Device> devices = e.isLoaded() ? e.devices() : QList<ai::Device>();
+    const QList<ai::Device> devices = ai::Engine::instance().knownDevices();   // (STF4b: the list read in a work thread)
     const ai::CatalogModel *model = resolveModel(s, devices, false);
     const QString lang = effectiveLanguage(s);
     m_menu->addSection(tr("Voice"));

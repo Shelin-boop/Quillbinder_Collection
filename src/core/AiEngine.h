@@ -107,8 +107,20 @@ public:
     // Tests: forget the loaded library (only when no model of the program is loaded).
     void unloadForTests();
 
+    // ---- 0.100.0 (STF4b): the window's thread never loads the engine or reads its devices
+    // Loads the engine and reads its devices once, in a work thread of its own (nothing when that is done or under way);
+    // prepared() follows in the window's thread, also when the engine could not be loaded (lastError()). Main thread only.
+    void prepare();
+    // The engine is loaded and its devices were read (by prepare() or any other first use), or prepare() tried and failed.
+    bool isPrepared() const;
+    bool isPreparing() const { return m_preparing; }
+    // The devices of the last reading (the CPU first) without asking the engine, for the window's thread; empty before it.
+    QList<Device> knownDevices() const;
+    bool devicesKnown() const;
+
 signals:
     void stateChanged();
+    void prepared();
 
 private:
     Engine() = default;
@@ -117,6 +129,12 @@ private:
     const qbai_api *m_api = nullptr;
     QString m_loadedFrom, m_error;
     bool m_restartNeeded = false;
+    // STF4b
+    mutable QMutex m_knownLock;
+    QList<Device> m_known;
+    bool m_knownValid = false;
+    bool m_preparing = false;
+    bool m_prepareDone = false;
 };
 
 // What a model consists of: the engine's kind (enum qbai_model_kind) and its files.

@@ -18,6 +18,7 @@
 #include <QPointer>
 #include <QThread>
 #include <QVBoxLayout>
+#include <memory>
 
 namespace qb {
 namespace handwriting {
@@ -401,7 +402,19 @@ void OnnxRecognizer::recognize(const Request &request, const std::function<void(
     qint64 bytes = s.memoryBytes > 0 ? s.memoryBytes : kModelBytes + kListBytes * s.wordLists.size();
     QPointer<OnnxRecognizer> self(this);
     auto unloader = [self](const QString &) { return self ? self->unloadIfIdle() : true; };
-    const modelmem::Decision d = m_memory->requestLoad(memoryId(), tr("Handwriting"), bytes, QStringLiteral("ram"), unloader);
+    // 0.100.0 (STF4b): the models that must go are unloaded in the registry's work thread, not here; the request is made again
+    // when an unload is done (nothing waits in this thread)
+    const modelmem::Decision d = m_memory->requestLoad(memoryId(), tr("Handwriting"), bytes, QStringLiteral("ram"), unloader,
+                                                       modelmem::ModelMemory::Unload::InBackground);
+    if (!d.waitFor.isEmpty()) {
+        auto once = std::make_shared<QMetaObject::Connection>();
+        *once = connect(m_memory, &modelmem::ModelMemory::unloadFinished, this, [this, once, request, done] {
+            QObject::disconnect(*once);
+            if (!m_closing)
+                recognize(request, done);
+        });
+        return;
+    }
     if (!d.allowed) {
         fail(d.reason.isEmpty() ? tr("There is not enough memory to load the handwriting model.") : d.reason);
         return;

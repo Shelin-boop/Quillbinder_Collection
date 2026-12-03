@@ -276,7 +276,9 @@ public:
     virtual ~ToolModels() = default;
     // Unloads the model `id` (as given to requestModelLoad) and frees its memory; true when it is unloaded (also when it
     // was not loaded). false: it is in use now and stays. The tool does not call modelUnloaded for this: the program
-    // takes the model off its list when the answer is true.
+    // takes the model off its list when the answer is true. Since program 0.100.0 it is called in a work thread of the
+    // program, not the window's (freeing a large model takes a while): it must be safe to call from any thread, and it may
+    // call the ToolHost (those calls wait for the window's thread, which never waits for this one).
     virtual bool unloadModel(const QString &id) = 0;
 };
 

@@ -12,6 +12,7 @@
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/KeepAlive.h"
+#include "core/AiEngine.h"
 #include "core/ModelMemory.h"
 #include "core/Paths.h"
 #include "core/Project.h"
@@ -307,9 +308,32 @@ int main(int argc, char **argv)
     // ---- the options: the program's panel, the one place for the AI settings, the device list
     {
         QWidget host;
+        // 0.100.0 (STF4b): the AI engine is loaded and its cards read in a work thread, not while the page is made (an engine that
+        // takes 1.5 s to load here); the list says "Checking ..." meanwhile and fills by itself
+        ai::Engine::instance().unloadForTests();
+        qputenv("QB_AI_ENGINE_LOAD_MS", "1500");
+        QElapsedTimer made;
+        made.start();
         tools::OptionsSection *sec = ti->createOptions(&host);
+        const qint64 makeMs = made.elapsed();
         QWidget *page = sec ? sec->widget() : nullptr;
         check(page != nullptr, QStringLiteral("(the options page is made)"));
+        if (page) {
+            auto *dev = page->findChild<QComboBox *>(QStringLiteral("speechDevice"));
+            const QString first = dev ? dev->currentText() : QString();
+            const bool off = dev && !dev->isEnabled();
+            host.resize(900, 700);
+            host.show();
+            settle(100);
+            host.grab().save(outDir + QStringLiteral("/00-options-checking.png"));
+            check(makeMs < 700 && off && first == QLatin1String("Checking ..."),
+                  QStringLiteral("STF4b: Options > Speech is made without loading the AI engine in the window's thread; the device list says Checking ..."),
+                  QStringLiteral("%1 ms, \"%2\"").arg(makeMs).arg(first));
+            check(waitFor([dev] { return dev && dev->isEnabled() && dev->count() == 4; }, 10000),
+                  QStringLiteral("... and fills by itself when the engine's cards are known"));
+            host.hide();
+        }
+        qunsetenv("QB_AI_ENGINE_LOAD_MS");
         if (page) {
             host.resize(900, 700);
             auto *aiPanel = page->findChild<QWidget *>(QStringLiteral("speechAiPanel"));

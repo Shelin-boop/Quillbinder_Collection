@@ -389,7 +389,8 @@ The welcome project (English and ten translations, made from `resources/welcome`
 ## v0990m (0.99.0)
 
 `qb_v0990m_tests`: Speech Transcription 1.10 with the fake libqbai of `v0990h` (`QB_AI_ENGINE_LIB`, `QBAI_FAKE_CARDS` with two
-cards). The add-on is loaded from `<build>/tool-plugins` (`QB_PLUGIN_PATH`, `QB_SPEECH_DIR`: build the targets `qb-speech` and
+cards). STF4b (0.100.0): the options page is made with the engine forgotten and `QB_AI_ENGINE_LOAD_MS=1500`: it must be made within
+0.7 s with the device list disabled and saying "Checking ..." (screenshot `00-options-checking`), and the list fills by itself. The add-on is loaded from `<build>/tool-plugins` (`QB_PLUGIN_PATH`, `QB_SPEECH_DIR`: build the targets `qb-speech` and
 `qb-speech-impl`; no package needed). Checks: version 1.10 and `ToolModels`; the manifest's `minApp` and `offersFor` (a 0.95.0
 installation gets 1.10 only with the program update); the options page (the program's AI panel, no fields for threads and
 unloading, the device list Automatic / processor / the two cards, the new option); a live recording from the sample through the
@@ -442,6 +443,9 @@ model after the idle time (a short interval) and its reload, the look-ahead limi
 cancel while a sentence is made, the device choice reaching the model, the settings page (greyed languages, fit texts, speed test
 through `QBAI_FAKE_SLOW_MS`), no sound device (`QBAI_FAKE_NO_SOUND`). Screenshots `toolbar-window`, `voice-menu-*`, `settings-page*`, `options-read-aloud`. A real Pocket TTS
 smoke test was not made (no model in the session).
+STF4b (0.100.0): before the first reading the engine is forgotten (`Engine::unloadForTests`) and `QB_AI_ENGINE_LOAD_MS=1500` makes its
+load slow: Play must return within 0.5 s with the button disabled and saying "Checking ..." (screenshot `play-checking`), and the
+reading must start by itself.
 
 ## v0990h (0.99.0)
 
@@ -562,6 +566,11 @@ the low-memory signal (injected; idle models only), the message line "Model chan
 (`tests/tool13`: registers, is asked to unload, is refused, busy models stay) and one of 1.2 (`tests/tool12`, built with the
 header of 1.2), and the page File > Options > General > AI Models (default, change kept after the settings are read again,
 memory line). The two test tools are loaded from `<build>/tests/tool12-plugins` and `tool13-plugins`.
+STF4b (0.100.0): the idle rule's timer frees a model that takes 1.2 s in the registry's work thread (`ModelMemory::unloadThread()`)
+while the window's thread pauses less than 0.4 s (a 10 ms timer, `longestPause`) and the model counts as loaded until it is free; a
+load from a work thread (`requestLoadFromWorker`) waits there for the oldest model's free and is then allowed; a model in use is asked
+once and the load refused; the 1.3 test tool, loading from a work thread, is asked to unload its old model outside the window's thread
+(`lastUnloadInWindowThread`). The low-memory check waits for the background unload.
 ## v0990l (0.99.0, item 122: the small interface)
 
 `qb_v0990l_tests`: the rule (`smallui::belowFullHd/resolve/touchTargetPx`, both sides of 1920 x 1080, the three choices), the

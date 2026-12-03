@@ -2,6 +2,36 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Model frees and the engine's load off the window's thread (0.100.0 beta, STF4b)
+
+- **Frees** (`core/ModelMemory.*`): `unloadInBackground(id)` runs the model's unloader in the registry's own thread
+  (`unloadThread()`, a `QThread` with one worker object); the entry stays in the list, `unloading`, counted with its bytes, until
+  `unloadDone` (posted back) removes it; a card's stored figure gets the freed bytes. `unloadFinished(id, freed)` is emitted then.
+  A generation number per registration keeps a late result from removing a model registered anew under the same id.
+- **Loads that need room**: `requestLoad(..., Unload::InBackground)` starts the unloads of the victims (the same order rules) and
+  answers with `Decision::waitFor` instead of a decision; `requestLoadFromWorker` (static) asks through a `BlockingQueuedConnection`,
+  waits in the calling work thread (`waitForUnloads`, a `QWaitCondition` on the ids being unloaded) and asks again; a victim that
+  stayed (in use) is remembered for that load (`Request::refused`) and not asked again; a load that waited counts what its unloads
+  freed (`max(now, available before + freed)`, as one step did). The result of an unload is posted to the registry's thread before the
+  waiting thread wakes, so its next question sees it. Users: `ToolHost::requestModelLoad` from a tool's thread, `ai::Model::load`
+  (Read Aloud) from its worker, the handwriting (`OnnxRecognizer::recognize`, asked in the window's thread: it asks again on
+  `unloadFinished`, nothing waits). Asked in the window's thread, `requestLoad` still unloads there (`Unload::Here`, the tests).
+- **Timer and signal**: `startWatching` uses `unloadIdleInBackground` and `onLowMemoryInBackground`; `unloadIdle()`/`onLowMemory()`
+  stay synchronous for the tests. `unloadOne` skips a model that is already being unloaded.
+- **Unloaders off the window's thread**: `ToolModels::unloadModel` is called in the registry's thread (`ToolApi.h` says so; the speech
+  engine's `m_busy` is atomic; Translation Helper's `unloadAll` only takes its mutexes and calls the host, whose calls wait for the
+  window's thread, which never waits for this one); `ai::Model::unloadIfIdle` and `OnnxRecognizer::unloadIfIdle` only try their locks.
+- **The engine** (`core/AiEngine.*`): `Engine::prepare()` loads libqbai and reads its devices in a thread of its own (once;
+  `prepared()` then, also after a failure; `packageChanged` allows another try while nothing is loaded); `knownDevices()` is the last
+  list read, without a call into the engine (`devices()` stores it). Window-thread users: `ToolHost::aiDeviceChoices` (answers the one
+  entry ("checking", "Checking ...") while it prepares; the speech options ask again every 200 ms, the list is disabled meanwhile and
+  Apply keeps the stored choice), Read Aloud's `Controller::playPause` (`m_checking`: Play disabled with "Checking ...", it calls
+  itself again on `prepared()`), `Controller::ready/start/fillMenu`, `ReadAloudPage::fill/showEngine/showSpeed/measure` (the page fills
+  again on `prepared()`), `Session::start` (the known list when there is one). Test switch `QB_AI_ENGINE_LOAD_MS` (a slow load in
+  `ensureLoaded`).
+- Not changed: Kokoro's own library is looked up only by file (`kokoroEngineUsable`); `Session::start` and `measureSpeed` still call
+  `ensureLoaded`, which returns at once once the window's Play or page prepared the engine.
+
 ## The window's thread at the start of a transcription, and the AI timing lines (0.100.0 beta, STF4)
 
 - **Finding** (system test S-R02 on a worker machine, the real engine and the 874 MB model): the slow writer's typing gate, which starts right
