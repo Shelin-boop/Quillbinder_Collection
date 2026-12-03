@@ -13,5 +13,9 @@ The one change: qtkeychain/libsecret.cpp takes the three GLib functions it calls
 g_object_unref) from the libsecret it loads at run time, like the libsecret functions themselves, instead of linking
 GLib's GObject; every change is marked "Quillbinder" in that file. So the program gets no new shared library.
 
-A new version: replace the files of qtkeychain/ with those of the new tag, apply the change again, and raise the
+A second change (Windows 0.100.0): qtkeychain/keychain_win.cpp stores the credential with CRED_PERSIST_LOCAL_MACHINE instead of
+CRED_PERSIST_ENTERPRISE, so a remembered passphrase stays on the device and never roams with a domain profile; it is marked
+"Quillbinder" there.
+
+A new version: replace the files of qtkeychain/ with those of the new tag, apply the changes again, and raise the
 version in tools/licenses-extra.json (the security watch, tools/security-watch.json, reads it there).

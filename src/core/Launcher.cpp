@@ -82,7 +82,12 @@ void init()
         // gets back the value it had (the program folder came first only to find Qt's DLLs)
         const std::wstring origPath = wideEnv(L"QB_ORIG_PATH");
         setWideEnv(L"PATH", origPath, origPath.empty());
-        for (const wchar_t *n : {L"QB_CORE_ACTIVE", L"QB_CORE_BASE", L"QB_CORE_APPDIR", L"QB_ORIG_PATH"})
+        // Windows 0.100.0 (audit WINwincode-9): the launcher started this process in the program folder, so that Windows
+        // found Qt's DLLs there before any of the current folder; back to the folder the writer started it from
+        const std::wstring origCwd = wideEnv(L"QB_ORIG_CWD");
+        if (!origCwd.empty())
+            ::SetCurrentDirectoryW(origCwd.c_str());
+        for (const wchar_t *n : {L"QB_CORE_ACTIVE", L"QB_CORE_BASE", L"QB_CORE_APPDIR", L"QB_ORIG_PATH", L"QB_ORIG_CWD"})
             setWideEnv(n, std::wstring(), true);
     }
     if (s_appDir.isEmpty())
@@ -231,6 +236,9 @@ bool selfTest(const QString &dir, const QString &binaryName, QString *error)
     env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
     proc.setProcessEnvironment(env);
     proc.setProcessChannelMode(QProcess::MergedChannels);
+#ifdef Q_OS_WIN
+    proc.setWorkingDirectory(s_appDir);   // audit WINwincode-9, as startChild
+#endif
     proc.start(binary, {QStringLiteral("--selftest")});
     const bool finished = proc.waitForStarted(5000) && proc.waitForFinished(30000);
     const QString output = QString::fromLocal8Bit(proc.readAll());
@@ -258,6 +266,12 @@ static bool startChild(const QString &binary, QString *notice, const QString &ac
     setWideEnv(L"QB_CORE_ACTIVE", L"1");
     setWideEnv(L"QB_CORE_BASE", QStringLiteral(QB_APP_VERSION).toStdWString());
     setWideEnv(L"QB_CORE_APPDIR", appDir);
+    // audit WINwincode-9: the update's program file has no Qt DLLs beside it, and Windows looks in the current folder before
+    // PATH: the child starts in the program folder (where they are) and goes back to this folder at once (init)
+    std::wstring cwd(32768, L'\0');
+    const DWORD cwdLen = ::GetCurrentDirectoryW(DWORD(cwd.size()), &cwd[0]);
+    cwd.resize(cwdLen < cwd.size() ? cwdLen : 0);
+    setWideEnv(L"QB_ORIG_CWD", cwd, cwd.empty());
 
     const std::wstring exe = QDir::toNativeSeparators(binary).toStdWString();
     std::wstring cmd = ::GetCommandLineW();
@@ -290,9 +304,9 @@ static bool startChild(const QString &binary, QString *notice, const QString &ac
     // no "DLL not found" box: a child that cannot load its libraries just ends (and we take over)
     const UINT oldMode = ::SetErrorMode(SEM_FAILCRITICALERRORS);
     const BOOL ok = ::CreateProcessW(exe.c_str(), &cmd[0], nullptr, nullptr, anyStd ? TRUE : FALSE, 0, nullptr,
-                                     nullptr, &si, &pi);
+                                     appDir.c_str(), &si, &pi);
     ::SetErrorMode(oldMode);
-    for (const wchar_t *n : {L"QB_CORE_ACTIVE", L"QB_CORE_BASE", L"QB_CORE_APPDIR", L"QB_ORIG_PATH"})
+    for (const wchar_t *n : {L"QB_CORE_ACTIVE", L"QB_CORE_BASE", L"QB_CORE_APPDIR", L"QB_ORIG_PATH", L"QB_ORIG_CWD"})
         setWideEnv(n, std::wstring(), true);
     setWideEnv(L"PATH", origPath, origPath.empty());
     if (!ok) {

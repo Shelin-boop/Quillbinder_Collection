@@ -1,5 +1,8 @@
 #include "ui/MainWindowLiveSync.h"
 
+#ifdef Q_OS_WIN
+#include "core/Launcher.h"
+#endif
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Objects.h"
@@ -104,7 +107,11 @@ bool MainWindow::liveSyncBegin(const QString &projectFile)
         const QString name = collab::LocalLink::serverName(ui::liveSyncDir());
         if (!collab::LocalServer::isServed(name)) {
             // the first window that needs it starts the service, detached; it ends by itself when nobody needs it
+#ifdef Q_OS_WIN
+            QProcess::startDetached(launcher::startProgram(), {QStringLiteral("--live-sync-service")});   // audit WINwincode-1
+#else
             QProcess::startDetached(QCoreApplication::applicationFilePath(), {QStringLiteral("--live-sync-service")});
+#endif
             QElapsedTimer t;
             t.start();
             while (!collab::LocalServer::isServed(name, 200) && t.elapsed() < 8000) {

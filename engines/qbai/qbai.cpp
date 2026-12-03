@@ -242,9 +242,15 @@ int64_t fileSize(const char *path)
 {
     if (!path || !*path)
         return 0;
+#if defined(_WIN32)
+    struct _stat64 st{};   // (Windows 0.100.0, audit WINwincode-10) MSVC's stat has a 32-bit size: a model over 2 GiB is 0
+    if (_stat64(path, &st) != 0)
+        return -1;
+#else
     struct stat st{};
     if (stat(path, &st) != 0)
         return -1;
+#endif
     return int64_t(st.st_size);
 }
 

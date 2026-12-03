@@ -325,8 +325,10 @@ int main(int argc, char **argv)
     if (!selftest) {
         QStringList log;
         QString error;
-        const QString full = qb::launcher::appDir() + QStringLiteral("/full-addons");
-        if (!qb::addons::installBundled(full, &log, &error))
+        // Windows 0.100.0 (audit WINwincode-5): full-addons\ holds the add-ons of the version the program folder was installed
+        // with; an installed program update (which brings its own add-ons) does not install those older ones again
+        const QString full = qb::launcher::isOverlay() ? QString() : qb::launcher::appDir() + QStringLiteral("/full-addons");
+        if (!full.isEmpty() && !qb::addons::installBundled(full, &log, &error))
             qWarning("full version: not every add-on could be installed: %s", qPrintable(error));
         for (const QString &l : log)
             qb::crash::note(QStringLiteral("full version: ") + l);

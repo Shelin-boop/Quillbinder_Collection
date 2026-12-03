@@ -60,7 +60,11 @@ static QStringList dictionaryDirs()
 static QByteArray hunspellPath(const QString &file)
 {
 #ifdef Q_OS_WIN
-    return QByteArray("\\\\?\\") + QDir::toNativeSeparators(QFileInfo(file).absoluteFilePath()).toUtf8();
+    // (Windows 0.100.0, audit WINwincode-6) a share's path \\server\share becomes \\?\UNC\server\share
+    const QString native = QDir::toNativeSeparators(QFileInfo(file).absoluteFilePath());
+    if (native.startsWith(QLatin1String("\\\\")) && !native.startsWith(QLatin1String("\\\\?\\")))
+        return QByteArray("\\\\?\\UNC\\") + native.mid(2).toUtf8();
+    return QByteArray("\\\\?\\") + native.toUtf8();
 #else
     return QFile::encodeName(file);
 #endif
