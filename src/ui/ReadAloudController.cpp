@@ -25,6 +25,11 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
     connect(m_session, &Session::stateChanged, this, [this] { refresh(); });
     connect(m_session, &Session::finished, this, [this](bool) { clearMark(); refresh(); });
     connect(m_session, &Session::failed, this, [this](const QString &why) { emit message(why); });
+    // audit READALOUD-3: on a slow computer the model is slower than the voice: say why it is quiet (and that it is not stuck)
+    connect(m_session, &Session::waiting, this, [this](bool on) {
+        if (on)
+            emit message(tr("Read Aloud is waiting for the next sentence..."));
+    });
     connect(&Config::instance(), &Config::changed, this, [this] { refresh(); });
 }
 
