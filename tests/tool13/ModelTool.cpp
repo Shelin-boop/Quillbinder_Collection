@@ -3,7 +3,9 @@
 #include "tools/ToolApi.h"
 
 #include <QObject>
+#include <QCoreApplication>
 #include <QSet>
+#include <QThread>
 #include <QStringList>
 
 class ModelTool : public QObject, public qb::tools::ToolInterface, public qb::tools::ToolModels
@@ -29,6 +31,8 @@ public:
             return false;
         m_loaded.remove(id);
         m_unloadLog << id;
+        // 0.100.0 (STF4b): where the program asked (its work thread for a load from a work thread or the idle rule)
+        m_lastUnloadInWindowThread = QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread();
         return true;
     }
 
@@ -56,6 +60,7 @@ public slots:
     void keep(bool on) { if (m_host) m_host->keepRunning(QStringLiteral("model test job"), on); }
     QString reason() const { return m_reason; }
     QStringList unloadLog() const { return m_unloadLog; }
+    bool lastUnloadInWindowThread() const { return m_lastUnloadInWindowThread; }
     bool isLoaded(const QString &id) const { return m_loaded.contains(id); }
 
 private:
@@ -64,6 +69,7 @@ private:
     QStringList m_unloadLog;
     QString m_reason;
     bool m_busy = false;
+    bool m_lastUnloadInWindowThread = false;
 };
 
 #include "ModelTool.moc"

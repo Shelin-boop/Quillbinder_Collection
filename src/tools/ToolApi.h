@@ -219,7 +219,9 @@ public:
     // no engine.
     virtual int aiPickDevice(const QString &choice, qint64 bytes, QString *where) = 0;
     // The entries of a device setting: the value and its text, ("auto", "Automatic"), ("cpu", "Processor (CPU)"), then the
-    // cards of a loaded engine ("gpu:<name>", "<name>").
+    // cards of a loaded engine ("gpu:<name>", "<name>"). Since program 0.100.0, asked in the window's thread it never loads the
+    // engine there: while the program reads the engine's devices in a work thread the answer is the one entry
+    // ("checking", "Checking ..."): ask again a moment later.
     virtual QList<QPair<QString, QString>> aiDeviceChoices() = 0;
     // The program's panel for a tool's options: the engine's state with "Install the Engine" and "Install from File...", and
     // the models of the program's catalog of the given kinds ("asr", "tts") with download, progress, check and removal. Owned
@@ -313,7 +315,9 @@ public:
     virtual ~ToolModels() = default;
     // Unloads the model `id` (as given to requestModelLoad) and frees its memory; true when it is unloaded (also when it
     // was not loaded). false: it is in use now and stays. The tool does not call modelUnloaded for this: the program
-    // takes the model off its list when the answer is true.
+    // takes the model off its list when the answer is true. Since program 0.100.0 it is called in a work thread of the
+    // program, not the window's (freeing a large model takes a while): it must be safe to call from any thread, and it may
+    // call the ToolHost (those calls wait for the window's thread, which never waits for this one).
     virtual bool unloadModel(const QString &id) = 0;
 };
 

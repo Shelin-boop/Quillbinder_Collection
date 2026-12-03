@@ -32,6 +32,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
 #include <memory>
@@ -1649,14 +1650,33 @@ void SpeechOptions::showModel()
 void SpeechOptions::fillDevices()
 {
     // 1.10 (item 117): the program's list: Automatic, the processor, and the graphics cards the AI engine found (Vulkan)
-    const QString chosen = m_device->count() ? m_device->currentData().toString()
-                                             : m_tool->setting(QStringLiteral("device"), QStringLiteral("auto")).toString();
+    // (a list that still says "Checking ..." keeps the stored choice)
+    const QString shown = m_device->count() ? m_device->currentData().toString() : QString();
+    const QString chosen = !shown.isEmpty() && shown != QLatin1String("checking")
+        ? shown
+        : m_tool->setting(QStringLiteral("device"), QStringLiteral("auto")).toString();
     m_device->clear();
     qb::tools::ToolHost *host = m_tool->host();
-    if (host && host->apiVersion() >= 130)
-        host->aiEngine(QBAI_API_VERSION);   // the cards are known once the engine is loaded (null: not installed)
+    // the cards are known once the engine is loaded (null: not installed). 0.100.0 (STF4b): a program of interface 1.4 loads it and
+    // reads its cards in a work thread of its own and answers "checking" meanwhile; the list is asked again until it is there
+    if (host && host->apiVersion() >= 130 && host->apiVersion() < 140)
+        host->aiEngine(QBAI_API_VERSION);
     const QList<QPair<QString, QString>> choices = host && host->apiVersion() >= 130 ? host->aiDeviceChoices()
                                                                                     : QList<QPair<QString, QString>>();
+    if (choices.size() == 1 && choices.first().first == QLatin1String("checking")) {
+        m_device->addItem(choices.first().second, QStringLiteral("checking"));
+        m_device->setEnabled(false);
+        const QString wait = tr("Checking the AI engine and the graphics cards ...");
+        m_deviceNote->setText(wait);
+        m_deviceNote->setToolTip(QString());
+        m_device->setToolTip(wait);
+        QTimer::singleShot(200, this, [this, page = QPointer<QWidget>(m_w)] {
+            if (page)
+                fillDevices();
+        });
+        return;
+    }
+    m_device->setEnabled(true);
     for (const auto &c : choices)
         m_device->addItem(c.second, c.first);
     if (m_device->count() == 0) {
@@ -1705,7 +1725,8 @@ void SpeechOptions::updateLanguageNote()
 
 void SpeechOptions::apply()
 {
-    m_tool->setSetting(QStringLiteral("device"), m_device->currentData().toString());
+    if (m_device->currentData().toString() != QLatin1String("checking"))   // (STF4b) the list is not there yet: the choice stays
+        m_tool->setSetting(QStringLiteral("device"), m_device->currentData().toString());
     m_tool->setSetting(QStringLiteral("careful"), m_accuracy->currentIndex() == 1);
     m_tool->setSetting(QStringLiteral("main"), m_main->currentData().toString());
     m_tool->setSetting(QStringLiteral("fallback"), m_fallback->currentData().toString());

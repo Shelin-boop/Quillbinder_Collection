@@ -626,8 +626,24 @@ int main(int argc, char **argv)
         ed->setTextCursor(cur);
         QSignalSpy fin(&ctl->session(), &Session::finished);
         setScale(8);
+        // 0.100.0 (STF4b): the first Play loads the AI engine and reads its devices in a work thread (an engine that takes 1.5 s
+        // to load here): the window's thread does not wait, the button says "Checking ...", and the reading starts by itself
+        engine.unloadForTests();
+        qputenv("QB_AI_ENGINE_LOAD_MS", "1500");
+        QElapsedTimer pt;
+        pt.start();
         ctl->playAction()->trigger();
-        check(ctl->session().state() != Session::Idle, QStringLiteral("Play with nothing marked starts reading"));
+        const qint64 playMs = pt.elapsed();
+        const QString checkingText = ctl->playAction()->text();
+        const bool checking = ctl->isChecking() && !ctl->playAction()->isEnabled() && ctl->session().state() == Session::Idle;
+        shot(&w, QStringLiteral("play-checking"));
+        check(playMs < 500 && checking && checkingText == QLatin1String("Checking ..."),
+              QStringLiteral("STF4b: the first Play does not load the AI engine in the window's thread; the button says Checking ..."),
+              QStringLiteral("%1 ms, \"%2\"").arg(playMs).arg(checkingText));
+        check(waitFor([&] { return ctl->session().state() != Session::Idle || !fin.isEmpty(); }, 10000) && !ctl->isChecking()
+                  && ctl->playAction()->isEnabled(),
+              QStringLiteral("Play with nothing marked starts reading (when the engine is there)"));
+        qunsetenv("QB_AI_ENGINE_LOAD_MS");
         check(waitFor([&] { return !fin.isEmpty(); }), QStringLiteral("(the reading ends)"));
         check(seen.sentences.size() == 2 && seen.sentences[0].first == body.indexOf(QLatin1String("Beta")) && seen.sentences[1].first == body.indexOf(QLatin1String("Gamma"))
                   && fin.value(0).value(0).toBool(),

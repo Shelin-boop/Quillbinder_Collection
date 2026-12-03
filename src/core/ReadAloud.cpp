@@ -1460,9 +1460,9 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
         return fail(tr("Read Aloud is busy."));
     ai::Engine &engine = ai::Engine::instance();
     QString why;
-    if (!engine.ensureLoaded(&why))
+    if (!engine.ensureLoaded(&why))   // (STF4b: the window's Play has it loaded in a work thread first: this returns at once)
         return fail(why.isEmpty() ? tr("The AI engine is not installed.") : why);
-    const QList<ai::Device> devices = engine.devices();
+    const QList<ai::Device> devices = engine.devicesKnown() ? engine.knownDevices() : engine.devices();
     const EngineChoice choice = chooseEngine(s, devices, true);
     const ai::CatalogModel *cm = choice.model;
     if (!cm)

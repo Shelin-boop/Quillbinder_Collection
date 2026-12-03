@@ -5155,6 +5155,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
         <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Ein anderes Modell lässt sich mit dem Add-on „Transcription Model“ einrichten.</translation>
     </message>
+    <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Die KI-Engine und die Grafikkarten werden geprüft ...</translation>
+    </message>
 </context>
 <context>
     <name>SpeechTool</name>
@@ -26162,6 +26166,14 @@ Zustand: %3</translation>
         <source>Read Aloud Settings…</source>
         <translation>Einstellungen für Vorlesen…</translation>
     </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Wird geprüft ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Vorlesen: die KI-Engine wird geprüft ...</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::ReadAloudPage</name>
@@ -26465,6 +26477,10 @@ Zustand: %3</translation>
         <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
         <translation>Vorlesen liest den markierten Text (oder ab der Cursorposition bis zum Ende) mit einem Sprachmodell auf diesem Computer vor. Es wird nichts installiert, bis Sie es hier installieren. Der Ton wird nur abgespielt, nie gespeichert.</translation>
     </message>
+    <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Die KI-Engine wird geprüft ...</translation>
+    </message>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
@@ -26527,6 +26543,10 @@ Zustand: %3</translation>
     <message>
         <source>That window has no project open any more.</source>
         <translation>Dieses Fenster hat kein Projekt mehr geöffnet.</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Wird geprüft ...</translation>
     </message>
 </context>
 <context>

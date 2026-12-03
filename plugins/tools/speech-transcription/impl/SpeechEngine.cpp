@@ -625,7 +625,8 @@ public:
             m_holder.mutex.unlock();
         }
     }
-    // the program's rule asks (ToolModels::unloadModel, the main thread): never waits for the worker
+    // the program's rule asks (ToolModels::unloadModel; since 0.100.0 in the program's work thread, STF4b): never waits for the
+    // worker; the model's memory is freed in the calling thread
     bool unloadModelOfId(const QString &registryId) override
     {
         if (!m_holder.mutex.tryLock())
@@ -971,7 +972,7 @@ private:
     QTimer m_micTimer;
     int m_waiting = 0;
     bool m_recording = false;
-    bool m_busy = false;
+    std::atomic<bool> m_busy{false};   // (read by the program's unload request in its work thread: STF4b)
     bool m_modelReady = false;
     bool m_fileLoading = false;   // the worker is reading the recording (TRANSCRIPTION-6)
     int m_run = 0;                // the number of the run in progress (Holder::runId); 0 after Cancel

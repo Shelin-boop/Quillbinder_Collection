@@ -18,14 +18,25 @@
 // "Model change in progress": changeBegin() and changeEnd() count the changes under way (an unload, a load until the new
 // model is ready, also the first load); changeActive(bool) is emitted when the count goes from 0 to 1 and back, and the
 // main window shows its message line while it is on.
+//
+// 0.100.0 (STF4b): an unload frees the model's memory, which can take a while for a large model. The window's thread never
+// does it: the idle rule and the low-memory signal unload in the registry's own work thread (unloadIdleInBackground,
+// onLowMemoryInBackground), and a load asked for from a work thread (requestLoadFromWorker: ToolHost::requestModelLoad,
+// ai::Model::load, the handwriting) has the models that must go unloaded there too, waits for them in its own thread and asks
+// again. A model being unloaded counts as loaded until its memory is free. requestLoad(), unloadIdle() and onLowMemory()
+// called directly keep unloading in the calling thread (the tests, a load asked for in the window's thread).
 
 #include <QHash>
 #include <QList>
+#include <QMutex>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QWaitCondition>
 #include <functional>
 
+class QThread;
 class QTimer;
 
 namespace qb {
@@ -38,6 +49,9 @@ struct Decision {
     bool allowed = true;
     QString reason;            // when refused: why (a sentence for the message line)
     QStringList unloaded;      // the ids unloaded to make room
+    // 0.100.0 (STF4b), Unload::InBackground only: unloads under way in the registry's work thread that this load needs. Not a
+    // decision yet: wait for them (waitForUnloads, in a work thread) and ask again. Empty: `allowed` is the decision.
+    QStringList waitFor;
 };
 
 struct LoadedModel {
@@ -82,7 +96,21 @@ public:
     // ---- the registry
     // Before a load. When allowed, the change is counted as under way until modelLoaded(id) (or modelUnloaded(id) or
     // cancelLoad(id) when the load fails). `unloader` unloads the model later (the tool's ToolModels::unloadModel).
-    Decision requestLoad(const QString &id, const QString &name, qint64 bytes, const QString &where, Unloader unloader);
+    // 0.100.0 (STF4b): `how` says where the models that must go are unloaded: Here (in this call, as before) or InBackground
+    // (in the registry's work thread; the answer then names them in Decision::waitFor).
+    enum class Unload { Here, InBackground };
+    Decision requestLoad(const QString &id, const QString &name, qint64 bytes, const QString &where, Unloader unloader,
+                         Unload how = Unload::Here);
+    // From a work thread: requestLoad with the unloads in the registry's work thread; waits for them in the calling thread and
+    // asks again until there is a decision. Called in the registry's own thread it is requestLoad(..., Here).
+    static Decision requestLoadFromWorker(ModelMemory *mm, const QString &id, const QString &name, qint64 bytes, const QString &where,
+                                          Unloader unloader);
+    // Waits in the calling thread (never the window's) until none of `ids` is being unloaded; false after `timeoutMs`.
+    bool waitForUnloads(const QStringList &ids, int timeoutMs = 60000);
+    bool isUnloading(const QString &id) const;
+    // Unloads `id` in the registry's work thread (it counts as loaded until its memory is free); false when it is not loaded
+    // or already going.
+    bool unloadInBackground(const QString &id);
     void cancelLoad(const QString &id);
     // The model is ready. A model that was not asked for is registered with what is given (bytes 0 when unknown).
     void modelLoaded(const QString &id, Unloader unloader = nullptr);
@@ -103,6 +131,9 @@ public:
     QStringList unloadIdle();
     // The low-memory signal: unloads the idle models at once (not those used in the last kBusyMs).
     QStringList onLowMemory();
+    // 0.100.0 (STF4b): the same in the registry's work thread (the timer and the signal use these); returns the ids that go.
+    QStringList unloadIdleInBackground();
+    QStringList onLowMemoryInBackground();
     void startWatching(int checkIntervalMs = 30000);   // the idle timer and the system's signal
     sysmem::LowMemoryMonitor *monitor() const { return m_monitor; }
 
@@ -120,16 +151,33 @@ public:
     void setClock(std::function<qint64()> clock) { m_clock = std::move(clock); }   // milliseconds
     void setIdleMs(qint64 ms) { m_idleMsOverride = ms; }                           // < 0: from the minutes
     void reset();                                                                   // forgets models, cards, counts
+    // every unload in the registry's work thread waits this long first (a model that takes long to free)
+    void setUnloadDelayMs(int ms) { m_unloadDelayMs = ms; }
+    // the registry's work thread (the tests look at where an unloader ran)
+    QThread *unloadThread() const { return m_unloadThread; }
+    ~ModelMemory() override;
 
 signals:
     void changeActiveChanged(bool on);
     void modelsChanged();
+    // 0.100.0 (STF4b): an unload in the registry's work thread is done (freed: the model went; false: it was in use and stays)
+    void unloadFinished(const QString &id, bool freed);
     void refused(const QString &reason);
 
 private:
     struct Entry {
         LoadedModel info;
         Unloader unloader;
+        bool unloading = false;   // in the registry's work thread now (STF4b)
+        quint64 generation = 0;   // which registration (STF4b)
+    };
+    // a load asked for with Unload::InBackground that waits for unloads (STF4b)
+    struct Request {
+        bool started = false;
+        qint64 baseAvailable = 0;  // the memory's available bytes when its first unloads began
+        qint64 freed = 0;          // the bytes its unloads freed since
+        QSet<QString> refused;     // the models that stayed (in use): not asked again for this load
+        QStringList unloaded;
     };
     struct Pending {
         QString name;
@@ -141,6 +189,8 @@ private:
     qint64 idleMs() const;
     bool unloadOne(const QString &id);
     QList<QString> byAge(const QString &where) const;   // longest unused first
+    void unloadDone(const QString &id, bool ok, quint64 generation);
+    QObject *unloadWorker();
 
     QHash<QString, Entry> m_models;
     QHash<QString, Pending> m_pending;
@@ -152,6 +202,16 @@ private:
     std::function<qint64()> m_clock;
     sysmem::LowMemoryMonitor *m_monitor = nullptr;
     QTimer *m_timer = nullptr;
+    // STF4b: the registry's work thread, the loads waiting for it, and the ids being unloaded (also read by waiting threads)
+    QThread *m_unloadThread = nullptr;
+    QObject *m_unloadWorker = nullptr;
+    QHash<QString, Request> m_requests;
+    QHash<QString, QString> m_unloadFor;   // id being unloaded -> the load it makes room for
+    mutable QMutex m_unloadLock;
+    QWaitCondition m_unloadDone;
+    QSet<QString> m_unloadingIds;
+    int m_unloadDelayMs = 0;
+    quint64 m_generation = 0;
 };
 
 } // namespace modelmem

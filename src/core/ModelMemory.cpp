@@ -2,8 +2,14 @@
 
 #include "core/SystemMemory.h"
 
+#include "core/Timing.h"
+
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QDeadlineTimer>
+#include <QElapsedTimer>
+#include <QMutexLocker>
+#include <QPointer>
 #include <QThread>
 #include <QTimer>
 
@@ -41,6 +47,16 @@ ModelMemory &ModelMemory::instance()
 }
 
 ModelMemory::ModelMemory(QObject *parent) : QObject(parent) {}
+
+ModelMemory::~ModelMemory()
+{
+    if (m_unloadThread) {
+        m_unloadThread->quit();
+        m_unloadThread->wait();
+        delete m_unloadWorker;
+        delete m_unloadThread;
+    }
+}
 
 int ModelMemory::defaultThreads(int cores)
 {
@@ -131,7 +147,7 @@ QList<QString> ModelMemory::byAge(const QString &where) const
 bool ModelMemory::unloadOne(const QString &id)
 {
     const auto it = m_models.constFind(id);
-    if (it == m_models.constEnd())
+    if (it == m_models.constEnd() || it->unloading)   // (STF4b) already going in the registry's work thread
         return false;
     const Unloader fn = it->unloader;
     changeBegin();
@@ -145,34 +161,68 @@ bool ModelMemory::unloadOne(const QString &id)
 }
 
 Decision ModelMemory::requestLoad(const QString &id, const QString &name, qint64 bytes, const QString &where,
-                                               Unloader unloader)
+                                               Unloader unloader, Unload how)
 {
     Decision d;
-    if (m_models.contains(id)) {   // loaded already: nothing to make room for
+    const bool background = how == Unload::InBackground;
+    if (m_models.contains(id) && !m_models.value(id).unloading) {   // loaded already: nothing to make room for
         modelUsed(id);
+        return d;
+    }
+    if (m_models.contains(id) && background) {   // (STF4b) it is being unloaded: its memory is free first
+        d.waitFor << id;
         return d;
     }
     if (m_pending.contains(id)) {  // asked twice: counted once
         m_pending[id].unloader = unloader;
         return d;
     }
+    if (background) {
+        // STF4b: models of this memory that are being unloaded (by the idle rule, or for this load) free their memory first:
+        // the load waits for them in its own thread and asks again
+        for (auto it = m_models.cbegin(); it != m_models.cend(); ++it)
+            if (it->unloading && it->info.where == where)
+                d.waitFor << it.key();
+        if (!d.waitFor.isEmpty())
+            return d;
+    }
+    Request *rq = background ? &m_requests[id] : nullptr;
     changeBegin();   // the unloads and the load, until the new model is ready (or the load is refused)
     const DeviceFigures fig = device(where);
     if (fig.valid()) {
         qint64 avail = fig.available;
         const qint64 total = fig.total;
+        // (STF4b) a load that waited for its unloads counts their memory as free, as one step would (the system may keep
+        // freed memory a while before it reports it available)
+        if (rq && rq->started)
+            avail = qMax(avail, qMin(total, rq->baseAvailable + rq->freed));
         auto used = [&] { return double(total - avail) / double(total); };
-        // 1. above half: the longest unused model of this memory goes first (more while it stays above half)
-        QList<QString> order = byAge(where);
+        // the longest unused first; a model being unloaded is not asked again, nor (in the background) one that stayed in use
+        QList<QString> order;
+        for (const QString &m : byAge(where))
+            if (!m_models.value(m).unloading && !(rq && rq->refused.contains(m)))
+                order << m;
         int next = 0;
-        while (used() > kReduceAt && next < order.size()) {
-            const QString victim = order.at(next++);
+        auto unloadVictim = [&](const QString &victim) {
             const qint64 freed = m_models.value(victim).info.bytes;
-            if (unloadOne(victim)) {
+            if (background) {
+                if (!rq->started) {
+                    rq->started = true;
+                    rq->baseAvailable = fig.available;
+                }
+                if (unloadInBackground(victim)) {
+                    m_unloadFor.insert(victim, id);
+                    d.waitFor << victim;
+                    avail = qMin(total, avail + freed);   // as if it went: the next step decides with what really went
+                }
+            } else if (unloadOne(victim)) {
                 avail = qMin(total, avail + freed);
                 d.unloaded << victim;
             }
-        }
+        };
+        // 1. above half: the longest unused model of this memory goes first (more while it stays above half)
+        while (used() > kReduceAt && next < order.size())
+            unloadVictim(order.at(next++));
         // 2. the new model must not bring the memory over 80 %
         auto fits = [&] { return double(total - avail + bytes) / double(total) <= kRefuseAt; };
         if (!fits()) {
@@ -180,16 +230,16 @@ Decision ModelMemory::requestLoad(const QString &id, const QString &name, qint64
             for (int i = next; i < order.size(); ++i)
                 reachable += m_models.value(order.at(i)).info.bytes;
             if (double(total - qMin(total, reachable) + bytes) / double(total) <= kRefuseAt) {
-                while (!fits() && next < order.size()) {
-                    const QString victim = order.at(next++);
-                    const qint64 freed = m_models.value(victim).info.bytes;
-                    if (unloadOne(victim)) {
-                        avail = qMin(total, avail + freed);
-                        d.unloaded << victim;
-                    }
-                }
+                while (!fits() && next < order.size())
+                    unloadVictim(order.at(next++));
             }
         }
+        if (!d.waitFor.isEmpty()) {
+            changeEnd();   // (the unloads count themselves until they are done)
+            return d;
+        }
+        if (rq)
+            d.unloaded = rq->unloaded;
         if (!fits()) {
             d.allowed = false;
             d.reason = QCoreApplication::translate("ModelMemory", "Not enough memory for the model \"%1\" (%2 MB): %3 is %4 % used, and the model would bring it over %5 %.")
@@ -197,10 +247,14 @@ Decision ModelMemory::requestLoad(const QString &id, const QString &name, qint64
                            .arg(int(used() * 100 + 0.5))
                            .arg(int(kRefuseAt * 100 + 0.5));
             changeEnd();
+            m_requests.remove(id);
             emit refused(d.reason);
             return d;
         }
     }
+    if (rq)
+        d.unloaded = rq->unloaded;
+    m_requests.remove(id);
     Pending p;
     p.name = name;
     p.bytes = bytes;
@@ -241,6 +295,8 @@ void ModelMemory::modelLoaded(const QString &id, Unloader unloader)
         if (unloader)
             e.unloader = unloader;
     }
+    e.generation = ++m_generation;   // (STF4b) an unload of an earlier entry under this id does not touch this one
+    e.unloading = false;
     m_models.insert(id, e);
     emit modelsChanged();
 }
@@ -258,6 +314,160 @@ void ModelMemory::modelUnloaded(const QString &id)
         changeEnd();
     if (m_models.remove(id))
         emit modelsChanged();
+}
+
+// ---- 0.100.0 (STF4b): unloading in the registry's work thread
+
+QObject *ModelMemory::unloadWorker()
+{
+    if (!m_unloadWorker) {
+        m_unloadThread = new QThread;
+        m_unloadThread->setObjectName(QStringLiteral("model-unload"));
+        m_unloadWorker = new QObject;
+        m_unloadWorker->moveToThread(m_unloadThread);
+        m_unloadThread->start();
+    }
+    return m_unloadWorker;
+}
+
+bool ModelMemory::isUnloading(const QString &id) const
+{
+    QMutexLocker l(&m_unloadLock);
+    return m_unloadingIds.contains(id);
+}
+
+bool ModelMemory::unloadInBackground(const QString &id)
+{
+    const auto it = m_models.find(id);
+    if (it == m_models.end() || it->unloading)
+        return false;
+    it->unloading = true;
+    const Unloader fn = it->unloader;
+    const quint64 generation = it->generation;
+    changeBegin();
+    {
+        QMutexLocker l(&m_unloadLock);
+        m_unloadingIds.insert(id);
+    }
+    const int delay = m_unloadDelayMs;
+    QMetaObject::invokeMethod(unloadWorker(), [this, fn, id, delay, generation] {
+        QElapsedTimer t;
+        t.start();
+        if (delay > 0)
+            QThread::msleep(delay);
+        const bool ok = fn ? fn(id) : false;   // the owner frees the model's memory here, not in the window's thread
+        timing::print(QStringLiteral("registry unload %1 ms: %2, %3").arg(t.elapsed()).arg(id, ok ? QStringLiteral("freed") : QStringLiteral("in use, stays")));
+        // the result goes to the registry's thread before a waiting load can ask again (both are posted to that thread in this order)
+        QMetaObject::invokeMethod(this, [this, id, ok, generation] { unloadDone(id, ok, generation); }, Qt::QueuedConnection);
+        {
+            QMutexLocker l(&m_unloadLock);
+            m_unloadingIds.remove(id);
+        }
+        m_unloadDone.wakeAll();
+    }, Qt::QueuedConnection);
+    return true;
+}
+
+void ModelMemory::unloadDone(const QString &id, bool ok, quint64 generation)
+{
+    const QString forLoad = m_unloadFor.take(id);
+    Request *rq = forLoad.isEmpty() || !m_requests.contains(forLoad) ? nullptr : &m_requests[forLoad];
+    const auto it = m_models.find(id);
+    bool gone = false;
+    // (an entry registered anew while it was being unloaded is another load: it stays)
+    if (it != m_models.end() && it->generation == generation && it->unloading) {
+        it->unloading = false;
+        if (ok) {
+            const LoadedModel info = it->info;
+            m_models.erase(it);
+            gone = true;
+            // a card's figure is the engine's last report: what was freed is available now
+            if (m_cards.contains(info.where)) {
+                DeviceFigures &c = m_cards[info.where];
+                c.available = qMin(c.total, c.available + info.bytes);
+            }
+            if (rq) {
+                rq->freed += info.bytes;
+                rq->unloaded << id;
+            }
+        } else if (rq) {
+            rq->refused.insert(id);
+        }
+    }
+    changeEnd();
+    if (gone)
+        emit modelsChanged();
+    emit unloadFinished(id, gone);
+}
+
+bool ModelMemory::waitForUnloads(const QStringList &ids, int timeoutMs)
+{
+    QElapsedTimer t;
+    t.start();
+    QMutexLocker l(&m_unloadLock);
+    auto busy = [&] {
+        for (const QString &id : ids)
+            if (m_unloadingIds.contains(id))
+                return true;
+        return false;
+    };
+    while (busy()) {
+        const qint64 left = timeoutMs - t.elapsed();
+        if (left <= 0)
+            return false;
+        m_unloadDone.wait(&m_unloadLock, QDeadlineTimer(left));
+    }
+    return true;
+}
+
+Decision ModelMemory::requestLoadFromWorker(ModelMemory *mm, const QString &id, const QString &name, qint64 bytes, const QString &where,
+                                            Unloader unloader)
+{
+    if (!mm)
+        return Decision();
+    if (QThread::currentThread() == mm->thread())
+        return mm->requestLoad(id, name, bytes, where, unloader);
+    // a few rounds at most: each starts at least one more unload, or decides
+    for (int round = 0;; ++round) {
+        const Unload how = round < 8 ? Unload::InBackground : Unload::Here;
+        Decision d;
+        QElapsedTimer t;
+        t.start();
+        qint64 ran = 0;
+        QMetaObject::invokeMethod(mm, [&] {
+            QElapsedTimer r;
+            r.start();
+            d = mm->requestLoad(id, name, bytes, where, unloader, how);
+            ran = r.elapsed();
+        }, Qt::BlockingQueuedConnection);
+        timing::print(QStringLiteral("registry requestLoad %1 ms: window thread %2, %3").arg(t.elapsed()).arg(ran).arg(
+            d.waitFor.isEmpty() ? (d.allowed ? QStringLiteral("allowed") : QStringLiteral("refused")) : QStringLiteral("waits for %1").arg(d.waitFor.join(QLatin1String(", ")))));
+        if (d.waitFor.isEmpty())
+            return d;
+        t.restart();
+        mm->waitForUnloads(d.waitFor);
+        timing::print(QStringLiteral("registry wait for unloads %1 ms: %2").arg(t.elapsed()).arg(QLatin1String(timing::threadName())));
+    }
+}
+
+QStringList ModelMemory::unloadIdleInBackground()
+{
+    QStringList out;
+    const qint64 t = now();
+    for (const LoadedModel &m : models())
+        if (t - m.lastUsedMs >= idleMs() && unloadInBackground(m.id))
+            out << m.id;
+    return out;
+}
+
+QStringList ModelMemory::onLowMemoryInBackground()
+{
+    QStringList out;
+    const qint64 t = now();
+    for (const LoadedModel &m : models())
+        if (t - m.lastUsedMs >= kBusyMs && unloadInBackground(m.id))
+            out << m.id;
+    return out;
 }
 
 QStringList ModelMemory::unloadIdle()
@@ -284,12 +494,12 @@ void ModelMemory::startWatching(int checkIntervalMs)
 {
     if (!m_timer) {
         m_timer = new QTimer(this);
-        connect(m_timer, &QTimer::timeout, this, [this] { unloadIdle(); });
+        connect(m_timer, &QTimer::timeout, this, [this] { unloadIdleInBackground(); });   // STF4b: not in the window's thread
     }
     m_timer->start(checkIntervalMs);
     if (!m_monitor) {
         m_monitor = new sysmem::LowMemoryMonitor(this);
-        connect(m_monitor, &sysmem::LowMemoryMonitor::lowMemory, this, [this] { onLowMemory(); });
+        connect(m_monitor, &sysmem::LowMemoryMonitor::lowMemory, this, [this] { onLowMemoryInBackground(); });
     }
     m_monitor->start();
 }
@@ -312,6 +522,8 @@ void ModelMemory::reset()
 {
     m_models.clear();
     m_pending.clear();
+    m_requests.clear();
+    m_unloadFor.clear();
     m_cards.clear();
     m_idleMsOverride = -1;
     m_clock = nullptr;

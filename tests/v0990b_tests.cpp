@@ -37,6 +37,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
+#include <QTimer>
+#include <atomic>
+#include <functional>
 
 #include <cstdio>
 
@@ -112,6 +115,25 @@ struct Rig {
         g_now = saved;
     }
 };
+
+// 0.100.0 (STF4b): the window thread's longest pause while events are let through for `ms` (a 10 ms timer that came late);
+// `until` ends it early
+static qint64 longestPause(int ms, const std::function<bool()> &until = nullptr)
+{
+    QElapsedTimer all, tick;
+    all.start();
+    tick.start();
+    qint64 most = 0;
+    QTimer t;
+    t.setInterval(10);
+    QObject::connect(&t, &QTimer::timeout, [&] { most = qMax(most, tick.restart() - 10); });
+    t.start();
+    while (all.elapsed() < ms && !(until && until())) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        QThread::msleep(2);
+    }
+    return most;
+}
 
 static QObject *toolObject(const QString &id)
 {
@@ -300,6 +322,11 @@ int main(int argc, char **argv)
         check(r.mm.monitor() != nullptr, QStringLiteral("the program watches the system's signal (%1)").arg(
                   r.mm.monitor() && r.mm.monitor()->active() ? r.mm.monitor()->method() : QStringLiteral("no system signal on this computer: injected here")));
         r.mm.monitor()->injectLowMemory();
+        // (STF4b: the unload runs in the registry's work thread)
+        QElapsedTimer lw;
+        lw.start();
+        while (r.mm.isLoaded(QStringLiteral("idle")) && lw.elapsed() < 3000)
+            settle(20);
         check(r.log == QStringList{QStringLiteral("idle")} && r.mm.isLoaded(QStringLiteral("busy")),
               QStringLiteral("the signal unloads the idle models at once (long before the 10 minutes) and not the one used 5 s ago"), r.log.join(QLatin1Char(',')));
     }
@@ -309,6 +336,86 @@ int main(int argc, char **argv)
               QStringLiteral("%1 / %2").arg(real.total).arg(real.available));
         fakeRam(250);
         check(qAbs(sysmem::ram().usedShare() - 0.25) < 1e-9, QStringLiteral("the test hook injects figures"));
+        sysmem::clearFakeRam();
+    }
+
+    // ================================================================ STF4b: unloads in the registry's work thread
+    std::printf("== unloading in the registry's work thread (STF4b)\n");
+    {
+        // the idle rule's timer, a model that takes 1.2 s to free
+        ModelMemory mm;
+        fakeRam(100);
+        std::atomic<QThread *> ranIn{nullptr};
+        mm.setIdleMs(200);
+        mm.requestLoad(QStringLiteral("slow"), QStringLiteral("Slow"), 300 * MB, QStringLiteral("ram"), [&ranIn](const QString &) {
+            ranIn = QThread::currentThread();
+            QThread::msleep(1200);
+            return true;
+        });
+        mm.modelLoaded(QStringLiteral("slow"));
+        mm.startWatching(50);
+        qint64 pause = longestPause(650);
+        const bool counted = mm.isLoaded(QStringLiteral("slow")) && mm.loadedBytes(QStringLiteral("ram")) == 300 * MB && mm.isUnloading(QStringLiteral("slow"));
+        pause = qMax(pause, longestPause(3000, [&mm] { return !mm.isLoaded(QStringLiteral("slow")); }));
+        check(ranIn.load() && ranIn.load() == mm.unloadThread() && ranIn.load() != QCoreApplication::instance()->thread(),
+              QStringLiteral("the idle rule's unload runs in the registry's work thread, not the window's"));
+        check(pause < 400, QStringLiteral("... the window's thread goes on while the model takes 1.2 s to free"), QStringLiteral("longest pause %1 ms").arg(pause));
+        check(counted && !mm.isLoaded(QStringLiteral("slow")) && mm.loadedBytes(QStringLiteral("ram")) == 0,
+              QStringLiteral("... the model counts as loaded (its bytes too) until its memory is free, then it is gone"));
+    }
+    {
+        // a load asked for in a work thread that needs room: the oldest model is unloaded in the registry's thread, the asking thread waits
+        ModelMemory mm;
+        fakeRam(0);   // (registered while there is room)
+        std::atomic<QThread *> ranIn{nullptr};
+        mm.requestLoad(QStringLiteral("old"), QStringLiteral("Old"), 400 * MB, QStringLiteral("ram"), [&ranIn](const QString &) {
+            ranIn = QThread::currentThread();
+            QThread::msleep(1000);
+            fakeRam(300);   // its memory went back to the system
+            return true;
+        });
+        mm.modelLoaded(QStringLiteral("old"));
+        fakeRam(700);   // 70 % used: above half
+        modelmem::Decision d;
+        std::atomic<qint64> workerMs{0};
+        QThread *th = QThread::create([&] {
+            QElapsedTimer t;
+            t.start();
+            d = ModelMemory::requestLoadFromWorker(&mm, QStringLiteral("new"), QStringLiteral("New"), 200 * MB, QStringLiteral("ram"), nullptr);
+            workerMs = t.elapsed();
+        });
+        th->start();
+        const qint64 pause = longestPause(5000, [th] { return th->isFinished(); });
+        th->wait();
+        delete th;
+        check(d.allowed && d.waitFor.isEmpty() && d.unloaded == QStringList{QStringLiteral("old")} && !mm.isLoaded(QStringLiteral("old")) && workerMs >= 1000,
+              QStringLiteral("a load from a work thread that needs room: the oldest model goes, the asking thread waits for its memory, then the load is allowed"),
+              QStringLiteral("allowed %1, unloaded %2, %3 ms").arg(d.allowed).arg(d.unloaded.join(QLatin1Char(','))).arg(workerMs.load()));
+        check(ranIn.load() == mm.unloadThread() && pause < 400,
+              QStringLiteral("... the unload ran in the registry's work thread and the window's thread went on"), QStringLiteral("longest pause %1 ms").arg(pause));
+        mm.cancelLoad(QStringLiteral("new"));
+        check(!mm.changeActive(), QStringLiteral("... and no change stays under way"));
+    }
+    {
+        // a model in use stays: the load that needs its room is refused, and it is not asked twice
+        ModelMemory mm;
+        fakeRam(0);
+        std::atomic<int> asked{0};
+        mm.requestLoad(QStringLiteral("busy"), QStringLiteral("Busy"), 300 * MB, QStringLiteral("ram"), [&asked](const QString &) {
+            ++asked;
+            return false;
+        });
+        mm.modelLoaded(QStringLiteral("busy"));
+        fakeRam(900);
+        modelmem::Decision d;
+        QThread *th = QThread::create([&] { d = ModelMemory::requestLoadFromWorker(&mm, QStringLiteral("big"), QStringLiteral("Big"), 200 * MB, QStringLiteral("ram"), nullptr); });
+        th->start();
+        longestPause(5000, [th] { return th->isFinished(); });
+        th->wait();
+        delete th;
+        check(!d.allowed && d.reason.contains(QLatin1String("Not enough memory")) && mm.isLoaded(QStringLiteral("busy")) && asked == 1 && !mm.changeActive(),
+              QStringLiteral("... a model in use stays; the load that needs its room is refused, the model is asked once"),
+              QStringLiteral("allowed %1, asked %2: %3").arg(d.allowed).arg(asked.load()).arg(d.reason));
         sysmem::clearFakeRam();
     }
 
@@ -471,6 +578,25 @@ int main(int argc, char **argv)
         g_now += 60000;
         const QStringList gone = mm.unloadIdle();
         check(gone.contains(QStringLiteral("model-test:e")) && mm.models().isEmpty(), QStringLiteral("the idle unload asks the tool as well"), gone.join(QLatin1Char(',')));
+
+        // STF4b: a tool's load in its work thread: the program asks the tool to unload its old model in the registry's work thread
+        fakeRam(300);
+        callLoad(t13, QStringLiteral("model-test:h"), 100, QStringLiteral("ram"));
+        fakeRam(600);
+        g_now += 1000;
+        bool fromWorker = false;
+        QThread *lt = QThread::create([&] { fromWorker = callLoad(t13, QStringLiteral("model-test:i"), 100, QStringLiteral("ram")); });
+        lt->start();
+        longestPause(5000, [lt] { return lt->isFinished(); });
+        lt->wait();
+        delete lt;
+        bool inWindow = true;
+        QMetaObject::invokeMethod(t13, "lastUnloadInWindowThread", Qt::DirectConnection, Q_RETURN_ARG(bool, inWindow));
+        check(fromWorker && !mm.isLoaded(QStringLiteral("model-test:h")) && mm.isLoaded(QStringLiteral("model-test:i")) && !inWindow
+                  && callList(t13, "unloadLog").contains(QStringLiteral("model-test:h")),
+              QStringLiteral("a tool's load from its work thread: its old model is unloaded (ToolModels) in the program's work thread, then the new one loads"),
+              QStringLiteral("allowed %1, in the window's thread %2").arg(fromWorker).arg(inWindow));
+        mm.reset();
 
         // keepRunning does nothing on Linux, but the reasons are kept
         QMetaObject::invokeMethod(t13, "keep", Qt::DirectConnection, Q_ARG(bool, true));

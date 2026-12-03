@@ -70,6 +70,10 @@ private:
     QMenu *m_menu = nullptr;
     QPointer<TextEditor> m_target;
     bool m_started = false;                 // this controller started the running reading
+    bool m_checking = false;                // (STF4b) Play waits for the AI engine's load in a work thread
+public:
+    bool isChecking() const { return m_checking; }
+private:
     QMetaObject::Connection m_docConn;
 };
 
