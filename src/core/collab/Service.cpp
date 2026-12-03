@@ -2539,6 +2539,16 @@ QString Service::readOnlyReason(const Proj &p) const
     }
 }
 
+// 0.100.0 (S-F04): the drafts of this device in one project: the outbox's, and those of the reunion (the edits a returning host made after the
+// split, kept by its authority)
+static int draftsOf(const Authority *auth, const ClientSession *client)
+{
+    int n = client ? int(client->outbox().drafts().size()) : 0;
+    if (auth)
+        n += int(const_cast<Authority *>(auth)->drafts().list().size());
+    return n;
+}
+
 QJsonObject Service::stateJson(const QString &uuid) const
 {
     QJsonObject o = local::msg(local::STATE);
@@ -2583,7 +2593,7 @@ QJsonObject Service::stateJson(const QString &uuid) const
     o.insert(QStringLiteral("unreachable"), unreachable);
     o.insert(QStringLiteral("mine"), mine);
     o.insert(QStringLiteral("pending"), c ? int(c->outbox().pending().size()) : 0);
-    o.insert(QStringLiteral("drafts"), c ? int(c->outbox().drafts().size()) : 0);
+    o.insert(QStringLiteral("drafts"), draftsOf(p->auth.get(), c));
     o.insert(QStringLiteral("role"), c ? c->role() : QString());
     return o;
 }
@@ -2830,7 +2840,7 @@ ProjectStatus ServiceStatus::project(const QString &uuid) const
     s.state = m_s->shareStateOf(*p);
     s.problemText = !p->problem.isEmpty() ? p->problem : !p->storageProblem.isEmpty() ? p->storageProblem : p->client && p->client->state() == ClientSession::State::Failed ? p->client->failure() : QString();
     s.pendingChanges = p->client ? int(p->client->outbox().pending().size()) : 0;
-    s.draftCount = p->client ? int(p->client->outbox().drafts().size()) : 0;
+    s.draftCount = draftsOf(p->auth.get(), p->client.get());
     const QString why = m_s->readOnlyReason(*p);
     s.notices = p->notices;
     s.readOnly = !why.isEmpty();
