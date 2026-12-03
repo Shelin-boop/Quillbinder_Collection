@@ -347,7 +347,7 @@ other_wf = "".join(read(os.path.join(ROOT, ".github", "workflows", f)) for f in 
 check("workflow: every action is pinned by a commit that another workflow of the repository uses too",
       all(re.fullmatch(r"[0-9a-f]{40}", m) for m in re.findall(r"uses: [^@\s]+@(\S+)", wf_text))
       and all(a in other_wf for a in set(re.findall(r"uses: ([^@\s]+@[0-9a-f]{40})", wf_text))))
-check("workflow: a place for a kokoro part is left, and nothing of it exists", "kokoro" in wf_text and not any("kokoro" in m["id"] for m in defs6["models"]) and not any("kokoro" in m["id"] for m in built_in["models"]))
+check("workflow: a place for a kokoro part is left, and nothing of it exists", "kokoro" in wf_text and not any("kokoro" in m["id"] for m in defs6["models"]) and not any("kokoro" in m["id"] for m in built_in["models"] if m.get("release") != "models-7"))
 check("models-5 stays as it was: its release and workflow do not mention models-6, its voices job is still there",
       "models-6" not in wf5_text and "RELEASE_TAG: models-5" in wf5_text and "tools/models/design-voices.py make" in wf5_text and "style-clips" not in wf5_text)
 

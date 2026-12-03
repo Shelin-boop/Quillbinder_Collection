@@ -664,17 +664,32 @@ void caseSM01()
     const QStringList files = QDir(dir).entryList(QDir::Files);
     int done = 0;
     for (const QString &f : files) {
-        const int before = int(p->allItems().size());
-        BoxText msg;
-        answerBoxLater(1500, QMessageBox::Ok, &msg);
-        fileDialogLater(300, dir + QLatin1Char('/') + f);
-        chooseByMenu(w, QStringLiteral("importFiles"));
-        settle(1500);
-        closeDialogsLater(50);
-        settle(100);
-        if (int(p->allItems().size()) > before || !msg.isEmpty())
+        // 0.100.0 (S-M01): the file dialog of the harness is answered by a timer; on a computer under load it is accepted
+        // before the dialog's own file list has the name (the dialog gives no file, the program has nothing to import and
+        // says nothing: the log has "QFSFileEngine::open: No file name specified"). Such a try is made again (up to
+        // three times; a second try that works is recorded); a file that is not imported or reported in any try fails.
+        bool taken = false;
+        QString shown;
+        for (int attempt = 1; attempt <= 3 && !taken; ++attempt) {
+            const int before = int(p->allItems().size());
+            BoxText msg;
+            bool asked = false;
+            answerBoxLater(1500, QMessageBox::Ok, &msg);
+            fileDialogLater(300, dir + QLatin1Char('/') + f, &asked);
+            chooseByMenu(w, QStringLiteral("importFiles"));
+            settle(1500);
+            closeDialogsLater(50);
+            settle(100);
+            taken = int(p->allItems().size()) > before || !msg.isEmpty();
+            shown = int(p->allItems().size()) > before ? QStringLiteral("imported") : (msg.isEmpty() ? QStringLiteral("nothing") : msg.left(120));
+            if (!taken)
+                note(QStringLiteral("S-M01 %1: try %2 gave nothing (dialog answered: %3)").arg(f).arg(attempt).arg(asked));
+            else if (attempt > 1)
+                fact(QStringLiteral("S-M01 ") + f + QStringLiteral(" needed tries"), QString::number(attempt));
+        }
+        if (taken)
             ++done;
-        fact(QStringLiteral("S-M01 ") + f, int(p->allItems().size()) > before ? QStringLiteral("imported") : (msg.isEmpty() ? QStringLiteral("nothing") : msg.left(120)));
+        fact(QStringLiteral("S-M01 ") + f, shown);
     }
     check(done == files.size(), QStringLiteral("each file is imported or reported (%1 of %2)").arg(done).arg(files.size()));
     // dropped onto the binder

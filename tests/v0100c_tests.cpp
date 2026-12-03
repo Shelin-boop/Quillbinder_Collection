@@ -380,7 +380,7 @@ static void catalogTests(const QString &sourceDir)
     QStringList tts;
     bool pocket = false;
     for (const ai::CatalogModel &m : cat.models) {
-        if (m.is(QStringLiteral("tts")))
+        if (m.is(QStringLiteral("tts")) && m.engine != QLatin1String("kokoro"))   // (Kokoro, 0.100.0 item 141: tests/v0100i_tests.cpp)
             tts << m.id;
         pocket = pocket || m.engine == QLatin1String("pocket-tts") || m.id.startsWith(QLatin1String("pocket-tts-"));
     }
@@ -394,7 +394,7 @@ static void catalogTests(const QString &sourceDir)
     for (const QString &l : {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
         seven += languageHasModel(l) && m && m->languages.contains(l) ? 1 : 0;
     check(seven == 7, QStringLiteral("the seven languages with designed voices (en, de, es, fr, pt, it, ru) are available"));
-    check(modelsFor(QStringLiteral("de"), cat).size() == 1 && modelsFor(QStringLiteral("de"), cat).first()->id == modelId(), QStringLiteral("modelsFor(German) is that model"));
+    check([&] { QStringList ids; for (const ai::CatalogModel *m : modelsFor(QStringLiteral("de"), cat)) if (m->engine != QLatin1String("kokoro")) ids << m->id; return ids == QStringList{modelId()}; }(), QStringLiteral("modelsFor(German) is that model"));
     check(isRetiredModel(QStringLiteral("pocket-tts-en")) && isRetiredModel(QStringLiteral("qwen3-tts-0.6b-q8")) && isRetiredModel(QStringLiteral("qwen3-tts-1.7b-q4"))
               && !isRetiredModel(modelId()),
           QStringLiteral("the retired ids: Pocket TTS, the 0.6B and the 1.7B Q4"));

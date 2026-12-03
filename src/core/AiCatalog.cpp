@@ -60,6 +60,8 @@ int CatalogModel::engineKind() const
         return QBAI_ASR_WHISPER;
     if (engine == QLatin1String("qwen3-tts"))
         return QBAI_TTS_QWEN;
+    if (engine == QLatin1String("kokoro"))
+        return QBAI_TTS_KOKORO;   // (libqbkokoro of the package "kokoro-engine", not libqbai)
     return 0;
 }
 
@@ -301,6 +303,9 @@ QString releaseTag()
 QString engineAsset(const QString &engineId)
 {
 #if defined(Q_OS_WIN)
+    // 0.100.0 (item 145): a spelling dictionary has no libraries: the same file on Linux and Windows
+    if (engineId.startsWith(QLatin1String("dictionary-")))
+        return engineId + QStringLiteral(".qbpkg");
     return engineId + QStringLiteral("-windows.qbpkg");
 #elif defined(Q_OS_ANDROID)
     return engineId + QStringLiteral("-android.qbpkg");

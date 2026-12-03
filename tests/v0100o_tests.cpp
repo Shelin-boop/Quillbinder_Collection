@@ -530,7 +530,6 @@ int main(int argc, char **argv)
         sysmem::setFakeRam(sysmem::Figures{16 * GB, 1 * GB});   // 15 GB in use: the model's 5.8 GB are not free
         check(!readaloud::fitOf(*m, s.device, {}).fits, QStringLiteral("(the model does not fit the free memory now)"));
         check(readaloud::resolveModel(s, {}, true) == m, QStringLiteral("an installed model is chosen all the same: the load rule will say why it cannot load (READALOUD-6)"));
-        check(readaloud::memoryFallbackModel(s, {}, *m) == nullptr, QStringLiteral("(the hook for another engine names no model yet)"));
         sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});
         modelmem::ModelMemory &mm = modelmem::ModelMemory::instance();
         const modelmem::Decision d = mm.requestLoad(QStringLiteral("read-aloud:t-qwen"), QStringLiteral("t-qwen"), qint64(5800) * 1024 * 1024, QStringLiteral("ram"), nullptr);

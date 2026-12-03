@@ -38,7 +38,7 @@ private slots:
         QCoreApplication::processEvents();
 
         const QList<Command> commands = tool->commands();
-        QCOMPARE(commands.size(), 2);
+        QCOMPARE(commands.size(), 1);   // the toolbar button and the menu entry open the inspector tab
         for (const Command &c : commands) {
             QVERIFY(c.key.startsWith(QLatin1String("translation-proofreading.")));
             QCOMPARE(c.place, QStringLiteral("edit/writing-tools"));
@@ -72,8 +72,7 @@ private slots:
         delete section;   // the program deletes the section before the widgets (OptionsDialog)
 
         tool->run(commands.at(0).key);
-        QCOMPARE(tool->openWindows(), 1);
-        tool->run(commands.at(1).key);
+        QCOMPARE(tool->openWindows(), 0);
         QCOMPARE(host.shownTabs.size(), 1);
         tool->shutdown();
         QCOMPARE(tool->openWindows(), 0);

@@ -3,7 +3,9 @@
 #include "AppInfo.h"
 #include "core/Addons.h"
 #include "core/AiCatalog.h"
+#include "core/Dictionaries.h"
 #include "core/AiEngine.h"
+#include "core/KokoroEngine.h"
 #include "core/ReadAloud.h"
 
 #include <QCoreApplication>
@@ -26,6 +28,10 @@ QString okMarker(const QString &dir, const QString &name) { return dir + QString
 
 QString engineName(const QString &engineId)
 {
+    if (const dictionaries::Entry *d = dictionaries::forId(engineId)) // 0.100.0 (item 145): a spelling dictionary
+        return QCoreApplication::translate("qb::AiDownloads", "The %1 dictionary").arg(dictionaries::languageName(*d));
+    if (engineId == ai::kokoroEngineId())
+        return QCoreApplication::translate("qb::AiDownloads", "Kokoro Engine");
     return engineId == ai::handwritingEngineId() ? QCoreApplication::translate("qb::AiDownloads", "Handwriting Engine")
                                                  : QCoreApplication::translate("qb::AiDownloads", "AI Engine");
 }
@@ -544,6 +550,8 @@ void AiDownloads::finish(bool ok, const QString &message)
     const ai::CatalogModel *done = m_engineJob ? nullptr : ai::Catalog::builtIn().model(what);
     const bool qwen = ok && done && done->engine == QLatin1String("qwen3-tts");
     const bool voices = ok && done && done->is(QStringLiteral("voicepack"));   // the style pack of the language follows its voices
+    // 0.100.0: a Kokoro model needs the package "kokoro-engine" (libqbkokoro, espeak-ng, ONNX Runtime): it follows the model
+    const bool kokoro = ok && done && done->engine == QLatin1String("kokoro") && ai::kokoroLibrary().isEmpty();
     m_job.clear();
     m_pieces.clear();
     m_reply = nullptr;
@@ -558,6 +566,8 @@ void AiDownloads::finish(bool ok, const QString &message)
     // the slots of finished() have run)
     if (qwen || voices)
         QTimer::singleShot(0, this, [this] { ensureReadAloudPacks(readaloud::effectiveLanguage(readaloud::Config::instance().get())); });
+    if (kokoro)
+        QTimer::singleShot(0, this, [this] { installEngine(ai::kokoroEngineId()); });
 }
 
 } // namespace qb

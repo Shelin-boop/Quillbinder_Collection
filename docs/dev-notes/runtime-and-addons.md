@@ -2,6 +2,46 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The official add-ons are parts of the program (0.100.0 beta, item 145)
+
+- **The list**: `packaging/builtin-addons.txt` (12 ids), the same as `addons::builtinIds()` (suite v0100h compares them). The add-on
+  folders in `addons/` stay (the packages are built from them); the parts are not release files. `tools/release-notes.py`,
+  `tools/download-page.py` and `tools/full-addons-size.py` read the list. "Transcription Model" (package P7) is not in it on purpose;
+  neither are `media-extra-formats` (only the full AppImage), `ai-engine` and `handwriting-engine` (they are not on the official list: no
+  `official-addons/` entry; they stay optional, in the full AppImage as before, or the download of the settings pages) and the nine `dictionary-*`.
+  The brief said 13; its list names 12 (Translation Helper counted, nothing else missing).
+- **Where the packages travel**: AppImage: `usr/share/quillbinder/builtin-addons/*.qbpkg` (`packaging/linux/build-builtin-appimage.sh`, run by
+  `release.yml` after the program update is built; it replaces the AppImage by the one with the parts and a new `AppRun` that runs
+  `quillbinder --install-builtin-folder <dir>`, with the window of the full version, marker `builtin-addons-installed-<version>`). Program update:
+  `builtin-addons/<id>.qbpkg` beside the program file, as payload files of the core package (`make-package.py core --builtin`, called by
+  `build-update.sh`; the payload hashes in the signed manifest cover them). The full AppImage is made from the AppImage with the parts and adds
+  `full-addons/` with the extra formats and the engines only. The AppImage's size is the sum of the parts: Speech Transcription (whisper.cpp),
+  Media Playback (FFmpeg) and Translation Helper (CTranslate2) are the large ones; the update file grows by the same amount (the program refuses a
+  package of more than 400 MB, `addons::inspect`).
+- **The program** (`src/core/Addons.cpp`): `builtinFolders()` (the AppImage's folder, an update's folder, `QB_BUILTIN_ADDONS` for the checks),
+  `installBuiltin()` (also called by `main.cpp` before the plug-ins load, so a program update and a start without `AppRun` install them
+  too). Rules: once per version (marker); a part of the same id in the same version with the same files, or in a newer version, is left alone
+  ("is there already"); an older one (a 0.99.0 add-on) is replaced; `finish()` does not switch the add-on on (`g_keepState`), so the state in
+  `addons/state.json` ("disabled") and the add-on's settings (`QSettings` keys, data folders) survive. Packages from these folders count as signed
+  by the program (`Unsigned::AllowAll`, as the full version's), since the file that carries them is signed. `removeAddon()` refuses a part.
+  The parts keep their own version numbers and manifests; a part's signature (add-on key) is not checked at install time.
+- **Add-on Manager** (`ui/AddonDialogs.*`): two lists, `addonList` (the others) and `addonParts` (the parts and the downloaded dictionaries); Remove is
+  on for a dictionary and an ordinary add-on, off for a part. A part with plug-ins needs a restart after a tick, as before.
+- **The dictionaries** (`core/Dictionaries.*`, `ui/DictionaryOffer.*`): table of the nine; the download is `AiDownloads::installEngine(id)` (the engine
+  packages' code: address `<project>/releases/download/<tag>/dictionary-xx.qbpkg` from `ai::releaseTag()`, `QB_AI_ENGINE_SOURCE` for the checks,
+  the project's signature required, no network object before the first Yes). Offered by File > Options > Corrections > Spelling (the list shows the
+  nine as "not downloaded") and by the language choice under General. Not done: the first start with a system language that has a dictionary asks
+  nothing (there is no window yet); the writer meets the question in Options. The sizes in the table are those of the packages of 0.100.0 (update
+  them when `dictionary-*` change).
+- **What the Windows and Android parts must do** (they build later): Windows: `packaging/windows/win-addons.sh` builds the same packages; `win-ci.sh` puts
+  the parts of `packaging/builtin-addons.txt` (the `windows-x64` ones for the add-ons with libraries) into `builtin-addons\` beside the program in the
+  zip and the setup, and into the update the way `make-package.py core --builtin` does (the Windows update is a bundle today: put them in its core
+  package instead, or keep the bundle and drop the "already there" skip); `builtinFolders()` already looks at `<appDir>/builtin-addons` and, for an
+  update, beside the program file; the full zip keeps only the extra formats and the engines; the nine dictionaries stay out (the engine packages' address
+  has no `-windows` suffix for `dictionary-*`). Android: the APK carries the parts in `assets:/builtin-addons` and `MobileStart.cpp` must call
+  `installBuiltin` on a copy of that folder before the plug-ins load (as `installFullAddons` does for the translator); the dictionaries are
+  `dictionary-xx-android.qbpkg` (`engineAsset` adds the suffix), and Android's own hunspell packs stay what they are.
+
 ## The license: GPL-3.0-or-later (0.100.0 beta)
 
 - Own source: `LICENSE` (the GPL 3 text, unchanged from Ubuntu's `common-licenses/GPL-3`), `NOTICE`, SPDX `GPL-3.0-or-later` in
@@ -473,6 +513,29 @@ a tag points elsewhere), none changed except where said here.
 - **Baseline on 6.12.1** (before these changes): every suite passed except `secwatch`, `v0920` and `v0913`, which followed
   from the new runtime.
 
+## Kokoro for Read Aloud (0.100.0, item 141)
+
+- **Parts**: `engines/kokoro/` builds `libqbkokoro` (C++17, no Qt; `src/tools/QbKokoro.h` is its C interface, version 1): the text to phonemes
+  (espeak-ng's C API, `espeak_TextToPhonemes` with IPA and ties, then the mapping to Kokoro's 114 symbols in `phonemize.cpp`), the NumPy `.npz`
+  reader for the voices (stored entries only), and ONNX Runtime's C API loaded with dlopen (`OrtGetApiBase`). `src/core/KokoroEngine.*` loads
+  it with QLibrary; `ai::Model` routes catalog kind `QBAI_TTS_KOKORO` (engine "kokoro") to it, libqbai refuses kind 4. The package
+  `addons/kokoro-engine` (`stage.sh`) holds `libqbkokoro.so.1`, its own `libonnxruntime.so.1`, `engine/espeak-ng-data` (about 1.3 MB) and the
+  licenses; `tools/get-espeak.sh` builds espeak-ng static (no Sonic: a libsonic loaded from outside the engine's folder makes libqbai refuse to load).
+- **The run**: tokens are `[0] + ids + [0]` (int64, at most 510 ids per piece; longer text is cut at blanks), the style is the voice array's row of
+  the token count (float 1x256), the speed a float; the output is 24,000 Hz mono. The test switches `QB_KOKORO_ENGINE_LIB`, `QB_KOKORO_ESPEAK_DATA`
+  and `QB_KOKORO_ORT_LIB` name the files; `tests/data/fake-kokoro.onnx` (made by `tests/make-fake-kokoro.py`) makes one sample per token.
+- **For the page (P5)**: `Settings::engine` ("auto", "qwen", "kokoro"), `engineIds()`, `engineLabel()`, `chooseEngine()` (reason: setting, slow, memory,
+  only-kokoro, default, none; with a text), `controlsFor(kokoro)` (the controls to hide), `speedTestModel()`, the Session's `usedModelId()`,
+  `engineReason()` and the signal `engineChanged`, and `kokoroEngineUsable()`.
+- **Windows**: ONNX Runtime's Windows library (`onnxruntime.dll`, same C API), espeak-ng built static with MSVC or MinGW (its C API is the same; the
+  data folder is the same files), `qbkokoro.dll` from the same CMake target, QLibrary instead of the `.so` name (`QBKOKORO_LIBRARY_WINDOWS`);
+  `get-espeak.sh` has no Windows counterpart yet. Paths to the model files must be passed as UTF-8 (the engine converts to wide characters for ONNX Runtime).
+- **Android**: ONNX Runtime's Android AAR (`libonnxruntime.so` per ABI, same C API), espeak-ng cross-built static per ABI with the NDK; the
+  data files go into the package folder, not APK assets (espeak-ng reads real files). The library is loaded from the app's native-library folder.
+  Not planned in this package: both need their own build scripts (no Windows or Android build of espeak-ng exists here).
+- **License**: espeak-ng is GPL-3.0-or-later and sits in the same process as the program (Apache-2.0) through the package: the package carries its
+  license text and source reference; the maintainer should confirm this is acceptable.
+
 ## The security watch (2026-11-21)
 
 - **What**: `.github/workflows/security-watch.yml` runs `tools/security-watch.py` once a day (04:37 UTC) on the
@@ -724,3 +787,25 @@ The working rules' section 10 (decisions D1 and D3) and the project document `cl
   `qb_m11_tests` installs both add-ons; `qb_v050_tests` checks the split (child runs: base, extra, off, removed).
 - Releases are built and published by `.github/workflows/release.yml` in this repository only (the job
   `version` has `if: github.repository == 'Shelin-boop/Quillbinder_Collection'`).
+
+## Translation Helper 2.0 (item 148, 0.100.0)
+
+The add-on's work is split so that no widget is read in a worker thread. `Jobs.*` is a queue with one worker: one job runs, a new job
+replaces the waiting one and asks the running one to stop (a cancel flag per job); results come back by id and the panel drops the
+ones of an older generation. A model load cannot be interrupted: the panel shows "Stopped." at once and the worker finishes the load,
+then skips the stopped job. `Work.*` (Qt Core and the engine interface only) has the request, the prompts, the run over the
+sentences, the single word's lists and the other words; `Panel.*` builds a `Request` in the main thread and submits one job.
+
+The fault of item 144: `Engine::run` held the engine's one non-recursive mutex for the whole run and called the progress report
+inside it; the program's registry wrapper (`RegisteredEngine::use`) called `loaded(slot)` of the raw engine from that report, which
+locks the same mutex, so the worker waited for itself (the status stuck at "Stopping..." or "Loading..." after the first batch).
+Now the engine's mutex guards only its table of models and each model has its own `work` lock; the wrapper reads its own table.
+`tests/LockingEngine.h` has the engine's locking (and the old one, `legacy`); `deadlockRegistryPath` stands still with the old
+locking and the old wrapper.
+
+One chat slot, "main", Qwen3 1.7B or 4B (setting `model`); OPUS-MT and CoEdIT are out of the catalog. Settings of 1.6 are moved by
+`TranslateTool::migrateSettings()` (`settingsVersion` 2); `removedModels()` lists the files of the removed models (the program's
+removed-files provider, `ai::setRemovedFilesProvider`, is meant to call it) and `removeRemovedModels()` deletes them. The licenses are
+one text, `TranslateTool::licenseText()`, for Help > About. `resources/en-related.tsv` (made by `tools/make-related.py` from WordNet
+3.0) gives the related words of an English word.
+

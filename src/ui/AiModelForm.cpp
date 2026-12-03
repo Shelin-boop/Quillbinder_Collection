@@ -35,6 +35,8 @@ QString engineLabel(const QString &key)
         return AiModelForm::tr("Pocket TTS");
     if (key == QLatin1String("qwen3-tts"))
         return AiModelForm::tr("Qwen3-TTS");
+    if (key == QLatin1String("kokoro"))
+        return AiModelForm::tr("Kokoro");
     if (key == QLatin1String("onnx"))
         return AiModelForm::tr("Line model (ONNX)");
     if (key == QLatin1String("kind:wordlist"))

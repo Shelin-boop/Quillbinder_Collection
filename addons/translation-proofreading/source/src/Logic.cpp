@@ -3,11 +3,14 @@
 #include "Dictionary.h"
 
 #include <QFile>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QRegularExpression>
 #include <QTextStream>
 
 #include <algorithm>
 #include <cstdlib>
+#include <mutex>
 #include <tuple>
 #include <vector>
 
@@ -199,6 +202,36 @@ QString toCurlyQuotes(const QString &text)
     s.replace(apostrophe, QStringLiteral("\\1\u2019\\2"));
     s.replace(openSingle, QStringLiteral("\\1\u2018"));
     s.replace(QLatin1Char('\''), QChar(0x2019));
+    return s;
+}
+
+QString toLocalQuotes(const QString &plainText, const QString &lang)
+{
+    if (lang == QLatin1String("en"))
+        return toCurlyQuotes(plainText);
+    QChar open, close;
+    if (lang == QLatin1String("de")) {
+        open = QChar(0x201e);
+        close = QChar(0x201c);
+    } else if (lang == QLatin1String("pl")) {
+        open = QChar(0x201e);
+        close = QChar(0x201d);
+    } else if (lang == QLatin1String("es") || lang == QLatin1String("fr") || lang == QLatin1String("it")
+               || lang == QLatin1String("pt") || lang == QLatin1String("ru")) {
+        open = QChar(0x00ab);
+        close = QChar(0x00bb);
+    } else {
+        open = QChar(0x201c);
+        close = QChar(0x201d);
+    }
+    static const QRegularExpression apostrophe(QStringLiteral("(\\w)'(\\w)"), QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression openDouble(QStringLiteral("(^|[\\s(\\[{\u2014\u2013-])\""),
+                                               QRegularExpression::UseUnicodePropertiesOption);
+    QString s = plainText;
+    s.replace(apostrophe, QStringLiteral("\\1\u2019\\2"));
+    s.replace(openDouble, QStringLiteral("\\1\u0001"));
+    s.replace(QLatin1Char('"'), close);
+    s.replace(QChar(0x0001), open);
     return s;
 }
 
@@ -869,6 +902,99 @@ QStringList baseFormsIn(const QString &word, const std::function<bool(const QStr
         }
     }
     return out;
+}
+
+namespace {
+struct RelatedTable {
+    QHash<QString, QString> entries;   // word -> "n:f=a;b,b=c,h=d|v:..."
+    bool loaded = false;
+};
+RelatedTable g_related;
+QMutex g_relatedMutex;
+} // namespace
+
+void loadRelated(const QString &file)
+{
+    QMutexLocker lock(&g_relatedMutex);
+    g_related = RelatedTable();
+    QFile f(file);
+    if (f.open(QIODevice::ReadOnly)) {
+        for (const QByteArray &line : f.readAll().split('\n')) {
+            const int tab = line.indexOf('\t');
+            if (line.isEmpty() || line.startsWith('#') || tab <= 0)
+                continue;
+            g_related.entries.insert(QString::fromUtf8(line.left(tab)), QString::fromUtf8(line.mid(tab + 1)));
+        }
+    }
+    g_related.loaded = true;
+}
+
+QList<Related> relatedWords(const QString &word, QString *base)
+{
+    {
+        QMutexLocker lock(&g_relatedMutex);
+        if (g_related.loaded)
+            lock.unlock();
+        else {
+            lock.unlock();
+            loadRelated(QStringLiteral(":/translation-proofreading/en-related.tsv"));
+        }
+    }
+    QMutexLocker lock(&g_relatedMutex);
+    QList<Related> out;
+    const QStringList bases = baseFormsIn(word, [](const QString &b) { return g_related.entries.contains(b); });
+    if (base)
+        *base = bases.value(0);
+    const QHash<QString, QString> &us = spellingList();
+    QSet<QString> seen;
+    auto american = [&us](QString w) {
+        QStringList pieces = w.split(QLatin1Char('-'));
+        for (QString &p : pieces)
+            p = us.value(p.toLower(), p);
+        return pieces.join(QLatin1Char('-'));
+    };
+    for (const QString &b : bases) {
+        for (const QString &group : g_related.entries.value(b).split(QLatin1Char('|'), Qt::SkipEmptyParts)) {
+            const int colon = group.indexOf(QLatin1Char(':'));
+            if (colon < 0)
+                continue;
+            Related r;
+            r.pos = posName(group.left(colon));
+            for (const QString &kind : group.mid(colon + 1).split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+                const int eq = kind.indexOf(QLatin1Char('='));
+                if (eq < 1)
+                    continue;
+                QStringList *target = kind.left(eq) == QLatin1String("f")   ? &r.forms
+                                      : kind.left(eq) == QLatin1String("b") ? &r.broader
+                                                                           : &r.narrower;
+                for (const QString &w0 : kind.mid(eq + 1).split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+                    const QString w = american(w0);
+                    const QString k = r.pos + QLatin1Char(':') + w.toLower();
+                    if (seen.contains(k) || w.compare(word, Qt::CaseInsensitive) == 0)
+                        continue;
+                    seen.insert(k);
+                    *target << w;
+                }
+            }
+            if (!r.all().isEmpty())
+                out << r;
+        }
+    }
+    return out;
+}
+
+void ensureEnglishData()
+{
+    static std::once_flag once;
+    std::call_once(once, [] {
+        spellingList();
+        wordList();
+        (void)knownWord(QStringLiteral("a"));
+        (void)baseForms(QStringLiteral("a"));
+        (void)isWordNetEntry(QStringLiteral("a"));
+        (void)englishMeanings(QStringLiteral("a"));
+        (void)relatedWords(QStringLiteral("a"));
+    });
 }
 
 QList<Similar> similarWords(const QString &word, QString *base, const QString &onlyPos)

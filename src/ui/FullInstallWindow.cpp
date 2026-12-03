@@ -77,7 +77,7 @@ int FullInstallWindow::progressMaximum() const { return m_bar->maximum(); }
 
 QString FullInstallWindow::currentText() const { return m_current->text(); }
 
-int runInstallFolder(int &argc, char **argv, const QString &folder)
+int runInstallFolder(int &argc, char **argv, const QString &folder, bool builtin)
 {
     bool display = true;
 #ifdef Q_OS_LINUX
@@ -91,7 +91,7 @@ int runInstallFolder(int &argc, char **argv, const QString &folder)
     int count = 0;
     qint64 bytes = 0;
     bool ok = true;
-    if (addons::installBundledDue(folder, &count, &bytes)) {
+    if (builtin ? addons::installBuiltinDue(folder, &count, &bytes) : addons::installBundledDue(folder, &count, &bytes)) {
         if (display) {
             language::install();
             FullInstallWindow win(count, bytes);
@@ -99,12 +99,12 @@ int runInstallFolder(int &argc, char **argv, const QString &folder)
             QEventLoop loop;
             // the installation runs beside the window, so that it can paint and move
             QThread *worker = QThread::create([&] {
-                ok = addons::installBundled(folder, &log, &error,
-                                            [&win](int done, int total, const QString &name, qint64 doneBytes) {
-                                                QMetaObject::invokeMethod(
-                                                    &win, [&win, done, total, name, doneBytes] { win.setProgress(done, total, name, doneBytes); },
-                                                    Qt::QueuedConnection);
-                                            });
+                const auto shown = [&win](int done, int total, const QString &name, qint64 doneBytes) {
+                    QMetaObject::invokeMethod(
+                        &win, [&win, done, total, name, doneBytes] { win.setProgress(done, total, name, doneBytes); },
+                        Qt::QueuedConnection);
+                };
+                ok = builtin ? addons::installBuiltin(folder, &log, &error, shown) : addons::installBundled(folder, &log, &error, shown);
             });
             QObject::connect(worker, &QThread::finished, &loop, &QEventLoop::quit);
             worker->start();
@@ -113,7 +113,7 @@ int runInstallFolder(int &argc, char **argv, const QString &folder)
             delete worker;
             QCoreApplication::processEvents();
         } else {
-            ok = addons::installBundled(folder, &log, &error);
+            ok = builtin ? addons::installBuiltin(folder, &log, &error) : addons::installBundled(folder, &log, &error);
         }
     }
     for (const QString &l : log)

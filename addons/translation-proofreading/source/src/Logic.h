@@ -34,6 +34,10 @@ QString joinPlan(const Plan &plan, const QStringList &unitTexts);
 QString toPlainQuotes(const QString &text);    // „“”«» to ", ‚‘’ to '
 QString toCurlyQuotes(const QString &text);    // American typography: “ ” and ’
 
+// 2.0: the quotation marks of a language's own typography from plain ones: en, nl, tr, id curly (“ ”); de, pl low-high („ “ and
+// „ ”); es, fr, it, pt, ru guillemets (« »). Apostrophes between letters become ’ in every language.
+QString toLocalQuotes(const QString &plainText, const QString &lang);
+
 struct Rules {
     bool noEmDash = true;        // no dash between words: the models may not write one, dashes become commas
     bool american = true;        // British spellings become American ones
@@ -101,6 +105,21 @@ QStringList baseForms(const QString &word);       // the forms the thesaurus has
 QList<Similar> similarWords(const QString &word, QString *base = nullptr, const QString &onlyPos = QString());
 // 1.3: the same for any word list: the base forms of a word that `has` accepts (irregular forms from the thesaurus)
 QStringList baseFormsIn(const QString &word, const std::function<bool(const QString &)> &has);
+
+// 2.0: the words WordNet relates to a word, by part of speech: related forms ("decide": "decision"), broader words ("dog":
+// "canine") and narrower words ("dog": "puppy"); resources/en-related.tsv (made by tools/make-related.py). The word's
+// base form is used, as for the similar words. Empty: none.
+struct Related {
+    QString pos;                 // "noun", "verb", "adjective", "adverb"
+    QStringList forms, broader, narrower;
+    QStringList all() const { return forms + broader + narrower; }
+};
+void loadRelated(const QString &file);
+QList<Related> relatedWords(const QString &word, QString *base = nullptr);
+
+// 2.0: reads the English data (word list, American spellings, thesaurus, meanings, related words) once; any thread may call it
+// (the others wait). The functions above load lazily too, but not safely from two threads at the same time: call this first.
+void ensureEnglishData();
 
 // A text that is a single word (letters, an apostrophe or a hyphen inside; quotes and punctuation around it).
 bool isSingleWord(const QString &text, QString *word = nullptr);

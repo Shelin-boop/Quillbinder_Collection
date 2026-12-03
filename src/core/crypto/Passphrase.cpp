@@ -143,8 +143,42 @@ Strength check(const QString &passphrase)
     }
     const double pool = (hasLower ? 26 : 0) + (hasUpper ? 26 : 0) + (hasDigit ? 10 : 0) + (hasSign ? 33 : 0) + (hasOther ? 100 : 0);
     const double perChar = pool > 1 ? std::log2(pool) : 1;
-    const double perWord = std::log2(7776.0);
     auto at = [&](int i) { return lower.at(i); };
+    // 0.100.0 (AU-09): no dictionary of one language. Text that is made of words (two or more runs of letters of three or
+    // more characters, apart by spaces or dashes, in any script) costs about what words of any language cost: at most
+    // kWordLetterBits per letter, not the price of random letters. A text without such a shape counts by its length and
+    // the kinds of its characters, as before.
+    std::vector<bool> inWord(size_t(n), false);
+    {
+        int runs = 0;
+        for (int i = 0; i < n;) {
+            if (!at(i).isLetter()) {
+                ++i;
+                continue;
+            }
+            int j = i;
+            while (j < n && at(j).isLetter())
+                ++j;
+            if (j - i >= 3)
+                ++runs;
+            i = j;
+        }
+        if (runs >= 2)
+            for (int i = 0; i < n;) {
+                if (!at(i).isLetter()) {
+                    ++i;
+                    continue;
+                }
+                int j = i;
+                while (j < n && at(j).isLetter())
+                    ++j;
+                if (j - i >= 3)
+                    for (int k = i; k < j; ++k)
+                        inWord[size_t(k)] = true;
+                i = j;
+            }
+    }
+    constexpr double kWordLetterBits = 2.3;
     // the cost of one character in its place
     auto charCost = [&](int i) -> double {
         const uint c = low.at(i);
@@ -164,10 +198,10 @@ Strength check(const QString &passphrase)
             if (keyboardNeighbors(at(i - 1), qc))
                 return 2; // along a keyboard row
         }
-        return perChar;
+        return inWord[size_t(i)] ? qMin(perChar, kWordLetterBits) : perChar;
     };
-    // the cheapest reading of the whole text: character by character, or in pieces that are words of the list, common
-    // words, years or pieces that came before
+    // the cheapest reading of the whole text: character by character, or in pieces that are common words, years or
+    // pieces that came before
     const int longest = qMax(list().longest, 12);
     std::vector<double> best(size_t(n) + 1, 0);
     for (int i = 1; i <= n; ++i) {
@@ -175,8 +209,6 @@ Strength check(const QString &passphrase)
         for (int len = 3; len <= qMin(i, longest); ++len) {
             const QString piece = lower.mid(i - len, len);
             const double caseBit = original.mid(i - len, len) != piece ? 1 : 0;
-            if (list().set.contains(piece))
-                b = qMin(b, best[size_t(i - len)] + perWord + caseBit);
             if (common().contains(piece))
                 b = qMin(b, best[size_t(i - len)] + 5 + caseBit);
             if (len == 4) {

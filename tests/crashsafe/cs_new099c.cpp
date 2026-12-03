@@ -7,6 +7,7 @@
 #include "core/ModelMemory.h"
 #include "core/ReadAloud.h"
 #include "core/SystemMemory.h"
+#include "core/Zip.h"
 #include "ui/MainWindow.h"
 #include "ui/ReadAloudController.h"
 #include "ui/TextEditor.h"
@@ -53,6 +54,36 @@ struct Ra {
 
 QByteArray wavOf(int rate, int samples);
 
+// 0.100.0: the stand-in files of Kokoro's English model (tests/data/fake-kokoro.onnx and a voices file of two voices) in the model folder;
+// the sizes are those of the files, the catalog entry of raUp names them
+static bool makeKokoroFiles(qint64 *onnxSize, qint64 *voicesSize)
+{
+    const QString onnx = ctx().sourceDir + QStringLiteral("/tests/data/fake-kokoro.onnx");
+    if (!QFileInfo::exists(onnx))
+        return false;
+    QByteArray header = "{'descr': '<f4', 'fortran_order': False, 'shape': (510, 1, 256), }";
+    while ((10 + header.size() + 1) % 64 != 0)
+        header += ' ';
+    header += '\n';
+    QByteArray npy("\x93NUMPY\x01\x00", 8);
+    npy.append(char(header.size() & 0xff)).append(char(header.size() >> 8));
+    npy += header + QByteArray(510 * 256 * 4, '\0');
+    const QString dir = ai::modelDir(QStringLiteral("kokoro-en"));
+    QDir().mkpath(dir);
+    QFile::remove(dir + QStringLiteral("/kokoro.onnx"));
+    QFile::copy(onnx, dir + QStringLiteral("/kokoro.onnx"));
+    {
+        ZipWriter z(dir + QStringLiteral("/voices.npz"));
+        z.addFile(QStringLiteral("af_heart.npy"), npy, false);
+        z.addFile(QStringLiteral("am_michael.npy"), npy, false);
+        z.close();
+    }
+    writeText(dir + QStringLiteral("/.checked"), "ok");
+    *onnxSize = QFileInfo(dir + QStringLiteral("/kokoro.onnx")).size();
+    *voicesSize = QFileInfo(dir + QStringLiteral("/voices.npz")).size();
+    return true;
+}
+
 bool raUp(Ra &r, const QString &body)
 {
     const QString catalogFile = qEnvironmentVariable("QB_AI_CATALOG");
@@ -70,8 +101,17 @@ bool raUp(Ra &r, const QString &body)
     const QJsonArray models{
         modelJson(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("Qwen3-TTS 1.7B Q8"), QStringLiteral("qwen3-tts"), {QStringLiteral("en")}, {}, 50),
         modelJson(QStringLiteral("qwen3-tts-1.7b-q4"), QStringLiteral("Qwen3-TTS 1.7B"), QStringLiteral("qwen3-tts"), {QStringLiteral("en"), QStringLiteral("de")}, {}, 100000000)};
+    // 0.100.0: Kokoro (S-J06); its files are made by that case
+    QJsonArray withKokoro = models;
+    qint64 kOnnx = 0, kVoices = 0;
+    if (!makeKokoroFiles(&kOnnx, &kVoices))
+        kOnnx = kVoices = 1;
+    withKokoro.append(QJsonObject{{"id", "kokoro-en"}, {"title", "Kokoro"}, {"kinds", QJsonArray{"tts"}}, {"engine", "kokoro"}, {"languages", QJsonArray{"en"}},
+                                  {"voices", QJsonArray{"af_heart", "am_michael"}}, {"memoryMB", 50}, {"sizeMB", 1}, {"model", "kokoro.onnx"}, {"extra", "voices.npz"},
+                                  {"license", "Apache-2.0"}, {"files", QJsonArray{QJsonObject{{"name", "kokoro.onnx"}, {"asset", "k--o"}, {"size", kOnnx}, {"sha256", "00"}},
+                                                                                  QJsonObject{{"name", "voices.npz"}, {"asset", "k--v"}, {"size", kVoices}, {"sha256", "00"}}}}});
     QDir().mkpath(QFileInfo(catalogFile).absolutePath());
-    writeText(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-5"}, {"models", models}}).toJson());
+    writeText(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-5"}, {"models", withKokoro}}).toJson());
     for (const QString &id : {QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("qwen3-tts-1.7b-q4")}) {
         writeText(ai::modelDir(id) + QStringLiteral("/talker.gguf"), QByteArray(2000, 'm'));
         writeText(ai::modelDir(id) + QStringLiteral("/tok.gguf"), QByteArray(500, 't'));
@@ -286,6 +326,44 @@ void caseSJ05()   // a model that does not fit is refused with its reason
     QSignalSpy fin(&r.ctl->session(), &Session::finished);
     r.ctl->playAction()->trigger();
     check(waitFor([&] { return !fin.isEmpty(); }, 10000), QStringLiteral("with the memory free again the same model reads"), said.join(QLatin1String(" | ")));
+    finishProject(r.w);
+}
+
+// 0.100.0 (item 141): the setting "Kokoro" makes Kokoro read, with the stand-in model (tests/data/fake-kokoro.onnx) behind libqbkokoro and
+// ONNX Runtime; the sound is the fake engine's. Skipped with a line when libqbkokoro, ONNX Runtime or espeak-ng's data is not built.
+void caseSJ06()
+{
+    const QString lib = ctx().buildDir + QStringLiteral("/qbkokoro/libqbkokoro.so.1"), ort = ctx().buildDir + QStringLiteral("/onnxruntime/lib/libonnxruntime.so.1");
+    QString data;
+    for (const QString &d : {ctx().buildDir + QStringLiteral("/espeak-ng/data-min"), QStringLiteral("/usr/lib/x86_64-linux-gnu/espeak-ng-data"), QStringLiteral("/usr/share/espeak-ng-data")})
+        if (data.isEmpty() && QFileInfo(d).isDir())
+            data = d;
+    const QString onnx = ctx().sourceDir + QStringLiteral("/tests/data/fake-kokoro.onnx");
+    if (!QFileInfo::exists(lib) || !QFileInfo::exists(ort) || data.isEmpty() || !QFileInfo::exists(onnx)) {
+        note(QStringLiteral("SKIP  S-J06: libqbkokoro, ONNX Runtime, espeak-ng's data or the stand-in model is not there"));
+        return;
+    }
+    qputenv("QB_KOKORO_ENGINE_LIB", lib.toUtf8());
+    qputenv("QB_KOKORO_ORT_LIB", ort.toUtf8());
+    qputenv("QB_KOKORO_ESPEAK_DATA", data.toUtf8());
+    Ra r;
+    if (!raUp(r, kBody))
+        return;
+    Settings s = Config::instance().get();
+    s.engine = QStringLiteral("kokoro");
+    s.language = QStringLiteral("en");
+    s.voice = QStringLiteral("female1");
+    Config::instance().set(s);
+    Session::forgetModels();
+    modelmem::ModelMemory::instance().reset();
+    setScale(40);
+    QStringList said;
+    QObject::connect(r.ctl, &Controller::message, [&](const QString &t) { said << t; });
+    QSignalSpy fin(&r.ctl->session(), &Session::finished);
+    r.ctl->playAction()->trigger();
+    check(waitFor([&] { return !fin.isEmpty(); }, 15000) && r.ctl->session().usedModelId() == QLatin1String("kokoro-en"),
+          QStringLiteral("the setting Kokoro: the text is read with Kokoro's model"), r.ctl->session().usedModelId() + QLatin1Char(' ') + said.join(QLatin1String(" | ")));
+    check(outWritten() > 0, QStringLiteral("... its sound reached the output"));
     finishProject(r.w);
 }
 

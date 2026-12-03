@@ -12,6 +12,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QElapsedTimer>
+#include <QThread>
+#include <QTimer>
+#include <atomic>
+#include <memory>
 
 #ifdef QB_HAVE_QTKEYCHAIN
 #include <qtkeychain/keychain.h>
@@ -181,46 +186,183 @@ public:
     }
     Status write(const QString &entry, const QByteArray &secret, QString *error) override
     {
-        QKeychain::WritePasswordJob job(service());
-        job.setKey(entry);
-        // as text: the writer can find the passphrase again in the key store's own program (KWallet Manager, Seahorse)
-        job.setTextData(QString::fromUtf8(secret));
-        return run(job, error);
+        Request r;
+        r.kind = Request::Write;
+        r.entry = entry;
+        r.text = QString::fromUtf8(secret); // as text: the writer can find the passphrase again in the key store's own program (KWallet Manager, Seahorse)
+        return run(r, error, nullptr);
     }
     Status read(const QString &entry, QByteArray *secret, QString *error) override
     {
-        QKeychain::ReadPasswordJob job(service());
-        job.setKey(entry);
-        const Status s = run(job, error);
+        Request r;
+        r.kind = Request::Read;
+        r.entry = entry;
+        QString text;
+        const Status s = run(r, error, &text);
         if (s == Status::Ok && secret)
-            *secret = job.textData().toUtf8();
+            *secret = text.toUtf8();
         return s;
     }
     Status remove(const QString &entry, QString *error) override
     {
-        QKeychain::DeletePasswordJob job(service());
-        job.setKey(entry);
-        return run(job, error);
+        Request r;
+        r.kind = Request::Remove;
+        r.entry = entry;
+        return run(r, error, nullptr);
     }
 
 private:
-    // starts the job and waits for its answer
-    static Status run(QKeychain::Job &job, QString *error)
+    // How long the program waits for the key store (0.100.0, S-Z01). A key store that never answers (a desktop where the
+    // call that starts the KWallet or Secret Service hangs) must not freeze the program: after this time the passphrase is
+    // not remembered, and the call says so (Status::Failed with a sentence). On Linux the key store's own calls, which
+    // block (QtKeychain asks the bus with a call that waits up to 25 seconds, and more than once), run in a thread of
+    // their own, so that the program's windows stay alive while it waits.
+    static int waitMs()
     {
-        job.setAutoDelete(false);
-        job.setInsecureFallback(false); // never a plain file instead of the key store
+        bool ok = false;
+        const int t = QB_TEST_ENV("QB_TEST_KEYSTORE_TIMEOUT_MS").toInt(&ok);
+        return ok && t > 0 ? t : 20000;
+    }
+    static bool &gaveUp()
+    {
+        static bool v = false; // after one timeout the key store is not asked again in this session
+        return v;
+    }
+
+    struct Request {
+        enum Kind { Write, Read, Remove } kind = Read;
+        QString entry, text;
+    };
+    struct Answer {
+        QKeychain::Error code = QKeychain::OtherError;
+        QString errorString, text;
+        bool timedOut = false;
+    };
+
+    // runs one job to its end in the calling thread (an event loop of its own); gives up after `ms`
+    static Answer execute(const Request &r, int ms)
+    {
+        QKeychain::Job *job = nullptr;
+        switch (r.kind) {
+        case Request::Write: {
+            auto *w = new QKeychain::WritePasswordJob(service());
+            w->setKey(r.entry);
+            w->setTextData(r.text);
+            job = w;
+            break;
+        }
+        case Request::Read: {
+            auto *rd = new QKeychain::ReadPasswordJob(service());
+            rd->setKey(r.entry);
+            job = rd;
+            break;
+        }
+        case Request::Remove: {
+            auto *d = new QKeychain::DeletePasswordJob(service());
+            d->setKey(r.entry);
+            job = d;
+            break;
+        }
+        }
+        job->setAutoDelete(false);
+        job->setInsecureFallback(false); // never a plain file instead of the key store
         QEventLoop loop;
-        bool done = false;
-        QObject::connect(&job, &QKeychain::Job::finished, &loop, [&] {
+        QTimer timer;
+        timer.setSingleShot(true);
+        bool done = false, late = false;
+        QObject::connect(job, &QKeychain::Job::finished, &loop, [&] {
             done = true;
             loop.quit();
         });
-        job.start();
+        QObject::connect(&timer, &QTimer::timeout, &loop, [&] {
+            late = true;
+            loop.quit();
+        });
+        timer.start(ms);
+        job->start();
         if (!done)
             loop.exec(QEventLoop::ExcludeUserInputEvents);
+        Answer a;
+        if (!done && late) {
+            // the answer may still come: the job deletes itself then, and nothing here is touched any more
+            QObject::disconnect(job, nullptr, &loop, nullptr);
+            job->setAutoDelete(true);
+            a.timedOut = true;
+            return a;
+        }
+        a.code = job->error();
+        a.errorString = job->error() == QKeychain::NoError ? QString() : job->errorString();
+        if (auto *rd = qobject_cast<QKeychain::ReadPasswordJob *>(job))
+            a.text = rd->textData();
+        delete job;
+        return a;
+    }
+
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID) && !defined(Q_OS_MACOS)
+    struct Shared {
+        std::atomic<bool> done{false};
+        Answer answer;
+    };
+    // the thread of the key store's calls (one for the whole session, never ended while it may be inside a call)
+    static QObject *worker()
+    {
+        static QObject *ctx = [] {
+            auto *t = new QThread;
+            t->setObjectName(QStringLiteral("keystore"));
+            auto *o = new QObject;
+            o->moveToThread(t);
+            t->start();
+            if (QCoreApplication::instance())
+                QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, t, [t] { t->quit(); });
+            return o;
+        }();
+        return ctx;
+    }
+    static Answer executeAway(const Request &r, int ms)
+    {
+        auto shared = std::make_shared<Shared>();
+        QMetaObject::invokeMethod(worker(), [shared, r, ms] {
+            shared->answer = execute(r, ms);
+            shared->done.store(true, std::memory_order_release);
+        }, Qt::QueuedConnection);
+        QElapsedTimer waited;
+        waited.start();
+        while (!shared->done.load(std::memory_order_acquire) && waited.elapsed() < ms + 1500) {
+            QEventLoop pause;
+            QTimer::singleShot(15, &pause, &QEventLoop::quit);
+            pause.exec(QEventLoop::ExcludeUserInputEvents);
+        }
+        if (!shared->done.load(std::memory_order_acquire)) {
+            Answer a; // the thread is still inside a call that does not return: it is left to end by itself
+            a.timedOut = true;
+            return a;
+        }
+        return shared->answer;
+    }
+#else
+    static Answer executeAway(const Request &r, int ms) { return execute(r, ms); }
+#endif
+
+    static Status run(const Request &r, QString *error, QString *text)
+    {
+        const QString timedOut = say("The system's key store did not answer in time.");
+        if (gaveUp()) {
+            if (error)
+                *error = timedOut;
+            return Status::Failed;
+        }
+        const Answer a = executeAway(r, waitMs());
+        if (a.timedOut) {
+            gaveUp() = true;
+            if (error)
+                *error = timedOut;
+            return Status::Failed;
+        }
         if (error)
-            *error = job.error() == QKeychain::NoError ? QString() : job.errorString();
-        switch (job.error()) {
+            *error = a.errorString;
+        if (text)
+            *text = a.text;
+        switch (a.code) {
         case QKeychain::NoError:
             return Status::Ok;
         case QKeychain::EntryNotFound:
