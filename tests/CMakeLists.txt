@@ -745,3 +745,13 @@ target_link_libraries(qb_v0100a_tests PRIVATE qbui Qt6::Test)
 # 0.100.0, the key store's wait (S-Z01): a wallet that never answers (a private session bus and a silent wallet) (./qb_v0100d_tests)
 add_executable(qb_v0100d_tests v0100d_tests.cpp)
 target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
+
+# 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
+# number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
+get_property(QB_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(t IN LISTS QB_TEST_TARGETS)
+  get_target_property(QB_T_TYPE ${t} TYPE)
+  if(QB_T_TYPE STREQUAL "EXECUTABLE")
+    target_sources(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/test_locale.cpp)
+  endif()
+endforeach()
