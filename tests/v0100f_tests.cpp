@@ -590,6 +590,33 @@ int main(int argc, char **argv)
                   && readAll(modelFileOf(QStringLiteral("t-parts"), QStringLiteral("big.bin"))) == g_data.value(QStringLiteral("t-parts--whole")),
               QStringLiteral("only the part that was stopped is asked for, from where it stopped; the joined file is right"),
               QStringLiteral("%1 requests, %2 %3").arg(server.requests.size()).arg(server.requests.value(0).path, server.requests.value(0).range));
+        // MODELS-8: what was kept is checked in a thread of its own; the window is free meanwhile and Cancel works during the check
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-resume")));
+        server.mode = Server::Ranges;
+        server.stallPath = QStringLiteral("/t-resume--r.bin");
+        server.stallAt = 200000;
+        progressed = 0;
+        begin(QStringLiteral("t-resume"));
+        waitFor([&] { return progressed >= 150000; });
+        d.cancel();
+        waitFor([&] { return finished; });
+        const qint64 keptCheck = partSize(QStringLiteral("t-resume"), QStringLiteral("r.bin"));
+        server.stallAt = 0;
+        int checkingOn = 0, checkingOff = 0;
+        auto cconn = QObject::connect(&d, &AiDownloads::checkingChanged, [&](const QString &, bool on) { (on ? checkingOn : checkingOff)++; });
+        begin(QStringLiteral("t-resume"));
+        check(d.busy() && d.checking() && server.requests.isEmpty(),
+              QStringLiteral("MODELS-8: download() returns with the kept part being checked in a thread (no request before it is done)"));
+        d.cancel();
+        check(waitFor([&] { return finished; }) && !ok && message.contains(QLatin1String("cancel")) && !d.checking() && server.requests.isEmpty(),
+              QStringLiteral("MODELS-8: Cancel during the check ends the download at once, nothing was requested"), message);
+        check(partSize(QStringLiteral("t-resume"), QStringLiteral("r.bin")) == keptCheck && checkingOn == 1 && checkingOff == 1,
+              QStringLiteral("... the kept part stays, the check was announced and ended once"), QStringLiteral("%1 on %2 off").arg(checkingOn).arg(checkingOff));
+        begin(QStringLiteral("t-resume"));
+        check(waitFor([&] { return finished; }) && ok && server.requests.value(0).range == QStringLiteral("bytes=%1-").arg(keptCheck)
+                  && readAll(modelFileOf(QStringLiteral("t-resume"), QStringLiteral("r.bin"))) == g_data.value(QStringLiteral("t-resume--r.bin")),
+              QStringLiteral("MODELS-8: after the check the rest is asked for, and the finished file is right"), message);
+        QObject::disconnect(cconn);
         QObject::disconnect(conn);
         for (const char *id : {"t-resume", "t-resume2", "t-resume3", "t-parts"})
             ai::removeModel(*ai::Catalog::builtIn().model(QString::fromLatin1(id)));

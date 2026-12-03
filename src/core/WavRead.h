@@ -12,6 +12,8 @@
 #include <QVector>
 #include <QtEndian>
 
+#include <atomic>
+
 #include <cstring>
 
 namespace qb {
@@ -112,7 +114,8 @@ inline float sampleAt(const Info &i, const uchar *p)
 }
 
 // The file as 16 kHz mono (the channels averaged, linear interpolation to 16 kHz: enough for speech).
-inline bool readMono16k(const QString &file, QVector<float> *out, QString *error)
+// cancel (optional): looked at before each block; when it is set, the reading ends with an empty result and no message.
+inline bool readMono16k(const QString &file, QVector<float> *out, QString *error, const std::atomic<bool> *cancel = nullptr)
 {
     QFile f(file);
     if (!f.open(QIODevice::ReadOnly)) {
@@ -140,6 +143,12 @@ inline bool readMono16k(const QString &file, QVector<float> *out, QString *error
     QByteArray raw;
     bool eof = false;
     while (j < n) {
+        if (cancel && cancel->load()) {
+            out->clear();
+            if (error)
+                error->clear();
+            return false;
+        }
         if (!eof) {
             const qint64 want = qMin(block, frames - read);
             raw.resize(int(want * bytes * info.channels));

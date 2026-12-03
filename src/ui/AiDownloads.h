@@ -20,10 +20,15 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QList>
+#include <QHash>
 #include <QObject>
+#include <QThread>
+#include <QVariant>
 #include <QPointer>
 #include <QString>
 #include <QTemporaryDir>
+#include <atomic>
+#include <functional>
 #include <memory>
 
 class QNetworkAccessManager;
@@ -41,6 +46,7 @@ class AiDownloads : public QObject
 public:
     static AiDownloads &instance();
     explicit AiDownloads(QObject *parent = nullptr);   // the program uses instance(); the tests may make their own
+    ~AiDownloads() override;
 
     // ---- the engine packages ("ai-engine", "handwriting-engine")
     void installEngine(const QString &engineId);
@@ -65,6 +71,9 @@ public:
     void notifyChanged() { emit changed(); }
     bool busy() const { return !m_job.isEmpty(); }
     QString busyWith() const { return m_job; }
+    // MODELS-8: true while a kept part or a finished file is being checked (SHA-256) in a thread of its own; the window stays free and
+    // Cancel works
+    bool checking() const { return m_checking; }
 
     // the requests that left the program (the tests: none without a download)
     int requests() const { return m_requests; }
@@ -75,6 +84,8 @@ signals:
     void progress(const QString &what, qint64 done, qint64 total);
     void finished(const QString &what, bool ok, const QString &message);
     void changed();   // an engine or a model was installed or removed
+    // MODELS-8: what was downloaded before is being checked (on = true), or the check ended; progress() carries the checked bytes
+    void checkingChanged(const QString &what, bool on);
 
 private:
     struct Piece {
@@ -93,7 +104,13 @@ private:
     QNetworkReply *get(const QString &url, qint64 resumeFrom = 0);
     void nextPiece();
     void finish(bool ok, const QString &message);
-    bool placeFile(const Piece &p, QString *error);
+    bool placeFile(const Piece &p, QString *error, const QString &wholeHex = QString());
+    // MODELS-8: the hashing runs in a thread; `done` runs in this object's thread (unless the object is gone). `work` may only use what
+    // it is given and m_cancelled.
+    void checkInThread(std::function<QVariant()> work, std::function<void(const QVariant &)> done);
+    void planPieces(const ai::CatalogModel *m, const QHash<QString, bool> &verified);
+    void startPiece(const Piece &p, qint64 resume);
+    void afterPiece(const Piece &p);
 
     QNetworkAccessManager *m_net = nullptr;
     QPointer<QNetworkReply> m_reply;
@@ -107,7 +124,10 @@ private:
     qint64 m_doneBefore = 0, m_total = 0;
     qint64 m_resume = 0;         // the bytes of the piece that were there already (the request asks for the rest)
     bool m_rangeChecked = false, m_badRange = false, m_badStatus = false;
-    bool m_cancelled = false, m_tooLarge = false;
+    std::atomic<bool> m_cancelled{false};
+    bool m_tooLarge = false;
+    bool m_checking = false;
+    QPointer<QThread> m_checkThread;
     int m_requests = 0;
 };
 

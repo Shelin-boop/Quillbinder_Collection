@@ -293,17 +293,26 @@ bool Batch::stageFile(const QString &target, const QString &source, const QStrin
 {
     // LIVESYNC-8: decided per path, not per process: inside the service's own work (ServiceScope) the gate passes, so a received
     // file is streamed also while a window of a shared project is open
-    if ((collab::gate().active() && collab::gate().decide(target).verdict != collab::Verdict::Pass) || (!asStored && vault::seals(target)) || vault::seals(source)) {
+    if (collab::gate().active() && collab::gate().decide(target).verdict != collab::Verdict::Pass) {
         QByteArray bytes;
         if (!vault::readFile(source, &bytes, error))
             return false;
         return stageImpl(target, bytes, QString(), title, place, error, asStored);
     }
+    if (vault::seals(source)) {
+        QByteArray bytes;
+        if (!vault::readFile(source, &bytes, error))
+            return false;
+        return stageImpl(target, bytes, QString(), title, place, error, asStored);
+    }
+    // LIVESYNC-8: a plain file for an encrypted place is encrypted in pieces into the waiting file (stageImpl, sealFromFile)
+    if (!asStored && vault::seals(target))
+        return stageImpl(target, QByteArray(), source, title, place, error, false, true);
     return stageImpl(target, QByteArray(), source, title, place, error, true);
 }
 
 bool Batch::stageImpl(const QString &target, const QByteArray &data, const QString &source, const QString &title, const QString &place,
-                      QString *error, bool asStored)
+                      QString *error, bool asStored, bool sealFromFile)
 {
     // 0.99.0 (Live Sync): a file of a follower's folder is kept as it is (plain), before any encryption, and handed to the
     // follower's capture by the commit; nothing waits on disk for it
@@ -342,8 +351,9 @@ bool Batch::stageImpl(const QString &target, const QByteArray &data, const QStri
     item.staged = target + QLatin1String(kStageSuffix);
     item.title = title;
     item.place = place;
-    item.sha = source.isEmpty() ? shaOf(onDisk) : shaOfFile(source);
-    item.size = source.isEmpty() ? onDisk.size() : QFileInfo(source).size();
+    // (a file encrypted from `source` is hashed after it was written: the waiting file holds the encrypted bytes)
+    item.sha = source.isEmpty() ? shaOf(onDisk) : sealFromFile ? QByteArray() : shaOfFile(source);
+    item.size = source.isEmpty() ? onDisk.size() : sealFromFile ? 0 : QFileInfo(source).size();
     bool exists = false;
     item.before = shaOfFile(target, &exists);
     QDir().mkpath(QFileInfo(target).absolutePath());
@@ -366,8 +376,21 @@ bool Batch::stageImpl(const QString &target, const QByteArray &data, const QStri
         }
         g_keptAside << aside;
     }
-    if (!writeSyncedImpl(item.staged, onDisk, source, error))
+    if (sealFromFile) {
+        // LIVESYNC-8: the encryption runs from file to file (the OpenPGP stream), never through a copy of the whole file in memory
+        bool handled = false;
+        if (!vault::sealFile(source, target, item.staged, error, &handled))
+            return false;
+        if (!handled) {
+            if (error)
+                *error = QObject::tr("%1 could not be encrypted.").arg(QDir::toNativeSeparators(target));
+            return false;
+        }
+        item.sha = shaOfFile(item.staged);
+        item.size = QFileInfo(item.staged).size();
+    } else if (!writeSyncedImpl(item.staged, onDisk, source, error)) {
         return false;
+    }
     if (exists)
         QFile::setPermissions(item.staged, QFile::permissions(target));
     for (Item &i : m_items)

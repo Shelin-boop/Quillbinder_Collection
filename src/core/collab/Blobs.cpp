@@ -233,15 +233,12 @@ void BlobHub::finishIn(const QString &, const In &in)
         QDir().mkpath(m_store->dir());
         ok = QFile::rename(part, m_store->path(in.hash));
     } else {
-        QByteArray all;
-        QFile r(part);
-        if (r.open(QIODevice::ReadOnly)) {
-            all = r.readAll();
-            r.close();
-            ok = !m_store->put(all).isEmpty();
-            if (ok)
-                m_store->dropPartial(in.hash);
-        }
+        // LIVESYNC-8: an encrypted store gets the file encrypted in pieces, from the partial file into the blob's place
+        QDir().mkpath(m_store->dir());
+        bool handled = false;
+        ok = vault::sealFile(part, m_store->path(in.hash), m_store->path(in.hash), nullptr, &handled) && handled;
+        if (ok)
+            m_store->dropPartial(in.hash);
     }
     if (!ok) {
         emit failed(in.hash, QStringLiteral("STORAGE_FAILED"));

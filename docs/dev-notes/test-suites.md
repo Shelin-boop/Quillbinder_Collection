@@ -2,6 +2,15 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0100x (0.100.0: the findings that were fixed only in part, finished)
+
+`qb_v0100x_tests` (offscreen; seconds; compiles `plugins/tools/transcription-model/TranscriptionModel.cpp` into the test). The checked WAV reader's cancel flag (TRANSCRIPTION-6) and
+the limits of the model check's process (TRANSCRIPTION-13: a script stands for the program and prints `ulimit -v`, `ulimit -t` and its priority; the number of the limits is
+`addressSpaceLimit` / `cpuSecondsLimit`). The other parts of that package have their checks in the suites of their neighbors: Cancel during the read of a file and during a model load
+(`v0100g`, test switches `QB_SPEECH_READ_MS` and `QB_SPEECH_LOAD_MS` of the engine plugin; the memory rule of the check through `sysmem::setFakeRam`), the vault's streaming seal and
+`Batch::stageFile` into an encrypted place with a 160 MB file whose peak memory must not grow by 100 MB (`v0990f`), the kept part's check in a thread (`v0100f`), the key store's calls without
+waiting and "Stop waiting" (`v0100d`, which needs a `QGuiApplication`; `QB_TEST_KEYSTORE_ASK_MS` shortens the 3 s before the note), the hash-locked list of the German job (`models7`).
+
 ## v0100l (0.100.0: less text on the settings pages, item 143)
 
 Needs `<build>/tool-plugins` (Speech Transcription) and the fake AI engine. Walks every section and page of File > Options (and the

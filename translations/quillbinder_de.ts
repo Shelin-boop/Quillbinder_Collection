@@ -54,6 +54,14 @@
         <source>The recording could not be written to %1: %2. What was recorded up to %3 s is kept.</source>
         <translation>Die Aufnahme konnte nicht nach %1 geschrieben werden: %2. Was bis %3 s aufgenommen wurde, bleibt erhalten.</translation>
     </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The recording could not be read.</source>
+        <translation>Die Aufnahme konnte nicht gelesen werden.</translation>
+    </message>
 </context>
 <context>
     <name>Handwriting</name>
@@ -5943,6 +5951,14 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
         <translation type="vanished">Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt, damit eine beschädigte Datei nichts anrichten kann. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
     </message>
+    <message>
+        <source>%1 is not checked now: %2</source>
+        <translation>%1 wird jetzt nicht geprüft: %2</translation>
+    </message>
+    <message>
+        <source>this computer does not have the memory for it at the moment.</source>
+        <translation>dieser Computer hat im Moment nicht genug Speicher dafür.</translation>
+    </message>
 </context>
 <context>
     <name>WebImporter</name>
@@ -6785,6 +6801,10 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     <message>
         <source>The catalog has no models for this function yet.</source>
         <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Heruntergeladenes wird geprüft …</translation>
     </message>
 </context>
 <context>
@@ -24367,6 +24387,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>The system&apos;s key store is busy.</source>
         <translation>Der Schlüsselspeicher des Systems ist beschäftigt.</translation>
     </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
+        <translation>Sie haben nicht weiter auf den Schlüsselspeicher des Systems gewartet, daher wurde die Passphrase nicht gespeichert. Falls der Speicher sie doch noch annimmt, wird sie wieder entfernt.</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store.</source>
+        <translation>Sie haben nicht weiter auf den Schlüsselspeicher des Systems gewartet.</translation>
+    </message>
 </context>
 <context>
     <name>qb::dictionaries</name>
@@ -26561,11 +26589,11 @@ Zustand: %3</translation>
     <name>qb::readaloud::presets</name>
     <message>
         <source>My Voice</source>
-        <translation type="vanished">Meine Stimme</translation>
+        <translation>Meine Stimme</translation>
     </message>
     <message>
         <source>%1 copy</source>
-        <translation type="vanished">%1 Kopie</translation>
+        <translation>%1 Kopie</translation>
     </message>
 </context>
 <context>
@@ -27015,6 +27043,21 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
         <translation type="vanished">Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Quillbinder selbst ist nicht betroffen. Das Modell wird nicht verwendet.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ui::ProjectCrypto</name>
+    <message>
+        <source>Waiting for the key store</source>
+        <translation>Warten auf den Schlüsselspeicher</translation>
+    </message>
+    <message>
+        <source>Quillbinder is waiting for the system&apos;s key store (%1). It may be asking for the password of your wallet or keyring in a window of its own.</source>
+        <translation>Quillbinder wartet auf den Schlüsselspeicher des Systems (%1). Möglicherweise fragt er in einem eigenen Fenster nach dem Passwort Ihrer Wallet oder Ihres Schlüsselbunds.</translation>
+    </message>
+    <message>
+        <source>Stop waiting</source>
+        <translation>Nicht weiter warten</translation>
     </message>
 </context>
 </TS>

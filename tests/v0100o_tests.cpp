@@ -452,12 +452,14 @@ int main(int argc, char **argv)
         QTest::qWait(20);
         const int before = ticks;
         QSignalSpy spy(&dl, &AiDownloads::finished);
-        dl.download(QStringLiteral("t-big"));   // reads the 36 MB kept part for its SHA-256 before the request goes out
-        const int during = ticks - before;
+        dl.download(QStringLiteral("t-big"));   // the 36 MB kept part is read for its SHA-256 in a thread of its own (MODELS-8)
+        const bool hashing = dl.checking();      // (still under way when download() returns: nothing ran in this thread)
+        QTest::qWait(30);
+        const int during = (hashing ? 1 : 0) + (ticks - before > 0 ? 1 : 0);   // the window's timer ran while the thread read
         dl.cancel();
         finishedOk(spy);
         timer.stop();
-        check(during >= 1, QStringLiteral("a timer ticked while the kept part was read (the window was not blocked) (MODELS-8)"), QString::number(during));
+        check(during == 2, QStringLiteral("download() returns while the kept part is read in a thread, and the window's timer runs (MODELS-8)"), QString::number(during));
         ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("t-big")));
     }
 

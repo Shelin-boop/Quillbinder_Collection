@@ -40,6 +40,10 @@ struct Outcome {
     bool crashed = false;   // the test process ended without an answer
 };
 
+// The limits of the check process (TRANSCRIPTION-13): address space in bytes for a model file of this size, processor seconds.
+qint64 addressSpaceLimit(qint64 modelBytes);
+qint64 cpuSecondsLimit(int timeoutSeconds);
+
 // The program file that runs the check ($APPIMAGE, else this process's file).
 QString checkProgram();
 
@@ -95,6 +99,7 @@ private:
     QPushButton *m_choose, *m_standard, *m_cancel;
     QProgressBar *m_progress;
     transcriptionmodel::Check *m_check;
+    QString m_checkModelId;   // the id the registry knows the check's model under, while it runs
     QString m_candidate;
 };
 

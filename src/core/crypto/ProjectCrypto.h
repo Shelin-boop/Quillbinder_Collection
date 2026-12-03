@@ -120,6 +120,10 @@ Access accessFor(const QString &projectFolder, QString *fingerprint = nullptr);
 // The writer typed the passphrase: unlocks the key and, when that worked, keeps the passphrase in the key store of this
 // device (the writer's decision: remembered per device). The KeyStore's status in *kept (Ok, NoBackend ...).
 Error unlockAndRemember(const QString &fingerprint, const QByteArray &passphrase, bool *kept = nullptr);
+// REST-5: the same, without waiting for the key store: the key is unlocked at once (the return value), the passphrase is handed to the
+// store in the background; `done(kept)` (optional) runs through `context`'s event loop when the store has answered.
+Error unlockAndRememberAsync(const QString &fingerprint, const QByteArray &passphrase, QObject *context,
+                             std::function<void(bool kept)> done = nullptr);
 // The sentence for an opening that cannot go on (NoSecretKey, Unavailable ...); "" for Plain and Ready
 QString accessText(Access access, const QString &projectFolder);
 

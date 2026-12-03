@@ -12,6 +12,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QPointer>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -867,14 +868,22 @@ void EncryptionPage::forgetPassphrase()
                               "again when it needs it. An encrypted project that is open stays unlocked until it is closed. "
                               "Continue?")))
         return;
-    QString err;
-    const auto st = qc::KeyStore::system().remove(qc::KeyStore::passphraseEntry(roles.mine), &err);
-    vault::lockWhenIdle(roles.mine); // (an open encrypted project keeps its key until it closes)
-    if (st == qc::KeyStore::Status::Ok || st == qc::KeyStore::Status::NotFound)
-        say(tr("Forget the passphrase"), tr("The passphrase is forgotten on this device."));
-    else
-        say(tr("Forget the passphrase"), tr("The system's key store would not remove the passphrase: %1").arg(err), true);
-    refresh();
+    // REST-5: the key store answers in the background; the page stays usable and goes on when it has answered
+    const QString fingerprint = roles.mine;
+    setEnabled(false);
+    QPointer<EncryptionPage> self(this);
+    qc::KeyStore::system().removeAsync(qc::KeyStore::passphraseEntry(fingerprint), QCoreApplication::instance(),
+                                       [self, fingerprint](qc::KeyStore::Status st, const QByteArray &, const QString &err) {
+        vault::lockWhenIdle(fingerprint); // (an open encrypted project keeps its key until it closes)
+        if (!self)
+            return;
+        self->setEnabled(true);
+        if (st == qc::KeyStore::Status::Ok || st == qc::KeyStore::Status::NotFound)
+            self->say(tr("Forget the passphrase"), tr("The passphrase is forgotten on this device."));
+        else
+            self->say(tr("Forget the passphrase"), tr("The system's key store would not remove the passphrase: %1").arg(err), true);
+        self->refresh();
+    });
 }
 
 } // namespace qb

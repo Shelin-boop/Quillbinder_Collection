@@ -297,6 +297,38 @@ bool seal(const QString &path, QByteArray &data, QString *error)
     return true;
 }
 
+bool sealFile(const QString &plainSource, const QString &decidesPath, const QString &outPath, QString *error, bool *handled)
+{
+    *handled = false;
+    if (collab::gate().active() && !collab::gate().sealAllowed(decidesPath, error)) {
+        *handled = true;
+        return false;
+    }
+    if (!active())
+        return false;
+    const Place p = placeOf(decidesPath);
+    if (!p.seals())
+        return false;
+    *handled = true;
+    const QString fake = QB_TEST_ENV("QB_TEST_SEAL_FAILS");
+    if (!fake.isEmpty() && decidesPath.contains(fake)) {
+        if (error)
+            *error = say("%1: the encryption failed (a test's switch)").arg(QDir::toNativeSeparators(decidesPath));
+        return false;
+    }
+    crypto::Error e = crypto::Error::None;
+    {
+        std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
+        e = crypto::KeyRing::device().encryptFile(plainSource, outPath, p.recipients);
+    }
+    if (e != crypto::Error::None) {
+        if (error)
+            *error = say("%1 could not be encrypted: %2").arg(QDir::toNativeSeparators(decidesPath), crypto::errorText(e));
+        return false;
+    }
+    return true;
+}
+
 bool unseal(const QString &path, QByteArray &data, QString *error, crypto::Error *kind)
 {
     if (kind)

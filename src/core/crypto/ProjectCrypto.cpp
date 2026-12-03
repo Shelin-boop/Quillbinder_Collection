@@ -572,6 +572,25 @@ Error unlockAndRemember(const QString &fingerprint, const QByteArray &passphrase
     return e;
 }
 
+Error unlockAndRememberAsync(const QString &fingerprint, const QByteArray &passphrase, QObject *context, std::function<void(bool)> done)
+{
+    Error e;
+    {
+        std::lock_guard<std::recursive_mutex> g(deviceRingLock());
+        e = KeyRing::device().unlock(fingerprint, passphrase);
+    }
+    if (e != Error::None)
+        return e;
+    KeyStore::system().writeAsync(KeyStore::passphraseEntry(fingerprint), passphrase, context,
+                                  [fingerprint, done](KeyStore::Status st, const QByteArray &, const QString &) {
+                                      if (st == KeyStore::Status::Ok)
+                                          keyStoreTried().remove(fingerprint);   // the store holds the right one now
+                                      if (done)
+                                          done(st == KeyStore::Status::Ok);
+                                  });
+    return e;
+}
+
 QString accessText(Access access, const QString &projectFolder)
 {
     const ProjectSettings s = settingsOf(projectFolder);

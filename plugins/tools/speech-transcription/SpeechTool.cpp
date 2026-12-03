@@ -328,6 +328,33 @@ QString SpeechTool::providedModelFile() const
     return file;
 }
 
+SpeechTool::ModelProbe SpeechTool::probeModel() const
+{
+    ModelProbe p;
+    if (m_host && !m_host->contentDirs(QString::fromLatin1(kProviderId)).isEmpty()) {
+        const QString provider = QString::fromLatin1(kProviderId);
+        if (m_host->setting(provider, QStringLiteral("checked"), false).toBool()) {
+            p.file = m_host->setting(provider, QStringLiteral("file")).toString();
+            p.size = m_host->setting(provider, QStringLiteral("size"), 0).toLongLong();
+            p.mtime = m_host->setting(provider, QStringLiteral("mtime"), 0).toLongLong();
+            p.provided = !p.file.isEmpty();
+        }
+    }
+    p.catalog = catalogModelFile();
+    return p;
+}
+
+// as providedModelFile() / installedModelFile(), on what probeModel() gathered (this one touches the file)
+bool SpeechTool::probeMissing(const ModelProbe &p)
+{
+    if (p.provided) {
+        const QFileInfo fi(p.file);
+        if (fi.isFile() && fi.size() == p.size && fi.lastModified().toMSecsSinceEpoch() == p.mtime)
+            return false;
+    }
+    return p.catalog.isEmpty();
+}
+
 QString SpeechTool::installedModelFile() const
 {
     const QString f = providedModelFile();
@@ -853,10 +880,14 @@ TranscriptPanel::TranscriptPanel(SpeechTool *tool, QWidget *parent) : QWidget(pa
     // the model comes with the program's download window or goes with the add-on "Transcription Model": Transcribe is struck
     // through while there is none (the plugin has no signal of those, so the state is looked at now and then)
     m_modelTimer = new QTimer(this);
-    m_modelTimer->setInterval(3000);
+    m_modelTimer->setInterval(1000);   // (the look is made in a thread of its own: cheap)
     connect(m_modelTimer, &QTimer::timeout, this, &TranscriptPanel::refreshModelState);
     m_modelTimer->start();
-    m_modelMissing = m_tool->modelMissing();
+    // TRANSCRIPTION-14: the first look is made in a thread too (until it answers, the model counts as there); the file is
+    // never asked in the window's thread
+    m_forceModelCheck = true;
+    refreshModelState();
+    m_forceModelCheck = false;
     refresh();
     setState(QString());
 }
@@ -1204,16 +1235,25 @@ void TranscriptPanel::showEvent(QShowEvent *e)
 
 void TranscriptPanel::refreshModelState()
 {
-    // TRANSCRIPTION-14: a model file on a network drive may be slow to answer: nothing is asked while the panel is hidden
-    if (!isVisible() && !m_forceModelCheck)
+    // TRANSCRIPTION-14: a model file on a network drive may be slow to answer: nothing is asked while the panel is hidden, and
+    // the file is looked at in a thread of its own (one at a time); the answer is used when it comes
+    if ((!isVisible() && !m_forceModelCheck) || m_probing)
         return;
-    const bool missing = m_tool->modelMissing();
-    if (missing == m_modelMissing)
-        return;
-    m_modelMissing = missing;
-    refresh();   // the lines' buttons are made anew
-    if (!m_tool->isBusy())
-        setState(QString());
+    m_probing = true;
+    const SpeechTool::ModelProbe probe = m_tool->probeModel();
+    auto missing = std::make_shared<bool>(false);
+    QThread *t = QThread::create([probe, missing] { *missing = SpeechTool::probeMissing(probe); });
+    connect(t, &QThread::finished, t, &QObject::deleteLater);
+    connect(t, &QThread::finished, this, [this, missing] {
+        m_probing = false;
+        if (*missing == m_modelMissing)
+            return;
+        m_modelMissing = *missing;
+        refresh();   // the lines' buttons are made anew
+        if (!m_tool->isBusy())
+            setState(QString());
+    });
+    t->start();
 }
 
 void TranscriptPanel::setRecording(bool on)
