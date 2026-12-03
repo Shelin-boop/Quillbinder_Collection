@@ -1,5 +1,6 @@
 #include "ui/DictionaryOffer.h"
 
+#include "core/Addons.h"
 #include "ui/AiDownloads.h"
 #include "ui/Ask.h"
 
@@ -18,6 +19,18 @@ QString dtr(const char *s) { return QCoreApplication::translate("qb::dictoffer",
 
 bool offer(QWidget *parent, const dictionaries::Entry &e)
 {
+    if (dictionaries::switchedOff(e.id)) {   // audit BUILTIN-7: it is not "not downloaded"; the choice switches it on
+        if (ask::question(parent, dtr("Spelling Dictionary"),
+                          dtr("The %1 dictionary is switched off in the Add-on Manager. Switch it on?").arg(dictionaries::languageName(e)),
+                          QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
+            return false;
+        QString why;
+        if (!addons::setEnabled(e.id, true, &why)) {
+            QMessageBox::warning(parent, dtr("Spelling Dictionary"), why);
+            return false;
+        }
+        return true;
+    }
     if (dictionaries::installed(e.id))
         return true;
     if (ask::question(parent, dtr("Spelling Dictionary"), dictionaries::question(e),

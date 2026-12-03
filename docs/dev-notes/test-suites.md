@@ -880,3 +880,7 @@ socket without `XDG_RUNTIME_DIR` is in a private folder of the user's own, a lin
 and the removal of stale ones (LIVESYNC-1); the wallet's body without Qt's JSON: names with quotes, slashes and non-ASCII letters and secrets
 of every length come back, and no core file is written while it is unlocked (LIVESYNC-7). The suite sets `XDG_RUNTIME_DIR`, `XDG_CACHE_HOME` and
 `HOME` for itself and gives them back.
+
+## v0100r (0.100.0, audit fixes: the parts of the program, the dictionary downloads)
+
+`qb_v0100r_tests` (a window; packages made with `tools/make-package.py`; a local HTTP server that answers with more than a dictionary's size; `QB_REQUIRE_SIGNED` for the refusal of an unsigned package with a part's id): BUILTIN-11 and -1 (the set of the running version in either direction, the AppImage's pre-run fills in only, a newer folder follows another one, minApp at load), BUILTIN-10 (refusal, "replaces a part" note, a copy without the mark is no part and never keeps the real part out), BUILTIN-3 (only parts, named by their id), BUILTIN-4 (damaged file, Repair Parts, a failing part tried at the next start and then left), BUILTIN-12 (packed copies), BUILTIN-8 (the notice), BUILTIN-7 and -6 (switched-off dictionary, size limit with and without a Content-Length). The lock (BUILTIN-9) and the signed-list check of an update's folder (BUILTIN-3) need a real program update and are not run here; BUILTIN-5 was fixed by MODELS-6. `xvfb-run -a build/tests/qb_v0100r_tests /tmp/shots`.

@@ -3143,7 +3143,7 @@ void OptionsDialog::apply()
             // 0.100.0 (item 145): the spelling dictionary of that language is offered (when spell checking is on and the language
             // has one that is not here yet); the writer's own spelling language stays unless it is English
             if (const dictionaries::Entry *e = dictionaries::forUi(code)) {
-                if (as.spellCheck && !dictionaries::installed(e->id) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
+                if (as.spellCheck && (!dictionaries::installed(e->id) || dictionaries::switchedOff(e->id)) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
                     && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))) {
                     as.spellLanguage = e->spell;
                     as.save();
@@ -3167,7 +3167,10 @@ void OptionsDialog::fillSpellLanguages(const QString &current)
     for (const dictionaries::Entry &e : dictionaries::all()) {
         if (langs.contains(e.spell))
             continue;
-        m_spellLang->addItem(tr("%1 (%2), not downloaded: %3").arg(dictionaries::languageName(e), e.spell, dictionaries::sizeText(e.bytes)), e.spell);
+        m_spellLang->addItem(dictionaries::switchedOff(e.id)
+                                 ? tr("%1 (%2), switched off in the Add-on Manager").arg(dictionaries::languageName(e), e.spell)
+                                 : tr("%1 (%2), not downloaded: %3").arg(dictionaries::languageName(e), e.spell, dictionaries::sizeText(e.bytes)),
+                             e.spell);
         m_spellLang->setItemData(m_spellLang->count() - 1, true, Qt::UserRole + 1);
     }
     const int at = m_spellLang->findData(current);

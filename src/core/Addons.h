@@ -120,8 +120,23 @@ bool isBuiltin(const QString &id);
 // the folders of this program that hold such packages (those that exist)
 QStringList builtinFolders();
 bool installBuiltinDue(const QString &dir, int *count = nullptr, qint64 *bytes = nullptr);
+// the program's own set of parts for the version that runs: every part of the folder is there with the folder's files, also when
+// the installed one is newer (the way back to an older program version) (audit BUILTIN-11); due again when another version's set is installed
 bool installBuiltin(const QString &dir, QStringList *log, QString *error,
                     const std::function<void(int done, int total, const QString &name, qint64 doneBytes)> &progress = nullptr);
+// the pre-run of an AppImage (audit BUILTIN-2): fills in what is missing or older; a newer part of a program update stays
+bool installBuiltinFill(const QString &dir, QStringList *log, QString *error,
+                        const std::function<void(int done, int total, const QString &name, qint64 doneBytes)> &progress = nullptr);
+// 0.100.0 (audit BUILTIN-4): "Repair parts": looks at the files of every part again and installs those that are damaged or missing
+bool repairBuiltin(QStringList *log, QString *error);
+// a part of the program in the full sense: it was installed from the program's own folder (not an add-on of the same id that
+// someone installed from a file, audit BUILTIN-10); only such a part is listed as one and cannot be removed
+bool isPart(const QString &id);
+// the notice for the writer after the update (audit BUILTIN-8) and a way to leave a notice for the next window
+QString partsInstalledNotice(const QStringList &newParts);
+void addStartNotice(const QString &text);
+// removes the packed copies of the parts from the program versions that are neither running, active nor the one to go back to (BUILTIN-12)
+void pruneOldPartCopies();
 
 // Windows 0.92.0: moves the folder of a newly unpacked version into its place. Windows refuses to move a folder
 // while a file in it is still open: a program update was just started from it for its self-test and may not be

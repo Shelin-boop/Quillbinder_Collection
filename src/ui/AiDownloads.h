@@ -88,6 +88,7 @@ private:
         qint64 wholeSize = 0;
         QString wholeSha256;
         QString finalName;       // the file's name in the model's folder
+        qint64 limit = 0;        // 0.100.0 (audit BUILTIN-6): more than this is not the file (a dictionary: twice its size and a little); 0: the engine limit
     };
     QNetworkReply *get(const QString &url, qint64 resumeFrom = 0);
     void nextPiece();

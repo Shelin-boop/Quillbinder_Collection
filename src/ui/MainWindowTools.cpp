@@ -215,12 +215,14 @@ void MainWindow::explainMissingAddon(const QString &addonId)
             state = !in.enabled ? tr("is switched off") : in.otherRuntime ? tr("does not fit this program version") : tr("could not be loaded");
     QMessageBox box(QMessageBox::Information, name, tr("The add-on “%1” %2.").arg(name, state), QMessageBox::Close, this);
     box.setObjectName(QStringLiteral("missingAddonNotice"));
-    box.setInformativeText(speech ? tr("It turns speech into text. Install it with Help > Add-ons and Updates > Install Update or Add-on; "
-                                       "Help > Add-ons and Updates > Add-on Manager shows the add-ons and switches them on and off.")
+    // 0.100.0 (audit BUILTIN-4): both are parts of the program since 0.100.0 and there is no file to install them from: the way is
+    // the switch (when the part is only switched off) and "Repair Parts" in the Add-on Manager
+    const QString way = tr("It is a part of the program. Help > Add-ons and Updates > Add-on Manager switches it on and off, and "
+                           "\"Repair Parts\" there installs it again when it is missing or damaged.");
+    box.setInformativeText(speech ? tr("It turns speech into text.") + QLatin1Char(' ') + way
                                   : tr("It gives suggestions for translating between eleven languages and for English spelling and grammar. Its "
-                                       "translations are not precise: check each one, which needs a working knowledge of both languages. Install "
-                                       "it with Help > Add-ons and Updates > Install Update or Add-on; Help > Add-ons and Updates > Add-on "
-                                       "Manager shows the add-ons and switches them on and off."));
+                                       "translations are not precise: check each one, which needs a working knowledge of both languages.")
+                                        + QLatin1Char(' ') + way);
     QPushButton *manager = box.addButton(tr("Open Add-on Manager"), QMessageBox::ActionRole);
     manager->setObjectName(QStringLiteral("openAddonManager"));
     box.exec();

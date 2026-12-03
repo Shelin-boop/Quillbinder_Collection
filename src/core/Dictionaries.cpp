@@ -59,6 +59,16 @@ bool installed(const QString &id)
     return QFileInfo::exists(addons::addonsRoot() + QLatin1Char('/') + id + QLatin1String("/manifest.json"));
 }
 
+bool switchedOff(const QString &id)
+{
+    if (!installed(id))
+        return false;
+    for (const addons::Installed &in : addons::installedAddons())
+        if (in.manifest.id == id)
+            return !in.enabled;
+    return false;
+}
+
 QString sizeText(qint64 bytes)
 {
     const double mb = double(bytes) / (1000.0 * 1000.0);
