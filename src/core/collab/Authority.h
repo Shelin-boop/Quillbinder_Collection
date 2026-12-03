@@ -266,6 +266,9 @@ signals:
     // it takes no part in the project any more
     void sharingEnded();
     void epochConflict(const QString &ours, const QString &theirs); // two hosts in one epoch (should not happen)
+    // a chain from another device starts with a checkpoint that is newer than everything this device holds: this device was away
+    // too long to follow the chain; it has to leave the project and join again
+    void rejoinNeeded();
     void failed(const QString &what); // a file could not be written; the step was not taken
 
 private:

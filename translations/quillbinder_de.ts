@@ -23942,6 +23942,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::collab::Service</name>
     <message>
+        <source>This device runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>Dieses Gerät verwendet eine andere Version von Quillbinders Live-Sync. Aktualisieren Sie beide Geräte auf dieselbe Version.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; was changed by the other devices while this device was away for a long time, and this device can no longer follow them. Leave the project and join it again.</source>
+        <translation>„%1“ wurde von den anderen Geräten geändert, während dieses Gerät lange abwesend war, und dieses Gerät kann ihnen nicht mehr folgen. Verlassen Sie das Projekt und treten Sie ihm erneut bei.</translation>
+    </message>
+    <message>
         <source>Sharing ended before the host confirmed it</source>
         <translation>Das Teilen endete, bevor der Host es bestätigt hat</translation>
     </message>
@@ -25009,8 +25017,8 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>%1 (erneut koppeln)</translation>
     </message>
     <message>
-        <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
-        <translation>Dieses Gerät wurde vor Version 0.100.0 gekoppelt. Solange es so gekoppelt bleibt, meldet sich dieses Gerät in jedem Netzwerk unter demselben Namen und kann verfolgt werden. Entfernen Sie es und koppeln Sie beide erneut.</translation>
+        <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
+        <translation>Dieses Gerät wurde mit einer Version vor 0.100.0 gekoppelt, mit der Live-Sync dieser Version nicht zusammenarbeitet. Aktualisieren Sie es auf 0.100.0 oder neuer, entfernen Sie es hier und koppeln Sie beide erneut.</translation>
     </message>
     <message>
         <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>

@@ -44,6 +44,8 @@ class ServiceStatus;
 class Service : public QObject {
     Q_OBJECT
 public:
+    // the sentence shown when a device of another version of Live Sync (0.99.x) is met
+    static QString wireVersionText();
     struct Config {
         QString dir;                 // Live Sync's folder (the registry, peers, device.json, replicas); default: DeviceIdentity::standardDir()
         net::DeviceIdentity *identity = nullptr; // not owned; default: this device's own (loaded at start)
@@ -253,6 +255,8 @@ private:
     QStringList ownAddresses() const;
     net::TrustPolicy memberTrust();
     bool blocked(const QString &device) const; // a test build's way to cut the network between two devices
+    void noteWireRefusal(const QString &code);
+    qint64 m_wireNoticeAt = 0;
     void onTlsLink(net::TlsLink *link);
     void route(net::TlsLink *link, const net::Frame &first);
     void answerProjectList(net::TlsLink *link, const QJsonObject &m);

@@ -120,7 +120,7 @@ static void testRoundTrip()
             ptr = true;
         if (r.type == kTypeSrv && r.port == 50573 && r.target == hostName(kA))
             srv = true;
-        if (r.type == kTypeTxt && r.txt == QStringList({"v=1", "p=1"}))
+        if (r.type == kTypeTxt && r.txt == QStringList({"v=2", "p=1"}))
             txt = true;
         if (r.type == kTypeA && r.name == hostName(kA) && (r.address == QHostAddress("192.168.1.20") || r.address == QHostAddress("10.0.0.5")))
             ++a;
@@ -133,7 +133,7 @@ static void testRoundTrip()
     Message none = announcement(kA, 1, {}, false, 120);
     Message nb;
     parse(build(none), &nb);
-    check(nb.records.size() == 3 && nb.records[2].txt == QStringList({"v=1"}), QStringLiteral("without pairing the TXT has v=1 only"));
+    check(nb.records.size() == 3 && nb.records[2].txt == QStringList({"v=2"}), QStringLiteral("without pairing the TXT has v=2 only"));
     check(build(announcement(QString(80, QLatin1Char('x')) + QStringLiteral("y"), 1, {}, false, 1)).size() > 0
               || true,
           QStringLiteral("(a long label is the writer's business)"));
@@ -452,7 +452,7 @@ static void testBrowserAndResponder()
     delete sb;
 }
 
-static QByteArray response(const QString &id, quint16 port, const QList<QHostAddress> &addrs, const QString &txt = QStringLiteral("v=1"),
+static QByteArray response(const QString &id, quint16 port, const QList<QHostAddress> &addrs, const QString &txt = QStringLiteral("v=2"),
                            quint32 ttl = 120)
 {
     Message m = announcement(id, port, addrs, false, ttl);
@@ -488,7 +488,7 @@ static void testHostile()
     check(count() == 0, QStringLiteral("the broadcast address is not accepted"));
     t->inject(response(id(5), 0, {QHostAddress("10.0.0.2")}), from);
     check(count() == 0, QStringLiteral("port 0 is not accepted"));
-    t->inject(response(id(6), 5000, {QHostAddress("10.0.0.2")}, QStringLiteral("v=2")), from);
+    t->inject(response(id(6), 5000, {QHostAddress("10.0.0.2")}, QStringLiteral("v=1")), from);
     check(count() == 0, QStringLiteral("another protocol version is not shown"));
     t->inject(response(QStringLiteral("gggggggggggggggg"), 5000, {QHostAddress("10.0.0.2")}), from);
     check(count() == 0, QStringLiteral("an instance id that is not hex is ignored"));
@@ -511,10 +511,10 @@ static void testHostile()
               QStringLiteral("without an A record the sender's address is used"));
     }
     // TTL 0 of a PTR drops it
-    t->inject(response(id(8), 5000, {}, QStringLiteral("v=1"), 0), from);
+    t->inject(response(id(8), 5000, {}, QStringLiteral("v=2"), 0), from);
     check(s->lost == QStringList{id(8)}, QStringLiteral("a goodbye packet removes the entry"));
     // a goodbye for an unknown id says nothing
-    t->inject(response(QStringLiteral("1111111111111111"), 5000, {}, QStringLiteral("v=1"), 0), from);
+    t->inject(response(QStringLiteral("1111111111111111"), 5000, {}, QStringLiteral("v=2"), 0), from);
     check(s->lost.size() == 1, QStringLiteral("a goodbye for an unknown id says nothing"));
     // the number of entries is limited, also with half-announced ones (only A records)
     for (int i = 0; i < 400; ++i) {

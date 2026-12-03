@@ -827,6 +827,13 @@ void Authority::onAuthority(const QString &from, const QJsonObject &m)
         return;
     }
     if (!r.ok) {
+        // LIVESYNC-12: the chain was shortened to a checkpoint that lies beyond the newest step this device knows: not a forgery
+        // that is refused, but a device that was away for long (the checkpoint's signature is checked first)
+        if (chain.first().kind == Proof::Checkpoint && !m_rec.chain.isEmpty() && m_rec.chain.last().epoch < chain.first().epoch &&
+            m_members.isMember(chain.first().signer) && verifyChain(chain, m_members).ok) {
+            emit rejoinNeeded();
+            return;
+        }
         refuse(from, m, QStringLiteral("UNKNOWN_DEVICE"), r.why, true);
         return;
     }

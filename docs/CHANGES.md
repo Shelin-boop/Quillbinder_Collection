@@ -5,6 +5,12 @@ Manual in the program) describes every function.
 
 ## 0.100.0 beta
 
+**Live Sync does not work with 0.99.x any more (LIVESYNC-6, -12)**
+
+- Live Sync has a new protocol version (pairing, discovery, the link's first message, the session). A device of another version is refused at once with the message "This device runs another version of Quillbinder's Live Sync. Update both devices to the same version."; both devices need 0.100.0 or newer.
+- Devices paired with 0.99.x are not used any more: the Live Sync page marks them "pair again" and they are paired again once. This device no longer announces a fixed id for them.
+- A device that was away for so long that the other devices shortened their record of who hosted is told to leave the project and join it again.
+
 **Less text on the settings pages (item 143)**
 
 - The pages of File > Options keep their controls and at most one short line; the long explanations are now tool tips of the control they explain, or (for the AI functions) are in **Help > About**.

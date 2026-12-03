@@ -319,7 +319,7 @@ Message announcement(const QString &id, quint16 port, const QList<QHostAddress> 
     txt.name = instanceName(id);
     txt.type = kTypeTxt;
     txt.ttl = ttl;
-    txt.txt << QStringLiteral("v=1");
+    txt.txt << QStringLiteral("v=%1").arg(kDiscoveryVersion);
     if (pairingOpen)
         txt.txt << QStringLiteral("p=1");
     m.records << txt;

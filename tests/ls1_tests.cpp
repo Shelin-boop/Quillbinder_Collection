@@ -728,7 +728,7 @@ static void testTls(const QString &tmp)
             c.watch(cl.get());
             nextServerLink(server, s);
             waitFor([&] { return cl->protocol() == QLatin1String("TLS v1.3"); });
-            cl->sendBytesForTest(encodeFrame(Frame::json({{QStringLiteral("t"), QStringLiteral("HELLO")}, {QStringLiteral("v"), 1}, {QStringLiteral("id"), QStringLiteral("00000000000000000000000000000000")}})));
+            cl->sendBytesForTest(encodeFrame(Frame::json({{QStringLiteral("t"), QStringLiteral("HELLO")}, {QStringLiteral("v"), kHelloVersion}, {QStringLiteral("id"), QStringLiteral("00000000000000000000000000000000")}})));
             check(waitFor([&] { return s.closed; }) && s.closedCode == QLatin1String("IDENTITY_MISMATCH") && !s.everReady,
                   QStringLiteral("a HELLO with another device id than the key's is refused"), s.closedCode);
         }

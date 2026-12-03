@@ -47,6 +47,8 @@ void PeerStore::reload()
                 r.publicKey = QByteArray::fromBase64(o.value(QStringLiteral("key")).toString().toLatin1());
                 r.pairedAt = o.value(QStringLiteral("pairedAt")).toInteger();
                 r.discoveryKey = QByteArray::fromBase64(o.value(QStringLiteral("dsk")).toString().toLatin1());
+                // 0.100.0: a pairing made by 0.99.x (file version 1, no discovery key) is not used; the device is paired again
+                r.legacy = o.value(QStringLiteral("legacy")).toBool() || (d.object().value(QStringLiteral("v")).toInt() < 2 && r.discoveryKey.isEmpty());
                 read.append(r);
             }
         }
@@ -61,8 +63,8 @@ void PeerStore::reload()
 
 bool PeerRecord::announces(const QString &id, qint64 hour) const
 {
-    if (discoveryKey.isEmpty())
-        return !instanceId.isEmpty() && id == instanceId;
+    if (legacy || discoveryKey.isEmpty())
+        return false;
     // LIVESYNC-10: devices on a local network often have clocks that differ by hours (a hardware clock in local time, a tablet
     // never set): the ids of 12 hours before and after are tried (25 HMACs per peer)
     for (qint64 h = hour - 12; h <= hour + 12; ++h)
@@ -76,7 +78,7 @@ bool PeerStore::contains(const QByteArray &pin) const { return find(pin); }
 bool PeerStore::find(const QByteArray &pin, PeerRecord *out) const
 {
     for (const PeerRecord &r : list) {
-        if (r.pin == pin) {
+        if (r.pin == pin && !r.legacy) { // (a pairing of 0.99.x is no trust)
             if (out)
                 *out = r;
             return true;
@@ -95,12 +97,14 @@ bool PeerStore::save(const QList<PeerRecord> &next, QString *error) const
         o[QStringLiteral("instance")] = r.instanceId;
         o[QStringLiteral("key")] = QString::fromLatin1(r.publicKey.toBase64());
         o[QStringLiteral("pairedAt")] = r.pairedAt;
+        if (r.legacy)
+            o[QStringLiteral("legacy")] = true;
         if (!r.discoveryKey.isEmpty())
             o[QStringLiteral("dsk")] = QString::fromLatin1(r.discoveryKey.toBase64());
         a.append(o);
     }
     QJsonObject root;
-    root[QStringLiteral("v")] = 1;
+    root[QStringLiteral("v")] = 2;
     root[QStringLiteral("peers")] = a;
     QDir().mkpath(QFileInfo(file).absolutePath());
     QSaveFile f(file);

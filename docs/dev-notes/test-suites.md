@@ -929,6 +929,13 @@ chosen names and discovery keys (kept in the file, none after "They Differ"), th
 the service socket's folder and rights, the snapshot titles. The windows' texts (S-F01) and the real programs' behavior (S-F03) are checked by
 the system test's cases.
 
+## v0100u (0.100.0: Live Sync without compatibility to 0.99.x)
+
+`qb_v0100u_tests` (no display; seconds; the TLS part is skipped without the Botan TLS pack). The versions of the three parts of the protocol, a session message of
+version 1 refused, a fake peer that sends the HELLO of 0.99.x (switch `QB_LS_HELLO_V`) refused by both sides with `PROTOCOL_VERSION`, a `peers.json` of 0.99.x read as
+legacy (kept, not trusted, not announced, the mark kept when the file is saved, pairing again makes a normal record). The checkpoint's "join again" is checked in `ls6`;
+the old `ls2` and `v0100b` checks follow the new version.
+
 ## v0100n (0.100.0: Live Sync, the third audit)
 
 `qb_v0100n_tests` (no display; seconds; the forged-checkpoint part is skipped without the Botan TLS pack, the wallet part without the wallet). A

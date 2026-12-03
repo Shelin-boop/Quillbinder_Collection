@@ -2,7 +2,7 @@
 //   AU-21  the proof chain is shortened by a checkpoint, and the shorter chain is checked against what a device trusts
 //   S-F01  pairing tells the other device the name chosen in the options; the discovery key goes only with "match"
 //   AU-23  the id announced on the network changes every hour; a paired device still knows it; a device paired before
-//          0.100.0 (no key) is still known by its instance id
+//          0.100.0 (no key) is not known any more
 //   AU-24  the service's socket is in the user's runtime folder and only its owner may open it
 //   AU-22  the snapshot titles the host makes are shown in the language of the device that shows them
 // (./qb_v0100b_tests /tmp/shots; no display needed.) Exit code = number of failed checks.
@@ -211,7 +211,7 @@ static void testAnnounced()
     check(!r.announces(r.instanceId, 100000), QStringLiteral("a device with a key is not known by its stable instance id any more"));
     PeerRecord old;
     old.instanceId = QStringLiteral("0123456789abcdef");
-    check(old.announces(old.instanceId, 5) && !old.announces(now, 100000), QStringLiteral("a device paired before 0.100.0 is still known by its instance id"));
+    check(!old.announces(old.instanceId, 5) && !old.announces(now, 100000), QStringLiteral("a device without a key is not known by its instance id any more (0.100.0: no compatibility with 0.99.x)"));
 }
 
 // ---------------------------------------------------------------- AU-24

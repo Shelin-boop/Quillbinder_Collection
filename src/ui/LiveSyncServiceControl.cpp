@@ -44,6 +44,8 @@ QString ServiceControl::pairingReasonText(const QString &code)
         return tr("There were too many pairing attempts from this device. Wait a few minutes and try again.");
     if (code == QLatin1String("BAD_FRAME"))
         return tr("The other device sent something this device does not understand. Both devices need the same version of the program.");
+    if (code == QLatin1String("PROTOCOL_VERSION"))
+        return collab::Service::wireVersionText();
     if (code == QLatin1String("NOT_PAIRED"))
         return tr("The other device does not know this device. Start the pairing again.");
     // a sentence already (it has a space or lower-case letters): shown as it is; any other code: named, not hidden

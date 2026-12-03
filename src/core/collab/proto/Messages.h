@@ -16,7 +16,9 @@ namespace qb {
 namespace collab {
 namespace proto {
 
-constexpr int kProtocol = 1;
+// 0.100.0: 2. A device of Live Sync 0.99.x speaks 1 everywhere (pairing, discovery, link hello, session) and is refused with
+// PROTOCOL_VERSION; there is no negotiation and no fallback.
+constexpr int kProtocol = 2;
 
 // the message types as they are written on the wire
 namespace T {
