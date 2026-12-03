@@ -40,6 +40,8 @@
 // its table, aiPickDevice() applies the one rule of the device choice, aiPanel() is the program's panel that installs the
 // engine and the catalog's models, aiModelFile() finds an installed model. A tool never loads libqbai itself: the program
 // loads it once for itself and every tool (two copies of its libraries in one process do not work).
+// Version 1.4 (0.100.0) adds one function at the end of ToolHost: showAiModels(), the program's download window of the AI models
+// (ui/AiModelWindow.h). A tool calls it only when host->apiVersion() >= 140.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
@@ -227,6 +229,12 @@ public:
     // The file of an installed model of the catalog ("" when it is not installed): `role` "model" (the file the engine loads)
     // or "extra" (its mmproj or tokenizer).
     virtual QString aiModelFile(const QString &modelId, const QString &role) const = 0;
+
+    // ---- 1.4 (program 0.100.0): only when apiVersion() >= 140
+    // The program's download window of the AI models of the given catalog kinds ("asr", "tts" ...), beside the main window (it is
+    // not modal; an open one is shown again), with the model `select` chosen (empty: the first). It downloads, checks and removes
+    // models (ui/AiModelWindow.h); the tool learns of a change by asking aiModelFile() again.
+    virtual void showAiModels(const QStringList &kinds, const QString &select) = 0;
 };
 
 // A section a tool adds to File > Options (ToolInterface::optionsPage).

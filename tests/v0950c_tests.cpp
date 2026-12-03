@@ -274,7 +274,7 @@ int main(int argc, char **argv)
                   && !c.values.contains(QStringLiteral("keyboard/shortcuts")) && !c.values.contains(QStringLiteral("app/forename"))
                   && !c.values.contains(QStringLiteral("backup/dir")) && !c.values.contains(QStringLiteral("app/deviceName")),
               QStringLiteral("what was left out on purpose is not there (window place, shortcuts, name, paths)"));
-        check(c.values.value(QStringLiteral("tools/speech-transcription/model")).toString() == QLatin1String("medium")
+        check(c.values.value(QStringLiteral("tools/speech-transcription/model")).toString() == QLatin1String("whisper-large-v3-turbo-q8")
                   && c.values.value(QStringLiteral("tools/translation-proofreading/corrector")).toString() == QLatin1String("coedit-large"),
               QStringLiteral("the models of the two add-ons are in it"));
         const QVariantList split = c.values.value(QStringLiteral("window/mainSplit")).toList();

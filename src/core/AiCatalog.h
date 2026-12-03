@@ -22,6 +22,8 @@
 //      "model": "pocket-tts.gguf",              the file the engine loads (a name of "files")
 //      "extra": "mmproj-pocket-tts.gguf",       its second file: the mmproj (Pocket TTS), the tokenizer (Qwen); optional
 //      "files": [{"name": "pocket-tts.gguf", "asset": "pocket-tts-en--pocket-tts.gguf", "size": 123, "sha256": "..."},
+//                {"name": "ggml-x.bin", "url": "https://.../ggml-x.bin", "size": 123, "sha256": "..."},   0.100.0: a file at an address of its
+//                                                                      own (not on the project's release): https only, size and SHA-256 as always
 //                {"name": "big.gguf", "size": 3000000000, "sha256": "<of the whole file>",
 //                 "parts": [{"asset": "x--big.gguf.part1", "size": ..., "sha256": "..."}, ...]}]   a file above 2 GB in parts
 //    }]}
@@ -40,6 +42,7 @@ namespace ai {
 struct CatalogFile {
     QString name;                 // in the model's folder
     QString asset;                // on the release (empty for a file in parts)
+    QString url;                  // 0.100.0: the file's own address instead of the release's (the speech model on Hugging Face); https only
     qint64 size = 0;
     QString sha256;               // lower-case hex
     QList<CatalogFile> parts;     // a file in parts: each with asset, size and sha256

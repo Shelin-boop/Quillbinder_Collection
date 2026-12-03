@@ -4692,6 +4692,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source> s</source>
         <translation> s</translation>
     </message>
+    <message>
+        <source>The model knows English only; Speech Transcription needs one for many languages.</source>
+        <translation>Das Modell kennt nur Englisch; die Spracherkennung braucht eines für viele Sprachen.</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -5187,6 +5191,34 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>whisper translates only into English: with %1 as the main language, what you say in %2 stays in %2.</source>
         <translation>whisper übersetzt nur ins Englische: Mit %1 als Hauptsprache bleibt, was Sie in %2 sagen, in %2.</translation>
     </message>
+    <message>
+        <source>In use:</source>
+        <translation>In Gebrauch:</translation>
+    </message>
+    <message>
+        <source>Download Window…</source>
+        <translation>Download-Fenster …</translation>
+    </message>
+    <message>
+        <source>The program&apos;s window that downloads, checks and removes the models of the AI functions</source>
+        <translation>Das Fenster des Programms, das die Modelle der KI-Funktionen herunterlädt, prüft und entfernt</translation>
+    </message>
+    <message>
+        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on "Transcription Model".</source>
+        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Ein anderes Modell lässt sich mit dem Add-on „Transcription Model“ einrichten.</translation>
+    </message>
+    <message>
+        <source>no model yet (Transcribe is struck through until it is downloaded)</source>
+        <translation>noch kein Modell („Transkribieren“ ist durchgestrichen, bis es heruntergeladen ist)</translation>
+    </message>
+    <message>
+        <source>%1 (%2), provided by the add-on "Transcription Model"</source>
+        <translation>%1 (%2), bereitgestellt vom Add-on „Transcription Model“</translation>
+    </message>
+    <message>
+        <source>Whisper large-v3-turbo, 8 bit (%1, %2)</source>
+        <translation>Whisper large-v3-turbo, 8 Bit (%1, %2)</translation>
+    </message>
 </context>
 <context>
     <name>SpeechTool</name>
@@ -5373,6 +5405,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>Speech</source>
         <translation>Sprache</translation>
+    </message>
+    <message>
+        <source>Start or stop a recording (the arrow beside the button: microphone and options)</source>
+        <translation>Aufnahme starten oder beenden (der Pfeil neben der Schaltfläche: Mikrofon und Einstellungen)</translation>
     </message>
 </context>
 <context>
@@ -5861,6 +5897,30 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Finished. The text can be edited and copied now.</source>
         <translation>Fertig. Der Text kann jetzt bearbeitet und kopiert werden.</translation>
     </message>
+    <message>
+        <source>Writing the text: %p %</source>
+        <translation>Text wird geschrieben: %p %</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Stop writing the text; the recording keeps its Transcribe button</source>
+        <translation>Das Schreiben des Textes beenden; die Aufnahme behält ihre Schaltfläche „Transkribieren“</translation>
+    </message>
+    <message>
+        <source>Recording works without the speech model. To write the text of a recording, the model is needed: press the struck-through Transcribe to download it.</source>
+        <translation>Aufnehmen geht auch ohne das Sprachmodell. Um den Text einer Aufnahme zu schreiben, wird das Modell gebraucht: Mit dem durchgestrichenen „Transkribieren“ laden Sie es herunter.</translation>
+    </message>
+    <message>
+        <source>Ready. Press the microphone (toolbar or above) to record; the text is written afterwards with Transcribe.</source>
+        <translation>Bereit. Mit dem Mikrofon (Werkzeugleiste oder oben) nehmen Sie auf; der Text wird danach mit „Transkribieren“ geschrieben.</translation>
+    </message>
+    <message>
+        <source>Recording: the text is written afterwards, with Transcribe in the list. Press the microphone again to stop.</source>
+        <translation>Aufnahme läuft: Der Text wird danach mit „Transkribieren“ in der Liste geschrieben. Mit dem Mikrofon beenden Sie die Aufnahme.</translation>
+    </message>
 </context>
 <context>
     <name>WebImporter</name>
@@ -6177,6 +6237,10 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
     <message>
         <source>The server answered a continued download with another part of the file, so it was not kept.</source>
         <translation>Der Server hat auf einen fortgesetzten Download mit einem anderen Teil der Datei geantwortet; sie wurde nicht behalten.</translation>
+    </message>
+    <message>
+        <source>Another model can be installed via add-on.</source>
+        <translation>Ein anderes Modell lässt sich über ein Add-on einrichten.</translation>
     </message>
 </context>
 <context>
@@ -25945,6 +26009,118 @@ Zustand: %3</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>
+    </message>
+</context>
+<context>
+    <name>speech</name>
+    <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation>Das Sprachmodell ist noch nicht heruntergeladen. Ein Klick öffnet das Download-Fenster.</translation>
+    </message>
+</context>
+<context>
+    <name>transcriptionmodel::Check</name>
+    <message>
+        <source>The check was stopped.</source>
+        <translation>Die Prüfung wurde abgebrochen.</translation>
+    </message>
+    <message>
+        <source>The test transcription took too long: the model is not used.</source>
+        <translation>Die Test-Transkription hat zu lange gedauert: Das Modell wird nicht verwendet.</translation>
+    </message>
+    <message>
+        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
+        <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Quillbinder selbst ist nicht betroffen. Das Modell wird nicht verwendet.</translation>
+    </message>
+    <message>
+        <source>The model did not pass the test transcription: %1</source>
+        <translation>Das Modell hat die Test-Transkription nicht bestanden: %1</translation>
+    </message>
+    <message>
+        <source>no answer</source>
+        <translation>keine Antwort</translation>
+    </message>
+    <message>
+        <source>The program could not be started for the test transcription: %1</source>
+        <translation>Das Programm konnte für die Test-Transkription nicht gestartet werden: %1</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelWindow</name>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Transcription Model</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt, damit eine beschädigte Datei nichts anrichten kann. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
+    </message>
+    <message>
+        <source>Choose Model File…</source>
+        <translation>Modelldatei wählen …</translation>
+    </message>
+    <message>
+        <source>Use the Standard Model</source>
+        <translation>Standardmodell verwenden</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>%1 passed the test transcription and is used now instead of the standard model.</source>
+        <translation>%1 hat die Test-Transkription bestanden und wird jetzt statt des Standardmodells verwendet.</translation>
+    </message>
+    <message>
+        <source>%1 is not used: %2</source>
+        <translation>%1 wird nicht verwendet: %2</translation>
+    </message>
+    <message>
+        <source>The model in use stays.</source>
+        <translation>Das verwendete Modell bleibt.</translation>
+    </message>
+    <message>
+        <source>Model File</source>
+        <translation>Modelldatei</translation>
+    </message>
+    <message>
+        <source>whisper.cpp models (*.bin);;All files (*)</source>
+        <translation>whisper.cpp-Modelle (*.bin);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>In use: %1 (%2), your model file. %3</source>
+        <translation>In Gebrauch: %1 (%2), Ihre Modelldatei. %3</translation>
+    </message>
+    <message>
+        <source>In use: the standard model (your model file %1 is no longer there or was changed).</source>
+        <translation>In Gebrauch: das Standardmodell (Ihre Modelldatei %1 ist nicht mehr da oder wurde geändert).</translation>
+    </message>
+    <message>
+        <source>In use: the standard model, Whisper large-v3-turbo (8 bit).</source>
+        <translation>In Gebrauch: das Standardmodell, Whisper large-v3-turbo (8 Bit).</translation>
+    </message>
+    <message>
+        <source>The test recording of Speech Transcription is not there: install the add-on Speech Transcription first. The model in use stays.</source>
+        <translation>Die Testaufnahme der Spracherkennung fehlt: Installieren Sie zuerst das Add-on Speech Transcription. Das verwendete Modell bleibt.</translation>
+    </message>
+    <message>
+        <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
+        <translation>%1 (%2) wird geprüft: Eine Test-Transkription läuft in einem eigenen Prozess. Das kann eine Minute oder länger dauern …</translation>
+    </message>
+    <message>
+        <source>The standard model is used again.</source>
+        <translation>Das Standardmodell wird wieder verwendet.</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelTool</name>
+    <message>
+        <source>Transcription &amp;Model…</source>
+        <translation>Transcription &amp;Model …</translation>
+    </message>
+    <message>
+        <source>Use a model file of your own for Speech Transcription</source>
+        <translation>Eine eigene Modelldatei für die Spracherkennung verwenden</translation>
     </message>
 </context>
 </TS>

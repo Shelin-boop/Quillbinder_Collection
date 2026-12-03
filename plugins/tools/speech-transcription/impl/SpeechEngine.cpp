@@ -124,8 +124,11 @@ public:
     {
         if (!host)
             return nullptr;
-        const qbai_api *api = host->aiEngine(QBAI_API_VERSION);
-        return api ? api : host->aiEngine(1);
+        // the newest the program knows, then the older ones an older engine package still serves (3, 2, 1)
+        for (int v = QBAI_API_VERSION; v >= 1; --v)
+            if (const qbai_api *api = host->aiEngine(v))
+                return api;
+        return nullptr;
     }
     QString engineVersion() const
     {

@@ -5,6 +5,25 @@ Manual in the program) describes every function.
 
 ## 0.100.0 (in work)
 
+**Speech Transcription 1.11: record first, one model, the add-on "Transcription Model" (item 140)**
+
+- **No live transcription.** The microphone button only records; the writer starts the text with **Transcribe** or **Transcribe All**. "Transcribe live" and
+  "Write into the text as I speak" are gone from the options and the menus; **Insert at Cursor** stays. A transcription shows a progress bar and can be
+  cancelled.
+- **One model**: `ggml-large-v3-turbo-q8_0.bin` (874,188,075 bytes, SHA-256 checked), always from whisper.cpp's files on Hugging Face (Qt Network, all
+  systems). It is a catalog entry (`whisper-large-v3-turbo-q8`, with a per-file `url` that the catalog now understands). The other models, the field for
+  another address, "Use a File I Downloaded" and the add-on's own model folder are removed. A failed download shows the error with the hint "Another model
+  can be installed via add-on."
+- **Transcribe is struck through while the model is missing**; a click opens the download window (new `ToolHost::showAiModels`, interface 1.4, API 140).
+  Recording works without the model.
+- **From 0.99.0 on** the old model settings switch over to the one model at the first start; the old model files are listed for removal in the download
+  window.
+- **New official add-on "Transcription Model"** (`addons/transcription-model`, `official-addons/transcription-model.json`; all three systems, Qt only): the
+  writer picks a whisper.cpp model file; it is checked for its format and by a test transcription of a short clip in a separate process of the program
+  (`--check-asr-model`, `core/AsrCheck.*`), so a bad file cannot crash the program. While the add-on is on its model replaces large-v3-turbo; without it
+  large-v3-turbo applies again (downloaded if missing). The Speech plugin finds a model of an enabled add-on through `contentDirs`.
+- Checks: suite `v0100g`; the speech suites v061, v0990m, w4c and the interface checks follow the changes.
+
 **Read Aloud: the style clips (release `models-6`)**
 
 - **25 style clips for each of the six designed voices** in each of the seven languages (5 emotion steps from whiny to happy x 5 expression

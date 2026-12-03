@@ -12,6 +12,7 @@
 #include "core/Platform.h"
 #include "text/TextUtil.h"
 #include "ui/AiInstallPanel.h"
+#include "ui/AiModelWindow.h"
 #include "ui/MainWindow.h"
 
 #include <QCoreApplication>
@@ -388,6 +389,11 @@ QString Host::aiModelFile(const QString &modelId, const QString &role) const
 {
     const ai::CatalogModel *m = ai::Catalog::builtIn().model(modelId);
     return m ? ai::modelFile(*m, role) : QString();
+}
+
+void Host::showAiModels(const QStringList &kinds, const QString &select)
+{
+    AiModelWindow::open(kinds, m_window, select);
 }
 
 tools::ToolModels *Host::models(tools::ToolInterface *tool)

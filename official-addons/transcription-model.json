@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "id": "transcription-model",
+  "name": "Transcription Model",
+  "version": "1.0",
+  "repository": "Shelin-boop/Quillbinder_Collection",
+  "commit": "ccd10bc07269eb5189cacd24b1de1b1f8ab52acd",
+  "author": "The Quillbinder project",
+  "license": "GPL-3.0-or-later",
+  "reviewed": "2026-12-02",
+  "summary": "Lets Speech Transcription use a speech model file of your own instead of its standard model, after checking it: the description in the file and a test transcription that runs in a process of its own. Needs the add-on Speech Transcription.",
+  "build": {
+    "packages": [
+      "ninja-build"
+    ],
+    "steps": [
+      "cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=\"$QT_DIR\" -DQB_BUILD_TESTS=OFF",
+      "cmake --build build --target qb-transcription-model",
+      "addons/transcription-model/make-addon.sh build \"$OUT\" linux"
+    ]
+  },
+  "windows": {
+    "commit": "ccd10bc07269eb5189cacd24b1de1b1f8ab52acd",
+    "reviewed": "2026-12-02",
+    "build": {
+      "steps": [
+        "cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=\"$QT_DIR\" -DQB_BUILD_TESTS=OFF",
+        "cmake --build build --target qb-transcription-model",
+        "addons/transcription-model/make-addon.sh build \"$(cygpath -u \"$OUT\")\" windows-x64"
+      ]
+    }
+  },
+  "android": {
+    "commit": "ccd10bc07269eb5189cacd24b1de1b1f8ab52acd",
+    "reviewed": "2026-12-02",
+    "build": {
+      "steps": [
+        "cmake -S . -B build-android -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=\"$QT_DIR/lib/cmake/Qt6/qt.toolchain.cmake\" -DQT_HOST_PATH=\"$QT_HOST_DIR\" -DANDROID_SDK_ROOT=\"$ANDROID_SDK_ROOT\" -DANDROID_NDK_ROOT=\"$ANDROID_NDK_ROOT\" -DQB_BUILD_TESTS=OFF",
+        "cmake --build build-android --target qb-transcription-model",
+        "addons/transcription-model/make-addon.sh build-android \"$OUT\" android-arm64"
+      ]
+    }
+  }
+}

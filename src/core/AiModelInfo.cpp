@@ -1,5 +1,6 @@
 #include "core/AiModelInfo.h"
 
+#include "core/Paths.h"
 #include "core/SystemMemory.h"
 
 #include <QCoreApplication>
@@ -73,20 +74,32 @@ qint64 sizeOnDisk(const CatalogModel &m) { return folderSize(modelDir(m.id)); }
 
 void setRemovedFilesProvider(RemovedFilesProvider p) { provider() = std::move(p); }
 
+QString legacySpeechModelsDir() { return dataDir() + QStringLiteral("/tools/speech-transcription/models"); }
+
 QList<RemovedFile> removedModelFiles()
 {
-    if (provider())
-        return provider()();
     QList<RemovedFile> out;
-    const Catalog &cat = Catalog::builtIn();
-    const QDir root(modelsRoot());
-    for (const QFileInfo &fi : root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden, QDir::Name)) {
-        if (cat.model(fi.fileName()))
-            continue;
+    if (provider()) {
+        out = provider()();
+    } else {
+        const Catalog &cat = Catalog::builtIn();
+        const QDir root(modelsRoot());
+        for (const QFileInfo &fi : root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden, QDir::Name)) {
+            if (cat.model(fi.fileName()))
+                continue;
+            RemovedFile r;
+            r.path = fi.absoluteFilePath();
+            r.label = fi.fileName();
+            r.size = folderSize(r.path);
+            out << r;
+        }
+    }
+    const QDir old(legacySpeechModelsDir());
+    for (const QFileInfo &fi : old.entryInfoList(QDir::Files | QDir::Hidden, QDir::Name)) {
         RemovedFile r;
         r.path = fi.absoluteFilePath();
         r.label = fi.fileName();
-        r.size = folderSize(r.path);
+        r.size = fi.size();
         out << r;
     }
     return out;

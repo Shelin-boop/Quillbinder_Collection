@@ -484,7 +484,7 @@ if(ANDROID)
   # androiddeployqt puts that folder's libraries beside the program's inside the APK (QT_ANDROID_EXTRA_PLUGINS),
   # where compile/PluginManager.cpp finds them by their names.
   set(QB_APK_PLUGINS "")
-  foreach(plugin markdown-exporter qb-name-generator qb-scratch-pad qb-text-statistics qb-import-word97 qb-import-web)
+  foreach(plugin markdown-exporter qb-name-generator qb-scratch-pad qb-text-statistics qb-transcription-model qb-import-word97 qb-import-web)
     if(TARGET ${plugin})
       set_target_properties(${plugin} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/apk-plugins")
       list(APPEND QB_APK_PLUGINS ${plugin})

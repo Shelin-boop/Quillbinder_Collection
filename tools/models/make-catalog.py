@@ -140,9 +140,9 @@ def build(args):
 
 def models_json(args):
     defs, sources = load(args.defs), load(args.sources)
-    kept = []   # the style packs (release models-6) already in the file stay: this mode writes the entries of models-5
+    kept = []   # the style packs (release models-6) and the speech model at its own address (0.100.0) already in the file stay: this mode writes the entries of models-5
     if os.path.isfile(args.target):
-        kept = [m for m in load(args.target).get("models", []) if "stylepack" in m.get("kinds", [])]
+        kept = [m for m in load(args.target).get("models", []) if {"stylepack", "asr"} & set(m.get("kinds", []))]
     measured = {}
     if args.catalog:
         for m in load(args.catalog)["models"]:

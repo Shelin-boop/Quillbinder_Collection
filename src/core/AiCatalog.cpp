@@ -33,6 +33,9 @@ CatalogFile fileFrom(const QJsonObject &o)
     CatalogFile f;
     f.name = o.value(QStringLiteral("name")).toString();
     f.asset = o.value(QStringLiteral("asset")).toString();
+    f.url = o.value(QStringLiteral("url")).toString();
+    if (!f.url.startsWith(QLatin1String("https://")))
+        f.url.clear();   // a file of its own address comes over https only
     f.size = qint64(o.value(QStringLiteral("size")).toDouble());
     f.sha256 = o.value(QStringLiteral("sha256")).toString().toLower();
     for (const QJsonValue &p : o.value(QStringLiteral("parts")).toArray())
@@ -77,7 +80,7 @@ bool CatalogModel::published() const
         for (const CatalogFile &p : f.parts)
             if (p.sha256.size() != 64 || p.asset.isEmpty())
                 return false;
-        if (f.parts.isEmpty() && f.asset.isEmpty())
+        if (f.parts.isEmpty() && f.asset.isEmpty() && f.url.isEmpty())
             return false;
     }
     return !files.isEmpty();
@@ -257,7 +260,9 @@ QString fileAddress(const CatalogModel &m, const CatalogFile &f)
 {
     const QString source = QB_TEST_ENV("QB_AI_MODEL_SOURCE");
     if (!source.isEmpty())
-        return fromSource(source, f.asset);
+        return fromSource(source, f.asset.isEmpty() ? f.name : f.asset);   // the tests serve a file of its own address by its name
+    if (!f.url.isEmpty())
+        return f.url;
     return QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + m.release + QLatin1Char('/') + f.asset;
 }
 

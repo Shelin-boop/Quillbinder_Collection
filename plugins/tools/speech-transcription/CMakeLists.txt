@@ -1,10 +1,10 @@
 # Add-on "Speech Transcription" (0.61): two libraries (see SpeechApi.h).
-#  - libqb-speech.so       the writing tool the program loads (Qt Widgets, Network) -> build/tool-plugins/
+#  - libqb-speech.so       the writing tool the program loads (Qt Widgets) -> build/tool-plugins/
 #  - libqb-speech-impl.so  the engine: Qt Multimedia, recognition through the program's AI engine (1.10) -> build/tool-plugins/speech/
 # Without Qt Multimedia only the tool is built (it then says that its engine is missing).
 # packaging/linux/build-addons.sh puts both into the add-on with the libraries of addons/speech-transcription/stage.sh.
 qb_tool_plugin(qb-speech SpeechTool.cpp SpeechTool.h SpeechLogic.cpp SpeechLogic.h SpeechApi.h)
-target_link_libraries(qb-speech PRIVATE Qt6::Network ${CMAKE_DL_LIBS})
+target_link_libraries(qb-speech PRIVATE ${CMAKE_DL_LIBS})
 
 find_package(Qt6 QUIET COMPONENTS Multimedia)
 # 1.10 (0.99.0): the engine has no whisper.cpp of its own any more: the recognition runs in the program's AI engine (package
