@@ -246,6 +246,10 @@ QNetworkReply *UpdateChecker::get(const QString &address)
     QNetworkRequest req{QUrl(address)};
     // a plain request: the program's name as the sender's name, nothing else (no version, no system, no cookies)
     req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral(QB_APP_NAME));
+    // 0.100.0 (AU-07): no language either. Qt always adds the system's language as Accept-Language (an empty value is replaced
+    // by it, "en,*" for the C locale, and there is no way to leave the line out); "*" ("any language") is what it sends then,
+    // and names none
+    req.setRawHeader("Accept-Language", QByteArrayLiteral("*"));
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     req.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
     req.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);

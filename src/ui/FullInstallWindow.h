@@ -34,6 +34,7 @@ private:
 };
 
 // The command line's work: returns the exit code (0: everything installed or nothing to do).
-int runInstallFolder(int &argc, char **argv, const QString &folder);
+// builtin (0.100.0, item 145): the folder holds the program's own parts (addons::installBuiltin), not the full version's add-ons
+int runInstallFolder(int &argc, char **argv, const QString &folder, bool builtin = false);
 
 } // namespace qb

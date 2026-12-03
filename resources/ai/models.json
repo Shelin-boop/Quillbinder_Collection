@@ -712,15 +712,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 66,
    "memoryMB": 0,
    "model": "read-aloud-styles-en.zip",
    "files": [
     {
      "name": "read-aloud-styles-en.zip",
      "asset": "read-aloud-styles-en.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 68752957,
+     "sha256": "322b85483a5731d33b5f633a7db944057a47498ba608df93a88bd5f2bb7c510c"
     }
    ]
   },
@@ -741,15 +741,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 77,
    "memoryMB": 0,
    "model": "read-aloud-styles-de.zip",
    "files": [
     {
      "name": "read-aloud-styles-de.zip",
      "asset": "read-aloud-styles-de.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 80717967,
+     "sha256": "b40ffa1db96b5cdacbb84b337f2ea758c2311a44f26fcb0ea1197fa4c8c64739"
     }
    ]
   },
@@ -770,15 +770,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 72,
    "memoryMB": 0,
    "model": "read-aloud-styles-es.zip",
    "files": [
     {
      "name": "read-aloud-styles-es.zip",
      "asset": "read-aloud-styles-es.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 74984042,
+     "sha256": "910af157f6851235741f6440e2d32b3f5a6ad4a0bbb39487d10f25a7afb654ee"
     }
    ]
   },
@@ -799,15 +799,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 69,
    "memoryMB": 0,
    "model": "read-aloud-styles-fr.zip",
    "files": [
     {
      "name": "read-aloud-styles-fr.zip",
      "asset": "read-aloud-styles-fr.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 72282143,
+     "sha256": "a0d5146329404f64fc5bff9933dc29709f3e47c5d97859c7d23f0dd8477b0dcb"
     }
    ]
   },
@@ -828,15 +828,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 82,
    "memoryMB": 0,
    "model": "read-aloud-styles-pt.zip",
    "files": [
     {
      "name": "read-aloud-styles-pt.zip",
      "asset": "read-aloud-styles-pt.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 85246220,
+     "sha256": "c58acccb9d2f719c4ee5bb36a40be93d1a936836c2f9d5e7c7857f0eb13d4eff"
     }
    ]
   },
@@ -857,15 +857,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 76,
    "memoryMB": 0,
    "model": "read-aloud-styles-it.zip",
    "files": [
     {
      "name": "read-aloud-styles-it.zip",
      "asset": "read-aloud-styles-it.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 78704597,
+     "sha256": "9de8c9c2e54bc6e9e1a00b5f13fc4b42c3870c3c46990e6358465af85ca30098"
     }
    ]
   },
@@ -886,15 +886,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 72,
    "memoryMB": 0,
    "model": "read-aloud-styles-ru.zip",
    "files": [
     {
      "name": "read-aloud-styles-ru.zip",
      "asset": "read-aloud-styles-ru.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 74956775,
+     "sha256": "cdf77ec2ef2e33782264d57b008598deec144ec888ddd8caa87f4dd026186faf"
     }
    ]
   },
@@ -907,12 +907,22 @@
    ],
    "engine": "whisper",
    "languages": [
-    "en", "de", "es", "fr", "pt", "it", "ru", "id", "tr", "pl", "nl"
+    "en",
+    "de",
+    "es",
+    "fr",
+    "pt",
+    "it",
+    "ru",
+    "id",
+    "tr",
+    "pl",
+    "nl"
    ],
    "license": "MIT",
    "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
    "credit": "Whisper large-v3-turbo by OpenAI (MIT License), converted for whisper.cpp by Georgi Gerganov",
-   "source": "https://huggingface.co/ggerganov/whisper.cpp (ggml-large-v3-turbo-q8_0.bin)",
+   "source": "https://huggingface.co/ggerganov/whisper.cpp at commit 5359861c739e955e79d9a303bcbc70fb988958b1 (ggml-large-v3-turbo-q8_0.bin)",
    "nonCommercial": false,
    "sizeMB": 874,
    "memoryMB": 1600,
@@ -920,9 +930,145 @@
    "files": [
     {
      "name": "ggml-large-v3-turbo-q8_0.bin",
-     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin",
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin",
      "size": 874188075,
      "sha256": "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1"
+    }
+   ]
+  },
+  {
+   "id": "kokoro-en",
+   "title": "Kokoro English (int8)",
+   "summary": "A small, fast voice that reads English text aloud on computers that are too slow or have too little memory for Qwen3-TTS: one female and one male voice.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "kokoro",
+   "languages": [
+    "en"
+   ],
+   "voices": [
+    "af_heart",
+    "am_michael"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Kokoro-82M by hexgrad (Apache License 2.0); the ONNX files of kokoro-onnx by thewh1teagle (MIT License); text to phonemes by espeak-ng (GPL-3.0-or-later)",
+   "source": "github.com/thewh1teagle/kokoro-onnx, release model-files-v1.1: kokoro-v1.0.int8.onnx and voices-v1.0.bin, copied unchanged",
+   "release": "models-7",
+   "nonCommercial": false,
+   "sizeMB": 143,
+   "memoryMB": 500,
+   "model": "kokoro-v1.0.int8.onnx",
+   "extra": "voices-v1.0.bin",
+   "files": [
+    {
+     "name": "kokoro-v1.0.int8.onnx",
+     "asset": "kokoro-v1.0.int8.onnx",
+     "size": 0,
+     "sha256": ""
+    },
+    {
+     "name": "voices-v1.0.bin",
+     "asset": "voices-v1.0.bin",
+     "size": 0,
+     "sha256": ""
+    },
+    {
+     "name": "LICENSES.txt",
+     "asset": "kokoro-LICENSES.txt",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "kokoro-de-victoria",
+   "title": "Kokoro German, Victoria (int8)",
+   "summary": "A small, fast voice that reads German text aloud on computers that are too slow or have too little memory for Qwen3-TTS: the female voice Victoria (no real person's voice: a synthetic voice).",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "kokoro",
+   "languages": [
+    "de"
+   ],
+   "voices": [
+    "victoria"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Kikiri German Victoria by kikiri-tts (Apache License 2.0), a fine-tune of Kokoro-82M by hexgrad (Apache License 2.0); exported to ONNX and quantized to 8 bits by Quillbinder; text to phonemes by espeak-ng (GPL-3.0-or-later)",
+   "source": "kikiri-tts/kikiri-german-victoria at commit ce81e200ff9203e1a3b042cd678c48e3ffb85cef (kikiri_german_victoria_ep10.pth, voices/victoria.pt), exported by tools/models/kokoro-export.py (job german of models-7.yml)",
+   "release": "models-7",
+   "nonCommercial": false,
+   "sizeMB": 100,
+   "memoryMB": 500,
+   "model": "kokoro-de-victoria.int8.onnx",
+   "extra": "voices-de-victoria.npz",
+   "files": [
+    {
+     "name": "kokoro-de-victoria.int8.onnx",
+     "asset": "kokoro-de-victoria.int8.onnx",
+     "size": 0,
+     "sha256": ""
+    },
+    {
+     "name": "voices-de-victoria.npz",
+     "asset": "voices-de-victoria.npz",
+     "size": 0,
+     "sha256": ""
+    },
+    {
+     "name": "LICENSES.txt",
+     "asset": "kokoro-LICENSES.txt",
+     "size": 0,
+     "sha256": ""
+    }
+   ]
+  },
+  {
+   "id": "kokoro-de-martin",
+   "title": "Kokoro German, Martin (int8)",
+   "summary": "A small, fast voice that reads German text aloud on computers that are too slow or have too little memory for Qwen3-TTS: the male voice Martin (no real person's voice: a synthetic voice).",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "kokoro",
+   "languages": [
+    "de"
+   ],
+   "voices": [
+    "martin"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Kikiri German Martin by kikiri-tts (Apache License 2.0), a fine-tune of Kokoro-82M by hexgrad (Apache License 2.0); exported to ONNX and quantized to 8 bits by Quillbinder; text to phonemes by espeak-ng (GPL-3.0-or-later)",
+   "source": "kikiri-tts/kikiri-german-martin at commit 1e9dcd16ed48fda0a7a1f62e5e37130a5fdf10d9 (kikiri_german_martin_ep10.pth, voices/martin.pt), exported by tools/models/kokoro-export.py (job german of models-7.yml)",
+   "release": "models-7",
+   "nonCommercial": false,
+   "sizeMB": 100,
+   "memoryMB": 500,
+   "model": "kokoro-de-martin.int8.onnx",
+   "extra": "voices-de-martin.npz",
+   "files": [
+    {
+     "name": "kokoro-de-martin.int8.onnx",
+     "asset": "kokoro-de-martin.int8.onnx",
+     "size": 0,
+     "sha256": ""
+    },
+    {
+     "name": "voices-de-martin.npz",
+     "asset": "voices-de-martin.npz",
+     "size": 0,
+     "sha256": ""
+    },
+    {
+     "name": "LICENSES.txt",
+     "asset": "kokoro-LICENSES.txt",
+     "size": 0,
+     "sha256": ""
     }
    ]
   }

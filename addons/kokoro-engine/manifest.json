@@ -1,0 +1,15 @@
+{
+  "id": "kokoro-engine",
+  "name": "Kokoro Engine",
+  "version": "1.0",
+  "description": "The engine of Kokoro, the small reading voice of Read Aloud for computers that are too slow or have too little memory for Qwen3-TTS (English and German). It is installed from the settings page of Read Aloud and loaded only while Kokoro reads. It holds no models: they are downloaded on that page. Nothing is sent anywhere.",
+  "author": "Quillbinder",
+  "minApp": "0.100.0",
+  "whatsNew": [
+    "The first version"
+  ],
+  "details": [
+    "ONNX Runtime by Microsoft (the official build for Linux x64, unchanged; the computations run on the processor) and espeak-ng (the text to phonemes; English and German data only).",
+    "Quillbinder reaches it through its small wrapper libqbkokoro; the program itself links none of these libraries. The sound and the pitch of the reading come from the AI Engine package, which Read Aloud needs as well."
+  ]
+}

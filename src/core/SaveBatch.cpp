@@ -291,7 +291,9 @@ bool Batch::stage(const QString &target, const QByteArray &data, const QString &
 bool Batch::stageFile(const QString &target, const QString &source, const QString &title, const QString &place, QString *error,
                       bool asStored)
 {
-    if (collab::gate().active() || (!asStored && vault::seals(target)) || vault::seals(source)) {
+    // LIVESYNC-8: decided per path, not per process: inside the service's own work (ServiceScope) the gate passes, so a received
+    // file is streamed also while a window of a shared project is open
+    if ((collab::gate().active() && collab::gate().decide(target).verdict != collab::Verdict::Pass) || (!asStored && vault::seals(target)) || vault::seals(source)) {
         QByteArray bytes;
         if (!vault::readFile(source, &bytes, error))
             return false;

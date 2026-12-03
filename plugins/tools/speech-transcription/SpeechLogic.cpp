@@ -41,7 +41,7 @@ const CatalogEntry *catalogEntry(const QString &id)
 
 QString recommendedModel() { return QStringLiteral("large-v3-turbo-q8"); }
 
-QString officialBase() { return QStringLiteral("https://huggingface.co/ggerganov/whisper.cpp/resolve/main"); }
+QString officialBase() { return QStringLiteral("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1"); }
 
 QString downloadUrl(const CatalogEntry &e) { return officialBase() + QLatin1Char('/') + e.file; }
 
@@ -542,34 +542,49 @@ bool WavWriter::open(const QString &file, QString *error)
     m_path = file;
     m_samples = 0;
     m_sinceHeader = 0;
-    d->f.write(QByteArray(44, '\0'));
-    updateHeader();
+    m_error.clear();
+    if (d->f.write(QByteArray(44, '\0')) != 44 || !updateHeader()) {
+        if (error)
+            *error = QObject::tr("The recording cannot be written: %1").arg(m_error.isEmpty() ? d->f.errorString() : m_error);
+        d->f.close();
+        delete d;
+        d = nullptr;
+        return false;
+    }
     return true;
 }
 
 bool WavWriter::isOpen() const { return d && d->f.isOpen(); }
 
-void WavWriter::write(const float *samples, int n)
+bool WavWriter::write(const float *samples, int n)
 {
-    if (!isOpen() || n <= 0)
-        return;
+    if (!isOpen() || failed())
+        return false;
+    if (n <= 0)
+        return true;
     QByteArray b(n * 2, Qt::Uninitialized);
     auto *p = reinterpret_cast<uchar *>(b.data());
     for (int i = 0; i < n; ++i) {
         const int v = qBound(-32768, int(std::lround(samples[i] * 32767.f)), 32767);
         qToLittleEndian<qint16>(qint16(v), p + 2 * i);
     }
-    d->f.write(b);
+    if (d->f.write(b) != b.size()) {
+        m_error = d->f.errorString();
+        if (m_error.isEmpty())
+            m_error = QObject::tr("not all of the sound could be written");
+        return false;
+    }
     m_samples += n;
     m_sinceHeader += n;
     if (m_sinceHeader >= 16000) // about once a second
-        updateHeader();
+        return updateHeader();
+    return true;
 }
 
-void WavWriter::updateHeader()
+bool WavWriter::updateHeader()
 {
     if (!isOpen())
-        return;
+        return false;
     m_sinceHeader = 0;
     const quint32 dataBytes = quint32(qMin<qint64>(m_samples * 2, 0xffffffffLL - 36));
     QByteArray h(44, '\0');
@@ -587,17 +602,21 @@ void WavWriter::updateHeader()
     memcpy(p + 36, "data", 4);
     qToLittleEndian<quint32>(dataBytes, p + 40);
     const qint64 at = d->f.pos();
-    d->f.seek(0);
-    d->f.write(h);
-    d->f.seek(at);
-    d->f.flush();
+    if (!d->f.seek(0) || d->f.write(h) != h.size() || !d->f.seek(at) || !d->f.flush()) {
+        m_error = d->f.errorString();
+        if (m_error.isEmpty())
+            m_error = QObject::tr("the recording's header could not be written");
+        return false;
+    }
+    return true;
 }
 
 void WavWriter::close()
 {
     if (!d)
         return;
-    updateHeader();
+    if (!failed())
+        updateHeader();
     d->f.close();
     delete d;
     d = nullptr;

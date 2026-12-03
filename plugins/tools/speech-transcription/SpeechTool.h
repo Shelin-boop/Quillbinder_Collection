@@ -28,6 +28,7 @@ class QPushButton;
 class QProgressBar;
 class QTimer;
 class QToolButton;
+class QShowEvent;
 class SpeechTool;
 
 // The inspector tab: the transcriptions, newest first, and the text of the one chosen.
@@ -72,8 +73,12 @@ public slots:
     // 0.100.0: the model came or went (the program's download window, the add-on "Transcription Model"): Transcribe is struck
     // through while there is none
     void refreshModelState();
+    void setModelCheckAlways(bool on) { m_forceModelCheck = on; }
     bool transcribeStruckThrough() const { return m_modelMissing; }
     int transcribeProgress() const;      // percent of the recording being written, -1: none
+
+protected:
+    void showEvent(QShowEvent *e) override;
 
 private:
     void load(const QString &file);
@@ -94,6 +99,7 @@ private:
     QPushButton *m_transCancel;
     QTimer *m_modelTimer;
     bool m_modelMissing = false;
+    bool m_forceModelCheck = false;   // tests: the panel is not shown in an offscreen run
     int m_percent = -1;
     QTimer *m_saveTimer;
     QFileSystemWatcher *m_watch;
@@ -164,6 +170,7 @@ public slots:
     void cancelTranscription();
     bool isTranscribingRecording() const;
     QStringList queuedRecordings() const { return m_queue; }
+    void forgetQueued(const QString &wavFile) { m_queue.removeAll(wavFile); }   // renamed or deleted while it waited
     bool isBusy() const;
     bool isRecording() const;
     QString lastError() const { return m_lastError; }
@@ -180,7 +187,10 @@ private:
     void updateCommand();
     bool startRecordOnly(const QString &wavFile);
     void finishRecordingText();
+    void startNextQueued();             // TRANSCRIPTION-15: the next waiting recording that can start
+    bool refuseRecording();             // TRANSCRIPTION-4: a transcription runs; says so
     void migrateSettings();
+    bool hostSupported() const;   // the program's tool interface is 1.4 or later (0.100.0)
 
     qb::tools::ToolHost *m_host = nullptr;
     QPointer<TranscriptPanel> m_panel;
@@ -191,6 +201,8 @@ private:
     QString m_tail;            // the end of the file being written (to join the next piece)
     QString m_transcribingWav; // the recording whose text is being written (0.64)
     bool m_transcribeStopped = false;
+    bool m_runFailed = false;  // TRANSCRIPTION-3: a piece or the model failed, or the text could not be written: the run is not complete
+    QString m_runError;
     QStringList m_queue;       // recordings waiting for Transcribe
     QString m_lastError;
 };

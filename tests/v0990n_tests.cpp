@@ -10,12 +10,14 @@
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/ReadAloud.h"
+#include "core/ReadAloudPresets.h"
 #include "core/Zip.h"
 #include "core/BinderModel.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/MainWindow.h"
 #include <QSplitter>
+#include "ui/AiEngineBar.h"
 #include "ui/ReadAloudController.h"
 #include "ui/ReadAloudPage.h"
 #include "ui/TextEditor.h"
@@ -310,7 +312,7 @@ int main(int argc, char **argv)
         check(voice && voice->popupMode() == QToolButton::InstantPopup && voice->menu() == ctl->voiceMenu(),
               QStringLiteral("a small Voice button with a menu"));
         check(ctl->playAction() && ctl->stopAction() && !ctl->stopAction()->isEnabled(), QStringLiteral("Play/Pause and Stop; Stop is off while nothing is read"));
-        check(ctl->tooltip() == QString::fromUtf8("Female 1 · Neutral · Medium") && voice->toolTip() == ctl->tooltip(),
+        check(ctl->tooltip() == QString::fromUtf8("Female 1 · Neutral") && voice->toolTip() == ctl->tooltip(),
               QStringLiteral("the Voice button's tool tip shows the choice"), voice->toolTip());
         shot(&w, QStringLiteral("toolbar-window"));
         QPixmap p = w.readAloudBar()->grab();
@@ -373,13 +375,20 @@ int main(int argc, char **argv)
               QStringLiteral("the device choices: Automatic, the processor, each card"), choices.join(QLatin1Char(' ')));
     }
 
-    std::printf("== the voice menu\n");
+    std::printf("== the voice menu (0.100.0: the ticked presets)\n");
     {
+        readaloud::presets::resetAll();
         Settings s = Config::instance().get();
+        const QString lang = effectiveLanguage(s);
+        auto pid = [&](const QString &v, const QString &st) { return readaloud::presets::builtInId(lang, v, st); };
+        auto act = [&](const QString &v, const QString &st) { return findAction(ctl->voiceMenu(), QStringLiteral("readAloudPreset:") + pid(v, st)); };
         s.voice = QStringLiteral("female2");
         s.style = QStringLiteral("calm");
+        s.emotion = s.expression = 0;
+        s.presetId = pid(QStringLiteral("female2"), QStringLiteral("calm"));
         Config::instance().set(s);
-        check(ctl->voiceButton()->toolTip() == QString::fromUtf8("Female 2 · Calm · Medium"), QStringLiteral("the tool tip follows the choice"), ctl->voiceButton()->toolTip());
+        check(ctl->voiceButton()->toolTip() == QString::fromUtf8("Female 2 · Calm"), QStringLiteral("the tool tip names the preset chosen"), ctl->voiceButton()->toolTip());
+        readaloud::presets::setToolbar(s.presetId, true);
         ctl->fillMenu();
         QMenu *m = ctl->voiceMenu();
         QStringList heads;
@@ -389,12 +398,11 @@ int main(int argc, char **argv)
                 heads << a->text();
             noSub = noSub && !a->menu();
         }
-        check(heads == QStringList({QStringLiteral("Voice"), QStringLiteral("Style"), QStringLiteral("Speed")}) && noSub,
-              QStringLiteral("three groups with headings, no submenus"), heads.join(QLatin1Char(' ')));
+        check(heads == QStringList({QStringLiteral("Voice")}) && noSub && m->actions().size() >= 8,
+              QStringLiteral("one group with a heading (the ticked presets: the six neutral ones and Female 2 Calm), no submenus"), heads.join(QLatin1Char(' ')));
         check(m->actions().last()->text() == QString::fromUtf8("Read Aloud Settings…"), QStringLiteral("\"Read Aloud Settings...\" at the bottom"));
-        check(findAction(m, QStringLiteral("readAloud:female2"))->isChecked() && findAction(m, QStringLiteral("readAloud:calm"))->isChecked()
-                  && findAction(m, QStringLiteral("readAloud:medium"))->isChecked(),
-              QStringLiteral("the current choices are checked"));
+        check(act(QStringLiteral("female2"), QStringLiteral("calm"))->isChecked() && !act(QStringLiteral("female1"), QStringLiteral("neutral"))->isChecked(),
+              QStringLiteral("the current preset is checked"));
         // 0.100.0: Qwen3-TTS is the only model. Before any clip is installed every voice is greyed
         {
             s = Config::instance().get();
@@ -403,18 +411,14 @@ int main(int argc, char **argv)
             ctl->fillMenu();
             bool allGrey = true;
             for (const QString &v : voiceIds())
-                allGrey = allGrey && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + v)->isEnabled()
-                          && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + v)->toolTip() == QLatin1String("Voice not installed yet.");
-            check(allGrey, QStringLiteral("before its voices exist: every voice greyed \"Voice not installed yet.\""));
+                allGrey = allGrey && !act(v, QStringLiteral("neutral"))->isEnabled() && act(v, QStringLiteral("neutral"))->toolTip() == QLatin1String("Voice not installed yet.");
+            check(allGrey, QStringLiteral("before its voices exist: every preset greyed \"Voice not installed yet.\""));
             writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.wav"), wavFile(24000, 24000));
             writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.txt"), "A reference sentence.");
-            s = Config::instance().get();
-            s.voice = QStringLiteral("female1");   // the styles are offered for the chosen voice
-            Config::instance().set(s);
             ctl->fillMenu();
-            check(findAction(ctl->voiceMenu(), QStringLiteral("readAloud:female1"))->isEnabled() && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:female2"))->isEnabled()
-                      && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:neutral"))->isEnabled() && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:calm"))->isEnabled(),
-                  QStringLiteral("with the clip of Female 1 (Neutral): that voice and style are on, the others greyed"));
+            check(act(QStringLiteral("female1"), QStringLiteral("neutral"))->isEnabled() && !act(QStringLiteral("female2"), QStringLiteral("neutral"))->isEnabled()
+                      && !act(QStringLiteral("female2"), QStringLiteral("calm"))->isEnabled(),
+                  QStringLiteral("with the clip of Female 1 (Neutral): that preset is on, the others greyed"));
             ctl->voiceMenu()->popup(ctl->voiceButton()->mapToGlobal(QPoint(0, ctl->voiceButton()->height())));
             settle(200);
             ctl->voiceMenu()->grab().save(outDir + QStringLiteral("/voice-menu-qwen.png"));
@@ -430,28 +434,20 @@ int main(int argc, char **argv)
                 for (const QString &st : styleIds())
                     writeFile(voicesDir(QStringLiteral("en")) + QLatin1Char('/') + v + QLatin1Char('-') + st + QStringLiteral(".wav"), wavFile(24000, 24000));
             ctl->fillMenu();
-            bool voicesOn = true, stylesOn = true;
+            bool voicesOn = true;
             for (const QString &v : {QStringLiteral("female1"), QStringLiteral("female2"), QStringLiteral("female3"), QStringLiteral("male1")})
-                voicesOn = voicesOn && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + v)->isEnabled();
-            for (const QString &st : styleIds())
-                stylesOn = stylesOn && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + st)->isEnabled();
-            check(voicesOn && stylesOn && !findAction(ctl->voiceMenu(), QStringLiteral("readAloud:male2"))->isEnabled()
-                      && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:male2"))->toolTip() == QLatin1String("Voice not installed yet."),
-                  QStringLiteral("a pack with four voices: those and the three styles are on, a voice the pack lacks is greyed with the reason"));
-            bool speedOn = true;
-            for (const QString &sp : speedIds())
-                speedOn = speedOn && findAction(ctl->voiceMenu(), QStringLiteral("readAloud:") + sp)->isEnabled();
-            check(speedOn, QStringLiteral("the speeds are always available"));
+                voicesOn = voicesOn && act(v, QStringLiteral("neutral"))->isEnabled();
+            check(voicesOn && act(QStringLiteral("female2"), QStringLiteral("calm"))->isEnabled() && !act(QStringLiteral("male2"), QStringLiteral("neutral"))->isEnabled()
+                      && act(QStringLiteral("male2"), QStringLiteral("neutral"))->toolTip() == QLatin1String("Voice not installed yet."),
+                  QStringLiteral("a pack with four voices: their presets are on, a voice the pack lacks is greyed with the reason"));
             ctl->voiceMenu()->popup(ctl->voiceButton()->mapToGlobal(QPoint(0, ctl->voiceButton()->height())));
             settle(200);
             ctl->voiceMenu()->grab().save(outDir + QStringLiteral("/voice-menu-pack.png"));
             ctl->voiceMenu()->hide();
-            findAction(ctl->voiceMenu(), QStringLiteral("readAloud:male1"))->trigger();
-            check(Config::instance().get().voice == QLatin1String("male1") && QSettings().value(QStringLiteral("readaloud/voice")).toString() == QLatin1String("male1"),
+            act(QStringLiteral("male1"), QStringLiteral("neutral"))->trigger();
+            check(Config::instance().get().voice == QLatin1String("male1") && QSettings().value(QStringLiteral("readaloud/voice")).toString() == QLatin1String("male1")
+                      && Config::instance().get().presetId == pid(QStringLiteral("male1"), QStringLiteral("neutral")),
                   QStringLiteral("a choice is kept per device (the program's settings)"));
-            ctl->fillMenu();
-            findAction(ctl->voiceMenu(), QStringLiteral("readAloud:fast"))->trigger();
-            check(Config::instance().get().speed == QLatin1String("fast"), QStringLiteral("the speed choice"));
             QDir(voicesDir(QStringLiteral("en"))).removeRecursively();
             writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.wav"), wavFile(24000, 24000));
             writeFile(ai::modelsRoot() + QStringLiteral("/read-aloud-voices/female1-neutral.txt"), "A reference sentence.");
@@ -533,7 +529,7 @@ int main(int argc, char **argv)
                         packs += 100;
                 }
             langs.sort();
-            check(packs == 7 && langs == QStringList({"de", "en", "es", "fr", "it", "pt", "ru"}) && own.ofKinds({QStringLiteral("tts")}).size() == 1
+            check(packs == 7 && langs == QStringList({"de", "en", "es", "fr", "it", "pt", "ru"}) && [&] { int n = 0; for (const ai::CatalogModel &m : own.ofKinds({QStringLiteral("tts")})) n += m.engine != QLatin1String("kokoro"); return n; }() == 1
                       && own.ofKinds({QStringLiteral("voicepack")}).size() == 7,
                   QStringLiteral("the catalog has seven voice packs, one per Qwen language, and they are no \"tts\" models"), QString::number(packs));
 
@@ -725,6 +721,7 @@ int main(int argc, char **argv)
         mm.setClock([&] { return clockMs; });
         mm.setIdleMs(1000);
         mm.modelUsed(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8"));
+        settle(300);   // (the worker of the reading that just ended lets go of the model a moment after finished())
         clockMs += 5000;
         const QStringList gone = mm.unloadIdle();
         stats(&loaded, &loads, &dev, &thr);
@@ -834,7 +831,7 @@ int main(int argc, char **argv)
         Config::instance().reload();
         Settings s = Config::instance().get();
         s.device = QStringLiteral("auto");
-        s.model.clear();
+        s.model = QStringLiteral("qwen3-tts-1.7b-q8");   // (this catalog has three models; the page names none: the one in use is the setting's)
         s.language.clear();
         Config::instance().set(s);
         auto *page = new ReadAloudPage;
@@ -842,11 +839,11 @@ int main(int argc, char **argv)
         page->show();
         settle(400);
         QComboBox *lang = page->findChild<QComboBox *>(QStringLiteral("raLanguage"));
-        QComboBox *model = page->findChild<QComboBox *>(QStringLiteral("raModel"));
         QComboBox *device = page->findChild<QComboBox *>(QStringLiteral("raDevice"));
         QLabel *speed = page->findChild<QLabel *>(QStringLiteral("raSpeed"));
-        check(lang && model && device && speed && page->findChild<QWidget *>(QStringLiteral("aiInstallPanel")),
-              QStringLiteral("the page has language, model, device, the speed and the install panel (engine and models)"));
+        check(lang && device && speed && !page->findChild<QComboBox *>(QStringLiteral("raModel")) && page->findChild<QWidget *>(QStringLiteral("aiModelForm"))
+                  && page->findChild<AiEngineBar *>(),
+              QStringLiteral("the page has language, the short model form with the engine line (no model menu of its own), device and the speed (0.100.0)"));
         QStringList greyed;
         auto *lm = qobject_cast<QStandardItemModel *>(lang->model());
         for (int i = 0; i < lang->count(); ++i)
@@ -859,33 +856,15 @@ int main(int argc, char **argv)
                 says = says && lang->itemText(i).contains(QLatin1String("no model for this language yet"));
         check(greyed == QStringList({QStringLiteral("id"), QStringLiteral("nl"), QStringLiteral("pl"), QStringLiteral("tr")}) && says,
               QStringLiteral("languages: id, tr, pl and nl are greyed with \"no model for this language yet\""), greyed.join(QLatin1Char(' ')));
-        auto *mmod = qobject_cast<QStandardItemModel *>(model->model());
-        QStringList lines;
-        for (int i = 0; i < model->count(); ++i)
-            lines << model->itemText(i) + (mmod->item(i)->isEnabled() ? QString() : QStringLiteral(" [grey]"));
-        check(model->itemText(0).startsWith(QLatin1String("Automatic (Qwen3-TTS 1.7B Q8")) && lines.join(QLatin1Char('\n')).contains(QLatin1String("fits on Big Card"))
-                  && lines.join(QLatin1Char('\n')).contains(QLatin1String("fits in RAM")) == false,
-              QStringLiteral("models: Automatic with the default named; each shows its fit on this computer"), lines.join(QLatin1Char('|')));
-        // German: the big model does not fit: greyed
-        lang->setCurrentIndex(lang->findData(QStringLiteral("de")));
-        settle(300);
-        bool bigGrey = false;
-        for (int i = 0; i < model->count(); ++i)
-            if (model->itemText(i).contains(QLatin1String("1.7B")))
-                bigGrey = !mmod->item(i)->isEnabled() && model->itemText(i).contains(QLatin1String("does not fit (needs"));
-        check(bigGrey, QStringLiteral("a model that does not fit is greyed with \"does not fit\" and the size it needs"));
-        lang->setCurrentIndex(lang->findData(QStringLiteral("en")));
-        settle(300);
-        // the speed test
-        qputenv("QBAI_FAKE_SLOW_MS", "120");
-        model->setCurrentIndex(model->findData(QStringLiteral("qwen3-tts-0.6b-q8")));
-        check(waitFor([&] { return speed->text().contains(QLatin1String("Slower than real time")); }),
-              QStringLiteral("a model is chosen: the test sentence is measured; slower than real time is said, with the consequence"), speed->text());
-        check(speed->text().contains(QLatin1String("a few sentences")) && measuredSpeed(QStringLiteral("qwen3-tts-0.6b-q8"), QStringLiteral("auto")) > 1.0,
-              QStringLiteral("... \"generates a few sentences ahead before it plays\", and the figure is kept"));
+        // the speed test of the model in use
+        qputenv("QBAI_FAKE_SLOW_MS", "80");   // (a piece of 50 ms of sound takes 80 ms)
+        page->measure();
+        check(waitFor([&] { return speed->text().contains(QLatin1String("Slower than real time")); }, 60000),
+              QStringLiteral("the test sentence is measured; slower than real time is said, with the consequence"), speed->text());
+        check(speed->text().contains(QLatin1String("a few sentences")), QStringLiteral("... \"generates a few sentences ahead before it plays\""));
         shot(page, QStringLiteral("settings-page-slow"));
         qunsetenv("QBAI_FAKE_SLOW_MS");
-        model->setCurrentIndex(model->findData(QStringLiteral("qwen3-tts-1.7b-q8")));
+        page->measure();
         check(waitFor([&] { return speed->text().startsWith(QLatin1String("Faster than real time")); }), QStringLiteral("a fast model: faster than real time"), speed->text());
         // device
         QStringList dv;
@@ -894,11 +873,6 @@ int main(int argc, char **argv)
         check(dv.contains(QStringLiteral("auto")) && dv.contains(QStringLiteral("cpu")) && dv.contains(QStringLiteral("gpu:Small Card")), QStringLiteral("the device list: Automatic, processor, the fake cards"), dv.join(QLatin1Char(' ')));
         device->setCurrentIndex(device->findData(QStringLiteral("gpu:Small Card")));
         settle(300);
-        bool smallGrey = false;
-        for (int i = 0; i < model->count(); ++i)
-            if (model->itemData(i).toString() == QLatin1String("qwen3-tts-1.7b-q8"))
-                smallGrey = !mmod->item(i)->isEnabled();
-        check(smallGrey, QStringLiteral("a fixed card with too little free memory greys the model"));
         device->setCurrentIndex(device->findData(QStringLiteral("auto")));
         settle(200);
         bool hint = false;
@@ -906,13 +880,13 @@ int main(int argc, char **argv)
             hint = hint || l->text().contains(QLatin1String("General > AI Models"));
         check(hint, QStringLiteral("a pointer to the shared AI settings (cores, unload)"));
         shot(page, QStringLiteral("settings-page"));
-        model->setCurrentIndex(model->findData(QStringLiteral("qwen3-tts-0.6b-q8")));
         lang->setCurrentIndex(lang->findData(QStringLiteral("de")));
         settle(200);
         page->apply();
-        check(Config::instance().get().language == QLatin1String("de") && Config::instance().get().voice == QLatin1String("female1")
+        check(Config::instance().get().language == QLatin1String("de") && Config::instance().get().voice == presets::byId(Config::instance().get().presetId).voice
+                  && presets::byId(Config::instance().get().presetId).language == QLatin1String("de")
                   && QSettings().value(QStringLiteral("readaloud/language")).toString() == QLatin1String("de"),
-              QStringLiteral("OK keeps the page's choices per device and leaves the voice choices alone"));
+              QStringLiteral("OK keeps the page's choices per device (the language, and the same voice as a preset of that language, 0.100.0)"));
         delete page;
         s = Config::instance().get();
         s.language.clear();

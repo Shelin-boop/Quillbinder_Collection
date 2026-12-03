@@ -10,6 +10,8 @@
 #include "core/collab/PathClass.h"
 #include "core/collab/Service.h"
 #include "core/collab/net/DeviceIdentity.h"
+#include "core/SafeSave.h"
+#include "core/crypto/ProjectCrypto.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/CompareDialog.h"
 #include "ui/LiveSyncControl.h"
@@ -295,6 +297,27 @@ void LiveSyncGlue::begin(Project *project)
         const QString file = m_project ? m_project->indexPath() : QString();
         if (file.isEmpty())
             return;
+        // LIVESYNC-2: the folder is this device's own now. What the window captured and did not send yet is written into it, and the
+        // gate is left, so that the final save of closeProject() writes the files itself (before, it was captured and sent to a
+        // service that had dropped the project: the typing since the last save was lost)
+        {
+            collab::Follower *f = m_client->follower();
+            f->capture().setListener(nullptr);
+            f->capture().flush();
+            const QList<collab::ChangeSet> sets = f->capture().takeReady();
+            m_project->setFollower(nullptr);
+            const QString root = m_project->folderPath();
+            for (const collab::ChangeSet &set : sets)
+                for (const collab::FileChange &c : set.files) {
+                    const QString path = root + QLatin1Char('/') + c.path;
+                    if (c.kind == collab::FileChange::Put)
+                        safesave::writeFile(path, c.data);
+                    else if (c.kind == collab::FileChange::Remove)
+                        QFile::remove(path);
+                    else
+                        QDir(path).removeRecursively();
+                }
+        }
         QTimer::singleShot(0, m_window, [w = m_window, file] {
             if (w->closeProject())
                 w->openProject(file);
@@ -581,8 +604,10 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
         return;
     }
     if (a->kind == livesync::DraftAction::Compare) {
-        QTemporaryFile file(QDir::tempPath() + QStringLiteral("/qb-draft-XXXXXX.txt"));
-        if (!file.open()) {
+        // LIVESYNC-13: for an encrypted project the draft's text goes to the program's private folder, never to /tmp
+        const QString tempBase = crypto::tempFolderBase();
+        QTemporaryFile file(tempBase.isEmpty() ? QString() : tempBase + QStringLiteral("/qb-draft-XXXXXX.txt"));
+        if (tempBase.isEmpty() || !file.open()) {
             emit control.draftNote(tr("The draft cannot be shown: no temporary file."));
             return;
         }

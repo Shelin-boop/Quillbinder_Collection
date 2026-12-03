@@ -20,6 +20,8 @@ namespace sysinfo {
 // free space, the settings that matter for saving, the open project. The home
 // folder is written as "~".
 QString text(const Project *project);
+// The lines of the part "Project" of text(); `locked`: an encrypted project, which is not named (0.100.0; for the checks)
+QStringList projectLines(const Project *project, bool locked);
 // What may cause trouble soon: a nearly full or read-only drive, a network file
 // system, a project too large for a backup, little memory, long autosave, no
 // backups, recent crash or freeze reports. Also the first part of text().

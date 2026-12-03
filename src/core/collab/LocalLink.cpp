@@ -6,11 +6,54 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+#endif
+
 namespace qb {
 namespace collab {
 
 using net::Frame;
 using net::Link;
+
+// LIVESYNC-3: whether the other end of a connected local socket runs as the same user (SO_PEERCRED); true where the
+// system cannot tell (the socket itself is owner-only there)
+static bool peerIsSelf(QLocalSocket *s)
+{
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    const qintptr fd = s->socketDescriptor();
+    if (fd < 0)
+        return true;
+    struct ucred cr;
+    socklen_t len = sizeof(cr);
+    if (::getsockopt(static_cast<int>(fd), SOL_SOCKET, SO_PEERCRED, &cr, &len) != 0)
+        return false;
+    return cr.uid == ::geteuid();
+#else
+    Q_UNUSED(s);
+    return true;
+#endif
+}
+
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
+// a folder of the user's own for the socket: made 0700, refused when it is a link or belongs to someone else
+static bool privateSocketDir(const QString &dir, bool make)
+{
+    if (dir.isEmpty())
+        return false;
+    if (make) {
+        QDir().mkpath(dir);
+        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    }
+    struct stat st;
+    if (::lstat(QFile::encodeName(dir).constData(), &st) != 0)
+        return false;
+    return S_ISDIR(st.st_mode) && st.st_uid == ::geteuid() && (st.st_mode & 077) == 0;
+}
+#endif
 
 LocalLink::LocalLink(QLocalSocket *socket, QObject *parent) : Link(parent), m_sock(socket)
 {
@@ -21,9 +64,15 @@ LocalLink::LocalLink(QLocalSocket *socket, QObject *parent) : Link(parent), m_so
         if (m_state == State::Connecting || e == QLocalSocket::PeerClosedError)
             onGone();
     });
-    connect(socket, &QLocalSocket::connected, this, [this] { setState(State::Ready); });
+    connect(socket, &QLocalSocket::connected, this, [this, socket] {
+        if (!peerIsSelf(socket)) { // LIVESYNC-3: a service of another user is not ours
+            close(QStringLiteral("WRONG_PEER"));
+            return;
+        }
+        setState(State::Ready);
+    });
     if (socket->state() == QLocalSocket::ConnectedState)
-        m_state = State::Ready;
+        m_state = peerIsSelf(socket) ? State::Ready : State::Closed;
 }
 
 LocalLink::~LocalLink() = default;
@@ -46,11 +95,32 @@ QString LocalLink::serverName(const QString &dataDir)
     const QString run = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (!run.isEmpty() && QFileInfo(run).isDir()) {
         const QString path = QDir(run).filePath(name);
-        if (path.toUtf8().size() < 100)
+        if (path.toUtf8().size() < 100 && privateSocketDir(run, false))
+            return path;
+    }
+    // LIVESYNC-3: without a usable runtime folder (no logind, su, a folder that someone else made first) the socket
+    // still never goes to the shared temporary folder: it goes to a private folder of the user's own
+    const QStringList own = {QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/qb-ls"),
+                             QDir::homePath() + QStringLiteral("/.qb-ls")};
+    for (const QString &d : own) {
+        const QString path = QDir(d).filePath(name);
+        if (path.toUtf8().size() < 100 && privateSocketDir(d, true))
             return path;
     }
 #endif
     return name;
+}
+
+QString LocalLink::legacyServerName(const QString &dataDir)
+{
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
+    const QByteArray h = QCryptographicHash::hash(dataDir.toUtf8(), QCryptographicHash::Sha256).toHex().left(20);
+    const QString path = QDir::temp().filePath(QStringLiteral("qb-ls-") + QString::fromLatin1(h));
+    return path == serverName(dataDir) ? QString() : path;
+#else
+    Q_UNUSED(dataDir);
+    return QString();
+#endif
 }
 
 net::PeerInfo LocalLink::peer() const
@@ -126,8 +196,14 @@ LocalServer::LocalServer(QObject *parent) : QObject(parent)
 {
     m_server.setSocketOptions(QLocalServer::UserAccessOption);
     connect(&m_server, &QLocalServer::newConnection, this, [this] {
-        while (QLocalSocket *s = m_server.nextPendingConnection())
+        while (QLocalSocket *s = m_server.nextPendingConnection()) {
+            if (!peerIsSelf(s)) { // LIVESYNC-3
+                s->abort();
+                s->deleteLater();
+                continue;
+            }
             emit newLink(new LocalLink(s, this));
+        }
     });
 }
 
@@ -135,7 +211,7 @@ bool LocalServer::isServed(const QString &name, int timeoutMs)
 {
     QLocalSocket s;
     s.connectToServer(name);
-    const bool ok = s.waitForConnected(timeoutMs);
+    const bool ok = s.waitForConnected(timeoutMs) && peerIsSelf(&s);
     s.abort();
     return ok;
 }

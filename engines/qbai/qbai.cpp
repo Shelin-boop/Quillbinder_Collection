@@ -661,7 +661,7 @@ int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
         out->count = 0;
         out->rate = 0;
     }
-    if (!m || !p || p->size < int(sizeof(qbai_synth_params)) || !p->text || !*p->text || (!p->chunk && !out))
+    if (!m || !p || p->size < int(QBAI_SYNTH_V2_SIZE) || !p->text || !*p->text || (!p->chunk && !out))
         return fail(QBAI_BAD_ARGS, "bad arguments");
     if (m->kind == QBAI_TTS_QWEN)
         return synthQwen(m, p, out);

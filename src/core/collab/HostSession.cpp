@@ -279,6 +279,7 @@ void HostSession::pruneLog()
     for (const QString &h : m_incoming.hashes())
         if (QFileInfo(m_incoming.path(h)).lastModified().toMSecsSinceEpoch() < cutoff)
             m_incoming.remove(h);
+    m_incoming.dropStalePartials(cutoff);
 }
 
 // ---------------------------------------------------------------- connections

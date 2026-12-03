@@ -2,6 +2,13 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The key store's wait (0.100.0, S-Z01)
+
+`SystemStore::run` (`core/crypto/KeyStore.cpp`) waits for QtKeychain's job in a local event loop; it used to wait without end, so a desktop whose Secret Service
+or KWallet never answers froze the key wizard's last step. Now the wait ends after 20 seconds (`QB_TEST_KEYSTORE_TIMEOUT_MS` shortens it in tests): the call returns
+`Status::Failed` with "The system's key store did not answer in time.", the job (heap-allocated, `setAutoDelete(true)`, disconnected from the loop) deletes itself
+if its answer ever comes, and the store is not asked again in this session. Callers already handle `Failed` as "not remembered, asked once per session".
+
 ## 0.99.0: Live Sync's write gate (suite `ls3`, `src/core/collab/`)
 
 - **One gate for every write into a follower's folder**: `collab::gate()` is asked first by `safesave::write`, `writeFile`, `copyFile`,

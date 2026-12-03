@@ -38,6 +38,7 @@
 #include <QIcon>
 #include <QJsonDocument>
 #include <QKeyEvent>
+#include <QListWidget>
 #include <QMenu>
 #include <QScrollArea>
 #include <QMenuBar>
@@ -980,9 +981,70 @@ QStringList menuPathOf(MainWindow *w, const QString &actionName)
     return found;
 }
 
+static QAction *entryIn(QWidget *menu, const QString &text);
+static bool openSubmenu(QMenu *m, QAction *a);
+static void closePopups();
+
+// 0.100.0 (S-W04, S-K01, S-K02): with more than ten styles Format > Style is one scrolling list (a QListWidget named
+// "styleListRows" inside a widget action), so there is no "style:<name>" action in the menu. Open the Style menu the
+// way a writer does and click the row whose Qt::UserRole is the style's name.
+static bool chooseStyleRow(MainWindow *w, const QString &styleName)
+{
+    QStringList path = menuPathOf(w, QStringLiteral("styleRedefine"));
+    if (path.size() < 2) {
+        note(QStringLiteral("no Format > Style menu found"));
+        return false;
+    }
+    path.removeLast();
+    QMenuBar *mb = w->menuBar();
+    QAction *top = entryIn(mb, path.first());
+    if (!top || !top->menu())
+        return false;
+    QTest::mouseClick(mb, Qt::LeftButton, Qt::NoModifier, mb->actionGeometry(top).center());
+    QMenu *m = top->menu();
+    if (!waitFor([m] { return m->isVisible(); }, 1500)) {
+        closePopups();
+        return false;
+    }
+    for (int i = 1; i < path.size(); ++i) {
+        settle(40);
+        QAction *a = entryIn(m, path.at(i));
+        if (!a || !a->menu() || !openSubmenu(m, a)) {
+            note(QStringLiteral("submenu did not open: %1").arg(path.at(i)));
+            closePopups();
+            return false;
+        }
+        m = a->menu();
+    }
+    settle(60);
+    QListWidget *list = m->findChild<QListWidget *>(QStringLiteral("styleListRows"));
+    if (!list) {
+        note(QStringLiteral("the style menu has no list of rows"));
+        closePopups();
+        return false;
+    }
+    for (int i = 0; i < list->count(); ++i) {
+        QListWidgetItem *it = list->item(i);
+        if (it->data(Qt::UserRole).toString() != styleName || !(it->flags() & Qt::ItemIsEnabled))
+            continue;
+        list->scrollToItem(it);
+        settle(40);
+        const QPoint c = list->visualItemRect(it).center();
+        QTest::mouseMove(list->viewport(), c);
+        QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, c);
+        settle(100);
+        return true;
+    }
+    note(QStringLiteral("the style list has no row %1").arg(styleName));
+    closePopups();
+    return false;
+}
+
 bool chooseByMenu(MainWindow *w, const QString &actionName)
 {
     const QStringList path = menuPathOf(w, actionName);
+    if (path.isEmpty() && actionName.startsWith(QLatin1String("style:")) && action(w, actionName))
+        return chooseStyleRow(w, actionName.mid(6));
     if (path.isEmpty()) {
         note(QStringLiteral("no menu bar entry for %1").arg(actionName));
         return false;

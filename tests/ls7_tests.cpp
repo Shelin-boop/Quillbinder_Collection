@@ -226,6 +226,17 @@ static void testOptionsPage(FakeLiveSyncControl &fake)
     check(list->topLevelItemCount() == 2 && list->topLevelItem(0)->text(0) == QLatin1String("Tablet")
               && list->topLevelItem(0)->text(1) == QLatin1String("Online now") && list->topLevelItem(1)->text(1).contains(QLatin1String("26")),
           QStringLiteral("page: the paired devices with their last seen times"));
+    // LIVESYNC-6: a device paired before 0.100.0 is marked
+    {
+        col::DeviceStatus old = d2;
+        old.needsRepairing = true;
+        fake.status.setDevices({d1, old});
+        settle();
+        check(list->topLevelItem(1)->text(0).contains(QLatin1String("pair again")) && !list->topLevelItem(0)->text(0).contains(QLatin1String("pair again")),
+              QStringLiteral("page: a device that has to be paired again says so"));
+        fake.status.setDevices({d1, d2});
+        settle();
+    }
     check(!remove->isEnabled(), QStringLiteral("page: Remove waits for a selected device"));
     // Remove asks first
     bool asked = false;
@@ -731,6 +742,13 @@ static void testDialogs(FakeLiveSyncControl &fake)
         settle(30);
         check(child<QProgressBar>(jd, "joinProgress")->value() == 40 && child<QLabel>(jd, "joinNote")->text().contains(QLatin1String("40 of 100")), QStringLiteral("join: the progress of the full copy"));
         shot(jd, QStringLiteral("join-progress"));
+        // LIVESYNC-9: the reason why a join failed stays on the window (the list is rebuilt now and then)
+        emit fake.joinFinished(QStringLiteral("pr1"), false, QStringLiteral("no space left"));
+        settle(30);
+        check(child<QLabel>(jd, "joinNote")->text().contains(QLatin1String("no space left")), QStringLiteral("join: a failed copy says why"));
+        emit fake.discoveredChanged();
+        settle(30);
+        check(child<QLabel>(jd, "joinNote")->text().contains(QLatin1String("no space left")), QStringLiteral("join: ... and the reason is still there after the list was read again"));
         emit fake.joinFinished(QStringLiteral("pr1"), true, QStringLiteral("/tmp/replica/x.quillbinder"));
         settle(30);
         check(opened == QLatin1String("/tmp/replica/x.quillbinder") && !jd->isVisible(), QStringLiteral("join: when the copy is whole the project is opened and the window goes"));

@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0100d (0.100.0: the key store's wait, S-Z01)
+
+`qb_v0100d_tests` (no windows, about 5 s; needs `dbus-daemon`, else it is skipped). It starts a private session bus and a second copy of itself (`--silent-wallet`) that owns
+`org.kde.kwalletd5` and `org.kde.kwalletd6` and never answers a call; with `QB_TEST_KEYSTORE_TIMEOUT_MS=1500` it checks that `KeyStore::system().write` ends with `Failed` and a
+sentence after the wait, that the event loop keeps running meanwhile, and that read and remove then fail at once (the key store is not asked again in the session).
+
 ## v0100a (0.100.0: Live Sync faults, part a)
 
 `qb_v0100a_tests` (under xvfb, a few seconds; the wallet part is skipped without the encryption pack's Argon2). The editors of a project whose
@@ -91,6 +97,12 @@ stopped while running) are never "done" and keep the older backups; snapshot job
 snapshot before a takeover, LOCK_HELD, LOCK_NEEDED, READ_ONLY, the program's own `snapshots::take` of a follower going to the host);
 a job cut off between its files and its commit; restore as a new project; the security sweep (unpaired device, wrong certificate,
 oversize and unknown frames, rate limit, traversal in jobs, a replayed message, a hostile event, manifest and blob).
+Measurement (0.100.0, item 132): `--measure <folder> --docs <n> [--pad <bytes>] [--text <bytes>] [--encrypted] [--host-time]` keeps the real project in the host
+(`ProjectHostBackend`, wrapped in a timer) and writes "host: time per commit" lines (the project file's work, the ledger of 10,000 authored commits, both
+together; p50, p95, p99, max in microseconds) into `results.txt`; `--pad` gives every document a synopsis of that size (the project file grows), `--text` fixes the
+size of every text. Without these options the measurement is as before.
+The tests' locale (0.100.0, item 131): `tests/test_locale.cpp` is added to every test program by the last lines of `tests/CMakeLists.txt` and sets the default locale to C
+before `main`; a check that needs another locale sets it itself.
 Measurement: `qb_ls8_tests --measure <folder>` starts the host and two children (`--ls8-typer`, `--ls8-watcher`) and writes
 `results.txt`; it is not part of the runner (it takes a few minutes and its numbers depend on the machine).
 
@@ -306,6 +318,25 @@ packs (`styles.json`, a bad zip, a foreign file, the clip chosen by emotion and 
 list (`core/Pronunciation`: whole words, case-insensitive, one list for all languages, applied before synthesis; in the project file, the
 backup, the encrypted project and the Live Sync diff), `modelUsable()`, and the waiting signal. One real-model check runs when `QB_V0100C_REAL_DIR` (a folder with `talker.gguf` and `tokenizer-12hz-Q8_0.gguf`), `QB_V0100C_REAL_CLIP` (a reference clip, .wav) and `QB_V0100C_REAL_CLIP_TEXT` are set and `<build>/qbai/libqbai.so.1` is the real engine; otherwise it prints a "skipped" line.
 
+## v0100o (0.100.0, audit fixes: AI models, downloads, Read Aloud)
+
+`qb_v0100o_tests` (a window; the fake libqbai of v0990h; a local HTTP server and a catalog written by the suite, one block per finding named in its heading): leftovers without a provider (voice and style packs and links are not offered, a link
+is removed itself), the confirmation of "Remove These Files", the memory sentence and a graphics card that fits, the style pack downloaded and unpacked, an error page (503) never written into a kept part and a part bound to its file,
+the private engine folder (a planted link is not followed), the window answering while a kept part is hashed (a timer ticks during the call), a removal reaching `AiDownloads::changed`, the engine line's progress and its buttons, the
+catalog's addresses (no `resolve/main`), the memory rule of Read Aloud (an installed model is chosen when the memory is short, a loaded one fits), the pronunciation list's limits and speed, non-numbers in the audio, the notices of the engine
+package, and the page's engine choice (Automatic / Qwen3-TTS / Kokoro in the form's engine row, the reason line, the lists, the hidden controls, the message when Kokoro takes over). `xvfb-run -a build/tests/qb_v0100o_tests /tmp/shots`. The tablet fit entry `readaloud` covers the page (not run here: it needs `-DQB_MOBILE_PREVIEW=ON`).
+
+## v0100j (0.100.0, P5: Read Aloud's page, voices (presets), pronunciation dialog)
+
+`qb_v0100j_tests` (needs the fake libqbai of v0990h: `add_dependencies(... qb-fake-qbai)`; a catalog of the one model and a style pack with a clip per point written by the suite): the update from 0.99.0's
+settings (voice and style become a built-in preset), the presets without a window (18 built-in per language, ticks, hide and show, own presets added / changed / copied / removed, built-in
+ones protected, per language, kept in the settings), the page's controls reaching the engine (liveliness, seed, pitch, speed, the pauses, all 25 points of the emotion x expression grid
+choosing their own clip), the page's preset buttons and list, the toolbar's drop-down (ticked presets only, a choice sets the voice), the removed-model list wired into the download window,
+the pronunciation page and dialog (the project's list, hints for seven languages, Play reads the respelling as it is, struck through without a model and a click opens the download window),
+the twelve points of File > Options in the normal and the small interface (names fit their cells, the row needs at most 700 px), and the page opened with Play pressed, the model absent and
+present (item 134). Screenshots `page-default`, `page-presets`, `pronunciation-dialog`, `play-opens-download`, `options-read-aloud-*`, `options-pronunciation-*`.
+`xvfb-run -a build/tests/qb_v0100j_tests /tmp/shots`. The tablet fit test has the entries `readaloud` (File > Options > Read Aloud) and `pronunciation` (the dialog).
+
 ## v0990n (0.99.0, item 114: Read Aloud)
 
 `qb_v0990n_tests` (a window; the fake libqbai of v0990h with its fake sound output, so nothing is played): the choices and sentence splitter,
@@ -335,6 +366,28 @@ process, the real engine when built (Sonic's speed with the pitch kept; the real
 model) and `QB_AI_WHISPER_SAMPLE` (jfk.wav) a real transcription; `QB_AI_QWEN_TALKER`/`QB_AI_QWEN_CODEC` a word of Qwen3-TTS).
 The recipe checks take the packs from `QB_AI_ENGINE_DIR` and `QB_ONNXRUNTIME_DIR` (default `build/ai-engine`,
 `build/onnxruntime`). Without the pack and libqbai those parts print a line and are not counted.
+## v0100e (0.100.0: the small ones)
+
+`qb_v0100e_tests` (xvfb; needs `python3`, `sort`, `cmake` for the version checks; one window with a project): the full text of a cut-off message
+(footer note, mark, save state, message line; the window's size, Copy, Close; a short message opens nothing), the mind map's wheel (alone,
+with Ctrl, a touchpad's small steps, sideways), the right button (moves the map by as much as the pointer, no menu at the press or after
+a move, one menu at the release, the menu key, the middle button and the selection box as before), S-I06 (a note made and being edited, then
+Undo, Redo, a second note, a rebuild; the crash needs the fix out to show), the version 0.100.0 in `compareVersions`,
+`Project::compareVersionText`, the Python tools (`update-feed`, `make-package` twice, `addon-entry`, `download-page`, `security-watch`),
+`sort -V` and Android's versionCode formula, AU-05 (`sysinfo::projectLines`), AU-06 (`LearningStore::trim`, a full store), AU-07 (a local
+server sees the request of the real update check with the system's language set to German: no `Accept-Language`), AU-09 (the same
+shape in English, German, Russian and French), AU-10 (the page's two boxes). `xvfb-run -a build/tests/qb_v0100e_tests /tmp/shots`.
+## v0100h (0.100.0: the official add-ons become parts of the program)
+
+`qb_v0100h_tests`: the list of the parts against `packaging/builtin-addons.txt` and the add-on folders; the table of the nine dictionaries
+(`core/Dictionaries.*`) against their folders and the program's languages; `addons::installBuiltin` from a folder of test packages (the update from
+0.99.0: replaced, switched-off state and settings kept, newer left alone, once per version, "there already" and nothing twice), switching a part off
+and on (`contentDirs`), no removal of a part; the Add-on Manager's two lists (`addonList`, `addonParts`), ticks and Remove; the dictionary offer with a
+local HTTP server (`QB_AI_ENGINE_SOURCE`, `QB_REQUIRE_SIGNED`: No fetches nothing, an unsigned package is refused, Yes installs, removal), the address from the
+release tag, File > Options > Corrections > Spelling (nine entries "not downloaded", No goes back, Yes downloads); `tools/release-notes.py` and
+`tools/full-addons-size.py` on a folder of test packages, the packaging scripts' text, `make-package.py core --builtin`. Needs `python3`, nothing else.
+`xvfb-run -a build/tests/qb_v0100h_tests /tmp/shots`.
+
 ## v0100f (0.100.0: the model menus, the download window, resumed downloads)
 
 `qb_v0100f_tests` (49 checks): `core/AiModelInfo.*` (fits this computer by the 80 % rule with injected RAM figures, size on disk, the files of removed
@@ -354,6 +407,17 @@ hears nothing) refused without a crash. The test program answers `--check-asr-mo
 add-on's test transcription) with the fake engine (`QB_AI_ENGINE_LIB`); `tests/speech_test_model.h` puts the catalog model on the disk as a sparse file;
 the add-on is "installed and enabled" by a folder named `transcription-model` in `QB_TOOL_DATA`. Needs the build's `tool-plugins` (the speech add-on
 and `libqb-transcription-model.so`). `xvfb-run -a build/tests/qb_v0100g_tests /tmp/shots`.
+
+## v0100p (0.100.0: the audit of Speech Transcription and Transcription Model, TRANSCRIPTION-1 to 15)
+
+`qb_v0100p_tests`: the real `quillbinder` answers `--check-asr-model` with an installed program update on record and leaves the loader's `state.json`
+untouched; the checked WAV reader (`core/WavRead.h`: 0 bits, a chunk length beyond the file, a cut-off description, 64 bit float, 24 bit stereo 48 kHz,
+40 channels); the WAV writer on `/dev/full`; the manifests (`minApp` 0.100.0, no Android), the pinned address, the interface guard; at work with the
+fake engine: a model that does not load leaves no text and keeps the recording (also with "delete the recording" on), a queue goes on past a recording that
+cannot start, a model file replaced by another of the same size is not used, Record while a text is written says why, Cancel stops a piece of 4 seconds
+at once. Needs the build's `tool-plugins`, `tests/fake-ai-engine` and the `quillbinder` program. `xvfb-run -a build/tests/qb_v0100p_tests /tmp/shots`.
+Suites that install the Speech Transcription package before the program's version is 0.100.0 set `QB_TEST_APP_VERSION=0.100.0` (read by
+`addons::inspect`, test builds only).
 
 ## v0990o (0.99.0: handwriting, part 2)
 
@@ -493,6 +557,18 @@ Troubleshooting and Development), Find Command (filter, Return, double-click, gr
 Help > Add to / Remove from Application Menu with a fake AppImage in a temporary HOME (move, failure, `$APPIMAGE`, the
 updater's `.before-update` copy), the full AppImage's window and `quillbinder --install-folder` (with and without display,
 needs `build/quillbinder`), the start script and the download page's size note.
+
+## v0100i and models7 (0.100.0, item 141: Kokoro)
+
+`tests/v0100i_tests.cpp` (C++, 89 checks): the catalog entries and their agreement with `tools/models/models-7.json`, the automatic choice (a slow
+speed test, the memory rule, the setting, only Kokoro installed, German voices, Spanish without Kokoro), the controls and the setting, the
+phonemizer on fixed English and German sentences (stable phoneme strings, every symbol in Kokoro's vocabulary, the respelling before phonemizing),
+the model route with `tests/data/fake-kokoro.onnx` (tokens, speed and the style row are read back from the PCM; cancel, unknown voice, more than 510
+tokens, bad voices files), a reading through the Session and the fall back to Kokoro when Qwen3-TTS cannot be loaded. libqbai is loaded first: the
+system's libespeak-ng (used when `build/espeak-ng` is missing) brings a libsonic that libqbai refuses to meet. A part whose files are missing prints
+SKIP; the real-model check runs when `QB_V0100I_REAL_DIR` (English: `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin`) and `QB_V0100I_REAL_DE_DIR`
+(`kokoro-de-<voice>.int8.onnx`, `voices-de-<voice>.npz`) are set (on a VM). `tests/models7_tests.py` (Python, 17 checks) checks the workflow, the
+definitions, the pins and the catalog. The system-test case S-J06 (`cs_new099c.cpp`) reads with Kokoro chosen.
 
 ## The suites
 
@@ -744,15 +820,22 @@ needs `build/quillbinder`), the start script and the download page's size note.
 - Never run `pkill -f` / `pgrep -f` with a pattern that also appears in your own
   command line: it kills the shell that runs it.
 
-## The Translation Helper's own suites (add-on 1.6, 0.99.0)
+## The Translation Helper's own suites (add-on 2.0, 0.100.0)
 
 The add-on is a project of its own (`addons/translation-proofreading/source`), so its suites are not in `run-all-tests.sh`: the
-release workflow (`official-addons/translation-proofreading.json`) runs `ctest` there (logic, ui, words, languages, plugin,
-exports and the dictionary tool). Build it by hand against the pack of `tools/get-translator-deps.sh`:
+release workflow (`official-addons/translation-proofreading.json`) runs `ctest` there (logic, helper, plugin, exports, the dictionary
+tool and, with `TP_REAL_MODEL`, real). Build it by hand against the pack of `tools/get-translator-deps.sh`:
 `cmake -S addons/translation-proofreading/source -B <dir> -G Ninja -DTP_TEST_SWITCHES=ON -DTP_DEPS_DIR=build/translator-deps/install`,
-then `QT_QPA_PLATFORM=offscreen ctest` in `<dir>`. `memoryGuard` of `tp_ui_tests` needs `TP_MODELS_DIR` (the models of the releases):
-without it that one check fails and 15 are skipped. 1.6 added `registryWithAnInterface13Host`, `settingsPageByInterface` and
-`interface12KeepsTheOldWay` to `tp_lang_tests` (a fake program with a model registry: `tests/FakeHost.h`, `version` 130).
+then `QT_QPA_PLATFORM=offscreen ctest` in `<dir>`. 2.0 replaced `tp_ui_tests`, `tp_word_tests` and `tp_lang_tests` by `tp_helper_tests`
+(40 checks, a stand-in engine with the real locking and stand-in model files, `tests/LockingEngine.h`, `tests/FakeHost.h` with
+`version` 130 for the registry path) and added `tp_real_tests` (the real engine with a real model: set `TP_REAL_MODEL` to the folder of
+the Qwen3 1.7B files; skipped without it; it prints `MEASURE`, `PROOF` and `TRANSLATE` lines).
+
+## v0100k (0.100.0, item 148: the Translation Helper 2.0 in the program's tree)
+
+`qb_v0100k_tests` (no window): what the program's tree must say about the rebuilt add-on: the manifest (version 2.0 in both copies),
+the catalog (only Qwen3 and the dictionaries), the files of the add-on's suites, the removal of the three old check programs, the
+fixed locking of the engine (a model's own lock), the single command, the docs, and that the add-on's sources hold no text of a person.
 
 ## ls2 (0.99.0, Live Sync discovery)
 
@@ -772,3 +855,13 @@ an upper-case id is the same id. Without the pointer rule the suite hangs, which
 chosen names and discovery keys (kept in the file, none after "They Differ"), the hourly announced id and how a paired device matches it,
 the service socket's folder and rights, the snapshot titles. The windows' texts (S-F01) and the real programs' behavior (S-F03) are checked by
 the system test's cases.
+
+## v0100n (0.100.0: Live Sync, the third audit)
+
+`qb_v0100n_tests` (no display; seconds; the forged-checkpoint part is skipped without the Botan TLS pack, the wallet part without the wallet). A
+checkpoint that names another host or base state than the trusted step, or is not signed by a member, is refused (LIVESYNC-4); the service's
+socket without `XDG_RUNTIME_DIR` is in a private folder of the user's own, a link in that place is refused, the old place (0.99.0) is known
+(LIVESYNC-3, 15); the recovery drafts are counted without reading them, a damaged one included (LIVESYNC-14); the partial files of a transfer
+and the removal of stale ones (LIVESYNC-1); the wallet's body without Qt's JSON: names with quotes, slashes and non-ASCII letters and secrets
+of every length come back, and no core file is written while it is unlocked (LIVESYNC-7). The suite sets `XDG_RUNTIME_DIR`, `XDG_CACHE_HOME` and
+`HOME` for itself and gives them back.

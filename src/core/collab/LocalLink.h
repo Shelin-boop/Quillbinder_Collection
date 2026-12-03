@@ -30,6 +30,9 @@ public:
 
     // the name of the service's socket for a data folder: short, the same for every program that uses that folder
     static QString serverName(const QString &dataDir);
+    // LIVESYNC-15: where 0.99.0 put the socket (the shared temporary folder); "" where that is the same name or no such place exists.
+    // A service of 0.99.0 that kept running over an update is looked for there and asked to end
+    static QString legacyServerName(const QString &dataDir);
 
 private:
     void onReadyRead();

@@ -10,7 +10,7 @@
 cmake_minimum_required(VERSION 3.21)
 project(QuillbinderTranslationAddon LANGUAGES CXX)
 
-set(TP_VERSION "1.6")
+set(TP_VERSION "2.0")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -26,16 +26,18 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network)
 message(STATUS "Qt ${Qt6_VERSION}")
 
 # ---- the writing tool the program loads
-add_library(qb-translation-proofreading MODULE
+set(TP_TOOL_SOURCES
   src/TranslateTool.cpp src/TranslateTool.h
   src/Panel.cpp src/Panel.h
   src/OptionsPage.cpp src/OptionsPage.h
   src/ModelStore.cpp src/ModelStore.h
   src/Logic.cpp src/Logic.h
   src/Dictionary.cpp src/Dictionary.h src/Languages.cpp src/Languages.h
+  src/Jobs.cpp src/Jobs.h src/Work.cpp src/Work.h
   src/EngineApi.h
   third_party/quillbinder/ToolApi.h
   resources/translation-proofreading.qrc)
+add_library(qb-translation-proofreading MODULE ${TP_TOOL_SOURCES})
 target_include_directories(qb-translation-proofreading PRIVATE src third_party/quillbinder)
 target_link_libraries(qb-translation-proofreading PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network ${CMAKE_DL_LIBS})
 target_compile_definitions(qb-translation-proofreading PRIVATE TP_VERSION="${TP_VERSION}")
@@ -160,7 +162,7 @@ if(TP_TEST_SWITCHES)
   enable_testing()
   find_package(Qt6 REQUIRED COMPONENTS Test)
   # the text logic and the chat models' tokenizer (Qt Core only)
-  add_executable(tp_logic_tests tests/logic_tests.cpp src/Logic.cpp src/Logic.h src/Dictionary.cpp src/Dictionary.h src/Languages.cpp src/Languages.h src/engine/Bpe.cpp src/engine/Bpe.h
+  add_executable(tp_logic_tests tests/logic_tests.cpp src/Logic.cpp src/Logic.h src/Dictionary.cpp src/Dictionary.h src/Languages.cpp src/Languages.h src/Jobs.cpp src/Jobs.h src/Work.cpp src/Work.h src/engine/Bpe.cpp src/engine/Bpe.h
     resources/translation-proofreading.qrc)
   target_include_directories(tp_logic_tests PRIVATE src src/engine)
   target_link_libraries(tp_logic_tests PRIVATE Qt6::Core Qt6::Test)
@@ -171,51 +173,25 @@ if(TP_TEST_SWITCHES)
   add_test(NAME logic COMMAND tp_logic_tests)
   endif()
 
-  # the panel, the options and the model store with a stand-in for the program (tests/FakeHost.h), the engine and
-  # real models: the tool's sources are compiled in, so the checks can look inside
-  add_executable(tp_ui_tests tests/ui_tests.cpp tests/FakeHost.h
-    src/TranslateTool.cpp src/TranslateTool.h src/Panel.cpp src/Panel.h src/OptionsPage.cpp src/OptionsPage.h
-    src/ModelStore.cpp src/ModelStore.h src/Logic.cpp src/Logic.h src/Dictionary.cpp src/Dictionary.h src/Languages.cpp src/Languages.h src/EngineApi.h
-    third_party/quillbinder/ToolApi.h resources/translation-proofreading.qrc)
-  target_include_directories(tp_ui_tests PRIVATE src third_party/quillbinder tests)
-  target_link_libraries(tp_ui_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
-  target_compile_definitions(tp_ui_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
+  # 2.0: the Translation Helper rebuilt (I148): job queue, the registry path of a run (item 144), the four panes, the
+  # single word's lists, Translate back, Into Editor, the separate window, the update from 1.6
+  add_executable(tp_helper_tests tests/helper_tests.cpp tests/FakeHost.h tests/FakeEngine.h tests/LockingEngine.h
+    ${TP_TOOL_SOURCES})
+  target_include_directories(tp_helper_tests PRIVATE src third_party/quillbinder tests)
+  target_link_libraries(tp_helper_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
+  target_compile_definitions(tp_helper_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
   if(WIN32)
-    # (Windows: the check programs' output did not reach CTest, 2026-11-16; it goes into a file the workflow prints)
-    add_test(NAME ui COMMAND tp_ui_tests -o ${CMAKE_BINARY_DIR}/test-ui.txt,txt)
+    add_test(NAME helper COMMAND tp_helper_tests -o ${CMAKE_BINARY_DIR}/test-helper.txt,txt)
   else()
-  add_test(NAME ui COMMAND tp_ui_tests)
+    add_test(NAME helper COMMAND tp_helper_tests)
   endif()
 
-  # 1.3: a word on its own, Swap and Translate back, the second row: the panel with a stand-in engine and stand-in models
-  # (no downloaded models needed)
-  add_executable(tp_word_tests tests/word_tests.cpp tests/FakeHost.h tests/FakeEngine.h
-    src/TranslateTool.cpp src/TranslateTool.h src/Panel.cpp src/Panel.h src/OptionsPage.cpp src/OptionsPage.h
-    src/ModelStore.cpp src/ModelStore.h src/Logic.cpp src/Logic.h src/Dictionary.cpp src/Dictionary.h src/Languages.cpp src/Languages.h src/EngineApi.h
-    third_party/quillbinder/ToolApi.h resources/translation-proofreading.qrc)
-  target_include_directories(tp_word_tests PRIVATE src third_party/quillbinder tests)
-  target_link_libraries(tp_word_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
-  target_compile_definitions(tp_word_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
-  if(WIN32)
-    add_test(NAME words COMMAND tp_word_tests -o ${CMAKE_BINARY_DIR}/test-words.txt,txt)
-  else()
-    add_test(NAME words COMMAND tp_word_tests)
-  endif()
-
-  # 1.5: the Translation Helper: the eleven languages, pairs through English, the drop-down lists, the dictionaries of the
-  # other languages, the fixed line, the new name and the add-on's own texts in the eleven languages
-  add_executable(tp_lang_tests tests/lang_tests.cpp tests/FakeHost.h tests/FakeEngine.h
-    src/TranslateTool.cpp src/TranslateTool.h src/Panel.cpp src/Panel.h src/OptionsPage.cpp src/OptionsPage.h
-    src/ModelStore.cpp src/ModelStore.h src/Logic.cpp src/Logic.h src/Dictionary.cpp src/Dictionary.h src/Languages.cpp src/Languages.h src/EngineApi.h
-    third_party/quillbinder/ToolApi.h resources/translation-proofreading.qrc)
-  target_include_directories(tp_lang_tests PRIVATE src third_party/quillbinder tests)
-  target_link_libraries(tp_lang_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
-  target_compile_definitions(tp_lang_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
-  if(WIN32)
-    add_test(NAME languages COMMAND tp_lang_tests -o ${CMAKE_BINARY_DIR}/test-languages.txt,txt)
-  else()
-    add_test(NAME languages COMMAND tp_lang_tests)
-  endif()
+  # 2.0: the real engine with a real model (skipped without TP_REAL_MODEL)
+  add_executable(tp_real_tests tests/real_tests.cpp tests/FakeHost.h ${TP_TOOL_SOURCES})
+  target_include_directories(tp_real_tests PRIVATE src third_party/quillbinder tests)
+  target_link_libraries(tp_real_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
+  target_compile_definitions(tp_real_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
+  add_test(NAME real COMMAND tp_real_tests)
 
   # 1.3: the tool that makes the German dictionary extract, and the add-on's reader on what it made
   find_package(Python3 COMPONENTS Interpreter)

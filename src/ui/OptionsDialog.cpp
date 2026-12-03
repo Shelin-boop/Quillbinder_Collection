@@ -1,5 +1,6 @@
 #include "ui/OptionsDialog.h"
 #include "ui/handwriting/HandwritingPage.h"
+#include "ui/PronunciationPage.h"
 #include "ui/ReadAloudPage.h"
 #include "ui/AiModelWindow.h"
 #include "core/AiCatalog.h"
@@ -34,6 +35,7 @@
 #include "ui/MediaPlayback.h"
 #include "ui/MindMapDoc.h"
 #include "ui/SpellChecker.h"
+#include "ui/DictionaryOffer.h"
 #include "ui/ThemeDialogs.h"
 #include "ui/ToolHost.h"
 #include "core/ModelMemory.h"
@@ -288,12 +290,13 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     m_pages->setWrapping(false);
     m_pages->setMovement(QListView::Static);
     m_pages->setResizeMode(QListView::Adjust);
-    m_pages->setIconSize(QSize(32, 32));
+    m_pages->setIconSize(QSize(26, 26)); // 0.100.0: a little smaller (32 px before) so that the twelve points fit the small interface and the tablets
     // each item as wide as its grid cell: without that the names are cut to the icon's width
-    const QSize cell(98, 62);
-    m_pages->setGridSize(cell);
-    m_pages->setFixedHeight(cell.height() + 8);
-    m_pages->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    // 0.100.0: twelve points; the cells are as wide as the widest name needs (98 x 62 with eleven points before), and a row wider than the
+    // window (the small interface, a tablet) scrolls instead of making the window wider
+    QSize cell(78, 54);
+    m_pages->setFixedHeight(cell.height() + 8 + 14);
+    m_pages->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     m_pages->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_pages->setFrameShape(QFrame::NoFrame);
     m_pages->setBackgroundRole(QPalette::Window);
@@ -305,13 +308,22 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
         {tr("Sharing"), QStringLiteral("document-export")},     {tr("Backup"), QStringLiteral("backup")},
         {tr("Encryption"), QStringLiteral("lock")},
         {tr("Live Sync"), QStringLiteral("view-refresh")},
+        {tr("Read Aloud"), QStringLiteral("player-volume")},
         {tr("Extras"), QStringLiteral("qb-mindmap")}};
+    {
+        const QFontMetrics fm(m_pages->font());
+        int widest = 70;
+        for (const auto &s : sections)
+            widest = qMax(widest, fm.horizontalAdvance(s.first) + 12);
+        cell.setWidth(widest);   // (the longest name, also in another language, fits its cell)
+        m_pages->setGridSize(cell);
+    }
     for (const auto &s : sections) {
         auto *li = new QListWidgetItem(icons::action(s.second), s.first, m_pages);
         li->setTextAlignment(Qt::AlignHCenter | Qt::AlignBottom);
         li->setSizeHint(cell - QSize(4, 2));
     }
-    m_pages->setMinimumWidth(cell.width() * int(sections.size()) + 4);
+    m_pages->setMinimumWidth(qMin(cell.width() * int(sections.size()) + 4, 640));
     lay->addWidget(m_pages);
 
     m_stack = new QStackedWidget(this);
@@ -326,6 +338,7 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     m_stack->addWidget(backupSection());
     m_stack->addWidget(encryptionSection());
     m_stack->addWidget(new livesync::LiveSyncPage(this)); // 0.99.0 (Live Sync)
+    m_stack->addWidget(readAloudSection()); // 0.100.0: Read Aloud's own point (it was a page of General)
     m_stack->addWidget(extrasSection());
     // writing tools with a section of their own (0.61): an icon after Extras each
     toolhost::host().attachTools();
@@ -357,7 +370,7 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
         li->setToolTip(t->name());
         m_toolSectionIds << t->id();
     }
-    m_pages->setMinimumWidth(cell.width() * m_pages->count() + 4);
+    m_pages->setMinimumWidth(qMin(cell.width() * m_pages->count() + 4, 640));
     // 0.90.1 (the usability review of 0.90.0, UR-02): on a screen lower than the window (a 1366 x 768 laptop) the pages
     // scroll; before, OK and Cancel could lie under the desktop's panel
     auto *stackScroll = new QScrollArea(this);
@@ -552,6 +565,17 @@ QStringList OptionsDialog::pageNames(int section) const
         for (int i = 0; i < t->count(); ++i)
             out << t->tabText(i);
     return out;
+}
+
+// ==================================================================== Read Aloud (0.100.0)
+
+QWidget *OptionsDialog::readAloudSection()
+{
+    // 0.99.0 (item 114) had the page under General; since 0.100.0 (items 136, 138) the top point Read Aloud has the voice page and,
+    // under it, the pronunciation list of the open project
+    m_readAloud = new readaloud::ReadAloudPage;
+    m_pronunciation = new PronunciationPage(look::project());
+    return subPages(SReadAloud, {{tr("Voice"), m_readAloud}, {tr("Pronunciation"), m_pronunciation}}, QStringLiteral("optReadAloudPages"));
 }
 
 // ==================================================================== General
@@ -786,9 +810,6 @@ QWidget *OptionsDialog::generalSection()
     // 0.99.0 (item 112): File > Options > Handwriting, a page of its own in the list (like AI Models); kept per device
     m_handwriting = new handwriting::HandwritingPage;
     pages.append({tr("Handwriting"), m_handwriting});
-    // 0.99.0 (item 114): File > Options > Read Aloud (the engine and the models, the language, the device); kept per device
-    m_readAloud = new readaloud::ReadAloudPage;
-    pages.append({tr("Read Aloud"), m_readAloud});
 
     // the writing tools' sections (the scratch pad's folder and the like): a page each
     toolhost::host().attachTools();
@@ -2134,15 +2155,25 @@ QWidget *OptionsDialog::correctionsSection()
     m_spellUnderline->setCurrentIndex(qMax(0, m_spellUnderline->findData(s.spellUnderline)));
     f->addRow(tr("Underline style:"), m_spellUnderline);
     m_spellLang = new QComboBox(spell);
-    const QStringList langs = SpellChecker::instance().availableLanguages();
-    m_spellLang->addItems(langs);
-    m_spellLang->setCurrentText(s.spellLanguage);
-    if (langs.isEmpty()) {
-        m_spellLang->addItem(tr("No dictionaries found"));
-        m_spellLang->setEnabled(false);
-    }
+    m_spellLang->setObjectName(QStringLiteral("optSpellLanguage"));
+    fillSpellLanguages(s.spellLanguage);
+    connect(m_spellLang, QOverload<int>::of(&QComboBox::activated), this, [this](int i) {
+        // 0.100.0 (item 145): a dictionary that is not downloaded yet is offered; without it the choice goes back
+        if (i < 0 || !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
+            return;
+        const QString code = m_spellLang->itemData(i).toString();
+        if (dictoffer::offerForSpell(this, code))
+            fillSpellLanguages(code);
+        else
+            m_spellLang->setCurrentIndex(m_spellLangBefore);
+    });
+    connect(m_spellLang, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) {
+        if (i >= 0 && !m_spellLang->itemData(i, Qt::UserRole + 1).toBool())
+            m_spellLangBefore = i;
+    });
     f->addRow(tr("Dictionary:"), m_spellLang);
-    f->addRow(hint(tr("Dictionaries come from your system (e.g. install the package hunspell-de-de for German)."), spell));
+    f->addRow(hint(tr("Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); "
+                      "the dictionaries of the other languages of the program are downloaded when you choose one."), spell));
     auto *words = new QPushButton(tr("View Personal Word List..."), spell);
     words->setObjectName(QStringLiteral("optPersonalWords"));
     f->addRow(words);
@@ -2885,6 +2916,8 @@ void OptionsDialog::apply()
         m_handwriting->apply();
     if (m_readAloud)
         m_readAloud->apply();
+    if (m_pronunciation)
+        m_pronunciation->apply();
     if (m_encryption) {
         QStringList errors;
         if (!m_encryption->apply(&errors))
@@ -3040,7 +3073,8 @@ void OptionsDialog::apply()
     s.spellIgnoreNumbers = m_spellNumbers->isChecked();
     s.spellUnderline = m_spellUnderline->currentData().toString();
     if (m_spellLang->isEnabled())
-        s.spellLanguage = m_spellLang->currentText();
+        s.spellLanguage = m_spellLang->currentData().toString().isEmpty() ? m_spellLang->currentText()
+                                                                           : m_spellLang->currentData().toString();
     // Sharing
     s.importCommentsInline = m_importComments->isChecked();
     s.importFootnotesInline = m_importFootnotes->isChecked();
@@ -3106,9 +3140,43 @@ void OptionsDialog::apply()
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible())
                 QMessageBox::information(this, tr("Language"),
                                          tr("The program speaks %1 from its next start.").arg(language::displayName(code)));
+            // 0.100.0 (item 145): the spelling dictionary of that language is offered (when spell checking is on and the language
+            // has one that is not here yet); the writer's own spelling language stays unless it is English
+            if (const dictionaries::Entry *e = dictionaries::forUi(code)) {
+                if (as.spellCheck && !dictionaries::installed(e->id) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
+                    && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))) {
+                    as.spellLanguage = e->spell;
+                    as.save();
+                    if (m_spellLang)
+                        fillSpellLanguages(e->spell);
+                }
+            }
         }
     }
     updateScopeInfo();
+}
+
+// 0.100.0 (item 145): the spelling languages whose dictionary is here, then the nine that can be downloaded ("not downloaded")
+void OptionsDialog::fillSpellLanguages(const QString &current)
+{
+    const QSignalBlocker block(m_spellLang);
+    m_spellLang->clear();
+    const QStringList langs = SpellChecker::instance().availableLanguages();
+    for (const QString &l : langs)
+        m_spellLang->addItem(l, l);
+    for (const dictionaries::Entry &e : dictionaries::all()) {
+        if (langs.contains(e.spell))
+            continue;
+        m_spellLang->addItem(tr("%1 (%2), not downloaded: %3").arg(dictionaries::languageName(e), e.spell, dictionaries::sizeText(e.bytes)), e.spell);
+        m_spellLang->setItemData(m_spellLang->count() - 1, true, Qt::UserRole + 1);
+    }
+    const int at = m_spellLang->findData(current);
+    m_spellLang->setCurrentIndex(at >= 0 ? at : 0);
+    m_spellLangBefore = m_spellLang->currentIndex();
+    if (m_spellLang->count() == 0) {
+        m_spellLang->addItem(tr("No dictionaries found"));
+        m_spellLang->setEnabled(false);
+    }
 }
 
 } // namespace qb

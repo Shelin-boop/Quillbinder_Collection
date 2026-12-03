@@ -52,6 +52,9 @@ public:
     // reads the folder; a damaged draft is skipped and counted in damaged(), never removed
     QList<Draft> list() const;
     int damaged() const { return m_damaged; }
+    // LIVESYNC-14: how many drafts the folder holds, counted without reading or decrypting one (a locked key or a damaged
+    // draft is counted too: the writer is never told there is nothing to recover when something is)
+    int count() const;
     bool exists(const QString &id) const;
     bool add(const Draft &d, const QByteArray &text, const QByteArray &notes, QString *error = nullptr);
     QByteArray text(const QString &id) const;

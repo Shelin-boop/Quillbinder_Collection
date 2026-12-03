@@ -15,6 +15,12 @@
 namespace qb {
 namespace pronunciation {
 
+// 0.100.0 (audit READALOUD-8): the list comes from a project file that may come from someone else (Live Sync, a backup, a sent
+// project): at most kMaxEntries entries, a word of at most kMaxWord characters and a respelling of at most kMaxSpoken characters.
+constexpr int kMaxEntries = 2000;
+constexpr int kMaxWord = 100;
+constexpr int kMaxSpoken = 200;
+
 struct Entry {
     QString word;     // as the writer writes it (a word, or several words)
     QString spoken;   // how it is spelled for the voice
@@ -23,7 +29,8 @@ struct Entry {
 using List = QList<Entry>;
 
 // What the list keeps: entries with an empty word or an empty respelling are dropped, a word twice (any case) keeps the last
-// one; sorted by the word (case-insensitively) so that the saved list is the same however it was typed.
+// one; sorted by the word (case-insensitively) so that the saved list is the same however it was typed. An entry with a word or
+// respelling over the limits is dropped, and of more than kMaxEntries entries the first kMaxEntries (in that order) are kept.
 List normalized(const List &entries);
 
 // The text with every entry's word replaced by its respelling (whole words, case-insensitive). Text without a match is returned as

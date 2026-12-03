@@ -11,6 +11,36 @@ Manual in the program) describes every function.
 - **Earlier versions stay as they were**: 0.80.0 to 0.99.x under the Apache License 2.0, up to 0.70.0 under the Zero-Clause BSD license; copies of them keep that license.
 - About, Help > Third-Party Licenses (its first entry is now the GPL text with `NOTICE`), the manual (all eleven languages), the Quick Start Guide, README, THIRD-PARTY.md, the AppStream file, the release text and the Windows and Android license lists say so. `docs/official-addons.md` and the developer guide tell add-on authors, neutrally and without legal advice, to choose a GPL-compatible license for add-ons that load code into the program.
 
+**The official add-ons become parts of the program (item 145)**
+
+- **Twelve add-ons are parts of {{APP}} now**: Paperback A5 compile format, Web Page Import, Word 97-2003 Import, Media Playback, the Scriptwriting pack, Speech Transcription, the Memoir project template, Extra Themes, Name Generator, Scratch Pad, Text Statistics and Translation Helper. They come inside the AppImage and inside the program update (`usr/share/quillbinder/builtin-addons/`, `builtin-addons/` beside the program file of an update) and are installed once per program version, before the plug-ins load, with the window of the full version. They are no files of their own on the release page any more, which declutters it and the menus. The list is `packaging/builtin-addons.txt` and `addons::builtinIds()`.
+- **What stays an add-on**: Extra Video and Audio Formats (only the full AppImage has it, the two AppImages stay), the two engine packages (AI Engine, Handwriting Engine: they are not on the official list and stay the optional downloads they were) and the new add-on Transcription Model. The full AppImage carries the extra formats and the two engine packages beside the parts.
+- **The nine spelling dictionaries (Spanish, French, Indonesian, Italian, Dutch, Polish, Portuguese (Brazil), Russian, Turkish) are downloaded when needed**: choosing such a language under File > Options > Corrections (page Spelling), or the program's language under File > Options > General, asks "Download the French dictionary (0.3 MB)?". On Yes the project's package of this version (`dictionary-fr.qbpkg` on the release) is downloaded, must carry the project's signature, and is installed; No fetches nothing. Nothing is checked before the question.
+- **Add-on Manager**: a section of its own lists the built-in parts and the downloaded dictionaries, each with a tick to switch it off (its commands leave the menus after a restart, as for every add-on); only a downloaded dictionary can also be removed. A part stays on disk.
+- **The update from 0.99.0** (by the program update or by a new AppImage) keeps each add-on's on/off state and settings: an installed 0.99.0 add-on of the same id is replaced by the part (the state file is not touched), a part installed in the same or a newer version is not installed again, and nothing is installed twice. The parts' own version numbers stay as they are in their manifests (they are signed with the program: the AppImage's or the update's signature covers them; the add-on key stays for add-ons).
+- **For the other systems** (their own parts): the same code installs the parts on Windows from `builtin-addons\` beside the program and for Android from the APK; `docs/dev-notes/runtime-and-addons.md` lists what their builds must do.
+- Checks: suite `v0100h`.
+**Read Aloud: Kokoro for slower computers (item 141, engine and core; the page follows in another package)**
+
+- **Kokoro-82M (8-bit)** reads English and German on computers that are too slow or have too little memory for Qwen3-TTS: about 100 MB, two voices
+  in English (Female 1 and Male 1) and one each in German (Victoria and Martin). Release `models-7`, made on GitHub by `models-7.yml`: the English
+  files are downloaded and checked by their SHA-256, the German voices are exported to ONNX and quantized, and each voice is checked by a synthesis
+  (sound of 1 to 12 seconds, loud enough, no clipping); a German failure never stops the English files. The catalog lists the three models as not
+  published yet until the release exists.
+- **Automatic choice**: Qwen3-TTS reads unless its speed test says it is slower than real time or it does not fit the memory; then Kokoro reads
+  (when installed). The setting `engine` (Automatic, Qwen3-TTS, Kokoro) overrides. Kokoro has no style, emotion, expression, liveliness or seed;
+  speed, pitch and pauses work as before. The core API for the page: `Settings::engine`, `chooseEngine`, `controlsFor`, `speedTestModel`.
+- **The engine package "Kokoro Engine"** (`libqbkokoro`, ONNX Runtime and espeak-ng's data for English and German, about 20 MB) turns the text to
+  phonemes with espeak-ng (GPL-3.0-or-later, built static) and runs the model; it is installed with the first Kokoro model.
+- The pronunciation list is applied before the text is phonemized. New suites `v0100i` (C++) and `models7` (Python), a system-test case S-J06.
+**Translation Helper 2.0 (item 148; add-on `addons/translation-proofreading`)**
+
+- **The fault of item 144.** After a few words or short sentences the status stayed at "Stopping..." or "Loading...": the engine held its one lock for a whole run and called the progress report inside it, and the registry wrapper's report asked the engine what was loaded, which takes the same lock. The engine now locks only its table of models (each model has its own lock for its runs), and the wrapper keeps its own table. A check with the engine's old locking stands still before the fix and passes after it.
+- **Rebuilt around one job queue**: one model in use at a time, one job at a time, every job cancellable; a new input or setting replaces the one that runs; a model that is loading can be stopped (the load itself ends first, its job is dropped). Nothing is carried over (no cache, no Reset).
+- **Four panes** (input, settings, output, explanation; sizes adjustable; Ctrl + wheel zooms the pane under the pointer), the tab in the inspector and a window of its own with the settings across the top. New settings: the language of the text or Automatic, the language of the result, style Correct / By meaning, tone Formal / Informal / Novel, task Proofreading / Translation / Automatic. Buttons: Translate Back, Into Editor, Copy, Stop, Window. Gone: the model list in the panel, Swap, From Editor, Live, Check, More Formal, the model's other words, Reset.
+- **A single word** while typing: meanings by word class, Similar words by class and Related words (WordNet's related forms, broader and narrower words; other languages: their Wiktionary dictionaries). Double click: the dictionary description in the explanation; a click that rests on a word of the input: similar words; a click on a colored word of the output: Use this word.
+- **Qwen3 1.7B (default) and 4B do everything**: translation between any two of eleven languages and proofreading in all eleven; OPUS-MT and CoEdIT are removed from the catalog. The settings of 1.6 are moved; the files of the removed models are listed with a button that removes them.
+
 **Read Aloud: one model, more control (engine and core)**
 
 - **One model**: Qwen3-TTS 1.7B (Q8_0). Pocket TTS and its libraries (llama.cpp's libmtmd) left the AI engine package, the catalog, the license list and the manual; the smaller Qwen3-TTS models are no longer offered. The engine's interface is version 3 (temperature, pitch); versions 1 and 2 are still served. The settings of 0.99.0 move over; the files of the models no longer offered are listed (path, size) so that they can be removed.
@@ -32,11 +62,37 @@ Manual in the program) describes every function.
   Recording works without the model.
 - **From 0.99.0 on** the old model settings switch over to the one model at the first start; the old model files are listed for removal in the download
   window.
-- **New official add-on "Transcription Model"** (`addons/transcription-model`, `official-addons/transcription-model.json`; all three systems, Qt only): the
+- **New official add-on "Transcription Model"** (`addons/transcription-model`, `official-addons/transcription-model.json`; Linux and Windows, Qt only): the
   writer picks a whisper.cpp model file; it is checked for its format and by a test transcription of a short clip in a separate process of the program
   (`--check-asr-model`, `core/AsrCheck.*`), so a bad file cannot crash the program. While the add-on is on its model replaces large-v3-turbo; without it
   large-v3-turbo applies again (downloaded if missing). The Speech plugin finds a model of an enabled add-on through `contentDirs`.
 - Checks: suite `v0100g`; the speech suites v061, v0990m, w4c and the interface checks follow the changes.
+- **Audit fixes of the area (suite `v0100p`)**: the model check starts through the AppImage and `--check-asr-model` is handled before the program loader,
+  so a check can never switch a program update off; the check runs at low priority, first in line for the out-of-memory killer, with its error output
+  dropped and a 5-minute limit; the dialog and the manual say that the check finds broken files, not hostile ones. A transcription that fails (the model
+  does not load, a piece fails, the text file cannot be written) is treated like Cancel: no text that looks complete, the recording is kept, the queue
+  stops, the error is shown; a recording is deleted after its text only when the run had no fault and the text is not empty, and never for good when the
+  trash cannot take it (Delete and the option ask or keep). Record is refused visibly while a text is being written (button disabled, message). Write
+  errors while recording (full disk, drive gone) and a microphone that disappears end the recording with a message and keep what was recorded. WAV files
+  are read by one checked reader (`core/WavRead.h`: chunk lengths unsigned and inside the file, formats named, 64-bit float read, blocks, no division by
+  zero). Cancel stops the model's call and skips the waiting pieces. A waiting recording that cannot start no longer stops the queue; renamed or deleted
+  ones leave it. A model file of your own counts only while its size and modification time are those it was checked with. The panel looks at the model
+  only while it is shown. Both add-ons need Quillbinder 0.100.0; Speech Transcription 1.11 refuses to run (and keeps the settings of 1.10) on an older
+  program; Transcription Model is not offered for Android (it needs a second process). The model's address names the pinned commit of whisper.cpp's files.
+**Read Aloud: the settings page, voices (presets) and the pronunciation dialog (items 136 and 138)**
+
+- **Read Aloud has its own top point in File > Options** (it was a page of General), with the pages **Voice** and **Pronunciation**. The row of icons has twelve points; its icons and
+  cells are smaller (26 px; cells as wide as the longest name needs) and the row scrolls when the window is narrower, so that the row fits the small interface and the tablets.
+- **The page** uses the short model form (`AiEngineBar` + `AiModelForm`, no engine or size menu; the form's language row is switched off with the new `setLanguageRowAllowed(false)`),
+  the language, the device and the model's speed test. Sliders: speed, pitch, pause after a sentence, pause after a paragraph, pauses inside a sentence, liveliness (five steps around the
+  model's temperature); the tick **Same reading every time** (fixed seed); **emotion** (whiny to happy) and **expression** (calm to active) in five steps each, choosing among the voice's 25 style clips.
+- **Voices (presets)** (`core/ReadAloudPresets.*`): today's six voices in three styles are built-in presets per language; the writer adds, changes, copies and removes own ones, hides
+  built-in ones, and a **tick** per preset decides what the toolbar's drop-down lists (the six Neutral ones from the start). Kept per computer in the program's settings. A setting of 0.99.0
+  (voice and style) becomes the built-in preset of both. The toolbar's drop-down lists the ticked presets (`readAloudPreset:<id>`) instead of the Voice, Style and Speed groups.
+- **The pronunciation list** (`ui/PronunciationPage.*`, `ui/PronunciationDialog.*`): per project, a dialog per word with the respelling, a help text per language (seven, generic examples) and a **Play**
+  button (the respelling with the current voice; struck through without a model, a click opens the download window). The reading applies the open project's list.
+- The removed models' files (`removedModelFiles()` of Read Aloud) are wired into the download window's list (`ai::setRemovedFilesProvider`, set where the Read Aloud bar is made).
+- `Settings` has `speedRate` (the slider's speed; 0 means the old Slow/Medium/Fast id) and `presetId`.
 
 **Read Aloud: the style clips (release `models-6`)**
 
@@ -61,6 +117,14 @@ Manual in the program) describes every function.
   Range), the bytes already there go into the SHA-256, and the whole file is checked at the end; finished parts of a file in parts are checked again and not fetched
   again. A server that answers 200 or 416 gets a fresh start of that file.
 - Checks: suite `v0100f` (49 checks, with a local HTTP server that does ranges, one that does not and one that answers 416); the tablet fit test has the new windows.
+**The system test's harness and its investigations (item 129), the tests' locale (item 131), a measurement tool (item 132)**
+
+- Fix (S-Z01): **the program never hangs at the system's key store**. When no Secret Service or KWallet answers (a desktop where the call to start one hangs), the wait ends after 20 seconds: the passphrase is then not remembered and the window says so ("could not be kept in the system's key store, so it is asked for once in each session"); the key store is not asked again in that session. A writer who needs longer than that to answer the key store's own question (for example a wallet's passphrase) gets the same note, and types the passphrase once per session.
+- Fix (S-I11): **Delete Old Snapshots checks the save that follows it** and tells a failed save in the same window as a failed deletion (before, the result was dropped).
+- System test (no change for a writer): the style rows of the scrolling Format > Style list are clicked by their name and the callers check that (S-W04, S-K01, S-K02); X-04's folder of another user is skipped without root ("skipped: needs root"); S-W17 compares the combinations of a dead key and a vowel as facts (the compose table of the machine decides them), every other key as before; S-I11 names the unsaved documents when it fails.
+- Tests: every test program starts with the C locale as its default (`tests/test_locale.cpp`, linked by `tests/CMakeLists.txt` into every program), so that the number formats the checks compare ("11.0 pt", "44,825", "1.5x") do not follow the computer's `LANG`.
+- Tool: `qb_ls8_tests --measure <folder> --docs <n> --pad <bytes> [--encrypted] [--text <bytes>] [--host-time]` also writes the host's time per commit (project file, ledger of 10,000 entries, both together; p50, p95, p99, max) into `results.txt`. A measurement only; the program is not changed by it.
+
 **Live Sync faults, part a (system test S-F04 to S-F08; audit AU-25, AU-26)**
 
 - Fix (S-F06): **a shared project opened with Live Sync off is read-only in every place that edits**: the text and notes editors take no keys (before, they took keys and the save said "Saved" while nothing was written), the title field, and the commands that change the binder (new document and folder, rename, move, trash, duplicate, split, merge, convert, group, import) are off, and the status bar says why. The same holds for a device with the Reader role, and the editors follow the role when it changes.
@@ -88,6 +152,56 @@ Manual in the program) describes every function.
 - Fix (AU-23): **the id a device announces on the network changes every hour** and is made from a key of the device that it gives to each device it pairs with, so it cannot be followed from one network to the next; paired devices still find each other. Devices paired before this version have no such key: while one of them is paired, the stable id is still announced (pair them again to end it). The device's certificate is still shown to a device that connects to its port (TLS needs it); that is not changed.
 - Fix (AU-24): **the service's socket is in the user's runtime folder** (`XDG_RUNTIME_DIR`), not in the shared temporary folder, and only its owner may open it.
 - Suite `v0100b` (no display); `tools/cloud-setup.sh` installs `iproute2`.
+
+**Audit fixes: AI models, downloads and Read Aloud (suite `v0100o`)**
+
+- Fix (MODELS-1): **"Files of removed models" never offers Read Aloud's installed voice and style packs** (`read-aloud-voices`, `read-aloud-styles`, a pack's `.new` folder), also when no list of the core is handed in.
+- Fix (MODELS-2): **a link in the models folder is never followed**: it is not listed, and removing a model or a leftover that is a link removes the link only, never what it points to (`ai::removePathNoFollow`).
+- Fix (MODELS-3): **"Remove These Files" asks first** (it names the files and their size; the answer is No unless you say Yes), the rows can be ticked, and the text no longer says that nothing uses the files.
+- Fix (MODELS-4): **the style packs are downloaded and unpacked**: after the voice pack of the Read Aloud language its style pack follows (`AiDownloads::ensureStylePack`, `ensureReadAloudPacks`), and a downloaded style pack is unpacked into `read-aloud-styles/<lang>` (a failure is told and the pack does not count as installed).
+- Fix (MODELS-5): **an error answer of the server (429, 502, 503 ...) is never written into the kept `.part` file**, a failed continuation keeps what was fetched, a failing part of a file in parts removes only its own bytes, and a kept part is continued only for the file it belongs to (its SHA-256 is kept beside it); a continuation must also name the size the catalog names.
+- Fix (MODELS-6): **the engine package is fetched into a private folder** (random name, only its owner), the file is opened as a new file: another account on the computer cannot lead the download into a file of yours.
+- Fix (MODELS-7): **Whisper large-v3-turbo comes from a fixed version of the file on Hugging Face** (the address names the commit `5359861c`, not `main`), in the catalog and in Speech Transcription; a SHA-256 mismatch says that the file at its source may have been replaced.
+- Fix (MODELS-8): **the window keeps answering while a kept part is read again** (a download that goes on after a stop reads the part for its SHA-256).
+- Fix (MODELS-9): **a removal in the download window or the install panel reaches every model menu and window** that is open (`AiDownloads::notifyChanged`).
+- Fix (MODELS-10): **"Does not fit" names the rule and its figures** ("needs 5.8 GB; Quillbinder uses at most 80 % of the 6.8 GB of this computer (5.4 GB)"), and a graphics card with room counts.
+- Fix (MODELS-11): **the engine line shows progress and a Cancel button** while the engine downloads (also when the dialog is opened again), says why its buttons are off while another download runs, and enables them again when any download ends.
+- Fix (READALOUD-1): **the engine package carries the notices its README names** (`miniaudio.txt`, `llamafile-sgemm-MIT.txt`); `tools/check-engine-package.py` checks that every `*.txt` the README names is in the package.
+- Fix (READALOUD-3): **Read Aloud says "waiting for the next sentence" in the message line** when the model is slower than the voice (the signal was never connected); the manual says so.
+- Fix (READALOUD-4, READALOUD-5): see MODELS-4 and MODELS-1.
+- Fix (READALOUD-6): **the one voice model (5.8 GB) is no longer "not installed" when the memory is short**: an installed model whose memory is not free right now is still chosen, the memory rule says why it cannot load ("Not enough memory ..."), and a model this program has loaded counts as fitting (`readaloud::fitOf`). With Kokoro installed, Automatic reads with Kokoro in that case (package P9).
+- Fix (READALOUD-7): **the engine takes a synthesis call with the version 2 parameter size** again (the interface contract of `src/tools/QbAi.h`).
+- Fix (READALOUD-8): **the pronunciation list is limited** (2,000 entries, a word of 100 characters, a respelling of 200), is applied without copying text per try, and a sentence that its respellings made far too long is split again.
+- Fix (READALOUD-9): **samples that are not numbers (NaN, infinity) are made 0** before the gaps are looked for, Sonic or the sound output see them; the level of a sentence ignores them.
+- **Read Aloud's engine choice on the page** (package P9's engine on the page): the **Engine** menu (Automatic / Qwen3-TTS / Kokoro) is the model form's engine row, with one line that says which engine reads and why; Kokoro's models are listed under that choice only; with Kokoro the voice list holds its two voices and emotion, expression, liveliness and the fixed seed are hidden; the message line tells which engine reads when it is not Qwen3-TTS, and when Qwen3-TTS could not be loaded and Kokoro took over.
+- Not changed: READALOUD-2 (the pronunciation list was applied and edited by package P5 already).
+**The small ones: messages, the mind map, the version, the Low audit findings (items 134, 139, 137, 130)**
+
+- **A message that is cut off opens in full** (item 134): a click on a note in the footer, on its mark when the footer is narrow, on the save state shrunk to a mark, or on a message of the message line under the binder that needs more than three lines opens a small window with the whole text. It scrolls, has **Copy** and **Close**, and is never larger than 90 % of the program's window, so it fits the small interface and a tablet. A short message behaves as before (its click ends it).
+- **The mind map's wheel and right button** (item 139): the **mouse wheel** and a touchpad's **two-finger swipe** zoom around the pointer (with or without Ctrl; the wheel scrolled before); **holding the right button and moving** moves the map; a **right click that does not move** opens the menu when the button is let go (on Linux Qt opens it at the press: the view now holds it back, with a small movement allowance). The left-drag selection box, the middle button, Space + drag, the menu key and the touch gestures stay as they were.
+- Fix (system test S-I06): **undoing the making of a note that is being edited crashed the program** (a signal of the note's text, its focus-out while the item was taken apart, reached the scene and asked a half-deleted item for its text cursor). The note now cuts its text from the scene before it goes. A check makes the same step.
+- **The version is 0.100.0** (item 137). Every place that compares versions sorts numbers: the program (`compareVersions`, the project file's "needs"), `update-feed.py`, `make-package.py` (both), `addon-entry.py`, `download-page.py`, `security-watch.py`, `sort -V` in the workflows and Android's versionCode (0.100.0 is 10,000,000 + ..., above 0.99.x's 9,9xx,xxx, below 1.0.0); none sorted as text. A check sorts 0.9.3, 0.99.0, 0.99.9, 0.100.0, 0.100.1, 0.101.0 and 1.0.0 in all of them. The README's download links name 0.100.0.
+- Fix (audit AU-05, Low): **a crash note and a crash report name no encrypted project**: the note "project opened" holds the project's ID, not its title, for every project; the report of an encrypted project has neither its title nor its file nor its folder, and the note of the next start keeps no project path. The names of backups keep the title and the ID (written decision, `docs/dev-notes/saving-and-safety.md`, 0.92.0); the manual now says so where it said that the names are numbers. The personal dictionary's file has no title in its name (one file in the data folder).
+- Fix (audit AU-06, Low): **the handwriting lines have a limit**: 3,000 lines at most; a new one pushes out the oldest (the default stays: kept, nothing reads them yet). The manual says so.
+- Fix (audit AU-07, Low): **the update request names no language**: it carried the system's language as Accept-Language (Qt adds it by itself); it now says "*" (any language), which is the least Qt can send (it cannot leave the line out).
+- Fix (audit AU-09, Low): **the passphrase check has no dictionary of one language**: the English word list no longer makes English words cheap; text made of words (two or more runs of letters of three or more characters, in any script) counts at most 2.3 bits a letter, other text by its length and the kinds of characters; common passwords, repeats, runs and keyboard rows are refused as before.
+- Fix (audit AU-10, Low): **"Encrypted backups" shows the state of "Encrypted project" at once**: ticking the project's switch ticks the backups' switch and fixes it (with a tooltip); unticking brings its own state back; it is no longer shown as off until OK.
+**Live Sync, the third audit's fixes (LIVESYNC-1 to LIVESYNC-15)**
+
+- Fix (LIVESYNC-1): **a file that is on its way to an encrypted shared project no longer lies as plain text in the project's folder.** The unfinished piece of a transfer is kept in the program's private folder (owner only, removed when the program ends), and plain leftovers of earlier versions in the folder are removed.
+- Fix (LIVESYNC-2): **when sharing ends (Stop Sharing, Leave, or the host takes the device out), nothing you wrote is lost.** Changes that were not confirmed by the host become recovery drafts that stay with the folder (also listed after the sharing has ended), what the window had captured and not sent yet is written into the folder, and the final save of the window writes the files itself.
+- Fix (LIVESYNC-3): **the service's socket never goes to the shared temporary folder**: where there is no runtime folder it is in a private folder of the user's own (`~/.cache/qb-ls`, else `~/.qb-ls`, owner only), and a connection is accepted or made only when the program at the other end runs as the same user.
+- Fix (LIVESYNC-4): **a forged checkpoint cannot name a host.** A checkpoint of a shortened chain is checked against the step it replaces (its host and state must be the same) and is always signed by a member.
+- Fix (LIVESYNC-6): **File > Options > Live Sync marks the devices that still have to be paired again** ("pair again") because they were paired before 0.100.0 and keep this device announcing a name that does not change.
+- Fix (LIVESYNC-7): **the wallet is written and read without Qt's JSON classes**, so no copy of a secret stays as text in freed memory, and no core file is written for the program while a wallet is unlocked (Linux).
+- Fix (LIVESYNC-8): **a received large file is copied in pieces also while a window of a shared project is open** (the decision is made per path, not per program). An encrypted project still passes it through memory.
+- Fix (LIVESYNC-9): **the Join window keeps the reason why a join failed** until you choose another project or try again, and rebuilds its list only when the list changed.
+- Fix (LIVESYNC-10): **paired devices whose clocks differ by up to 12 hours still find each other** (before: one hour).
+- Fix (LIVESYNC-13): **Compare in Recovery Drafts writes the draft's text to the program's private folder** for an encrypted project, not to the shared temporary folder.
+- Fix (LIVESYNC-14): **the number of recovery drafts is counted without reading and decrypting them**, so a commit of a co-author no longer stalls typing, and a locked key no longer shows "0".
+- Fix (LIVESYNC-15): **a background service of 0.99.0 that is still running after the update is found and ended**, so that the project it hosted opens (the socket's place changed in 0.100.0).
+- Known limits (LIVESYNC-5, LIVESYNC-11, LIVESYNC-12): a device that connects shows its long-lived certificate before it is known to be paired (so a listener on the network can recognize this device by it); a device that was removed keeps the discovery key it was given; a device that was away for more than 400 host changes has to leave the project and join again. See the manual, "Live Sync".
+- Suite `v0100n`.
 
 ## 0.99.0 beta (2026-11-27)
 

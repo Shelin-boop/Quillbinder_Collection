@@ -33,7 +33,13 @@ float levelOf(const QVector<float> &rms)
 {
     if (rms.isEmpty())
         return 0;
-    QVector<float> s = rms;
+    QVector<float> s;   // only numbers: a NaN breaks the order that sorting needs
+    s.reserve(rms.size());
+    for (float v : rms)
+        if (std::isfinite(v))
+            s.append(v);
+    if (s.isEmpty())
+        return 0;
     std::sort(s.begin(), s.end());
     return s[int((s.size() - 1) * 0.9)];
 }
@@ -43,6 +49,21 @@ const float kQuiet = 0.03f;
 const float kMinLevel = 0.01f;
 
 } // namespace
+
+int sanitize(QVector<float> &pcm)
+{
+    int changed = 0;
+    for (float &v : pcm) {
+        if (!std::isfinite(v)) {
+            v = 0.0f;
+            ++changed;
+        } else if (v > 1.0f || v < -1.0f) {
+            v = v > 0 ? 1.0f : -1.0f;
+            ++changed;
+        }
+    }
+    return changed;
+}
 
 double speechLevel(const QVector<float> &pcm, int rate)
 {

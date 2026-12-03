@@ -757,7 +757,27 @@ void caseSW17()
             note(QStringLiteral("the sender gave no expected text for %1 (%2)").arg(layout, out.left(200)));
             findings << layout + QStringLiteral(": keys.py gave no expected text");
         } else {
-            check(got == expected, QStringLiteral("%1: every key gives the character of the layout's key table").arg(layout), firstDifference(expected, got, 40));
+            // 0.100.0 (S-W17): the combinations of a dead key and a vowel come from the machine's compose table (the
+            // libxkbcommon data of the computer the test runs on), which keys.py cannot know: they are compared and
+            // a difference is recorded as a fact with its reason, but it does not fail the case. Every other key is
+            // compared as before: the lines are the main block, one line per dead key, "ad!" and "\txy".
+            QStringList exLines = expected.split(QLatin1Char('\n')), gotLines = got.split(QLatin1Char('\n'));
+            if (exLines.size() == gotLines.size() && exLines.size() >= 3) {
+                QStringList deadDiffs;
+                for (int i = 1; i < exLines.size() - 2; ++i)
+                    if (exLines.at(i) != gotLines.at(i)) {
+                        deadDiffs << firstDifference(exLines.at(i), gotLines.at(i), 10);
+                        gotLines[i] = exLines.at(i);
+                    }
+                if (!deadDiffs.isEmpty()) {
+                    fact(QStringLiteral("S-W17 %1 dead keys").arg(layout),
+                         QStringLiteral("%1 line(s) differ from the prediction (the compose table of this machine decides what a dead key and a vowel give, not the key table): %2")
+                             .arg(deadDiffs.size()).arg(deadDiffs.join(QLatin1String(" ; "))));
+                    findings << QStringLiteral("%1: dead-key lines differ from the prediction on this machine").arg(layout);
+                }
+            }
+            const QString gotCompared = gotLines.join(QLatin1Char('\n'));
+            check(gotCompared == expected, QStringLiteral("%1: every key gives the character of the layout's key table").arg(layout), firstDifference(expected, gotCompared, 40));
         }
         // the shortcuts of the menus on this layout
         QStringList untypeable;
@@ -880,7 +900,7 @@ void caseSK01()
             // 0.64.2: the style Code Span, as a writer keeps a font through compile (a compile format's own
             // font replaces fonts set by hand; a style's font stays: the program's design)
             e->setTextCursor(m);
-            chooseByMenu(w, QStringLiteral("style:Code Span"));
+            check(chooseByMenu(w, QStringLiteral("style:Code Span")), QStringLiteral("Format > Style > Code Span"));
             toEnd(e);
         }
     }
@@ -929,7 +949,8 @@ void caseSK02()
         toEnd(e);
         if (!e->toPlainText().isEmpty())
             QTest::keyClick(e, Qt::Key_Return);
-        chooseByMenu(w, QStringLiteral("style:") + style);
+        check(chooseByMenu(w, QStringLiteral("style:") + style),
+              QStringLiteral("Format > Style > %1").arg(style.isEmpty() ? QStringLiteral("No Style") : style));
         typeInto(e, text);
     };
     para(QStringLiteral("Title"), QStringLiteral("On the Drying of Fields"));

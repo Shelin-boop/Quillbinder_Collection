@@ -123,7 +123,7 @@ Since 0.93.0 the same is asked of the folder's entry after the files of a save a
 
 **Why.** Linux and Windows do not separate the programs of one user from each other. Such a program can read the project files, change the program's settings or attach to the running program; no check inside Quillbinder stops it, and each attempt adds complexity to the code that saves the writing. The effort goes to the lines that can be held. [reasoning; the security audit of 2026-11-20 names the same limit as its own non-goal]
 
-**Cost.** Malware that runs under the writer's account is not stopped by the program.
+**Cost.** Malware that runs under the writer's account is not stopped by the program. Live Sync's device certificate is shown to every device that opens a connection, before the program knows whether that device is paired; a listener on the network can therefore tell a device apart across networks even though the announced id changes every hour (LIVESYNC-5, a known limit; a per-session certificate would need a new pairing protocol). A removed device keeps the discovery key it was given (LIVESYNC-11).
 
 **What would change it.** A packaging that the system itself confines (Flatpak with portals, for example).
 

@@ -31,6 +31,9 @@ public:
     QLabel *linkLabel() const { return m_link; }
     // Ends the message shown now (as a click does); the next one follows.
     void dismiss();
+    // 0.100.0 (item 134): true when the message needs more lines than the line shows; a click on it opens the full text in a
+    // small window (a message that is not cut off ends with the click, as before).
+    bool isCutOff() const;
     void clearAll();
     // 0.99.0: a standing text ("Model change in progress") shown while no message is: no timer, ended by setStatus("").
     void setStatus(const QString &text);
@@ -41,6 +44,7 @@ protected:
     void paintEvent(QPaintEvent *e) override;
 
 private:
+    static constexpr int kMaxLines = 3;
     struct Msg {
         QString text, linkText, tip;
         std::function<void()> action;

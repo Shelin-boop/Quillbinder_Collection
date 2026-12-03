@@ -2,6 +2,55 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.100.0: audit fixes of the AI models, downloads and Read Aloud
+
+- **Leftovers** (`core/AiModelInfo.cpp`): the default list skips links, the program's own folders (`read-aloud-voices`, `read-aloud-styles`, any `*.new`) and a catalog id's folder. Anything that removes a folder goes through `ai::removePathNoFollow()`
+  (`core/AiCatalog.*`): a link is unlinked, never followed. `AiModelWindow::removeLeftovers()` removes the ticked rows only and asks first (`setConfirmRemove(false)` in tests).
+- **Packs**: `AiDownloads::ensureReadAloudPacks(lang)` = voice pack, else style pack; `finish()` chains Qwen model -> voice pack -> style pack. Add a pack kind: unpack it in `nextPiece()` next to `voicepack` / `stylepack`.
+- **Download rules** (`AiDownloads::nextPiece`): only status 200 / 206 write bytes (`m_badStatus` drops the body of anything else); a kept `.part` is bound to its file by `<file>.part.for` (the file's SHA-256);
+  a failing piece shortens the `.part` to its own `fileOffset`; hashing of kept data calls `breathe()` (`processEvents` without user input every 4 MiB); the engine package goes into a `QTemporaryDir` (`m_engineDir`), opened `NewOnly`.
+- **Memory text**: `ai::fitsOnACard()` asks `ModelMemory` for the cards the engine reported (known after the engine was loaded once).
+- **Engine choice on the page**: `AiModelForm::setAutomaticEngine(true)` adds the first entry "Automatic" to the form's engine menu (`engineChosen(key)`, `setEngineChoice`); the page maps the key to `Settings::engine`, shows `chooseEngine().text` in `raEngineReason`, and `showEngine()` hides what `controlsFor(kokoro)` says is missing and fills the voice list from `controls.voices`. `Controller` shows the reason when Automatic picks Kokoro and on `Session::engineChanged`.
+- **Read Aloud**: `resolveModel(.., onlyInstalled=true)` returns an installed model even when its memory is not free now; `fitOf` counts a loaded model as fitting;
+  `audio::sanitize()` runs on every sentence the engine returns; the pronunciation list is limited in `normalized()` (`kMaxEntries`, `kMaxWord`, `kMaxSpoken`) and `Session::start` re-splits sentences longer than 600 characters after the respellings.
+
+## 0.100.0: Read Aloud's page, voices (presets) and the pronunciation dialog (items 136 and 138)
+
+- **Options**: `OptionsDialog::SReadAloud` (before `SExtras`) is a top point with the sub pages `Voice` (`ui/ReadAloudPage.*`) and `Pronunciation`
+  (`ui/PronunciationPage.*`); the page is no longer under `SGeneral`. The icon row's cell width is computed from the longest name (`QFontMetrics`), the icons are 26 px,
+  the row scrolls (`ScrollBarAsNeeded`, minimum width at most 640 px) instead of forcing the window wide. Keep the cell width computed when a point is added.
+- **Presets** (`core/ReadAloudPresets.*`, no windows): ids `builtin:<lang>:<voice>:<style>` (18 per language, made, not stored) and `own:<n>`; the writer's own presets,
+  the ticks of the built-in ones and the hidden ones are JSON / lists in `readaloud/presets/*` of the program's settings (per computer). `Settings` holds the values in use
+  (`speedRate`, `presetId`), a preset only copies them in (`presets::apply`); `Settings::load` gives an old 0.99.0 setting (no `presetId` key) the built-in preset of its voice and style.
+  The toolbar's drop-down (`Controller::fillMenu`) lists `presets::toolbarList(effectiveLanguage)`; its action names are `readAloudPreset:<id>`. A preset is greyed by
+  `pointAvailability()` as before.
+- **The page's buttons act at once** on the presets (the Options window's Cancel does not undo them); the language, the preset chosen and the controls are kept by `apply()`.
+  Changing the language chooses the same voice of the new language (`presets::counterpart`).
+- **The model part** is `AiEngineBar` + `AiModelForm` with `setLanguageRowAllowed(false)` (the page's own language list has the program's languages). The engine row of the form appears
+  by itself when the catalog has a second speech engine (package P9's Kokoro): that is the place for the engine choice; the page has no other engine setting.
+- **Pronunciation**: `PronunciationPage` keeps a copy of the open project's list (`look::project()`), `apply()` writes `Project::setPronunciations` and `Session::setPronunciations`;
+  `Controller::start()` passes the project's list to the session at every start. `PronunciationDialog::play()` reads the respelling through `Session::shared()` with the list set empty for that call;
+  without `modelUsable()` the button is struck through and the click opens `AiModelWindow::open({"tts"})`. The hints are `PronunciationDialog::hintFor(lang)`, one `tr()` text per language.
+- **Removed models' files**: `MainWindow::createReadAloudBar()` calls `ai::setRemovedFilesProvider` with `readaloud::removedModelFiles()`.
+- Suites: `v0100j` (new); `v0990n` follows the new menu and page (presets in the menu, no model menu on the page).
+## 0.100.0: the full text of a cut-off message, the mind map's wheel and right button, the crash S-I06
+
+- **Cut-off messages** (item 134): `FullMessageDialog` (`ui/FullMessageDialog.*`, `showFull(parent, text)`: non-modal, deleted on close, one at a
+  time, at most 90 % of the program's window) is opened by `FooterStatus::mousePressEvent` and `MessageLine::mousePressEvent`. `FooterStatus`
+  keeps `m_cutText` in `render()`: the full text while the note is elided or a mark, or the save text with its tooltip text while it is a
+  mark (`cutText()`); a mark that has a link still runs the link (the old rule). `MessageLine` shows at most 3 lines (`kMaxLines`; the label has
+  a maximum height) and `isCutOff()` compares the lines the text needs; an uncut message is ended by the click as before.
+- **The mind map's mouse** (item 139, `MindMapView`): `wheelEvent` always zooms (angleDelta.y / 120 steps of 1.15, around the pointer; the
+  steps of a touchpad are small, so the zoom is smooth); the right button: `mousePressEvent` sets `m_rightState = 1` (not inside the note
+  being edited, whose text keeps its own menu), `mouseMoveEvent` turns it into 2 (moving the map) after `startDragDistance()`, and
+  `mouseReleaseEvent` without a move calls `showContextMenu` itself when the platform sends the menu at the press
+  (`QStyleHints::contextMenuTrigger() == Press`, Linux); `contextMenuEvent` ignores a mouse-caused event while the right button is down, and
+  for the rest of the event round after a move (`m_suppressContext`, for platforms that send it at the release); a keyboard-caused one is
+  untouched (the menu key).
+- **S-I06**: `~NoteItem` cuts the text item's signals (`focusLost`, the document's `contentsChanged`) and clears `m_editing` before Qt deletes
+  the children: the focus-out Qt sends to a child that has the focus reached `MindMapScene::endEditing`, which found the dying note in
+  `m_notes` and asked it for its text cursor.
+
 ## 0.100.0: the AI model menus and the download window (item 135)
 
 - Parts (each header has the API in its first comment): `ui/AiModelForm.*` (drop-down lists engine / language / size from the catalog's kinds), `ui/AiModelWindow.*`

@@ -55,6 +55,17 @@ static bool isKde()
 
 int main(int argc, char **argv)
 {
+    // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
+    // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
+    // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.
+    for (int i = 1; i + 2 < argc; ++i) {
+        if (QByteArray(argv[i]) == "--check-asr-model") {
+            QCoreApplication core(argc, argv);
+            const QStringList args = QCoreApplication::arguments();
+            return qb::ai::runCheckAsrModelCommand(args.value(i + 1), args.value(i + 2));
+        }
+    }
+
     // An installed program update takes over here (see core/Launcher.h).
     qb::launcher::maybeRunInstalledCore(argc, argv);
 
@@ -89,6 +100,7 @@ int main(int argc, char **argv)
                         "  --no-restore       do not reopen the last project\n"
                         "  --install <file>   install a package without opening a window\n"
                         "  --install-folder <folder>  install the packages of a folder once per version (the full AppImage)\n"
+                        "  --install-builtin-folder <folder>  the same for the program's own parts (every AppImage)\n"
                         "  --allow-unsigned   with --install: also a package not signed by the project\n"
                         "  --versions         list the installed program versions\n"
                         "  --check-asr-model <model> <wav>  test a speech model file (used by the add-on Transcription Model)\n"
@@ -116,16 +128,15 @@ int main(int argc, char **argv)
                 std::fprintf(stderr, "%s\n", qPrintable(error));
             return ok ? 0 : 1;
         }
-        if (a == "--check-asr-model" && i + 2 < argc) {
-            // 0.100.0 (item 140): the add-on "Transcription Model" checks a model file in a process of its own (core/AsrCheck.h)
-            QCoreApplication core(argc, argv);
-            const QStringList args = QCoreApplication::arguments();
-            return qb::ai::runCheckAsrModelCommand(args.value(i + 1), args.value(i + 2));
-        }
         if (a == "--install-folder" && i + 1 < argc) {
             // 0.94.0: the full AppImage's start script: every package of a folder, once per version, with a window
             qb::launcher::confirmStart();
             return qb::runInstallFolder(argc, argv, QString::fromLocal8Bit(argv[i + 1]));
+        }
+        if (a == "--install-builtin-folder" && i + 1 < argc) {
+            // 0.100.0 (item 145): the AppImage's start script: the program's own parts, once per version, with a window
+            qb::launcher::confirmStart();
+            return qb::runInstallFolder(argc, argv, QString::fromLocal8Bit(argv[i + 1]), true);
         }
         if (a == "--versions") {
             if (qEnvironmentVariableIsSet("QB_DEBUG_ENV")) // developer check: nothing of the loader leaks to child processes
@@ -297,6 +308,19 @@ int main(int argc, char **argv)
     if (!selftest)
         qb::mobile::installFullAddons(QStringLiteral("assets:/full-addons"));
 #endif
+    // 0.100.0 (item 145): the program's own parts (the former official add-ons) are installed once per version, before the
+    // plug-ins load. The AppImage's start script has done it already, with a window; this is for a program update, which
+    // carries them beside its program file, and for a start without that script.
+    if (!selftest) {
+        for (const QString &dir : qb::addons::builtinFolders()) {
+            QStringList log;
+            QString error;
+            if (!qb::addons::installBuiltin(dir, &log, &error))
+                qWarning("built-in parts: not every part could be installed: %s", qPrintable(error));
+            for (const QString &l : log)
+                qb::crash::note(QStringLiteral("built-in parts: ") + l);
+        }
+    }
     qb::compile::PluginManager::instance().load();
 
     // ---- a writing tool on its own (a desktop-wide shortcut starts this)

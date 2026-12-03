@@ -33,6 +33,12 @@ namespace addons {
 
 // ------------------------------------------------------------------ helpers
 
+namespace {
+// 0.100.0 (item 145): while the program's own parts are installed, a part that was switched off stays switched off
+// (the installer switches a package on, as the writer asked by installing it)
+bool g_keepState = false;
+} // namespace
+
 #ifdef Q_OS_ANDROID
 // Android (0.91.3, 2026-11-16): add-ons keep program libraries, and Android loads libraries only from the app's own
 // private folder (the shared storage, where dataDir() is, refuses to run code); the add-ons' data (models, settings)
@@ -514,7 +520,7 @@ bool finish(const Prepared &p, QStringList *log, bool *restart, QString *error)
             *log << tr("Program version %1 installed. It starts the next time you open the program.").arg(m.version);
     } else {
         QString why;
-        if (!setEnabled(m.id, true, &why)) {   // 0.92.0 (QBA-F05)
+        if (!g_keepState && !setEnabled(m.id, true, &why)) {   // 0.92.0 (QBA-F05)
             if (error)
                 *error = tr("Add-on \"%1\" was unpacked, but it could not be switched on (%2). Free some space or check "
                             "the folder, then switch it on in the Add-on Manager.").arg(m.name, why);
@@ -779,7 +785,10 @@ QString trustProblem(const PackageInfo &info, Unsigned policy)
 
 PackageInfo inspect(const QByteArray &data)
 {
-    return inspectData(data, QStringLiteral(QB_APP_VERSION), 0);
+    // QB_TEST_APP_VERSION (test builds only): a suite that installs a package made for the next program version before the
+    // version number is raised
+    const QString pretend = QB_TEST_ENV("QB_TEST_APP_VERSION");
+    return inspectData(data, pretend.isEmpty() ? QStringLiteral(QB_APP_VERSION) : pretend, 0);
 }
 
 PackageInfo inspect(const QString &file)
@@ -798,25 +807,41 @@ PackageInfo inspect(const QString &file)
     return inspect(f.readAll());
 }
 
-bool installBundledDue(const QString &dir, int *count, qint64 *bytes)
+namespace {
+
+QString markerFor(const char *prefix) { return dataDir() + QLatin1Char('/') + QLatin1String(prefix) + QStringLiteral(QB_APP_VERSION); }
+
+// the package's manifest, read without unpacking it
+Manifest packageManifest(const QString &file)
 {
-    const QFileInfoList packages = QDir(dir).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
-    const QString marker = dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION);
-    qint64 total = 0;
-    for (const QFileInfo &fi : packages)
-        total += fi.size();
-    if (count)
-        *count = int(packages.size());
-    if (bytes)
-        *bytes = total;
-    return !packages.isEmpty() && !QFile::exists(marker);
+    ZipReader zr(file);
+    if (!zr.isValid())
+        return {};
+    return Manifest::fromJson(QJsonDocument::fromJson(zr.fileData(QStringLiteral("manifest.json"))).object());
 }
 
-bool installBundled(const QString &dir, QStringList *log, QString *error,
-                    const std::function<void(int, int, const QString &, qint64)> &progress)
+// a part of the program that is installed already: the same add-on id in this or a newer version (with the same files
+// when it is the same version): installing it again would change nothing
+bool partIsThere(const Manifest &m)
+{
+    const Manifest have = readManifestFile(addonsRoot() + QLatin1Char('/') + m.id + QLatin1String("/manifest.json"));
+    if (have.id.isEmpty())
+        return false;
+    const int c = compareVersions(have.version, m.version);
+    if (c > 0)
+        return true;
+    if (c < 0 || have.files.size() != m.files.size())
+        return false;
+    for (int i = 0; i < have.files.size(); ++i)
+        if (have.files.at(i).path != m.files.at(i).path || have.files.at(i).sha256 != m.files.at(i).sha256)
+            return false;
+    return true;
+}
+
+bool installFolder(const QString &dir, const QString &marker, bool parts, QStringList *log, QString *error,
+                   const std::function<void(int, int, const QString &, qint64)> &progress)
 {
     const QFileInfoList packages = QDir(dir).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
-    const QString marker = dataDir() + QStringLiteral("/full-addons-installed-" QB_APP_VERSION);
     if (packages.isEmpty() || QFile::exists(marker))
         return true;
     bool ok = true;
@@ -827,10 +852,22 @@ bool installBundled(const QString &dir, QStringList *log, QString *error,
             progress(done, int(packages.size()), packageDisplayName(fi.absoluteFilePath()), doneBytes);
         QString err;
         bool restart = false;
-        if (!install(fi.absoluteFilePath(), log, &err, &restart, Unsigned::AllowAll)) {
-            ok = false;
-            if (error)
-                *error += (error->isEmpty() ? QString() : QStringLiteral("\n")) + fi.fileName() + QStringLiteral(": ") + err;
+        bool skip = false;
+        if (parts) {
+            const Manifest pm = packageManifest(fi.absoluteFilePath());
+            skip = !pm.id.isEmpty() && partIsThere(pm);
+            if (skip && log)
+                *log << tr("Part \"%1\" is there already.").arg(pm.name);
+        }
+        if (!skip) {
+            g_keepState = parts;
+            const bool one = install(fi.absoluteFilePath(), log, &err, &restart, Unsigned::AllowAll);
+            g_keepState = false;
+            if (!one) {
+                ok = false;
+                if (error)
+                    *error += (error->isEmpty() ? QString() : QStringLiteral("\n")) + fi.fileName() + QStringLiteral(": ") + err;
+            }
         }
         doneBytes += fi.size();
         ++done;
@@ -844,6 +881,79 @@ bool installBundled(const QString &dir, QStringList *log, QString *error,
             m.write(QB_APP_VERSION "\n");
     }
     return ok;
+}
+
+bool folderDue(const QString &dir, const QString &marker, int *count, qint64 *bytes)
+{
+    const QFileInfoList packages = QDir(dir).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
+    qint64 total = 0;
+    for (const QFileInfo &fi : packages)
+        total += fi.size();
+    if (count)
+        *count = int(packages.size());
+    if (bytes)
+        *bytes = total;
+    return !packages.isEmpty() && !QFile::exists(marker);
+}
+
+} // namespace
+
+bool installBundledDue(const QString &dir, int *count, qint64 *bytes)
+{
+    return folderDue(dir, markerFor("full-addons-installed-"), count, bytes);
+}
+
+bool installBundled(const QString &dir, QStringList *log, QString *error,
+                    const std::function<void(int, int, const QString &, qint64)> &progress)
+{
+    return installFolder(dir, markerFor("full-addons-installed-"), false, log, error, progress);
+}
+
+// ---- 0.100.0 (item 145): the parts of the program
+
+QStringList builtinIds()
+{
+    return {QStringLiteral("format-paperback-a5"), QStringLiteral("import-web"), QStringLiteral("import-word97"),
+            QStringLiteral("media-playback"), QStringLiteral("scriptwriting-pack"), QStringLiteral("speech-transcription"),
+            QStringLiteral("template-memoir"), QStringLiteral("themes-extra"), QStringLiteral("tool-name-generator"),
+            QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics"), QStringLiteral("translation-proofreading")};
+}
+
+bool isBuiltin(const QString &id) { return builtinIds().contains(id); }
+
+QStringList builtinFolders()
+{
+    const QString forTests = QB_TEST_ENV("QB_BUILTIN_ADDONS");
+    if (!forTests.isEmpty())
+        return {forTests};
+    QStringList out;
+    auto add = [&out](const QString &d) {
+        if (!d.isEmpty() && QDir(d).exists() && !out.contains(d))
+            out << d;
+    };
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    const QString app = launcher::appDir();
+    if (!app.isEmpty())
+        add(app + QStringLiteral("/usr/share/quillbinder/builtin-addons")); // the AppImage
+    if (launcher::isOverlay())
+        add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons")); // a program update
+#elif defined(Q_OS_WIN)
+    add(launcher::appDir() + QStringLiteral("/builtin-addons"));
+    if (launcher::isOverlay())
+        add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
+#endif
+    return out;
+}
+
+bool installBuiltinDue(const QString &dir, int *count, qint64 *bytes)
+{
+    return folderDue(dir, markerFor("builtin-addons-installed-"), count, bytes);
+}
+
+bool installBuiltin(const QString &dir, QStringList *log, QString *error,
+                    const std::function<void(int, int, const QString &, qint64)> &progress)
+{
+    return installFolder(dir, markerFor("builtin-addons-installed-"), true, log, error, progress);
 }
 
 bool install(const QString &file, QStringList *log, QString *error, bool *restartNeeded, Unsigned policy)
@@ -896,6 +1006,7 @@ QList<Installed> installedAddons()
         in.enabled = !off.contains(in.manifest.id);
         in.provides = summarize(in.manifest.files);
         in.otherRuntime = !fitsRuntime(in.manifest);
+        in.builtIn = isBuiltin(in.manifest.id);
         out << in;
     }
     return out;
@@ -921,6 +1032,11 @@ bool removeAddon(const QString &id, QString *error)
 {
     static const QRegularExpression idRe(QStringLiteral("^[a-z0-9][a-z0-9._-]{1,63}$"));
     const QString dir = addonsRoot() + QLatin1Char('/') + id;
+    if (isBuiltin(id)) { // 0.100.0 (item 145): a part of the program can be switched off, not removed
+        if (error)
+            *error = tr("This is a part of the program: it can be switched off, but not removed.");
+        return false;
+    }
     if (!idRe.match(id).hasMatch() || !QFile::exists(dir + QLatin1String("/manifest.json"))) {
         if (error)
             *error = tr("The add-on is not installed.");

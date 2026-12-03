@@ -19,7 +19,7 @@ struct PeerRecord {
     QByteArray discoveryKey; // the key this peer announces itself with (DeviceIdentity::announcedId); empty for a device paired before 0.100.0
     qint64 pairedAt = 0; // seconds since 1970
     QString deviceId() const { return QString::fromLatin1(pin.left(16).toHex()); }
-    // the id this peer announces now (or an hour before or after: the clocks of two devices differ) is `id`; a peer without a key
+    // the id this peer announces now (or up to 12 hours before or after: the clocks of two devices differ) is `id`; a peer without a key
     // announces its instance id as it always did
     bool announces(const QString &id, qint64 hour) const;
 };

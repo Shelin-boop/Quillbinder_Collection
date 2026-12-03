@@ -628,6 +628,11 @@ void caseX04()
     };
     for (const Variant &v : variants) {
         step(QStringLiteral("the link folder %1").arg(v.what));
+        // 0.100.0 (X-04): a folder owned by another user can only be made by root (GitHub's runs are root)
+        if (v.what == QLatin1String("made by another user") && ::geteuid() != 0) {
+            note(QStringLiteral("X-04 the link folder %1: skipped: needs root").arg(v.what));
+            continue;
+        }
         QFile::remove(linkDir);
         QDir(linkDir).removeRecursively();
         QDir(cacheLink).removeRecursively();

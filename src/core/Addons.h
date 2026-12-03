@@ -108,6 +108,21 @@ bool installBundled(const QString &dir, QStringList *log, QString *error,
                     const std::function<void(int done, int total, const QString &name, qint64 doneBytes)> &progress = nullptr);
 bool installBundledDue(const QString &dir, int *count = nullptr, qint64 *bytes = nullptr);
 
+// 0.100.0 (item 145): the official add-ons that are parts of the program (every official add-on but "Transcription Model",
+// "Extra Video and Audio Formats", the engine packages and the spelling dictionaries). The AppImage carries their
+// packages in usr/share/<id>/builtin-addons/ and a program update in builtin-addons/ beside its program file (Windows:
+// beside the program; Android: the APK's assets, a later part). They are installed once per program version, before the
+// plugins load: a part that is installed already in this or a newer version is left alone, an older one (a 0.99.0
+// add-on of the same id) is replaced, and a part the writer switched off stays switched off. They count as signed by
+// the program (the AppImage or the program update that carries them is signed).
+QStringList builtinIds();
+bool isBuiltin(const QString &id);
+// the folders of this program that hold such packages (those that exist)
+QStringList builtinFolders();
+bool installBuiltinDue(const QString &dir, int *count = nullptr, qint64 *bytes = nullptr);
+bool installBuiltin(const QString &dir, QStringList *log, QString *error,
+                    const std::function<void(int done, int total, const QString &name, qint64 doneBytes)> &progress = nullptr);
+
 // Windows 0.92.0: moves the folder of a newly unpacked version into its place. Windows refuses to move a folder
 // while a file in it is still open: a program update was just started from it for its self-test and may not be
 // quite gone, and a virus scanner may be reading the new files. So on Windows the move is tried again for up to
@@ -124,6 +139,8 @@ struct Installed {
     // 0.80.0: an add-on with Linux libraries made for another runtime (the Qt 6.4 add-ons before 0.80.0): its
     // plugins are not loaded (they would bring a Qt Multimedia or a plugin of another Qt into this program)
     bool otherRuntime = false;
+    // 0.100.0 (item 145): one of the program's own parts (builtinIds()): it can be switched off, but not removed
+    bool builtIn = false;
 };
 // 0.80.0: does an add-on's native code fit this program? Linux add-ons with libraries name the runtime they
 // were built for ("runtime" in manifest.json); one without it was made before 0.80.0 (Qt 6.4).
