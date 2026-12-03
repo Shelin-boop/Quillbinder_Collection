@@ -1598,7 +1598,7 @@ On Android the on-screen keyboard stays down while a mode is on; **Space**, **Ba
 
 **Options.** **File > Options > Handwriting** has: **Recognition** (the install part with its Install button, the main language and a fallback language; Russian is greyed out, "no model for this language yet"); **Writing** (the pause before a line is read, how long the ink stays, the fade, the ink color and width); **Grid** (ruled lines, writing lines with a baseline and a midline, squares, dots or none; color, line width, opacity; the size by a slider from small to large, with a sample beside it); **Hand protection** (on or off, left- or right-handed, strength); **Pen and finger**; and **Learning your hand**. Colors that you leave alone follow the theme.
 
-**Learning your hand.** When you correct a line (another reading, or writing over a word), the picture of the ink and the corrected text are kept on this device, in the program's data folder, and never sent anywhere. You can switch this off and delete the kept lines on the same page. While an encrypted project is open, nothing is kept (the files would be plain); the page says so.
+**Learning your hand.** When you correct a line (another reading, or writing over a word), the picture of the ink and the corrected text are kept on this device, in the program's data folder, and never sent anywhere. You can switch this off and delete the kept lines on the same page. While an encrypted project is open, nothing is kept (the files would be plain); the page says so. Since 0.100.0 at most 3000 lines are kept: when a new one comes, the oldest is deleted. Nothing reads these lines yet.
 
 ## 17. Updates and add-ons
 
