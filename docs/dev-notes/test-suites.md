@@ -324,7 +324,7 @@ backup, the encrypted project and the Live Sync diff), `modelUsable()`, and the 
 is removed itself), the confirmation of "Remove These Files", the memory sentence and a graphics card that fits, the style pack downloaded and unpacked, an error page (503) never written into a kept part and a part bound to its file,
 the private engine folder (a planted link is not followed), the window answering while a kept part is hashed (a timer ticks during the call), a removal reaching `AiDownloads::changed`, the engine line's progress and its buttons, the
 catalog's addresses (no `resolve/main`), the memory rule of Read Aloud (an installed model is chosen when the memory is short, a loaded one fits), the pronunciation list's limits and speed, non-numbers in the audio, the notices of the engine
-package. `xvfb-run -a build/tests/qb_v0100o_tests /tmp/shots`.
+package, and the page's engine choice (Automatic / Qwen3-TTS / Kokoro in the form's engine row, the reason line, the lists, the hidden controls, the message when Kokoro takes over). `xvfb-run -a build/tests/qb_v0100o_tests /tmp/shots`. The tablet fit entry `readaloud` covers the page (not run here: it needs `-DQB_MOBILE_PREVIEW=ON`).
 
 ## v0100j (0.100.0, P5: Read Aloud's page, voices (presets), pronunciation dialog)
 

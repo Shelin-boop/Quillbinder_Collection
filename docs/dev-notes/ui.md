@@ -10,6 +10,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Download rules** (`AiDownloads::nextPiece`): only status 200 / 206 write bytes (`m_badStatus` drops the body of anything else); a kept `.part` is bound to its file by `<file>.part.for` (the file's SHA-256);
   a failing piece shortens the `.part` to its own `fileOffset`; hashing of kept data calls `breathe()` (`processEvents` without user input every 4 MiB); the engine package goes into a `QTemporaryDir` (`m_engineDir`), opened `NewOnly`.
 - **Memory text**: `ai::fitsOnACard()` asks `ModelMemory` for the cards the engine reported (known after the engine was loaded once).
+- **Engine choice on the page**: `AiModelForm::setAutomaticEngine(true)` adds the first entry "Automatic" to the form's engine menu (`engineChosen(key)`, `setEngineChoice`); the page maps the key to `Settings::engine`, shows `chooseEngine().text` in `raEngineReason`, and `showEngine()` hides what `controlsFor(kokoro)` says is missing and fills the voice list from `controls.voices`. `Controller` shows the reason when Automatic picks Kokoro and on `Session::engineChanged`.
 - **Read Aloud**: `resolveModel(.., onlyInstalled=true)` returns an installed model even when its memory is not free now; `fitOf` counts a loaded model as fitting;
   `audio::sanitize()` runs on every sentence the engine returns; the pronunciation list is limited in `normalized()` (`kMaxEntries`, `kMaxWord`, `kMaxSpoken`) and `Session::start` re-splits sentences longer than 600 characters after the respellings.
 

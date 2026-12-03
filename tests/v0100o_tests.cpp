@@ -12,8 +12,13 @@
 #include "ui/AiDownloads.h"
 #include "ui/AiEngineBar.h"
 #include "ui/AiModelWindow.h"
+#include "ui/AiModelForm.h"
+#include "ui/ReadAloudController.h"
+#include "ui/ReadAloudPage.h"
 
 #include <QApplication>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
@@ -23,7 +28,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageBox>
+#include <QLabel>
 #include <QProgressBar>
+#include <QSlider>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTcpServer>
@@ -190,7 +197,18 @@ int main(int argc, char **argv)
                               {"languages", l}, {"license", "Apache-2.0"}, {"nonCommercial", false}, {"sizeMB", 1}, {"memoryMB", memoryMB},
                               {"model", file}, {"files", QJsonArray{f}}};
     };
-    addModel(QStringLiteral("t-qwen"), QStringLiteral("tts"), QStringLiteral("qwen3-tts"), {QStringLiteral("en")}, 5800, QStringLiteral("m.gguf"), pattern(4000, 1));
+    addModel(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("tts"), QStringLiteral("qwen3-tts"), {QStringLiteral("en")}, 5800, QStringLiteral("m.gguf"), pattern(4000, 1));
+    {   // Kokoro's English entry (the voices are the catalog's own names)
+        const QByteArray k1 = pattern(3000, 7), k2 = pattern(2000, 8);
+        served.insert(QStringLiteral("kokoro-en--k.onnx"), k1);
+        served.insert(QStringLiteral("kokoro-en--v.bin"), k2);
+        QJsonArray files{QJsonObject{{"name", "k.onnx"}, {"asset", "kokoro-en--k.onnx"}, {"size", double(k1.size())}, {"sha256", sha(k1)}},
+                         QJsonObject{{"name", "v.bin"}, {"asset", "kokoro-en--v.bin"}, {"size", double(k2.size())}, {"sha256", sha(k2)}}};
+        models << QJsonObject{{"id", "kokoro-en"}, {"title", "kokoro-en"}, {"summary", "Kokoro of the checks."}, {"kinds", QJsonArray{"tts"}},
+                              {"engine", "kokoro"}, {"languages", QJsonArray{"en"}}, {"voices", QJsonArray{"af_heart", "am_michael"}},
+                              {"license", "Apache-2.0"}, {"nonCommercial", false}, {"sizeMB", 1}, {"memoryMB", 500}, {"model", "k.onnx"},
+                              {"extra", "v.bin"}, {"files", files}};
+    }
     QByteArray stylesZip;
     {
         const QString zipPath = work + QStringLiteral("/styles-en.zip");
@@ -300,7 +318,7 @@ int main(int argc, char **argv)
     // ---------------------------------------------------------------- MODELS-10
     std::printf("---- the memory sentence\n");
     {
-        const ai::CatalogModel *big = ai::Catalog::builtIn().model(QStringLiteral("t-qwen"));
+        const ai::CatalogModel *big = ai::Catalog::builtIn().model(QStringLiteral("qwen3-tts-1.7b-q8"));
         check(big && big->memoryMB >= 5000, QStringLiteral("(the voice model needs about 5.8 GB)"));
         if (big) {
             sysmem::setFakeRam(sysmem::Figures{qint64(6.8 * double(GB)), 3 * GB});
@@ -321,7 +339,7 @@ int main(int argc, char **argv)
     // ---------------------------------------------------------------- MODELS-4 / READALOUD-4
     std::printf("---- the style pack is downloaded and unpacked\n");
     {
-        installByHand(QStringLiteral("t-qwen"), served);
+        installByHand(QStringLiteral("qwen3-tts-1.7b-q8"), served);
         check(readaloud::stylePackWanted(QStringLiteral("en")) != nullptr, QStringLiteral("with a Qwen model installed the style pack of English is wanted"));
         QSignalSpy spy(&dl, &AiDownloads::finished);
         check(dl.ensureReadAloudPacks(QStringLiteral("en")), QStringLiteral("(no voice pack in this catalog: the style pack is what starts)"));
@@ -522,8 +540,8 @@ int main(int argc, char **argv)
     // ---------------------------------------------------------------- READALOUD-6
     std::printf("---- one big model, little free memory\n");
     {
-        installByHand(QStringLiteral("t-qwen"), served);
-        const ai::CatalogModel *m = ai::Catalog::builtIn().model(QStringLiteral("t-qwen"));
+        installByHand(QStringLiteral("qwen3-tts-1.7b-q8"), served);
+        const ai::CatalogModel *m = ai::Catalog::builtIn().model(QStringLiteral("qwen3-tts-1.7b-q8"));
         readaloud::Settings s;
         s.language = QStringLiteral("en");
         s.device = QStringLiteral("cpu");
@@ -532,11 +550,11 @@ int main(int argc, char **argv)
         check(readaloud::resolveModel(s, {}, true) == m, QStringLiteral("an installed model is chosen all the same: the load rule will say why it cannot load (READALOUD-6)"));
         sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});
         modelmem::ModelMemory &mm = modelmem::ModelMemory::instance();
-        const modelmem::Decision d = mm.requestLoad(QStringLiteral("read-aloud:t-qwen"), QStringLiteral("t-qwen"), qint64(5800) * 1024 * 1024, QStringLiteral("ram"), nullptr);
-        mm.modelLoaded(QStringLiteral("read-aloud:t-qwen"));
+        const modelmem::Decision d = mm.requestLoad(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8"), QStringLiteral("qwen3-tts-1.7b-q8"), qint64(5800) * 1024 * 1024, QStringLiteral("ram"), nullptr);
+        mm.modelLoaded(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8"));
         sysmem::setFakeRam(sysmem::Figures{16 * GB, 1 * GB});
         check(d.allowed && readaloud::fitOf(*m, s.device, {}).fits, QStringLiteral("a model this program has loaded counts as fitting although the system's free memory is small"));
-        mm.modelUnloaded(QStringLiteral("read-aloud:t-qwen"));
+        mm.modelUnloaded(QStringLiteral("read-aloud:qwen3-tts-1.7b-q8"));
         sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});
         ai::removeModel(*m);
     }
@@ -585,6 +603,78 @@ int main(int argc, char **argv)
         check(changed > 200 && clean && pcm[10] == 0.0f && pcm[20] == 1.0f, QStringLiteral("non-numbers become 0 and the rest is held to -1 .. 1"), QString::number(changed));
         QVector<float> good(2400, 0.25f);
         check(readaloud::audio::sanitize(good) == 0 && good[5] == 0.25f, QStringLiteral("a sentence that is fine stays as it is"));
+    }
+
+    // ---------------------------------------------------------------- the engine choice on the page (package P9's engine)
+    std::printf("---- the page's engine choice\n");
+    {
+        installByHand(QStringLiteral("qwen3-tts-1.7b-q8"), served);
+        installByHand(QStringLiteral("kokoro-en"), served);
+        sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});
+        readaloud::Config::instance().set(readaloud::Settings::defaults(false));
+        readaloud::Settings st = readaloud::Config::instance().get();
+        st.language = QStringLiteral("en");
+        st.device = QStringLiteral("cpu");
+        st.engine = QStringLiteral("auto");
+        readaloud::Config::instance().set(st);
+        readaloud::rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("cpu"), 0.0);
+        readaloud::ReadAloudPage page;
+        page.resize(900, 1000);
+        page.show();
+        QTest::qWait(50);
+        auto *form = page.findChild<AiModelForm *>();
+        auto *reason = page.findChild<QLabel *>(QStringLiteral("raEngineReason"));
+        auto *voice = page.findChild<QComboBox *>(QStringLiteral("raVoice"));
+        auto *emotion = page.findChild<QSlider *>(QStringLiteral("raEmotion"));
+        auto *lively = page.findChild<QSlider *>(QStringLiteral("raLively"));
+        auto *same = page.findChild<QCheckBox *>(QStringLiteral("raSameReading"));
+        check(form && form->rowVisible(AiModelForm::Row::Engine) && form->entries(AiModelForm::Row::Engine).value(0) == QLatin1String("Automatic")
+                  && form->entries(AiModelForm::Row::Engine).size() == 3,
+              QStringLiteral("the form's engine row offers Automatic, Qwen3-TTS and Kokoro"), form ? form->entries(AiModelForm::Row::Engine).join(QLatin1Char('|')) : QString());
+        check(reason && !reason->isHidden() && reason->text().contains(QLatin1String("Qwen3-TTS reads")), QStringLiteral("Automatic: the line says Qwen3-TTS reads"),
+              reason ? reason->text() : QString());
+        check(voice && voice->count() == 6 && !emotion->parentWidget()->isHidden() && !lively->parentWidget()->isHidden() && !same->isHidden(),
+              QStringLiteral("Qwen3-TTS: six voices and all controls"));
+        // Qwen3-TTS chosen: Kokoro's model is not in the lists
+        form->choose(AiModelForm::Row::Engine, 1);
+        QTest::qWait(30);
+        check(page.shown().engine == QLatin1String("qwen") && form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("qwen3"))
+                  && !form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("kokoro")),
+              QStringLiteral("under Qwen3-TTS Kokoro's model is not listed (it is not a voice of Qwen3-TTS)"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
+        // Kokoro chosen
+        form->choose(AiModelForm::Row::Engine, 2);
+        QTest::qWait(30);
+        check(page.shown().engine == QLatin1String("kokoro") && form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("kokoro"))
+                  && !form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')).contains(QLatin1String("qwen3")),
+              QStringLiteral("under Kokoro only Kokoro's model is listed"), form->entries(AiModelForm::Row::Size).join(QLatin1Char('|')));
+        check(reason->text().contains(QLatin1String("Kokoro reads because you chose it")), QStringLiteral("the line says why: you chose it"), reason->text());
+        check(voice->count() == 2 && emotion->parentWidget()->isHidden() && lively->parentWidget()->isHidden() && same->isHidden(),
+              QStringLiteral("with Kokoro: two voices, and emotion, expression, liveliness and the fixed seed are hidden"),
+              QString::number(voice->count()));
+        // Automatic again, Qwen3-TTS measured slower than real time: Kokoro reads, and the line says why
+        readaloud::rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("cpu"), 3.0);
+        form->choose(AiModelForm::Row::Engine, 0);
+        QTest::qWait(30);
+        check(page.shown().engine == QLatin1String("auto") && reason->text().contains(QLatin1String("slower than real time")) && voice->count() == 2,
+              QStringLiteral("Automatic and Qwen3-TTS too slow: Kokoro reads and the line says why"), reason->text());
+        // not enough free memory
+        readaloud::rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("cpu"), 0.0);
+        sysmem::setFakeRam(sysmem::Figures{16 * GB, 1 * GB});
+        form->choose(AiModelForm::Row::Engine, 1);
+        form->choose(AiModelForm::Row::Engine, 0);
+        QTest::qWait(30);
+        check(reason->text().contains(QLatin1String("memory")) && voice->count() == 2,
+              QStringLiteral("Automatic and no room for Qwen3-TTS: Kokoro reads because of the memory"), reason->text());
+        sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});
+        // the message line when Qwen3-TTS could not be loaded during a reading
+        readaloud::Controller ctl(nullptr, {});
+        QSignalSpy spy(&ctl, &readaloud::Controller::message);
+        emit readaloud::Session::shared().engineChanged(QStringLiteral("kokoro-en"), QStringLiteral("memory"));
+        check(spy.count() == 1 && spy.first().first().toString().contains(QLatin1String("Kokoro reads because Qwen3-TTS could not be loaded"))
+                  && spy.first().first().toString().contains(QLatin1String("memory")),
+              QStringLiteral("the message line names the engine that reads and why when Kokoro takes over"), spy.isEmpty() ? QString() : spy.first().first().toString());
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("kokoro-en")));
+        ai::removeModel(*ai::Catalog::builtIn().model(QStringLiteral("qwen3-tts-1.7b-q8")));
     }
 
     std::printf("\n%d failure(s)\n", failures);

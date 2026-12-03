@@ -25,6 +25,13 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
     connect(m_session, &Session::stateChanged, this, [this] { refresh(); });
     connect(m_session, &Session::finished, this, [this](bool) { clearMark(); refresh(); });
     connect(m_session, &Session::failed, this, [this](const QString &why) { emit message(why); });
+    // Qwen3-TTS could not be loaded during the reading (the memory rule, most often): Kokoro took over; the writer is told which engine
+    // reads and why
+    connect(m_session, &Session::engineChanged, this, [this](const QString &, const QString &reason) {
+        emit message(reason == QLatin1String("memory")
+                         ? tr("Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.")
+                         : tr("Kokoro reads because Qwen3-TTS could not be loaded."));
+    });
     // audit READALOUD-3: on a slow computer the model is slower than the voice: say why it is quiet (and that it is not stuck)
     connect(m_session, &Session::waiting, this, [this](bool on) {
         if (on)
@@ -148,8 +155,17 @@ void Controller::start()
     m_docConn = connect(ed->document(), &QTextDocument::contentsChanged, this, [this] { m_session->stop(); });
     // 0.100.0: the open project's pronunciation list is applied to what the engine gets
     m_session->setPronunciations(m_window && m_window->project() ? m_window->project()->pronunciations : pronunciation::List());
-    if (!m_session->start(all.mid(from, to - from), from, Config::instance().get(), &err))
+    const Settings cfg = Config::instance().get();
+    if (!m_session->start(all.mid(from, to - from), from, cfg, &err)) {
         emit message(err);
+        return;
+    }
+    // which engine reads, when it is not the usual one (audit READALOUD-6, package P9): Kokoro because Qwen3-TTS is not installed,
+    // too slow here, or does not fit the memory
+    ai::Engine &e = ai::Engine::instance();
+    const EngineChoice choice = chooseEngine(cfg, e.isLoaded() ? e.devices() : QList<ai::Device>(), true);
+    if (choice.kokoro && cfg.engine == QLatin1String("auto") && !choice.text.isEmpty())
+        emit message(choice.text);
 }
 
 void Controller::stopReading()

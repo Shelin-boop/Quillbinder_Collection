@@ -155,6 +155,7 @@ Manual in the program) describes every function.
 - Fix (READALOUD-7): **the engine takes a synthesis call with the version 2 parameter size** again (the interface contract of `src/tools/QbAi.h`).
 - Fix (READALOUD-8): **the pronunciation list is limited** (2,000 entries, a word of 100 characters, a respelling of 200), is applied without copying text per try, and a sentence that its respellings made far too long is split again.
 - Fix (READALOUD-9): **samples that are not numbers (NaN, infinity) are made 0** before the gaps are looked for, Sonic or the sound output see them; the level of a sentence ignores them.
+- **Read Aloud's engine choice on the page** (package P9's engine on the page): the **Engine** menu (Automatic / Qwen3-TTS / Kokoro) is the model form's engine row, with one line that says which engine reads and why; Kokoro's models are listed under that choice only; with Kokoro the voice list holds its two voices and emotion, expression, liveliness and the fixed seed are hidden; the message line tells which engine reads when it is not Qwen3-TTS, and when Qwen3-TTS could not be loaded and Kokoro took over.
 - Not changed: READALOUD-2 (the pronunciation list was applied and edited by package P5 already).
 **The small ones: messages, the mind map, the version, the Low audit findings (items 134, 139, 137, 130)**
 
