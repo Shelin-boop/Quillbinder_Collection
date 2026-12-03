@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.100.0: audit fixes of the AI models, downloads and Read Aloud
+
+- **Leftovers** (`core/AiModelInfo.cpp`): the default list skips links, the program's own folders (`read-aloud-voices`, `read-aloud-styles`, any `*.new`) and a catalog id's folder. Anything that removes a folder goes through `ai::removePathNoFollow()`
+  (`core/AiCatalog.*`): a link is unlinked, never followed. `AiModelWindow::removeLeftovers()` removes the ticked rows only and asks first (`setConfirmRemove(false)` in tests).
+- **Packs**: `AiDownloads::ensureReadAloudPacks(lang)` = voice pack, else style pack; `finish()` chains Qwen model -> voice pack -> style pack. Add a pack kind: unpack it in `nextPiece()` next to `voicepack` / `stylepack`.
+- **Download rules** (`AiDownloads::nextPiece`): only status 200 / 206 write bytes (`m_badStatus` drops the body of anything else); a kept `.part` is bound to its file by `<file>.part.for` (the file's SHA-256);
+  a failing piece shortens the `.part` to its own `fileOffset`; hashing of kept data calls `breathe()` (`processEvents` without user input every 4 MiB); the engine package goes into a `QTemporaryDir` (`m_engineDir`), opened `NewOnly`.
+- **Memory text**: `ai::fitsOnACard()` asks `ModelMemory` for the cards the engine reported (known after the engine was loaded once).
+- **Read Aloud**: `resolveModel(.., onlyInstalled=true)` returns an installed model even when its memory is not free now (`memoryFallbackModel()` is asked first: the hook for Kokoro, P9); `fitOf` counts a loaded model as fitting;
+  `audio::sanitize()` runs on every sentence the engine returns; the pronunciation list is limited in `normalized()` (`kMaxEntries`, `kMaxWord`, `kMaxSpoken`) and `Session::start` re-splits sentences longer than 600 characters after the respellings.
+
 ## 0.100.0: Read Aloud's page, voices (presets) and the pronunciation dialog (items 136 and 138)
 
 - **Options**: `OptionsDialog::SReadAloud` (before `SExtras`) is a top point with the sub pages `Voice` (`ui/ReadAloudPage.*`) and `Pronunciation`
