@@ -724,15 +724,22 @@ needs `build/quillbinder`), the start script and the download page's size note.
 - Never run `pkill -f` / `pgrep -f` with a pattern that also appears in your own
   command line: it kills the shell that runs it.
 
-## The Translation Helper's own suites (add-on 1.6, 0.99.0)
+## The Translation Helper's own suites (add-on 2.0, 0.100.0)
 
 The add-on is a project of its own (`addons/translation-proofreading/source`), so its suites are not in `run-all-tests.sh`: the
-release workflow (`official-addons/translation-proofreading.json`) runs `ctest` there (logic, ui, words, languages, plugin,
-exports and the dictionary tool). Build it by hand against the pack of `tools/get-translator-deps.sh`:
+release workflow (`official-addons/translation-proofreading.json`) runs `ctest` there (logic, helper, plugin, exports, the dictionary
+tool and, with `TP_REAL_MODEL`, real). Build it by hand against the pack of `tools/get-translator-deps.sh`:
 `cmake -S addons/translation-proofreading/source -B <dir> -G Ninja -DTP_TEST_SWITCHES=ON -DTP_DEPS_DIR=build/translator-deps/install`,
-then `QT_QPA_PLATFORM=offscreen ctest` in `<dir>`. `memoryGuard` of `tp_ui_tests` needs `TP_MODELS_DIR` (the models of the releases):
-without it that one check fails and 15 are skipped. 1.6 added `registryWithAnInterface13Host`, `settingsPageByInterface` and
-`interface12KeepsTheOldWay` to `tp_lang_tests` (a fake program with a model registry: `tests/FakeHost.h`, `version` 130).
+then `QT_QPA_PLATFORM=offscreen ctest` in `<dir>`. 2.0 replaced `tp_ui_tests`, `tp_word_tests` and `tp_lang_tests` by `tp_helper_tests`
+(40 checks, a stand-in engine with the real locking and stand-in model files, `tests/LockingEngine.h`, `tests/FakeHost.h` with
+`version` 130 for the registry path) and added `tp_real_tests` (the real engine with a real model: set `TP_REAL_MODEL` to the folder of
+the Qwen3 1.7B files; skipped without it; it prints `MEASURE`, `PROOF` and `TRANSLATE` lines).
+
+## v0100k (0.100.0, item 148: the Translation Helper 2.0 in the program's tree)
+
+`qb_v0100k_tests` (no window): what the program's tree must say about the rebuilt add-on: the manifest (version 2.0 in both copies),
+the catalog (only Qwen3 and the dictionaries), the files of the add-on's suites, the removal of the three old check programs, the
+fixed locking of the engine (a model's own lock), the single command, the docs, and that the add-on's sources hold no text of a person.
 
 ## ls2 (0.99.0, Live Sync discovery)
 

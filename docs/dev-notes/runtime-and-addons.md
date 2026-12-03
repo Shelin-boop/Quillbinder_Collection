@@ -695,3 +695,25 @@ The working rules' section 10 (decisions D1 and D3) and the project document `cl
   `qb_m11_tests` installs both add-ons; `qb_v050_tests` checks the split (child runs: base, extra, off, removed).
 - Releases are built and published by `.github/workflows/release.yml` in this repository only (the job
   `version` has `if: github.repository == 'Shelin-boop/Quillbinder_Collection'`).
+
+## Translation Helper 2.0 (item 148, 0.100.0)
+
+The add-on's work is split so that no widget is read in a worker thread. `Jobs.*` is a queue with one worker: one job runs, a new job
+replaces the waiting one and asks the running one to stop (a cancel flag per job); results come back by id and the panel drops the
+ones of an older generation. A model load cannot be interrupted: the panel shows "Stopped." at once and the worker finishes the load,
+then skips the stopped job. `Work.*` (Qt Core and the engine interface only) has the request, the prompts, the run over the
+sentences, the single word's lists and the other words; `Panel.*` builds a `Request` in the main thread and submits one job.
+
+The fault of item 144: `Engine::run` held the engine's one non-recursive mutex for the whole run and called the progress report
+inside it; the program's registry wrapper (`RegisteredEngine::use`) called `loaded(slot)` of the raw engine from that report, which
+locks the same mutex, so the worker waited for itself (the status stuck at "Stopping..." or "Loading..." after the first batch).
+Now the engine's mutex guards only its table of models and each model has its own `work` lock; the wrapper reads its own table.
+`tests/LockingEngine.h` has the engine's locking (and the old one, `legacy`); `deadlockRegistryPath` stands still with the old
+locking and the old wrapper.
+
+One chat slot, "main", Qwen3 1.7B or 4B (setting `model`); OPUS-MT and CoEdIT are out of the catalog. Settings of 1.6 are moved by
+`TranslateTool::migrateSettings()` (`settingsVersion` 2); `removedModels()` lists the files of the removed models (the program's
+removed-files provider, `ai::setRemovedFilesProvider`, is meant to call it) and `removeRemovedModels()` deletes them. The licenses are
+one text, `TranslateTool::licenseText()`, for Help > About. `resources/en-related.tsv` (made by `tools/make-related.py` from WordNet
+3.0) gives the related words of an English word.
+

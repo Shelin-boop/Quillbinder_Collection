@@ -186,6 +186,13 @@ if(TP_TEST_SWITCHES)
     add_test(NAME helper COMMAND tp_helper_tests)
   endif()
 
+  # 2.0: the real engine with a real model (skipped without TP_REAL_MODEL)
+  add_executable(tp_real_tests tests/real_tests.cpp tests/FakeHost.h ${TP_TOOL_SOURCES})
+  target_include_directories(tp_real_tests PRIVATE src third_party/quillbinder tests)
+  target_link_libraries(tp_real_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Test ${CMAKE_DL_LIBS})
+  target_compile_definitions(tp_real_tests PRIVATE TP_BUILD_DIR="${CMAKE_BINARY_DIR}" TP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" TP_VERSION="${TP_VERSION}" TP_TEST_SWITCHES)
+  add_test(NAME real COMMAND tp_real_tests)
+
   # 1.3: the tool that makes the German dictionary extract, and the add-on's reader on what it made
   find_package(Python3 COMPONENTS Interpreter)
   if(Python3_Interpreter_FOUND)

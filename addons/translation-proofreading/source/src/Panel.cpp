@@ -393,7 +393,7 @@ QWidget *Panel::buildSettingsPane()
     addRow(0, tr("Input language"), m_inLang, QStringLiteral("tpInLanguage"),
            tr("The language of your text; Automatic finds it."));
     addRow(1, tr("Output language"), m_outLang, QStringLiteral("tpOutLanguage"), tr("The language of the translation."));
-    addRow(2, tr("Translating"), m_style, QStringLiteral("tpStyle"),
+    addRow(2, tr("Style"), m_style, QStringLiteral("tpStyle"),
            tr("Correct stays close to the text; By meaning is free and natural."));
     addRow(3, tr("Tone"), m_tone, QStringLiteral("tpTone"), tr("For translating and for proofreading."));
     addRow(4, tr("Task"), m_task, QStringLiteral("tpTask"),
