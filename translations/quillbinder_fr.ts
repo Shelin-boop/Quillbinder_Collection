@@ -5,11 +5,11 @@
     <name>EncryptionPage</name>
     <message>
         <source>This system has no key store, so the passphrase is asked for once in each session.</source>
-        <translation>Ce système n&apos;a pas de trousseau de clés : la phrase secrète est donc demandée une fois par session.</translation>
+        <translation>Ce système n&apos;a pas de trousseau de clés&#xa0;: la phrase secrète est donc demandée une fois par session.</translation>
     </message>
     <message>
         <source>The system&apos;s key store refused to keep the passphrase, so it is asked for once in each session.</source>
-        <translation>Le trousseau de clés du système a refusé de conserver la phrase secrète : elle est donc demandée une fois par session.</translation>
+        <translation>Le trousseau de clés du système a refusé de conserver la phrase secrète&#xa0;: elle est donc demandée une fois par session.</translation>
     </message>
     <message>
         <source>The passphrase could not be confirmed as kept in the system&apos;s key store, so it is asked for once in each session.</source>
@@ -44,7 +44,7 @@
     </message>
     <message>
         <source>The microphone &quot;%1&quot; could not be opened.</source>
-        <translation>Le microphone « %1 » n&apos;a pas pu être ouvert.</translation>
+        <translation>Le microphone «&#xa0;%1&#xa0;» n&apos;a pas pu être ouvert.</translation>
     </message>
     <message>
         <source>The microphone stopped delivering sound at %1; what was recorded up to there is kept.</source>
@@ -102,11 +102,11 @@
     </message>
     <message>
         <source>Stop sharing &quot;%1&quot;? The other devices keep their copies as projects of their own that no longer follow this one.</source>
-        <translation>Arrêter le partage de « %1 » ? Les autres appareils conservent leurs copies comme des projets à part, qui ne suivent plus celui-ci.</translation>
+        <translation>Arrêter le partage de «&#xa0;%1&#xa0;»&#xa0;? Les autres appareils conservent leurs copies comme des projets à part, qui ne suivent plus celui-ci.</translation>
     </message>
     <message>
         <source>Leave &quot;%1&quot;? The copy on this device stays as a project of its own that no longer follows the host. Changes not sent yet are kept as recovery drafts.</source>
-        <translation>Quitter « %1 » ? La copie sur cet appareil reste comme un projet à part, qui ne suit plus l&apos;hôte. Les modifications pas encore envoyées sont conservées comme brouillons de récupération.</translation>
+        <translation>Quitter «&#xa0;%1&#xa0;»&#xa0;? La copie sur cet appareil reste comme un projet à part, qui ne suit plus l&apos;hôte. Les modifications pas encore envoyées sont conservées comme brouillons de récupération.</translation>
     </message>
     <message numerus="yes">
         <source>%n other device(s) are connected now.</source>
@@ -136,7 +136,7 @@
     </message>
     <message>
         <source>Hand hosting of this project to:</source>
-        <translation>Confier l&apos;hébergement de ce projet à :</translation>
+        <translation>Confier l&apos;hébergement de ce projet à&#xa0;:</translation>
     </message>
     <message>
         <source>Editor</source>
@@ -176,7 +176,7 @@
     </message>
     <message>
         <source>Last successful backup: %1</source>
-        <translation>Dernière sauvegarde réussie : %1</translation>
+        <translation>Dernière sauvegarde réussie&#xa0;: %1</translation>
     </message>
     <message>
         <source>a document</source>
@@ -215,15 +215,15 @@
     </message>
     <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
-        <translation>Cet appareil n&apos;a aucun endroit où conserver des clés : le système n&apos;a pas de trousseau de clés et cette version n&apos;a pas de portefeuille.</translation>
+        <translation>Cet appareil n&apos;a aucun endroit où conserver des clés&#xa0;: le système n&apos;a pas de trousseau de clés et cette version n&apos;a pas de portefeuille.</translation>
     </message>
     <message>
         <source>Keys are kept in the Quillbinder wallet: a file in the program&apos;s data folder, locked with a master passphrase that is asked once each time you start Quillbinder.</source>
-        <translation>Les clés sont conservées dans le portefeuille de Quillbinder : un fichier du dossier de données du programme, verrouillé par une phrase secrète principale, demandée une fois à chaque démarrage de Quillbinder.</translation>
+        <translation>Les clés sont conservées dans le portefeuille de Quillbinder&#xa0;: un fichier du dossier de données du programme, verrouillé par une phrase secrète principale, demandée une fois à chaque démarrage de Quillbinder.</translation>
     </message>
     <message>
         <source>Keys are kept in the system&apos;s key store (%1); where a device has none, Quillbinder keeps them in its own wallet, locked with a master passphrase.</source>
-        <translation>Les clés sont conservées dans le trousseau de clés du système (%1) ; sur un appareil qui n&apos;en a pas, Quillbinder les conserve dans son propre portefeuille, verrouillé par une phrase secrète principale.</translation>
+        <translation>Les clés sont conservées dans le trousseau de clés du système (%1)&#xa0;; sur un appareil qui n&apos;en a pas, Quillbinder les conserve dans son propre portefeuille, verrouillé par une phrase secrète principale.</translation>
     </message>
     <message>
         <source>This device has a wallet already.</source>
@@ -259,7 +259,7 @@
         <source>The tablet&apos;s Files app cannot show this folder from here. It is:
 
 %1</source>
-        <translation>L&apos;application Fichiers de la tablette ne peut pas afficher ce dossier d&apos;ici. Voici son emplacement :
+        <translation>L&apos;application Fichiers de la tablette ne peut pas afficher ce dossier d&apos;ici. Voici son emplacement&#xa0;:
 
 %1</translation>
     </message>
@@ -271,7 +271,7 @@
         <source>No app on this tablet opened this file. It is:
 
 %1</source>
-        <translation>Aucune application de cette tablette n&apos;a ouvert ce fichier. Voici son emplacement :
+        <translation>Aucune application de cette tablette n&apos;a ouvert ce fichier. Voici son emplacement&#xa0;:
 
 %1</translation>
     </message>
@@ -281,7 +281,7 @@
     </message>
     <message>
         <source>&lt;p&gt;Quillbinder keeps your projects and their backups in this tablet&apos;s Documents folder:&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Quillbinder conserve vos projets et leurs sauvegardes dans le dossier Documents de cette tablette :&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;Quillbinder conserve vos projets et leurs sauvegardes dans le dossier Documents de cette tablette&#xa0;:&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;There they stay when the app is removed, and the tablet&apos;s Files app, other apps and a computer can reach them.&lt;/p&gt;</source>
@@ -301,7 +301,7 @@
     </message>
     <message>
         <source>&lt;p&gt;Without it, everything stays inside the app: no other app shows these files, and Android deletes them when the app is removed.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Sans cela, tout reste dans l&apos;application : aucune autre application n&apos;affiche ces fichiers, et Android les supprime lorsque l&apos;application est supprimée.&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;Sans cela, tout reste dans l&apos;application&#xa0;: aucune autre application n&apos;affiche ces fichiers, et Android les supprime lorsque l&apos;application est supprimée.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Android has not allowed the access yet.</source>
@@ -340,7 +340,7 @@
     </message>
     <message>
         <source>Not enough memory for the model &quot;%1&quot; (%2 MB): %3 is %4 % used, and the model would bring it over %5 %.</source>
-        <translation>Mémoire insuffisante pour le modèle « %1 » (%2 Mo) : %3 est utilisée à %4 %, et le modèle la porterait à plus de %5 %.</translation>
+        <translation>Mémoire insuffisante pour le modèle «&#xa0;%1&#xa0;» (%2 Mo)&#xa0;: %3 est utilisée à %4&#xa0;%, et le modèle la porterait à plus de %5&#xa0;%.</translation>
     </message>
 </context>
 <context>
@@ -378,11 +378,11 @@
     </message>
     <message>
         <source>Gender:</source>
-        <translation>Genre :</translation>
+        <translation>Genre&#xa0;:</translation>
     </message>
     <message>
         <source>Number of names:</source>
-        <translation>Nombre de noms :</translation>
+        <translation>Nombre de noms&#xa0;:</translation>
     </message>
     <message>
         <source>Forename and surname</source>
@@ -402,7 +402,7 @@
     </message>
     <message>
         <source>Show:</source>
-        <translation>Afficher :</translation>
+        <translation>Afficher&#xa0;:</translation>
     </message>
     <message>
         <source>With a middle name</source>
@@ -434,15 +434,15 @@
     </message>
     <message>
         <source>Left: names that are common, right: rare ones. Works with the lists marked “by frequency”; the others have no frequencies and every name is equally likely.</source>
-        <translation>À gauche : les noms courants, à droite : les noms rares. Fonctionne avec les listes marquées « par fréquence » ; les autres n&apos;ont pas de fréquences et chaque nom y est tout aussi probable.</translation>
+        <translation>À gauche&#xa0;: les noms courants, à droite&#xa0;: les noms rares. Fonctionne avec les listes marquées «&#xa0;par fréquence&#xa0;»&#xa0;; les autres n&apos;ont pas de fréquences et chaque nom y est tout aussi probable.</translation>
     </message>
     <message>
         <source>Forenames: common ↔ rare</source>
-        <translation>Prénoms : courants ↔ rares</translation>
+        <translation>Prénoms&#xa0;: courants ↔ rares</translation>
     </message>
     <message>
         <source>Surnames: common ↔ rare</source>
-        <translation>Noms de famille : courants ↔ rares</translation>
+        <translation>Noms de famille&#xa0;: courants ↔ rares</translation>
     </message>
     <message>
         <source>Share of names whose surname starts with the forename&apos;s letter (Peter Parker)</source>
@@ -450,7 +450,7 @@
     </message>
     <message>
         <source>Alliteration:</source>
-        <translation>Allitération :</translation>
+        <translation>Allitération&#xa0;:</translation>
     </message>
     <message>
         <source>Share of names with two surnames joined by a hyphen</source>
@@ -458,7 +458,7 @@
     </message>
     <message>
         <source>Double surnames:</source>
-        <translation>Noms doubles :</translation>
+        <translation>Noms doubles&#xa0;:</translation>
     </message>
     <message>
         <source>any letters</source>
@@ -466,11 +466,11 @@
     </message>
     <message>
         <source>Forename starts with:</source>
-        <translation>Le prénom commence par :</translation>
+        <translation>Le prénom commence par&#xa0;:</translation>
     </message>
     <message>
         <source>Surname starts with:</source>
-        <translation>Le nom commence par :</translation>
+        <translation>Le nom commence par&#xa0;:</translation>
     </message>
     <message>
         <source>Add Own List…</source>
@@ -514,7 +514,7 @@
     </message>
     <message>
         <source>Name of the list:</source>
-        <translation>Nom de la liste :</translation>
+        <translation>Nom de la liste&#xa0;:</translation>
     </message>
     <message>
         <source>Forenames (female and male)</source>
@@ -534,15 +534,15 @@
     </message>
     <message>
         <source>The file holds:</source>
-        <translation>Le fichier contient :</translation>
+        <translation>Le fichier contient&#xa0;:</translation>
     </message>
     <message>
         <source>One name per line; a second column after a comma or tab is ignored. Lines starting with # are comments.</source>
-        <translation>Un nom par ligne ; une deuxième colonne après une virgule ou une tabulation est ignorée. Les lignes qui commencent par # sont des commentaires.</translation>
+        <translation>Un nom par ligne&#xa0;; une deuxième colonne après une virgule ou une tabulation est ignorée. Les lignes qui commencent par # sont des commentaires.</translation>
     </message>
     <message>
         <source>No name lists found. They come with the add-on “Name Generator” (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Aucune liste de noms n&apos;a été trouvée. Elles sont fournies avec le module complémentaire « Name Generator » (Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules).</translation>
+        <translation>Aucune liste de noms n&apos;a été trouvée. Elles sont fournies avec le module complémentaire «&#xa0;Name Generator&#xa0;» (Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules).</translation>
     </message>
     <message>
         <source> (by frequency)</source>
@@ -579,11 +579,11 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Inserted in “%1”.</source>
-        <translation>Inséré dans « %1 ».</translation>
+        <translation>Inséré dans «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>The file could not be read: %1</source>
-        <translation>Le fichier n&apos;a pas pu être lu : %1</translation>
+        <translation>Le fichier n&apos;a pas pu être lu&#xa0;: %1</translation>
     </message>
     <message>
         <source>The file has no names.</source>
@@ -596,8 +596,8 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     <message numerus="yes">
         <source>List “%1” with %n name(s).</source>
         <translation>
-            <numerusform>Liste « %1 » de %n nom.</numerusform>
-            <numerusform>Liste « %1 » de %n noms.</numerusform>
+            <numerusform>Liste «&#xa0;%1&#xa0;» de %n nom.</numerusform>
+            <numerusform>Liste «&#xa0;%1&#xa0;» de %n noms.</numerusform>
         </translation>
     </message>
 </context>
@@ -656,7 +656,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     <name>Portable</name>
     <message>
         <source>the folder &quot;data&quot; cannot be made in %1</source>
-        <translation>le dossier « data » ne peut pas être créé dans %1</translation>
+        <translation>le dossier «&#xa0;data&#xa0;» ne peut pas être créé dans %1</translation>
     </message>
     <message>
         <source>nothing can be written into %1 (%2)</source>
@@ -679,7 +679,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not open wallet: %1; %2</source>
-        <translation>Impossible d&apos;ouvrir le portefeuille : %1 ; %2</translation>
+        <translation>Impossible d&apos;ouvrir le portefeuille&#xa0;: %1&#xa0;; %2</translation>
     </message>
     <message>
         <source>Password entry not found</source>
@@ -712,19 +712,19 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     <name>QKeychain::PlainTextStore</name>
     <message>
         <source>Could not store data in settings: access error</source>
-        <translation>Impossible d&apos;enregistrer les données dans les paramètres : erreur d&apos;accès</translation>
+        <translation>Impossible d&apos;enregistrer les données dans les paramètres&#xa0;: erreur d&apos;accès</translation>
     </message>
     <message>
         <source>Could not store data in settings: format error</source>
-        <translation>Impossible d&apos;enregistrer les données dans les paramètres : erreur de format</translation>
+        <translation>Impossible d&apos;enregistrer les données dans les paramètres&#xa0;: erreur de format</translation>
     </message>
     <message>
         <source>Could not delete data from settings: access error</source>
-        <translation>Impossible de supprimer les données des paramètres : erreur d&apos;accès</translation>
+        <translation>Impossible de supprimer les données des paramètres&#xa0;: erreur d&apos;accès</translation>
     </message>
     <message>
         <source>Could not delete data from settings: format error</source>
-        <translation>Impossible de supprimer les données des paramètres : erreur de format</translation>
+        <translation>Impossible de supprimer les données des paramètres&#xa0;: erreur de format</translation>
     </message>
     <message>
         <source>Entry not found</source>
@@ -755,7 +755,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not decrypt AES key: %1</source>
-        <translation>Impossible de déchiffrer la clé AES : %1</translation>
+        <translation>Impossible de déchiffrer la clé AES&#xa0;: %1</translation>
     </message>
     <message>
         <source>Could not create AES decryption cipher</source>
@@ -763,7 +763,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not decrypt data: %1</source>
-        <translation>Impossible de déchiffrer les données : %1</translation>
+        <translation>Impossible de déchiffrer les données&#xa0;: %1</translation>
     </message>
     <message>
         <source>Could not create decryption cipher</source>
@@ -783,7 +783,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not open wallet: %1; %2</source>
-        <translation>Impossible d&apos;ouvrir le portefeuille : %1 ; %2</translation>
+        <translation>Impossible d&apos;ouvrir le portefeuille&#xa0;: %1&#xa0;; %2</translation>
     </message>
     <message>
         <source>Access to keychain denied</source>
@@ -791,11 +791,11 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not determine data type: %1; %2</source>
-        <translation>Impossible de déterminer le type de données : %1 ; %2</translation>
+        <translation>Impossible de déterminer le type de données&#xa0;: %1&#xa0;; %2</translation>
     </message>
     <message>
         <source>Unknown kwallet entry type &apos;%1&apos;</source>
-        <translation>Type d&apos;entrée kwallet inconnu « %1 »</translation>
+        <translation>Type d&apos;entrée kwallet inconnu «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Password entry not found</source>
@@ -838,7 +838,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not encrypt data: %1</source>
-        <translation>Impossible de chiffrer les données : %1</translation>
+        <translation>Impossible de chiffrer les données&#xa0;: %1</translation>
     </message>
     <message>
         <source>Could not create RSA encryption cipher</source>
@@ -846,7 +846,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not encrypt AES key: %1</source>
-        <translation>Impossible de chiffrer la clé AES : %1</translation>
+        <translation>Impossible de chiffrer la clé AES&#xa0;: %1</translation>
     </message>
     <message>
         <source>D-Bus is not running</source>
@@ -858,15 +858,15 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not open wallet: %1; %2</source>
-        <translation>Impossible d&apos;ouvrir le portefeuille : %1 ; %2</translation>
+        <translation>Impossible d&apos;ouvrir le portefeuille&#xa0;: %1&#xa0;; %2</translation>
     </message>
     <message>
         <source>Encryption failed: %1</source>
-        <translation>Échec du chiffrement : %1</translation>
+        <translation>Échec du chiffrement&#xa0;: %1</translation>
     </message>
     <message>
         <source>Credential size exceeds maximum size of %1: %2</source>
-        <translation>La taille de l&apos;identifiant dépasse le maximum de %1 : %2</translation>
+        <translation>La taille de l&apos;identifiant dépasse le maximum de %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Credential key exceeds maximum size of %1</source>
@@ -874,7 +874,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Writing credentials failed: %1</source>
-        <translation>Échec de l&apos;écriture des identifiants : %1</translation>
+        <translation>Échec de l&apos;écriture des identifiants&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -921,7 +921,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>The table of contents is filled in by Word (or: right-click, Update Field).</source>
-        <translation>La table des matières est remplie par Word (ou : clic droit, Mettre à jour le champ).</translation>
+        <translation>La table des matières est remplie par Word (ou&#xa0;: clic droit, Mettre à jour le champ).</translation>
     </message>
     <message>
         <source>Start</source>
@@ -950,12 +950,12 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     <message>
         <source>The PDF file could not be written:
 %1</source>
-        <translation>Le fichier PDF n&apos;a pas pu être écrit :
+        <translation>Le fichier PDF n&apos;a pas pu être écrit&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>This format needs the program &quot;%1&quot;, which is not installed.</source>
-        <translation>Ce format nécessite le programme « %1 », qui n&apos;est pas installé.</translation>
+        <translation>Ce format nécessite le programme «&#xa0;%1&#xa0;», qui n&apos;est pas installé.</translation>
     </message>
     <message>
         <source>Cannot create a temporary folder.</source>
@@ -983,23 +983,23 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Cannot write %1: %2</source>
-        <translation>Impossible d&apos;écrire %1 : %2</translation>
+        <translation>Impossible d&apos;écrire %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>%1: %2</source>
-        <translation>%1 : %2</translation>
+        <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Loaded writing tool %1 %2 (%3)</source>
-        <translation>Outil d&apos;écriture chargé : %1 %2 (%3)</translation>
+        <translation>Outil d&apos;écriture chargé&#xa0;: %1 %2 (%3)</translation>
     </message>
     <message>
         <source>Loaded importer %1 %2 (%3)</source>
-        <translation>Importeur chargé : %1 %2 (%3)</translation>
+        <translation>Importeur chargé&#xa0;: %1 %2 (%3)</translation>
     </message>
     <message>
         <source>Loaded media engine %1 %2 (%3)</source>
-        <translation>Moteur multimédia chargé : %1 %2 (%3)</translation>
+        <translation>Moteur multimédia chargé&#xa0;: %1 %2 (%3)</translation>
     </message>
     <message>
         <source>%1 is neither an exporter, an importer, a writing tool nor a media engine (or built for another version)</source>
@@ -1015,7 +1015,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>The file could not be written: %1</source>
-        <translation>Le fichier n&apos;a pas pu être écrit : %1</translation>
+        <translation>Le fichier n&apos;a pas pu être écrit&#xa0;: %1</translation>
     </message>
     <message>
         <source>the copy differs from the backup</source>
@@ -1051,7 +1051,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>The project could not be saved first, so no backup was made: %1</source>
-        <translation>Le projet n&apos;a pas pu être enregistré au préalable, donc aucune sauvegarde n&apos;a été faite : %1</translation>
+        <translation>Le projet n&apos;a pas pu être enregistré au préalable, donc aucune sauvegarde n&apos;a été faite&#xa0;: %1</translation>
     </message>
     <message>
         <source>Cannot create the work folder for backups %1</source>
@@ -1067,7 +1067,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>The backups of this project are encrypted, but no encrypted backup can be made: %1. No backup was made.</source>
-        <translation>Les sauvegardes de ce projet sont chiffrées, mais aucune sauvegarde chiffrée ne peut être faite : %1. Aucune sauvegarde n&apos;a été faite.</translation>
+        <translation>Les sauvegardes de ce projet sont chiffrées, mais aucune sauvegarde chiffrée ne peut être faite&#xa0;: %1. Aucune sauvegarde n&apos;a été faite.</translation>
     </message>
     <message>
         <source>%1 - working copy of %2</source>
@@ -1075,11 +1075,11 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>it could not be encrypted: %1</source>
-        <translation>elle n&apos;a pas pu être chiffrée : %1</translation>
+        <translation>elle n&apos;a pas pu être chiffrée&#xa0;: %1</translation>
     </message>
     <message>
         <source>the encrypted backup could not be decrypted again: %1</source>
-        <translation>la sauvegarde chiffrée n&apos;a pas pu être déchiffrée de nouveau : %1</translation>
+        <translation>la sauvegarde chiffrée n&apos;a pas pu être déchiffrée de nouveau&#xa0;: %1</translation>
     </message>
     <message>
         <source>the encrypted backup, decrypted again, differs from the backup</source>
@@ -1091,7 +1091,7 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Backing up &quot;%1&quot;...</source>
-        <translation>Sauvegarde de « %1 »...</translation>
+        <translation>Sauvegarde de «&#xa0;%1&#xa0;»...</translation>
     </message>
     <message>
         <source>The backup was cancelled.</source>
@@ -1103,38 +1103,38 @@ Les prénoms de cette liste ne sont pas répartis entre féminins et masculins.<
     </message>
     <message>
         <source>Could not write or check the backup %1: %2</source>
-        <translation>Impossible d&apos;écrire ou de vérifier la sauvegarde %1 : %2</translation>
+        <translation>Impossible d&apos;écrire ou de vérifier la sauvegarde %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>The backup could not be put into %1: %2</source>
-        <translation>La sauvegarde n&apos;a pas pu être placée dans %1 : %2</translation>
+        <translation>La sauvegarde n&apos;a pas pu être placée dans %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>The backup was made, but it could not be put into the backup folder %1: %2
 
 It is kept in %3, and the next backup will put it in place.</source>
-        <translation>La sauvegarde a été faite, mais elle n&apos;a pas pu être placée dans le dossier de sauvegarde %1 : %2
+        <translation>La sauvegarde a été faite, mais elle n&apos;a pas pu être placée dans le dossier de sauvegarde %1&#xa0;: %2
 
 Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</translation>
     </message>
     <message numerus="yes">
         <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
         <translation>
-            <numerusform>La sauvegarde est incomplète : %n fichier n&apos;a pas pu être lu et manque dans la sauvegarde : %1. Les sauvegardes plus anciennes ont été conservées.</numerusform>
-            <numerusform>La sauvegarde est incomplète : %n fichiers n&apos;ont pas pu être lus et manquent dans la sauvegarde : %1. Les sauvegardes plus anciennes ont été conservées.</numerusform>
+            <numerusform>La sauvegarde est incomplète&#xa0;: %n fichier n&apos;a pas pu être lu et manque dans la sauvegarde&#xa0;: %1. Les sauvegardes plus anciennes ont été conservées.</numerusform>
+            <numerusform>La sauvegarde est incomplète&#xa0;: %n fichiers n&apos;ont pas pu être lus et manquent dans la sauvegarde&#xa0;: %1. Les sauvegardes plus anciennes ont été conservées.</numerusform>
         </translation>
     </message>
     <message>
         <source>The new backup %1 is not there after older backups were cleaned up. No backup was made; please make one with File &gt; Back Up &gt; Back Up To...</source>
-        <translation>La nouvelle sauvegarde %1 n&apos;est plus là après le nettoyage des anciennes sauvegardes. Aucune sauvegarde n&apos;a été faite ; veuillez en faire une avec Fichier &gt; Sauvegarde &gt; Sauvegarder vers...</translation>
+        <translation>La nouvelle sauvegarde %1 n&apos;est plus là après le nettoyage des anciennes sauvegardes. Aucune sauvegarde n&apos;a été faite&#xa0;; veuillez en faire une avec Fichier &gt; Sauvegarde &gt; Sauvegarder vers...</translation>
     </message>
     <message>
         <source>Decrypting &quot;%1&quot;...</source>
-        <translation>Déchiffrement de « %1 »...</translation>
+        <translation>Déchiffrement de «&#xa0;%1&#xa0;»...</translation>
     </message>
     <message>
         <source>%1 could not be decrypted: %2 Nothing was restored.</source>
-        <translation>%1 n&apos;a pas pu être déchiffré : %2 Rien n&apos;a été restauré.</translation>
+        <translation>%1 n&apos;a pas pu être déchiffré&#xa0;: %2 Rien n&apos;a été restauré.</translation>
     </message>
     <message>
         <source>%1 could not be read as a ZIP file (%2). If the file is whole, an archive program of your system may still unpack it.</source>
@@ -1162,11 +1162,11 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>Restoring &quot;%1&quot;...</source>
-        <translation>Restauration de « %1 »...</translation>
+        <translation>Restauration de «&#xa0;%1&#xa0;»...</translation>
     </message>
     <message>
         <source>The restore was cancelled; the files written so far were removed.</source>
-        <translation>La restauration a été annulée ; les fichiers écrits jusque-là ont été supprimés.</translation>
+        <translation>La restauration a été annulée&#xa0;; les fichiers écrits jusque-là ont été supprimés.</translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
@@ -1179,9 +1179,9 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
         <source>Not every file of the backup could be restored into %1. Not restored (%n):
 %2</source>
         <translation>
-            <numerusform>Tous les fichiers de la sauvegarde n&apos;ont pas pu être restaurés dans %1. Non restauré (%n) :
+            <numerusform>Tous les fichiers de la sauvegarde n&apos;ont pas pu être restaurés dans %1. Non restauré (%n)&#xa0;:
 %2</numerusform>
-            <numerusform>Tous les fichiers de la sauvegarde n&apos;ont pas pu être restaurés dans %1. Non restaurés (%n) :
+            <numerusform>Tous les fichiers de la sauvegarde n&apos;ont pas pu être restaurés dans %1. Non restaurés (%n)&#xa0;:
 %2</numerusform>
         </translation>
     </message>
@@ -1195,7 +1195,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>Not converted: %1</source>
-        <translation>Non converti : %1</translation>
+        <translation>Non converti&#xa0;: %1</translation>
     </message>
     <message>
         <source>Default</source>
@@ -1329,7 +1329,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
         <source>The new program version does not start on this system, so it was not installed.
 
 %1</source>
-        <translation>La nouvelle version du programme ne démarre pas sur ce système ; elle n&apos;a donc pas été installée.
+        <translation>La nouvelle version du programme ne démarre pas sur ce système&#xa0;; elle n&apos;a donc pas été installée.
 
 %1</translation>
     </message>
@@ -1379,7 +1379,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>The mind map file cannot be read (line %1: %2).</source>
-        <translation>Le fichier de carte mentale ne peut pas être lu (ligne %1 : %2).</translation>
+        <translation>Le fichier de carte mentale ne peut pas être lu (ligne %1&#xa0;: %2).</translation>
     </message>
     <message>
         <source>This is not a mind map (Scapple) file.</source>
@@ -1391,7 +1391,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>Cannot read %1: %2</source>
-        <translation>Impossible de lire %1 : %2</translation>
+        <translation>Impossible de lire %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Locations</source>
@@ -1415,18 +1415,18 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>A project called &quot;%1&quot; already exists in this folder.</source>
-        <translation>Un projet nommé « %1 » existe déjà dans ce dossier.</translation>
+        <translation>Un projet nommé «&#xa0;%1&#xa0;» existe déjà dans ce dossier.</translation>
     </message>
     <message>
         <source>Could not create the project folder:
 %1</source>
-        <translation>Impossible de créer le dossier du projet :
+        <translation>Impossible de créer le dossier du projet&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>No %1 project was found at:
 %2</source>
-        <translation>Aucun projet %1 n&apos;a été trouvé à l&apos;emplacement :
+        <translation>Aucun projet %1 n&apos;a été trouvé à l&apos;emplacement&#xa0;:
 %2</translation>
     </message>
     <message>
@@ -1521,18 +1521,18 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
 **Open questions:** 
 </source>
         <translation># Nom du personnage
-**En une phrase :** 
-**Rôle dans l&apos;intrigue :** 
-**Âge et apparence :** 
-**Domicile et travail :** 
-**Voix (façon de parler) :** 
-**Objectif :** 
-**Peur :** 
-**Secret :** 
-**Liens avec les autres personnages :** 
-**De la première à la dernière scène :** 
-**Première apparition :** 
-**Questions ouvertes :** 
+**En une phrase&#xa0;:** 
+**Rôle dans l&apos;intrigue&#xa0;:** 
+**Âge et apparence&#xa0;:** 
+**Domicile et travail&#xa0;:** 
+**Voix (façon de parler)&#xa0;:** 
+**Objectif&#xa0;:** 
+**Peur&#xa0;:** 
+**Secret&#xa0;:** 
+**Liens avec les autres personnages&#xa0;:** 
+**De la première à la dernière scène&#xa0;:** 
+**Première apparition&#xa0;:** 
+**Questions ouvertes&#xa0;:** 
 </translation>
     </message>
     <message>
@@ -1547,14 +1547,14 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
 **Open questions:** 
 </source>
         <translation># Nom du lieu
-**En une phrase :** 
-**Où il se trouve :** 
-**De jour et de nuit :** 
-**Ce qu&apos;on y entend et ce qu&apos;on y sent :** 
-**Qui y vient :** 
-**Ce qui s&apos;y est passé auparavant :** 
-**Scènes qui s&apos;y déroulent :** 
-**Questions ouvertes :** 
+**En une phrase&#xa0;:** 
+**Où il se trouve&#xa0;:** 
+**De jour et de nuit&#xa0;:** 
+**Ce qu&apos;on y entend et ce qu&apos;on y sent&#xa0;:** 
+**Qui y vient&#xa0;:** 
+**Ce qui s&apos;y est passé auparavant&#xa0;:** 
+**Scènes qui s&apos;y déroulent&#xa0;:** 
+**Questions ouvertes&#xa0;:** 
 </translation>
     </message>
     <message>
@@ -1651,7 +1651,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>The new project could not be made: %1 could not be written. Is the drive full or write-protected?</source>
-        <translation>Le nouveau projet n&apos;a pas pu être créé : %1 n&apos;a pas pu être écrit. Le disque est-il plein ou protégé en écriture ?</translation>
+        <translation>Le nouveau projet n&apos;a pas pu être créé&#xa0;: %1 n&apos;a pas pu être écrit. Le disque est-il plein ou protégé en écriture&#xa0;?</translation>
     </message>
     <message>
         <source>the disk may be full</source>
@@ -1671,11 +1671,11 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>The save could not be started (its journal was not written): %1</source>
-        <translation>L&apos;enregistrement n&apos;a pas pu démarrer (son journal n&apos;a pas été écrit) : %1</translation>
+        <translation>L&apos;enregistrement n&apos;a pas pu démarrer (son journal n&apos;a pas été écrit)&#xa0;: %1</translation>
     </message>
     <message>
         <source>%1 could not be put in place; the journal of the save keeps it, and the next save or opening finishes it.</source>
-        <translation>%1 n&apos;a pas pu être mis en place ; le journal de l&apos;enregistrement le conserve, et le prochain enregistrement ou la prochaine ouverture le terminera.</translation>
+        <translation>%1 n&apos;a pas pu être mis en place&#xa0;; le journal de l&apos;enregistrement le conserve, et le prochain enregistrement ou la prochaine ouverture le terminera.</translation>
     </message>
     <message>
         <source>%1 could not be put in place.</source>
@@ -1692,40 +1692,40 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     <message>
         <source>The last save of this project was cut off (the program ended, or the computer stopped). It was finished now; these files were put in place:
 %1</source>
-        <translation>Le dernier enregistrement de ce projet a été interrompu (le programme s&apos;est arrêté, ou l&apos;ordinateur s&apos;est éteint). Il vient d&apos;être terminé ; ces fichiers ont été mis en place :
+        <translation>Le dernier enregistrement de ce projet a été interrompu (le programme s&apos;est arrêté, ou l&apos;ordinateur s&apos;est éteint). Il vient d&apos;être terminé&#xa0;; ces fichiers ont été mis en place&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>These files had changed elsewhere since that save began, so they were not replaced; the versions of the interrupted save are kept in settings/conflicts of the project folder:
 %1</source>
-        <translation>Ces fichiers avaient été modifiés ailleurs depuis le début de cet enregistrement ; ils n&apos;ont donc pas été remplacés. Les versions de l&apos;enregistrement interrompu sont conservées dans settings/conflicts du dossier du projet :
+        <translation>Ces fichiers avaient été modifiés ailleurs depuis le début de cet enregistrement&#xa0;; ils n&apos;ont donc pas été remplacés. Les versions de l&apos;enregistrement interrompu sont conservées dans settings/conflicts du dossier du projet&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>These files of the interrupted save were not complete and are at their state before it:
 %1</source>
-        <translation>Ces fichiers de l&apos;enregistrement interrompu étaient incomplets et sont revenus à leur état antérieur :
+        <translation>Ces fichiers de l&apos;enregistrement interrompu étaient incomplets et sont revenus à leur état antérieur&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>The last save of this project was cut off before it was complete. The project is as it was at the save before; changes made after that save are not in it.</source>
-        <translation>Le dernier enregistrement de ce projet a été interrompu avant d&apos;être terminé. Le projet est dans l&apos;état de l&apos;enregistrement précédent ; les modifications faites après celui-ci n&apos;y figurent pas.</translation>
+        <translation>Le dernier enregistrement de ce projet a été interrompu avant d&apos;être terminé. Le projet est dans l&apos;état de l&apos;enregistrement précédent&#xa0;; les modifications faites après celui-ci n&apos;y figurent pas.</translation>
     </message>
     <message>
         <source>The last save of this project was cut off, and its journal (the list of the files that save was putting in place) cannot be read: %1. So it is not known which of its files were already in place; none of them was put in place or deleted now.</source>
-        <translation>Le dernier enregistrement de ce projet a été interrompu, et son journal (la liste des fichiers que cet enregistrement mettait en place) est illisible : %1. On ne sait donc pas quels fichiers étaient déjà en place ; aucun n&apos;a été mis en place ni supprimé maintenant.</translation>
+        <translation>Le dernier enregistrement de ce projet a été interrompu, et son journal (la liste des fichiers que cet enregistrement mettait en place) est illisible&#xa0;: %1. On ne sait donc pas quels fichiers étaient déjà en place&#xa0;; aucun n&apos;a été mis en place ni supprimé maintenant.</translation>
     </message>
     <message>
         <source>The journal and the files of that save could not all be moved aside; what stayed is left in the project folder (the journal, and files whose names end in .qbstage).</source>
-        <translation>Le journal et les fichiers de cet enregistrement n&apos;ont pas pu être tous écartés ; ce qui reste a été laissé dans le dossier du projet (le journal, et les fichiers dont le nom se termine par .qbstage).</translation>
+        <translation>Le journal et les fichiers de cet enregistrement n&apos;ont pas pu être tous écartés&#xa0;; ce qui reste a été laissé dans le dossier du projet (le journal, et les fichiers dont le nom se termine par .qbstage).</translation>
     </message>
     <message numerus="yes">
         <source>%n file(s) of that save were moved into:
 %1</source>
         <translation>
-            <numerusform>%n fichier de cet enregistrement a été déplacé dans :
+            <numerusform>%n fichier de cet enregistrement a été déplacé dans&#xa0;:
 %1</numerusform>
-            <numerusform>%n fichiers de cet enregistrement ont été déplacés dans :
+            <numerusform>%n fichiers de cet enregistrement ont été déplacés dans&#xa0;:
 %1</numerusform>
         </translation>
     </message>
@@ -1733,19 +1733,19 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
         <source>The journal and the %n file(s) that save had written beside their targets are kept in:
 %1</source>
         <translation>
-            <numerusform>Le journal et le %n fichier que cet enregistrement avait écrit à côté de leurs cibles sont conservés dans :
+            <numerusform>Le journal et le %n fichier que cet enregistrement avait écrit à côté de leurs cibles sont conservés dans&#xa0;:
 %1</numerusform>
-            <numerusform>Le journal et les %n fichiers que cet enregistrement avait écrits à côté de leurs cibles sont conservés dans :
+            <numerusform>Le journal et les %n fichiers que cet enregistrement avait écrits à côté de leurs cibles sont conservés dans&#xa0;:
 %1</numerusform>
         </translation>
     </message>
     <message>
         <source>The documents are as they are on disk: some may be from that save and some from the save before. Look at the documents you changed last; the kept files hold the texts of that save and open in a text editor.</source>
-        <translation>Les documents sont tels qu&apos;ils sont sur le disque : certains peuvent provenir de cet enregistrement et d&apos;autres de l&apos;enregistrement précédent. Examinez les documents que vous avez modifiés en dernier ; les fichiers conservés contiennent les textes de cet enregistrement et s&apos;ouvrent dans un éditeur de texte.</translation>
+        <translation>Les documents sont tels qu&apos;ils sont sur le disque&#xa0;: certains peuvent provenir de cet enregistrement et d&apos;autres de l&apos;enregistrement précédent. Examinez les documents que vous avez modifiés en dernier&#xa0;; les fichiers conservés contiennent les textes de cet enregistrement et s&apos;ouvrent dans un éditeur de texte.</translation>
     </message>
     <message>
         <source>The last save of this project was put in place, but the drive has not confirmed it: %1 The journal of that save is kept; the program saves again once the drive answers.</source>
-        <translation>Le dernier enregistrement de ce projet a été mis en place, mais le lecteur ne l&apos;a pas confirmé : %1 Le journal de cet enregistrement est conservé ; le programme enregistre de nouveau dès que le lecteur répond.</translation>
+        <translation>Le dernier enregistrement de ce projet a été mis en place, mais le lecteur ne l&apos;a pas confirmé&#xa0;: %1 Le journal de cet enregistrement est conservé&#xa0;; le programme enregistre de nouveau dès que le lecteur répond.</translation>
     </message>
     <message>
         <source>Another computer</source>
@@ -1753,7 +1753,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>%1 began a save of this project at %2 that has not ended yet, or whose files are still arriving through the sync folder. Nothing of that save was changed here, and this computer does not save the project until that save is complete (it tries again by itself); your changes stay in memory meanwhile. If %1 stopped during that save, this computer finishes it 15 minutes after it began.</source>
-        <translation>%1 a commencé un enregistrement de ce projet à %2 qui n&apos;est pas encore terminé, ou dont les fichiers arrivent encore par le dossier de synchronisation. Rien de cet enregistrement n&apos;a été modifié ici, et cet ordinateur n&apos;enregistre pas le projet tant que cet enregistrement n&apos;est pas terminé (il réessaie de lui-même) ; vos modifications restent entre-temps en mémoire. Si %1 s&apos;est arrêté pendant cet enregistrement, cet ordinateur le termine 15 minutes après son début.</translation>
+        <translation>%1 a commencé un enregistrement de ce projet à %2 qui n&apos;est pas encore terminé, ou dont les fichiers arrivent encore par le dossier de synchronisation. Rien de cet enregistrement n&apos;a été modifié ici, et cet ordinateur n&apos;enregistre pas le projet tant que cet enregistrement n&apos;est pas terminé (il réessaie de lui-même)&#xa0;; vos modifications restent entre-temps en mémoire. Si %1 s&apos;est arrêté pendant cet enregistrement, cet ordinateur le termine 15 minutes après son début.</translation>
     </message>
     <message>
         <source>unreadable save journal %1</source>
@@ -1833,7 +1833,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>Cannot open %1: %2</source>
-        <translation>Impossible d&apos;ouvrir %1 : %2</translation>
+        <translation>Impossible d&apos;ouvrir %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>This is not a file of project settings saved by Quillbinder.</source>
@@ -1841,11 +1841,11 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>only in the file: %1</source>
-        <translation>uniquement dans le fichier : %1</translation>
+        <translation>uniquement dans le fichier&#xa0;: %1</translation>
     </message>
     <message>
         <source>only in the project: %1</source>
-        <translation>uniquement dans le projet : %1</translation>
+        <translation>uniquement dans le projet&#xa0;: %1</translation>
     </message>
     <message>
         <source>the same names in another order, or other colors</source>
@@ -1857,7 +1857,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>defined differently: %1</source>
-        <translation>définis différemment : %1</translation>
+        <translation>définis différemment&#xa0;: %1</translation>
     </message>
     <message>
         <source>the styles differ</source>
@@ -1865,7 +1865,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>different: %1</source>
-        <translation>différent : %1</translation>
+        <translation>différent&#xa0;: %1</translation>
     </message>
     <message>
         <source>%1 only in the project</source>
@@ -1878,41 +1878,41 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     <message numerus="yes">
         <source>Label “%1” kept: %n document(s) have it.</source>
         <translation>
-            <numerusform>Libellé « %1 » conservé : %n document l&apos;utilise.</numerusform>
-            <numerusform>Libellé « %1 » conservé : %n documents l&apos;utilisent.</numerusform>
+            <numerusform>Libellé «&#xa0;%1&#xa0;» conservé&#xa0;: %n document l&apos;utilise.</numerusform>
+            <numerusform>Libellé «&#xa0;%1&#xa0;» conservé&#xa0;: %n documents l&apos;utilisent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Status “%1” kept: %n document(s) have it.</source>
         <translation>
-            <numerusform>Statut « %1 » conservé : %n document l&apos;utilise.</numerusform>
-            <numerusform>Statut « %1 » conservé : %n documents l&apos;utilisent.</numerusform>
+            <numerusform>Statut «&#xa0;%1&#xa0;» conservé&#xa0;: %n document l&apos;utilise.</numerusform>
+            <numerusform>Statut «&#xa0;%1&#xa0;» conservé&#xa0;: %n documents l&apos;utilisent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Section type “%1” kept: %n document(s) have it.</source>
         <translation>
-            <numerusform>Type de section « %1 » conservé : %n document l&apos;utilise.</numerusform>
-            <numerusform>Type de section « %1 » conservé : %n documents l&apos;utilisent.</numerusform>
+            <numerusform>Type de section «&#xa0;%1&#xa0;» conservé&#xa0;: %n document l&apos;utilise.</numerusform>
+            <numerusform>Type de section «&#xa0;%1&#xa0;» conservé&#xa0;: %n documents l&apos;utilisent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
         <translation>
-            <numerusform>Métadonnée personnalisée « %1 » conservée : %n document y a une valeur.</numerusform>
-            <numerusform>Métadonnée personnalisée « %1 » conservée : %n documents y ont une valeur.</numerusform>
+            <numerusform>Métadonnée personnalisée «&#xa0;%1&#xa0;» conservée&#xa0;: %n document y a une valeur.</numerusform>
+            <numerusform>Métadonnée personnalisée «&#xa0;%1&#xa0;» conservée&#xa0;: %n documents y ont une valeur.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Keyword “%1” kept: %n document(s) have it.</source>
         <translation>
-            <numerusform>Mot-clé « %1 » conservé : %n document l&apos;utilise.</numerusform>
-            <numerusform>Mot-clé « %1 » conservé : %n documents l&apos;utilisent.</numerusform>
+            <numerusform>Mot-clé «&#xa0;%1&#xa0;» conservé&#xa0;: %n document l&apos;utilise.</numerusform>
+            <numerusform>Mot-clé «&#xa0;%1&#xa0;» conservé&#xa0;: %n documents l&apos;utilisent.</numerusform>
         </translation>
     </message>
     <message>
         <source>Compile: no document or folder “%1” for the %2 here; the project&apos;s choice stays.</source>
-        <translation>Compilation : aucun document ni dossier « %1 » pour %2 ici ; le choix du projet reste en place.</translation>
+        <translation>Compilation&#xa0;: aucun document ni dossier «&#xa0;%1&#xa0;» pour %2 ici&#xa0;; le choix du projet reste en place.</translation>
     </message>
     <message>
         <source>compile group</source>
@@ -1929,13 +1929,13 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     <message numerus="yes">
         <source>Object category “%1” kept: it has %n object(s).</source>
         <translation>
-            <numerusform>Catégorie d&apos;objets « %1 » conservée : elle contient %n objet.</numerusform>
-            <numerusform>Catégorie d&apos;objets « %1 » conservée : elle contient %n objets.</numerusform>
+            <numerusform>Catégorie d&apos;objets «&#xa0;%1&#xa0;» conservée&#xa0;: elle contient %n objet.</numerusform>
+            <numerusform>Catégorie d&apos;objets «&#xa0;%1&#xa0;» conservée&#xa0;: elle contient %n objets.</numerusform>
         </translation>
     </message>
     <message>
         <source>Options of this project: %1 taken from the file.</source>
-        <translation>Options de ce projet : %1 repris du fichier.</translation>
+        <translation>Options de ce projet&#xa0;: %1 repris du fichier.</translation>
     </message>
     <message>
         <source>Snapshots of a shared project are made by the device that hosts it, which cannot be reached now.</source>
@@ -1943,7 +1943,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>The list of snapshot titles is damaged and could not be kept: %1</source>
-        <translation>La liste des titres d&apos;instantanés est endommagée et n&apos;a pas pu être conservée : %1</translation>
+        <translation>La liste des titres d&apos;instantanés est endommagée et n&apos;a pas pu être conservée&#xa0;: %1</translation>
     </message>
     <message>
         <source>Untitled Snapshot</source>
@@ -1951,11 +1951,11 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>The snapshot was taken, but its title could not be stored: %1</source>
-        <translation>L&apos;instantané a été pris, mais son titre n&apos;a pas pu être enregistré : %1</translation>
+        <translation>L&apos;instantané a été pris, mais son titre n&apos;a pas pu être enregistré&#xa0;: %1</translation>
     </message>
     <message>
         <source>The snapshot&apos;s file cannot be read: %1</source>
-        <translation>Le fichier de l&apos;instantané ne peut pas être lu : %1</translation>
+        <translation>Le fichier de l&apos;instantané ne peut pas être lu&#xa0;: %1</translation>
     </message>
     <message>
         <source>it is gone</source>
@@ -1972,7 +1972,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     <message>
         <source>Some snapshots could not be deleted:
 %1</source>
-        <translation>Certains instantanés n&apos;ont pas pu être supprimés :
+        <translation>Certains instantanés n&apos;ont pas pu être supprimés&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -2009,7 +2009,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>no end record: the file is cut off, or it is no ZIP file</source>
-        <translation>pas d&apos;enregistrement de fin : le fichier est tronqué, ou ce n&apos;est pas un fichier ZIP</translation>
+        <translation>pas d&apos;enregistrement de fin&#xa0;: le fichier est tronqué, ou ce n&apos;est pas un fichier ZIP</translation>
     </message>
     <message>
         <source>damaged ZIP64 end record</source>
@@ -2061,7 +2061,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>&quot;%1&quot; was changed after the comparison and was left alone.</source>
-        <translation>« %1 » a été modifié après la comparaison et n&apos;a pas été touché.</translation>
+        <translation>«&#xa0;%1&#xa0;» a été modifié après la comparaison et n&apos;a pas été touché.</translation>
     </message>
     <message>
         <source>Before Compare and Transfer (%1)</source>
@@ -2073,7 +2073,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>This kind of file can only be read; take its text into the project instead.</source>
-        <translation>Ce type de fichier ne peut qu&apos;être lu ; reprenez plutôt son texte dans le projet.</translation>
+        <translation>Ce type de fichier ne peut qu&apos;être lu&#xa0;; reprenez plutôt son texte dans le projet.</translation>
     </message>
     <message>
         <source>The file was changed after the comparison. Compare again.</source>
@@ -2097,11 +2097,11 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>%1: LibreOffice is not installed.</source>
-        <translation>%1 : LibreOffice n&apos;est pas installé.</translation>
+        <translation>%1&#xa0;: LibreOffice n&apos;est pas installé.</translation>
     </message>
     <message>
         <source>%1: LibreOffice could not convert the file.</source>
-        <translation>%1 : LibreOffice n&apos;a pas pu convertir le fichier.</translation>
+        <translation>%1&#xa0;: LibreOffice n&apos;a pas pu convertir le fichier.</translation>
     </message>
     <message>
         <source>Cannot open %1</source>
@@ -2109,7 +2109,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>%1: no add-on that reads .%2 files is installed.</source>
-        <translation>%1 : aucun module complémentaire lisant les fichiers .%2 n&apos;est installé.</translation>
+        <translation>%1&#xa0;: aucun module complémentaire lisant les fichiers .%2 n&apos;est installé.</translation>
     </message>
     <message>
         <source>%1 could not be copied into the project and was not imported (%2).</source>
@@ -2121,47 +2121,47 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>“%1”: a web page document cannot be placed in the Draft; it was added to Research instead.</source>
-        <translation>« %1 » : un document de page web ne peut pas être placé dans le manuscrit ; il a été ajouté à la recherche à la place.</translation>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: un document de page web ne peut pas être placé dans le manuscrit&#xa0;; il a été ajouté à la recherche à la place.</translation>
     </message>
     <message>
         <source>“%1”: the page was not saved.</source>
-        <translation>« %1 » : la page n&apos;a pas été enregistrée.</translation>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: la page n&apos;a pas été enregistrée.</translation>
     </message>
     <message>
         <source>“%1”: the page could not be copied into the project and was not added (%2).</source>
-        <translation>« %1 » : la page n&apos;a pas pu être copiée dans le projet et n&apos;a pas été ajoutée (%2).</translation>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: la page n&apos;a pas pu être copiée dans le projet et n&apos;a pas été ajoutée (%2).</translation>
     </message>
     <message>
         <source>“%1”: some of the page&apos;s pictures could not be copied; the page was added without them.</source>
-        <translation>« %1 » : certaines images de la page n&apos;ont pas pu être copiées ; la page a été ajoutée sans elles.</translation>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: certaines images de la page n&apos;ont pas pu être copiées&#xa0;; la page a été ajoutée sans elles.</translation>
     </message>
     <message>
         <source>Address: %1</source>
-        <translation>Adresse : %1</translation>
+        <translation>Adresse&#xa0;: %1</translation>
     </message>
     <message>
         <source>Site: %1</source>
-        <translation>Site : %1</translation>
+        <translation>Site&#xa0;: %1</translation>
     </message>
     <message>
         <source>Author: %1</source>
-        <translation>Auteur : %1</translation>
+        <translation>Auteur&#xa0;: %1</translation>
     </message>
     <message>
         <source>Published: %1</source>
-        <translation>Publié : %1</translation>
+        <translation>Publié&#xa0;: %1</translation>
     </message>
     <message>
         <source>Retrieved: %1</source>
-        <translation>Récupéré : %1</translation>
+        <translation>Récupéré&#xa0;: %1</translation>
     </message>
     <message>
         <source>%1: Word 97–2003 files become text with the add-on “Word 97–2003 Import” (Help &gt; Add-ons and Updates &gt; Add-on Manager); the file was added as it is.</source>
-        <translation>%1 : les fichiers Word 97–2003 deviennent du texte avec le module complémentaire « Word 97–2003 Import » (Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules) ; le fichier a été ajouté tel quel.</translation>
+        <translation>%1&#xa0;: les fichiers Word 97–2003 deviennent du texte avec le module complémentaire «&#xa0;Word 97–2003 Import&#xa0;» (Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules)&#xa0;; le fichier a été ajouté tel quel.</translation>
     </message>
     <message>
         <source>%1: only text can be placed in the Draft; it was added to Research instead.</source>
-        <translation>%1 : seul du texte peut être placé dans le manuscrit ; il a été ajouté à la recherche à la place.</translation>
+        <translation>%1&#xa0;: seul du texte peut être placé dans le manuscrit&#xa0;; il a été ajouté à la recherche à la place.</translation>
     </message>
     <message>
         <source>the file could not be read.</source>
@@ -2169,7 +2169,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>%1: the importer gave no readable result.</source>
-        <translation>%1 : l&apos;importeur n&apos;a donné aucun résultat lisible.</translation>
+        <translation>%1&#xa0;: l&apos;importeur n&apos;a donné aucun résultat lisible.</translation>
     </message>
     <message>
         <source>The document is nested more than %1 levels deep.</source>
@@ -2189,7 +2189,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>[%1: this %2 is shown in %3. The file is content.%4 in the folder of this document (Files/Data/%5).]</source>
-        <translation>[%1 : ce contenu (%2) est affiché dans %3. Le fichier est content.%4 dans le dossier de ce document (Files/Data/%5).]</translation>
+        <translation>[%1&#xa0;: ce contenu (%2) est affiché dans %3. Le fichier est content.%4 dans le dossier de ce document (Files/Data/%5).]</translation>
     </message>
     <message>
         <source>unknown</source>
@@ -2201,12 +2201,12 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>The Scrivener project is no longer at %1 (renamed, moved, or its drive is not connected). Nothing was written into it; your changes are kept here. Put the project back and save again.</source>
-        <translation>Le projet Scrivener ne se trouve plus à l&apos;emplacement %1 (renommé, déplacé, ou son lecteur n&apos;est pas connecté). Rien n&apos;y a été écrit ; vos modifications sont conservées ici. Remettez le projet en place et enregistrez de nouveau.</translation>
+        <translation>Le projet Scrivener ne se trouve plus à l&apos;emplacement %1 (renommé, déplacé, ou son lecteur n&apos;est pas connecté). Rien n&apos;y a été écrit&#xa0;; vos modifications sont conservées ici. Remettez le projet en place et enregistrez de nouveau.</translation>
     </message>
     <message>
         <source>Cannot create the Scrivener project folder:
 %1</source>
-        <translation>Impossible de créer le dossier du projet Scrivener :
+        <translation>Impossible de créer le dossier du projet Scrivener&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -2215,11 +2215,11 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     </message>
     <message>
         <source>Cannot copy %1 into the Scrivener project: %2</source>
-        <translation>Impossible de copier %1 dans le projet Scrivener : %2</translation>
+        <translation>Impossible de copier %1 dans le projet Scrivener&#xa0;: %2</translation>
     </message>
     <message>
         <source>Cannot copy the icon %1 into the Scrivener project: %2</source>
-        <translation>Impossible de copier l&apos;icône %1 dans le projet Scrivener : %2</translation>
+        <translation>Impossible de copier l&apos;icône %1 dans le projet Scrivener&#xa0;: %2</translation>
     </message>
     <message>
         <source>Snapshot</source>
@@ -2228,14 +2228,14 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
     <message numerus="yes">
         <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
-            <numerusform>le classeur du projet Scrivener : %n document y a été ajouté ailleurs pendant qu&apos;il était ouvert ici. Le classeur n&apos;a pas été remplacé, ce document est donc conservé ; fermez le projet et rouvrez-le pour le voir avec vos modifications</numerusform>
-            <numerusform>le classeur du projet Scrivener : %n documents y ont été ajoutés ailleurs pendant qu&apos;il était ouvert ici. Le classeur n&apos;a pas été remplacé, ces documents sont donc conservés ; fermez le projet et rouvrez-le pour les voir avec vos modifications</numerusform>
+            <numerusform>le classeur du projet Scrivener&#xa0;: %n document y a été ajouté ailleurs pendant qu&apos;il était ouvert ici. Le classeur n&apos;a pas été remplacé, ce document est donc conservé&#xa0;; fermez le projet et rouvrez-le pour le voir avec vos modifications</numerusform>
+            <numerusform>le classeur du projet Scrivener&#xa0;: %n documents y ont été ajoutés ailleurs pendant qu&apos;il était ouvert ici. Le classeur n&apos;a pas été remplacé, ces documents sont donc conservés&#xa0;; fermez le projet et rouvrez-le pour les voir avec vos modifications</numerusform>
         </translation>
     </message>
     <message>
         <source>No Scrivener project (.scrivx) was found in:
 %1</source>
-        <translation>Aucun projet Scrivener (.scrivx) n&apos;a été trouvé dans :
+        <translation>Aucun projet Scrivener (.scrivx) n&apos;a été trouvé dans&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -2243,10 +2243,10 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
 %1
 
 Nothing was changed: the working copy is as it was, and so is the Scrivener project. The project was not opened. Check that the disk is not full and can be written, then open the project again.</source>
-        <translation>Le projet Scrivener a été modifié ailleurs et a dû être relu, mais un fichier que seule la copie de travail de cet ordinateur contient n&apos;a pas pu être copié :
+        <translation>Le projet Scrivener a été modifié ailleurs et a dû être relu, mais un fichier que seule la copie de travail de cet ordinateur contient n&apos;a pas pu être copié&#xa0;:
 %1
 
-Rien n&apos;a été modifié : la copie de travail est dans son état antérieur, tout comme le projet Scrivener. Le projet n&apos;a pas été ouvert. Vérifiez que le disque n&apos;est pas plein et qu&apos;il est accessible en écriture, puis rouvrez le projet.</translation>
+Rien n&apos;a été modifié&#xa0;: la copie de travail est dans son état antérieur, tout comme le projet Scrivener. Le projet n&apos;a pas été ouvert. Vérifiez que le disque n&apos;est pas plein et qu&apos;il est accessible en écriture, puis rouvrez le projet.</translation>
     </message>
     <message numerus="yes">
         <source>%n document(s) that had not reached the Scrivener project yet (the last save did not end) were kept and are saved into it now.</source>
@@ -2261,16 +2261,16 @@ Rien n&apos;a été modifié : la copie de travail est dans son état antérieu
     </message>
     <message>
         <source>Scrivener has opened this project (%1) while it is open here. So that the two programs do not write over each other&apos;s changes, nothing more is written into the Scrivener project %2. Your changes are kept in this program&apos;s working copy: close the project in Scrivener, then save here again (File &gt; Save).</source>
-        <translation>Scrivener a ouvert ce projet (%1) alors qu&apos;il est ouvert ici. Pour que les deux programmes n&apos;écrasent pas les modifications l&apos;un de l&apos;autre, plus rien n&apos;est écrit dans le projet Scrivener %2. Vos modifications sont conservées dans la copie de travail de ce programme : fermez le projet dans Scrivener, puis enregistrez de nouveau ici (Fichier &gt; Enregistrer).</translation>
+        <translation>Scrivener a ouvert ce projet (%1) alors qu&apos;il est ouvert ici. Pour que les deux programmes n&apos;écrasent pas les modifications l&apos;un de l&apos;autre, plus rien n&apos;est écrit dans le projet Scrivener %2. Vos modifications sont conservées dans la copie de travail de ce programme&#xa0;: fermez le projet dans Scrivener, puis enregistrez de nouveau ici (Fichier &gt; Enregistrer).</translation>
     </message>
     <message>
         <source>Some files of the Scrivener project were changed elsewhere (another computer or program), and those versions could not be kept in %1, so they were not replaced: %2. Check that the project folder is writable and the disk is not full.</source>
-        <translation>Certains fichiers du projet Scrivener ont été modifiés ailleurs (autre ordinateur ou autre programme), et ces versions n&apos;ont pas pu être conservées dans %1 ; elles n&apos;ont donc pas été remplacées : %2. Vérifiez que le dossier du projet est accessible en écriture et que le disque n&apos;est pas plein.</translation>
+        <translation>Certains fichiers du projet Scrivener ont été modifiés ailleurs (autre ordinateur ou autre programme), et ces versions n&apos;ont pas pu être conservées dans %1&#xa0;; elles n&apos;ont donc pas été remplacées&#xa0;: %2. Vérifiez que le dossier du projet est accessible en écriture et que le disque n&apos;est pas plein.</translation>
     </message>
     <message>
         <source>There is a Scrivener project at this place already:
 %1</source>
-        <translation>Il existe déjà un projet Scrivener à cet endroit :
+        <translation>Il existe déjà un projet Scrivener à cet endroit&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -2279,33 +2279,33 @@ Rien n&apos;a été modifié : la copie de travail est dans son état antérieu
     </message>
     <message>
         <source>Cannot copy the project file into %1: %2</source>
-        <translation>Impossible de copier le fichier du projet dans %1 : %2</translation>
+        <translation>Impossible de copier le fichier du projet dans %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>There is a file or folder with this name already:
 %1</source>
-        <translation>Il existe déjà un fichier ou un dossier portant ce nom :
+        <translation>Il existe déjà un fichier ou un dossier portant ce nom&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>The index card picture of &quot;%1&quot; could not be copied (%2).</source>
-        <translation>L&apos;image de la fiche de « %1 » n&apos;a pas pu être copiée (%2).</translation>
+        <translation>L&apos;image de la fiche de «&#xa0;%1&#xa0;» n&apos;a pas pu être copiée (%2).</translation>
     </message>
     <message>
         <source>The mind map of &quot;%1&quot; could not be copied (%2).</source>
-        <translation>La carte mentale de « %1 » n&apos;a pas pu être copiée (%2).</translation>
+        <translation>La carte mentale de «&#xa0;%1&#xa0;» n&apos;a pas pu être copiée (%2).</translation>
     </message>
     <message>
         <source>The file of &quot;%1&quot; (%2) could not be copied (%3).</source>
-        <translation>Le fichier de « %1 » (%2) n&apos;a pas pu être copié (%3).</translation>
+        <translation>Le fichier de «&#xa0;%1&#xa0;» (%2) n&apos;a pas pu être copié (%3).</translation>
     </message>
     <message>
         <source>A file of the page &quot;%1&quot; (%2) could not be copied (%3).</source>
-        <translation>Un fichier de la page « %1 » (%2) n&apos;a pas pu être copié (%3).</translation>
+        <translation>Un fichier de la page «&#xa0;%1&#xa0;» (%2) n&apos;a pas pu être copié (%3).</translation>
     </message>
     <message>
         <source>Media file of &quot;%1&quot; was not found.</source>
-        <translation>Le fichier multimédia de « %1 » est introuvable.</translation>
+        <translation>Le fichier multimédia de «&#xa0;%1&#xa0;» est introuvable.</translation>
     </message>
     <message>
         <source>Imported snapshot</source>
@@ -2317,13 +2317,13 @@ Rien n&apos;a été modifié : la copie de travail est dans son état antérieu
     </message>
     <message>
         <source>The content folder (Files/Data or Files/Docs) was not found; only the binder structure can be imported.</source>
-        <translation>Le dossier de contenu (Files/Data ou Files/Docs) est introuvable ; seule la structure du classeur peut être importée.</translation>
+        <translation>Le dossier de contenu (Files/Data ou Files/Docs) est introuvable&#xa0;; seule la structure du classeur peut être importée.</translation>
     </message>
     <message>
         <source>The imported project could not be saved: %1
 
 What was written so far is in %2. Nothing was changed in the Scrivener project.</source>
-        <translation>Le projet importé n&apos;a pas pu être enregistré : %1
+        <translation>Le projet importé n&apos;a pas pu être enregistré&#xa0;: %1
 
 Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié dans le projet Scrivener.</translation>
     </message>
@@ -2373,15 +2373,15 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
     </message>
     <message>
         <source>Film and television scripts in the usual layout: scene headings, action, character, parenthetical, dialogue, transition, shot.</source>
-        <translation>Scénarios de cinéma et de télévision dans la mise en page habituelle : intitulés de scène, action, personnage, indication de jeu, dialogue, transition, plan.</translation>
+        <translation>Scénarios de cinéma et de télévision dans la mise en page habituelle&#xa0;: intitulés de scène, action, personnage, indication de jeu, dialogue, transition, plan.</translation>
     </message>
     <message>
         <source>Plays in the manuscript layout common in the US: centered act and scene headings, character names above the dialogue, stage directions indented and in parentheses.</source>
-        <translation>Pièces de théâtre dans la mise en page de manuscrit courante aux États-Unis : intitulés d&apos;acte et de scène centrés, noms des personnages au-dessus du dialogue, didascalies en retrait et entre parenthèses.</translation>
+        <translation>Pièces de théâtre dans la mise en page de manuscrit courante aux États-Unis&#xa0;: intitulés d&apos;acte et de scène centrés, noms des personnages au-dessus du dialogue, didascalies en retrait et entre parenthèses.</translation>
     </message>
     <message>
         <source>Comics and graphic novels: pages, panels, panel descriptions, and the lettering (character, dialogue, captions, sound effects).</source>
-        <translation>Bandes dessinées et romans graphiques : pages, cases, descriptions de cases et lettrage (personnage, dialogue, légendes, effets sonores).</translation>
+        <translation>Bandes dessinées et romans graphiques&#xa0;: pages, cases, descriptions de cases et lettrage (personnage, dialogue, légendes, effets sonores).</translation>
     </message>
     <message>
         <source>The file could not be read.</source>
@@ -2441,11 +2441,11 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
     </message>
     <message>
         <source>Contains:</source>
-        <translation>Contient :</translation>
+        <translation>Contient&#xa0;:</translation>
     </message>
     <message>
         <source>What&apos;s new:</source>
-        <translation>Nouveautés :</translation>
+        <translation>Nouveautés&#xa0;:</translation>
     </message>
     <message>
         <source>Install</source>
@@ -2455,7 +2455,7 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
         <source>&quot;%1&quot; cannot be installed.
 
 %2</source>
-        <translation>« %1 » ne peut pas être installé.
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être installé.
 
 %2</translation>
     </message>
@@ -2469,15 +2469,15 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
     </message>
     <message>
         <source>Signed by the Quillbinder project: it is the package the project published, unchanged.</source>
-        <translation>Signé par le projet Quillbinder : c&apos;est le paquet publié par le projet, sans modification.</translation>
+        <translation>Signé par le projet Quillbinder&#xa0;: c&apos;est le paquet publié par le projet, sans modification.</translation>
     </message>
     <message>
         <source>Signed with the add-on key &quot;%1&quot;, which the Quillbinder project vouches for: it is the add-on as published, unchanged.</source>
-        <translation>Signé avec la clé de module complémentaire « %1 », dont le projet Quillbinder se porte garant : c&apos;est le module complémentaire tel qu&apos;il a été publié, sans modification.</translation>
+        <translation>Signé avec la clé de module complémentaire «&#xa0;%1&#xa0;», dont le projet Quillbinder se porte garant&#xa0;: c&apos;est le module complémentaire tel qu&apos;il a été publié, sans modification.</translation>
     </message>
     <message>
         <source>Not signed by the Quillbinder project: it can come from anyone. Install it only if you made it yourself or trust where it comes from.</source>
-        <translation>Non signé par le projet Quillbinder : il peut provenir de n&apos;importe qui. Ne l&apos;installez que si vous l&apos;avez créé vous-même ou si vous faites confiance à sa provenance.</translation>
+        <translation>Non signé par le projet Quillbinder&#xa0;: il peut provenir de n&apos;importe qui. Ne l&apos;installez que si vous l&apos;avez créé vous-même ou si vous faites confiance à sa provenance.</translation>
     </message>
     <message>
         <source>It contains program code (libraries, plugins that can start programs, or templates), which runs with your rights.</source>
@@ -2629,7 +2629,7 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
     </message>
     <message>
         <source>document “%1”</source>
-        <translation>document « %1 »</translation>
+        <translation>document «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Original File</source>
@@ -2637,7 +2637,7 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
     </message>
     <message>
         <source>Synopsis:</source>
-        <translation>Synopsis :</translation>
+        <translation>Synopsis&#xa0;:</translation>
     </message>
     <message>
         <source> (notes)</source>
@@ -2685,7 +2685,7 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
     </message>
     <message>
         <source>Half ticked: as the style has it</source>
-        <translation>À moitié coché : comme le définit le style</translation>
+        <translation>À moitié coché&#xa0;: comme le définit le style</translation>
     </message>
     <message>
         <source>Subtitle</source>
@@ -2713,7 +2713,7 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
     </message>
     <message>
         <source>Before the style “%1” changed</source>
-        <translation>Avant la modification du style « %1 »</translation>
+        <translation>Avant la modification du style «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>&amp;Project Icons</source>
@@ -2729,11 +2729,11 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
     </message>
     <message>
         <source>There is already a layout named “%1”.</source>
-        <translation>Il existe déjà une disposition nommée « %1 ».</translation>
+        <translation>Il existe déjà une disposition nommée «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>“%1” is not a layout file.</source>
-        <translation>« %1 » n&apos;est pas un fichier de disposition.</translation>
+        <translation>«&#xa0;%1&#xa0;» n&apos;est pas un fichier de disposition.</translation>
     </message>
     <message>
         <source>The layout was not found.</source>
@@ -2752,18 +2752,18 @@ Ce qui a été écrit jusque-là se trouve dans %2. Rien n&apos;a été modifié
 License: %2
 Used for: %3</source>
         <translation>%1
-Licence : %2
-Utilisé pour : %3</translation>
+Licence&#xa0;: %2
+Utilisé pour&#xa0;: %3</translation>
     </message>
     <message>
         <source>
 Source: %1</source>
         <translation>
-Source : %1</translation>
+Source&#xa0;: %1</translation>
     </message>
     <message>
         <source>Full texts of common licenses:</source>
-        <translation>Textes intégraux des licences courantes :</translation>
+        <translation>Textes intégraux des licences courantes&#xa0;:</translation>
     </message>
     <message>
         <source>The full text of %1, which licenses above refer to.</source>
@@ -2787,7 +2787,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>%1 in px (at 100 % zoom):</source>
-        <translation>%1 en px (à un zoom de 100 %) :</translation>
+        <translation>%1 en px (à un zoom de 100 %)&#xa0;:</translation>
     </message>
     <message>
         <source>Look of this project</source>
@@ -2811,7 +2811,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Font: %1</source>
-        <translation>Police : %1</translation>
+        <translation>Police&#xa0;: %1</translation>
     </message>
     <message>
         <source> (own font)</source>
@@ -2887,7 +2887,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Format:</source>
-        <translation>Format :</translation>
+        <translation>Format&#xa0;:</translation>
     </message>
     <message>
         <source>less than a minute ago</source>
@@ -2906,7 +2906,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>Include font size and style</source>
@@ -2950,7 +2950,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Ctrl+Enter: the next one</source>
-        <translation>Ctrl+Entrée : la suivante</translation>
+        <translation>Ctrl+Entrée&#xa0;: la suivante</translation>
     </message>
     <message>
         <source>Drag me</source>
@@ -2974,11 +2974,11 @@ Source : %1</translation>
     </message>
     <message>
         <source>Example Board: try everything here. Nothing on it belongs to your project.</source>
-        <translation>Tableau d&apos;exemple : essayez tout ici. Rien de ce qu&apos;il contient n&apos;appartient à votre projet.</translation>
+        <translation>Tableau d&apos;exemple&#xa0;: essayez tout ici. Rien de ce qu&apos;il contient n&apos;appartient à votre projet.</translation>
     </message>
     <message>
         <source>1  A line: drag the yellow note onto the blue one and let go. Again, and the line is gone.</source>
-        <translation>1  Un trait : faites glisser la note jaune sur la note bleue et relâchez. Recommencez, et le trait disparaît.</translation>
+        <translation>1  Un trait&#xa0;: faites glisser la note jaune sur la note bleue et relâchez. Recommencez, et le trait disparaît.</translation>
     </message>
     <message>
         <source>Drop here</source>
@@ -2986,7 +2986,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>2  Arrows: hold Alt while you let go (an arrow to the note you drop on), Ctrl+Alt (an arrow back), Ctrl+Alt+Shift (both ends). Do it again to take the arrow away.</source>
-        <translation>2  Des flèches : maintenez Alt en relâchant (une flèche vers la note sur laquelle vous déposez), Ctrl+Alt (une flèche en sens inverse), Ctrl+Alt+Maj (aux deux extrémités). Recommencez pour retirer la flèche.</translation>
+        <translation>2  Des flèches&#xa0;: maintenez Alt en relâchant (une flèche vers la note sur laquelle vous déposez), Ctrl+Alt (une flèche en sens inverse), Ctrl+Alt+Maj (aux deux extrémités). Recommencez pour retirer la flèche.</translation>
     </message>
     <message>
         <source>Drag me with Alt</source>
@@ -3026,15 +3026,15 @@ Source : %1</translation>
     </message>
     <message>
         <source>3  With the keyboard: select a note and press Alt+Right (a new note joined by a line) or Alt+Shift+Right (joined by an arrow). Select two notes and press Ctrl+. (line) or Ctrl+Alt+. (arrow from the first one).</source>
-        <translation>3  Au clavier : sélectionnez une note et appuyez sur Alt+Droite (une nouvelle note reliée par un trait) ou Alt+Maj+Droite (reliée par une flèche). Sélectionnez deux notes et appuyez sur Ctrl+. (trait) ou Ctrl+Alt+. (flèche partant de la première).</translation>
+        <translation>3  Au clavier&#xa0;: sélectionnez une note et appuyez sur Alt+Droite (une nouvelle note reliée par un trait) ou Alt+Maj+Droite (reliée par une flèche). Sélectionnez deux notes et appuyez sur Ctrl+. (trait) ou Ctrl+Alt+. (flèche partant de la première).</translation>
     </message>
     <message>
         <source>4  Words on a line: select both notes and press Ctrl+Shift+L (Notes &gt; Connection Label). A double-click on a line puts a new note into it.</source>
-        <translation>4  Des mots sur un trait : sélectionnez les deux notes et appuyez sur Ctrl+Maj+L (Notes &gt; Libellé de la connexion). Un double-clic sur un trait y place une nouvelle note.</translation>
+        <translation>4  Des mots sur un trait&#xa0;: sélectionnez les deux notes et appuyez sur Ctrl+Maj+L (Notes &gt; Libellé de la connexion). Un double-clic sur un trait y place une nouvelle note.</translation>
     </message>
     <message>
         <source>5  A background shape: drag its edge,</source>
-        <translation>5  Une forme d&apos;arrière-plan : faites glisser son bord,</translation>
+        <translation>5  Une forme d&apos;arrière-plan&#xa0;: faites glisser son bord,</translation>
     </message>
     <message>
         <source>the notes on it come along</source>
@@ -3046,7 +3046,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Help: the ? button of the board, or Help &gt; Mind Map Help</source>
-        <translation>Aide : le bouton ? du tableau, ou Aide &gt; Aide sur les cartes mentales</translation>
+        <translation>Aide&#xa0;: le bouton&#xa0;? du tableau, ou Aide &gt; Aide sur les cartes mentales</translation>
     </message>
     <message>
         <source>Mind Map Help</source>
@@ -3086,7 +3086,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Click to choose a picture, or drop one here; right-click to remove it</source>
-        <translation>Cliquez pour choisir une image, ou déposez-en une ici ; clic droit pour la retirer</translation>
+        <translation>Cliquez pour choisir une image, ou déposez-en une ici&#xa0;; clic droit pour la retirer</translation>
     </message>
     <message>
         <source>Choose a Picture</source>
@@ -3134,7 +3134,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Comment: </source>
-        <translation>Commentaire : </translation>
+        <translation>Commentaire&#xa0;: </translation>
     </message>
     <message>
         <source>The printer could not be started.</source>
@@ -3289,11 +3289,11 @@ Source : %1</translation>
     </message>
     <message>
         <source>Characters: %1</source>
-        <translation>Caractères : %1</translation>
+        <translation>Caractères&#xa0;: %1</translation>
     </message>
     <message>
         <source>Paragraph: %1</source>
-        <translation>Paragraphe : %1</translation>
+        <translation>Paragraphe&#xa0;: %1</translation>
     </message>
     <message>
         <source>No character formatting yet.</source>
@@ -3301,7 +3301,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Like body text: everything follows the project&apos;s formatting.</source>
-        <translation>Comme le corps de texte : tout suit la mise en forme du projet.</translation>
+        <translation>Comme le corps de texte&#xa0;: tout suit la mise en forme du projet.</translation>
     </message>
     <message>
         <source>Everything else follows the project&apos;s formatting.</source>
@@ -3557,7 +3557,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>The theme could not be written to %1: %2</source>
-        <translation>Le thème n&apos;a pas pu être écrit dans %1 : %2</translation>
+        <translation>Le thème n&apos;a pas pu être écrit dans %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>The theme needs a name.</source>
@@ -3592,7 +3592,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Keep them with the new theme, or use the theme as it is? (Save Current Look as Theme keeps the present look for later.)</source>
-        <translation>Les conserver avec le nouveau thème, ou utiliser le thème tel quel ? (« Enregistrer l&apos;apparence actuelle comme thème » conserve l&apos;apparence présente pour plus tard.)</translation>
+        <translation>Les conserver avec le nouveau thème, ou utiliser le thème tel quel&#xa0;? («&#xa0;Enregistrer l&apos;apparence actuelle comme thème&#xa0;» conserve l&apos;apparence présente pour plus tard.)</translation>
     </message>
     <message>
         <source>Use the Theme as It Is</source>
@@ -3604,15 +3604,15 @@ Source : %1</translation>
     </message>
     <message>
         <source>Name of the theme:</source>
-        <translation>Nom du thème :</translation>
+        <translation>Nom du thème&#xa0;:</translation>
     </message>
     <message>
         <source>There is already a theme named “%1”. Choose another name.</source>
-        <translation>Il existe déjà un thème nommé « %1 ». Choisissez un autre nom.</translation>
+        <translation>Il existe déjà un thème nommé «&#xa0;%1&#xa0;». Choisissez un autre nom.</translation>
     </message>
     <message>
         <source>There is already a theme named “%1”.</source>
-        <translation>Il existe déjà un thème nommé « %1 ».</translation>
+        <translation>Il existe déjà un thème nommé «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>Save Current Look as Theme</source>
@@ -3756,7 +3756,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>New project name:</source>
-        <translation>Nom du nouveau projet :</translation>
+        <translation>Nom du nouveau projet&#xa0;:</translation>
     </message>
     <message>
         <source>Browse…</source>
@@ -3764,11 +3764,11 @@ Source : %1</translation>
     </message>
     <message>
         <source>Save in:</source>
-        <translation>Enregistrer dans :</translation>
+        <translation>Enregistrer dans&#xa0;:</translation>
     </message>
     <message>
         <source>Markdown (recommended: plain text, future-proof)</source>
-        <translation>Markdown (recommandé : texte brut, pérenne)</translation>
+        <translation>Markdown (recommandé&#xa0;: texte brut, pérenne)</translation>
     </message>
     <message>
         <source>RTF (keeps fonts, sizes and colors exactly)</source>
@@ -3776,7 +3776,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Store documents as:</source>
-        <translation>Enregistrer les documents au format :</translation>
+        <translation>Enregistrer les documents au format&#xa0;:</translation>
     </message>
     <message>
         <source>The Scrivener project is only read, never changed.</source>
@@ -3796,12 +3796,12 @@ Source : %1</translation>
     </message>
     <message>
         <source>Importing “%1”…</source>
-        <translation>Importation de « %1 »…</translation>
+        <translation>Importation de «&#xa0;%1&#xa0;»…</translation>
     </message>
     <message>
         <source>The import failed:
 %1</source>
-        <translation>L&apos;importation a échoué :
+        <translation>L&apos;importation a échoué&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -3810,7 +3810,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Notes:</source>
-        <translation>Notes :</translation>
+        <translation>Notes&#xa0;:</translation>
     </message>
     <message>
         <source>Quick Start Guide</source>
@@ -3830,55 +3830,55 @@ Source : %1</translation>
     </message>
     <message>
         <source>Objects Window: Categories and List</source>
-        <translation>Fenêtre des objets : catégories et liste</translation>
+        <translation>Fenêtre des objets&#xa0;: catégories et liste</translation>
     </message>
     <message>
         <source>Objects Window: Sheet</source>
-        <translation>Fenêtre des objets : fiche</translation>
+        <translation>Fenêtre des objets&#xa0;: fiche</translation>
     </message>
     <message>
         <source>Inspector: Synopsis</source>
-        <translation>Inspecteur : synopsis</translation>
+        <translation>Inspecteur&#xa0;: synopsis</translation>
     </message>
     <message>
         <source>Inspector: Notes</source>
-        <translation>Inspecteur : notes</translation>
+        <translation>Inspecteur&#xa0;: notes</translation>
     </message>
     <message>
         <source>Inspector: Document Bookmarks</source>
-        <translation>Inspecteur : signets du document</translation>
+        <translation>Inspecteur&#xa0;: signets du document</translation>
     </message>
     <message>
         <source>Inspector: Project Bookmarks</source>
-        <translation>Inspecteur : signets du projet</translation>
+        <translation>Inspecteur&#xa0;: signets du projet</translation>
     </message>
     <message>
         <source>Inspector: Bookmarked Text</source>
-        <translation>Inspecteur : texte mis en signet</translation>
+        <translation>Inspecteur&#xa0;: texte mis en signet</translation>
     </message>
     <message>
         <source>Inspector: Snapshot List</source>
-        <translation>Inspecteur : liste des instantanés</translation>
+        <translation>Inspecteur&#xa0;: liste des instantanés</translation>
     </message>
     <message>
         <source>Inspector: Snapshot Text</source>
-        <translation>Inspecteur : texte de l&apos;instantané</translation>
+        <translation>Inspecteur&#xa0;: texte de l&apos;instantané</translation>
     </message>
     <message>
         <source>Inspector: Objects (Categories and List)</source>
-        <translation>Inspecteur : objets (catégories et liste)</translation>
+        <translation>Inspecteur&#xa0;: objets (catégories et liste)</translation>
     </message>
     <message>
         <source>Inspector: Object Sheet</source>
-        <translation>Inspecteur : fiche d&apos;objet</translation>
+        <translation>Inspecteur&#xa0;: fiche d&apos;objet</translation>
     </message>
     <message>
         <source>Inspector: %1</source>
-        <translation>Inspecteur : %1</translation>
+        <translation>Inspecteur&#xa0;: %1</translation>
     </message>
     <message>
         <source>Not fetched: the address is on this computer or on a private network.</source>
-        <translation>Non récupéré : l&apos;adresse se trouve sur cet ordinateur ou sur un réseau privé.</translation>
+        <translation>Non récupéré&#xa0;: l&apos;adresse se trouve sur cet ordinateur ou sur un réseau privé.</translation>
     </message>
     <message>
         <source>The file is larger than %1 MB.</source>
@@ -3890,7 +3890,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>The server “%1” was not found (is the address right, is the computer online?).</source>
-        <translation>Le serveur « %1 » est introuvable (l&apos;adresse est-elle correcte, l&apos;ordinateur est-il en ligne ?).</translation>
+        <translation>Le serveur «&#xa0;%1&#xa0;» est introuvable (l&apos;adresse est-elle correcte, l&apos;ordinateur est-il en ligne&#xa0;?).</translation>
     </message>
     <message>
         <source>The server answered %1 %2.</source>
@@ -3974,7 +3974,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Notes are kept in:</source>
-        <translation>Les notes sont conservées dans :</translation>
+        <translation>Les notes sont conservées dans&#xa0;:</translation>
     </message>
     <message>
         <source>Folder for Scratch Pad Notes</source>
@@ -3990,7 +3990,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>New notes:</source>
-        <translation>Nouvelles notes :</translation>
+        <translation>Nouvelles notes&#xa0;:</translation>
     </message>
     <message>
         <source>Keep the scratch pad above other windows</source>
@@ -3998,7 +3998,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>Shortcut in the program: Window &gt; Scratch Pad (Options &gt; Keyboard). In every program: let the desktop run &lt;code&gt;%1&lt;/code&gt; (see Options &gt; Keyboard).</source>
-        <translation>Raccourci dans le programme : Fenêtre &gt; Bloc-notes (Options &gt; Clavier). Dans tous les programmes : faites exécuter &lt;code&gt;%1&lt;/code&gt; par le bureau (voir Options &gt; Clavier).</translation>
+        <translation>Raccourci dans le programme&#xa0;: Fenêtre &gt; Bloc-notes (Options &gt; Clavier). Dans tous les programmes&#xa0;: faites exécuter &lt;code&gt;%1&lt;/code&gt; par le bureau (voir Options &gt; Clavier).</translation>
     </message>
     <message>
         <source>The AI engine is not installed (or could not be loaded). Install it under File &gt; Options &gt; Speech.</source>
@@ -4010,7 +4010,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>The model was not loaded: the memory is needed elsewhere.</source>
-        <translation>Le modèle n&apos;a pas été chargé : la mémoire est nécessaire ailleurs.</translation>
+        <translation>Le modèle n&apos;a pas été chargé&#xa0;: la mémoire est nécessaire ailleurs.</translation>
     </message>
     <message>
         <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing, or a smaller model.</source>
@@ -4042,7 +4042,7 @@ Source : %1</translation>
     </message>
     <message>
         <source>The file cannot be read: %1</source>
-        <translation>Le fichier ne peut pas être lu : %1</translation>
+        <translation>Le fichier ne peut pas être lu&#xa0;: %1</translation>
     </message>
     <message>
         <source>The file is too short to be a model.</source>
@@ -4062,11 +4062,11 @@ Source : %1</translation>
     </message>
     <message>
         <source>The file holds the model &quot;%1&quot;, not &quot;%2&quot;.</source>
-        <translation>Le fichier contient le modèle « %1 », et non « %2 ».</translation>
+        <translation>Le fichier contient le modèle «&#xa0;%1&#xa0;», et non «&#xa0;%2&#xa0;».</translation>
     </message>
     <message>
         <source>The recording cannot be written: %1</source>
-        <translation>L&apos;enregistrement ne peut pas être écrit : %1</translation>
+        <translation>L&apos;enregistrement ne peut pas être écrit&#xa0;: %1</translation>
     </message>
     <message>
         <source>not all of the sound could be written</source>
@@ -4114,11 +4114,11 @@ Source : %1</translation>
     </message>
     <message>
         <source>Name of the profile:</source>
-        <translation>Nom du profil :</translation>
+        <translation>Nom du profil&#xa0;:</translation>
     </message>
     <message>
         <source>There is already a profile named “%1”. Choose another name.</source>
-        <translation>Il existe déjà un profil nommé « %1 ». Choisissez un autre nom.</translation>
+        <translation>Il existe déjà un profil nommé «&#xa0;%1&#xa0;». Choisissez un autre nom.</translation>
     </message>
     <message>
         <source>Switch Profile</source>
@@ -4130,11 +4130,11 @@ Source : %1</translation>
 %2
 
 Take these too? Take them only if you made the file yourself or trust where it comes from.</source>
-        <translation>Le profil « %1 » n&apos;a pas été enregistré par ce programme sur cet ordinateur. Il nomme aussi des programmes, des dossiers, des fichiers ou des adresses (un dossier peut ne pas exister sur cet ordinateur) :
+        <translation>Le profil «&#xa0;%1&#xa0;» n&apos;a pas été enregistré par ce programme sur cet ordinateur. Il nomme aussi des programmes, des dossiers, des fichiers ou des adresses (un dossier peut ne pas exister sur cet ordinateur)&#xa0;:
 
 %2
 
-Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-même ou si vous faites confiance à son origine.</translation>
+Les reprendre aussi&#xa0;? Ne le faites que si vous avez créé le fichier vous-même ou si vous faites confiance à son origine.</translation>
     </message>
     <message>
         <source>all</source>
@@ -4142,7 +4142,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The profile “%1” keeps %2 backups of a project, the settings now keep %3. Backups beyond the smaller number are deleted at the next backup. Switch anyway?</source>
-        <translation>Le profil « %1 » conserve %2 sauvegardes d&apos;un projet, les paramètres actuels en conservent %3. Les sauvegardes au-delà du plus petit nombre sont supprimées à la prochaine sauvegarde. Changer quand même ?</translation>
+        <translation>Le profil «&#xa0;%1&#xa0;» conserve %2 sauvegardes d&apos;un projet, les paramètres actuels en conservent %3. Les sauvegardes au-delà du plus petit nombre sont supprimées à la prochaine sauvegarde. Changer quand même&#xa0;?</translation>
     </message>
     <message>
         <source>Import Profile</source>
@@ -4154,11 +4154,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
 %1
 
 Take these too? Take them only if you made the file yourself or trust where it comes from.</source>
-        <translation>Le profil nomme aussi des programmes, des dossiers, des fichiers ou des adresses (un dossier peut ne pas exister sur cet ordinateur) :
+        <translation>Le profil nomme aussi des programmes, des dossiers, des fichiers ou des adresses (un dossier peut ne pas exister sur cet ordinateur)&#xa0;:
 
 %1
 
-Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-même ou si vous faites confiance à son origine.</translation>
+Les reprendre aussi&#xa0;? Ne le faites que si vous avez créé le fichier vous-même ou si vous faites confiance à son origine.</translation>
     </message>
     <message>
         <source>A temporary file could not be made.</source>
@@ -4178,11 +4178,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The profile “%1” could not be read.</source>
-        <translation>Le profil « %1 » n&apos;a pas pu être lu.</translation>
+        <translation>Le profil «&#xa0;%1&#xa0;» n&apos;a pas pu être lu.</translation>
     </message>
     <message>
         <source>There is no profile “%1”.</source>
-        <translation>Il n&apos;existe aucun profil « %1 ».</translation>
+        <translation>Il n&apos;existe aucun profil «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>The settings of the profile could not be written completely. Check the folder of the settings file.</source>
@@ -4190,11 +4190,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The layouts of the profile could not be set; the layouts you had are kept.</source>
-        <translation>Les dispositions du profil n&apos;ont pas pu être appliquées ; vos dispositions actuelles sont conservées.</translation>
+        <translation>Les dispositions du profil n&apos;ont pas pu être appliquées&#xa0;; vos dispositions actuelles sont conservées.</translation>
     </message>
     <message>
         <source>The profile “%1” cannot be deleted.</source>
-        <translation>Le profil « %1 » ne peut pas être supprimé.</translation>
+        <translation>Le profil «&#xa0;%1&#xa0;» ne peut pas être supprimé.</translation>
     </message>
     <message>
         <source>The profile in use cannot be deleted. Switch to another profile first.</source>
@@ -4206,7 +4206,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The profile “%1” cannot be renamed.</source>
-        <translation>Le profil « %1 » ne peut pas être renommé.</translation>
+        <translation>Le profil «&#xa0;%1&#xa0;» ne peut pas être renommé.</translation>
     </message>
     <message>
         <source>Options are open for This Project. Close them or choose All Projects, then export the profile.</source>
@@ -4694,19 +4694,19 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>%1 is no WAV file</source>
-        <translation>%1 n&apos;est pas un fichier WAV</translation>
+        <translation type="vanished">%1 n&apos;est pas un fichier WAV</translation>
     </message>
     <message>
         <source>Medium</source>
-        <translation>Medium</translation>
+        <translation type="vanished">Medium</translation>
     </message>
     <message>
         <source>Large v3</source>
-        <translation>Large v3</translation>
+        <translation type="vanished">Large v3</translation>
     </message>
     <message>
         <source>Large v3 Turbo</source>
-        <translation>Large v3 Turbo</translation>
+        <translation type="vanished">Large v3 Turbo</translation>
     </message>
 </context>
 <context>
@@ -4811,11 +4811,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The note could not be saved: %1</source>
-        <translation>La note n&apos;a pas pu être enregistrée : %1</translation>
+        <translation>La note n&apos;a pas pu être enregistrée&#xa0;: %1</translation>
     </message>
     <message>
         <source>The note “%1” could not be saved (%2), so it stays open until %3 is possible: its text is not lost. Free some space or check the notes folder, or copy the text somewhere else.</source>
-        <translation>La note « %1 » n&apos;a pas pu être enregistrée (%2) ; elle reste donc ouverte jusqu&apos;à ce que %3 soit possible : son texte n&apos;est pas perdu. Libérez de l&apos;espace ou vérifiez le dossier des notes, ou copiez le texte ailleurs.</translation>
+        <translation>La note «&#xa0;%1&#xa0;» n&apos;a pas pu être enregistrée (%2)&#xa0;; elle reste donc ouverte jusqu&apos;à ce que %3 soit possible&#xa0;: son texte n&apos;est pas perdu. Libérez de l&apos;espace ou vérifiez le dossier des notes, ou copiez le texte ailleurs.</translation>
     </message>
     <message>
         <source>Note Not Saved</source>
@@ -4847,11 +4847,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The note could not be created: %1</source>
-        <translation>La note n&apos;a pas pu être créée : %1</translation>
+        <translation>La note n&apos;a pas pu être créée&#xa0;: %1</translation>
     </message>
     <message>
         <source>A note called “%1” exists already.</source>
-        <translation>Une note nommée « %1 » existe déjà.</translation>
+        <translation>Une note nommée «&#xa0;%1&#xa0;» existe déjà.</translation>
     </message>
     <message>
         <source>the note is renamed</source>
@@ -4867,7 +4867,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Delete the note “%1”? This cannot be undone.</source>
-        <translation>Supprimer la note « %1 » ? Cette action est irréversible.</translation>
+        <translation>Supprimer la note «&#xa0;%1&#xa0;»&#xa0;? Cette action est irréversible.</translation>
     </message>
     <message>
         <source>No project is open</source>
@@ -4891,23 +4891,23 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Into “%1”</source>
-        <translation>Dans « %1 »</translation>
+        <translation>Dans «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>“%1” itself</source>
-        <translation>« %1 » lui-même</translation>
+        <translation>«&#xa0;%1&#xa0;» lui-même</translation>
     </message>
     <message>
         <source>Not sent: the note could not be saved first (%1).</source>
-        <translation>Non envoyée : la note n&apos;a pas pu être enregistrée au préalable (%1).</translation>
+        <translation>Non envoyée&#xa0;: la note n&apos;a pas pu être enregistrée au préalable (%1).</translation>
     </message>
     <message>
         <source>Added to a document of “%1”.</source>
-        <translation>Ajoutée à un document de « %1 ».</translation>
+        <translation>Ajoutée à un document de «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>Sent to “%1”.</source>
-        <translation>Envoyée vers « %1 ».</translation>
+        <translation>Envoyée vers «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>the next save works</source>
@@ -4918,7 +4918,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     <name>ScreenGrab</name>
     <message>
         <source>This desktop does not let programs read the screen. On KDE Plasma, install Spectacle (sudo apt install kde-spectacle); it takes the picture for the scratch pad.</source>
-        <translation>Ce bureau ne permet pas aux programmes de lire l&apos;écran. Sous KDE Plasma, installez Spectacle (sudo apt install kde-spectacle) ; il prend la capture pour le bloc-notes.</translation>
+        <translation>Ce bureau ne permet pas aux programmes de lire l&apos;écran. Sous KDE Plasma, installez Spectacle (sudo apt install kde-spectacle)&#xa0;; il prend la capture pour le bloc-notes.</translation>
     </message>
 </context>
 <context>
@@ -4933,7 +4933,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Compute on:</source>
-        <translation>Calculer sur :</translation>
+        <translation>Calculer sur&#xa0;:</translation>
     </message>
     <message>
         <source>never</source>
@@ -4977,11 +4977,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Careful (slower: weighs several possible texts, finds the language of each piece)</source>
-        <translation>Soigneuse (plus lente : pèse plusieurs textes possibles, détecte la langue de chaque passage)</translation>
+        <translation>Soigneuse (plus lente&#xa0;: pèse plusieurs textes possibles, détecte la langue de chaque passage)</translation>
     </message>
     <message>
         <source>Accuracy:</source>
-        <translation>Précision :</translation>
+        <translation>Précision&#xa0;:</translation>
     </message>
     <message>
         <source>Speed Test</source>
@@ -4997,11 +4997,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Main language (the text):</source>
-        <translation>Langue principale (le texte) :</translation>
+        <translation>Langue principale (le texte)&#xa0;:</translation>
     </message>
     <message>
         <source>Fallback (also spoken):</source>
-        <translation>Langue de repli (également parlée) :</translation>
+        <translation>Langue de repli (également parlée)&#xa0;:</translation>
     </message>
     <message>
         <source>Keep what was said beside a translation, in brackets (takes longer)</source>
@@ -5009,11 +5009,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Names and words you use, in the main language&apos;s spelling: Eleanor, Brackwater, Bahnhof ...</source>
-        <translation>Noms et mots que vous employez, avec l&apos;orthographe de la langue principale : Eleanor, Brackwater, Bahnhof ...</translation>
+        <translation>Noms et mots que vous employez, avec l&apos;orthographe de la langue principale&#xa0;: Eleanor, Brackwater, Bahnhof ...</translation>
     </message>
     <message>
         <source>Hint words:</source>
-        <translation>Mots indicatifs :</translation>
+        <translation>Mots indicatifs&#xa0;:</translation>
     </message>
     <message>
         <source>Microphone and pauses</source>
@@ -5021,7 +5021,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Microphone:</source>
-        <translation>Microphone :</translation>
+        <translation>Microphone&#xa0;:</translation>
     </message>
     <message>
         <source>Low (noisy room)</source>
@@ -5037,7 +5037,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Sensitivity:</source>
-        <translation>Sensibilité :</translation>
+        <translation>Sensibilité&#xa0;:</translation>
     </message>
     <message>
         <source> s</source>
@@ -5045,11 +5045,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>A pause that ends a piece:</source>
-        <translation>Une pause qui termine un passage :</translation>
+        <translation>Une pause qui termine un passage&#xa0;:</translation>
     </message>
     <message>
         <source>New paragraph after a pause of:</source>
-        <translation>Nouveau paragraphe après une pause de :</translation>
+        <translation>Nouveau paragraphe après une pause de&#xa0;:</translation>
     </message>
     <message>
         <source>Transcriptions</source>
@@ -5061,7 +5061,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Folder:</source>
-        <translation>Dossier :</translation>
+        <translation>Dossier&#xa0;:</translation>
     </message>
     <message>
         <source>no model yet (Transcribe is struck through until it is downloaded)</source>
@@ -5113,7 +5113,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>%1 s of speech took %2 s (%3 × the time of the speech; loading the model %4 s). %5</source>
-        <translation>%1 s de parole ont pris %2 s (%3 × la durée de la parole ; chargement du modèle %4 s). %5</translation>
+        <translation>%1 s de parole ont pris %2 s (%3 × la durée de la parole&#xa0;; chargement du modèle %4 s). %5</translation>
     </message>
     <message>
         <source>It keeps up with speech.</source>
@@ -5121,7 +5121,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>It is slower than speech: the text falls behind in long stretches.</source>
-        <translation>Il est plus lent que la parole : le texte prend du retard sur de longs passages.</translation>
+        <translation>Il est plus lent que la parole&#xa0;: le texte prend du retard sur de longs passages.</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -5133,11 +5133,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>No graphics card that the AI engine can use (Vulkan) was found, or the engine is not installed; the processor computes.</source>
-        <translation>Aucune carte graphique utilisable par le moteur d&apos;IA (Vulkan) n&apos;a été trouvée, ou le moteur n&apos;est pas installé ; le processeur effectue le calcul.</translation>
+        <translation>Aucune carte graphique utilisable par le moteur d&apos;IA (Vulkan) n&apos;a été trouvée, ou le moteur n&apos;est pas installé&#xa0;; le processeur effectue le calcul.</translation>
     </message>
     <message>
         <source>Automatic takes a graphics card with enough free memory for the model, else the processor. A graphics card is usually much faster; the speed test shows how much on this computer.</source>
-        <translation>Le mode automatique choisit une carte graphique dont la mémoire libre suffit pour le modèle, sinon le processeur. Une carte graphique est en général bien plus rapide ; le test de vitesse montre de combien sur cet ordinateur.</translation>
+        <translation>Le mode automatique choisit une carte graphique dont la mémoire libre suffit pour le modèle, sinon le processeur. Une carte graphique est en général bien plus rapide&#xa0;; le test de vitesse montre de combien sur cet ordinateur.</translation>
     </message>
     <message>
         <source>Everything is written in %1.</source>
@@ -5149,51 +5149,51 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>This model cannot translate: what you say in %1 stays in %1.</source>
-        <translation>Ce modèle ne sait pas traduire : ce que vous dites en %1 reste en %1.</translation>
+        <translation>Ce modèle ne sait pas traduire&#xa0;: ce que vous dites en %1 reste en %1.</translation>
     </message>
     <message>
         <source>whisper translates only into English: with %1 as the main language, what you say in %2 stays in %2.</source>
-        <translation>whisper ne traduit que vers l&apos;anglais : avec %1 comme langue principale, ce que vous dites en %2 reste en %2.</translation>
+        <translation>whisper ne traduit que vers l&apos;anglais&#xa0;: avec %1 comme langue principale, ce que vous dites en %2 reste en %2.</translation>
     </message>
     <message>
         <source>Model:</source>
-        <translation>Modèle :</translation>
+        <translation type="vanished">Modèle :</translation>
     </message>
     <message>
         <source>Installed:</source>
-        <translation>Installé :</translation>
+        <translation type="vanished">Installé :</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation>Retirer</translation>
+        <translation type="vanished">Retirer</translation>
     </message>
     <message>
         <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
-        <translation>Fichiers de modèle de whisper.cpp sur Hugging Face (la source d&apos;origine utilisable)</translation>
+        <translation type="vanished">Fichiers de modèle de whisper.cpp sur Hugging Face (la source d&apos;origine utilisable)</translation>
     </message>
     <message>
         <source>Source:</source>
-        <translation>Source :</translation>
+        <translation type="vanished">Source :</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation>Arrêter</translation>
+        <translation type="vanished">Arrêter</translation>
     </message>
     <message>
         <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
-        <translation>Le modèle est téléchargé une seule fois, quand vous le choisissez ; ensuite, rien ne quitte cet ordinateur. Avant d&apos;être utilisé, il est vérifié : sa somme de contrôle, la description du modèle dans le fichier et une courte transcription de test. Ce n&apos;est qu&apos;ensuite qu&apos;il remplace le modèle en cours d&apos;utilisation, qui est supprimé.</translation>
+        <translation type="vanished">Le modèle est téléchargé une seule fois, quand vous le choisissez ; ensuite, rien ne quitte cet ordinateur. Avant d&apos;être utilisé, il est vérifié : sa somme de contrôle, la description du modèle dans le fichier et une courte transcription de test. Ce n&apos;est qu&apos;ensuite qu&apos;il remplace le modèle en cours d&apos;utilisation, qui est supprimé.</translation>
     </message>
     <message>
         <source>Model File</source>
-        <translation>Fichier de modèle</translation>
+        <translation type="vanished">Fichier de modèle</translation>
     </message>
     <message>
         <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation>Modèles whisper.cpp (*.bin);;Tous les fichiers (*)</translation>
+        <translation type="vanished">Modèles whisper.cpp (*.bin);;Tous les fichiers (*)</translation>
     </message>
     <message>
         <source>none yet</source>
-        <translation>aucun pour l&apos;instant</translation>
+        <translation type="vanished">aucun pour l&apos;instant</translation>
     </message>
     <message>
         <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
@@ -5248,7 +5248,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Cannot load Qt Multimedia: %1</source>
-        <translation>Impossible de charger Qt Multimedia : %1</translation>
+        <translation>Impossible de charger Qt Multimedia&#xa0;: %1</translation>
     </message>
     <message>
         <source>This version of the add-on needs Quillbinder 0.99.0 or later.</source>
@@ -5268,7 +5268,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Cannot load the speech engine: %1</source>
-        <translation>Impossible de charger le moteur vocal : %1</translation>
+        <translation>Impossible de charger le moteur vocal&#xa0;: %1</translation>
     </message>
     <message>
         <source>The speech engine is damaged (no entry point).</source>
@@ -5288,7 +5288,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The transcription file cannot be written: %1</source>
-        <translation>Le fichier de transcription ne peut pas être écrit : %1</translation>
+        <translation>Le fichier de transcription ne peut pas être écrit&#xa0;: %1</translation>
     </message>
     <message>
         <source>The recording is no longer there.</source>
@@ -5328,11 +5328,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The model cannot be saved in %1.</source>
-        <translation>Le modèle ne peut pas être enregistré dans %1.</translation>
+        <translation type="vanished">Le modèle ne peut pas être enregistré dans %1.</translation>
     </message>
     <message>
         <source>The model did not pass the test transcription (%1). The model in use stays.</source>
-        <translation>Le modèle n&apos;a pas réussi la transcription de test (%1). Le modèle en cours d&apos;utilisation est conservé.</translation>
+        <translation type="vanished">Le modèle n&apos;a pas réussi la transcription de test (%1). Le modèle en cours d&apos;utilisation est conservé.</translation>
     </message>
 </context>
 <context>
@@ -5378,7 +5378,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Language: automatic</source>
-        <translation>Langue : automatique</translation>
+        <translation>Langue&#xa0;: automatique</translation>
     </message>
     <message>
         <source>English</source>
@@ -5398,7 +5398,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Text:</source>
-        <translation>Texte :</translation>
+        <translation>Texte&#xa0;:</translation>
     </message>
     <message>
         <source>Measure</source>
@@ -5450,7 +5450,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Double-click: search the project for the word</source>
-        <translation>Double-clic : rechercher le mot dans le projet</translation>
+        <translation>Double-clic&#xa0;: rechercher le mot dans le projet</translation>
     </message>
     <message>
         <source>Word Frequency</source>
@@ -5486,7 +5486,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Repeated word groups inside sentences; double-click to search the project</source>
-        <translation>Groupes de mots répétés à l&apos;intérieur des phrases ; double-cliquez pour rechercher dans le projet</translation>
+        <translation>Groupes de mots répétés à l&apos;intérieur des phrases&#xa0;; double-cliquez pour rechercher dans le projet</translation>
     </message>
     <message>
         <source>Repeated Phrases</source>
@@ -5514,7 +5514,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Double-click: open the document</source>
-        <translation>Double-clic : ouvrir le document</translation>
+        <translation>Double-clic&#xa0;: ouvrir le document</translation>
     </message>
     <message>
         <source>Documents</source>
@@ -5522,7 +5522,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Readability scores are estimates: syllables and sentences are found by rules of thumb.</source>
-        <translation>Les scores de lisibilité sont des estimations : les syllabes et les phrases sont repérées par des règles empiriques.</translation>
+        <translation>Les scores de lisibilité sont des estimations&#xa0;: les syllabes et les phrases sont repérées par des règles empiriques.</translation>
     </message>
     <message>
         <source>Export Table…</source>
@@ -5551,8 +5551,8 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     <message numerus="yes">
         <source>%1: %2 words in %n document(s)</source>
         <translation>
-            <numerusform>%1 : %2 mots dans %n document</numerusform>
-            <numerusform>%1 : %2 mots dans %n documents</numerusform>
+            <numerusform>%1&#xa0;: %2 mots dans %n document</numerusform>
+            <numerusform>%1&#xa0;: %2 mots dans %n documents</numerusform>
         </translation>
     </message>
     <message>
@@ -5616,7 +5616,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Type-token ratio; it falls as a text gets longer, so compare texts of similar length</source>
-        <translation>Rapport types/occurrences ; il diminue à mesure que le texte s&apos;allonge, comparez donc des textes de longueur semblable</translation>
+        <translation>Rapport types/occurrences&#xa0;; il diminue à mesure que le texte s&apos;allonge, comparez donc des textes de longueur semblable</translation>
     </message>
     <message>
         <source>Syllables per word (estimate)</source>
@@ -5652,7 +5652,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>0–100, higher is easier (Flesch 1948); 60–70 is plain English</source>
-        <translation>0–100, plus le score est élevé, plus le texte est facile (Flesch 1948) ; 60–70 correspond à un anglais courant</translation>
+        <translation>0–100, plus le score est élevé, plus le texte est facile (Flesch 1948)&#xa0;; 60–70 correspond à un anglais courant</translation>
     </message>
     <message>
         <source>Flesch–Kincaid Grade Level</source>
@@ -5668,7 +5668,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Flesch Reading Ease adapted to German by Amstad (1978); 0–100, higher is easier</source>
-        <translation>Facilité de lecture de Flesch adaptée à l&apos;allemand par Amstad (1978) ; 0–100, plus le score est élevé, plus le texte est facile</translation>
+        <translation>Facilité de lecture de Flesch adaptée à l&apos;allemand par Amstad (1978)&#xa0;; 0–100, plus le score est élevé, plus le texte est facile</translation>
     </message>
     <message>
         <source>Wiener Sachtextformel</source>
@@ -5676,7 +5676,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Approximate school grade (4 = easy, 15 = very hard); Bamberger and Vanecek (1984), first formula</source>
-        <translation>Niveau scolaire approximatif (4 = facile, 15 = très difficile) ; Bamberger et Vanecek (1984), première formule</translation>
+        <translation>Niveau scolaire approximatif (4 = facile, 15 = très difficile)&#xa0;; Bamberger et Vanecek (1984), première formule</translation>
     </message>
     <message>
         <source>LIX</source>
@@ -5684,7 +5684,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Words per sentence plus the share of words with more than 6 letters (Björnsson 1968); works for many languages. Rough guide: below 30 very easy, 30–40 easy, 40–50 medium, 50–60 hard, above 60 very hard</source>
-        <translation>Mots par phrase plus part des mots de plus de 6 lettres (Björnsson 1968) ; fonctionne pour de nombreuses langues. Repère approximatif : moins de 30 très facile, 30–40 facile, 40–50 moyen, 50–60 difficile, plus de 60 très difficile</translation>
+        <translation>Mots par phrase plus part des mots de plus de 6 lettres (Björnsson 1968)&#xa0;; fonctionne pour de nombreuses langues. Repère approximatif&#xa0;: moins de 30 très facile, 30–40 facile, 40–50 moyen, 50–60 difficile, plus de 60 très difficile</translation>
     </message>
 </context>
 <context>
@@ -5747,7 +5747,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>A recording without text yet (%1). Transcribe writes its text now.</source>
@@ -5775,11 +5775,11 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>The text could not be saved: %1</source>
-        <translation>Le texte n&apos;a pas pu être enregistré : %1</translation>
+        <translation>Le texte n&apos;a pas pu être enregistré&#xa0;: %1</translation>
     </message>
     <message>
         <source>The text could not be saved; a copy is in %1</source>
-        <translation>Le texte n&apos;a pas pu être enregistré ; une copie se trouve dans %1</translation>
+        <translation>Le texte n&apos;a pas pu être enregistré&#xa0;; une copie se trouve dans %1</translation>
     </message>
     <message>
         <source>Speech Transcription</source>
@@ -5787,7 +5787,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Move &quot;%1&quot; to the trash?</source>
-        <translation>Mettre « %1 » à la corbeille ?</translation>
+        <translation>Mettre «&#xa0;%1&#xa0;» à la corbeille&#xa0;?</translation>
     </message>
     <message>
         <source>Move to Trash</source>
@@ -5839,7 +5839,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Writing the text of the recording: %1 % read ...</source>
-        <translation>Écriture du texte de l&apos;enregistrement : %1 % lus ...</translation>
+        <translation>Écriture du texte de l&apos;enregistrement&#xa0;: %1 % lus ...</translation>
     </message>
     <message>
         <source>Writing the last pieces (%1 waiting) ...</source>
@@ -5851,7 +5851,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Ready. Press the microphone (toolbar or above) to start.</source>
-        <translation>Prêt. Appuyez sur le microphone (barre d&apos;outils ou ci-dessus) pour commencer.</translation>
+        <translation type="vanished">Prêt. Appuyez sur le microphone (barre d&apos;outils ou ci-dessus) pour commencer.</translation>
     </message>
 </context>
 <context>
@@ -5941,14 +5941,14 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
-        <translation>La transcription vocale écrit le texte d&apos;un enregistrement avec un seul modèle, Whisper large-v3-turbo (8 bits), qu&apos;elle télécharge avec la fenêtre de téléchargement du programme. Ici, vous pouvez utiliser à la place un fichier de modèle de votre choix : un modèle whisper.cpp (un fichier .bin) pour de nombreuses langues. Il est d&apos;abord vérifié : la description contenue dans le fichier, et une transcription de test d&apos;un court enregistrement, que le programme exécute dans un processus distinct, afin qu&apos;un fichier endommagé ne puisse pas lui nuire. Tant que ce module complémentaire est activé, le fichier remplace le modèle standard ; si vous retirez ou désactivez le module, le modèle standard est de nouveau utilisé.</translation>
+        <translation type="vanished">La transcription vocale écrit le texte d&apos;un enregistrement avec un seul modèle, Whisper large-v3-turbo (8 bits), qu&apos;elle télécharge avec la fenêtre de téléchargement du programme. Ici, vous pouvez utiliser à la place un fichier de modèle de votre choix : un modèle whisper.cpp (un fichier .bin) pour de nombreuses langues. Il est d&apos;abord vérifié : la description contenue dans le fichier, et une transcription de test d&apos;un court enregistrement, que le programme exécute dans un processus distinct, afin qu&apos;un fichier endommagé ne puisse pas lui nuire. Tant que ce module complémentaire est activé, le fichier remplace le modèle standard ; si vous retirez ou désactivez le module, le modèle standard est de nouveau utilisé.</translation>
     </message>
 </context>
 <context>
     <name>WebImporter</name>
     <message>
         <source>“%1” is not the address of a web page.</source>
-        <translation>« %1 » n&apos;est pas l&apos;adresse d&apos;une page web.</translation>
+        <translation>«&#xa0;%1&#xa0;» n&apos;est pas l&apos;adresse d&apos;une page web.</translation>
     </message>
     <message>
         <source>Importing %1 …</source>
@@ -5964,7 +5964,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>%1: %2</source>
-        <translation>%1 : %2</translation>
+        <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
         <source>This add-on imports web pages, not files.</source>
@@ -6038,7 +6038,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
     </message>
     <message>
         <source>With LibreOffice installed (sudo apt install libreoffice-writer) it can be read, or save it as .docx in a word processor.</source>
-        <translation>Avec LibreOffice installé (sudo apt install libreoffice-writer), il peut être lu ; sinon, enregistrez-le au format .docx dans un traitement de texte.</translation>
+        <translation>Avec LibreOffice installé (sudo apt install libreoffice-writer), il peut être lu&#xa0;; sinon, enregistrez-le au format .docx dans un traitement de texte.</translation>
     </message>
     <message>
         <source>Word 97–2003 documents</source>
@@ -6070,15 +6070,15 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     <name>playback</name>
     <message>
         <source>Playing audio and video inside the program needs the add-on &quot;Media Playback&quot; (Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Lire de l&apos;audio et de la vidéo dans le programme nécessite le module complémentaire « Media Playback » (Aide &gt; Modules et mises à jour &gt; Installer une mise à jour ou un module ; Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules).</translation>
+        <translation>Lire de l&apos;audio et de la vidéo dans le programme nécessite le module complémentaire «&#xa0;Media Playback&#xa0;» (Aide &gt; Modules et mises à jour &gt; Installer une mise à jour ou un module&#xa0;; Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules).</translation>
     </message>
     <message>
         <source>Audio and video cannot be played here: %1</source>
-        <translation>L&apos;audio et la vidéo ne peuvent pas être lus ici : %1</translation>
+        <translation>L&apos;audio et la vidéo ne peuvent pas être lus ici&#xa0;: %1</translation>
     </message>
     <message>
         <source>Not installed: audio and video files open with the desktop&apos;s default application.</source>
-        <translation>Non installé : les fichiers audio et vidéo s&apos;ouvrent avec l&apos;application par défaut du bureau.</translation>
+        <translation>Non installé&#xa0;: les fichiers audio et vidéo s&apos;ouvrent avec l&apos;application par défaut du bureau.</translation>
     </message>
     <message>
         <source>%1 %2</source>
@@ -6167,7 +6167,7 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
         <source>The change could not be saved, so it will be undone when the program starts again.
 
 %1</source>
-        <translation>La modification n&apos;a pas pu être enregistrée ; elle sera donc annulée au prochain démarrage du programme.
+        <translation>La modification n&apos;a pas pu être enregistrée&#xa0;; elle sera donc annulée au prochain démarrage du programme.
 
 %1</translation>
     </message>
@@ -6181,11 +6181,11 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     </message>
     <message>
         <source>Remove program version %1 from this computer?</source>
-        <translation>Retirer la version %1 du programme de cet ordinateur ?</translation>
+        <translation>Retirer la version %1 du programme de cet ordinateur&#xa0;?</translation>
     </message>
     <message>
         <source>Remove the add-on &quot;%1&quot;?</source>
-        <translation>Retirer le module complémentaire « %1 » ?</translation>
+        <translation>Retirer le module complémentaire «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>%1 (built into the AppImage)</source>
@@ -6205,11 +6205,11 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     </message>
     <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
-        <translation>Conçu pour un programme plus ancien : installez sa nouvelle version (son code n&apos;est pas chargé)</translation>
+        <translation>Conçu pour un programme plus ancien&#xa0;: installez sa nouvelle version (son code n&apos;est pas chargé)</translation>
     </message>
     <message>
         <source>&lt;span style=&apos;color:gray&apos;&gt;No add-ons installed. Add-ons are files ending in .qbpkg; choose &quot;Install From File…&quot; or double-click the file.&lt;/span&gt;</source>
-        <translation>&lt;span style=&apos;color:gray&apos;&gt;Aucun module complémentaire installé. Les modules complémentaires sont des fichiers se terminant par .qbpkg ; choisissez « Installer à partir d&apos;un fichier… » ou double-cliquez sur le fichier.&lt;/span&gt;</translation>
+        <translation>&lt;span style=&apos;color:gray&apos;&gt;Aucun module complémentaire installé. Les modules complémentaires sont des fichiers se terminant par .qbpkg&#xa0;; choisissez «&#xa0;Installer à partir d&apos;un fichier…&#xa0;» ou double-cliquez sur le fichier.&lt;/span&gt;</translation>
     </message>
     <message>
         <source>Install Update or Add-on</source>
@@ -6284,7 +6284,7 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     </message>
     <message>
         <source>The download failed: the file could not be written, or is larger than announced.</source>
-        <translation>Le téléchargement a échoué : le fichier n&apos;a pas pu être écrit ou est plus volumineux qu&apos;annoncé.</translation>
+        <translation>Le téléchargement a échoué&#xa0;: le fichier n&apos;a pas pu être écrit ou est plus volumineux qu&apos;annoncé.</translation>
     </message>
     <message>
         <source>The download failed: the server answered %1 (%2). What was fetched is kept; try again later.</source>
@@ -6308,7 +6308,7 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     </message>
     <message>
         <source>The joined file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
-        <translation>Le fichier assemblé n&apos;est pas celui que nomme le catalogue (son SHA-256 diffère) ; il n&apos;a donc pas été conservé.</translation>
+        <translation>Le fichier assemblé n&apos;est pas celui que nomme le catalogue (son SHA-256 diffère)&#xa0;; il n&apos;a donc pas été conservé.</translation>
     </message>
 </context>
 <context>
@@ -6462,7 +6462,7 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     </message>
     <message>
         <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
-        <translation>Le moteur installé %1 a été conçu pour une autre version de Quillbinder : installez-le de nouveau.</translation>
+        <translation>Le moteur installé %1 a été conçu pour une autre version de Quillbinder&#xa0;: installez-le de nouveau.</translation>
     </message>
     <message>
         <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
@@ -6502,7 +6502,7 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     </message>
     <message>
         <source>License: %1</source>
-        <translation>Licence : %1</translation>
+        <translation>Licence&#xa0;: %1</translation>
     </message>
     <message>
         <source>Downloading the engine...</source>
@@ -6522,7 +6522,7 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     </message>
     <message>
         <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
-        <translation>Ce paquet n&apos;est pas signé par le projet Quillbinder ; impossible de savoir s&apos;il provient bien du projet. Ne l&apos;installez que si vous faites confiance à sa source.</translation>
+        <translation>Ce paquet n&apos;est pas signé par le projet Quillbinder&#xa0;; impossible de savoir s&apos;il provient bien du projet. Ne l&apos;installez que si vous faites confiance à sa source.</translation>
     </message>
     <message>
         <source>Install Anyway</source>
@@ -6538,7 +6538,7 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
     </message>
     <message>
         <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
-        <translation>%1 ne peut être utilisé qu&apos;à des fins non commerciales (%2). Le télécharger ?</translation>
+        <translation>%1 ne peut être utilisé qu&apos;à des fins non commerciales (%2). Le télécharger&#xa0;?</translation>
     </message>
     <message>
         <source>%1 is deleted.</source>
@@ -6824,7 +6824,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>(its own text: %1)</source>
-        <translation>(son propre texte : %1)</translation>
+        <translation>(son propre texte&#xa0;: %1)</translation>
     </message>
     <message>
         <source>Title and Synopsis</source>
@@ -6895,7 +6895,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Release the fixed mind map: the inspector&apos;s Mind Map tab follows the selected item again</source>
-        <translation>Libérer la carte mentale fixée : l&apos;onglet Carte mentale de l&apos;inspecteur suit de nouveau l&apos;élément sélectionné</translation>
+        <translation>Libérer la carte mentale fixée&#xa0;: l&apos;onglet Carte mentale de l&apos;inspecteur suit de nouveau l&apos;élément sélectionné</translation>
     </message>
     <message>
         <source>New document (Ctrl+N)</source>
@@ -6915,7 +6915,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>Delete Collection</source>
@@ -6923,7 +6923,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Delete this collection? The documents themselves stay in the binder.</source>
-        <translation>Supprimer cette collection ? Les documents eux-mêmes restent dans le classeur.</translation>
+        <translation>Supprimer cette collection&#xa0;? Les documents eux-mêmes restent dans le classeur.</translation>
     </message>
     <message>
         <source>Rename…</source>
@@ -7027,11 +7027,11 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Search &quot;Included&quot; Documents</source>
-        <translation>Rechercher dans les documents « inclus »</translation>
+        <translation>Rechercher dans les documents «&#xa0;inclus&#xa0;»</translation>
     </message>
     <message>
         <source>Search &quot;Excluded&quot; Documents</source>
-        <translation>Rechercher dans les documents « exclus »</translation>
+        <translation>Rechercher dans les documents «&#xa0;exclus&#xa0;»</translation>
     </message>
     <message>
         <source>Include Trash</source>
@@ -7047,11 +7047,11 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Collection name:</source>
-        <translation>Nom de la collection :</translation>
+        <translation>Nom de la collection&#xa0;:</translation>
     </message>
     <message>
         <source>Mind map fixed: %1</source>
-        <translation>Carte mentale fixée : %1</translation>
+        <translation>Carte mentale fixée&#xa0;: %1</translation>
     </message>
     <message>
         <source>Untitled</source>
@@ -7063,7 +7063,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Regular expression: %1</source>
-        <translation>Expression régulière : %1</translation>
+        <translation>Expression régulière&#xa0;: %1</translation>
     </message>
     <message>
         <source>Search Results (%1)</source>
@@ -7098,7 +7098,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Fix the inspector&apos;s Mind Map tab on this item: it then shows this item&apos;s mind map whatever is selected.</source>
-        <translation>Fixer l&apos;onglet Carte mentale de l&apos;inspecteur sur cet élément : il affiche alors la carte mentale de cet élément, quelle que soit la sélection.</translation>
+        <translation>Fixer l&apos;onglet Carte mentale de l&apos;inspecteur sur cet élément&#xa0;: il affiche alors la carte mentale de cet élément, quelle que soit la sélection.</translation>
     </message>
 </context>
 <context>
@@ -7116,7 +7116,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Click to open; right-click to remove</source>
-        <translation>Cliquez pour ouvrir ; clic droit pour retirer</translation>
+        <translation>Cliquez pour ouvrir&#xa0;; clic droit pour retirer</translation>
     </message>
     <message>
         <source>Open</source>
@@ -7131,11 +7131,11 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     <name>qb::ColorPickButton</name>
     <message>
         <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
-        <translation>Couleur du texte : un clic colore le texte sélectionné (ou ce que vous saisirez ensuite) ; laissez la souris ici pour d&apos;autres couleurs</translation>
+        <translation>Couleur du texte&#xa0;: un clic colore le texte sélectionné (ou ce que vous saisirez ensuite)&#xa0;; laissez la souris ici pour d&apos;autres couleurs</translation>
     </message>
     <message>
         <source>Highlight: a click highlights the selected text (or what you type next); rest the mouse here for other colors</source>
-        <translation>Surlignage : un clic surligne le texte sélectionné (ou ce que vous saisirez ensuite) ; laissez la souris ici pour d&apos;autres couleurs</translation>
+        <translation>Surlignage&#xa0;: un clic surligne le texte sélectionné (ou ce que vous saisirez ensuite)&#xa0;; laissez la souris ici pour d&apos;autres couleurs</translation>
     </message>
     <message>
         <source>Text Color</source>
@@ -7184,11 +7184,11 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     <name>qb::CompareDialog</name>
     <message>
         <source>Compare and Transfer: %1</source>
-        <translation>Comparer et transférer : %1</translation>
+        <translation>Comparer et transférer&#xa0;: %1</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt;: %2 % of its text is in what Compile makes of the project (%3 words), %4 % of that is in the file (%5 words). %6 place(s) differ.</source>
-        <translation>&lt;b&gt;%1&lt;/b&gt; : %2 % de son texte figurent dans ce que Compiler produit à partir du projet (%3 mots), dont %4 % figurent dans le fichier (%5 mots). %6 endroit(s) différent(s).</translation>
+        <translation>&lt;b&gt;%1&lt;/b&gt;&#xa0;: %2 % de son texte figurent dans ce que Compiler produit à partir du projet (%3 mots), dont %4 % figurent dans le fichier (%5 mots). %6 endroit(s) différent(s).</translation>
     </message>
     <message>
         <source>Update the &amp;project from the file</source>
@@ -7204,7 +7204,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Only Word (.docx) and LibreOffice (.odt) files can be changed; this file can only be read.</source>
-        <translation>Seuls les fichiers Word (.docx) et LibreOffice (.odt) peuvent être modifiés ; ce fichier ne peut qu&apos;être lu.</translation>
+        <translation>Seuls les fichiers Word (.docx) et LibreOffice (.odt) peuvent être modifiés&#xa0;; ce fichier ne peut qu&apos;être lu.</translation>
     </message>
     <message>
         <source>By &amp;Chapter</source>
@@ -7220,7 +7220,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Go through the changes one by one: take or skip each</source>
-        <translation>Parcourir les modifications une à une : accepter ou ignorer chacune</translation>
+        <translation>Parcourir les modifications une à une&#xa0;: accepter ou ignorer chacune</translation>
     </message>
     <message>
         <source>Chapter</source>
@@ -7248,7 +7248,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Shown: what happens to the &lt;b&gt;project&lt;/b&gt;. %1 is taken from the file, %2 goes, %3 gets the file&apos;s bold, italic or underline. Every changed document gets a snapshot first.</source>
-        <translation>Affiché : ce qui arrive au &lt;b&gt;projet&lt;/b&gt;. %1 est repris du fichier, %2 disparaît, %3 reçoit le gras, l&apos;italique ou le souligné du fichier. Chaque document modifié reçoit d&apos;abord un instantané.</translation>
+        <translation>Affiché&#xa0;: ce qui arrive au &lt;b&gt;projet&lt;/b&gt;. %1 est repris du fichier, %2 disparaît, %3 reçoit le gras, l&apos;italique ou le souligné du fichier. Chaque document modifié reçoit d&apos;abord un instantané.</translation>
     </message>
     <message>
         <source>green</source>
@@ -7264,7 +7264,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Shown: what happens to the &lt;b&gt;file&lt;/b&gt;. %1 is taken from the project, %2 goes, %3 gets the project&apos;s bold, italic or underline. The file itself stays as it is: the program writes a copy, %4.</source>
-        <translation>Affiché : ce qui arrive au &lt;b&gt;fichier&lt;/b&gt;. %1 est repris du projet, %2 disparaît, %3 reçoit le gras, l&apos;italique ou le souligné du projet. Le fichier lui-même reste tel quel : le programme écrit une copie, %4.</translation>
+        <translation>Affiché&#xa0;: ce qui arrive au &lt;b&gt;fichier&lt;/b&gt;. %1 est repris du projet, %2 disparaît, %3 reçoit le gras, l&apos;italique ou le souligné du projet. Le fichier lui-même reste tel quel&#xa0;: le programme écrit une copie, %4.</translation>
     </message>
     <message>
         <source>the same</source>
@@ -7279,19 +7279,19 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>only in the file: becomes a new document</source>
-        <translation>uniquement dans le fichier : devient un nouveau document</translation>
+        <translation>uniquement dans le fichier&#xa0;: devient un nouveau document</translation>
     </message>
     <message>
         <source>only in the file: taken out of the copy</source>
-        <translation>uniquement dans le fichier : retiré de la copie</translation>
+        <translation>uniquement dans le fichier&#xa0;: retiré de la copie</translation>
     </message>
     <message>
         <source>not in the file: the document goes to the Trash</source>
-        <translation>absent du fichier : le document va à la corbeille</translation>
+        <translation>absent du fichier&#xa0;: le document va à la corbeille</translation>
     </message>
     <message>
         <source>not in the file: added to the copy</source>
-        <translation>absent du fichier : ajouté à la copie</translation>
+        <translation>absent du fichier&#xa0;: ajouté à la copie</translation>
     </message>
     <message>
         <source> · in another place in the file</source>
@@ -7303,7 +7303,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>In the file: %1</source>
-        <translation>Dans le fichier : %1</translation>
+        <translation>Dans le fichier&#xa0;: %1</translation>
     </message>
     <message>
         <source> (%1 taken)</source>
@@ -7327,7 +7327,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>The file has this chapter in another place than Compile; its place is not changed.</source>
-        <translation>Le fichier place ce chapitre à un autre endroit que Compiler ; sa place n&apos;est pas modifiée.</translation>
+        <translation>Le fichier place ce chapitre à un autre endroit que Compiler&#xa0;; sa place n&apos;est pas modifiée.</translation>
     </message>
     <message>
         <source>The words and their bold, italic and underline are the same.</source>
@@ -7339,13 +7339,13 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Change %1 of %2, in &quot;%3&quot;</source>
-        <translation>Modification %1 sur %2, dans « %3 »</translation>
+        <translation>Modification %1 sur %2, dans «&#xa0;%3&#xa0;»</translation>
     </message>
     <message numerus="yes">
         <source>All changes seen: %n to take. Press Transfer.</source>
         <translation>
-            <numerusform>Toutes les modifications ont été vues : %n à accepter. Appuyez sur Transférer.</numerusform>
-            <numerusform>Toutes les modifications ont été vues : %n à accepter. Appuyez sur Transférer.</numerusform>
+            <numerusform>Toutes les modifications ont été vues&#xa0;: %n à accepter. Appuyez sur Transférer.</numerusform>
+            <numerusform>Toutes les modifications ont été vues&#xa0;: %n à accepter. Appuyez sur Transférer.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -7371,7 +7371,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Compile For:</source>
-        <translation>Compiler pour :</translation>
+        <translation>Compiler pour&#xa0;:</translation>
     </message>
     <message>
         <source>Formats</source>
@@ -7379,7 +7379,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>New format: a copy of the selected one to change (Duplicate &amp;&amp; Edit)</source>
-        <translation>Nouveau format : une copie du format sélectionné à modifier (Dupliquer &amp;&amp; modifier)</translation>
+        <translation>Nouveau format&#xa0;: une copie du format sélectionné à modifier (Dupliquer &amp;&amp; modifier)</translation>
     </message>
     <message>
         <source>Edit the selected format (your own formats only)</source>
@@ -7407,7 +7407,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Font:</source>
-        <translation>Police :</translation>
+        <translation>Police&#xa0;:</translation>
     </message>
     <message>
         <source>One font for the whole manuscript, or the fonts the format and the text have</source>
@@ -7439,11 +7439,11 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Contents: what is compiled</source>
-        <translation>Contenu : ce qui est compilé</translation>
+        <translation>Contenu&#xa0;: ce qui est compilé</translation>
     </message>
     <message>
         <source>Metadata: title, author, cover ...</source>
-        <translation>Métadonnées : titre, auteur, couverture ...</translation>
+        <translation>Métadonnées&#xa0;: titre, auteur, couverture ...</translation>
     </message>
     <message>
         <source>Options</source>
@@ -7479,7 +7479,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Built-in formats cannot be changed. Use &quot;+&quot; (Duplicate &amp; Edit) to make your own copy.</source>
-        <translation>Les formats intégrés ne peuvent pas être modifiés. Utilisez « + » (Dupliquer &amp; modifier) pour en faire votre propre copie.</translation>
+        <translation>Les formats intégrés ne peuvent pas être modifiés. Utilisez «&#xa0;+&#xa0;» (Dupliquer &amp; modifier) pour en faire votre propre copie.</translation>
     </message>
     <message>
         <source>Delete Format</source>
@@ -7487,7 +7487,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Delete the compile format &quot;%1&quot;?</source>
-        <translation>Supprimer le format de compilation « %1 » ?</translation>
+        <translation>Supprimer le format de compilation «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>Import Compile Format</source>
@@ -7511,7 +7511,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Compile:</source>
-        <translation>Compiler :</translation>
+        <translation>Compiler&#xa0;:</translation>
     </message>
     <message>
         <source>Title</source>
@@ -7523,19 +7523,19 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Add front matter:</source>
-        <translation>Ajouter les pages liminaires :</translation>
+        <translation>Ajouter les pages liminaires&#xa0;:</translation>
     </message>
     <message>
         <source>Add back matter:</source>
-        <translation>Ajouter les pages finales :</translation>
+        <translation>Ajouter les pages finales&#xa0;:</translation>
     </message>
     <message>
         <source>Add object sheets:</source>
-        <translation>Ajouter les fiches d&apos;objets :</translation>
+        <translation>Ajouter les fiches d&apos;objets&#xa0;:</translation>
     </message>
     <message>
         <source>The characters, locations and other objects of the Objects sheet, after the back matter: a heading per category, a section per object with its fields</source>
-        <translation>Les personnages, lieux et autres objets de la fenêtre des objets, après les pages finales : un titre par catégorie, une section par objet avec ses champs</translation>
+        <translation>Les personnages, lieux et autres objets de la fenêtre des objets, après les pages finales&#xa0;: un titre par catégorie, une section par objet avec ses champs</translation>
     </message>
     <message>
         <source>All categories</source>
@@ -7563,47 +7563,47 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Title:</source>
-        <translation>Titre :</translation>
+        <translation>Titre&#xa0;:</translation>
     </message>
     <message>
         <source>Subtitle:</source>
-        <translation>Sous-titre :</translation>
+        <translation>Sous-titre&#xa0;:</translation>
     </message>
     <message>
         <source>Author:</source>
-        <translation>Auteur :</translation>
+        <translation>Auteur&#xa0;:</translation>
     </message>
     <message>
         <source>Language:</source>
-        <translation>Langue :</translation>
+        <translation>Langue&#xa0;:</translation>
     </message>
     <message>
         <source>Subject:</source>
-        <translation>Sujet :</translation>
+        <translation>Sujet&#xa0;:</translation>
     </message>
     <message>
         <source>Keywords:</source>
-        <translation>Mots-clés :</translation>
+        <translation>Mots-clés&#xa0;:</translation>
     </message>
     <message>
         <source>Publisher:</source>
-        <translation>Éditeur :</translation>
+        <translation>Éditeur&#xa0;:</translation>
     </message>
     <message>
         <source>Date:</source>
-        <translation>Date :</translation>
+        <translation>Date&#xa0;:</translation>
     </message>
     <message>
         <source>Description:</source>
-        <translation>Description :</translation>
+        <translation>Description&#xa0;:</translation>
     </message>
     <message>
         <source>Cover (e-book):</source>
-        <translation>Couverture (livre numérique) :</translation>
+        <translation>Couverture (livre numérique)&#xa0;:</translation>
     </message>
     <message>
         <source>Book identifier:</source>
-        <translation>Identifiant du livre :</translation>
+        <translation>Identifiant du livre&#xa0;:</translation>
     </message>
     <message>
         <source>Empty fields use the project title and the author set under File &gt; Options &gt; General &gt; Author Information. Placeholders such as &lt;$projecttitle&gt; work here too. The cover is a picture of the binder.</source>
@@ -7615,7 +7615,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>The look of the compiled file (text, page, headers and footers, footnotes and comments, styles, transformations, contents and e-book) belongs to the format: choose a format of your own on the left and edit it.</source>
-        <translation>L&apos;aspect du fichier compilé (texte, page, en-têtes et pieds de page, notes de bas de page et commentaires, styles, transformations, table des matières et livre numérique) dépend du format : choisissez un format qui vous est propre à gauche et modifiez-le.</translation>
+        <translation>L&apos;aspect du fichier compilé (texte, page, en-têtes et pieds de page, notes de bas de page et commentaires, styles, transformations, table des matières et livre numérique) dépend du format&#xa0;: choisissez un format qui vous est propre à gauche et modifiez-le.</translation>
     </message>
     <message>
         <source>Replacements of this project, made after those of the format (for example a name spelled one way in the drafts and another in the book).</source>
@@ -7691,7 +7691,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>%1: how a section of this type begins</source>
-        <translation>%1 : comment commence une section de ce type</translation>
+        <translation>%1&#xa0;: comment commence une section de ce type</translation>
     </message>
     <message>
         <source>Assign Section Layouts — %1</source>
@@ -7730,7 +7730,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Cannot write %1: %2</source>
-        <translation>Impossible d&apos;écrire %1 : %2</translation>
+        <translation>Impossible d&apos;écrire %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Compile cancelled. No file was made.</source>
@@ -7772,7 +7772,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     <message>
         <source>Compiling failed:
 %1</source>
-        <translation>La compilation a échoué :
+        <translation>La compilation a échoué&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -7795,15 +7795,15 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>The title page names the author. Who is the author? The name is kept with the author information in File &gt; Options &gt; General. Left empty, the title page has no &quot;by&quot; line.</source>
-        <translation>La page de titre mentionne l&apos;auteur. Qui est l&apos;auteur ? Le nom est conservé avec les informations sur l&apos;auteur sous Fichier &gt; Options &gt; Général. Si le champ reste vide, la page de titre n&apos;a pas de ligne « de ».</translation>
+        <translation>La page de titre mentionne l&apos;auteur. Qui est l&apos;auteur&#xa0;? Le nom est conservé avec les informations sur l&apos;auteur sous Fichier &gt; Options &gt; Général. Si le champ reste vide, la page de titre n&apos;a pas de ligne «&#xa0;de&#xa0;».</translation>
     </message>
     <message>
         <source>First name:</source>
-        <translation>Prénom :</translation>
+        <translation>Prénom&#xa0;:</translation>
     </message>
     <message>
         <source>Last name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>Preparing the preview...</source>
@@ -7880,7 +7880,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Straight quotes to &amp;typographic quotes:</source>
-        <translation>&amp;Guillemets droits vers guillemets typographiques :</translation>
+        <translation>&amp;Guillemets droits vers guillemets typographiques&#xa0;:</translation>
     </message>
     <message>
         <source>Typographic quotes to &amp;straight quotes (&quot; &apos;)</source>
@@ -7888,7 +7888,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>An apostrophe inside a word becomes ’. A straight mark with a space on both sides stays as it is; an apostrophe at the start of a word (&apos;tis) becomes an opening mark.</source>
-        <translation>Une apostrophe à l&apos;intérieur d&apos;un mot devient ’. Un signe droit avec une espace de chaque côté reste tel quel ; une apostrophe au début d&apos;un mot (&apos;tis) devient un signe ouvrant.</translation>
+        <translation>Une apostrophe à l&apos;intérieur d&apos;un mot devient ’. Un signe droit avec une espace de chaque côté reste tel quel&#xa0;; une apostrophe au début d&apos;un mot (&apos;tis) devient un signe ouvrant.</translation>
     </message>
     <message>
         <source>Convert in</source>
@@ -7972,7 +7972,7 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     </message>
     <message>
         <source>Left as they are, because their file cannot be read (such a file is never written over): %1.</source>
-        <translation>Laissés tels quels, car leur fichier ne peut pas être lu (un tel fichier n&apos;est jamais écrasé) : %1.</translation>
+        <translation>Laissés tels quels, car leur fichier ne peut pas être lu (un tel fichier n&apos;est jamais écrasé)&#xa0;: %1.</translation>
     </message>
     <message>
         <source>No quote marks to convert.</source>
@@ -8016,28 +8016,28 @@ Ils ne peuvent pas être retéléchargés si vous les avez créés vous-même.</
     <message numerus="yes">
         <source>%Ln quote mark(s) converted in %1: %2.</source>
         <translation>
-            <numerusform>%Ln guillemet converti dans %1 : %2.</numerusform>
-            <numerusform>%Ln guillemets convertis dans %1 : %2.</numerusform>
+            <numerusform>%Ln guillemet converti dans %1&#xa0;: %2.</numerusform>
+            <numerusform>%Ln guillemets convertis dans %1&#xa0;: %2.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln quote mark(s) to convert in %1: %2.</source>
         <translation>
-            <numerusform>%Ln guillemet à convertir dans %1 : %2.</numerusform>
-            <numerusform>%Ln guillemets à convertir dans %1 : %2.</numerusform>
+            <numerusform>%Ln guillemet à convertir dans %1&#xa0;: %2.</numerusform>
+            <numerusform>%Ln guillemets à convertir dans %1&#xa0;: %2.</numerusform>
         </translation>
     </message>
     <message>
         <source>Snapshots taken: %1.</source>
-        <translation>Instantanés pris : %1.</translation>
+        <translation>Instantanés pris&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Convert to typographic quotes (%1)?</source>
-        <translation>Convertir en guillemets typographiques (%1) ?</translation>
+        <translation>Convertir en guillemets typographiques (%1)&#xa0;?</translation>
     </message>
     <message>
         <source>Convert to straight quotes?</source>
-        <translation>Convertir en guillemets droits ?</translation>
+        <translation>Convertir en guillemets droits&#xa0;?</translation>
     </message>
     <message>
         <source>%1
@@ -8072,7 +8072,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     <name>qb::Copyholder</name>
     <message>
         <source>Copyholder: right-click to place it left, right, above or below the editor</source>
-        <translation>Support de copie : clic droit pour le placer à gauche, à droite, au-dessus ou au-dessous de l&apos;éditeur</translation>
+        <translation>Support de copie&#xa0;: clic droit pour le placer à gauche, à droite, au-dessus ou au-dessous de l&apos;éditeur</translation>
     </message>
     <message>
         <source>Close the copyholder and open its document as a Quick Reference panel</source>
@@ -8138,7 +8138,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>When %1 ends because of an error, or does not respond for 30 seconds, it writes a report on this computer. Nothing is sent anywhere. To report the problem, copy the report into a message (or send the file). It names files, folders and the commands used before the error, but holds no text of your documents. Names of files and folders (and project titles) can contain personal names: look the report over before you send it.</source>
-        <translation>Lorsque %1 se termine à cause d&apos;une erreur, ou ne répond pas pendant 30 secondes, il écrit un rapport sur cet ordinateur. Rien n&apos;est envoyé nulle part. Pour signaler le problème, copiez le rapport dans un message (ou envoyez le fichier). Il mentionne des fichiers, des dossiers et les commandes utilisées avant l&apos;erreur, mais ne contient aucun texte de vos documents. Les noms de fichiers et de dossiers (et les titres de projets) peuvent contenir des noms de personnes : relisez le rapport avant de l&apos;envoyer.</translation>
+        <translation>Lorsque %1 se termine à cause d&apos;une erreur, ou ne répond pas pendant 30 secondes, il écrit un rapport sur cet ordinateur. Rien n&apos;est envoyé nulle part. Pour signaler le problème, copiez le rapport dans un message (ou envoyez le fichier). Il mentionne des fichiers, des dossiers et les commandes utilisées avant l&apos;erreur, mais ne contient aucun texte de vos documents. Les noms de fichiers et de dossiers (et les titres de projets) peuvent contenir des noms de personnes&#xa0;: relisez le rapport avant de l&apos;envoyer.</translation>
     </message>
     <message>
         <source>Copy to Clipboard</source>
@@ -8167,8 +8167,8 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     <message numerus="yes">
         <source>Delete all %Ln crash report(s)?</source>
         <translation>
-            <numerusform>Supprimer %Ln rapport de plantage ?</numerusform>
-            <numerusform>Supprimer tous les %Ln rapports de plantage ?</numerusform>
+            <numerusform>Supprimer %Ln rapport de plantage&#xa0;?</numerusform>
+            <numerusform>Supprimer tous les %Ln rapports de plantage&#xa0;?</numerusform>
         </translation>
     </message>
     <message>
@@ -8185,7 +8185,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>Folder: %1</source>
-        <translation>Dossier : %1</translation>
+        <translation>Dossier&#xa0;: %1</translation>
     </message>
     <message>
         <source>There are no reports. %1 has not ended because of an error, nor stopped responding, since the reports were last deleted.</source>
@@ -8193,7 +8193,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>The report cannot be read: %1</source>
-        <translation>Le rapport ne peut pas être lu : %1</translation>
+        <translation>Le rapport ne peut pas être lu&#xa0;: %1</translation>
     </message>
     <message>
         <source>Last Session Ended Unexpectedly</source>
@@ -8205,7 +8205,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>A freeze report was saved on this computer. It shows where the program was stuck: Help &gt; Troubleshooting and Development &gt; Crash Reports shows it, and you can copy it from there into a message. It holds no text of your documents.</source>
-        <translation>Un rapport de blocage a été enregistré sur cet ordinateur. Il montre où le programme était bloqué : Aide &gt; Dépannage et développement &gt; Rapports de plantage l&apos;affiche, et vous pouvez le copier de là dans un message. Il ne contient aucun texte de vos documents.</translation>
+        <translation>Un rapport de blocage a été enregistré sur cet ordinateur. Il montre où le programme était bloqué&#xa0;: Aide &gt; Dépannage et développement &gt; Rapports de plantage l&apos;affiche, et vous pouvez le copier de là dans un message. Il ne contient aucun texte de vos documents.</translation>
     </message>
     <message>
         <source>%1 ended because of an error on %2 (version %3, %4).</source>
@@ -8213,7 +8213,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>A crash report was saved on this computer. It helps to find the cause: Help &gt; Troubleshooting and Development &gt; Crash Reports shows it, and you can copy it from there into a message. It holds no text of your documents.</source>
-        <translation>Un rapport de plantage a été enregistré sur cet ordinateur. Il aide à trouver la cause : Aide &gt; Dépannage et développement &gt; Rapports de plantage l&apos;affiche, et vous pouvez le copier de là dans un message. Il ne contient aucun texte de vos documents.</translation>
+        <translation>Un rapport de plantage a été enregistré sur cet ordinateur. Il aide à trouver la cause&#xa0;: Aide &gt; Dépannage et développement &gt; Rapports de plantage l&apos;affiche, et vous pouvez le copier de là dans un message. Il ne contient aucun texte de vos documents.</translation>
     </message>
     <message>
         <source>The last session of %1 (started %2) did not end normally. It was probably stopped from outside, or the computer was switched off without closing %1 first. No crash report was written.</source>
@@ -8311,7 +8311,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>A picture of %1 could not be saved: %2</source>
-        <translation>Une image de %1 n&apos;a pas pu être enregistrée : %2</translation>
+        <translation>Une image de %1 n&apos;a pas pu être enregistrée&#xa0;: %2</translation>
     </message>
     <message>
         <source>The key is locked. Close the project and open it again to enter the passphrase.</source>
@@ -8327,11 +8327,11 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>%1 was changed elsewhere (another computer or program), and that version could not be kept (no copy in %2, no snapshot), so it was not replaced with this computer&apos;s version. Check that the project folder is writable and the disk is not full.</source>
-        <translation>%1 a été modifié ailleurs (autre ordinateur ou autre programme), et cette version n&apos;a pas pu être conservée (pas de copie dans %2, pas d&apos;instantané) ; elle n&apos;a donc pas été remplacée par la version de cet ordinateur. Vérifiez que le dossier du projet est accessible en écriture et que le disque n&apos;est pas plein.</translation>
+        <translation>%1 a été modifié ailleurs (autre ordinateur ou autre programme), et cette version n&apos;a pas pu être conservée (pas de copie dans %2, pas d&apos;instantané)&#xa0;; elle n&apos;a donc pas été remplacée par la version de cet ordinateur. Vérifiez que le dossier du projet est accessible en écriture et que le disque n&apos;est pas plein.</translation>
     </message>
     <message>
         <source>Could not save %1: %2</source>
-        <translation>Impossible d&apos;enregistrer %1 : %2</translation>
+        <translation>Impossible d&apos;enregistrer %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>project notes</source>
@@ -8351,11 +8351,11 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>&quot;%1&quot; cannot be changed here: %2, and its place is kept for it. Close the project and open it again once the sync program is done.</source>
-        <translation>« %1 » ne peut pas être modifié ici : %2, et sa place est conservée. Fermez le projet et rouvrez-le une fois le programme de synchronisation terminé.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être modifié ici&#xa0;: %2, et sa place est conservée. Fermez le projet et rouvrez-le une fois le programme de synchronisation terminé.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; cannot be changed here: %2, and such a file is never written over. Check the file&apos;s permissions or the drive it is on, then close and reopen the project.</source>
-        <translation>« %1 » ne peut pas être modifié ici : %2, et un tel fichier n&apos;est jamais écrasé. Vérifiez les autorisations du fichier ou le lecteur où il se trouve, puis fermez et rouvrez le projet.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être modifié ici&#xa0;: %2, et un tel fichier n&apos;est jamais écrasé. Vérifiez les autorisations du fichier ou le lecteur où il se trouve, puis fermez et rouvrez le projet.</translation>
     </message>
     <message>
         <source>%1 notes (damaged)</source>
@@ -8367,7 +8367,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>The damaged file of &quot;%1&quot; could not be kept as a copy in %2, so it was not replaced. Check that the project folder is writable and the disk is not full.</source>
-        <translation>Le fichier endommagé de « %1 » n&apos;a pas pu être conservé comme copie dans %2 ; il n&apos;a donc pas été remplacé. Vérifiez que le dossier du projet est accessible en écriture et que le disque n&apos;est pas plein.</translation>
+        <translation>Le fichier endommagé de «&#xa0;%1&#xa0;» n&apos;a pas pu être conservé comme copie dans %2&#xa0;; il n&apos;a donc pas été remplacé. Vérifiez que le dossier du projet est accessible en écriture et que le disque n&apos;est pas plein.</translation>
     </message>
     <message>
         <source>%1 notes</source>
@@ -8430,7 +8430,7 @@ Cette opération ne peut pas être annulée en bloc.%3</translation>
     </message>
     <message>
         <source>Split the editor / close the split (Alt+click: other direction)</source>
-        <translation>Diviser l&apos;éditeur / fermer la division (Alt+clic : autre direction)</translation>
+        <translation>Diviser l&apos;éditeur / fermer la division (Alt+clic&#xa0;: autre direction)</translation>
     </message>
     <message>
         <source>Document options (drag the icon to put the document somewhere else)</source>
@@ -8478,11 +8478,11 @@ Characters: %2
 Characters (no spaces): %3
 Paragraphs: %4
 Pages (250 words): %5</source>
-        <translation>Mots : %1
-Caractères : %2
-Caractères (sans les espaces) : %3
-Paragraphes : %4
-Pages (250 mots) : %5</translation>
+        <translation>Mots&#xa0;: %1
+Caractères&#xa0;: %2
+Caractères (sans les espaces)&#xa0;: %3
+Paragraphes&#xa0;: %4
+Pages (250 mots)&#xa0;: %5</translation>
     </message>
     <message>
         <source>Text zoom (does not change the font size)</source>
@@ -8490,7 +8490,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Page view: the page of the cursor and the number of pages shown</source>
-        <translation>Vue page : la page du curseur et le nombre de pages affichées</translation>
+        <translation>Vue page&#xa0;: la page du curseur et le nombre de pages affichées</translation>
     </message>
     <message>
         <source>Click for details</source>
@@ -8498,7 +8498,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Script mode: what the Tab and Enter keys do at the cursor</source>
-        <translation>Mode script : ce que font les touches Tab et Entrée à l&apos;emplacement du curseur</translation>
+        <translation>Mode script&#xa0;: ce que font les touches Tab et Entrée à l&apos;emplacement du curseur</translation>
     </message>
     <message>
         <source>Script element of the paragraph (click to change it)</source>
@@ -8518,7 +8518,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Freeform corkboard: place cards anywhere</source>
-        <translation>Tableau en liège libre : placez les fiches où vous voulez</translation>
+        <translation>Tableau en liège libre&#xa0;: placez les fiches où vous voulez</translation>
     </message>
     <message>
         <source>Arrange by label (label threads)</source>
@@ -8574,19 +8574,19 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Selection affects nothing (click: the other editor)</source>
-        <translation>La sélection n&apos;agit sur rien (clic : l&apos;autre éditeur)</translation>
+        <translation>La sélection n&apos;agit sur rien (clic&#xa0;: l&apos;autre éditeur)</translation>
     </message>
     <message>
         <source>Selection opens in the copyholder (click: switch off)</source>
-        <translation>La sélection s&apos;ouvre dans le support de copie (clic : désactiver)</translation>
+        <translation>La sélection s&apos;ouvre dans le support de copie (clic&#xa0;: désactiver)</translation>
     </message>
     <message>
         <source>Selection opens in the other editor (click: the copyholder)</source>
-        <translation>La sélection s&apos;ouvre dans l&apos;autre éditeur (clic : le support de copie)</translation>
+        <translation>La sélection s&apos;ouvre dans l&apos;autre éditeur (clic&#xa0;: le support de copie)</translation>
     </message>
     <message>
         <source>Selection opens in the other editor (click: switch off)</source>
-        <translation>La sélection s&apos;ouvre dans l&apos;autre éditeur (clic : désactiver)</translation>
+        <translation>La sélection s&apos;ouvre dans l&apos;autre éditeur (clic&#xa0;: désactiver)</translation>
     </message>
     <message>
         <source>Page %1 of %2</source>
@@ -8606,27 +8606,27 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Total: %1 characters</source>
-        <translation>Total : %1 caractères</translation>
+        <translation>Total&#xa0;: %1 caractères</translation>
     </message>
     <message>
         <source>Total: %1 words</source>
-        <translation>Total : %1 mots</translation>
+        <translation>Total&#xa0;: %1 mots</translation>
     </message>
     <message>
         <source>Folder: %1 characters</source>
-        <translation>Dossier : %1 caractères</translation>
+        <translation>Dossier&#xa0;: %1 caractères</translation>
     </message>
     <message>
         <source>Folder: %1 words</source>
-        <translation>Dossier : %1 mots</translation>
+        <translation>Dossier&#xa0;: %1 mots</translation>
     </message>
     <message>
         <source>With subdocuments: %1 characters</source>
-        <translation>Avec les sous-documents : %1 caractères</translation>
+        <translation>Avec les sous-documents&#xa0;: %1 caractères</translation>
     </message>
     <message>
         <source>With subdocuments: %1 words</source>
-        <translation>Avec les sous-documents : %1 mots</translation>
+        <translation>Avec les sous-documents&#xa0;: %1 mots</translation>
     </message>
     <message>
         <source>The words of the items shown and of everything inside them (click for details)</source>
@@ -8642,27 +8642,27 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Tab: %1</source>
-        <translation>Tab : %1</translation>
+        <translation>Tab&#xa0;: %1</translation>
     </message>
     <message>
         <source>Enter: %1</source>
-        <translation>Entrée : %1</translation>
+        <translation>Entrée&#xa0;: %1</translation>
     </message>
     <message>
         <source>Selection: %1 characters</source>
-        <translation>Sélection : %1 caractères</translation>
+        <translation>Sélection&#xa0;: %1 caractères</translation>
     </message>
     <message>
         <source>Selection: %1 words</source>
-        <translation>Sélection : %1 mots</translation>
+        <translation>Sélection&#xa0;: %1 mots</translation>
     </message>
     <message>
         <source>Characters: %1</source>
-        <translation>Caractères : %1</translation>
+        <translation>Caractères&#xa0;: %1</translation>
     </message>
     <message>
         <source>Words: %1</source>
-        <translation>Mots : %1</translation>
+        <translation>Mots&#xa0;: %1</translation>
     </message>
     <message>
         <source>characters</source>
@@ -8718,7 +8718,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Target for &quot;%1&quot;:</source>
-        <translation>Objectif pour « %1 » :</translation>
+        <translation>Objectif pour «&#xa0;%1&#xa0;»&#xa0;:</translation>
     </message>
     <message>
         <source>Find in the copyholder</source>
@@ -8809,19 +8809,19 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>This device has no keys yet. Create Keys makes your key and a recovery key; on another device, use Import Keys with the key folder.</source>
-        <translation>Cet appareil n&apos;a pas encore de clés. Créer des clés produit votre clé et une clé de récupération ; sur un autre appareil, utilisez Importer des clés avec le dossier des clés.</translation>
+        <translation>Cet appareil n&apos;a pas encore de clés. Créer des clés produit votre clé et une clé de récupération&#xa0;; sur un autre appareil, utilisez Importer des clés avec le dossier des clés.</translation>
     </message>
     <message>
         <source>No project is open: the two switches belong to the open project.</source>
-        <translation>Aucun projet n&apos;est ouvert : les deux commutateurs concernent le projet ouvert.</translation>
+        <translation>Aucun projet n&apos;est ouvert&#xa0;: les deux commutateurs concernent le projet ouvert.</translation>
     </message>
     <message>
         <source>Create or import keys first: the switches need your key and the recovery key.</source>
-        <translation>Créez ou importez d&apos;abord des clés : les commutateurs ont besoin de votre clé et de la clé de récupération.</translation>
+        <translation>Créez ou importez d&apos;abord des clés&#xa0;: les commutateurs ont besoin de votre clé et de la clé de récupération.</translation>
     </message>
     <message>
         <source>A project in Scrivener&apos;s format cannot be encrypted: Scrivener could not open its files. Its backups can be encrypted; that switch belongs to each computer, so switch it on on every computer that makes backups of the project.</source>
-        <translation>Un projet au format Scrivener ne peut pas être chiffré : Scrivener ne pourrait pas ouvrir ses fichiers. Ses sauvegardes peuvent l&apos;être ; ce commutateur dépend de chaque ordinateur, activez-le donc sur chaque ordinateur qui fait des sauvegardes du projet.</translation>
+        <translation>Un projet au format Scrivener ne peut pas être chiffré&#xa0;: Scrivener ne pourrait pas ouvrir ses fichiers. Ses sauvegardes peuvent l&apos;être&#xa0;; ce commutateur dépend de chaque ordinateur, activez-le donc sur chaque ordinateur qui fait des sauvegardes du projet.</translation>
     </message>
     <message>
         <source>The backups of an encrypted project are always encrypted.</source>
@@ -8829,7 +8829,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>The switch &quot;%1&quot; could not be changed.</source>
-        <translation>Le commutateur « %1 » n&apos;a pas pu être modifié.</translation>
+        <translation>Le commutateur «&#xa0;%1&#xa0;» n&apos;a pas pu être modifié.</translation>
     </message>
     <message>
         <source>Choose the key folder</source>
@@ -8849,7 +8849,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Your key is on this device for this session only: it could not be saved (%1), so it will be gone at the next start. Check the free space and the rights of the program&apos;s data folder, then import it again.</source>
-        <translation>Votre clé est sur cet appareil pour cette session seulement : elle n&apos;a pas pu être enregistrée (%1) et aura disparu au prochain démarrage. Vérifiez l&apos;espace libre et les droits du dossier de données du programme, puis importez-la de nouveau.</translation>
+        <translation>Votre clé est sur cet appareil pour cette session seulement&#xa0;: elle n&apos;a pas pu être enregistrée (%1) et aura disparu au prochain démarrage. Vérifiez l&apos;espace libre et les droits du dossier de données du programme, puis importez-la de nouveau.</translation>
     </message>
     <message>
         <source>Choose a key file</source>
@@ -8877,7 +8877,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>There is no recovery key yet: import its public file (recovery-key-public.asc) with Import a Key File, or make a new pair with Create Keys.</source>
-        <translation>Il n&apos;y a pas encore de clé de récupération : importez son fichier public (recovery-key-public.asc) avec Importer un fichier de clé, ou créez une nouvelle paire avec Créer des clés.</translation>
+        <translation>Il n&apos;y a pas encore de clé de récupération&#xa0;: importez son fichier public (recovery-key-public.asc) avec Importer un fichier de clé, ou créez une nouvelle paire avec Créer des clés.</translation>
     </message>
     <message>
         <source>The key is on this device as the recovery key.</source>
@@ -8889,7 +8889,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>The key is on this device for this session only: it could not be saved (%1), so it will be gone at the next start. Check the free space and the rights of the program&apos;s data folder, then import it again.</source>
-        <translation>La clé est sur cet appareil pour cette session seulement : elle n&apos;a pas pu être enregistrée (%1) et aura disparu au prochain démarrage. Vérifiez l&apos;espace libre et les droits du dossier de données du programme, puis importez-la de nouveau.</translation>
+        <translation>La clé est sur cet appareil pour cette session seulement&#xa0;: elle n&apos;a pas pu être enregistrée (%1) et aura disparu au prochain démarrage. Vérifiez l&apos;espace libre et les droits du dossier de données du programme, puis importez-la de nouveau.</translation>
     </message>
     <message>
         <source>Where to write the keys</source>
@@ -8909,7 +8909,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Quillbinder forgets the passphrase on this device and locks your key. It will ask for the passphrase again when it needs it. An encrypted project that is open stays unlocked until it is closed. Continue?</source>
-        <translation>Quillbinder oublie la phrase secrète sur cet appareil et verrouille votre clé. Il la redemandera quand il en aura besoin. Un projet chiffré qui est ouvert reste déverrouillé jusqu&apos;à sa fermeture. Continuer ?</translation>
+        <translation>Quillbinder oublie la phrase secrète sur cet appareil et verrouille votre clé. Il la redemandera quand il en aura besoin. Un projet chiffré qui est ouvert reste déverrouillé jusqu&apos;à sa fermeture. Continuer&#xa0;?</translation>
     </message>
     <message>
         <source>The passphrase is forgotten on this device.</source>
@@ -8917,7 +8917,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>The system&apos;s key store would not remove the passphrase: %1</source>
-        <translation>Le trousseau de clés du système n&apos;a pas voulu supprimer la phrase secrète : %1</translation>
+        <translation>Le trousseau de clés du système n&apos;a pas voulu supprimer la phrase secrète&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -8952,7 +8952,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Export text files as:</source>
-        <translation>Exporter les fichiers texte au format :</translation>
+        <translation>Exporter les fichiers texte au format&#xa0;:</translation>
     </message>
     <message>
         <source>Pictures, PDF files, web pages, audio and video are exported as they are.</source>
@@ -8960,7 +8960,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Only notes (and other text files of the options below) use this format; the selected files are exported as they are.</source>
-        <translation>Seules les notes (et les autres fichiers texte des options ci-dessous) utilisent ce format ; les fichiers sélectionnés sont exportés tels quels.</translation>
+        <translation>Seules les notes (et les autres fichiers texte des options ci-dessous) utilisent ce format&#xa0;; les fichiers sélectionnés sont exportés tels quels.</translation>
     </message>
     <message>
         <source>Metadata</source>
@@ -8968,11 +8968,11 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Export metadata: label, status, keywords, dates, custom metadata …</source>
-        <translation>Exporter les métadonnées : libellé, statut, mots-clés, dates, métadonnées personnalisées …</translation>
+        <translation>Exporter les métadonnées&#xa0;: libellé, statut, mots-clés, dates, métadonnées personnalisées …</translation>
     </message>
     <message>
         <source>A text file beside each document, “name (metadata).txt”, with its title, kind, label, status, keywords, include in compile, section type, words, target, dates, custom metadata and bookmarks.</source>
-        <translation>Un fichier texte à côté de chaque document, « nom (metadata).txt », avec son titre, son type, son libellé, son statut, ses mots-clés, son inclusion dans la compilation, son type de section, ses mots, son objectif, ses dates, ses métadonnées personnalisées et ses signets.</translation>
+        <translation>Un fichier texte à côté de chaque document, «&#xa0;nom (metadata).txt&#xa0;», avec son titre, son type, son libellé, son statut, ses mots-clés, son inclusion dans la compilation, son type de section, ses mots, son objectif, ses dates, ses métadonnées personnalisées et ses signets.</translation>
     </message>
     <message>
         <source>Export synopses (in the metadata file, or a text file of their own)</source>
@@ -9008,7 +9008,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Save in:</source>
-        <translation>Enregistrer dans :</translation>
+        <translation>Enregistrer dans&#xa0;:</translation>
     </message>
     <message>
         <source>Save in</source>
@@ -9016,7 +9016,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>New folder for the files:</source>
-        <translation>Nouveau dossier pour les fichiers :</translation>
+        <translation>Nouveau dossier pour les fichiers&#xa0;:</translation>
     </message>
     <message>
         <source>Export</source>
@@ -9024,7 +9024,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>The folder “%1” does not exist.</source>
-        <translation>Le dossier « %1 » n&apos;existe pas.</translation>
+        <translation>Le dossier «&#xa0;%1&#xa0;» n&apos;existe pas.</translation>
     </message>
     <message>
         <source>Give the new folder a name.</source>
@@ -9051,7 +9051,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Search in:</source>
-        <translation>Rechercher dans :</translation>
+        <translation>Rechercher dans&#xa0;:</translation>
     </message>
     <message>
         <source>Titles</source>
@@ -9122,11 +9122,11 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Before you start: where Quillbinder keeps its files on this computer and how your projects are backed up. OK keeps what is filled in; you can change all of it later in File &gt; Options (General &gt; This Computer, Backup) or with Help &gt; Troubleshooting and Development &gt; This Computer.</source>
-        <translation>Avant de commencer : où Quillbinder conserve ses fichiers sur cet ordinateur et comment vos projets sont sauvegardés. OK conserve ce qui est rempli ; vous pourrez tout modifier plus tard sous Fichier &gt; Options (Général &gt; Cet ordinateur, Sauvegarde) ou avec Aide &gt; Dépannage et développement &gt; Cet ordinateur.</translation>
+        <translation>Avant de commencer&#xa0;: où Quillbinder conserve ses fichiers sur cet ordinateur et comment vos projets sont sauvegardés. OK conserve ce qui est rempli&#xa0;; vous pourrez tout modifier plus tard sous Fichier &gt; Options (Général &gt; Cet ordinateur, Sauvegarde) ou avec Aide &gt; Dépannage et développement &gt; Cet ordinateur.</translation>
     </message>
     <message>
         <source>Before you start: how your projects are backed up. Everything is filled in already: OK keeps it as it is. You can change all of it later in File &gt; Options.</source>
-        <translation>Avant de commencer : comment vos projets sont sauvegardés. Tout est déjà rempli : OK le conserve tel quel. Vous pourrez tout modifier plus tard sous Fichier &gt; Options.</translation>
+        <translation>Avant de commencer&#xa0;: comment vos projets sont sauvegardés. Tout est déjà rempli&#xa0;: OK le conserve tel quel. Vous pourrez tout modifier plus tard sous Fichier &gt; Options.</translation>
     </message>
     <message>
         <source>Language</source>
@@ -9134,7 +9134,7 @@ Pages (250 mots) : %5</translation>
     </message>
     <message>
         <source>Language of the program:</source>
-        <translation>Langue du programme :</translation>
+        <translation>Langue du programme&#xa0;:</translation>
     </message>
     <message>
         <source>A language you choose here is used from the next start of the program.</source>
@@ -9149,22 +9149,22 @@ Pages (250 mots) : %5</translation>
 %1
 
 Nothing is written into Windows&apos; own folders or the registry, unless you ask for it below. The whole folder can be moved or copied, to a USB stick or another computer, and deleting it removes the program. Program updates are installed with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; to move to a version you downloaded anew, unpack it and copy the folder &quot;data&quot; into it. Your projects stay wherever you keep them.</source>
-        <translation>Quillbinder conserve ses paramètres, ses modules complémentaires, ses mises à jour du programme, ses polices et ses rapports de plantage dans le dossier « data » à l&apos;intérieur de son propre dossier :
+        <translation>Quillbinder conserve ses paramètres, ses modules complémentaires, ses mises à jour du programme, ses polices et ses rapports de plantage dans le dossier «&#xa0;data&#xa0;» à l&apos;intérieur de son propre dossier&#xa0;:
 %1
 
-Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre, sauf si vous le demandez ci-dessous. Le dossier entier peut être déplacé ou copié, sur une clé USB ou un autre ordinateur, et sa suppression supprime le programme. Les mises à jour du programme s&apos;installent avec Aide &gt; Modules et mises à jour &gt; Installer une mise à jour ou un module ; pour passer à une version que vous venez de télécharger, décompressez-la et copiez-y le dossier « data ». Vos projets restent là où vous les conservez.</translation>
+Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre, sauf si vous le demandez ci-dessous. Le dossier entier peut être déplacé ou copié, sur une clé USB ou un autre ordinateur, et sa suppression supprime le programme. Les mises à jour du programme s&apos;installent avec Aide &gt; Modules et mises à jour &gt; Installer une mise à jour ou un module&#xa0;; pour passer à une version que vous venez de télécharger, décompressez-la et copiez-y le dossier «&#xa0;data&#xa0;». Vos projets restent là où vous les conservez.</translation>
     </message>
     <message>
         <source>The program&apos;s folder is inside your %1 folder. That works, but the sync service copies the program&apos;s own files back and forth and may keep them only online. Better: the program&apos;s folder outside it (for example C:\Users\&lt;your name&gt;\Quillbinder), your projects inside it.</source>
-        <translation>Le dossier du programme se trouve dans votre dossier %1. Cela fonctionne, mais le service de synchronisation copie les fichiers du programme dans les deux sens et peut ne les conserver qu&apos;en ligne. Mieux : le dossier du programme en dehors de celui-ci (par exemple C:\Users\&lt;votre nom&gt;\Quillbinder), vos projets à l&apos;intérieur.</translation>
+        <translation>Le dossier du programme se trouve dans votre dossier %1. Cela fonctionne, mais le service de synchronisation copie les fichiers du programme dans les deux sens et peut ne les conserver qu&apos;en ligne. Mieux&#xa0;: le dossier du programme en dehors de celui-ci (par exemple C:\Users\&lt;votre nom&gt;\Quillbinder), vos projets à l&apos;intérieur.</translation>
     </message>
     <message>
         <source>The program&apos;s folder has a long path. Windows limits most paths to 260 characters; a short place such as C:\Users\&lt;your name&gt;\Quillbinder leaves room for updates and add-ons.</source>
-        <translation>Le dossier du programme a un chemin long. Windows limite la plupart des chemins à 260 caractères ; un emplacement court tel que C:\Users\&lt;votre nom&gt;\Quillbinder laisse de la place pour les mises à jour et les modules complémentaires.</translation>
+        <translation>Le dossier du programme a un chemin long. Windows limite la plupart des chemins à 260 caractères&#xa0;; un emplacement court tel que C:\Users\&lt;votre nom&gt;\Quillbinder laisse de la place pour les mises à jour et les modules complémentaires.</translation>
     </message>
     <message>
         <source>Windows may warn when the program starts for the first time, because it is not signed (SmartScreen: &quot;More info&quot;, then &quot;Run anyway&quot;). That happens again for each new download.</source>
-        <translation>Windows peut avertir lors du premier démarrage du programme, car il n&apos;est pas signé (SmartScreen : « Informations complémentaires », puis « Exécuter quand même »). Cela se reproduit à chaque nouveau téléchargement.</translation>
+        <translation>Windows peut avertir lors du premier démarrage du programme, car il n&apos;est pas signé (SmartScreen&#xa0;: «&#xa0;Informations complémentaires&#xa0;», puis «&#xa0;Exécuter quand même&#xa0;»). Cela se reproduit à chaque nouveau téléchargement.</translation>
     </message>
     <message>
         <source>Backups</source>
@@ -9188,7 +9188,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Choose a folder: until then no backups are made</source>
-        <translation>Choisissez un dossier : tant que ce n&apos;est pas fait, aucune sauvegarde n&apos;est effectuée</translation>
+        <translation>Choisissez un dossier&#xa0;: tant que ce n&apos;est pas fait, aucune sauvegarde n&apos;est effectuée</translation>
     </message>
     <message>
         <source>Choose…</source>
@@ -9196,7 +9196,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Folder:</source>
-        <translation>Dossier :</translation>
+        <translation>Dossier&#xa0;:</translation>
     </message>
     <message>
         <source>Best on another drive (a USB stick, a second disk, a folder your sync program copies), so that the backups outlive a failing disk. File &gt; Back Up &gt; Restore From Backup brings one back.</source>
@@ -9287,7 +9287,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Distance between the letters: 100 % is the font&apos;s own spacing</source>
-        <translation>Distance entre les lettres : 100 % correspond à l&apos;espacement propre de la police</translation>
+        <translation>Distance entre les lettres&#xa0;: 100 % correspond à l&apos;espacement propre de la police</translation>
     </message>
     <message>
         <source>Reset Color</source>
@@ -9299,15 +9299,15 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Capitals:</source>
-        <translation>Capitales :</translation>
+        <translation>Capitales&#xa0;:</translation>
     </message>
     <message>
         <source>Letter spacing:</source>
-        <translation>Espacement des lettres :</translation>
+        <translation>Espacement des lettres&#xa0;:</translation>
     </message>
     <message>
         <source>Color:</source>
-        <translation>Couleur :</translation>
+        <translation>Couleur&#xa0;:</translation>
     </message>
     <message>
         <source>Project Font</source>
@@ -9361,7 +9361,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Format name:</source>
-        <translation>Nom du format :</translation>
+        <translation>Nom du format&#xa0;:</translation>
     </message>
     <message>
         <source>Use the project&apos;s editor formatting instead of the settings below</source>
@@ -9393,31 +9393,31 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Font:</source>
-        <translation>Police :</translation>
+        <translation>Police&#xa0;:</translation>
     </message>
     <message>
         <source>Size:</source>
-        <translation>Taille :</translation>
+        <translation>Taille&#xa0;:</translation>
     </message>
     <message>
         <source>Line spacing:</source>
-        <translation>Interligne :</translation>
+        <translation>Interligne&#xa0;:</translation>
     </message>
     <message>
         <source>First line indent:</source>
-        <translation>Retrait de la première ligne :</translation>
+        <translation>Retrait de la première ligne&#xa0;:</translation>
     </message>
     <message>
         <source>Space after paragraphs:</source>
-        <translation>Espace après les paragraphes :</translation>
+        <translation>Espace après les paragraphes&#xa0;:</translation>
     </message>
     <message>
         <source>Heading font:</source>
-        <translation>Police des titres :</translation>
+        <translation>Police des titres&#xa0;:</translation>
     </message>
     <message>
         <source>Heading size:</source>
-        <translation>Taille des titres :</translation>
+        <translation>Taille des titres&#xa0;:</translation>
     </message>
     <message>
         <source>Text</source>
@@ -9485,31 +9485,31 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>Heading prefix:</source>
-        <translation>Préfixe du titre :</translation>
+        <translation>Préfixe du titre&#xa0;:</translation>
     </message>
     <message>
         <source>Heading suffix:</source>
-        <translation>Suffixe du titre :</translation>
+        <translation>Suffixe du titre&#xa0;:</translation>
     </message>
     <message>
         <source>Heading style:</source>
-        <translation>Style du titre :</translation>
+        <translation>Style du titre&#xa0;:</translation>
     </message>
     <message>
         <source>Heading alignment:</source>
-        <translation>Alignement du titre :</translation>
+        <translation>Alignement du titre&#xa0;:</translation>
     </message>
     <message>
         <source>Blank lines before heading:</source>
-        <translation>Lignes vides avant le titre :</translation>
+        <translation>Lignes vides avant le titre&#xa0;:</translation>
     </message>
     <message>
         <source>Separator before (after text):</source>
-        <translation>Séparateur avant (après le texte) :</translation>
+        <translation>Séparateur avant (après le texte)&#xa0;:</translation>
     </message>
     <message>
         <source>How a section with this layout begins</source>
@@ -9517,7 +9517,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Preview:</source>
-        <translation>Aperçu :</translation>
+        <translation>Aperçu&#xa0;:</translation>
     </message>
     <message>
         <source>New Layout</source>
@@ -9533,7 +9533,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Which layout a section type uses by default in this format (by section type name; projects can override this in the Compile window). &quot;*&quot; matches every type.</source>
-        <translation>Quelle disposition un type de section utilise par défaut dans ce format (selon le nom du type de section ; les projets peuvent la remplacer dans la fenêtre de compilation). « * » correspond à tous les types.</translation>
+        <translation>Quelle disposition un type de section utilise par défaut dans ce format (selon le nom du type de section&#xa0;; les projets peuvent la remplacer dans la fenêtre de compilation). «&#xa0;*&#xa0;» correspond à tous les types.</translation>
     </message>
     <message>
         <source>Section type name</source>
@@ -9621,47 +9621,47 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>In this format:</source>
-        <translation>Dans ce format :</translation>
+        <translation>Dans ce format&#xa0;:</translation>
     </message>
     <message>
         <source>Capitals:</source>
-        <translation>Capitales :</translation>
+        <translation>Capitales&#xa0;:</translation>
     </message>
     <message>
         <source>Color:</source>
-        <translation>Couleur :</translation>
+        <translation>Couleur&#xa0;:</translation>
     </message>
     <message>
         <source>Alignment:</source>
-        <translation>Alignement :</translation>
+        <translation>Alignement&#xa0;:</translation>
     </message>
     <message>
         <source>Left indent:</source>
-        <translation>Retrait gauche :</translation>
+        <translation>Retrait gauche&#xa0;:</translation>
     </message>
     <message>
         <source>Right indent:</source>
-        <translation>Retrait droit :</translation>
+        <translation>Retrait droit&#xa0;:</translation>
     </message>
     <message>
         <source>First line:</source>
-        <translation>Première ligne :</translation>
+        <translation>Première ligne&#xa0;:</translation>
     </message>
     <message>
         <source>Space before:</source>
-        <translation>Espace avant :</translation>
+        <translation>Espace avant&#xa0;:</translation>
     </message>
     <message>
         <source>Space after:</source>
-        <translation>Espace après :</translation>
+        <translation>Espace après&#xa0;:</translation>
     </message>
     <message>
         <source>Text before:</source>
-        <translation>Texte avant :</translation>
+        <translation>Texte avant&#xa0;:</translation>
     </message>
     <message>
         <source>Text after:</source>
-        <translation>Texte après :</translation>
+        <translation>Texte après&#xa0;:</translation>
     </message>
     <message>
         <source>Color</source>
@@ -9677,11 +9677,11 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Mirror margins (books: inside and outside)</source>
-        <translation>Marges en miroir (livres : intérieure et extérieure)</translation>
+        <translation>Marges en miroir (livres&#xa0;: intérieure et extérieure)</translation>
     </message>
     <message>
         <source>Facing pages: left texts on left-hand pages, right texts on right-hand pages</source>
-        <translation>Pages en regard : textes de gauche sur les pages de gauche, textes de droite sur les pages de droite</translation>
+        <translation>Pages en regard&#xa0;: textes de gauche sur les pages de gauche, textes de droite sur les pages de droite</translation>
     </message>
     <message>
         <source>Header and footer on the first page</source>
@@ -9701,67 +9701,67 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Paper:</source>
-        <translation>Papier :</translation>
+        <translation>Papier&#xa0;:</translation>
     </message>
     <message>
         <source>Width:</source>
-        <translation>Largeur :</translation>
+        <translation>Largeur&#xa0;:</translation>
     </message>
     <message>
         <source>Height:</source>
-        <translation>Hauteur :</translation>
+        <translation>Hauteur&#xa0;:</translation>
     </message>
     <message>
         <source>Top margin:</source>
-        <translation>Marge supérieure :</translation>
+        <translation>Marge supérieure&#xa0;:</translation>
     </message>
     <message>
         <source>Bottom margin:</source>
-        <translation>Marge inférieure :</translation>
+        <translation>Marge inférieure&#xa0;:</translation>
     </message>
     <message>
         <source>Left / inside margin:</source>
-        <translation>Marge gauche / intérieure :</translation>
+        <translation>Marge gauche / intérieure&#xa0;:</translation>
     </message>
     <message>
         <source>Right / outside margin:</source>
-        <translation>Marge droite / extérieure :</translation>
+        <translation>Marge droite / extérieure&#xa0;:</translation>
     </message>
     <message>
         <source>Header left:</source>
-        <translation>En-tête à gauche :</translation>
+        <translation>En-tête à gauche&#xa0;:</translation>
     </message>
     <message>
         <source>Header center:</source>
-        <translation>En-tête au centre :</translation>
+        <translation>En-tête au centre&#xa0;:</translation>
     </message>
     <message>
         <source>Header right:</source>
-        <translation>En-tête à droite :</translation>
+        <translation>En-tête à droite&#xa0;:</translation>
     </message>
     <message>
         <source>Footer left:</source>
-        <translation>Pied de page à gauche :</translation>
+        <translation>Pied de page à gauche&#xa0;:</translation>
     </message>
     <message>
         <source>Footer center:</source>
-        <translation>Pied de page au centre :</translation>
+        <translation>Pied de page au centre&#xa0;:</translation>
     </message>
     <message>
         <source>Footer right:</source>
-        <translation>Pied de page à droite :</translation>
+        <translation>Pied de page à droite&#xa0;:</translation>
     </message>
     <message>
         <source>First page number:</source>
-        <translation>Premier numéro de page :</translation>
+        <translation>Premier numéro de page&#xa0;:</translation>
     </message>
     <message>
         <source>Page numbers:</source>
-        <translation>Numéros de page :</translation>
+        <translation>Numéros de page&#xa0;:</translation>
     </message>
     <message>
         <source>Header and footer size:</source>
-        <translation>Taille de l&apos;en-tête et du pied de page :</translation>
+        <translation>Taille de l&apos;en-tête et du pied de page&#xa0;:</translation>
     </message>
     <message>
         <source>&lt;$p&gt; = page number, &lt;$pages&gt; = number of pages (PDF), &lt;$author&gt;, &lt;$surname&gt;, &lt;$shorttitle&gt;, &lt;$projecttitle&gt;, &lt;$date&gt;</source>
@@ -9773,7 +9773,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>At the bottom of the page (e-books: pop-up notes)</source>
-        <translation>En bas de la page (livres numériques : notes contextuelles)</translation>
+        <translation>En bas de la page (livres numériques&#xa0;: notes contextuelles)</translation>
     </message>
     <message>
         <source>At the end of each chapter</source>
@@ -9797,15 +9797,15 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Footnotes:</source>
-        <translation>Notes de bas de page :</translation>
+        <translation>Notes de bas de page&#xa0;:</translation>
     </message>
     <message>
         <source>Title of the notes:</source>
-        <translation>Titre des notes :</translation>
+        <translation>Titre des notes&#xa0;:</translation>
     </message>
     <message>
         <source>Size of footnotes:</source>
-        <translation>Taille des notes de bas de page :</translation>
+        <translation>Taille des notes de bas de page&#xa0;:</translation>
     </message>
     <message>
         <source>Word files always have their footnotes at the bottom of the page (Word can turn them into endnotes).</source>
@@ -9817,7 +9817,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Replaced in the compiled text only; the project stays as it is. With &quot;Regular expression&quot;, \1 … \9 in &quot;With&quot; stand for the parts in brackets.</source>
-        <translation>Remplacé uniquement dans le texte compilé ; le projet reste tel quel. Avec « Expression régulière », \1 … \9 dans « Par » représentent les parties entre parenthèses.</translation>
+        <translation>Remplacé uniquement dans le texte compilé&#xa0;; le projet reste tel quel. Avec «&#xa0;Expression régulière&#xa0;», \1 … \9 dans «&#xa0;Par&#xa0;» représentent les parties entre parenthèses.</translation>
     </message>
     <message>
         <source>On</source>
@@ -9873,7 +9873,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Plain text: no bold, italics, fonts or colors</source>
-        <translation>Texte brut : ni gras, ni italique, ni polices, ni couleurs</translation>
+        <translation>Texte brut&#xa0;: ni gras, ni italique, ni polices, ni couleurs</translation>
     </message>
     <message>
         <source>Transformations</source>
@@ -9885,31 +9885,31 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>PDF: bookmarks for the headings</source>
-        <translation>PDF : signets pour les titres</translation>
+        <translation>PDF&#xa0;: signets pour les titres</translation>
     </message>
     <message>
         <source>PDF: web links can be clicked</source>
-        <translation>PDF : les liens web sont cliquables</translation>
+        <translation>PDF&#xa0;: les liens web sont cliquables</translation>
     </message>
     <message>
         <source>E-book: a file per section that starts on a new page</source>
-        <translation>Livre numérique : un fichier par section commençant sur une nouvelle page</translation>
+        <translation>Livre numérique&#xa0;: un fichier par section commençant sur une nouvelle page</translation>
     </message>
     <message>
         <source>E-book: the table of contents as a page of the book as well</source>
-        <translation>Livre numérique : la table des matières aussi comme page du livre</translation>
+        <translation>Livre numérique&#xa0;: la table des matières aussi comme page du livre</translation>
     </message>
     <message>
         <source>Title:</source>
-        <translation>Titre :</translation>
+        <translation>Titre&#xa0;:</translation>
     </message>
     <message>
         <source>Levels:</source>
-        <translation>Niveaux :</translation>
+        <translation>Niveaux&#xa0;:</translation>
     </message>
     <message>
         <source>The table of contents lists the headings of the section layouts and the headings in the text. E-books always have one in the reader&apos;s menu; title, author, cover and the like are set under Compile &gt; Metadata.</source>
-        <translation>La table des matières énumère les titres des dispositions de section et les titres du texte. Les livres numériques en ont toujours une dans le menu de la liseuse ; titre, auteur, couverture et le reste se définissent sous Compiler &gt; Métadonnées.</translation>
+        <translation>La table des matières énumère les titres des dispositions de section et les titres du texte. Les livres numériques en ont toujours une dans le menu de la liseuse&#xa0;; titre, auteur, couverture et le reste se définissent sous Compiler &gt; Métadonnées.</translation>
     </message>
     <message>
         <source>Contents, PDF and E-book</source>
@@ -9976,19 +9976,19 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>&amp;Find:</source>
-        <translation>&amp;Rechercher :</translation>
+        <translation>&amp;Rechercher&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Containing text:</source>
-        <translation>Contenant le &amp;texte :</translation>
+        <translation>Contenant le &amp;texte&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Search in:</source>
-        <translation>Rechercher &amp;dans :</translation>
+        <translation>Rechercher &amp;dans&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Limit search to color:</source>
-        <translation>&amp;Limiter la recherche à la couleur :</translation>
+        <translation>&amp;Limiter la recherche à la couleur&#xa0;:</translation>
     </message>
     <message>
         <source>Any Revision</source>
@@ -10016,7 +10016,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Revision:</source>
-        <translation>Révision :</translation>
+        <translation>Révision&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Bold</source>
@@ -10036,7 +10036,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>Style:</source>
-        <translation>Style :</translation>
+        <translation>Style&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Previous</source>
@@ -10074,7 +10074,7 @@ Rien n&apos;est écrit dans les dossiers propres à Windows ni dans le registre,
     </message>
     <message>
         <source>%1 of %2: %3</source>
-        <translation>%1 sur %2 : %3</translation>
+        <translation>%1 sur %2&#xa0;: %3</translation>
     </message>
     <message>
         <source>Not every part of the program could be installed:
@@ -10126,7 +10126,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Net words written since tracking began: %1</source>
-        <translation>Mots nets écrits depuis le début du suivi : %1</translation>
+        <translation>Mots nets écrits depuis le début du suivi&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -10169,7 +10169,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>All icons:</source>
-        <translation>Toutes les icônes :</translation>
+        <translation>Toutes les icônes&#xa0;:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
@@ -10177,7 +10177,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
-        <translation>Dans la barre d&apos;icônes (%1 sur %2) :</translation>
+        <translation>Dans la barre d&apos;icônes (%1 sur %2)&#xa0;:</translation>
     </message>
 </context>
 <context>
@@ -10192,7 +10192,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Text:</source>
-        <translation>Texte :</translation>
+        <translation>Texte&#xa0;:</translation>
     </message>
     <message>
         <source>Name of the icon (the text when left empty)</source>
@@ -10200,7 +10200,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>White</source>
@@ -10208,7 +10208,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Box:</source>
-        <translation>Cadre :</translation>
+        <translation>Cadre&#xa0;:</translation>
     </message>
     <message>
         <source>Black</source>
@@ -10216,7 +10216,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Letters:</source>
-        <translation>Lettres :</translation>
+        <translation>Lettres&#xa0;:</translation>
     </message>
     <message>
         <source>No Border</source>
@@ -10224,7 +10224,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Border:</source>
-        <translation>Bordure :</translation>
+        <translation>Bordure&#xa0;:</translation>
     </message>
     <message>
         <source>A white box lets the label color shine through (View &gt; Use Label Color In &gt; Icons).</source>
@@ -10247,7 +10247,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>File:</source>
-        <translation>Fichier :</translation>
+        <translation>Fichier&#xa0;:</translation>
     </message>
     <message>
         <source>Two empty lines</source>
@@ -10255,23 +10255,23 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>A line containing only this text:</source>
-        <translation>Une ligne ne contenant que ce texte :</translation>
+        <translation>Une ligne ne contenant que ce texte&#xa0;:</translation>
     </message>
     <message>
         <source>Scene headings (scripts: .fountain, .fdx)</source>
-        <translation>Intitulés de scène (scénarios : .fountain, .fdx)</translation>
+        <translation>Intitulés de scène (scénarios&#xa0;: .fountain, .fdx)</translation>
     </message>
     <message>
         <source>Headings (.docx, .odt, .md): Heading 1 makes a folder</source>
-        <translation>Titres (.docx, .odt, .md) : Titre 1 crée un dossier</translation>
+        <translation>Titres (.docx, .odt, .md)&#xa0;: Titre 1 crée un dossier</translation>
     </message>
     <message>
         <source>Sections are separated by:</source>
-        <translation>Les sections sont séparées par :</translation>
+        <translation>Les sections sont séparées par&#xa0;:</translation>
     </message>
     <message>
         <source>Separator text:</source>
-        <translation>Texte du séparateur :</translation>
+        <translation>Texte du séparateur&#xa0;:</translation>
     </message>
     <message>
         <source>a folder (its text becomes a document inside)</source>
@@ -10283,7 +10283,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Heading 2 makes:</source>
-        <translation>Titre 2 crée :</translation>
+        <translation>Titre 2 crée&#xa0;:</translation>
     </message>
     <message>
         <source>Use the first line of each section as its title</source>
@@ -10291,15 +10291,15 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Title of a document: the scene heading.</source>
-        <translation>Titre d&apos;un document : l&apos;intitulé de scène.</translation>
+        <translation>Titre d&apos;un document&#xa0;: l&apos;intitulé de scène.</translation>
     </message>
     <message>
         <source>Title of a document: the first line of its text that is not empty (a line longer than 120 characters is shortened and stays in the text); a section without a line is called “&lt;file name&gt; &lt;number&gt;”.</source>
-        <translation>Titre d&apos;un document : la première ligne non vide de son texte (une ligne de plus de 120 caractères est raccourcie et reste dans le texte) ; une section sans ligne s&apos;appelle « &lt;nom du fichier&gt; &lt;numéro&gt; ».</translation>
+        <translation>Titre d&apos;un document&#xa0;: la première ligne non vide de son texte (une ligne de plus de 120 caractères est raccourcie et reste dans le texte)&#xa0;; une section sans ligne s&apos;appelle «&#xa0;&lt;nom du fichier&gt; &lt;numéro&gt;&#xa0;».</translation>
     </message>
     <message>
         <source>Title of a document: “&lt;file name&gt; &lt;number&gt;”.</source>
-        <translation>Titre d&apos;un document : « &lt;nom du fichier&gt; &lt;numéro&gt; ».</translation>
+        <translation>Titre d&apos;un document&#xa0;: «&#xa0;&lt;nom du fichier&gt; &lt;numéro&gt;&#xa0;».</translation>
     </message>
     <message>
         <source>Headings name the folders and, for Heading 2 as a document, the document. Lower headings stay in the text.</source>
@@ -10319,13 +10319,13 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Nothing to import: the file has no text.</source>
-        <translation>Rien à importer : le fichier ne contient aucun texte.</translation>
+        <translation>Rien à importer&#xa0;: le fichier ne contient aucun texte.</translation>
     </message>
     <message numerus="yes">
         <source>The binder after the import (%n item(s)):</source>
         <translation>
-            <numerusform>Le classeur après l&apos;importation (%n élément) :</numerusform>
-            <numerusform>Le classeur après l&apos;importation (%n éléments) :</numerusform>
+            <numerusform>Le classeur après l&apos;importation (%n élément)&#xa0;:</numerusform>
+            <numerusform>Le classeur après l&apos;importation (%n éléments)&#xa0;:</numerusform>
         </translation>
     </message>
 </context>
@@ -10345,7 +10345,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Size of the text of this part of the inspector (also Ctrl + mouse wheel over it). Parts with a zoom of their own: synopsis and notes, bookmark lists and the bookmarked text, snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab.</source>
-        <translation>Taille du texte de cette partie de l&apos;inspecteur (aussi Ctrl + molette de la souris dessus). Parties avec leur propre zoom : synopsis et notes, listes de signets et texte mis en signet, liste et texte des instantanés, liste et fiche des objets. Clic droit : un seul zoom pour les autres onglets ou un par onglet.</translation>
+        <translation>Taille du texte de cette partie de l&apos;inspecteur (aussi Ctrl + molette de la souris dessus). Parties avec leur propre zoom&#xa0;: synopsis et notes, listes de signets et texte mis en signet, liste et texte des instantanés, liste et fiche des objets. Clic droit&#xa0;: un seul zoom pour les autres onglets ou un par onglet.</translation>
     </message>
     <message>
         <source>Zoom Each Tab Separately</source>
@@ -10365,7 +10365,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Synopsis: a short summary shown on index cards and in the outliner.</source>
-        <translation>Synopsis : un court résumé affiché sur les fiches et dans le plan.</translation>
+        <translation>Synopsis&#xa0;: un court résumé affiché sur les fiches et dans le plan.</translation>
     </message>
     <message>
         <source>Choose an Image File…</source>
@@ -10393,13 +10393,13 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Drop another image here to replace it; right-click for more.</source>
-        <translation>Déposez une autre image ici pour la remplacer ; clic droit pour plus d&apos;options.</translation>
+        <translation>Déposez une autre image ici pour la remplacer&#xa0;; clic droit pour plus d&apos;options.</translation>
     </message>
     <message>
         <source>Drop an image here.
 (An image file, or a picture from the binder; double-click to choose a file.)</source>
         <translation>Déposez une image ici.
-(Un fichier image, ou une image du classeur ; double-cliquez pour choisir un fichier.)</translation>
+(Un fichier image, ou une image du classeur&#xa0;; double-cliquez pour choisir un fichier.)</translation>
     </message>
     <message>
         <source>Project Bookmarks</source>
@@ -10431,7 +10431,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Document:</source>
-        <translation>Document :</translation>
+        <translation>Document&#xa0;:</translation>
     </message>
     <message>
         <source>File on Disk…</source>
@@ -10451,15 +10451,15 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Address:</source>
-        <translation>Adresse :</translation>
+        <translation>Adresse&#xa0;:</translation>
     </message>
     <message>
         <source>Drag documents, files or web links here; drag a bookmark to move it. Double-click to open.</source>
-        <translation>Faites glisser ici des documents, des fichiers ou des liens web ; faites glisser un signet pour le déplacer. Double-clic pour ouvrir.</translation>
+        <translation>Faites glisser ici des documents, des fichiers ou des liens web&#xa0;; faites glisser un signet pour le déplacer. Double-clic pour ouvrir.</translation>
     </message>
     <message>
         <source>The bookmarked document: what you write or format here is written into the document (and shows in every editor at once). Double-click the bookmark to open it.</source>
-        <translation>Le document mis en signet : ce que vous écrivez ou mettez en forme ici est écrit dans le document (et apparaît dans tous les éditeurs à la fois). Double-cliquez sur le signet pour l&apos;ouvrir.</translation>
+        <translation>Le document mis en signet&#xa0;: ce que vous écrivez ou mettez en forme ici est écrit dans le document (et apparaît dans tous les éditeurs à la fois). Double-cliquez sur le signet pour l&apos;ouvrir.</translation>
     </message>
     <message>
         <source>General</source>
@@ -10471,11 +10471,11 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Created:</source>
-        <translation>Créé :</translation>
+        <translation>Créé&#xa0;:</translation>
     </message>
     <message>
         <source>Modified:</source>
-        <translation>Modifié :</translation>
+        <translation>Modifié&#xa0;:</translation>
     </message>
     <message>
         <source>The words of this item&apos;s own text and of everything inside it</source>
@@ -10483,11 +10483,11 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Total:</source>
-        <translation>Total :</translation>
+        <translation>Total&#xa0;:</translation>
     </message>
     <message>
         <source>Section type:</source>
-        <translation>Type de section :</translation>
+        <translation>Type de section&#xa0;:</translation>
     </message>
     <message>
         <source>Custom Metadata</source>
@@ -10523,7 +10523,7 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Keyword:</source>
-        <translation>Mot-clé :</translation>
+        <translation>Mot-clé&#xa0;:</translation>
     </message>
     <message>
         <source>%1 characters</source>
@@ -10599,15 +10599,15 @@ Le programme démarre quand même. Aide &gt; Modules et mises à jour &gt; Gesti
     </message>
     <message>
         <source>Delete the snapshot &quot;%1&quot;?</source>
-        <translation>Supprimer l&apos;instantané « %1 » ?</translation>
+        <translation>Supprimer l&apos;instantané «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>Replace the current text with the snapshot &quot;%1&quot;?
 
 Do you want to take a snapshot of the current text first?</source>
-        <translation>Remplacer le texte actuel par l&apos;instantané « %1 » ?
+        <translation>Remplacer le texte actuel par l&apos;instantané «&#xa0;%1&#xa0;»&#xa0;?
 
-Voulez-vous d&apos;abord prendre un instantané du texte actuel ?</translation>
+Voulez-vous d&apos;abord prendre un instantané du texte actuel&#xa0;?</translation>
     </message>
     <message>
         <source>%1
@@ -10619,11 +10619,11 @@ Le texte actuel n&apos;a pas été modifié.</translation>
     </message>
     <message>
         <source>The snapshot &quot;%1&quot; holds no text (it may be damaged). Replace the current text with an empty one?</source>
-        <translation>L&apos;instantané « %1 » ne contient aucun texte (il est peut-être endommagé). Remplacer le texte actuel par un texte vide ?</translation>
+        <translation>L&apos;instantané «&#xa0;%1&#xa0;» ne contient aucun texte (il est peut-être endommagé). Remplacer le texte actuel par un texte vide&#xa0;?</translation>
     </message>
     <message>
         <source>The snapshot holds no text; the current text was kept.</source>
-        <translation>L&apos;instantané ne contient aucun texte ; le texte actuel a été conservé.</translation>
+        <translation>L&apos;instantané ne contient aucun texte&#xa0;; le texte actuel a été conservé.</translation>
     </message>
     <message>
         <source>Before rolling back</source>
@@ -10632,7 +10632,7 @@ Le texte actuel n&apos;a pas été modifié.</translation>
     <message>
         <source>A snapshot of the current text could not be taken, so nothing was rolled back:
 %1</source>
-        <translation>Un instantané du texte actuel n&apos;a pas pu être pris ; rien n&apos;a donc été restauré :
+        <translation>Un instantané du texte actuel n&apos;a pas pu être pris&#xa0;; rien n&apos;a donc été restauré&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -10640,10 +10640,10 @@ Le texte actuel n&apos;a pas été modifié.</translation>
 %1
 
 The text of the snapshot &quot;%2&quot; is now the document&apos;s text; it can be edited again and is saved with the next save.</source>
-        <translation>Le fichier de ce texte était endommagé. Il a été conservé comme copie :
+        <translation>Le fichier de ce texte était endommagé. Il a été conservé comme copie&#xa0;:
 %1
 
-Le texte de l&apos;instantané « %2 » est maintenant le texte du document ; il peut de nouveau être modifié et sera enregistré lors du prochain enregistrement.</translation>
+Le texte de l&apos;instantané «&#xa0;%2&#xa0;» est maintenant le texte du document&#xa0;; il peut de nouveau être modifié et sera enregistré lors du prochain enregistrement.</translation>
     </message>
     <message>
         <source>Snapshot</source>
@@ -10651,7 +10651,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>The snapshot&apos;s new title could not be stored: %1</source>
-        <translation>Le nouveau titre de l&apos;instantané n&apos;a pas pu être enregistré : %1</translation>
+        <translation>Le nouveau titre de l&apos;instantané n&apos;a pas pu être enregistré&#xa0;: %1</translation>
     </message>
     <message>
         <source>Take Snapshot</source>
@@ -10659,7 +10659,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>Title for this snapshot:</source>
-        <translation>Titre de cet instantané :</translation>
+        <translation>Titre de cet instantané&#xa0;:</translation>
     </message>
     <message>
         <source>Untitled Snapshot</source>
@@ -10693,7 +10693,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>Select some text first; the note is attached to it.</source>
-        <translation>Sélectionnez d&apos;abord du texte ; la note y sera jointe.</translation>
+        <translation>Sélectionnez d&apos;abord du texte&#xa0;; la note y sera jointe.</translation>
     </message>
     <message>
         <source>Comment</source>
@@ -10821,7 +10821,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>Objects of the project: characters, locations, environments, ...</source>
-        <translation>Objets du projet : personnages, lieux, environnements, ...</translation>
+        <translation>Objets du projet&#xa0;: personnages, lieux, environnements, ...</translation>
     </message>
     <message>
         <source>Synopsis</source>
@@ -10857,7 +10857,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>Zoom: %1</source>
-        <translation>Zoom : %1</translation>
+        <translation>Zoom&#xa0;: %1</translation>
     </message>
     <message>
         <source>the mind map of this document</source>
@@ -10865,11 +10865,11 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>The zoom list shows and sets the zoom of: %1</source>
-        <translation>La liste de zoom affiche et définit le zoom de : %1</translation>
+        <translation>La liste de zoom affiche et définit le zoom de&#xa0;: %1</translation>
     </message>
     <message>
         <source>Ctrl + mouse wheel over a part changes the zoom of that part. Right-click: one zoom for the tabs Metadata and Comments, or one each.</source>
-        <translation>Ctrl + molette de la souris sur une partie modifie le zoom de cette partie. Clic droit : un seul zoom pour les onglets Métadonnées et Commentaires, ou un chacun.</translation>
+        <translation>Ctrl + molette de la souris sur une partie modifie le zoom de cette partie. Clic droit&#xa0;: un seul zoom pour les onglets Métadonnées et Commentaires, ou un chacun.</translation>
     </message>
 </context>
 <context>
@@ -10888,11 +10888,11 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>The passphrase locks your key. Quillbinder can remember it on this device, so you type it once on each other device.</source>
-        <translation>La phrase secrète verrouille votre clé. Quillbinder peut la mémoriser sur cet appareil ; vous la saisissez alors une fois sur chaque autre appareil.</translation>
+        <translation>La phrase secrète verrouille votre clé. Quillbinder peut la mémoriser sur cet appareil&#xa0;; vous la saisissez alors une fois sur chaque autre appareil.</translation>
     </message>
     <message>
         <source>Use these six random words (the safest choice and easy to type):</source>
-        <translation>Utiliser ces six mots aléatoires (le choix le plus sûr, et facile à saisir) :</translation>
+        <translation>Utiliser ces six mots aléatoires (le choix le plus sûr, et facile à saisir)&#xa0;:</translation>
     </message>
     <message>
         <source>Other words</source>
@@ -10900,15 +10900,15 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>Use a passphrase of my own:</source>
-        <translation>Utiliser une phrase secrète de mon choix :</translation>
+        <translation>Utiliser une phrase secrète de mon choix&#xa0;:</translation>
     </message>
     <message>
         <source>Passphrase:</source>
-        <translation>Phrase secrète :</translation>
+        <translation>Phrase secrète&#xa0;:</translation>
     </message>
     <message>
         <source>Once more:</source>
-        <translation>Encore une fois :</translation>
+        <translation>Encore une fois&#xa0;:</translation>
     </message>
     <message>
         <source>Remember the passphrase on this device (in the system&apos;s key store)</source>
@@ -10916,7 +10916,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>This device already has keys. New keys cannot open files that were locked for the old ones; keep the old key folder.</source>
-        <translation>Cet appareil a déjà des clés. Les nouvelles clés ne peuvent pas ouvrir les fichiers verrouillés pour les anciennes ; conservez l&apos;ancien dossier des clés.</translation>
+        <translation>Cet appareil a déjà des clés. Les nouvelles clés ne peuvent pas ouvrir les fichiers verrouillés pour les anciennes&#xa0;; conservez l&apos;ancien dossier des clés.</translation>
     </message>
     <message>
         <source>The two entries are not the same.</source>
@@ -10932,7 +10932,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>Quillbinder writes the folder &quot;%1&quot; there. A USB stick is best; project, backup and sync folders are refused.</source>
-        <translation>Quillbinder y écrit le dossier « %1 ». Une clé USB est idéale ; les dossiers de projet, de sauvegarde et de synchronisation sont refusés.</translation>
+        <translation>Quillbinder y écrit le dossier «&#xa0;%1&#xa0;». Une clé USB est idéale&#xa0;; les dossiers de projet, de sauvegarde et de synchronisation sont refusés.</translation>
     </message>
     <message>
         <source>Choose...</source>
@@ -10960,7 +10960,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>The recovery key opens your files if you lose your own key or forget its passphrase. Keep the paper in another place than the USB stick: the stick alone or the paper alone opens nothing. If both are lost, your text is gone for good.</source>
-        <translation>La clé de récupération ouvre vos fichiers si vous perdez votre propre clé ou oubliez sa phrase secrète. Conservez le papier à un autre endroit que la clé USB : la clé USB seule ou le papier seul n&apos;ouvre rien. Si les deux sont perdus, votre texte est définitivement perdu.</translation>
+        <translation>La clé de récupération ouvre vos fichiers si vous perdez votre propre clé ou oubliez sa phrase secrète. Conservez le papier à un autre endroit que la clé USB&#xa0;: la clé USB seule ou le papier seul n&apos;ouvre rien. Si les deux sont perdus, votre texte est définitivement perdu.</translation>
     </message>
     <message>
         <source>I have written the six words on paper</source>
@@ -10976,7 +10976,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>Word %1:</source>
-        <translation>Mot %1 :</translation>
+        <translation>Mot %1&#xa0;:</translation>
     </message>
     <message>
         <source>The key files were read back.</source>
@@ -11000,7 +11000,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>The keys could not be saved on this device (%1). Nothing was changed; check the free space and the rights of the program&apos;s data folder, and try again.</source>
-        <translation>Les clés n&apos;ont pas pu être enregistrées sur cet appareil (%1). Rien n&apos;a été modifié ; vérifiez l&apos;espace libre et les droits du dossier de données du programme, puis réessayez.</translation>
+        <translation>Les clés n&apos;ont pas pu être enregistrées sur cet appareil (%1). Rien n&apos;a été modifié&#xa0;; vérifiez l&apos;espace libre et les droits du dossier de données du programme, puis réessayez.</translation>
     </message>
     <message>
         <source>A second copy</source>
@@ -11024,7 +11024,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>The second copy is made and was checked: %1</source>
-        <translation>La deuxième copie a été faite et vérifiée : %1</translation>
+        <translation>La deuxième copie a été faite et vérifiée&#xa0;: %1</translation>
     </message>
     <message>
         <source>The second copy was made, but the check failed. Make another one.</source>
@@ -11035,7 +11035,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     <name>qb::KeyboardPage</name>
     <message>
         <source>Search for a command or a shortcut, for example “snapshot” or “Ctrl+K”</source>
-        <translation>Rechercher une commande ou un raccourci, par exemple « instantané » ou « Ctrl+K »</translation>
+        <translation>Rechercher une commande ou un raccourci, par exemple «&#xa0;instantané&#xa0;» ou «&#xa0;Ctrl+K&#xa0;»</translation>
     </message>
     <message>
         <source>Command</source>
@@ -11063,7 +11063,7 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
     </message>
     <message>
         <source>&lt;p&gt;&lt;b&gt;Shortcuts in every program.&lt;/b&gt; The shortcuts above work while %1 has the keyboard. For a shortcut that also works in other programs, give the desktop the command below: KDE System Settings &amp;gt; Keyboard &amp;gt; Shortcuts &amp;gt; Add New &amp;gt; Command or Script (or the entry of the application menu, if %1 was added there with Help &amp;gt; Add to Application Menu).&lt;/p&gt;</source>
-        <translation>&lt;p&gt;&lt;b&gt;Raccourcis dans tous les programmes.&lt;/b&gt; Les raccourcis ci-dessus fonctionnent tant que %1 a le clavier. Pour un raccourci qui fonctionne aussi dans d&apos;autres programmes, donnez au bureau la commande ci-dessous : Configuration du système KDE &amp;gt; Clavier &amp;gt; Raccourcis &amp;gt; Ajouter nouveau &amp;gt; Commande ou script (ou l&apos;entrée du menu des applications, si %1 y a été ajouté avec Aide &amp;gt; Ajouter au menu des applications).&lt;/p&gt;</translation>
+        <translation>&lt;p&gt;&lt;b&gt;Raccourcis dans tous les programmes.&lt;/b&gt; Les raccourcis ci-dessus fonctionnent tant que %1 a le clavier. Pour un raccourci qui fonctionne aussi dans d&apos;autres programmes, donnez au bureau la commande ci-dessous&#xa0;: Configuration du système KDE &amp;gt; Clavier &amp;gt; Raccourcis &amp;gt; Ajouter nouveau &amp;gt; Commande ou script (ou l&apos;entrée du menu des applications, si %1 y a été ajouté avec Aide &amp;gt; Ajouter au menu des applications).&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Copy Command</source>
@@ -11097,13 +11097,13 @@ Le texte de l&apos;instantané « %2 » est maintenant le texte du document ;
         <source>%1 is the shortcut of “%2” (%3).
 
 Give it to “%4” instead? “%2” will then have no shortcut.</source>
-        <translation>%1 est le raccourci de « %2 » (%3).
+        <translation>%1 est le raccourci de «&#xa0;%2&#xa0;» (%3).
 
-Le donner plutôt à « %4 » ? « %2 » n&apos;aura alors plus de raccourci.</translation>
+Le donner plutôt à «&#xa0;%4&#xa0;»&#xa0;? «&#xa0;%2&#xa0;» n&apos;aura alors plus de raccourci.</translation>
     </message>
     <message>
         <source>%1 is now the shortcut of “%2”. Take it away from there?</source>
-        <translation>%1 est maintenant le raccourci de « %2 ». Le retirer à cet endroit ?</translation>
+        <translation>%1 est maintenant le raccourci de «&#xa0;%2&#xa0;». Le retirer à cet endroit&#xa0;?</translation>
     </message>
     <message>
         <source>Keyboard Shortcuts</source>
@@ -11111,7 +11111,7 @@ Le donner plutôt à « %4 » ? « %2 » n&apos;aura alors plus de raccourc
     </message>
     <message>
         <source>Give every command the shortcut the program came with? Your changes (%1) will be lost.</source>
-        <translation>Redonner à chaque commande le raccourci avec lequel le programme est livré ? Vos modifications (%1) seront perdues.</translation>
+        <translation>Redonner à chaque commande le raccourci avec lequel le programme est livré&#xa0;? Vos modifications (%1) seront perdues.</translation>
     </message>
     <message>
         <source>Reset All Shortcuts</source>
@@ -11139,7 +11139,7 @@ Le donner plutôt à « %4 » ? « %2 » n&apos;aura alors plus de raccourc
     </message>
     <message>
         <source>Shortcut of “%1”:</source>
-        <translation>Raccourci de « %1 » :</translation>
+        <translation>Raccourci de «&#xa0;%1&#xa0;»&#xa0;:</translation>
     </message>
     <message numerus="yes">
         <source>%Ln shortcut(s) changed by you (shown in bold).</source>
@@ -11158,7 +11158,7 @@ Le donner plutôt à « %4 » ? « %2 » n&apos;aura alors plus de raccourc
     </message>
     <message>
         <source> (you set another shortcut: it stays)</source>
-        <translation> (vous avez défini un autre raccourci : il est conservé)</translation>
+        <translation> (vous avez défini un autre raccourci&#xa0;: il est conservé)</translation>
     </message>
     <message>
         <source>Use the set of shortcuts for your keyboard layout (%1)? These standard shortcuts change at once:
@@ -11166,7 +11166,7 @@ Le donner plutôt à « %4 » ? « %2 » n&apos;aura alors plus de raccourc
 %2
 
 Shortcuts you set yourself stay as they are.</source>
-        <translation>Utiliser le jeu de raccourcis correspondant à votre disposition de clavier (%1) ? Ces raccourcis standard changent immédiatement :
+        <translation>Utiliser le jeu de raccourcis correspondant à votre disposition de clavier (%1)&#xa0;? Ces raccourcis standard changent immédiatement&#xa0;:
 
 %2
 
@@ -11221,7 +11221,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Delete &quot;%1&quot; and remove it from all documents?</source>
-        <translation>Supprimer « %1 » et le retirer de tous les documents ?</translation>
+        <translation>Supprimer «&#xa0;%1&#xa0;» et le retirer de tous les documents&#xa0;?</translation>
     </message>
 </context>
 <context>
@@ -11276,7 +11276,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Name of the new layout:</source>
-        <translation>Nom de la nouvelle disposition :</translation>
+        <translation>Nom de la nouvelle disposition&#xa0;:</translation>
     </message>
     <message>
         <source>My Layout</source>
@@ -11292,7 +11292,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Replace the layout “%1” with the window as it is now?</source>
-        <translation>Remplacer la disposition « %1 » par la fenêtre telle qu&apos;elle est maintenant ?</translation>
+        <translation>Remplacer la disposition «&#xa0;%1&#xa0;» par la fenêtre telle qu&apos;elle est maintenant&#xa0;?</translation>
     </message>
     <message>
         <source>Rename Layout</source>
@@ -11300,7 +11300,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>Delete Layout</source>
@@ -11308,7 +11308,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Delete the layout “%1”?</source>
-        <translation>Supprimer la disposition « %1 » ?</translation>
+        <translation>Supprimer la disposition «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
         <source>Export Layout</source>
@@ -11367,11 +11367,11 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>&quot;%1&quot; is now edited on another device. Your unsaved changes there are kept as a draft.</source>
-        <translation>« %1 » est maintenant modifié sur un autre appareil. Vos modifications non enregistrées y sont conservées dans un brouillon.</translation>
+        <translation>«&#xa0;%1&#xa0;» est maintenant modifié sur un autre appareil. Vos modifications non enregistrées y sont conservées dans un brouillon.</translation>
     </message>
     <message>
         <source>Some changes were not accepted by the host and were kept as a draft: %1</source>
-        <translation>Certaines modifications n&apos;ont pas été acceptées par l&apos;hôte et ont été conservées dans un brouillon : %1</translation>
+        <translation>Certaines modifications n&apos;ont pas été acceptées par l&apos;hôte et ont été conservées dans un brouillon&#xa0;: %1</translation>
     </message>
     <message>
         <source>The connection to the Live Sync service was lost. Your changes are kept on this device.</source>
@@ -11387,7 +11387,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>&quot;%1&quot; cannot be edited here now: %2</source>
-        <translation>« %1 » ne peut pas être modifié ici pour le moment : %2</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être modifié ici pour le moment&#xa0;: %2</translation>
     </message>
     <message>
         <source>the lock was refused</source>
@@ -11395,7 +11395,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>A change from another device could not be taken in; close and open the project again. (%1)</source>
-        <translation>Une modification venant d&apos;un autre appareil n&apos;a pas pu être prise en compte ; fermez le projet et rouvrez-le. (%1)</translation>
+        <translation>Une modification venant d&apos;un autre appareil n&apos;a pas pu être prise en compte&#xa0;; fermez le projet et rouvrez-le. (%1)</translation>
     </message>
 </context>
 <context>
@@ -11430,7 +11430,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Not saved: the last save failed at %1</source>
-        <translation>Non enregistré : le dernier enregistrement a échoué à %1</translation>
+        <translation>Non enregistré&#xa0;: le dernier enregistrement a échoué à %1</translation>
     </message>
     <message>
         <source>The latest changes are only in this window. The program tries to save them again by itself.
@@ -11460,15 +11460,15 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Not saved: %1.</source>
-        <translation>Non enregistré : %1.</translation>
+        <translation>Non enregistré&#xa0;: %1.</translation>
     </message>
     <message>
         <source>The project file could not be updated with the new word counts. %1 Nothing you wrote is lost: your texts are on the disk, only the counts in the project file are older.</source>
-        <translation>Le fichier du projet n&apos;a pas pu être mis à jour avec les nouveaux nombres de mots. %1 Rien de ce que vous avez écrit n&apos;est perdu : vos textes sont sur le disque, seuls les nombres du fichier du projet sont plus anciens.</translation>
+        <translation>Le fichier du projet n&apos;a pas pu être mis à jour avec les nouveaux nombres de mots. %1 Rien de ce que vous avez écrit n&apos;est perdu&#xa0;: vos textes sont sur le disque, seuls les nombres du fichier du projet sont plus anciens.</translation>
     </message>
     <message>
         <source>The program tries again by itself, and the status bar shows &quot;Not saved&quot; until a save works. Check that the disk is not full and the project folder is writable, or save the texts into another folder.</source>
-        <translation>Le programme réessaie de lui-même, et la barre d&apos;état affiche « Non enregistré » tant qu&apos;un enregistrement n&apos;a pas réussi. Vérifiez que le disque n&apos;est pas plein et que le dossier du projet est accessible en écriture, ou enregistrez les textes dans un autre dossier.</translation>
+        <translation>Le programme réessaie de lui-même, et la barre d&apos;état affiche «&#xa0;Non enregistré&#xa0;» tant qu&apos;un enregistrement n&apos;a pas réussi. Vérifiez que le disque n&apos;est pas plein et que le dossier du projet est accessible en écriture, ou enregistrez les textes dans un autre dossier.</translation>
     </message>
     <message>
         <source>Saving Failed</source>
@@ -11492,7 +11492,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>The drive reported an error: it may be failing, or it was removed.</source>
-        <translation>Le lecteur a signalé une erreur : il est peut-être défaillant, ou il a été retiré.</translation>
+        <translation>Le lecteur a signalé une erreur&#xa0;: il est peut-être défaillant, ou il a été retiré.</translation>
     </message>
     <message>
         <source>The project folder is not there any more (renamed, moved, or its drive is not connected).</source>
@@ -11500,7 +11500,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>The journal of an earlier save is in the way and could not be moved aside; nothing was written. The message below names the file.</source>
-        <translation>Le journal d&apos;un enregistrement précédent gêne et n&apos;a pas pu être écarté ; rien n&apos;a été écrit. Le message ci-dessous nomme le fichier.</translation>
+        <translation>Le journal d&apos;un enregistrement précédent gêne et n&apos;a pas pu être écarté&#xa0;; rien n&apos;a été écrit. Le message ci-dessous nomme le fichier.</translation>
     </message>
     <message>
         <source>The files could not be written.</source>
@@ -11508,7 +11508,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Saved again: all changes are on the disk.</source>
-        <translation>De nouveau enregistré : toutes les modifications sont sur le disque.</translation>
+        <translation>De nouveau enregistré&#xa0;: toutes les modifications sont sur le disque.</translation>
     </message>
     <message>
         <source>Save the Texts Not Saved Into</source>
@@ -11520,11 +11520,11 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>The project stays open; the program keeps trying to save it in its own folder.</source>
-        <translation>Le projet reste ouvert ; le programme continue d&apos;essayer de l&apos;enregistrer dans son propre dossier.</translation>
+        <translation>Le projet reste ouvert&#xa0;; le programme continue d&apos;essayer de l&apos;enregistrer dans son propre dossier.</translation>
     </message>
     <message>
         <source>The texts could not be written there either: %1</source>
-        <translation>Les textes n&apos;ont pas pu y être écrits non plus : %1</translation>
+        <translation>Les textes n&apos;ont pas pu y être écrits non plus&#xa0;: %1</translation>
     </message>
     <message>
         <source>nothing to write</source>
@@ -11532,7 +11532,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>%1: Copy Incomplete</source>
-        <translation>%1 : copie incomplète</translation>
+        <translation>%1&#xa0;: copie incomplète</translation>
     </message>
     <message>
         <source>&amp;New Project…</source>
@@ -11556,7 +11556,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Save the project under another name or in another place, in Scrivener 3 format or in %1&apos;s own format; the window works on the new project from then on</source>
-        <translation>Enregistrer le projet sous un autre nom ou à un autre endroit, au format Scrivener 3 ou au format propre à %1 ; la fenêtre travaille ensuite sur le nouveau projet</translation>
+        <translation>Enregistrer le projet sous un autre nom ou à un autre endroit, au format Scrivener 3 ou au format propre à %1&#xa0;; la fenêtre travaille ensuite sur le nouveau projet</translation>
     </message>
     <message>
         <source>Save a Copy as Scrivener Project…</source>
@@ -11584,19 +11584,19 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Template name:</source>
-        <translation>Nom du modèle :</translation>
+        <translation>Nom du modèle&#xa0;:</translation>
     </message>
     <message>
         <source>Category:</source>
-        <translation>Catégorie :</translation>
+        <translation>Catégorie&#xa0;:</translation>
     </message>
     <message>
         <source>Description:</source>
-        <translation>Description :</translation>
+        <translation>Description&#xa0;:</translation>
     </message>
     <message>
         <source>The template &quot;%1&quot; is now available under File ▸ New Project.</source>
-        <translation>Le modèle « %1 » est maintenant disponible sous Fichier ▸ Nouveau projet.</translation>
+        <translation>Le modèle «&#xa0;%1&#xa0;» est maintenant disponible sous Fichier ▸ Nouveau projet.</translation>
     </message>
     <message>
         <source>Back Up &amp;Now</source>
@@ -11664,7 +11664,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Prints what the editor shows: the text, the index cards of the corkboard, the outliner, a picture or a PDF file</source>
-        <translation>Imprime ce que l&apos;éditeur affiche : le texte, les fiches du tableau en liège, le plan, une image ou un fichier PDF</translation>
+        <translation>Imprime ce que l&apos;éditeur affiche&#xa0;: le texte, les fiches du tableau en liège, le plan, une image ou un fichier PDF</translation>
     </message>
     <message>
         <source>&amp;Options…</source>
@@ -11688,7 +11688,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>The theme “%1” was added. Use it now?</source>
-        <translation>Le thème « %1 » a été ajouté. L&apos;utiliser maintenant ?</translation>
+        <translation>Le thème «&#xa0;%1&#xa0;» a été ajouté. L&apos;utiliser maintenant&#xa0;?</translation>
     </message>
     <message>
         <source>&amp;Manage Themes…</source>
@@ -11776,7 +11776,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Document:</source>
-        <translation>Document :</translation>
+        <translation>Document&#xa0;:</translation>
     </message>
     <message>
         <source>Link to &amp;Object…</source>
@@ -11800,7 +11800,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Address:</source>
-        <translation>Adresse :</translation>
+        <translation>Adresse&#xa0;:</translation>
     </message>
     <message>
         <source>Move &amp;Up</source>
@@ -11844,7 +11844,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
     </message>
     <message>
         <source>Return adds a new document below; Space opens a Quick Reference window</source>
-        <translation>Entrée ajoute un nouveau document en dessous ; Espace ouvre une fenêtre de référence rapide</translation>
+        <translation>Entrée ajoute un nouveau document en dessous&#xa0;; Espace ouvre une fenêtre de référence rapide</translation>
     </message>
     <message>
         <source>Show &amp;Inspector</source>
@@ -11958,7 +11958,7 @@ Les raccourcis que vous avez définis vous-même restent inchangés.</translatio
         <source>The %1 of &quot;%2&quot; cannot be read because the key is locked.
 
 It is shown empty and cannot be edited, so that the file is not overwritten. Close the project and open it again, then enter the passphrase.</source>
-        <translation>« %2 » (%1) ne peut pas être lu parce que la clé est verrouillée.
+        <translation>«&#xa0;%2&#xa0;» (%1) ne peut pas être lu parce que la clé est verrouillée.
 
 Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soit pas écrasé. Fermez le projet et rouvrez-le, puis saisissez la phrase secrète.</translation>
     </message>
@@ -12043,7 +12043,7 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     </message>
     <message>
         <source>Make an Object (Window &gt; Objects) of the selected sheet documents: the title is the name, the text goes into Other, a picture becomes the picture. The binder item then shows the Object; the document keeps its text.</source>
-        <translation>Créer un objet (Fenêtre &gt; Objets) à partir des documents fiches sélectionnés : le titre devient le nom, le texte va dans Autre, une image devient l&apos;image. L&apos;élément du classeur affiche alors l&apos;objet ; le document conserve son texte.</translation>
+        <translation>Créer un objet (Fenêtre &gt; Objets) à partir des documents fiches sélectionnés&#xa0;: le titre devient le nom, le texte va dans Autre, une image devient l&apos;image. L&apos;élément du classeur affiche alors l&apos;objet&#xa0;; le document conserve son texte.</translation>
     </message>
     <message>
         <source>&amp;Include in Compile</source>
@@ -12061,9 +12061,9 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
         <source>The snapshot of %n document(s) could not be saved: %1
 %2</source>
         <translation>
-            <numerusform>L&apos;instantané de %n document n&apos;a pas pu être enregistré : %1
+            <numerusform>L&apos;instantané de %n document n&apos;a pas pu être enregistré&#xa0;: %1
 %2</numerusform>
-            <numerusform>Les instantanés de %n documents n&apos;ont pas pu être enregistrés : %1
+            <numerusform>Les instantanés de %n documents n&apos;ont pas pu être enregistrés&#xa0;: %1
 %2</numerusform>
         </translation>
     </message>
@@ -12325,7 +12325,7 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     </message>
     <message>
         <source>&quot;%1&quot; could not be started. Check the program under File &gt; Options &gt; General &gt; Citations.</source>
-        <translation>« %1 » n&apos;a pas pu être démarré. Vérifiez le programme sous Fichier &gt; Options &gt; Général &gt; Citations.</translation>
+        <translation>«&#xa0;%1&#xa0;» n&apos;a pas pu être démarré. Vérifiez le programme sous Fichier &gt; Options &gt; Général &gt; Citations.</translation>
     </message>
     <message>
         <source>C&amp;urrent Time</source>
@@ -12385,7 +12385,7 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     </message>
     <message>
         <source>A short project that shows what %1 has beyond the usual: icon bar, zoom per part, mind maps, objects and more</source>
-        <translation>Un court projet qui montre ce que %1 offre en plus de l&apos;ordinaire : barre d&apos;icônes, zoom par partie, cartes mentales, objets et plus encore</translation>
+        <translation>Un court projet qui montre ce que %1 offre en plus de l&apos;ordinaire&#xa0;: barre d&apos;icônes, zoom par partie, cartes mentales, objets et plus encore</translation>
     </message>
     <message>
         <source>Open &amp;Plugin Folder</source>
@@ -12397,7 +12397,7 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     </message>
     <message>
         <source>Add %1 to the application menu, so that you can start it like any other program and open projects by double-clicking them?</source>
-        <translation>Ajouter %1 au menu des applications, afin de pouvoir le démarrer comme n&apos;importe quel autre programme et d&apos;ouvrir des projets par un double-clic ?</translation>
+        <translation>Ajouter %1 au menu des applications, afin de pouvoir le démarrer comme n&apos;importe quel autre programme et d&apos;ouvrir des projets par un double-clic&#xa0;?</translation>
     </message>
     <message>
         <source>This &amp;Computer…</source>
@@ -12594,8 +12594,8 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     <message numerus="yes">
         <source>Delete %Ln document(s) in the Trash forever?</source>
         <translation>
-            <numerusform>Supprimer définitivement %Ln document de la corbeille ?</numerusform>
-            <numerusform>Supprimer définitivement %Ln documents de la corbeille ?</numerusform>
+            <numerusform>Supprimer définitivement %Ln document de la corbeille&#xa0;?</numerusform>
+            <numerusform>Supprimer définitivement %Ln documents de la corbeille&#xa0;?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -12683,11 +12683,11 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     </message>
     <message>
         <source> (program update; installed version %1)</source>
-        <translation> (mise à jour du programme ; version installée %1)</translation>
+        <translation> (mise à jour du programme&#xa0;; version installée %1)</translation>
     </message>
     <message>
         <source> (program update; AppImage %1)</source>
-        <translation> (mise à jour du programme ; AppImage %1)</translation>
+        <translation> (mise à jour du programme&#xa0;; AppImage %1)</translation>
     </message>
     <message>
         <source>&amp;Combined Text</source>
@@ -12719,7 +12719,7 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     </message>
     <message>
         <source>the font “%1”</source>
-        <translation>la police « %1 »</translation>
+        <translation>la police «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>the size %1 pt</source>
@@ -12731,15 +12731,15 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     </message>
     <message>
         <source>Changed here only. Use %1 for all “%2” text in the whole project?</source>
-        <translation>Modifié ici uniquement. Utiliser %1 pour tout le texte « %2 » de l&apos;ensemble du projet ?</translation>
+        <translation>Modifié ici uniquement. Utiliser %1 pour tout le texte «&#xa0;%2&#xa0;» de l&apos;ensemble du projet&#xa0;?</translation>
     </message>
     <message>
         <source>Change the Style “%1”</source>
-        <translation>Modifier le style « %1 »</translation>
+        <translation>Modifier le style «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Changed here only. Use %1 for all text of the project?</source>
-        <translation>Modifié ici uniquement. Utiliser %1 pour tout le texte du projet ?</translation>
+        <translation>Modifié ici uniquement. Utiliser %1 pour tout le texte du projet&#xa0;?</translation>
     </message>
     <message>
         <source>Use for All Text (Project Size)</source>
@@ -12756,7 +12756,7 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     <message>
         <source>Some documents could not be changed:
 %1</source>
-        <translation>Certains documents n&apos;ont pas pu être modifiés :
+        <translation>Certains documents n&apos;ont pas pu être modifiés&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -12765,11 +12765,11 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
     </message>
     <message>
         <source>Draft: %1 words · This session: %2 words%3</source>
-        <translation>Manuscrit : %1 mots · Cette session : %2 mots%3</translation>
+        <translation>Manuscrit&#xa0;: %1 mots · Cette session&#xa0;: %2 mots%3</translation>
     </message>
     <message>
         <source> · Target: %1</source>
-        <translation> · Objectif : %1</translation>
+        <translation> · Objectif&#xa0;: %1</translation>
     </message>
     <message>
         <source>No recent projects</source>
@@ -12806,10 +12806,10 @@ Si vous y travaillez ici, des parties peuvent être perdues à l&apos;enregistre
 %1
 
 There is a copy of it from %2, the last time the project opened. Use that copy? Changes to the binder made since then (titles, order, labels ...) are missing in it; the texts of the documents are not affected. The damaged file is kept.</source>
-        <translation>Le fichier du projet ne peut pas être lu :
+        <translation>Le fichier du projet ne peut pas être lu&#xa0;:
 %1
 
-Il en existe une copie du %2, la dernière fois que le projet s&apos;est ouvert. Utiliser cette copie ? Les modifications du classeur faites depuis (titres, ordre, libellés ...) y manquent ; les textes des documents ne sont pas concernés. Le fichier endommagé est conservé.</translation>
+Il en existe une copie du %2, la dernière fois que le projet s&apos;est ouvert. Utiliser cette copie&#xa0;? Les modifications du classeur faites depuis (titres, ordre, libellés ...) y manquent&#xa0;; les textes des documents ne sont pas concernés. Le fichier endommagé est conservé.</translation>
     </message>
     <message>
         <source>Use the Copy</source>
@@ -12822,8 +12822,8 @@ Il en existe une copie du %2, la dernière fois que le projet s&apos;est ouvert.
     <message numerus="yes">
         <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
         <translation>
-            <numerusform>%n document écrit après cette copie se trouve dans le dossier « %1 » de la recherche.</numerusform>
-            <numerusform>%n documents écrits après cette copie se trouvent dans le dossier « %1 » de la recherche.</numerusform>
+            <numerusform>%n document écrit après cette copie se trouve dans le dossier «&#xa0;%1&#xa0;» de la recherche.</numerusform>
+            <numerusform>%n documents écrits après cette copie se trouvent dans le dossier «&#xa0;%1&#xa0;» de la recherche.</numerusform>
         </translation>
     </message>
     <message>
@@ -12835,7 +12835,7 @@ Il en existe une copie du %2, la dernière fois que le projet s&apos;est ouvert.
 %4
 
 It is shown empty and cannot be edited, so that the file is not overwritten. Check the file&apos;s permissions or the drive it is on, then close and reopen the project.</source>
-        <translation>« %2 » (%1) ne peut pas être lu (%3) :
+        <translation>«&#xa0;%2&#xa0;» (%1) ne peut pas être lu (%3)&#xa0;:
 %4
 
 Il est affiché vide et ne peut pas être modifié, afin que le fichier ne soit pas écrasé. Vérifiez les autorisations du fichier ou le lecteur où il se trouve, puis fermez et rouvrez le projet.</translation>
@@ -12857,21 +12857,21 @@ Il est affiché vide et ne peut pas être modifié, afin que le fichier ne soit 
 %4
 
 It is shown as well as it could be read, and it cannot be edited, so that the file is not changed. To keep working on the text, select it, copy it, and paste it into a new document; or repair the file (save it in UTF-8 in the program that wrote it), then close and reopen the project.</source>
-        <translation>« %2 » (%1) ne peut pas être lu comme il le devrait : %3.
+        <translation>«&#xa0;%2&#xa0;» (%1) ne peut pas être lu comme il le devrait&#xa0;: %3.
 %4
 
-Il est affiché aussi bien qu&apos;il a pu être lu, et il ne peut pas être modifié, afin que le fichier ne soit pas changé. Pour continuer à travailler sur le texte, sélectionnez-le, copiez-le et collez-le dans un nouveau document ; ou réparez le fichier (enregistrez-le en UTF-8 dans le programme qui l&apos;a écrit), puis fermez et rouvrez le projet.</translation>
+Il est affiché aussi bien qu&apos;il a pu être lu, et il ne peut pas être modifié, afin que le fichier ne soit pas changé. Pour continuer à travailler sur le texte, sélectionnez-le, copiez-le et collez-le dans un nouveau document&#xa0;; ou réparez le fichier (enregistrez-le en UTF-8 dans le programme qui l&apos;a écrit), puis fermez et rouvrez le projet.</translation>
     </message>
     <message>
         <source>The %1 of &quot;%2&quot; was changed, but it cannot be saved: its file cannot be read, and such a file is never written over. The change could not be kept as a copy either (is the disk full?); it exists only in this window. Copy the text into a new document to keep it.</source>
-        <translation>« %2 » (%1) a été modifié, mais ne peut pas être enregistré : son fichier ne peut pas être lu, et un tel fichier n&apos;est jamais écrasé. La modification n&apos;a pas pu non plus être conservée comme copie (le disque est-il plein ?) ; elle n&apos;existe que dans cette fenêtre. Copiez le texte dans un nouveau document pour le conserver.</translation>
+        <translation>«&#xa0;%2&#xa0;» (%1) a été modifié, mais ne peut pas être enregistré&#xa0;: son fichier ne peut pas être lu, et un tel fichier n&apos;est jamais écrasé. La modification n&apos;a pas pu non plus être conservée comme copie (le disque est-il plein&#xa0;?)&#xa0;; elle n&apos;existe que dans cette fenêtre. Copiez le texte dans un nouveau document pour le conserver.</translation>
     </message>
     <message>
         <source>The %1 of &quot;%2&quot; was changed, but it is not saved in its place: its file cannot be read, and such a file is never written over. The changed text was kept as a copy:
 %3
 
 Open it in a word processor, or repair the document (Roll Back to a snapshot in the inspector) and take the change over.</source>
-        <translation>« %2 » (%1) a été modifié, mais n&apos;est pas enregistré à sa place : son fichier ne peut pas être lu, et un tel fichier n&apos;est jamais écrasé. Le texte modifié a été conservé comme copie :
+        <translation>«&#xa0;%2&#xa0;» (%1) a été modifié, mais n&apos;est pas enregistré à sa place&#xa0;: son fichier ne peut pas être lu, et un tel fichier n&apos;est jamais écrasé. Le texte modifié a été conservé comme copie&#xa0;:
 %3
 
 Ouvrez-la dans un traitement de texte, ou réparez le document (Revenir à un instantané dans l&apos;inspecteur) et reprenez la modification.</translation>
@@ -12883,8 +12883,8 @@ Ouvrez-la dans un traitement de texte, ou réparez le document (Revenir à un in
     <message numerus="yes">
         <source>%n control character(s) in the %1 of &quot;%2&quot; cannot be stored and were left out.</source>
         <translation>
-            <numerusform>%n caractère de contrôle dans « %2 » (%1) ne peut pas être enregistré et a été omis.</numerusform>
-            <numerusform>%n caractères de contrôle dans « %2 » (%1) ne peuvent pas être enregistrés et ont été omis.</numerusform>
+            <numerusform>%n caractère de contrôle dans «&#xa0;%2&#xa0;» (%1) ne peut pas être enregistré et a été omis.</numerusform>
+            <numerusform>%n caractères de contrôle dans «&#xa0;%2&#xa0;» (%1) ne peuvent pas être enregistrés et ont été omis.</numerusform>
         </translation>
     </message>
     <message>
@@ -12905,7 +12905,7 @@ Ouvrez-la dans un traitement de texte, ou réparez le document (Revenir à un in
     </message>
     <message>
         <source>The last session was ended before its backup could be made (a shutdown or a kill command); the backup was made now: %1</source>
-        <translation>La dernière session a été terminée avant que sa sauvegarde ait pu être faite (arrêt de l&apos;ordinateur ou commande kill) ; la sauvegarde a été faite maintenant : %1</translation>
+        <translation>La dernière session a été terminée avant que sa sauvegarde ait pu être faite (arrêt de l&apos;ordinateur ou commande kill)&#xa0;; la sauvegarde a été faite maintenant&#xa0;: %1</translation>
     </message>
     <message>
         <source>The automatic backup %1 is incomplete.
@@ -12940,10 +12940,10 @@ Ouvrez-la dans un traitement de texte, ou réparez le document (Revenir à un in
 
 %1</source>
         <translation>
-            <numerusform>La sauvegarde a été faite, mais %n ancienne sauvegarde n&apos;a pas pu être supprimée et reste dans le dossier de sauvegarde. Supprimez-la à la main, ou vérifiez qui a le droit de supprimer à cet endroit :
+            <numerusform>La sauvegarde a été faite, mais %n ancienne sauvegarde n&apos;a pas pu être supprimée et reste dans le dossier de sauvegarde. Supprimez-la à la main, ou vérifiez qui a le droit de supprimer à cet endroit&#xa0;:
 
 %1</numerusform>
-            <numerusform>La sauvegarde a été faite, mais %n anciennes sauvegardes n&apos;ont pas pu être supprimées et restent dans le dossier de sauvegarde. Supprimez-les à la main, ou vérifiez qui a le droit de supprimer à cet endroit :
+            <numerusform>La sauvegarde a été faite, mais %n anciennes sauvegardes n&apos;ont pas pu être supprimées et restent dans le dossier de sauvegarde. Supprimez-les à la main, ou vérifiez qui a le droit de supprimer à cet endroit&#xa0;:
 
 %1</numerusform>
         </translation>
@@ -12962,14 +12962,14 @@ Ouvrez-la dans un traitement de texte, ou réparez le document (Revenir à un in
 Close the project here anyway? The changes stay in this program&apos;s working copy. When you open the project here again after Scrivener has closed it, they go into the Scrivener project; where Scrivener changed something meanwhile, its version is read.</source>
         <translation>%1
 
-Fermer quand même le projet ici ? Les modifications restent dans la copie de travail de ce programme. Lorsque vous rouvrirez le projet ici après la fermeture de Scrivener, elles iront dans le projet Scrivener ; là où Scrivener a modifié quelque chose entre-temps, sa version est lue.</translation>
+Fermer quand même le projet ici&#xa0;? Les modifications restent dans la copie de travail de ce programme. Lorsque vous rouvrirez le projet ici après la fermeture de Scrivener, elles iront dans le projet Scrivener&#xa0;; là où Scrivener a modifié quelque chose entre-temps, sa version est lue.</translation>
     </message>
     <message>
         <source>The project could not be saved:
 %1
 
 Keep it open and try again after the cause is fixed, save the texts that are not saved yet into another folder, or close and lose the changes not saved.</source>
-        <translation>Le projet n&apos;a pas pu être enregistré :
+        <translation>Le projet n&apos;a pas pu être enregistré&#xa0;:
 %1
 
 Laissez-le ouvert et réessayez une fois la cause corrigée, enregistrez les textes non encore enregistrés dans un autre dossier, ou fermez et perdez les modifications non enregistrées.</translation>
@@ -12992,7 +12992,7 @@ Laissez-le ouvert et réessayez une fois la cause corrigée, enregistrez les tex
     </message>
     <message>
         <source>The Mind Map tab of the inspector now stays on &quot;%1&quot;.</source>
-        <translation>L&apos;onglet Carte mentale de l&apos;inspecteur reste maintenant sur « %1 ».</translation>
+        <translation>L&apos;onglet Carte mentale de l&apos;inspecteur reste maintenant sur «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>The Mind Map tab of the inspector follows the selected item again.</source>
@@ -13005,7 +13005,7 @@ Laissez-le ouvert et réessayez une fois la cause corrigée, enregistrez les tex
     <message>
         <source>There is a file or folder with this name already:
 %1</source>
-        <translation>Il existe déjà un fichier ou un dossier portant ce nom :
+        <translation>Il existe déjà un fichier ou un dossier portant ce nom&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -13014,12 +13014,12 @@ Laissez-le ouvert et réessayez une fois la cause corrigée, enregistrez les tex
     </message>
     <message>
         <source>When the program was ended (by logging out, shutting down or a command), the project &quot;%1&quot; could not be saved: %2</source>
-        <translation>Lors de l&apos;arrêt du programme (déconnexion, extinction ou commande), le projet « %1 » n&apos;a pas pu être enregistré : %2</translation>
+        <translation>Lors de l&apos;arrêt du programme (déconnexion, extinction ou commande), le projet «&#xa0;%1&#xa0;» n&apos;a pas pu être enregistré&#xa0;: %2</translation>
     </message>
     <message>
         <source>The texts and notes that were not saved are in (%1 of %1 files, with the project file as it was in memory):
 %2</source>
-        <translation>Les textes et notes non enregistrés se trouvent dans (%1 fichiers sur %1, avec le fichier du projet tel qu&apos;il était en mémoire) :
+        <translation>Les textes et notes non enregistrés se trouvent dans (%1 fichiers sur %1, avec le fichier du projet tel qu&apos;il était en mémoire)&#xa0;:
 %2</translation>
     </message>
     <message>
@@ -13044,12 +13044,12 @@ Laissez-le ouvert et réessayez une fois la cause corrigée, enregistrez les tex
     </message>
     <message>
         <source>%1: %2</source>
-        <translation>%1 : %2</translation>
+        <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
         <source>The duplicate could not be made, so nothing was added:
 %1</source>
-        <translation>Le doublon n&apos;a pas pu être créé ; rien n&apos;a donc été ajouté :
+        <translation>Le doublon n&apos;a pas pu être créé&#xa0;; rien n&apos;a donc été ajouté&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -13066,7 +13066,7 @@ Laissez-le ouvert et réessayez une fois la cause corrigée, enregistrez les tex
     </message>
     <message>
         <source>&quot;%1&quot; cannot be split: %2, and such a file is never written over. Repair it first (Roll Back to a snapshot in the inspector, or repair the file in the program that wrote it).</source>
-        <translation>« %1 » ne peut pas être divisé : %2, et un tel fichier n&apos;est jamais écrasé. Réparez-le d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou réparez le fichier dans le programme qui l&apos;a écrit).</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être divisé&#xa0;: %2, et un tel fichier n&apos;est jamais écrasé. Réparez-le d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou réparez le fichier dans le programme qui l&apos;a écrit).</translation>
     </message>
     <message>
         <source>A document cannot be split inside a table or a picture&apos;s caption. Put the cursor before or after the table or the picture, then split again.</source>
@@ -13074,18 +13074,18 @@ Laissez-le ouvert et réessayez une fois la cause corrigée, enregistrez les tex
     </message>
     <message>
         <source>&quot;%1&quot;: %2</source>
-        <translation>« %1 » : %2</translation>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: %2</translation>
     </message>
     <message>
         <source>&quot;%1&quot; (notes): %2</source>
-        <translation>« %1 » (notes) : %2</translation>
+        <translation>«&#xa0;%1&#xa0;» (notes)&#xa0;: %2</translation>
     </message>
     <message>
         <source>The documents were not merged. These cannot be changed, and their files are never written over:
 %1
 
 Repair them first (Roll Back to a snapshot in the inspector, or repair the file in the program that wrote it and open the project again), then merge.</source>
-        <translation>Les documents n&apos;ont pas été fusionnés. Ceux-ci ne peuvent pas être modifiés, et leurs fichiers ne sont jamais écrasés :
+        <translation>Les documents n&apos;ont pas été fusionnés. Ceux-ci ne peuvent pas être modifiés, et leurs fichiers ne sont jamais écrasés&#xa0;:
 %1
 
 Réparez-les d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou réparez le fichier dans le programme qui l&apos;a écrit et rouvrez le projet), puis fusionnez.</translation>
@@ -13096,7 +13096,7 @@ Réparez-les d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou 
     </message>
     <message>
         <source>Merge %1 documents into &quot;%2&quot;? The others are moved to the Trash.</source>
-        <translation>Fusionner %1 documents dans « %2 » ? Les autres sont déplacés vers la corbeille.</translation>
+        <translation>Fusionner %1 documents dans «&#xa0;%2&#xa0;»&#xa0;? Les autres sont déplacés vers la corbeille.</translation>
     </message>
     <message>
         <source>Merge</source>
@@ -13150,9 +13150,9 @@ Réparez-les d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou 
         <source>%n older backup(s) could not be deleted and stay in the backup folder:
 %1</source>
         <translation>
-            <numerusform>%n ancienne sauvegarde n&apos;a pas pu être supprimée et reste dans le dossier de sauvegarde :
+            <numerusform>%n ancienne sauvegarde n&apos;a pas pu être supprimée et reste dans le dossier de sauvegarde&#xa0;:
 %1</numerusform>
-            <numerusform>%n anciennes sauvegardes n&apos;ont pas pu être supprimées et restent dans le dossier de sauvegarde :
+            <numerusform>%n anciennes sauvegardes n&apos;ont pas pu être supprimées et restent dans le dossier de sauvegarde&#xa0;:
 %1</numerusform>
         </translation>
     </message>
@@ -13161,7 +13161,7 @@ Réparez-les d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou 
 %1
 
 %2</source>
-        <translation>Sauvegarde enregistrée :
+        <translation>Sauvegarde enregistrée&#xa0;:
 %1
 
 %2</translation>
@@ -13169,7 +13169,7 @@ Réparez-les d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou 
     <message>
         <source>Backup saved:
 %1</source>
-        <translation>Sauvegarde enregistrée :
+        <translation>Sauvegarde enregistrée&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -13188,9 +13188,9 @@ Réparez-les d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou 
         <source>No folder for backups has been chosen yet, so no backup is made. Choose one now?
 
 Best on another drive (a USB stick, a second disk, a folder your sync program copies): the backups should outlive a failing disk. You can change it later in File &gt; Options &gt; Backup.</source>
-        <translation>Aucun dossier de sauvegarde n&apos;a encore été choisi ; aucune sauvegarde n&apos;est donc faite. En choisir un maintenant ?
+        <translation>Aucun dossier de sauvegarde n&apos;a encore été choisi&#xa0;; aucune sauvegarde n&apos;est donc faite. En choisir un maintenant&#xa0;?
 
-Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier que votre programme de synchronisation copie) : les sauvegardes doivent survivre à la défaillance d&apos;un disque. Vous pourrez le modifier plus tard sous Fichier &gt; Options &gt; Sauvegarde.</translation>
+Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier que votre programme de synchronisation copie)&#xa0;: les sauvegardes doivent survivre à la défaillance d&apos;un disque. Vous pourrez le modifier plus tard sous Fichier &gt; Options &gt; Sauvegarde.</translation>
     </message>
     <message>
         <source>Choose Folder…</source>
@@ -13206,7 +13206,7 @@ Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier 
     </message>
     <message>
         <source>No backup was made: no folder for backups has been chosen (File &gt; Options &gt; Backup).</source>
-        <translation>Aucune sauvegarde n&apos;a été faite : aucun dossier de sauvegarde n&apos;a été choisi (Fichier &gt; Options &gt; Sauvegarde).</translation>
+        <translation>Aucune sauvegarde n&apos;a été faite&#xa0;: aucun dossier de sauvegarde n&apos;a été choisi (Fichier &gt; Options &gt; Sauvegarde).</translation>
     </message>
     <message>
         <source>No backups</source>
@@ -13214,7 +13214,7 @@ Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier 
     </message>
     <message>
         <source>Automatic backups are not made until a folder for them is chosen: click here, or File &gt; Options &gt; Backup.</source>
-        <translation>Les sauvegardes automatiques ne sont pas faites tant qu&apos;un dossier n&apos;a pas été choisi : cliquez ici, ou Fichier &gt; Options &gt; Sauvegarde.</translation>
+        <translation>Les sauvegardes automatiques ne sont pas faites tant qu&apos;un dossier n&apos;a pas été choisi&#xa0;: cliquez ici, ou Fichier &gt; Options &gt; Sauvegarde.</translation>
     </message>
     <message>
         <source>Restore From Backup</source>
@@ -13222,7 +13222,7 @@ Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier 
     </message>
     <message>
         <source>The backups of &quot;%1&quot;, newest first. The one you choose is unpacked into a new folder beside the project and opened from there; the project you have open now is not changed.</source>
-        <translation>Les sauvegardes de « %1 », de la plus récente à la plus ancienne. Celle que vous choisissez est décompressée dans un nouveau dossier à côté du projet et ouverte à partir de là ; le projet actuellement ouvert n&apos;est pas modifié.</translation>
+        <translation>Les sauvegardes de «&#xa0;%1&#xa0;», de la plus récente à la plus ancienne. Celle que vous choisissez est décompressée dans un nouveau dossier à côté du projet et ouverte à partir de là&#xa0;; le projet actuellement ouvert n&apos;est pas modifié.</translation>
     </message>
     <message>
         <source>Made</source>
@@ -13250,7 +13250,7 @@ Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier 
     </message>
     <message>
         <source> (in the folder &quot;%1&quot;)</source>
-        <translation> (dans le dossier « %1 »)</translation>
+        <translation> (dans le dossier «&#xa0;%1&#xa0;»)</translation>
     </message>
     <message>
         <source>, waiting (not yet in the backup folder)</source>
@@ -13266,7 +13266,7 @@ Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier 
     </message>
     <message>
         <source>There are no old backups of this project to move: the folder that versions 0.70.0 to 0.90.4 kept for it holds none.</source>
-        <translation>Il n&apos;y a aucune ancienne sauvegarde de ce projet à déplacer : le dossier que les versions 0.70.0 à 0.90.4 tenaient pour lui n&apos;en contient aucune.</translation>
+        <translation>Il n&apos;y a aucune ancienne sauvegarde de ce projet à déplacer&#xa0;: le dossier que les versions 0.70.0 à 0.90.4 tenaient pour lui n&apos;en contient aucune.</translation>
     </message>
     <message>
         <source>Move Old Backups</source>
@@ -13278,14 +13278,14 @@ Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier 
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
         <translation>
-            <numerusform>%n ancienne sauvegarde de ce projet se trouve dans son propre dossier à l&apos;intérieur du dossier de sauvegarde :
+            <numerusform>%n ancienne sauvegarde de ce projet se trouve dans son propre dossier à l&apos;intérieur du dossier de sauvegarde&#xa0;:
 %1
 
-Les versions 0.70.0 à 0.90.4 l&apos;y conservaient. La déplacer dans le dossier de sauvegarde lui-même, sous son nom ? Une sauvegarde dont le nom s&apos;y trouve déjà reste où elle est.</numerusform>
-            <numerusform>%n anciennes sauvegardes de ce projet se trouvent dans leur propre dossier à l&apos;intérieur du dossier de sauvegarde :
+Les versions 0.70.0 à 0.90.4 l&apos;y conservaient. La déplacer dans le dossier de sauvegarde lui-même, sous son nom&#xa0;? Une sauvegarde dont le nom s&apos;y trouve déjà reste où elle est.</numerusform>
+            <numerusform>%n anciennes sauvegardes de ce projet se trouvent dans leur propre dossier à l&apos;intérieur du dossier de sauvegarde&#xa0;:
 %1
 
-Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier de sauvegarde lui-même, sous leur nom ? Une sauvegarde dont le nom s&apos;y trouve déjà reste où elle est.</numerusform>
+Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier de sauvegarde lui-même, sous leur nom&#xa0;? Une sauvegarde dont le nom s&apos;y trouve déjà reste où elle est.</numerusform>
         </translation>
     </message>
     <message>
@@ -13303,9 +13303,9 @@ Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier 
         <source>%n backup(s) left where they were:
 %1</source>
         <translation>
-            <numerusform>%n sauvegarde laissée là où elle était :
+            <numerusform>%n sauvegarde laissée là où elle était&#xa0;:
 %1</numerusform>
-            <numerusform>%n sauvegardes laissées là où elles étaient :
+            <numerusform>%n sauvegardes laissées là où elles étaient&#xa0;:
 %1</numerusform>
         </translation>
     </message>
@@ -13315,7 +13315,7 @@ Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier 
     </message>
     <message>
         <source>The backup could not be restored: %1</source>
-        <translation>La sauvegarde n&apos;a pas pu être restaurée : %1</translation>
+        <translation>La sauvegarde n&apos;a pas pu être restaurée&#xa0;: %1</translation>
     </message>
     <message>
         <source>no project in it</source>
@@ -13323,7 +13323,7 @@ Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier 
     </message>
     <message>
         <source>Restore From Backup: Not Restored</source>
-        <translation>Restaurer une sauvegarde : non restaurée</translation>
+        <translation>Restaurer une sauvegarde&#xa0;: non restaurée</translation>
     </message>
     <message>
         <source>%1 (restored %2)</source>
@@ -13331,18 +13331,18 @@ Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier 
     </message>
     <message>
         <source>The title of the restored project could not be marked &quot;(restored ...)&quot;, so it has the title of the project it was made from: %1</source>
-        <translation>Le titre du projet restauré n&apos;a pas pu être marqué « (restauré ...) » ; il porte donc le titre du projet dont il provient : %1</translation>
+        <translation>Le titre du projet restauré n&apos;a pas pu être marqué «&#xa0;(restauré ...)&#xa0;»&#xa0;; il porte donc le titre du projet dont il provient&#xa0;: %1</translation>
     </message>
     <message>
         <source>The restored project could not be opened to mark its title &quot;(restored ...)&quot;: %1</source>
-        <translation>Le projet restauré n&apos;a pas pu être ouvert pour marquer son titre « (restauré ...) » : %1</translation>
+        <translation>Le projet restauré n&apos;a pas pu être ouvert pour marquer son titre «&#xa0;(restauré ...)&#xa0;»&#xa0;: %1</translation>
     </message>
     <message>
         <source>The backup was restored INCOMPLETELY into:
 %1
 
 %2</source>
-        <translation>La sauvegarde a été restaurée de façon INCOMPLÈTE dans :
+        <translation>La sauvegarde a été restaurée de façon INCOMPLÈTE dans&#xa0;:
 %1
 
 %2</translation>
@@ -13350,16 +13350,16 @@ Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier 
     <message>
         <source>The backup was restored into:
 %1</source>
-        <translation>La sauvegarde a été restaurée dans :
+        <translation>La sauvegarde a été restaurée dans&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>Restore From Backup: Restored Incompletely</source>
-        <translation>Restaurer une sauvegarde : restaurée de façon incomplète</translation>
+        <translation>Restaurer une sauvegarde&#xa0;: restaurée de façon incomplète</translation>
     </message>
     <message>
         <source>Open it now? The project open now is closed first (it stays as it is).</source>
-        <translation>L&apos;ouvrir maintenant ? Le projet actuellement ouvert est d&apos;abord fermé (il reste tel quel).</translation>
+        <translation>L&apos;ouvrir maintenant&#xa0;? Le projet actuellement ouvert est d&apos;abord fermé (il reste tel quel).</translation>
     </message>
     <message>
         <source>Open Restored Project</source>
@@ -13391,11 +13391,11 @@ Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier 
     </message>
     <message>
         <source>Which kind of Markdown should be written?</source>
-        <translation>Quel type de Markdown faut-il écrire ?</translation>
+        <translation>Quel type de Markdown faut-il écrire&#xa0;?</translation>
     </message>
     <message>
         <source>Standard Markdown separates paragraphs with empty lines; use it for other programs. %1 Markdown writes one paragraph per line, like the documents inside a project.</source>
-        <translation>Le Markdown standard sépare les paragraphes par des lignes vides ; utilisez-le pour d&apos;autres programmes. Le Markdown %1 écrit un paragraphe par ligne, comme les documents à l&apos;intérieur d&apos;un projet.</translation>
+        <translation>Le Markdown standard sépare les paragraphes par des lignes vides&#xa0;; utilisez-le pour d&apos;autres programmes. Le Markdown %1 écrit un paragraphe par ligne, comme les documents à l&apos;intérieur d&apos;un projet.</translation>
     </message>
     <message>
         <source>Standard Markdown</source>
@@ -13433,7 +13433,7 @@ Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier 
     </message>
     <message>
         <source>The changes take effect after a restart. Restart %1 now?</source>
-        <translation>Les modifications prennent effet après un redémarrage. Redémarrer %1 maintenant ?</translation>
+        <translation>Les modifications prennent effet après un redémarrage. Redémarrer %1 maintenant&#xa0;?</translation>
     </message>
     <message>
         <source>Restart</source>
@@ -13455,7 +13455,7 @@ Les versions 0.70.0 à 0.90.4 les y conservaient. Les déplacer dans le dossier 
         <source>Add %1 to the application menu so you can start it like any other program and open projects by double-clicking them?
 
 You can do this later with Help &gt; Add to Application Menu.</source>
-        <translation>Ajouter %1 au menu des applications afin de pouvoir le démarrer comme n&apos;importe quel autre programme et d&apos;ouvrir des projets par un double-clic ?
+        <translation>Ajouter %1 au menu des applications afin de pouvoir le démarrer comme n&apos;importe quel autre programme et d&apos;ouvrir des projets par un double-clic&#xa0;?
 
 Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.</translation>
     </message>
@@ -13473,7 +13473,7 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
     </message>
     <message>
         <source>The AppImage could not be moved to %1 (%2). The menu entry starts it where it is; if you move the file yourself, choose Help &gt; Remove From Application Menu and then Add to Application Menu again.</source>
-        <translation>L&apos;AppImage n&apos;a pas pu être déplacée vers %1 (%2). L&apos;entrée de menu la lance là où elle se trouve ; si vous déplacez vous-même le fichier, choisissez Aide &gt; Retirer du menu des applications, puis de nouveau Ajouter au menu des applications.</translation>
+        <translation>L&apos;AppImage n&apos;a pas pu être déplacée vers %1 (%2). L&apos;entrée de menu la lance là où elle se trouve&#xa0;; si vous déplacez vous-même le fichier, choisissez Aide &gt; Retirer du menu des applications, puis de nouveau Ajouter au menu des applications.</translation>
     </message>
     <message>
         <source>Remove From &amp;Application Menu</source>
@@ -13481,7 +13481,7 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
     </message>
     <message>
         <source>The program&apos;s icon could not be copied, so the menu entry shows no icon.</source>
-        <translation>L&apos;icône du programme n&apos;a pas pu être copiée ; l&apos;entrée de menu n&apos;affiche donc aucune icône.</translation>
+        <translation>L&apos;icône du programme n&apos;a pas pu être copiée&#xa0;; l&apos;entrée de menu n&apos;affiche donc aucune icône.</translation>
     </message>
     <message numerus="yes">
         <source>Scrivener&apos;s style marks were taken out of %Ln document(s).</source>
@@ -13493,8 +13493,8 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
     <message numerus="yes">
         <source>Printed: %1 (%Ln page(s))</source>
         <translation>
-            <numerusform>Imprimé : %1 (%Ln page)</numerusform>
-            <numerusform>Imprimé : %1 (%Ln pages)</numerusform>
+            <numerusform>Imprimé&#xa0;: %1 (%Ln page)</numerusform>
+            <numerusform>Imprimé&#xa0;: %1 (%Ln pages)</numerusform>
         </translation>
     </message>
     <message>
@@ -13519,7 +13519,7 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
     </message>
     <message>
         <source>The backup could not be made: %1</source>
-        <translation>La sauvegarde n&apos;a pas pu être faite : %1</translation>
+        <translation>La sauvegarde n&apos;a pas pu être faite&#xa0;: %1</translation>
     </message>
     <message>
         <source>Your changes are saved. The backup made with this save is incomplete.
@@ -13927,7 +13927,7 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
     </message>
     <message>
         <source>Show or hide the binder, the collections and the inspector; layouts</source>
-        <translation>Afficher ou masquer le classeur, les collections et l&apos;inspecteur ; dispositions</translation>
+        <translation>Afficher ou masquer le classeur, les collections et l&apos;inspecteur&#xa0;; dispositions</translation>
     </message>
     <message>
         <source>Quick search (titles, synopses, text)</source>
@@ -13999,7 +13999,7 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
     </message>
     <message>
         <source>%1 in%2:</source>
-        <translation>%1 en%2 :</translation>
+        <translation>%1 en%2&#xa0;:</translation>
     </message>
     <message>
         <source>The toolbars are back in their standard places.</source>
@@ -14043,7 +14043,7 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
     </message>
     <message>
         <source>Name of the layout:</source>
-        <translation>Nom de la disposition :</translation>
+        <translation>Nom de la disposition&#xa0;:</translation>
     </message>
     <message>
         <source>My Layout</source>
@@ -14074,9 +14074,9 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
 
 Fonts can be installed here with Format &gt; Font &gt; Install Font Files, or by copying them into:
 %1</source>
-        <translation>Aucun gestionnaire de polices n&apos;a été trouvé sur cet ordinateur (KDE : Configuration du système &gt; Texte et polices &gt; Gestion des polices ; ou le paquet « font-manager »).
+        <translation>Aucun gestionnaire de polices n&apos;a été trouvé sur cet ordinateur (KDE&#xa0;: Configuration du système &gt; Texte et polices &gt; Gestion des polices&#xa0;; ou le paquet «&#xa0;font-manager&#xa0;»).
 
-Les polices peuvent être installées ici avec Format &gt; Police &gt; Installer des fichiers de police, ou en les copiant dans :
+Les polices peuvent être installées ici avec Format &gt; Police &gt; Installer des fichiers de police, ou en les copiant dans&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -14096,7 +14096,7 @@ Les polices peuvent être installées ici avec Format &gt; Police &gt; Installer
     <message>
         <source>New fonts in the font lists:
 %1</source>
-        <translation>Nouvelles polices dans les listes de polices :
+        <translation>Nouvelles polices dans les listes de polices&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -14145,7 +14145,7 @@ Les polices peuvent être installées ici avec Format &gt; Police &gt; Installer
     </message>
     <message>
         <source>Look once a day, at the program&apos;s start, whether a newer version of the program or of an installed add-on exists. Nothing about you is sent. Off: the program contacts nothing.</source>
-        <translation>Vérifie une fois par jour, au démarrage du programme, si une version plus récente du programme ou d&apos;un module complémentaire installé existe. Rien à votre sujet n&apos;est envoyé. Désactivé : le programme ne contacte rien.</translation>
+        <translation>Vérifie une fois par jour, au démarrage du programme, si une version plus récente du programme ou d&apos;un module complémentaire installé existe. Rien à votre sujet n&apos;est envoyé. Désactivé&#xa0;: le programme ne contacte rien.</translation>
     </message>
     <message>
         <source>Check for Updates Now</source>
@@ -14157,7 +14157,7 @@ Les polices peuvent être installées ici avec Format &gt; Police &gt; Installer
     </message>
     <message>
         <source>&amp;Developer Guide: Updates and Add-ons</source>
-        <translation>Guide du &amp;développeur : mises à jour et modules</translation>
+        <translation>Guide du &amp;développeur&#xa0;: mises à jour et modules</translation>
     </message>
     <message>
         <source>Install Font Files</source>
@@ -14172,28 +14172,28 @@ Les polices peuvent être installées ici avec Format &gt; Police &gt; Installer
 %2
 
 The fonts can be used at once. They stay in the program&apos;s folder: other programs do not see them (to use them elsewhere too, install them with Windows: right-click the font file &gt; Install).</source>
-        <translation>Installées pour Quillbinder (dans %1) :
+        <translation>Installées pour Quillbinder (dans %1)&#xa0;:
 %2
 
-Les polices sont utilisables tout de suite. Elles restent dans le dossier du programme : les autres programmes ne les voient pas (pour les utiliser aussi ailleurs, installez-les avec Windows : clic droit sur le fichier de police &gt; Installer).</translation>
+Les polices sont utilisables tout de suite. Elles restent dans le dossier du programme&#xa0;: les autres programmes ne les voient pas (pour les utiliser aussi ailleurs, installez-les avec Windows&#xa0;: clic droit sur le fichier de police &gt; Installer).</translation>
     </message>
     <message>
         <source>Installed for you (in %1):
 %2
 
 The fonts can be used at once; other programs see them after their next start.</source>
-        <translation>Installées pour vous (dans %1) :
+        <translation>Installées pour vous (dans %1)&#xa0;:
 %2
 
-Les polices sont utilisables tout de suite ; les autres programmes les voient après leur prochain démarrage.</translation>
+Les polices sont utilisables tout de suite&#xa0;; les autres programmes les voient après leur prochain démarrage.</translation>
     </message>
     <message>
         <source>The files are in %1; no new font families came with them (they were installed already).</source>
-        <translation>Les fichiers se trouvent dans %1 ; aucune nouvelle famille de polices n&apos;est venue avec eux (elles étaient déjà installées).</translation>
+        <translation>Les fichiers se trouvent dans %1&#xa0;; aucune nouvelle famille de polices n&apos;est venue avec eux (elles étaient déjà installées).</translation>
     </message>
     <message>
         <source>Not installed:</source>
-        <translation>Non installées :</translation>
+        <translation>Non installées&#xa0;:</translation>
     </message>
     <message>
         <source>Recent</source>
@@ -14213,11 +14213,11 @@ Les polices sont utilisables tout de suite ; les autres programmes les voient a
     </message>
     <message>
         <source>Icon:</source>
-        <translation>Icône :</translation>
+        <translation>Icône&#xa0;:</translation>
     </message>
     <message>
         <source>Give the selected documents the icon “%1”</source>
-        <translation>Donner l&apos;icône « %1 » aux documents sélectionnés</translation>
+        <translation>Donner l&apos;icône «&#xa0;%1&#xa0;» aux documents sélectionnés</translation>
     </message>
     <message>
         <source>Default Icon</source>
@@ -14229,7 +14229,7 @@ Les polices sont utilisables tout de suite ; les autres programmes les voient a
     </message>
     <message>
         <source>Developer Guide: Updates and Add-ons</source>
-        <translation>Guide du développeur : mises à jour et modules</translation>
+        <translation>Guide du développeur&#xa0;: mises à jour et modules</translation>
     </message>
     <message>
         <source>Compare with File</source>
@@ -14253,7 +14253,7 @@ Les polices sont utilisables tout de suite ; les autres programmes les voient a
         <source>Only %1 % of the text of &quot;%2&quot; is in what Compile makes of this project; 65 % are needed to call them related.
 
 The file may belong to another project, or Compile leaves out what the file has (documents with Include in Compile switched off, another compile group).</source>
-        <translation>Seuls %1 % du texte de « %2 » figurent dans ce que Compiler produit à partir de ce projet ; 65 % sont nécessaires pour les considérer comme apparentés.
+        <translation>Seuls %1 % du texte de «&#xa0;%2&#xa0;» figurent dans ce que Compiler produit à partir de ce projet&#xa0;; 65 % sont nécessaires pour les considérer comme apparentés.
 
 Le fichier appartient peut-être à un autre projet, ou Compiler omet ce que contient le fichier (documents dont Inclure dans la compilation est désactivé, autre groupe de compilation).</translation>
     </message>
@@ -14266,10 +14266,10 @@ Le fichier appartient peut-être à un autre projet, ou Compiler omet ce que con
 
 %n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
-            <numerusform>Écrit : %1
+            <numerusform>Écrit&#xa0;: %1
 
 %n modification y est marquée. Ouvrez-le dans Word ou LibreOffice pour l&apos;accepter ou la refuser. Le fichier que vous avez comparé est inchangé.</numerusform>
-            <numerusform>Écrit : %1
+            <numerusform>Écrit&#xa0;: %1
 
 %n modifications y sont marquées. Ouvrez-le dans Word ou LibreOffice pour accepter ou refuser chacune d&apos;elles. Le fichier que vous avez comparé est inchangé.</numerusform>
         </translation>
@@ -14279,10 +14279,10 @@ Le fichier appartient peut-être à un autre projet, ou Compiler omet ce que con
 
 %n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
-            <numerusform>Écrit : %1
+            <numerusform>Écrit&#xa0;: %1
 
 %n modification y est effectuée (les fichiers LibreOffice reçoivent directement les modifications, sans marques de modification). Le fichier que vous avez comparé est inchangé.</numerusform>
-            <numerusform>Écrit : %1
+            <numerusform>Écrit&#xa0;: %1
 
 %n modifications y sont effectuées (les fichiers LibreOffice reçoivent directement les modifications, sans marques de modification). Le fichier que vous avez comparé est inchangé.</numerusform>
         </translation>
@@ -14290,8 +14290,8 @@ Le fichier appartient peut-être à un autre projet, ou Compiler omet ce que con
     <message numerus="yes">
         <source>Taken into the project: %n place(s)</source>
         <translation>
-            <numerusform>Repris dans le projet : %n endroit</numerusform>
-            <numerusform>Repris dans le projet : %n endroits</numerusform>
+            <numerusform>Repris dans le projet&#xa0;: %n endroit</numerusform>
+            <numerusform>Repris dans le projet&#xa0;: %n endroits</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -14339,11 +14339,11 @@ Le fichier appartient peut-être à un autre projet, ou Compiler omet ce que con
 Work in Scrivener format: %2 saves your changes into the .scriv, so you can go on in Scrivener as well (not both programs at the same time).
 
 Convert: %2 makes a project of its own from it; the Scrivener project is not changed.</source>
-        <translation>« %1 » est un projet Scrivener.
+        <translation>«&#xa0;%1&#xa0;» est un projet Scrivener.
 
-Travailler au format Scrivener : %2 enregistre vos modifications dans le .scriv, de sorte que vous pouvez aussi continuer dans Scrivener (pas les deux programmes en même temps).
+Travailler au format Scrivener&#xa0;: %2 enregistre vos modifications dans le .scriv, de sorte que vous pouvez aussi continuer dans Scrivener (pas les deux programmes en même temps).
 
-Convertir : %2 en fait un projet qui lui est propre ; le projet Scrivener n&apos;est pas modifié.</translation>
+Convertir&#xa0;: %2 en fait un projet qui lui est propre&#xa0;; le projet Scrivener n&apos;est pas modifié.</translation>
     </message>
     <message>
         <source>Work in Scrivener Format</source>
@@ -14359,7 +14359,7 @@ Convertir : %2 en fait un projet qui lui est propre ; le projet Scrivener n&ap
 If both programs work on it at the same time, changes are lost. Open it anyway?</source>
         <translation>Scrivener a ouvert ce projet (%1), ou n&apos;a pas été fermé correctement.
 
-Si les deux programmes travaillent dessus en même temps, des modifications sont perdues. L&apos;ouvrir quand même ?</translation>
+Si les deux programmes travaillent dessus en même temps, des modifications sont perdues. L&apos;ouvrir quand même&#xa0;?</translation>
     </message>
     <message>
         <source>The project could not be opened.</source>
@@ -14367,11 +14367,11 @@ Si les deux programmes travaillent dessus en même temps, des modifications sont
     </message>
     <message>
         <source>1 document changed outside %1 since the last time; its new text was read.</source>
-        <translation>1 document a été modifié en dehors de %1 depuis la dernière fois ; son nouveau texte a été lu.</translation>
+        <translation>1 document a été modifié en dehors de %1 depuis la dernière fois&#xa0;; son nouveau texte a été lu.</translation>
     </message>
     <message>
         <source>%1 documents changed outside %2 since the last time; their new text was read.</source>
-        <translation>%1 documents ont été modifiés en dehors de %2 depuis la dernière fois ; leur nouveau texte a été lu.</translation>
+        <translation>%1 documents ont été modifiés en dehors de %2 depuis la dernière fois&#xa0;; leur nouveau texte a été lu.</translation>
     </message>
     <message>
         <source>Save As</source>
@@ -14389,11 +14389,11 @@ mais cette fenêtre n&apos;a pas pu quitter l&apos;original. Ouvrez le nouveau p
     </message>
     <message>
         <source>Saved as %1. The original stays as it was: %2</source>
-        <translation>Enregistré sous %1. L&apos;original reste tel qu&apos;il était : %2</translation>
+        <translation>Enregistré sous %1. L&apos;original reste tel qu&apos;il était&#xa0;: %2</translation>
     </message>
     <message>
         <source>This project is encrypted, and Scrivener cannot read encrypted files. To save it in Scrivener format, turn off the encryption of the project first (File &gt; Options &gt; Encryption); a copy in Quillbinder&apos;s format stays encrypted.</source>
-        <translation>Ce projet est chiffré, et Scrivener ne peut pas lire les fichiers chiffrés. Pour l&apos;enregistrer au format Scrivener, désactivez d&apos;abord le chiffrement du projet (Fichier &gt; Options &gt; Chiffrement) ; une copie au format Quillbinder reste chiffrée.</translation>
+        <translation>Ce projet est chiffré, et Scrivener ne peut pas lire les fichiers chiffrés. Pour l&apos;enregistrer au format Scrivener, désactivez d&apos;abord le chiffrement du projet (Fichier &gt; Options &gt; Chiffrement)&#xa0;; une copie au format Quillbinder reste chiffrée.</translation>
     </message>
     <message>
         <source>Save a Copy as Scrivener Project</source>
@@ -14408,7 +14408,7 @@ mais cette fenêtre n&apos;a pas pu quitter l&apos;original. Ouvrez le nouveau p
 %1
 
 The project you are working on stays where it is.</source>
-        <translation>Une copie du projet a été enregistrée au format Scrivener :
+        <translation>Une copie du projet a été enregistrée au format Scrivener&#xa0;:
 %1
 
 Le projet sur lequel vous travaillez reste là où il est.</translation>
@@ -14422,7 +14422,7 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
 %2
 
 The project you are working on stays where it is.</source>
-        <translation>Une copie du projet a été enregistrée au format propre à %1 :
+        <translation>Une copie du projet a été enregistrée au format propre à %1&#xa0;:
 %2
 
 Le projet sur lequel vous travaillez reste là où il est.</translation>
@@ -14438,8 +14438,8 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     <message numerus="yes">
         <source>Which kind of object should %n sheet(s) become?</source>
         <translation>
-            <numerusform>Quel type d&apos;objet doit devenir %n fiche ?</numerusform>
-            <numerusform>Quel type d&apos;objet doivent devenir %n fiches ?</numerusform>
+            <numerusform>Quel type d&apos;objet doit devenir %n fiche&#xa0;?</numerusform>
+            <numerusform>Quel type d&apos;objet doivent devenir %n fiches&#xa0;?</numerusform>
         </translation>
     </message>
     <message>
@@ -14453,12 +14453,12 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     <message>
         <source>The welcome project is already there:
 %1</source>
-        <translation>Le projet de bienvenue existe déjà :
+        <translation>Le projet de bienvenue existe déjà&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>Open it as you left it, or make a fresh copy to start over. A fresh copy replaces this one: what you changed in it goes to the desktop&apos;s trash.</source>
-        <translation>Ouvrez-le tel que vous l&apos;avez laissé, ou faites-en une nouvelle copie pour recommencer. Une nouvelle copie remplace celui-ci : ce que vous y avez modifié va à la corbeille du bureau.</translation>
+        <translation>Ouvrez-le tel que vous l&apos;avez laissé, ou faites-en une nouvelle copie pour recommencer. Une nouvelle copie remplace celui-ci&#xa0;: ce que vous y avez modifié va à la corbeille du bureau.</translation>
     </message>
     <message>
         <source>Open the Welcome Project</source>
@@ -14471,13 +14471,13 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     <message>
         <source>The old welcome project could not be put aside:
 %1</source>
-        <translation>L&apos;ancien projet de bienvenue n&apos;a pas pu être mis de côté :
+        <translation>L&apos;ancien projet de bienvenue n&apos;a pas pu être mis de côté&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>The welcome project could not be made:
 %1</source>
-        <translation>Le projet de bienvenue n&apos;a pas pu être créé :
+        <translation>Le projet de bienvenue n&apos;a pas pu être créé&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -14498,7 +14498,7 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     </message>
     <message>
         <source>Placeholders are replaced when you compile: in the text, in titles of documents, in section layouts, and in headers and footers. Insert numbers and the most common ones with Insert &gt; Auto Number and Insert &gt; Placeholders.</source>
-        <translation>Les espaces réservés sont remplacés lors de la compilation : dans le texte, dans les titres des documents, dans les dispositions de section, et dans les en-têtes et pieds de page. Insérez des numéros et les plus courants avec Insertion &gt; Numérotation automatique et Insertion &gt; Espaces réservés.</translation>
+        <translation>Les espaces réservés sont remplacés lors de la compilation&#xa0;: dans le texte, dans les titres des documents, dans les dispositions de section, et dans les en-têtes et pieds de page. Insérez des numéros et les plus courants avec Insertion &gt; Numérotation automatique et Insertion &gt; Espaces réservés.</translation>
     </message>
     <message>
         <source>1, 2, 3 … (a counter that goes up each time)</source>
@@ -14510,11 +14510,11 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     </message>
     <message>
         <source>a counter of its own called &quot;name&quot; (works with every number above: &lt;$W:chapter&gt;)</source>
-        <translation>un compteur à part appelé « name » (fonctionne avec chaque numéro ci-dessus : &lt;$W:chapter&gt;)</translation>
+        <translation>un compteur à part appelé «&#xa0;name&#xa0;» (fonctionne avec chaque numéro ci-dessus&#xa0;: &lt;$W:chapter&gt;)</translation>
     </message>
     <message>
         <source>the title of the document (in headers and footers of printouts: what is printed)</source>
-        <translation>le titre du document (dans les en-têtes et pieds de page des impressions : ce qui est imprimé)</translation>
+        <translation>le titre du document (dans les en-têtes et pieds de page des impressions&#xa0;: ce qui est imprimé)</translation>
     </message>
     <message>
         <source>the title of the project</source>
@@ -14538,7 +14538,7 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     </message>
     <message>
         <source>your street (File &gt; Options &gt; General &gt; Author Information; also &lt;$city&gt;, &lt;$state&gt;, &lt;$zip&gt;, &lt;$country&gt;)</source>
-        <translation>votre rue (Fichier &gt; Options &gt; Général &gt; Informations sur l&apos;auteur ; aussi &lt;$city&gt;, &lt;$state&gt;, &lt;$zip&gt;, &lt;$country&gt;)</translation>
+        <translation>votre rue (Fichier &gt; Options &gt; Général &gt; Informations sur l&apos;auteur&#xa0;; aussi &lt;$city&gt;, &lt;$state&gt;, &lt;$zip&gt;, &lt;$country&gt;)</translation>
     </message>
     <message>
         <source>your phone number</source>
@@ -14550,7 +14550,7 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     </message>
     <message>
         <source>your whole address: street, ZIP and city, state, country on lines of their own</source>
-        <translation>votre adresse complète : rue, code postal et ville, région, pays, chacun sur sa propre ligne</translation>
+        <translation>votre adresse complète&#xa0;: rue, code postal et ville, région, pays, chacun sur sa propre ligne</translation>
     </message>
     <message>
         <source>the number of words compiled</source>
@@ -14594,11 +14594,11 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     </message>
     <message>
         <source>Web pages are imported by the add-on “Web Page Import”, which is not installed or is switched off.</source>
-        <translation>Les pages web sont importées par le module complémentaire « Web Page Import », qui n&apos;est pas installé ou est désactivé.</translation>
+        <translation>Les pages web sont importées par le module complémentaire «&#xa0;Web Page Import&#xa0;», qui n&apos;est pas installé ou est désactivé.</translation>
     </message>
     <message>
         <source>Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager switches add-ons on and off.</source>
-        <translation>Installez-le avec Aide &gt; Modules et mises à jour &gt; Installer une mise à jour ou un module ; Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules active et désactive les modules complémentaires.</translation>
+        <translation>Installez-le avec Aide &gt; Modules et mises à jour &gt; Installer une mise à jour ou un module&#xa0;; Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules active et désactive les modules complémentaires.</translation>
     </message>
     <message>
         <source>Add-on Manager…</source>
@@ -14674,7 +14674,7 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     </message>
     <message>
         <source>Audio and video need the add-on &quot;Media Playback&quot;</source>
-        <translation>L&apos;audio et la vidéo nécessitent le module complémentaire « Media Playback »</translation>
+        <translation>L&apos;audio et la vidéo nécessitent le module complémentaire «&#xa0;Media Playback&#xa0;»</translation>
     </message>
     <message>
         <source>Skip &amp;Back %1 Seconds</source>
@@ -14783,16 +14783,16 @@ Le projet sur lequel vous travaillez reste là où il est.</translation>
     <message>
         <source>Some documents could not be updated:
 %1</source>
-        <translation>Certains documents n&apos;ont pas pu être mis à jour :
+        <translation>Certains documents n&apos;ont pas pu être mis à jour&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>Use the script format &quot;%1&quot; in this project?
 
 The scripts of the project get the new layout. Elements keep their text; an element the new format does not have becomes the element of the same kind.</source>
-        <translation>Utiliser le format de script « %1 » dans ce projet ?
+        <translation>Utiliser le format de script «&#xa0;%1&#xa0;» dans ce projet&#xa0;?
 
-Les scripts du projet reçoivent la nouvelle disposition. Les éléments conservent leur texte ; un élément que le nouveau format n&apos;a pas devient l&apos;élément du même type.</translation>
+Les scripts du projet reçoivent la nouvelle disposition. Les éléments conservent leur texte&#xa0;; un élément que le nouveau format n&apos;a pas devient l&apos;élément du même type.</translation>
     </message>
     <message>
         <source>
@@ -14800,7 +14800,7 @@ Les scripts du projet reçoivent la nouvelle disposition. Les éléments conserv
 No element of the same kind exists for: %1. Their paragraphs become general text that keeps its look.</source>
         <translation>
 
-Aucun élément du même type n&apos;existe pour : %1. Leurs paragraphes deviennent du texte général qui conserve son aspect.</translation>
+Aucun élément du même type n&apos;existe pour&#xa0;: %1. Leurs paragraphes deviennent du texte général qui conserve son aspect.</translation>
     </message>
     <message>
         <source>Continued from the end.</source>
@@ -14816,11 +14816,11 @@ Aucun élément du même type n&apos;existe pour : %1. Leurs paragraphes devien
     </message>
     <message>
         <source>In &quot;%1&quot;.</source>
-        <translation>Dans « %1 ».</translation>
+        <translation>Dans «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>No other document has it; continued from the %1.</source>
-        <translation>Aucun autre document ne le contient ; reprise depuis %1.</translation>
+        <translation>Aucun autre document ne le contient&#xa0;; reprise depuis %1.</translation>
     </message>
     <message>
         <source>end</source>
@@ -14853,8 +14853,8 @@ Aucun élément du même type n&apos;existe pour : %1. Leurs paragraphes devien
     <message numerus="yes">
         <source>Delete all %Ln snapshot(s) of %1 forever?</source>
         <translation>
-            <numerusform>Supprimer définitivement %Ln instantané de %1 ?</numerusform>
-            <numerusform>Supprimer définitivement les %Ln instantanés de %1 ?</numerusform>
+            <numerusform>Supprimer définitivement %Ln instantané de %1&#xa0;?</numerusform>
+            <numerusform>Supprimer définitivement les %Ln instantanés de %1&#xa0;?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -14877,7 +14877,7 @@ Aucun élément du même type n&apos;existe pour : %1. Leurs paragraphes devien
     </message>
     <message>
         <source>They take %1. The texts stay as they are now; only their earlier versions go, also those of documents in the Trash. This cannot be undone: a backup (File &gt; Back Up) beforehand is a good idea.</source>
-        <translation>Ils occupent %1. Les textes restent tels qu&apos;ils sont maintenant ; seules leurs versions antérieures disparaissent, y compris celles des documents de la corbeille. Cette action est irréversible : une sauvegarde préalable (Fichier &gt; Sauvegarde) est une bonne idée.</translation>
+        <translation>Ils occupent %1. Les textes restent tels qu&apos;ils sont maintenant&#xa0;; seules leurs versions antérieures disparaissent, y compris celles des documents de la corbeille. Cette action est irréversible&#xa0;: une sauvegarde préalable (Fichier &gt; Sauvegarde) est une bonne idée.</translation>
     </message>
     <message>
         <source>Delete Snapshots</source>
@@ -14893,7 +14893,7 @@ Aucun élément du même type n&apos;existe pour : %1. Leurs paragraphes devien
     </message>
     <message>
         <source>Cannot write %1: %2</source>
-        <translation>Impossible d&apos;écrire %1 : %2</translation>
+        <translation>Impossible d&apos;écrire %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>The project&apos;s settings were saved to %1.</source>
@@ -14920,25 +14920,25 @@ Aucun élément du même type n&apos;existe pour : %1. Leurs paragraphes devien
     </message>
     <message>
         <source>The settings as they were before are kept in %1; load that file to go back.</source>
-        <translation>Les paramètres tels qu&apos;ils étaient auparavant sont conservés dans %1 ; chargez ce fichier pour revenir en arrière.</translation>
+        <translation>Les paramètres tels qu&apos;ils étaient auparavant sont conservés dans %1&#xa0;; chargez ce fichier pour revenir en arrière.</translation>
     </message>
     <message>
         <source>Some documents could not follow the new formatting:
 %1</source>
-        <translation>Certains documents n&apos;ont pas pu suivre la nouvelle mise en forme :
+        <translation>Certains documents n&apos;ont pas pu suivre la nouvelle mise en forme&#xa0;:
 %1</translation>
     </message>
     <message>
         <source>Style “%1” kept: the text uses it.</source>
-        <translation>Style « %1 » conservé : le texte l&apos;utilise.</translation>
+        <translation>Style «&#xa0;%1&#xa0;» conservé&#xa0;: le texte l&apos;utilise.</translation>
     </message>
     <message>
         <source>The styles in the file could not be read; the project keeps its styles.</source>
-        <translation>Les styles du fichier n&apos;ont pas pu être lus ; le projet conserve ses styles.</translation>
+        <translation>Les styles du fichier n&apos;ont pas pu être lus&#xa0;; le projet conserve ses styles.</translation>
     </message>
     <message>
         <source>The script format in the file could not be read; the project keeps its own.</source>
-        <translation>Le format de script du fichier n&apos;a pas pu être lu ; le projet conserve le sien.</translation>
+        <translation>Le format de script du fichier n&apos;a pas pu être lu&#xa0;; le projet conserve le sien.</translation>
     </message>
     <message>
         <source>&amp;Edit Style</source>
@@ -14962,7 +14962,7 @@ Aucun élément du même type n&apos;existe pour : %1. Leurs paragraphes devien
     </message>
     <message>
         <source>Not changed, because their file cannot be read (such a file is never written over): %1</source>
-        <translation>Non modifiés, car leur fichier ne peut pas être lu (un tel fichier n&apos;est jamais écrasé) : %1</translation>
+        <translation>Non modifiés, car leur fichier ne peut pas être lu (un tel fichier n&apos;est jamais écrasé)&#xa0;: %1</translation>
     </message>
     <message>
         <source>New Style From Selection</source>
@@ -14984,7 +14984,7 @@ Aucun élément du même type n&apos;existe pour : %1. Leurs paragraphes devien
         <source>Delete the style “%1”?
 
 Text that uses it keeps its look as formatting set by hand, but is no longer connected to a style.</source>
-        <translation>Supprimer le style « %1 » ?
+        <translation>Supprimer le style «&#xa0;%1&#xa0;»&#xa0;?
 
 Le texte qui l&apos;utilise conserve son aspect sous forme de mise en forme manuelle, mais n&apos;est plus relié à un style.</translation>
     </message>
@@ -15006,7 +15006,7 @@ Le texte qui l&apos;utilise conserve son aspect sous forme de mise en forme manu
 Replace it with the imported definition? Text that uses it is updated.</source>
         <translation>1 style de ce projet porte le même nom qu&apos;un style importé mais a un aspect différent.
 
-Le remplacer par la définition importée ? Le texte qui l&apos;utilise est mis à jour.</translation>
+Le remplacer par la définition importée&#xa0;? Le texte qui l&apos;utilise est mis à jour.</translation>
     </message>
     <message>
         <source>%1 styles of this project have the same name as imported ones but look different.
@@ -15014,7 +15014,7 @@ Le remplacer par la définition importée ? Le texte qui l&apos;utilise est mis
 Replace them with the imported definitions? Text that uses them is updated.</source>
         <translation>%1 styles de ce projet portent le même nom que des styles importés mais ont un aspect différent.
 
-Les remplacer par les définitions importées ? Le texte qui les utilise est mis à jour.</translation>
+Les remplacer par les définitions importées&#xa0;? Le texte qui les utilise est mis à jour.</translation>
     </message>
     <message>
         <source>%1 new, %2 replaced, %3 left as they are.</source>
@@ -15030,7 +15030,7 @@ Fichier ▸ Options ▸ Édition rétablit les styles intégrés.</translation>
     </message>
     <message>
         <source>Redefine No Style From Selection</source>
-        <translation>Redéfinir « Aucun style » à partir de la sélection</translation>
+        <translation>Redéfinir «&#xa0;Aucun style&#xa0;» à partir de la sélection</translation>
     </message>
     <message>
         <source>Click into text that has the formatting the main text should get first.</source>
@@ -15058,11 +15058,11 @@ Line spacing: %3
 First line indent: %4
 Space after paragraphs: %5 pt
 Alignment: %6</source>
-        <translation>Police : %1, %2 pt
-Interligne : %3
-Retrait de la première ligne : %4
-Espace après les paragraphes : %5 pt
-Alignement : %6</translation>
+        <translation>Police&#xa0;: %1, %2 pt
+Interligne&#xa0;: %3
+Retrait de la première ligne&#xa0;: %4
+Espace après les paragraphes&#xa0;: %5 pt
+Alignement&#xa0;: %6</translation>
     </message>
     <message>
         <source>automatic serif font</source>
@@ -15072,7 +15072,7 @@ Alignement : %6</translation>
         <source>The main text style of the project already has this formatting:
 
 %1</source>
-        <translation>Le style du texte principal du projet a déjà cette mise en forme :
+        <translation>Le style du texte principal du projet a déjà cette mise en forme&#xa0;:
 
 %1</translation>
     </message>
@@ -15082,11 +15082,11 @@ Alignement : %6</translation>
 %1
 
 All text without a style in the whole project takes it over, also text with a font, size or spacing of its own. Styles keep what they set themselves; the rest of their look follows the main text style. Project &gt; Project Settings &gt; Formatting shows the same settings.</source>
-        <translation>Faire de la mise en forme au curseur le style du texte principal du projet (« Aucun style ») ?
+        <translation>Faire de la mise en forme au curseur le style du texte principal du projet («&#xa0;Aucun style&#xa0;»)&#xa0;?
 
 %1
 
-Tout le texte sans style de l&apos;ensemble du projet la reprend, y compris le texte ayant une police, une taille ou un espacement propres. Les styles conservent ce qu&apos;ils définissent eux-mêmes ; le reste de leur aspect suit le style du texte principal. Projet &gt; Paramètres du projet &gt; Mise en forme affiche les mêmes réglages.</translation>
+Tout le texte sans style de l&apos;ensemble du projet la reprend, y compris le texte ayant une police, une taille ou un espacement propres. Les styles conservent ce qu&apos;ils définissent eux-mêmes&#xa0;; le reste de leur aspect suit le style du texte principal. Projet &gt; Paramètres du projet &gt; Mise en forme affiche les mêmes réglages.</translation>
     </message>
     <message>
         <source>This project is open in another %1 window on this computer.
@@ -15094,13 +15094,13 @@ Tout le texte sans style de l&apos;ensemble du projet la reprend, y compris le t
 Opening it twice can lose changes. Open it anyway?</source>
         <translation>Ce projet est ouvert dans une autre fenêtre de %1 sur cet ordinateur.
 
-L&apos;ouvrir deux fois peut faire perdre des modifications. L&apos;ouvrir quand même ?</translation>
+L&apos;ouvrir deux fois peut faire perdre des modifications. L&apos;ouvrir quand même&#xa0;?</translation>
     </message>
     <message>
         <source>This project is open on the computer “%1”%2 since %3 (its last sign of life: %4).
 
 If it is open here as well, the two computers can overwrite each other&apos;s work. Close it there first and let your sync program finish, then open it here.</source>
-        <translation>Ce projet est ouvert sur l&apos;ordinateur « %1 »%2 depuis %3 (dernier signe de vie : %4).
+        <translation>Ce projet est ouvert sur l&apos;ordinateur «&#xa0;%1&#xa0;»%2 depuis %3 (dernier signe de vie&#xa0;: %4).
 
 S&apos;il est aussi ouvert ici, les deux ordinateurs peuvent écraser le travail l&apos;un de l&apos;autre. Fermez-le d&apos;abord là-bas et laissez votre programme de synchronisation terminer, puis ouvrez-le ici.</translation>
     </message>
@@ -15116,7 +15116,7 @@ S&apos;il est aussi ouvert ici, les deux ordinateurs peuvent écraser le travail
         <source>This project was not closed on the computer “%1”: its last sign of life there was %2.
 
 If the project is closed there, or that computer is switched off, open it here. Let your sync program finish first.</source>
-        <translation>Ce projet n&apos;a pas été fermé sur l&apos;ordinateur « %1 » : son dernier signe de vie là-bas était %2.
+        <translation>Ce projet n&apos;a pas été fermé sur l&apos;ordinateur «&#xa0;%1&#xa0;»&#xa0;: son dernier signe de vie là-bas était %2.
 
 Si le projet est fermé là-bas, ou si cet ordinateur est éteint, ouvrez-le ici. Laissez d&apos;abord votre programme de synchronisation terminer.</translation>
     </message>
@@ -15132,9 +15132,9 @@ Si le projet est fermé là-bas, ou si cet ordinateur est éteint, ouvrez-le ici
         <source>The project was opened on the computer “%1” at %2 while it is open here.
 
 Work on it on one computer at a time: changes made on both can get in each other&apos;s way. Your changes up to now are saved. Close the project here?</source>
-        <translation>Le projet a été ouvert sur l&apos;ordinateur « %1 » à %2 alors qu&apos;il est ouvert ici.
+        <translation>Le projet a été ouvert sur l&apos;ordinateur «&#xa0;%1&#xa0;» à %2 alors qu&apos;il est ouvert ici.
 
-Travaillez dessus sur un seul ordinateur à la fois : les modifications faites sur les deux peuvent se gêner. Vos modifications jusqu&apos;à présent sont enregistrées. Fermer le projet ici ?</translation>
+Travaillez dessus sur un seul ordinateur à la fois&#xa0;: les modifications faites sur les deux peuvent se gêner. Vos modifications jusqu&apos;à présent sont enregistrées. Fermer le projet ici&#xa0;?</translation>
     </message>
     <message>
         <source>Close the Project Here</source>
@@ -15154,15 +15154,15 @@ Travaillez dessus sur un seul ordinateur à la fois : les modifications faites 
     </message>
     <message>
         <source>“%1” has this document open or has changed it (it opened the project at %2).</source>
-        <translation>« %1 » a ce document ouvert ou l&apos;a modifié (il a ouvert le projet à %2).</translation>
+        <translation>«&#xa0;%1&#xa0;» a ce document ouvert ou l&apos;a modifié (il a ouvert le projet à %2).</translation>
     </message>
     <message>
         <source>A hint only: nothing is blocked. It can be some minutes old, as your sync program carries it.</source>
-        <translation>Simple indication : rien n&apos;est bloqué. Elle peut dater de quelques minutes, car c&apos;est votre programme de synchronisation qui la transmet.</translation>
+        <translation>Simple indication&#xa0;: rien n&apos;est bloqué. Elle peut dater de quelques minutes, car c&apos;est votre programme de synchronisation qui la transmet.</translation>
     </message>
     <message>
         <source>“%1” works on documents in here.</source>
-        <translation>« %1 » travaille ici sur des documents.</translation>
+        <translation>«&#xa0;%1&#xa0;» travaille ici sur des documents.</translation>
     </message>
     <message>
         <source>” and “</source>
@@ -15182,7 +15182,7 @@ Travaillez dessus sur un seul ordinateur à la fois : les modifications faites 
     </message>
     <message>
         <source>“%1”: its text has not arrived on this computer yet; it is shown empty and cannot be edited until the project is opened again.</source>
-        <translation>« %1 » : son texte n&apos;est pas encore arrivé sur cet ordinateur ; il est affiché vide et ne peut pas être modifié avant la réouverture du projet.</translation>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;: son texte n&apos;est pas encore arrivé sur cet ordinateur&#xa0;; il est affiché vide et ne peut pas être modifié avant la réouverture du projet.</translation>
     </message>
     <message numerus="yes">
         <source>... and %n more</source>
@@ -15220,7 +15220,7 @@ Ils sont affichés vides, ne peuvent pas être modifiés et ne sont jamais écra
 %2
 
 A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. To avoid this, work on the project on one computer at a time.</source>
-        <translation>Certains fichiers du projet ont été modifiés ailleurs (sur un autre ordinateur par votre programme de synchronisation, ou par un autre programme) après que %1 les a lus, et ont aussi été modifiés ici. Les autres versions ont été conservées avant l&apos;enregistrement de vos modifications :
+        <translation>Certains fichiers du projet ont été modifiés ailleurs (sur un autre ordinateur par votre programme de synchronisation, ou par un autre programme) après que %1 les a lus, et ont aussi été modifiés ici. Les autres versions ont été conservées avant l&apos;enregistrement de vos modifications&#xa0;:
 
 %2
 
@@ -15232,7 +15232,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Other versions are still kept; only this notice stays away until you quit the program.</source>
-        <translation>Les autres versions sont toujours conservées ; seul cet avis disparaît jusqu&apos;à ce que vous quittiez le programme.</translation>
+        <translation>Les autres versions sont toujours conservées&#xa0;; seul cet avis disparaît jusqu&apos;à ce que vous quittiez le programme.</translation>
     </message>
     <message>
         <source>&amp;Speech Transcription…</source>
@@ -15264,7 +15264,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>The add-on “%1” %2.</source>
-        <translation>Le module complémentaire « %1 » %2.</translation>
+        <translation>Le module complémentaire «&#xa0;%1&#xa0;» %2.</translation>
     </message>
     <message>
         <source>&amp;Translation Helper…</source>
@@ -15308,7 +15308,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>The file to send does not exist: %1</source>
-        <translation>Le fichier à envoyer n&apos;existe pas : %1</translation>
+        <translation>Le fichier à envoyer n&apos;existe pas&#xa0;: %1</translation>
     </message>
     <message>
         <source>The document to add to is not a text document of the project (any more).</source>
@@ -15332,7 +15332,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>The Draft folder takes text only; choose a folder outside the Draft for pictures and files.</source>
-        <translation>Le dossier du manuscrit n&apos;accepte que du texte ; choisissez un dossier en dehors du manuscrit pour les images et les fichiers.</translation>
+        <translation>Le dossier du manuscrit n&apos;accepte que du texte&#xa0;; choisissez un dossier en dehors du manuscrit pour les images et les fichiers.</translation>
     </message>
     <message>
         <source>The note could not be imported.</source>
@@ -15423,11 +15423,11 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Profile:</source>
-        <translation>Profil :</translation>
+        <translation>Profil&#xa0;:</translation>
     </message>
     <message>
         <source>The profile in use: %1. A click lists the profiles.</source>
-        <translation>Le profil en cours d&apos;utilisation : %1. Un clic affiche la liste des profils.</translation>
+        <translation>Le profil en cours d&apos;utilisation&#xa0;: %1. Un clic affiche la liste des profils.</translation>
     </message>
     <message>
         <source>Label</source>
@@ -15443,7 +15443,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>The profile sets another language; it takes effect when the program is started again.</source>
-        <translation>Le profil définit une autre langue ; elle prend effet au prochain démarrage du programme.</translation>
+        <translation>Le profil définit une autre langue&#xa0;; elle prend effet au prochain démarrage du programme.</translation>
     </message>
     <message>
         <source>&amp;Read Aloud</source>
@@ -15503,15 +15503,15 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu)</source>
-        <translation>Menu : tous les menus du programme (appuyez sur Alt, ou sur Alt et la lettre d&apos;un menu)</translation>
+        <translation>Menu&#xa0;: tous les menus du programme (appuyez sur Alt, ou sur Alt et la lettre d&apos;un menu)</translation>
     </message>
     <message>
         <source>Menu: all the menus of the program (press Alt, or Alt and the letter of a menu). %1 switches the small interface off and on</source>
-        <translation>Menu : tous les menus du programme (appuyez sur Alt, ou sur Alt et la lettre d&apos;un menu). %1 active et désactive la petite interface</translation>
+        <translation>Menu&#xa0;: tous les menus du programme (appuyez sur Alt, ou sur Alt et la lettre d&apos;un menu). %1 active et désactive la petite interface</translation>
     </message>
     <message>
         <source>Style: choose a style for the paragraph</source>
-        <translation>Style : choisir un style pour le paragraphe</translation>
+        <translation>Style&#xa0;: choisir un style pour le paragraphe</translation>
     </message>
     <message>
         <source>Labels and icons of the selected documents</source>
@@ -15523,15 +15523,15 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Record only: the sound is kept and its text can be written later</source>
-        <translation>Enregistrer seulement : le son est conservé et son texte pourra être écrit plus tard</translation>
+        <translation>Enregistrer seulement&#xa0;: le son est conservé et son texte pourra être écrit plus tard</translation>
     </message>
     <message>
         <source>Record Only is off: the installed Speech Transcription add-on is too old. Update it in the Add-on Manager.</source>
-        <translation>Enregistrer seulement est désactivé : le module complémentaire Speech Transcription installé est trop ancien. Mettez-le à jour dans le Gestionnaire de modules.</translation>
+        <translation>Enregistrer seulement est désactivé&#xa0;: le module complémentaire Speech Transcription installé est trop ancien. Mettez-le à jour dans le Gestionnaire de modules.</translation>
     </message>
     <message>
         <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
-        <translation>Enregistrer seulement est désactivé : il nécessite le module complémentaire Speech Transcription, qui n&apos;est pas installé. Le Gestionnaire de modules peut l&apos;ajouter.</translation>
+        <translation>Enregistrer seulement est désactivé&#xa0;: il nécessite le module complémentaire Speech Transcription, qui n&apos;est pas installé. Le Gestionnaire de modules peut l&apos;ajouter.</translation>
     </message>
     <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
@@ -15551,7 +15551,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Live Sync cannot take this project now: %1</source>
-        <translation>Live Sync ne peut pas prendre ce projet en charge pour le moment : %1</translation>
+        <translation>Live Sync ne peut pas prendre ce projet en charge pour le moment&#xa0;: %1</translation>
     </message>
     <message>
         <source>Close and Stop Hosting</source>
@@ -15560,8 +15560,8 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     <message numerus="yes">
         <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
-            <numerusform>%n autre appareil travaille sur « %1 » par l&apos;intermédiaire de cet appareil. La fermeture de la dernière fenêtre arrête l&apos;hébergement : il ne pourra pas modifier le projet tant qu&apos;il ne sera pas de nouveau hébergé. Activez « Continuer l&apos;hébergement à la fermeture de la dernière fenêtre » dans Fichier &gt; Options &gt; Live Sync pour poursuivre l&apos;hébergement.</numerusform>
-            <numerusform>%n autres appareils travaillent sur « %1 » par l&apos;intermédiaire de cet appareil. La fermeture de la dernière fenêtre arrête l&apos;hébergement : ils ne pourront pas modifier le projet tant qu&apos;il ne sera pas de nouveau hébergé. Activez « Continuer l&apos;hébergement à la fermeture de la dernière fenêtre » dans Fichier &gt; Options &gt; Live Sync pour poursuivre l&apos;hébergement.</numerusform>
+            <numerusform>%n autre appareil travaille sur «&#xa0;%1&#xa0;» par l&apos;intermédiaire de cet appareil. La fermeture de la dernière fenêtre arrête l&apos;hébergement&#xa0;: il ne pourra pas modifier le projet tant qu&apos;il ne sera pas de nouveau hébergé. Activez «&#xa0;Continuer l&apos;hébergement à la fermeture de la dernière fenêtre&#xa0;» dans Fichier &gt; Options &gt; Live Sync pour poursuivre l&apos;hébergement.</numerusform>
+            <numerusform>%n autres appareils travaillent sur «&#xa0;%1&#xa0;» par l&apos;intermédiaire de cet appareil. La fermeture de la dernière fenêtre arrête l&apos;hébergement&#xa0;: ils ne pourront pas modifier le projet tant qu&apos;il ne sera pas de nouveau hébergé. Activez «&#xa0;Continuer l&apos;hébergement à la fermeture de la dernière fenêtre&#xa0;» dans Fichier &gt; Options &gt; Live Sync pour poursuivre l&apos;hébergement.</numerusform>
         </translation>
     </message>
     <message>
@@ -15582,31 +15582,31 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>The copy could not be saved: %1</source>
-        <translation>La copie n&apos;a pas pu être enregistrée : %1</translation>
+        <translation>La copie n&apos;a pas pu être enregistrée&#xa0;: %1</translation>
     </message>
     <message>
         <source>The draft is kept as the new document &quot;%1&quot;.</source>
-        <translation>Le brouillon est conservé comme nouveau document « %1 ».</translation>
+        <translation>Le brouillon est conservé comme nouveau document «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>The draft cannot be shown: no temporary file.</source>
-        <translation>Le brouillon ne peut pas être affiché : aucun fichier temporaire.</translation>
+        <translation>Le brouillon ne peut pas être affiché&#xa0;: aucun fichier temporaire.</translation>
     </message>
     <message>
         <source>The draft cannot be shown: %1</source>
-        <translation>Le brouillon ne peut pas être affiché : %1</translation>
+        <translation>Le brouillon ne peut pas être affiché&#xa0;: %1</translation>
     </message>
     <message>
         <source>Recovery draft of &quot;%1&quot;</source>
-        <translation>Brouillon de récupération de « %1 »</translation>
+        <translation>Brouillon de récupération de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>The draft is shown for reading only: &quot;%1&quot; cannot be changed here now (%2).</source>
-        <translation>Le brouillon est affiché en lecture seule : « %1 » ne peut pas être modifié ici pour le moment (%2).</translation>
+        <translation>Le brouillon est affiché en lecture seule&#xa0;: «&#xa0;%1&#xa0;» ne peut pas être modifié ici pour le moment (%2).</translation>
     </message>
     <message>
         <source>&quot;%1&quot; cannot be taken over now: %2.</source>
-        <translation>« %1 » ne peut pas être repris pour le moment : %2.</translation>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être repris pour le moment&#xa0;: %2.</translation>
     </message>
     <message>
         <source>Before taking over a recovery draft</source>
@@ -15614,31 +15614,31 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Nothing was changed: the snapshot of the present text could not be made (%1).</source>
-        <translation>Rien n&apos;a été modifié : l&apos;instantané du texte actuel n&apos;a pas pu être pris (%1).</translation>
+        <translation>Rien n&apos;a été modifié&#xa0;: l&apos;instantané du texte actuel n&apos;a pas pu être pris (%1).</translation>
     </message>
     <message>
         <source>The draft&apos;s text could not be saved: %1</source>
-        <translation>Le texte du brouillon n&apos;a pas pu être enregistré : %1</translation>
+        <translation>Le texte du brouillon n&apos;a pas pu être enregistré&#xa0;: %1</translation>
     </message>
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
-        <translation>Le texte du brouillon est maintenant le texte de « %1 » ; un instantané du texte précédent est conservé. Le brouillon reste dans la liste.</translation>
+        <translation>Le texte du brouillon est maintenant le texte de «&#xa0;%1&#xa0;»&#xa0;; un instantané du texte précédent est conservé. Le brouillon reste dans la liste.</translation>
     </message>
     <message>
         <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>Il propose des suggestions pour traduire entre onze langues et pour l&apos;orthographe et la grammaire anglaises. Ses traductions ne sont pas précises : vérifiez-les une à une, ce qui demande une bonne connaissance des deux langues. Installez-le avec Aide &gt; Modules et mises à jour &gt; Installer une mise à jour ou un module complémentaire ; Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules complémentaires affiche les modules et les active ou les désactive.</translation>
+        <translation type="vanished">Il propose des suggestions pour traduire entre onze langues et pour l&apos;orthographe et la grammaire anglaises. Ses traductions ne sont pas précises : vérifiez-les une à une, ce qui demande une bonne connaissance des deux langues. Installez-le avec Aide &gt; Modules et mises à jour &gt; Installer une mise à jour ou un module complémentaire ; Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules complémentaires affiche les modules et les active ou les désactive.</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un atelier d&apos;écriture pour les textes longs : classeur, tableau en liège, plan, texte combiné, instantanés, cartes mentales, objets et compilation.&lt;/p&gt;&lt;p&gt;Construit avec Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Crédits&lt;/b&gt;&lt;br&gt;Développeur principal : Claude.AI avec Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licence&lt;/b&gt;&lt;br&gt;%1 est un logiciel libre sous licence Apache 2.0 : chacun peut l&apos;utiliser, le copier, le modifier et le transmettre, avec ou sans frais, en conservant la licence et le fichier NOTICE, qui nomme le projet et sa source. Sans garantie.&lt;/p&gt;&lt;p&gt;Le programme utilise des parties d&apos;autres projets, chacune sous sa propre licence ; &lt;b&gt;Licences tierces…&lt;/b&gt; ci-dessous (également dans le menu Aide) les énumère avec leurs textes complets :&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, la compilation propre de The Qt Company pour Windows, sous la licence GNU LGPL version 3. Ses bibliothèques sont les fichiers Qt6*.dll et les dossiers de plugins séparés à côté du programme ; chacune peut être remplacée par une autre compilation de la même version.&lt;/li&gt;&lt;li&gt;Hunspell (orthographe, utilisé sous la Mozilla Public License 1.1) et zlib, intégrés au programme.&lt;/li&gt;&lt;li&gt;Les dictionnaires orthographiques de l&apos;anglais et de l&apos;allemand de LibreOffice, inchangés : les allemands sous la GNU GPL version 2 ou 3, l&apos;anglais britannique sous la GNU LGPL, l&apos;anglais américain sous la licence SCOWL.&lt;/li&gt;&lt;li&gt;Les fichiers d&apos;exécution Visual C++ de Microsoft, transmis inchangés selon les conditions de Microsoft pour le code redistribuable.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Les modules complémentaires pour l&apos;audio et la vidéo apportent Qt Multimedia (GNU LGPL version 3). Le module complémentaire « Formats vidéo et audio supplémentaires » apporte aussi les bibliothèques FFmpeg telles que compilées par The Qt Company pour Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), sous licence GNU LGPL 2.1 ou ultérieure et remplaçables en tant que fichiers DLL séparés ; ses notes indiquent la version et la manière dont elles ont été compilées. La nécessité d&apos;une licence de brevet pour lire certains de ses formats dépend du pays.&lt;/p&gt;&lt;p&gt;Le code source de ces parties, tel qu&apos;utilisé, se trouve dans la version « Third-party source code » de %4.&lt;/p&gt;&lt;p&gt;Scrivener et Scapple sont des produits de Literature &amp;amp; Latte. %1 est un programme indépendant, qui n&apos;est ni créé par Literature &amp;amp; Latte ni lié à elle ; il lit et écrit leurs formats de fichier afin que vos projets puissent passer d&apos;un programme à l&apos;autre.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un atelier d&apos;écriture pour les textes longs : classeur, tableau en liège, plan, texte combiné, instantanés, cartes mentales, objets et compilation.&lt;/p&gt;&lt;p&gt;Construit avec Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Crédits&lt;/b&gt;&lt;br&gt;Développeur principal : Claude.AI avec Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licence&lt;/b&gt;&lt;br&gt;%1 est un logiciel libre sous licence Apache 2.0 : chacun peut l&apos;utiliser, le copier, le modifier et le transmettre, avec ou sans frais, en conservant la licence et le fichier NOTICE, qui nomme le projet et sa source. Sans garantie.&lt;/p&gt;&lt;p&gt;Le programme utilise des parties d&apos;autres projets, chacune sous sa propre licence ; &lt;b&gt;Licences tierces…&lt;/b&gt; ci-dessous (également dans le menu Aide) les énumère avec leurs textes complets :&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, la compilation propre de The Qt Company pour Windows, sous la licence GNU LGPL version 3. Ses bibliothèques sont les fichiers Qt6*.dll et les dossiers de plugins séparés à côté du programme ; chacune peut être remplacée par une autre compilation de la même version.&lt;/li&gt;&lt;li&gt;Hunspell (orthographe, utilisé sous la Mozilla Public License 1.1) et zlib, intégrés au programme.&lt;/li&gt;&lt;li&gt;Les dictionnaires orthographiques de l&apos;anglais et de l&apos;allemand de LibreOffice, inchangés : les allemands sous la GNU GPL version 2 ou 3, l&apos;anglais britannique sous la GNU LGPL, l&apos;anglais américain sous la licence SCOWL.&lt;/li&gt;&lt;li&gt;Les fichiers d&apos;exécution Visual C++ de Microsoft, transmis inchangés selon les conditions de Microsoft pour le code redistribuable.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Les modules complémentaires pour l&apos;audio et la vidéo apportent Qt Multimedia (GNU LGPL version 3). Le module complémentaire « Formats vidéo et audio supplémentaires » apporte aussi les bibliothèques FFmpeg telles que compilées par The Qt Company pour Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), sous licence GNU LGPL 2.1 ou ultérieure et remplaçables en tant que fichiers DLL séparés ; ses notes indiquent la version et la manière dont elles ont été compilées. La nécessité d&apos;une licence de brevet pour lire certains de ses formats dépend du pays.&lt;/p&gt;&lt;p&gt;Le code source de ces parties, tel qu&apos;utilisé, se trouve dans la version « Third-party source code » de %4.&lt;/p&gt;&lt;p&gt;Scrivener et Scapple sont des produits de Literature &amp;amp; Latte. %1 est un programme indépendant, qui n&apos;est ni créé par Literature &amp;amp; Latte ni lié à elle ; il lit et écrit leurs formats de fichier afin que vos projets puissent passer d&apos;un programme à l&apos;autre.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un atelier d&apos;écriture pour les textes longs : classeur, tableau en liège, plan, texte combiné, instantanés, cartes mentales, objets et compilation.&lt;/p&gt;&lt;p&gt;Construit avec Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Crédits&lt;/b&gt;&lt;br&gt;Développeur principal : Claude.AI avec Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licence&lt;/b&gt;&lt;br&gt;%1 est un logiciel libre sous licence Apache 2.0 : chacun peut l&apos;utiliser, le copier, le modifier et le transmettre, avec ou sans frais, en conservant la licence et le fichier NOTICE, qui nomme le projet et sa source. Sans garantie.&lt;/p&gt;&lt;p&gt;Le programme utilise des parties d&apos;autres projets, chacune sous sa propre licence ; &lt;b&gt;Licences tierces…&lt;/b&gt; ci-dessous (également dans le menu Aide) les énumère avec leurs textes complets :&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, la compilation propre de The Qt Company pour Android, sous la licence GNU LGPL version 3. Ses bibliothèques sont des fichiers séparés à l&apos;intérieur de l&apos;APK ; chacune peut être remplacée par une autre compilation de la même version, ou l&apos;APK peut être reconstruit à partir des sources.&lt;/li&gt;&lt;li&gt;Hunspell (orthographe, utilisé sous la Mozilla Public License 1.1), intégré au programme.&lt;/li&gt;&lt;li&gt;OpenSSL (connexions sécurisées pour l&apos;importation de pages web) sous la licence Apache 2.0.&lt;/li&gt;&lt;li&gt;Les dictionnaires orthographiques de l&apos;anglais et de l&apos;allemand de LibreOffice, inchangés : les allemands sous la GNU GPL version 2 ou 3, l&apos;anglais britannique sous la GNU LGPL, l&apos;anglais américain sous la licence SCOWL.&lt;/li&gt;&lt;li&gt;L&apos;environnement d&apos;exécution C++ du NDK d&apos;Android (LLVM) et les bibliothèques AndroidX et Kotlin de la partie Java de l&apos;application, sous la licence Apache 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Le code source de ces parties, tel qu&apos;utilisé, se trouve dans la version « Third-party source code » de %4.&lt;/p&gt;&lt;p&gt;Scrivener et Scapple sont des produits de Literature &amp;amp; Latte. %1 est un programme indépendant, qui n&apos;est ni créé par Literature &amp;amp; Latte ni lié à elle ; il lit et écrit leurs formats de fichier afin que vos projets puissent passer d&apos;un programme à l&apos;autre.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un atelier d&apos;écriture pour les textes longs : classeur, tableau en liège, plan, texte combiné, instantanés, cartes mentales, objets et compilation.&lt;/p&gt;&lt;p&gt;Construit avec Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Crédits&lt;/b&gt;&lt;br&gt;Développeur principal : Claude.AI avec Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licence&lt;/b&gt;&lt;br&gt;%1 est un logiciel libre sous licence Apache 2.0 : chacun peut l&apos;utiliser, le copier, le modifier et le transmettre, avec ou sans frais, en conservant la licence et le fichier NOTICE, qui nomme le projet et sa source. Sans garantie.&lt;/p&gt;&lt;p&gt;Le programme utilise des parties d&apos;autres projets, chacune sous sa propre licence ; &lt;b&gt;Licences tierces…&lt;/b&gt; ci-dessous (également dans le menu Aide) les énumère avec leurs textes complets :&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, la compilation propre de The Qt Company pour Android, sous la licence GNU LGPL version 3. Ses bibliothèques sont des fichiers séparés à l&apos;intérieur de l&apos;APK ; chacune peut être remplacée par une autre compilation de la même version, ou l&apos;APK peut être reconstruit à partir des sources.&lt;/li&gt;&lt;li&gt;Hunspell (orthographe, utilisé sous la Mozilla Public License 1.1), intégré au programme.&lt;/li&gt;&lt;li&gt;OpenSSL (connexions sécurisées pour l&apos;importation de pages web) sous la licence Apache 2.0.&lt;/li&gt;&lt;li&gt;Les dictionnaires orthographiques de l&apos;anglais et de l&apos;allemand de LibreOffice, inchangés : les allemands sous la GNU GPL version 2 ou 3, l&apos;anglais britannique sous la GNU LGPL, l&apos;anglais américain sous la licence SCOWL.&lt;/li&gt;&lt;li&gt;L&apos;environnement d&apos;exécution C++ du NDK d&apos;Android (LLVM) et les bibliothèques AndroidX et Kotlin de la partie Java de l&apos;application, sous la licence Apache 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Le code source de ces parties, tel qu&apos;utilisé, se trouve dans la version « Third-party source code » de %4.&lt;/p&gt;&lt;p&gt;Scrivener et Scapple sont des produits de Literature &amp;amp; Latte. %1 est un programme indépendant, qui n&apos;est ni créé par Literature &amp;amp; Latte ni lié à elle ; il lit et écrit leurs formats de fichier afin que vos projets puissent passer d&apos;un programme à l&apos;autre.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un atelier d&apos;écriture pour les textes longs : classeur, tableau en liège, plan, texte combiné, instantanés, cartes mentales, objets et compilation.&lt;/p&gt;&lt;p&gt;Construit avec Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Crédits&lt;/b&gt;&lt;br&gt;Développeur principal : Claude.AI avec Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licence&lt;/b&gt;&lt;br&gt;%1 est un logiciel libre sous licence Apache 2.0 : chacun peut l&apos;utiliser, le copier, le modifier et le transmettre, avec ou sans frais, en conservant la licence et le fichier NOTICE, qui nomme le projet et sa source. Sans garantie.&lt;/p&gt;&lt;p&gt;Le programme utilise des parties d&apos;autres projets (Qt, Hunspell, ICU, les icônes Breeze et d&apos;autres), chacune sous sa propre licence. &lt;b&gt;Licences tierces…&lt;/b&gt; ci-dessous (également dans le menu Aide) les énumère avec leurs textes complets.&lt;/p&gt;&lt;p&gt;Les modules complémentaires pour l&apos;audio et la vidéo utilisent du code de FFmpeg, sous licence GNU LGPL 2.1 ou ultérieure ; son code source, tel qu&apos;utilisé, se trouve dans la version « Third-party source code » de %4.&lt;/p&gt;&lt;p&gt;Scrivener et Scapple sont des produits de Literature &amp;amp; Latte. %1 est un programme indépendant, qui n&apos;est ni créé par Literature &amp;amp; Latte ni lié à elle ; il lit et écrit leurs formats de fichier afin que vos projets puissent passer d&apos;un programme à l&apos;autre.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un atelier d&apos;écriture pour les textes longs : classeur, tableau en liège, plan, texte combiné, instantanés, cartes mentales, objets et compilation.&lt;/p&gt;&lt;p&gt;Construit avec Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Crédits&lt;/b&gt;&lt;br&gt;Développeur principal : Claude.AI avec Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licence&lt;/b&gt;&lt;br&gt;%1 est un logiciel libre sous licence Apache 2.0 : chacun peut l&apos;utiliser, le copier, le modifier et le transmettre, avec ou sans frais, en conservant la licence et le fichier NOTICE, qui nomme le projet et sa source. Sans garantie.&lt;/p&gt;&lt;p&gt;Le programme utilise des parties d&apos;autres projets (Qt, Hunspell, ICU, les icônes Breeze et d&apos;autres), chacune sous sa propre licence. &lt;b&gt;Licences tierces…&lt;/b&gt; ci-dessous (également dans le menu Aide) les énumère avec leurs textes complets.&lt;/p&gt;&lt;p&gt;Les modules complémentaires pour l&apos;audio et la vidéo utilisent du code de FFmpeg, sous licence GNU LGPL 2.1 ou ultérieure ; son code source, tel qu&apos;utilisé, se trouve dans la version « Third-party source code » de %4.&lt;/p&gt;&lt;p&gt;Scrivener et Scapple sont des produits de Literature &amp;amp; Latte. %1 est un programme indépendant, qui n&apos;est ni créé par Literature &amp;amp; Latte ni lié à elle ; il lit et écrit leurs formats de fichier afin que vos projets puissent passer d&apos;un programme à l&apos;autre.&lt;/p&gt;</translation>
     </message>
 </context>
 <context>
@@ -15649,7 +15649,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>The icons of this project (kept in the project, so they travel with it; in Scrivener format they go into the project&apos;s Icons folder).</source>
-        <translation>Les icônes de ce projet (conservées dans le projet, elles le suivent donc ; au format Scrivener, elles vont dans le dossier Icons du projet).</translation>
+        <translation>Les icônes de ce projet (conservées dans le projet, elles le suivent donc&#xa0;; au format Scrivener, elles vont dans le dossier Icons du projet).</translation>
     </message>
     <message>
         <source>Add Picture…</source>
@@ -15685,7 +15685,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>New name:</source>
-        <translation>Nouveau nom :</translation>
+        <translation>Nouveau nom&#xa0;:</translation>
     </message>
     <message>
         <source>An icon of that name exists already.</source>
@@ -15698,8 +15698,8 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     <message numerus="yes">
         <source>%n document(s) use this icon; they get their standard icon back.</source>
         <translation>
-            <numerusform>%n document utilise cette icône ; il retrouve son icône standard.</numerusform>
-            <numerusform>%n documents utilisent cette icône ; ils retrouvent leur icône standard.</numerusform>
+            <numerusform>%n document utilise cette icône&#xa0;; il retrouve son icône standard.</numerusform>
+            <numerusform>%n documents utilisent cette icône&#xa0;; ils retrouvent leur icône standard.</numerusform>
         </translation>
     </message>
     <message>
@@ -15774,11 +15774,11 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Opens the page&apos;s address in your web browser: the page as it is today.</source>
-        <translation>Ouvre l&apos;adresse de la page dans votre navigateur web : la page telle qu&apos;elle est aujourd&apos;hui.</translation>
+        <translation>Ouvre l&apos;adresse de la page dans votre navigateur web&#xa0;: la page telle qu&apos;elle est aujourd&apos;hui.</translation>
     </message>
     <message>
         <source>The page could not be opened: %1</source>
-        <translation>La page n&apos;a pas pu être ouverte : %1</translation>
+        <translation>La page n&apos;a pas pu être ouverte&#xa0;: %1</translation>
     </message>
     <message>
         <source>Opened in your browser from %1</source>
@@ -15846,7 +15846,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>This file cannot be played here: %1</source>
-        <translation>Ce fichier ne peut pas être lu ici : %1</translation>
+        <translation>Ce fichier ne peut pas être lu ici&#xa0;: %1</translation>
     </message>
     <message>
         <source>The image could not be loaded.</source>
@@ -16505,7 +16505,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Line: %1 – %2</source>
-        <translation>Trait : %1 – %2</translation>
+        <translation>Trait&#xa0;: %1 – %2</translation>
     </message>
     <message>
         <source>&amp;No Arrows</source>
@@ -16601,11 +16601,11 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Overview: always shown</source>
-        <translation>Vue d&apos;ensemble : toujours affichée</translation>
+        <translation>Vue d&apos;ensemble&#xa0;: toujours affichée</translation>
     </message>
     <message>
         <source>Overview: automatic</source>
-        <translation>Vue d&apos;ensemble : automatique</translation>
+        <translation>Vue d&apos;ensemble&#xa0;: automatique</translation>
     </message>
     <message>
         <source>New Note</source>
@@ -16625,7 +16625,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Label of the line (empty: no label):</source>
-        <translation>Libellé du trait (vide : aucun libellé) :</translation>
+        <translation>Libellé du trait (vide&#xa0;: aucun libellé)&#xa0;:</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -16813,7 +16813,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Note style to redefine from the selected note:</source>
-        <translation>Style de note à redéfinir à partir de la note sélectionnée :</translation>
+        <translation>Style de note à redéfinir à partir de la note sélectionnée&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Delete Note Style…</source>
@@ -16825,7 +16825,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
     </message>
     <message>
         <source>Note style to delete:</source>
-        <translation>Style de note à supprimer :</translation>
+        <translation>Style de note à supprimer&#xa0;:</translation>
     </message>
     <message>
         <source>Import Note Styles</source>
@@ -16840,10 +16840,10 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
 
 No adds them to the styles of this board.</source>
         <translation>
-            <numerusform>%n style de note trouvé. Écraser les styles de ce tableau avec lui ?
+            <numerusform>%n style de note trouvé. Écraser les styles de ce tableau avec lui&#xa0;?
 
 Non l&apos;ajoute aux styles de ce tableau.</numerusform>
-            <numerusform>%n styles de note trouvés. Écraser les styles de ce tableau avec eux ?
+            <numerusform>%n styles de note trouvés. Écraser les styles de ce tableau avec eux&#xa0;?
 
 Non les ajoute aux styles de ce tableau.</numerusform>
         </translation>
@@ -16862,7 +16862,7 @@ Non les ajoute aux styles de ce tableau.</numerusform>
     </message>
     <message>
         <source>Address (a web address, or a file: file:///home/...):</source>
-        <translation>Adresse (une adresse web, ou un fichier : file:///home/...) :</translation>
+        <translation>Adresse (une adresse web, ou un fichier&#xa0;: file:///home/...)&#xa0;:</translation>
     </message>
     <message>
         <source>Paste</source>
@@ -16882,11 +16882,11 @@ Non les ajoute aux styles de ce tableau.</numerusform>
     </message>
     <message>
         <source>Split into multiple notes separated by:</source>
-        <translation>Diviser en plusieurs notes séparées par :</translation>
+        <translation>Diviser en plusieurs notes séparées par&#xa0;:</translation>
     </message>
     <message>
         <source>\n stands for a line break; two line breaks: an empty line</source>
-        <translation>\n représente un saut de ligne ; deux sauts de ligne : une ligne vide</translation>
+        <translation>\n représente un saut de ligne&#xa0;; deux sauts de ligne&#xa0;: une ligne vide</translation>
     </message>
     <message>
         <source>Import</source>
@@ -16899,8 +16899,8 @@ Non les ajoute aux styles de ce tableau.</numerusform>
     <message numerus="yes">
         <source>%n note(s) become documents inside “%1”, in the reading order of the board (left to right, top to bottom; connected notes after the note they hang on).</source>
         <translation>
-            <numerusform>%n note devient un document dans « %1 », dans l&apos;ordre de lecture du tableau (de gauche à droite, de haut en bas ; les notes connectées après la note à laquelle elles sont rattachées).</numerusform>
-            <numerusform>%n notes deviennent des documents dans « %1 », dans l&apos;ordre de lecture du tableau (de gauche à droite, de haut en bas ; les notes connectées après la note à laquelle elles sont rattachées).</numerusform>
+            <numerusform>%n note devient un document dans «&#xa0;%1&#xa0;», dans l&apos;ordre de lecture du tableau (de gauche à droite, de haut en bas&#xa0;; les notes connectées après la note à laquelle elles sont rattachées).</numerusform>
+            <numerusform>%n notes deviennent des documents dans «&#xa0;%1&#xa0;», dans l&apos;ordre de lecture du tableau (de gauche à droite, de haut en bas&#xa0;; les notes connectées après la note à laquelle elles sont rattachées).</numerusform>
         </translation>
     </message>
     <message>
@@ -16949,11 +16949,11 @@ Non les ajoute aux styles de ce tableau.</numerusform>
     </message>
     <message>
         <source>Separator (empty: an empty line between the notes):</source>
-        <translation>Séparateur (vide : une ligne vide entre les notes) :</translation>
+        <translation>Séparateur (vide&#xa0;: une ligne vide entre les notes)&#xa0;:</translation>
     </message>
     <message>
         <source>Create “notes” field (the full text as an OPML note, the beginning as the heading)</source>
-        <translation>Créer un champ « notes » (le texte complet comme note OPML, le début comme titre)</translation>
+        <translation>Créer un champ «&#xa0;notes&#xa0;» (le texte complet comme note OPML, le début comme titre)</translation>
     </message>
     <message>
         <source>Rich Text (*.rtf)</source>
@@ -17011,7 +17011,7 @@ Non les ajoute aux styles de ce tableau.</numerusform>
     </message>
     <message>
         <source>The mind map of %1 could not be saved: %2</source>
-        <translation>La carte mentale de %1 n&apos;a pas pu être enregistrée : %2</translation>
+        <translation>La carte mentale de %1 n&apos;a pas pu être enregistrée&#xa0;: %2</translation>
     </message>
     <message>
         <source>Background Color</source>
@@ -17026,14 +17026,14 @@ Non les ajoute aux styles de ce tableau.</numerusform>
 %3
 
 It is shown as far as it could be read, and it cannot be changed, so that its file is not overwritten. Repair or replace the file, then close and reopen the project.</source>
-        <translation>La %1 ne peut pas être lue (%2) :
+        <translation>La %1 ne peut pas être lue (%2)&#xa0;:
 %3
 
 Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas être modifiée, afin que son fichier ne soit pas écrasé. Réparez ou remplacez le fichier, puis fermez et rouvrez le projet.</translation>
     </message>
     <message>
         <source>The %1 could not be saved: %2</source>
-        <translation>La %1 n&apos;a pas pu être enregistrée : %2</translation>
+        <translation>La %1 n&apos;a pas pu être enregistrée&#xa0;: %2</translation>
     </message>
 </context>
 <context>
@@ -17148,7 +17148,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Zoom: %1 %</source>
-        <translation>Zoom : %1 %</translation>
+        <translation>Zoom&#xa0;: %1 %</translation>
     </message>
 </context>
 <context>
@@ -17163,7 +17163,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Font size:</source>
-        <translation>Taille de police :</translation>
+        <translation>Taille de police&#xa0;:</translation>
     </message>
     <message>
         <source>Board Text Color</source>
@@ -17171,7 +17171,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Text color:</source>
-        <translation>Couleur du texte :</translation>
+        <translation>Couleur du texte&#xa0;:</translation>
     </message>
     <message>
         <source>Left</source>
@@ -17191,7 +17191,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Alignment:</source>
-        <translation>Alignement :</translation>
+        <translation>Alignement&#xa0;:</translation>
     </message>
     <message>
         <source>No Fill</source>
@@ -17199,7 +17199,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Fill color:</source>
-        <translation>Couleur de remplissage :</translation>
+        <translation>Couleur de remplissage&#xa0;:</translation>
     </message>
     <message>
         <source>Faded</source>
@@ -17207,11 +17207,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Border color:</source>
-        <translation>Couleur de bordure :</translation>
+        <translation>Couleur de bordure&#xa0;:</translation>
     </message>
     <message>
         <source>Thickness:</source>
-        <translation>Épaisseur :</translation>
+        <translation>Épaisseur&#xa0;:</translation>
     </message>
     <message>
         <source>Rounded</source>
@@ -17231,7 +17231,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Style:</source>
-        <translation>Style :</translation>
+        <translation>Style&#xa0;:</translation>
     </message>
     <message>
         <source>Shadow</source>
@@ -17283,7 +17283,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Click: apply to the selection. Drag onto the board: a new note in that style.</source>
-        <translation>Clic : appliquer à la sélection. Glisser sur le tableau : une nouvelle note dans ce style.</translation>
+        <translation>Clic&#xa0;: appliquer à la sélection. Glisser sur le tableau&#xa0;: une nouvelle note dans ce style.</translation>
     </message>
     <message>
         <source>New…</source>
@@ -17315,11 +17315,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Default color:</source>
-        <translation>Couleur par défaut :</translation>
+        <translation>Couleur par défaut&#xa0;:</translation>
     </message>
     <message>
         <source>Font:</source>
-        <translation>Police :</translation>
+        <translation>Police&#xa0;:</translation>
     </message>
     <message>
         <source>Left to Right</source>
@@ -17331,7 +17331,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Writing direction:</source>
-        <translation>Sens d&apos;écriture :</translation>
+        <translation>Sens d&apos;écriture&#xa0;:</translation>
     </message>
     <message>
         <source>Set As Defaults</source>
@@ -17379,7 +17379,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>The board&apos;s own background for %1 themes; crossed out: the default of File &gt; Options &gt; Extras &gt; Mind Map (a click shows the colors)</source>
-        <translation>L&apos;arrière-plan propre au tableau pour les thèmes %1 ; barré : la valeur par défaut de Fichier &gt; Options &gt; Extras &gt; Carte mentale (un clic affiche les couleurs)</translation>
+        <translation>L&apos;arrière-plan propre au tableau pour les thèmes %1&#xa0;; barré&#xa0;: la valeur par défaut de Fichier &gt; Options &gt; Extras &gt; Carte mentale (un clic affiche les couleurs)</translation>
     </message>
     <message>
         <source>dark</source>
@@ -17391,11 +17391,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Background (dark themes):</source>
-        <translation>Arrière-plan (thèmes sombres) :</translation>
+        <translation>Arrière-plan (thèmes sombres)&#xa0;:</translation>
     </message>
     <message>
         <source>Background (light themes):</source>
-        <translation>Arrière-plan (thèmes clairs) :</translation>
+        <translation>Arrière-plan (thèmes clairs)&#xa0;:</translation>
     </message>
 </context>
 <context>
@@ -17410,11 +17410,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>“Enter” ends editing (Shift+Enter: a new line)</source>
-        <translation>« Entrée » termine la modification (Maj+Entrée : une nouvelle ligne)</translation>
+        <translation>«&#xa0;Entrée&#xa0;» termine la modification (Maj+Entrée&#xa0;: une nouvelle ligne)</translation>
     </message>
     <message>
         <source>“Enter” creates new notes (when no note is being edited)</source>
-        <translation>« Entrée » crée de nouvelles notes (quand aucune note n&apos;est en cours de modification)</translation>
+        <translation>«&#xa0;Entrée&#xa0;» crée de nouvelles notes (quand aucune note n&apos;est en cours de modification)</translation>
     </message>
     <message>
         <source>Use selected note style for new notes</source>
@@ -17430,7 +17430,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Faded transparency:</source>
-        <translation>Transparence de l&apos;atténuation :</translation>
+        <translation>Transparence de l&apos;atténuation&#xa0;:</translation>
     </message>
     <message>
         <source>New Notes</source>
@@ -17442,7 +17442,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Default text:</source>
-        <translation>Texte par défaut :</translation>
+        <translation>Texte par défaut&#xa0;:</translation>
     </message>
     <message>
         <source> pt</source>
@@ -17450,7 +17450,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Default font size:</source>
-        <translation>Taille de police par défaut :</translation>
+        <translation>Taille de police par défaut&#xa0;:</translation>
     </message>
     <message>
         <source> px</source>
@@ -17458,7 +17458,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Default width:</source>
-        <translation>Largeur par défaut :</translation>
+        <translation>Largeur par défaut&#xa0;:</translation>
     </message>
     <message>
         <source>No Fill</source>
@@ -17466,11 +17466,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Fill color:</source>
-        <translation>Couleur de remplissage :</translation>
+        <translation>Couleur de remplissage&#xa0;:</translation>
     </message>
     <message>
         <source>Border:</source>
-        <translation>Bordure :</translation>
+        <translation>Bordure&#xa0;:</translation>
     </message>
     <message>
         <source>New Shapes</source>
@@ -17485,7 +17485,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     <name>qb::MindMapPanel</name>
     <message>
         <source>Select a document or folder in the binder: each one can have a mind map of its own.</source>
-        <translation>Sélectionnez un document ou un dossier dans le classeur : chacun peut avoir sa propre carte mentale.</translation>
+        <translation>Sélectionnez un document ou un dossier dans le classeur&#xa0;: chacun peut avoir sa propre carte mentale.</translation>
     </message>
     <message>
         <source>Menu</source>
@@ -17521,7 +17521,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>How the mind map works: notes, lines, arrows (and an example board)</source>
-        <translation>Comment fonctionne la carte mentale : notes, traits, flèches (et un tableau d&apos;exemple)</translation>
+        <translation>Comment fonctionne la carte mentale&#xa0;: notes, traits, flèches (et un tableau d&apos;exemple)</translation>
     </message>
     <message>
         <source>Open this mind map in a large window (with the inspector of the board)</source>
@@ -17537,15 +17537,15 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Release this mind map: the tab follows the selected item again</source>
-        <translation>Libérer cette carte mentale : l&apos;onglet suit de nouveau l&apos;élément sélectionné</translation>
+        <translation>Libérer cette carte mentale&#xa0;: l&apos;onglet suit de nouveau l&apos;élément sélectionné</translation>
     </message>
     <message>
         <source>Fix this mind map: the tab keeps showing it whatever is selected</source>
-        <translation>Fixer cette carte mentale : l&apos;onglet continue de l&apos;afficher, quelle que soit la sélection</translation>
+        <translation>Fixer cette carte mentale&#xa0;: l&apos;onglet continue de l&apos;afficher, quelle que soit la sélection</translation>
     </message>
     <message>
         <source>Fixed: %1</source>
-        <translation>Fixée : %1</translation>
+        <translation>Fixée&#xa0;: %1</translation>
     </message>
     <message>
         <source>Untitled</source>
@@ -17553,7 +17553,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>This is the mind map of &quot;%1&quot;, not of the selected item. The pin button releases it.</source>
-        <translation>Ceci est la carte mentale de « %1 », et non celle de l&apos;élément sélectionné. Le bouton en forme d&apos;épingle la libère.</translation>
+        <translation>Ceci est la carte mentale de «&#xa0;%1&#xa0;», et non celle de l&apos;élément sélectionné. Le bouton en forme d&apos;épingle la libère.</translation>
     </message>
 </context>
 <context>
@@ -17592,7 +17592,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Mind Map: %1</source>
-        <translation>Carte mentale : %1</translation>
+        <translation>Carte mentale&#xa0;: %1</translation>
     </message>
     <message>
         <source>Untitled</source>
@@ -17615,7 +17615,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>New in %1: “%2”</source>
-        <translation>Nouveau dans %1 : « %2 »</translation>
+        <translation>Nouveau dans %1&#xa0;: «&#xa0;%2&#xa0;»</translation>
     </message>
 </context>
 <context>
@@ -17666,7 +17666,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>(no picture: click or drop one here)</source>
-        <translation>(aucune image : cliquez ou déposez-en une ici)</translation>
+        <translation>(aucune image&#xa0;: cliquez ou déposez-en une ici)</translation>
     </message>
     <message>
         <source>(missing document)</source>
@@ -17674,7 +17674,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Linked from: no other object links here yet</source>
-        <translation>Lié depuis : aucun autre objet ne renvoie ici pour l&apos;instant</translation>
+        <translation>Lié depuis&#xa0;: aucun autre objet ne renvoie ici pour l&apos;instant</translation>
     </message>
     <message>
         <source>Linked from</source>
@@ -17693,7 +17693,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Each category of objects has a color and a template: the fields its objects have. Changes apply to this project; “Use for New Projects” keeps them for projects made later.</source>
-        <translation>Chaque catégorie d&apos;objets a une couleur et un modèle : les champs de ses objets. Les modifications s&apos;appliquent à ce projet ; « Utiliser pour les nouveaux projets » les conserve pour les projets créés plus tard.</translation>
+        <translation>Chaque catégorie d&apos;objets a une couleur et un modèle&#xa0;: les champs de ses objets. Les modifications s&apos;appliquent à ce projet&#xa0;; «&#xa0;Utiliser pour les nouveaux projets&#xa0;» les conserve pour les projets créés plus tard.</translation>
     </message>
     <message>
         <source>Categories</source>
@@ -17709,7 +17709,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>Choose…</source>
@@ -17717,7 +17717,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Color:</source>
-        <translation>Couleur :</translation>
+        <translation>Couleur&#xa0;:</translation>
     </message>
     <message>
         <source>Fields of the template</source>
@@ -17737,11 +17737,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Field name:</source>
-        <translation>Nom du champ :</translation>
+        <translation>Nom du champ&#xa0;:</translation>
     </message>
     <message>
         <source>Kind:</source>
-        <translation>Type :</translation>
+        <translation>Type&#xa0;:</translation>
     </message>
     <message>
         <source>cm, kg, years, °C ...</source>
@@ -17749,7 +17749,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Unit:</source>
-        <translation>Unité :</translation>
+        <translation>Unité&#xa0;:</translation>
     </message>
     <message>
         <source>one choice per line</source>
@@ -17757,15 +17757,15 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Choices:</source>
-        <translation>Choix :</translation>
+        <translation>Choix&#xa0;:</translation>
     </message>
     <message>
         <source>Can link to:</source>
-        <translation>Peut renvoyer vers :</translation>
+        <translation>Peut renvoyer vers&#xa0;:</translation>
     </message>
     <message>
         <source>Nothing ticked: objects of every category</source>
-        <translation>Rien de coché : les objets de toutes les catégories</translation>
+        <translation>Rien de coché&#xa0;: les objets de toutes les catégories</translation>
     </message>
     <message>
         <source>Use for New Projects</source>
@@ -17781,7 +17781,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>This category is one of your own; it has no standard template.</source>
-        <translation>Cette catégorie est l&apos;une des vôtres ; elle n&apos;a pas de modèle standard.</translation>
+        <translation>Cette catégorie est l&apos;une des vôtres&#xa0;; elle n&apos;a pas de modèle standard.</translation>
     </message>
     <message>
         <source>Add the Missing Standard Categories</source>
@@ -17814,8 +17814,8 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     <message numerus="yes">
         <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
         <translation>
-            <numerusform>%n objet appartient aux catégories que vous avez retirées. Le supprimer aussi ? (Non : rien n&apos;est modifié.)</numerusform>
-            <numerusform>%n objets appartiennent aux catégories que vous avez retirées. Les supprimer aussi ? (Non : rien n&apos;est modifié.)</numerusform>
+            <numerusform>%n objet appartient aux catégories que vous avez retirées. Le supprimer aussi&#xa0;? (Non&#xa0;: rien n&apos;est modifié.)</numerusform>
+            <numerusform>%n objets appartiennent aux catégories que vous avez retirées. Les supprimer aussi&#xa0;? (Non&#xa0;: rien n&apos;est modifié.)</numerusform>
         </translation>
     </message>
     <message>
@@ -17827,7 +17827,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     <name>qb::ObjectTextEdit</name>
     <message>
         <source>A click on a link follows it; the right-click menu links the selected words to an object or a document.</source>
-        <translation>Un clic sur un lien le suit ; le menu du clic droit relie les mots sélectionnés à un objet ou à un document.</translation>
+        <translation>Un clic sur un lien le suit&#xa0;; le menu du clic droit relie les mots sélectionnés à un objet ou à un document.</translation>
     </message>
     <message>
         <source>Link to Object</source>
@@ -17906,11 +17906,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>In this document:</source>
-        <translation>Dans ce document :</translation>
+        <translation>Dans ce document&#xa0;:</translation>
     </message>
     <message>
         <source>%1: %2</source>
-        <translation>%1 : %2</translation>
+        <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Template and Color of This Category…</source>
@@ -17918,11 +17918,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Delete the folder “%1”? Its objects stay; they move one level up.</source>
-        <translation>Supprimer le dossier « %1 » ? Ses objets restent ; ils remontent d&apos;un niveau.</translation>
+        <translation>Supprimer le dossier «&#xa0;%1&#xa0;»&#xa0;? Ses objets restent&#xa0;; ils remontent d&apos;un niveau.</translation>
     </message>
     <message>
         <source>Delete “%1”? Links to it in other objects are removed as well.</source>
-        <translation>Supprimer « %1 » ? Les liens qui y renvoient dans d&apos;autres objets sont également retirés.</translation>
+        <translation>Supprimer «&#xa0;%1&#xa0;»&#xa0;? Les liens qui y renvoient dans d&apos;autres objets sont également retirés.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -17960,11 +17960,11 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Options: This Project (%1)</source>
-        <translation>Options : ce projet (%1)</translation>
+        <translation>Options&#xa0;: ce projet (%1)</translation>
     </message>
     <message>
         <source>Settings for:</source>
-        <translation>Paramètres pour :</translation>
+        <translation>Paramètres pour&#xa0;:</translation>
     </message>
     <message>
         <source>All projects (the program)</source>
@@ -17984,7 +17984,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>Projects&apos; own settings are not used: File &gt; Options &gt; General, &quot;Which settings come first&quot;.</source>
-        <translation>Les paramètres propres aux projets ne sont pas utilisés : Fichier &gt; Options &gt; Général, « Quels paramètres ont la priorité ».</translation>
+        <translation>Les paramètres propres aux projets ne sont pas utilisés&#xa0;: Fichier &gt; Options &gt; Général, «&#xa0;Quels paramètres ont la priorité&#xa0;».</translation>
     </message>
     <message>
         <source>Changing this applies the changes made so far and shows the other settings.</source>
@@ -17996,15 +17996,15 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
     </message>
     <message>
         <source>This project keeps no settings of its own: the program&apos;s settings apply again.</source>
-        <translation>Ce projet ne conserve aucun paramètre propre : les paramètres du programme s&apos;appliquent de nouveau.</translation>
+        <translation>Ce projet ne conserve aucun paramètre propre&#xa0;: les paramètres du programme s&apos;appliquent de nouveau.</translation>
     </message>
     <message>
         <source>This project&apos;s own settings are removed; the program&apos;s settings apply to it again. Its look (Appearance) stays as it is.
 
 Go on?</source>
-        <translation>Les paramètres propres à ce projet sont supprimés ; les paramètres du programme s&apos;appliquent de nouveau. Son apparence (Apparence) reste telle quelle.
+        <translation>Les paramètres propres à ce projet sont supprimés&#xa0;; les paramètres du programme s&apos;appliquent de nouveau. Son apparence (Apparence) reste telle quelle.
 
-Continuer ?</translation>
+Continuer&#xa0;?</translation>
     </message>
     <message>
         <source>General</source>
@@ -18064,7 +18064,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Choose &quot;All projects&quot; at the top to set the program&apos;s options back to the standard</source>
-        <translation>Choisissez « Tous les projets » en haut pour remettre les options du programme au réglage standard</translation>
+        <translation>Choisissez «&#xa0;Tous les projets&#xa0;» en haut pour remettre les options du programme au réglage standard</translation>
     </message>
     <message>
         <source>Add-ons and Plugins</source>
@@ -18072,7 +18072,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>What you change here is kept with this project; it has no settings of its own yet.</source>
-        <translation>Ce que vous modifiez ici est conservé avec ce projet ; il n&apos;a pas encore de paramètres propres.</translation>
+        <translation>Ce que vous modifiez ici est conservé avec ce projet&#xa0;; il n&apos;a pas encore de paramètres propres.</translation>
     </message>
     <message>
         <source>Projects&apos; own settings are not used (General &gt; Which settings come first).</source>
@@ -18084,7 +18084,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>%1: %2 (program: %3)</source>
-        <translation>%1 : %2 (programme : %3)</translation>
+        <translation>%1&#xa0;: %2 (programme&#xa0;: %3)</translation>
     </message>
     <message>
         <source>standard</source>
@@ -18096,7 +18096,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>The project %1 keeps these settings of its own; all others come from the program.</source>
-        <translation>Le projet %1 conserve ces paramètres qui lui sont propres ; tous les autres viennent du programme.</translation>
+        <translation>Le projet %1 conserve ces paramètres qui lui sont propres&#xa0;; tous les autres viennent du programme.</translation>
     </message>
     <message>
         <source>Reopen the project that was open when the program was closed</source>
@@ -18104,7 +18104,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Use the desktop&apos;s file dialogs (KDE/GNOME portal; needs a restart)</source>
-        <translation>Utiliser les boîtes de dialogue de fichiers du bureau (portail KDE/GNOME ; nécessite un redémarrage)</translation>
+        <translation>Utiliser les boîtes de dialogue de fichiers du bureau (portail KDE/GNOME&#xa0;; nécessite un redémarrage)</translation>
     </message>
     <message>
         <source>Without a project to open, the start window offers the templates and the recent projects.</source>
@@ -18112,19 +18112,19 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Which settings come first: a project&apos;s own settings (what a project does not set comes from the program)</source>
-        <translation>Quels paramètres ont la priorité : les paramètres propres à un projet (ce qu&apos;un projet ne définit pas vient du programme)</translation>
+        <translation>Quels paramètres ont la priorité&#xa0;: les paramètres propres à un projet (ce qu&apos;un projet ne définit pas vient du programme)</translation>
     </message>
     <message>
         <source>Ticked, a project can keep settings of its own (choose &quot;This project&quot; at the top of this window); they apply while it is open. Unticked, the program&apos;s settings apply to every project, also its look; what projects keep stays in them for later.</source>
-        <translation>Si la case est cochée, un projet peut conserver des paramètres propres (choisissez « Ce projet » en haut de cette fenêtre) ; ils s&apos;appliquent tant qu&apos;il est ouvert. Si elle est décochée, les paramètres du programme s&apos;appliquent à chaque projet, y compris son apparence ; ce que les projets conservent reste en eux pour plus tard.</translation>
+        <translation>Si la case est cochée, un projet peut conserver des paramètres propres (choisissez «&#xa0;Ce projet&#xa0;» en haut de cette fenêtre)&#xa0;; ils s&apos;appliquent tant qu&apos;il est ouvert. Si elle est décochée, les paramètres du programme s&apos;appliquent à chaque projet, y compris son apparence&#xa0;; ce que les projets conservent reste en eux pour plus tard.</translation>
     </message>
     <message>
         <source>Language:</source>
-        <translation>Langue :</translation>
+        <translation>Langue&#xa0;:</translation>
     </message>
     <message>
         <source>The language of menus, windows and messages, of the manual, the quick start guide and the welcome project; it changes at the next start of the program. A language marked as a machine translation has not been checked by a speaker yet. Spelling dictionaries for other languages are add-ons (Help &gt; Add-ons and Updates).</source>
-        <translation>La langue des menus, des fenêtres et des messages, du manuel, du guide de démarrage rapide et du projet de bienvenue ; elle change au prochain démarrage du programme. Une langue marquée comme traduction automatique n&apos;a pas encore été vérifiée par un locuteur. Les dictionnaires orthographiques d&apos;autres langues sont des modules complémentaires (Aide &gt; Modules et mises à jour).</translation>
+        <translation>La langue des menus, des fenêtres et des messages, du manuel, du guide de démarrage rapide et du projet de bienvenue&#xa0;; elle change au prochain démarrage du programme. Une langue marquée comme traduction automatique n&apos;a pas encore été vérifiée par un locuteur. Les dictionnaires orthographiques d&apos;autres langues sont des modules complémentaires (Aide &gt; Modules et mises à jour).</translation>
     </message>
     <message>
         <source>Group the digits of large numbers (%1)</source>
@@ -18132,7 +18132,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Word and character counts, targets and statistics with a separator between the thousands, as your system writes numbers (44,825 or 44.825); unticked 44825</source>
-        <translation>Nombres de mots et de caractères, objectifs et statistiques avec un séparateur entre les milliers, comme votre système écrit les nombres (44,825 ou 44.825) ; décoché : 44825</translation>
+        <translation>Nombres de mots et de caractères, objectifs et statistiques avec un séparateur entre les milliers, comme votre système écrit les nombres (44,825 ou 44.825)&#xa0;; décoché&#xa0;: 44825</translation>
     </message>
     <message>
         <source>Startup</source>
@@ -18144,7 +18144,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Number of recent projects:</source>
-        <translation>Nombre de projets récents :</translation>
+        <translation>Nombre de projets récents&#xa0;:</translation>
     </message>
     <message>
         <source> seconds of inactivity</source>
@@ -18152,7 +18152,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Save automatically after:</source>
-        <translation>Enregistrer automatiquement après :</translation>
+        <translation>Enregistrer automatiquement après&#xa0;:</translation>
     </message>
     <message>
         <source>Take snapshots of changed text documents on manual save (File &gt; Save)</source>
@@ -18160,11 +18160,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Name of this computer in shared folders:</source>
-        <translation>Nom de cet ordinateur dans les dossiers partagés :</translation>
+        <translation>Nom de cet ordinateur dans les dossiers partagés&#xa0;:</translation>
     </message>
     <message>
         <source>A project in a synced folder (Dropbox, Nextcloud, Syncthing ...) holds a lock while it is open here, and the copies of versions changed elsewhere are named after the computer. Empty: the computer&apos;s own name and your user name on it. A name of your own (&quot;Laptop&quot;) is written instead, and the user name is left out.</source>
-        <translation>Un projet dans un dossier synchronisé (Dropbox, Nextcloud, Syncthing ...) détient un verrou tant qu&apos;il est ouvert ici, et les copies des versions modifiées ailleurs portent le nom de l&apos;ordinateur. Vide : le nom propre de l&apos;ordinateur et votre nom d&apos;utilisateur sur celui-ci. Un nom de votre choix (« Portable ») est écrit à la place, et le nom d&apos;utilisateur est omis.</translation>
+        <translation>Un projet dans un dossier synchronisé (Dropbox, Nextcloud, Syncthing ...) détient un verrou tant qu&apos;il est ouvert ici, et les copies des versions modifiées ailleurs portent le nom de l&apos;ordinateur. Vide&#xa0;: le nom propre de l&apos;ordinateur et votre nom d&apos;utilisateur sur celui-ci. Un nom de votre choix («&#xa0;Portable&#xa0;») est écrit à la place, et le nom d&apos;utilisateur est omis.</translation>
     </message>
     <message>
         <source>Saving</source>
@@ -18188,39 +18188,39 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>Street:</source>
-        <translation>Rue :</translation>
+        <translation>Rue&#xa0;:</translation>
     </message>
     <message>
         <source>City:</source>
-        <translation>Ville :</translation>
+        <translation>Ville&#xa0;:</translation>
     </message>
     <message>
         <source>State/County:</source>
-        <translation>État/Région :</translation>
+        <translation>État/Région&#xa0;:</translation>
     </message>
     <message>
         <source>ZIP/Postcode:</source>
-        <translation>Code postal :</translation>
+        <translation>Code postal&#xa0;:</translation>
     </message>
     <message>
         <source>Country:</source>
-        <translation>Pays :</translation>
+        <translation>Pays&#xa0;:</translation>
     </message>
     <message>
         <source>Phone Number:</source>
-        <translation>Numéro de téléphone :</translation>
+        <translation>Numéro de téléphone&#xa0;:</translation>
     </message>
     <message>
         <source>Email:</source>
-        <translation>E-mail :</translation>
+        <translation>E-mail&#xa0;:</translation>
     </message>
     <message>
         <source>Used for title pages and manuscript headers when compiling and printing: &lt;$author&gt;, &lt;$firstname&gt;, &lt;$surname&gt;, &lt;$street&gt;, &lt;$city&gt;, &lt;$state&gt;, &lt;$zip&gt;, &lt;$country&gt;, &lt;$phone&gt;, &lt;$email&gt;, and &lt;$address&gt; (street, ZIP and city, state, country on lines of their own). Help &gt; List of All Placeholders shows them all.</source>
-        <translation>Utilisé pour les pages de titre et les en-têtes de manuscrit lors de la compilation et de l&apos;impression : &lt;$author&gt;, &lt;$firstname&gt;, &lt;$surname&gt;, &lt;$street&gt;, &lt;$city&gt;, &lt;$state&gt;, &lt;$zip&gt;, &lt;$country&gt;, &lt;$phone&gt;, &lt;$email&gt; et &lt;$address&gt; (rue, code postal et ville, région, pays, chacun sur sa propre ligne). Aide &gt; Liste de tous les espaces réservés les affiche tous.</translation>
+        <translation>Utilisé pour les pages de titre et les en-têtes de manuscrit lors de la compilation et de l&apos;impression&#xa0;: &lt;$author&gt;, &lt;$firstname&gt;, &lt;$surname&gt;, &lt;$street&gt;, &lt;$city&gt;, &lt;$state&gt;, &lt;$zip&gt;, &lt;$country&gt;, &lt;$phone&gt;, &lt;$email&gt; et &lt;$address&gt; (rue, code postal et ville, région, pays, chacun sur sa propre ligne). Aide &gt; Liste de tous les espaces réservés les affiche tous.</translation>
     </message>
     <message>
         <source>Author Information</source>
@@ -18228,7 +18228,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>The processor cores that Speech Transcription, Translation Helper, Read Aloud and Handwriting use. Default for this computer: %1 of %2.</source>
-        <translation>Les cœurs de processeur qu&apos;utilisent la Transcription vocale, l&apos;Assistant de traduction, la Lecture à voix haute et l&apos;Écriture manuscrite. Valeur par défaut pour cet ordinateur : %1 sur %2.</translation>
+        <translation>Les cœurs de processeur qu&apos;utilisent la Transcription vocale, l&apos;Assistant de traduction, la Lecture à voix haute et l&apos;Écriture manuscrite. Valeur par défaut pour cet ordinateur&#xa0;: %1 sur %2.</translation>
     </message>
     <message>
         <source>Default (%1)</source>
@@ -18236,7 +18236,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>CPU cores for the AI:</source>
-        <translation>Cœurs de processeur pour l&apos;IA :</translation>
+        <translation>Cœurs de processeur pour l&apos;IA&#xa0;:</translation>
     </message>
     <message>
         <source>Unload a model after</source>
@@ -18248,7 +18248,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Memory in use:</source>
-        <translation>Mémoire utilisée :</translation>
+        <translation>Mémoire utilisée&#xa0;:</translation>
     </message>
     <message>
         <source>RAM</source>
@@ -18260,11 +18260,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>%1: not known</source>
-        <translation>%1 : inconnue</translation>
+        <translation>%1&#xa0;: inconnue</translation>
     </message>
     <message>
         <source>%1: %2 of %3 in use (%4 %)</source>
-        <translation>%1 : %2 sur %3 utilisés (%4 %)</translation>
+        <translation>%1&#xa0;: %2 sur %3 utilisés (%4&#xa0;%)</translation>
     </message>
     <message>
         <source>No model is loaded.</source>
@@ -18272,7 +18272,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Loaded models:</source>
-        <translation>Modèles chargés :</translation>
+        <translation>Modèles chargés&#xa0;:</translation>
     </message>
     <message>
         <source>AI Models</source>
@@ -18320,7 +18320,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>The Scratch Pad (Window &gt; Scratch Pad) comes with the add-on &quot;Scratch Pad&quot;; once it is installed (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
-        <translation>Le bloc-notes (Fenêtre &gt; Bloc-notes) est fourni avec le module complémentaire « Scratch Pad » ; une fois celui-ci installé (Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules), son dossier et le type des nouvelles notes se définissent ici.</translation>
+        <translation>Le bloc-notes (Fenêtre &gt; Bloc-notes) est fourni avec le module complémentaire «&#xa0;Scratch Pad&#xa0;»&#xa0;; une fois celui-ci installé (Aide &gt; Modules et mises à jour &gt; Gestionnaire de modules), son dossier et le type des nouvelles notes se définissent ici.</translation>
     </message>
     <message>
         <source>No folder chosen</source>
@@ -18340,7 +18340,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Shared project templates folder:</source>
-        <translation>Dossier des modèles de projet partagés :</translation>
+        <translation>Dossier des modèles de projet partagés&#xa0;:</translation>
     </message>
     <message>
         <source>The project templates in this folder (for example a folder synchronized between your computers) appear in File &gt; New Project next to your own. Copy a template there from your templates folder to share it.</source>
@@ -18364,7 +18364,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Bibliography/Citations manager:</source>
-        <translation>Gestionnaire de bibliographie/citations :</translation>
+        <translation>Gestionnaire de bibliographie/citations&#xa0;:</translation>
     </message>
     <message>
         <source>Format &gt; Bibliography/Citations... starts this program (a program name or a full command), so that you can copy a citation from it into your text.</source>
@@ -18380,11 +18380,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Merged documents:</source>
-        <translation>Documents fusionnés :</translation>
+        <translation>Documents fusionnés&#xa0;:</translation>
     </message>
     <message>
         <source>Scratch pad notes added to a document:</source>
-        <translation>Notes du bloc-notes ajoutées à un document :</translation>
+        <translation>Notes du bloc-notes ajoutées à un document&#xa0;:</translation>
     </message>
     <message>
         <source>What goes between the texts when documents are merged (Documents &gt; Merge) and when a scratch pad note is added to the end of a text document. A custom separator is a line of its own.</source>
@@ -18404,7 +18404,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Quit after inactive for:</source>
-        <translation>Quitter après une inactivité de :</translation>
+        <translation>Quitter après une inactivité de&#xa0;:</translation>
     </message>
     <message>
         <source>The project is saved and backed up as on a normal exit.</source>
@@ -18432,7 +18432,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Questions you answered with &quot;Don&apos;t ask again&quot; are asked again (for example the folder of new bookmarked documents).</source>
-        <translation>Les questions auxquelles vous avez répondu par « Ne plus demander » sont de nouveau posées (par exemple le dossier des nouveaux documents mis en signet).</translation>
+        <translation>Les questions auxquelles vous avez répondu par «&#xa0;Ne plus demander&#xa0;» sont de nouveau posées (par exemple le dossier des nouveaux documents mis en signet).</translation>
     </message>
     <message>
         <source>Warnings</source>
@@ -18444,11 +18444,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Default text zoom:</source>
-        <translation>Zoom du texte par défaut :</translation>
+        <translation>Zoom du texte par défaut&#xa0;:</translation>
     </message>
     <message>
         <source>Ctrl + mouse wheel changes the zoom of the area under the mouse; View &gt; Reset Zoom (Ctrl+0) brings the editors back to this.</source>
-        <translation>Ctrl + molette de la souris modifie le zoom de la zone sous la souris ; Affichage &gt; Réinitialiser le zoom (Ctrl+0) y ramène les éditeurs.</translation>
+        <translation>Ctrl + molette de la souris modifie le zoom de la zone sous la souris&#xa0;; Affichage &gt; Réinitialiser le zoom (Ctrl+0) y ramène les éditeurs.</translation>
     </message>
     <message>
         <source>As in the system settings</source>
@@ -18472,11 +18472,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Ruler snap every:</source>
-        <translation>Magnétisme de la règle tous les :</translation>
+        <translation>Magnétisme de la règle tous les&#xa0;:</translation>
     </message>
     <message>
         <source>Ruler units:</source>
-        <translation>Unités de la règle :</translation>
+        <translation>Unités de la règle&#xa0;:</translation>
     </message>
     <message>
         <source>Use the Insert key to switch overtype mode on and off</source>
@@ -18484,11 +18484,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Insert the date using a custom format:</source>
-        <translation>Insérer la date avec un format personnalisé :</translation>
+        <translation>Insérer la date avec un format personnalisé&#xa0;:</translation>
     </message>
     <message>
         <source>Insert &gt; Current Date gives:</source>
-        <translation>Insertion &gt; Date actuelle donne :</translation>
+        <translation>Insertion &gt; Date actuelle donne&#xa0;:</translation>
     </message>
     <message>
         <source>Words</source>
@@ -18500,7 +18500,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Live counts show:</source>
-        <translation>Les compteurs en direct affichent :</translation>
+        <translation>Les compteurs en direct affichent&#xa0;:</translation>
     </message>
     <message>
         <source>Footnotes and Comments</source>
@@ -18520,7 +18520,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Use a block insertion point, width:</source>
-        <translation>Utiliser un point d&apos;insertion en bloc, largeur :</translation>
+        <translation>Utiliser un point d&apos;insertion en bloc, largeur&#xa0;:</translation>
     </message>
     <message>
         <source> pixels</source>
@@ -18544,27 +18544,27 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Font:</source>
-        <translation>Police :</translation>
+        <translation>Police&#xa0;:</translation>
     </message>
     <message>
         <source>Size:</source>
-        <translation>Taille :</translation>
+        <translation>Taille&#xa0;:</translation>
     </message>
     <message>
         <source>Line spacing:</source>
-        <translation>Interligne :</translation>
+        <translation>Interligne&#xa0;:</translation>
     </message>
     <message>
         <source>First line indent:</source>
-        <translation>Retrait de la première ligne :</translation>
+        <translation>Retrait de la première ligne&#xa0;:</translation>
     </message>
     <message>
         <source>Space after paragraphs:</source>
-        <translation>Espace après les paragraphes :</translation>
+        <translation>Espace après les paragraphes&#xa0;:</translation>
     </message>
     <message>
         <source>Alignment:</source>
-        <translation>Alignement :</translation>
+        <translation>Alignement&#xa0;:</translation>
     </message>
     <message>
         <source>Built-in styles</source>
@@ -18584,31 +18584,31 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Styles:</source>
-        <translation>Styles :</translation>
+        <translation>Styles&#xa0;:</translation>
     </message>
     <message>
         <source>Existing projects keep their formatting; change it under Project &gt; Project Settings &gt; Formatting.</source>
-        <translation>Les projets existants conservent leur mise en forme ; modifiez-la sous Projet &gt; Paramètres du projet &gt; Mise en forme.</translation>
+        <translation>Les projets existants conservent leur mise en forme&#xa0;; modifiez-la sous Projet &gt; Paramètres du projet &gt; Mise en forme.</translation>
     </message>
     <message>
         <source>First revision:</source>
-        <translation>Première révision :</translation>
+        <translation>Première révision&#xa0;:</translation>
     </message>
     <message>
         <source>Second revision:</source>
-        <translation>Deuxième révision :</translation>
+        <translation>Deuxième révision&#xa0;:</translation>
     </message>
     <message>
         <source>Third revision:</source>
-        <translation>Troisième révision :</translation>
+        <translation>Troisième révision&#xa0;:</translation>
     </message>
     <message>
         <source>Fourth revision:</source>
-        <translation>Quatrième révision :</translation>
+        <translation>Quatrième révision&#xa0;:</translation>
     </message>
     <message>
         <source>Fifth revision:</source>
-        <translation>Cinquième révision :</translation>
+        <translation>Cinquième révision&#xa0;:</translation>
     </message>
     <message>
         <source>Revision Color</source>
@@ -18620,7 +18620,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Format &gt; Revision Mode marks new text in the color of the revision. Text marked before keeps its color in RTF projects; Markdown projects show it in the new color.</source>
-        <translation>Format &gt; Mode révision marque le nouveau texte dans la couleur de la révision. Le texte marqué auparavant conserve sa couleur dans les projets RTF ; les projets Markdown l&apos;affichent dans la nouvelle couleur.</translation>
+        <translation>Format &gt; Mode révision marque le nouveau texte dans la couleur de la révision. Le texte marqué auparavant conserve sa couleur dans les projets RTF&#xa0;; les projets Markdown l&apos;affichent dans la nouvelle couleur.</translation>
     </message>
     <message>
         <source>Formatting</source>
@@ -18640,7 +18640,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Open composition mode on:</source>
-        <translation>Ouvrir le mode composition sur :</translation>
+        <translation>Ouvrir le mode composition sur&#xa0;:</translation>
     </message>
     <message>
         <source>Hide the main window in composition mode</source>
@@ -18684,7 +18684,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Open clicked document links:</source>
-        <translation>Ouvrir les liens de document cliqués :</translation>
+        <translation>Ouvrir les liens de document cliqués&#xa0;:</translation>
     </message>
     <message>
         <source>Document Links</source>
@@ -18728,7 +18728,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Text dragged to the file manager or the desktop is saved as:</source>
-        <translation>Un texte glissé vers le gestionnaire de fichiers ou le bureau est enregistré comme :</translation>
+        <translation>Un texte glissé vers le gestionnaire de fichiers ou le bureau est enregistré comme&#xa0;:</translation>
     </message>
     <message>
         <source>With the subdocuments (folders become folders)</source>
@@ -18736,7 +18736,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Inside the program: drag a document onto text to link it, with Alt to insert its text, onto an editor&apos;s header bar to open it there (with Alt: in the copyholder), onto the Quick Reference or Bookmarks button of the toolbar, or onto a collection.</source>
-        <translation>Dans le programme : faites glisser un document sur un texte pour le lier, avec Alt pour insérer son texte, sur la barre d&apos;en-tête d&apos;un éditeur pour l&apos;y ouvrir (avec Alt : dans le support de copie), sur le bouton Référence rapide ou Signets de la barre d&apos;outils, ou sur une collection.</translation>
+        <translation>Dans le programme&#xa0;: faites glisser un document sur un texte pour le lier, avec Alt pour insérer son texte, sur la barre d&apos;en-tête d&apos;un éditeur pour l&apos;y ouvrir (avec Alt&#xa0;: dans le support de copie), sur le bouton Référence rapide ou Signets de la barre d&apos;outils, ou sur une collection.</translation>
     </message>
     <message>
         <source>Dragging &amp; Dropping</source>
@@ -18764,11 +18764,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Rewind when paused by:</source>
-        <translation>Revenir en arrière après une pause de :</translation>
+        <translation>Revenir en arrière après une pause de&#xa0;:</translation>
     </message>
     <message>
         <source>Skip back / forward by:</source>
-        <translation>Sauter en arrière / en avant de :</translation>
+        <translation>Sauter en arrière / en avant de&#xa0;:</translation>
     </message>
     <message>
         <source>Audio and video files continue where they were paused</source>
@@ -18784,11 +18784,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Decoding:</source>
-        <translation>Décodage :</translation>
+        <translation>Décodage&#xa0;:</translation>
     </message>
     <message>
         <source>&quot;Pause and rewind&quot; must be switched on in the footer bar of the player.</source>
-        <translation>« Pause et retour en arrière » doit être activé dans la barre de pied du lecteur.</translation>
+        <translation>«&#xa0;Pause et retour en arrière&#xa0;» doit être activé dans la barre de pied du lecteur.</translation>
     </message>
     <message>
         <source>Playback</source>
@@ -18836,7 +18836,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Show and change the look of:</source>
-        <translation>Afficher et modifier l&apos;apparence de :</translation>
+        <translation>Afficher et modifier l&apos;apparence de&#xa0;:</translation>
     </message>
     <message>
         <source>New projects</source>
@@ -18844,11 +18844,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Every project keeps its own look: the theme, colors and fonts of the binder, editor, corkboard, outliner, inspector and composition mode, the text column width and the border beside the text, whatever &quot;Settings for&quot; says at the top. Menus and panels (General) and the interface font are the same in every project.</source>
-        <translation>Chaque projet conserve sa propre apparence : le thème, les couleurs et les polices du classeur, de l&apos;éditeur, du tableau en liège, du plan, de l&apos;inspecteur et du mode composition, la largeur de la colonne de texte et la bordure à côté du texte, quoi que dise « Paramètres pour » en haut. Les menus et les panneaux (Général) et la police de l&apos;interface sont les mêmes dans chaque projet.</translation>
+        <translation>Chaque projet conserve sa propre apparence&#xa0;: le thème, les couleurs et les polices du classeur, de l&apos;éditeur, du tableau en liège, du plan, de l&apos;inspecteur et du mode composition, la largeur de la colonne de texte et la bordure à côté du texte, quoi que dise «&#xa0;Paramètres pour&#xa0;» en haut. Les menus et les panneaux (Général) et la police de l&apos;interface sont les mêmes dans chaque projet.</translation>
     </message>
     <message>
         <source>Theme:</source>
-        <translation>Thème :</translation>
+        <translation>Thème&#xa0;:</translation>
     </message>
     <message>
         <source>Save as Theme...</source>
@@ -18876,7 +18876,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>A theme sets the colors and fonts of every area. Changes you make here sit on top of the theme; &quot;Save as Theme&quot; turns the result into a theme of your own.</source>
-        <translation>Un thème définit les couleurs et les polices de chaque zone. Les modifications faites ici s&apos;ajoutent au thème ; « Enregistrer comme thème » transforme le résultat en un thème qui vous est propre.</translation>
+        <translation>Un thème définit les couleurs et les polices de chaque zone. Les modifications faites ici s&apos;ajoutent au thème&#xa0;; «&#xa0;Enregistrer comme thème&#xa0;» transforme le résultat en un thème qui vous est propre.</translation>
     </message>
     <message>
         <source>Show the full project path in the title bar</source>
@@ -18888,7 +18888,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Main toolbar icon size:</source>
-        <translation>Taille des icônes de la barre d&apos;outils principale :</translation>
+        <translation>Taille des icônes de la barre d&apos;outils principale&#xa0;:</translation>
     </message>
     <message>
         <source>Small (16 px)</source>
@@ -18908,7 +18908,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Binder items extra indent:</source>
-        <translation>Retrait supplémentaire des éléments du classeur :</translation>
+        <translation>Retrait supplémentaire des éléments du classeur&#xa0;:</translation>
     </message>
     <message>
         <source> px</source>
@@ -18916,11 +18916,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Qt&apos;s standard is 20 px; the program uses 12 px</source>
-        <translation>Le standard de Qt est de 20 px ; le programme utilise 12 px</translation>
+        <translation>Le standard de Qt est de 20 px&#xa0;; le programme utilise 12 px</translation>
     </message>
     <message>
         <source>Paper width, zoom and background fade are set in the bar at the bottom of composition mode; a background picture under Project &gt; Project Settings.</source>
-        <translation>La largeur du papier, le zoom et l&apos;atténuation de l&apos;arrière-plan se règlent dans la barre du bas du mode composition ; une image d&apos;arrière-plan sous Projet &gt; Paramètres du projet.</translation>
+        <translation>La largeur du papier, le zoom et l&apos;atténuation de l&apos;arrière-plan se règlent dans la barre du bas du mode composition&#xa0;; une image d&apos;arrière-plan sous Projet &gt; Paramètres du projet.</translation>
     </message>
     <message>
         <source>Show status stamps on index cards</source>
@@ -18932,7 +18932,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Card width:</source>
-        <translation>Largeur des fiches :</translation>
+        <translation>Largeur des fiches&#xa0;:</translation>
     </message>
     <message>
         <source>Use fixed width editor (text as a centered column)</source>
@@ -18940,11 +18940,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Text column width:</source>
-        <translation>Largeur de la colonne de texte :</translation>
+        <translation>Largeur de la colonne de texte&#xa0;:</translation>
     </message>
     <message>
         <source>Border beside the text:</source>
-        <translation>Bordure à côté du texte :</translation>
+        <translation>Bordure à côté du texte&#xa0;:</translation>
     </message>
     <message>
         <source>Paper left and right of the text, in the paper&apos;s color (at 100 % zoom)</source>
@@ -18956,7 +18956,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>View &gt; Text Editing &gt; Page View shows the text on pages; their size and margins are set under View &gt; Text Editing &gt; Page Size and Margins.</source>
-        <translation>Affichage &gt; Édition du texte &gt; Vue page affiche le texte sur des pages ; leur taille et leurs marges se règlent sous Affichage &gt; Édition du texte &gt; Taille de page et marges.</translation>
+        <translation>Affichage &gt; Édition du texte &gt; Vue page affiche le texte sur des pages&#xa0;; leur taille et leurs marges se règlent sous Affichage &gt; Édition du texte &gt; Taille de page et marges.</translation>
     </message>
     <message>
         <source>Show document titles in Combined Text</source>
@@ -18992,7 +18992,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>%1 (automatic: follows the other colors)</source>
-        <translation>%1 (automatique : suit les autres couleurs)</translation>
+        <translation>%1 (automatique&#xa0;: suit les autres couleurs)</translation>
     </message>
     <message>
         <source>, bold</source>
@@ -19012,7 +19012,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Note: your colors %1 on %2 have a contrast of %3 : 1. Text is easier to read from 4.5 : 1.</source>
-        <translation>Remarque : vos couleurs %1 sur %2 ont un contraste de %3 : 1. Le texte est plus facile à lire à partir de 4,5 : 1.</translation>
+        <translation>Remarque&#xa0;: vos couleurs %1 sur %2 ont un contraste de %3&#xa0;: 1. Le texte est plus facile à lire à partir de 4,5&#xa0;: 1.</translation>
     </message>
     <message>
         <source>Auto-Correction</source>
@@ -19024,7 +19024,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Capitalize &quot;i&quot;</source>
-        <translation>Mettre « i » en majuscule (anglais)</translation>
+        <translation>Mettre «&#xa0;i&#xa0;» en majuscule (anglais)</translation>
     </message>
     <message>
         <source>Punctuation</source>
@@ -19144,7 +19144,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Underline style:</source>
-        <translation>Style de soulignement :</translation>
+        <translation>Style de soulignement&#xa0;:</translation>
     </message>
     <message>
         <source>Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); the dictionaries of the other languages of the program are downloaded when you choose one.</source>
@@ -19164,7 +19164,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Dictionary:</source>
-        <translation>Dictionnaire :</translation>
+        <translation>Dictionnaire&#xa0;:</translation>
     </message>
     <message>
         <source>View Personal Word List...</source>
@@ -19176,7 +19176,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Words added with &quot;Learn Spelling&quot; in the right-click menu of the text.</source>
-        <translation>Mots ajoutés avec « Apprendre l&apos;orthographe » dans le menu du clic droit du texte.</translation>
+        <translation>Mots ajoutés avec «&#xa0;Apprendre l&apos;orthographe&#xa0;» dans le menu du clic droit du texte.</translation>
     </message>
     <message>
         <source>Spelling</source>
@@ -19204,7 +19204,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Encoding for plain text:</source>
-        <translation>Codage du texte brut :</translation>
+        <translation>Codage du texte brut&#xa0;:</translation>
     </message>
     <message>
         <source>Convert HTML files to text</source>
@@ -19212,11 +19212,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Off, an imported .html file becomes a web page document (read-only, with its pictures); on, a text document you can edit.</source>
-        <translation>Désactivé, un fichier .html importé devient un document de page web (en lecture seule, avec ses images) ; activé, un document texte modifiable.</translation>
+        <translation>Désactivé, un fichier .html importé devient un document de page web (en lecture seule, avec ses images)&#xa0;; activé, un document texte modifiable.</translation>
     </message>
     <message>
         <source>File &gt; Export &gt; Files writes texts as:</source>
-        <translation>Fichier &gt; Exporter &gt; Fichiers écrit les textes sous forme de :</translation>
+        <translation>Fichier &gt; Exporter &gt; Fichiers écrit les textes sous forme de&#xa0;:</translation>
     </message>
     <message>
         <source>Comments and inline annotations in exported texts</source>
@@ -19232,7 +19232,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>The program&apos;s own reader (add-on &quot;Word 97-2003 Import&quot;)</source>
-        <translation>Le lecteur propre du programme (module complémentaire « Word 97-2003 Import »)</translation>
+        <translation>Le lecteur propre du programme (module complémentaire «&#xa0;Word 97-2003 Import&#xa0;»)</translation>
     </message>
     <message>
         <source>LibreOffice (when installed)</source>
@@ -19240,11 +19240,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Import .doc files (Word 97-2003) via:</source>
-        <translation>Importer les fichiers .doc (Word 97-2003) via :</translation>
+        <translation>Importer les fichiers .doc (Word 97-2003) via&#xa0;:</translation>
     </message>
     <message>
         <source>The own reader needs no other program; LibreOffice also reads headers, drawings and Word 6/95 files. When the chosen way fails, the other one is tried.</source>
-        <translation>Le lecteur propre ne nécessite aucun autre programme ; LibreOffice lit aussi les en-têtes, les dessins et les fichiers Word 6/95. Lorsque la méthode choisie échoue, l&apos;autre est essayée.</translation>
+        <translation>Le lecteur propre ne nécessite aucun autre programme&#xa0;; LibreOffice lit aussi les en-têtes, les dessins et les fichiers Word 6/95. Lorsque la méthode choisie échoue, l&apos;autre est essayée.</translation>
     </message>
     <message>
         <source>Import</source>
@@ -19304,11 +19304,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Text color:</source>
-        <translation>Couleur du texte :</translation>
+        <translation>Couleur du texte&#xa0;:</translation>
     </message>
     <message>
         <source>Highlight:</source>
-        <translation>Surlignage :</translation>
+        <translation>Surlignage&#xa0;:</translation>
     </message>
     <message>
         <source>A color of the text color popup</source>
@@ -19324,7 +19324,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Text color button:</source>
-        <translation>Bouton de couleur du texte :</translation>
+        <translation>Bouton de couleur du texte&#xa0;:</translation>
     </message>
     <message>
         <source>The color of the text color button when the program starts</source>
@@ -19332,7 +19332,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Highlight button:</source>
-        <translation>Bouton de surlignage :</translation>
+        <translation>Bouton de surlignage&#xa0;:</translation>
     </message>
     <message>
         <source>The color of the highlight button when the program starts</source>
@@ -19368,7 +19368,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>The profile “%1” was imported. Switch to it under View &gt; Profiles.</source>
-        <translation>Le profil « %1 » a été importé. Passez-y avec Affichage &gt; Profils.</translation>
+        <translation>Le profil «&#xa0;%1&#xa0;» a été importé. Passez-y avec Affichage &gt; Profils.</translation>
     </message>
     <message>
         <source>Manage Profiles...</source>
@@ -19376,13 +19376,13 @@ Continuer ?</translation>
     </message>
     <message>
         <source>No folder chosen: no automatic backups</source>
-        <translation>Aucun dossier choisi : pas de sauvegarde automatique</translation>
+        <translation>Aucun dossier choisi&#xa0;: pas de sauvegarde automatique</translation>
     </message>
     <message numerus="yes">
         <source>What you change here is kept with this project. Its own settings: &lt;a href=&quot;show&quot;&gt;%Ln setting(s)&lt;/a&gt;.</source>
         <translation>
-            <numerusform>Ce que vous modifiez ici est conservé avec ce projet. Ses propres paramètres : &lt;a href=&quot;show&quot;&gt;%Ln paramètre&lt;/a&gt;.</numerusform>
-            <numerusform>Ce que vous modifiez ici est conservé avec ce projet. Ses propres paramètres : &lt;a href=&quot;show&quot;&gt;%Ln paramètres&lt;/a&gt;.</numerusform>
+            <numerusform>Ce que vous modifiez ici est conservé avec ce projet. Ses propres paramètres&#xa0;: &lt;a href=&quot;show&quot;&gt;%Ln paramètre&lt;/a&gt;.</numerusform>
+            <numerusform>Ce que vous modifiez ici est conservé avec ce projet. Ses propres paramètres&#xa0;: &lt;a href=&quot;show&quot;&gt;%Ln paramètres&lt;/a&gt;.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -19416,7 +19416,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Backup location:</source>
-        <translation>Emplacement des sauvegardes :</translation>
+        <translation>Emplacement des sauvegardes&#xa0;:</translation>
     </message>
     <message>
         <source>Backup Folder</source>
@@ -19428,7 +19428,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Enter ends editing a note (Shift+Enter: new line)</source>
-        <translation>Entrée termine la modification d&apos;une note (Maj+Entrée : nouvelle ligne)</translation>
+        <translation>Entrée termine la modification d&apos;une note (Maj+Entrée&#xa0;: nouvelle ligne)</translation>
     </message>
     <message>
         <source>Enter on a selected note makes a new note</source>
@@ -19448,7 +19448,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Faded notes fade by:</source>
-        <translation>Les notes atténuées s&apos;estompent de :</translation>
+        <translation>Les notes atténuées s&apos;estompent de&#xa0;:</translation>
     </message>
     <message>
         <source>New notes</source>
@@ -19484,23 +19484,23 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Font size:</source>
-        <translation>Taille de police :</translation>
+        <translation>Taille de police&#xa0;:</translation>
     </message>
     <message>
         <source>Width:</source>
-        <translation>Largeur :</translation>
+        <translation>Largeur&#xa0;:</translation>
     </message>
     <message>
         <source>Shape:</source>
-        <translation>Forme :</translation>
+        <translation>Forme&#xa0;:</translation>
     </message>
     <message>
         <source>Border:</source>
-        <translation>Bordure :</translation>
+        <translation>Bordure&#xa0;:</translation>
     </message>
     <message>
         <source>Fill:</source>
-        <translation>Remplissage :</translation>
+        <translation>Remplissage&#xa0;:</translation>
     </message>
     <message>
         <source>Background of boards (when a board has no color of its own)</source>
@@ -19516,23 +19516,23 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Light themes:</source>
-        <translation>Thèmes clairs :</translation>
+        <translation>Thèmes clairs&#xa0;:</translation>
     </message>
     <message>
         <source>Dark themes:</source>
-        <translation>Thèmes sombres :</translation>
+        <translation>Thèmes sombres&#xa0;:</translation>
     </message>
     <message>
         <source>A board&apos;s own color is chosen by right-clicking an empty place of the board &gt; Background Color; it is kept for the kind of theme in use (light or dark), the other kind keeps its own.</source>
-        <translation>La couleur propre à un tableau se choisit par un clic droit sur un endroit vide du tableau &gt; Couleur d&apos;arrière-plan ; elle est conservée pour le type de thème utilisé (clair ou sombre), l&apos;autre type garde la sienne.</translation>
+        <translation>La couleur propre à un tableau se choisit par un clic droit sur un endroit vide du tableau &gt; Couleur d&apos;arrière-plan&#xa0;; elle est conservée pour le type de thème utilisé (clair ou sombre), l&apos;autre type garde la sienne.</translation>
     </message>
     <message>
         <source>Size of icons on notes and lines:</source>
-        <translation>Taille des icônes sur les notes et les traits :</translation>
+        <translation>Taille des icônes sur les notes et les traits&#xa0;:</translation>
     </message>
     <message>
         <source>Right-click a note for its colors, shape and icons; right-click a line for its arrows, color and icon. Help &gt; Mind Map Help shows how lines and arrows are drawn.</source>
-        <translation>Clic droit sur une note pour ses couleurs, sa forme et ses icônes ; clic droit sur un trait pour ses flèches, sa couleur et son icône. Aide &gt; Aide sur les cartes mentales montre comment les traits et les flèches sont dessinés.</translation>
+        <translation>Clic droit sur une note pour ses couleurs, sa forme et ses icônes&#xa0;; clic droit sur un trait pour ses flèches, sa couleur et son icône. Aide &gt; Aide sur les cartes mentales montre comment les traits et les flèches sont dessinés.</translation>
     </message>
     <message>
         <source>Mind Map</source>
@@ -19540,7 +19540,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Your own templates (saved with &quot;Use for New Projects&quot;)</source>
-        <translation>Vos propres modèles (enregistrés avec « Utiliser pour les nouveaux projets »)</translation>
+        <translation>Vos propres modèles (enregistrés avec «&#xa0;Utiliser pour les nouveaux projets&#xa0;»)</translation>
     </message>
     <message>
         <source>The standard templates</source>
@@ -19548,7 +19548,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Templates and colors of new projects:</source>
-        <translation>Modèles et couleurs des nouveaux projets :</translation>
+        <translation>Modèles et couleurs des nouveaux projets&#xa0;:</translation>
     </message>
     <message>
         <source>Use the Standard Templates for New Projects</source>
@@ -19556,7 +19556,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>The categories, fields and colors of a project are changed under Project &gt; Object Templates and Colors; &quot;Use for New Projects&quot; there makes them the templates of new projects.</source>
-        <translation>Les catégories, champs et couleurs d&apos;un projet se modifient sous Projet &gt; Modèles d&apos;objets et couleurs ; « Utiliser pour les nouveaux projets » y en fait les modèles des nouveaux projets.</translation>
+        <translation>Les catégories, champs et couleurs d&apos;un projet se modifient sous Projet &gt; Modèles d&apos;objets et couleurs&#xa0;; «&#xa0;Utiliser pour les nouveaux projets&#xa0;» y en fait les modèles des nouveaux projets.</translation>
     </message>
     <message>
         <source>Objects</source>
@@ -19580,7 +19580,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Put plugin files (.so libraries or .json command descriptions) into one of these folders and restart:</source>
-        <translation>Placez des fichiers de plugin (bibliothèques .so ou descriptions de commandes .json) dans l&apos;un de ces dossiers et redémarrez :</translation>
+        <translation>Placez des fichiers de plugin (bibliothèques .so ou descriptions de commandes .json) dans l&apos;un de ces dossiers et redémarrez&#xa0;:</translation>
     </message>
     <message>
         <source>Log</source>
@@ -19596,11 +19596,11 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Write a freeze report when the program does not answer for:</source>
-        <translation>Écrire un rapport de blocage lorsque le programme ne répond pas pendant :</translation>
+        <translation>Écrire un rapport de blocage lorsque le programme ne répond pas pendant&#xa0;:</translation>
     </message>
     <message>
         <source>Keep the newest reports:</source>
-        <translation>Conserver les derniers rapports :</translation>
+        <translation>Conserver les derniers rapports&#xa0;:</translation>
     </message>
     <message>
         <source>Open the Folder of the Reports</source>
@@ -19608,7 +19608,7 @@ Continuer ?</translation>
     </message>
     <message>
         <source>Reports stay on this computer; Help &gt; Troubleshooting and Development &gt; Crash Reports shows them. Fewer reports to keep take effect at the next start.</source>
-        <translation>Les rapports restent sur cet ordinateur ; Aide &gt; Dépannage et développement &gt; Rapports de plantage les affiche. Conserver moins de rapports prend effet au prochain démarrage.</translation>
+        <translation>Les rapports restent sur cet ordinateur&#xa0;; Aide &gt; Dépannage et développement &gt; Rapports de plantage les affiche. Conserver moins de rapports prend effet au prochain démarrage.</translation>
     </message>
     <message>
         <source>Crash Reports</source>
@@ -19660,11 +19660,11 @@ Continuer ?</translation>
 %1
 
 Take these too? Take them only if you made the file yourself or trust where it comes from.</source>
-        <translation>Le fichier définit aussi des programmes que le programme lance, des dossiers, des fichiers ou des adresses :
+        <translation>Le fichier définit aussi des programmes que le programme lance, des dossiers, des fichiers ou des adresses&#xa0;:
 
 %1
 
-Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-même ou si vous faites confiance à sa provenance.</translation>
+Les reprendre aussi&#xa0;? Ne le faites que si vous avez créé le fichier vous-même ou si vous faites confiance à sa provenance.</translation>
     </message>
     <message>
         <source>The options were loaded. Keyboard shortcuts and toolbars from the file take effect when the program is started again.</source>
@@ -19674,7 +19674,7 @@ Les reprendre aussi ? Ne le faites que si vous avez créé le fichier vous-mêm
         <source>Set every option back to the program&apos;s standard?
 
 Your recent projects, themes of your own, layouts, toolbars and keyboard shortcuts stay as they are.</source>
-        <translation>Remettre chaque option au réglage standard du programme ?
+        <translation>Remettre chaque option au réglage standard du programme&#xa0;?
 
 Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et raccourcis clavier restent tels quels.</translation>
     </message>
@@ -19689,7 +19689,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     <message>
         <source>The look of the project could not be saved:
 %1</source>
-        <translation>L&apos;apparence du projet n&apos;a pas pu être enregistrée :
+        <translation>L&apos;apparence du projet n&apos;a pas pu être enregistrée&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -19736,7 +19736,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>&amp;Size:</source>
-        <translation>&amp;Format :</translation>
+        <translation>&amp;Format&#xa0;:</translation>
     </message>
     <message>
         <source> cm</source>
@@ -19748,11 +19748,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>&amp;Width:</source>
-        <translation>&amp;Largeur :</translation>
+        <translation>&amp;Largeur&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Height:</source>
-        <translation>Hau&amp;teur :</translation>
+        <translation>Hau&amp;teur&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Portrait</source>
@@ -19764,7 +19764,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Orientation:</source>
-        <translation>Orientation :</translation>
+        <translation>Orientation&#xa0;:</translation>
     </message>
     <message>
         <source>Margins</source>
@@ -19772,19 +19772,19 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>&amp;Top:</source>
-        <translation>&amp;Haut :</translation>
+        <translation>&amp;Haut&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Bottom:</source>
-        <translation>&amp;Bas :</translation>
+        <translation>&amp;Bas&#xa0;:</translation>
     </message>
     <message>
         <source>L&amp;eft:</source>
-        <translation>&amp;Gauche :</translation>
+        <translation>&amp;Gauche&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Right:</source>
-        <translation>&amp;Droite :</translation>
+        <translation>&amp;Droite&#xa0;:</translation>
     </message>
     <message>
         <source>Use this page for &amp;new projects as well</source>
@@ -19792,7 +19792,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Text area: %1</source>
-        <translation>Zone de texte : %1</translation>
+        <translation>Zone de texte&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -19823,23 +19823,23 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Indent of the first line; a negative value gives a hanging indent</source>
-        <translation>Retrait de la première ligne ; une valeur négative donne un retrait suspendu</translation>
+        <translation>Retrait de la première ligne&#xa0;; une valeur négative donne un retrait suspendu</translation>
     </message>
     <message>
         <source>Alignment:</source>
-        <translation>Alignement :</translation>
+        <translation>Alignement&#xa0;:</translation>
     </message>
     <message>
         <source>Left:</source>
-        <translation>Gauche :</translation>
+        <translation>Gauche&#xa0;:</translation>
     </message>
     <message>
         <source>Right:</source>
-        <translation>Droite :</translation>
+        <translation>Droite&#xa0;:</translation>
     </message>
     <message>
         <source>First line:</source>
-        <translation>Première ligne :</translation>
+        <translation>Première ligne&#xa0;:</translation>
     </message>
     <message>
         <source>Spacing</source>
@@ -19863,15 +19863,15 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Before:</source>
-        <translation>Avant :</translation>
+        <translation>Avant&#xa0;:</translation>
     </message>
     <message>
         <source>After:</source>
-        <translation>Après :</translation>
+        <translation>Après&#xa0;:</translation>
     </message>
     <message>
         <source>Line spacing:</source>
-        <translation>Interligne :</translation>
+        <translation>Interligne&#xa0;:</translation>
     </message>
     <message>
         <source>Tab stops</source>
@@ -19899,7 +19899,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Remove the paragraph formatting set by hand; the paragraph follows its style and the project again</source>
-        <translation>Retire la mise en forme du paragraphe définie à la main ; le paragraphe suit de nouveau son style et le projet</translation>
+        <translation>Retire la mise en forme du paragraphe définie à la main&#xa0;; le paragraphe suit de nouveau son style et le projet</translation>
     </message>
 </context>
 <context>
@@ -19918,11 +19918,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Width on screen:</source>
-        <translation>Largeur à l&apos;écran :</translation>
+        <translation>Largeur à l&apos;écran&#xa0;:</translation>
     </message>
     <message>
         <source>Original size: %1 × %2 px. The height follows the width.</source>
-        <translation>Taille d&apos;origine : %1 × %2 px. La hauteur suit la largeur.</translation>
+        <translation>Taille d&apos;origine&#xa0;: %1 × %2 px. La hauteur suit la largeur.</translation>
     </message>
     <message>
         <source>In the line, like a letter</source>
@@ -19942,7 +19942,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Position:</source>
-        <translation>Position :</translation>
+        <translation>Position&#xa0;:</translation>
     </message>
     <message>
         <source>None</source>
@@ -19950,11 +19950,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Caption:</source>
-        <translation>Légende :</translation>
+        <translation>Légende&#xa0;:</translation>
     </message>
     <message>
         <source>Shown under the picture and compiled with it; a picture in the line has none.</source>
-        <translation>Affichée sous l&apos;image et compilée avec elle ; une image dans la ligne n&apos;en a pas.</translation>
+        <translation>Affichée sous l&apos;image et compilée avec elle&#xa0;; une image dans la ligne n&apos;en a pas.</translation>
     </message>
     <message>
         <source>What the picture shows, in a sentence or two</source>
@@ -19962,11 +19962,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Description:</source>
-        <translation>Description :</translation>
+        <translation>Description&#xa0;:</translation>
     </message>
     <message>
         <source>Not shown in the text: e-books, Word files and screen readers keep it with the picture (alt text), and it appears when the mouse rests on the picture.</source>
-        <translation>Non affichée dans le texte : les livres numériques, les fichiers Word et les lecteurs d&apos;écran la conservent avec l&apos;image (texte alternatif), et elle apparaît lorsque la souris reste sur l&apos;image.</translation>
+        <translation>Non affichée dans le texte&#xa0;: les livres numériques, les fichiers Word et les lecteurs d&apos;écran la conservent avec l&apos;image (texte alternatif), et elle apparaît lorsque la souris reste sur l&apos;image.</translation>
     </message>
 </context>
 <context>
@@ -19985,7 +19985,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>In a folder of your own:</source>
-        <translation>Dans un dossier de votre choix :</translation>
+        <translation>Dans un dossier de votre choix&#xa0;:</translation>
     </message>
     <message>
         <source>Choose…</source>
@@ -19993,7 +19993,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Your notes of the Scratch Pad and the texts of Speech Transcription are your writing: in Documents or a folder of your own they stay when the program&apos;s folder is deleted or replaced. A change here gives both tools the new place; what they wrote so far stays where it is.</source>
-        <translation>Vos notes du bloc-notes et les textes de la transcription vocale sont votre écriture : dans Documents ou dans un dossier de votre choix, ils restent lorsque le dossier du programme est supprimé ou remplacé. Un changement ici donne le nouvel emplacement aux deux outils ; ce qu&apos;ils ont écrit jusque-là reste où cela se trouve.</translation>
+        <translation>Vos notes du bloc-notes et les textes de la transcription vocale sont votre écriture&#xa0;: dans Documents ou dans un dossier de votre choix, ils restent lorsque le dossier du programme est supprimé ou remplacé. Un changement ici donne le nouvel emplacement aux deux outils&#xa0;; ce qu&apos;ils ont écrit jusque-là reste où cela se trouve.</translation>
     </message>
     <message>
         <source>Folder for Notes and Transcriptions</source>
@@ -20013,19 +20013,19 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Project files: .qbx files open with Quillbinder; it is offered in &quot;Open with&quot; for Scrivener&apos;s .scrivx files</source>
-        <translation>Fichiers de projet : les fichiers .qbx s&apos;ouvrent avec Quillbinder ; il est proposé dans « Ouvrir avec » pour les fichiers .scrivx de Scrivener</translation>
+        <translation>Fichiers de projet&#xa0;: les fichiers .qbx s&apos;ouvrent avec Quillbinder&#xa0;; il est proposé dans «&#xa0;Ouvrir avec&#xa0;» pour les fichiers .scrivx de Scrivener</translation>
     </message>
     <message>
         <source>This could not be removed: %1.</source>
-        <translation>Cela n&apos;a pas pu être retiré : %1.</translation>
+        <translation>Cela n&apos;a pas pu être retiré&#xa0;: %1.</translation>
     </message>
     <message>
         <source>This could not be added: %1.</source>
-        <translation>Cela n&apos;a pas pu être ajouté : %1.</translation>
+        <translation>Cela n&apos;a pas pu être ajouté&#xa0;: %1.</translation>
     </message>
     <message>
         <source>These are the only things the program puts outside its folder, and only when you ask for them here. Remove them before you delete or move the program&apos;s folder. To pin Quillbinder to the taskbar: start it, then right-click its button in the taskbar and choose &quot;Pin to taskbar&quot;.</source>
-        <translation>Ce sont les seules choses que le programme place en dehors de son dossier, et seulement lorsque vous les demandez ici. Retirez-les avant de supprimer ou de déplacer le dossier du programme. Pour épingler Quillbinder à la barre des tâches : démarrez-le, faites un clic droit sur son bouton dans la barre des tâches et choisissez « Épingler à la barre des tâches ».</translation>
+        <translation>Ce sont les seules choses que le programme place en dehors de son dossier, et seulement lorsque vous les demandez ici. Retirez-les avant de supprimer ou de déplacer le dossier du programme. Pour épingler Quillbinder à la barre des tâches&#xa0;: démarrez-le, faites un clic droit sur son bouton dans la barre des tâches et choisissez «&#xa0;Épingler à la barre des tâches&#xa0;».</translation>
     </message>
     <message>
         <source>only on Windows</source>
@@ -20064,7 +20064,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>How File &gt; Print Current Document puts what the editor shows on paper: the text, the index cards of the corkboard, or the outliner. The settings belong to this project.</source>
-        <translation>Comment Fichier &gt; Imprimer le document actuel met sur papier ce que l&apos;éditeur affiche : le texte, les fiches du tableau en liège ou le plan. Les paramètres appartiennent à ce projet.</translation>
+        <translation>Comment Fichier &gt; Imprimer le document actuel met sur papier ce que l&apos;éditeur affiche&#xa0;: le texte, les fiches du tableau en liège ou le plan. Les paramètres appartiennent à ce projet.</translation>
     </message>
     <message>
         <source> cm</source>
@@ -20088,15 +20088,15 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>&amp;Size:</source>
-        <translation>&amp;Format :</translation>
+        <translation>&amp;Format&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Width:</source>
-        <translation>&amp;Largeur :</translation>
+        <translation>&amp;Largeur&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Height:</source>
-        <translation>Hau&amp;teur :</translation>
+        <translation>Hau&amp;teur&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Portrait</source>
@@ -20108,7 +20108,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Orientation:</source>
-        <translation>Orientation :</translation>
+        <translation>Orientation&#xa0;:</translation>
     </message>
     <message>
         <source>Paper of the Page &amp;View</source>
@@ -20124,19 +20124,19 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>&amp;Top:</source>
-        <translation>&amp;Haut :</translation>
+        <translation>&amp;Haut&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Bottom:</source>
-        <translation>&amp;Bas :</translation>
+        <translation>&amp;Bas&#xa0;:</translation>
     </message>
     <message>
         <source>L&amp;eft:</source>
-        <translation>&amp;Gauche :</translation>
+        <translation>&amp;Gauche&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Right:</source>
-        <translation>&amp;Droite :</translation>
+        <translation>&amp;Droite&#xa0;:</translation>
     </message>
     <message>
         <source>Header and Footer</source>
@@ -20156,11 +20156,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Header:</source>
-        <translation>En-tête :</translation>
+        <translation>En-tête&#xa0;:</translation>
     </message>
     <message>
         <source>Footer:</source>
-        <translation>Pied de page :</translation>
+        <translation>Pied de page&#xa0;:</translation>
     </message>
     <message>
         <source>Header and footer on the &amp;first page as well</source>
@@ -20212,11 +20212,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>&amp;One font:</source>
-        <translation>&amp;Une seule police :</translation>
+        <translation>&amp;Une seule police&#xa0;:</translation>
     </message>
     <message>
         <source>Line spacing:</source>
-        <translation>Interligne :</translation>
+        <translation>Interligne&#xa0;:</translation>
     </message>
     <message>
         <source>As in the editor</source>
@@ -20236,7 +20236,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Script documents keep their script layout. The selected text alone: choose &quot;Selection&quot; in the print window.</source>
-        <translation>Les documents de script conservent leur mise en page de script. Le texte sélectionné seul : choisissez « Sélection » dans la fenêtre d&apos;impression.</translation>
+        <translation>Les documents de script conservent leur mise en page de script. Le texte sélectionné seul&#xa0;: choisissez «&#xa0;Sélection&#xa0;» dans la fenêtre d&apos;impression.</translation>
     </message>
     <message>
         <source>Text</source>
@@ -20248,11 +20248,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Card si&amp;ze:</source>
-        <translation>&amp;Taille des fiches :</translation>
+        <translation>&amp;Taille des fiches&#xa0;:</translation>
     </message>
     <message>
         <source>Width × height:</source>
-        <translation>Largeur × hauteur :</translation>
+        <translation>Largeur × hauteur&#xa0;:</translation>
     </message>
     <message>
         <source>As many cards on a sheet as &amp;fit (with lines to cut along)</source>
@@ -20260,7 +20260,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>One card on each sheet: for index card stock (the paper is as large as a card)</source>
-        <translation>Une fiche par feuille : pour du papier à fiches bristol (le papier est aussi grand qu&apos;une fiche)</translation>
+        <translation>Une fiche par feuille&#xa0;: pour du papier à fiches bristol (le papier est aussi grand qu&apos;une fiche)</translation>
     </message>
     <message>
         <source>On each card</source>
@@ -20304,11 +20304,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Font:</source>
-        <translation>Police :</translation>
+        <translation>Police&#xa0;:</translation>
     </message>
     <message>
         <source>The cards of the corkboard in the order shown. Only some: select them and choose &quot;Selection&quot; in the print window.</source>
-        <translation>Les fiches du tableau en liège dans l&apos;ordre affiché. Seulement quelques-unes : sélectionnez-les et choisissez « Sélection » dans la fenêtre d&apos;impression.</translation>
+        <translation>Les fiches du tableau en liège dans l&apos;ordre affiché. Seulement quelques-unes&#xa0;: sélectionnez-les et choisissez «&#xa0;Sélection&#xa0;» dans la fenêtre d&apos;impression.</translation>
     </message>
     <message>
         <source>Index Cards</source>
@@ -20328,7 +20328,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>S&amp;ynopses:</source>
-        <translation>S&amp;ynopsis :</translation>
+        <translation>S&amp;ynopsis&#xa0;:</translation>
     </message>
     <message>
         <source>Also the rows inside &amp;closed groups</source>
@@ -20348,7 +20348,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>The columns of the outliner in their order and widths (View &gt; Outliner Options); with many columns, Landscape on the Page tab gives them more room. Only some rows: select them and choose &quot;Selection&quot; in the print window.</source>
-        <translation>Les colonnes du plan dans leur ordre et leurs largeurs (Affichage &gt; Options du plan) ; avec beaucoup de colonnes, Paysage dans l&apos;onglet Page leur laisse plus de place. Seulement quelques lignes : sélectionnez-les et choisissez « Sélection » dans la fenêtre d&apos;impression.</translation>
+        <translation>Les colonnes du plan dans leur ordre et leurs largeurs (Affichage &gt; Options du plan)&#xa0;; avec beaucoup de colonnes, Paysage dans l&apos;onglet Page leur laisse plus de place. Seulement quelques lignes&#xa0;: sélectionnez-les et choisissez «&#xa0;Sélection&#xa0;» dans la fenêtre d&apos;impression.</translation>
     </message>
     <message>
         <source>Outliner</source>
@@ -20364,11 +20364,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Each card is a sheet of its own: choose index card paper in the print window if the printer asks.</source>
-        <translation>Chaque fiche est une feuille à part : choisissez le papier à fiches dans la fenêtre d&apos;impression si l&apos;imprimante le demande.</translation>
+        <translation>Chaque fiche est une feuille à part&#xa0;: choisissez le papier à fiches dans la fenêtre d&apos;impression si l&apos;imprimante le demande.</translation>
     </message>
     <message>
         <source>A card is larger than the paper inside its margins: one card on each sheet, made smaller.</source>
-        <translation>Une fiche est plus grande que le papier à l&apos;intérieur de ses marges : une fiche par feuille, réduite.</translation>
+        <translation>Une fiche est plus grande que le papier à l&apos;intérieur de ses marges&#xa0;: une fiche par feuille, réduite.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln card(s) on each sheet (%1 × %2) of the paper on the Page tab.</source>
@@ -20442,7 +20442,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Delete the profile “%1”? This cannot be undone.</source>
-        <translation>Supprimer le profil « %1 » ? Cette action est irréversible.</translation>
+        <translation>Supprimer le profil «&#xa0;%1&#xa0;»&#xa0;? Cette action est irréversible.</translation>
     </message>
     <message>
         <source>Export Profile</source>
@@ -20466,11 +20466,11 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Theme: %1.</source>
-        <translation>Thème : %1.</translation>
+        <translation>Thème&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Built-in profile; it can be deleted.</source>
-        <translation>Profil intégré ; il peut être supprimé.</translation>
+        <translation>Profil intégré&#xa0;; il peut être supprimé.</translation>
     </message>
     <message>
         <source>The profile every program starts with.</source>
@@ -20481,15 +20481,15 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     <name>qb::Project</name>
     <message>
         <source>The encryption of this project&apos;s files was not finished; some files are still plain. It is finished at the next opening.</source>
-        <translation>Le chiffrement des fichiers de ce projet n&apos;a pas été terminé ; certains fichiers sont encore en clair. Il sera terminé à la prochaine ouverture.</translation>
+        <translation>Le chiffrement des fichiers de ce projet n&apos;a pas été terminé&#xa0;; certains fichiers sont encore en clair. Il sera terminé à la prochaine ouverture.</translation>
     </message>
     <message>
         <source>The decryption of this project&apos;s files was not finished; some files are still encrypted. It is finished at the next opening.</source>
-        <translation>Le déchiffrement des fichiers de ce projet n&apos;a pas été terminé ; certains fichiers sont encore chiffrés. Il sera terminé à la prochaine ouverture.</translation>
+        <translation>Le déchiffrement des fichiers de ce projet n&apos;a pas été terminé&#xa0;; certains fichiers sont encore chiffrés. Il sera terminé à la prochaine ouverture.</translation>
     </message>
     <message>
         <source>This project&apos;s folder holds other project files beside &quot;%1&quot;, which was opened: %2. A sync program may have made them (a copy from another computer kept beside yours). Compare them before you go on, and open another one with File &gt; Open Project if it holds your latest work.</source>
-        <translation>Le dossier de ce projet contient d&apos;autres fichiers de projet à côté de « %1 », qui a été ouvert : %2. Un programme de synchronisation les a peut-être créés (une copie d&apos;un autre ordinateur conservée à côté de la vôtre). Comparez-les avant de continuer, et ouvrez-en un autre avec Fichier &gt; Ouvrir un projet s&apos;il contient votre travail le plus récent.</translation>
+        <translation>Le dossier de ce projet contient d&apos;autres fichiers de projet à côté de «&#xa0;%1&#xa0;», qui a été ouvert&#xa0;: %2. Un programme de synchronisation les a peut-être créés (une copie d&apos;un autre ordinateur conservée à côté de la vôtre). Comparez-les avant de continuer, et ouvrez-en un autre avec Fichier &gt; Ouvrir un projet s&apos;il contient votre travail le plus récent.</translation>
     </message>
     <message>
         <source>Red</source>
@@ -20561,15 +20561,15 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>Not saved yet: the journal of an earlier save, %1, cannot be read and could not be moved aside, so this save would overwrite it. Nothing was written; your changes are kept while the project stays open. Make the folder %2 writable (the files of that save, named *.qbstage in the project folder, are kept as they are); the program then sets the journal aside and saves by itself.</source>
-        <translation>Pas encore enregistré : le journal d&apos;un enregistrement précédent, %1, ne peut pas être lu et n&apos;a pas pu être écarté ; cet enregistrement l&apos;écraserait donc. Rien n&apos;a été écrit ; vos modifications sont conservées tant que le projet reste ouvert. Rendez le dossier %2 accessible en écriture (les fichiers de cet enregistrement, nommés *.qbstage dans le dossier du projet, sont conservés tels quels) ; le programme écarte alors le journal et enregistre de lui-même.</translation>
+        <translation>Pas encore enregistré&#xa0;: le journal d&apos;un enregistrement précédent, %1, ne peut pas être lu et n&apos;a pas pu être écarté&#xa0;; cet enregistrement l&apos;écraserait donc. Rien n&apos;a été écrit&#xa0;; vos modifications sont conservées tant que le projet reste ouvert. Rendez le dossier %2 accessible en écriture (les fichiers de cet enregistrement, nommés *.qbstage dans le dossier du projet, sont conservés tels quels)&#xa0;; le programme écarte alors le journal et enregistre de lui-même.</translation>
     </message>
     <message>
         <source>Not saved yet: the drive reported an error. %1 The journal of the last save is kept and the program tries again by itself.</source>
-        <translation>Pas encore enregistré : le lecteur a signalé une erreur. %1 Le journal du dernier enregistrement est conservé et le programme réessaie de lui-même.</translation>
+        <translation>Pas encore enregistré&#xa0;: le lecteur a signalé une erreur. %1 Le journal du dernier enregistrement est conservé et le programme réessaie de lui-même.</translation>
     </message>
     <message>
         <source>Not saved yet: %1 began a save of this project at %2, and that save is not complete here yet (its files may still be arriving through the sync folder). This computer saves once it is complete, at the latest 15 minutes after it began; it tries again by itself.</source>
-        <translation>Pas encore enregistré : %1 a commencé un enregistrement de ce projet à %2, et cet enregistrement n&apos;est pas encore complet ici (ses fichiers sont peut-être encore en train d&apos;arriver par le dossier de synchronisation). Cet ordinateur enregistre une fois qu&apos;il est complet, au plus tard 15 minutes après son début ; il réessaie de lui-même.</translation>
+        <translation>Pas encore enregistré&#xa0;: %1 a commencé un enregistrement de ce projet à %2, et cet enregistrement n&apos;est pas encore complet ici (ses fichiers sont peut-être encore en train d&apos;arriver par le dossier de synchronisation). Cet ordinateur enregistre une fois qu&apos;il est complet, au plus tard 15 minutes après son début&#xa0;; il réessaie de lui-même.</translation>
     </message>
     <message>
         <source>another computer</source>
@@ -20577,7 +20577,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>%1: the documents of this project and their files</source>
-        <translation>%1 : les documents de ce projet et leurs fichiers</translation>
+        <translation>%1&#xa0;: les documents de ce projet et leurs fichiers</translation>
     </message>
     <message>
         <source>Written by %1 with each save that changes it, so that a document&apos;s files can be found outside the program. The program itself never reads this file.</source>
@@ -20599,7 +20599,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
         <source>The project could not be saved. This folder holds what was not saved yet: texts and notes as RTF files (named by the number of the document: the folder content/&lt;number&gt; of the project holds the document), mind map boards, changed objects (in the folder &quot;objects&quot;) and the project file as it was in memory (the binder, titles and labels), as %1. Copy what you need back into the project. (Titles and names are left out of this note and of the names in this folder, because the project is encrypted.)
 
 </source>
-        <translation>Le projet n&apos;a pas pu être enregistré. Ce dossier contient ce qui n&apos;a pas encore été enregistré : textes et notes sous forme de fichiers RTF (nommés d&apos;après le numéro du document : le dossier content/&lt;numéro&gt; du projet contient le document), tableaux de cartes mentales, objets modifiés (dans le dossier « objects ») et le fichier de projet tel qu&apos;il était en mémoire (le classeur, les titres et les libellés), sous le nom %1. Recopiez dans le projet ce dont vous avez besoin. (Les titres et les noms ne figurent ni dans cette note ni dans les noms de ce dossier, car le projet est chiffré.)
+        <translation>Le projet n&apos;a pas pu être enregistré. Ce dossier contient ce qui n&apos;a pas encore été enregistré&#xa0;: textes et notes sous forme de fichiers RTF (nommés d&apos;après le numéro du document&#xa0;: le dossier content/&lt;numéro&gt; du projet contient le document), tableaux de cartes mentales, objets modifiés (dans le dossier «&#xa0;objects&#xa0;») et le fichier de projet tel qu&apos;il était en mémoire (le classeur, les titres et les libellés), sous le nom %1. Recopiez dans le projet ce dont vous avez besoin. (Les titres et les noms ne figurent ni dans cette note ni dans les noms de ce dossier, car le projet est chiffré.)
 
 </translation>
     </message>
@@ -20607,7 +20607,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
         <source>The project &quot;%1&quot; (%2) could not be saved. This folder holds what was not saved yet: texts and notes as RTF files (Word, LibreOffice and %3 open them), mind map boards, changed objects (in the folder &quot;objects&quot;) and the project file as it was in memory (the binder, titles and labels), as %4. Copy what you need back into the project.
 
 </source>
-        <translation>Le projet « %1 » (%2) n&apos;a pas pu être enregistré. Ce dossier contient ce qui n&apos;était pas encore enregistré : textes et notes sous forme de fichiers RTF (Word, LibreOffice et %3 les ouvrent), tableaux de cartes mentales, objets modifiés (dans le dossier « objects ») et le fichier du projet tel qu&apos;il était en mémoire (le classeur, les titres et les libellés), sous le nom %4. Recopiez dans le projet ce dont vous avez besoin.
+        <translation>Le projet «&#xa0;%1&#xa0;» (%2) n&apos;a pas pu être enregistré. Ce dossier contient ce qui n&apos;était pas encore enregistré&#xa0;: textes et notes sous forme de fichiers RTF (Word, LibreOffice et %3 les ouvrent), tableaux de cartes mentales, objets modifiés (dans le dossier «&#xa0;objects&#xa0;») et le fichier du projet tel qu&apos;il était en mémoire (le classeur, les titres et les libellés), sous le nom %4. Recopiez dans le projet ce dont vous avez besoin.
 
 </translation>
     </message>
@@ -20615,7 +20615,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
         <source>To put the project file back: close the project, rename the project file in the project folder (so that it is kept), copy the file %1 of this folder there and give it the old file&apos;s name. Then open the project again. (The copy&apos;s name ends in .copy so that this folder is not taken for a project.)
 
 </source>
-        <translation>Pour remettre en place le fichier de projet : fermez le projet, renommez le fichier de projet dans le dossier du projet (pour le conserver), copiez-y le fichier %1 de ce dossier et donnez-lui le nom de l&apos;ancien fichier. Rouvrez ensuite le projet. (Le nom de la copie se termine par .copy pour que ce dossier ne soit pas pris pour un projet.)
+        <translation>Pour remettre en place le fichier de projet&#xa0;: fermez le projet, renommez le fichier de projet dans le dossier du projet (pour le conserver), copiez-y le fichier %1 de ce dossier et donnez-lui le nom de l&apos;ancien fichier. Rouvrez ensuite le projet. (Le nom de la copie se termine par .copy pour que ce dossier ne soit pas pris pour un projet.)
 
 </translation>
     </message>
@@ -20623,7 +20623,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
         <source>To put the project file back: close the project, rename the project file %1 in the project folder %2 (so that it is kept), copy the file %3 of this folder there and rename it to %1. Then open the project again. (The copy&apos;s name ends in .copy so that this folder is not taken for a project.)
 
 </source>
-        <translation>Pour remettre le fichier du projet en place : fermez le projet, renommez le fichier du projet %1 dans le dossier du projet %2 (afin de le conserver), copiez-y le fichier %3 de ce dossier et renommez-le en %1. Rouvrez ensuite le projet. (Le nom de la copie se termine par .copy afin que ce dossier ne soit pas pris pour un projet.)
+        <translation>Pour remettre le fichier du projet en place&#xa0;: fermez le projet, renommez le fichier du projet %1 dans le dossier du projet %2 (afin de le conserver), copiez-y le fichier %3 de ce dossier et renommez-le en %1. Rouvrez ensuite le projet. (Le nom de la copie se termine par .copy afin que ce dossier ne soit pas pris pour un projet.)
 
 </translation>
     </message>
@@ -20631,7 +20631,7 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
         <source>The project is in Scrivener format: the file %1 belongs to its working copy (%2), not to the .scriv folder. The binder is written into the .scriv with the next save that works; do not copy this file over anything by hand.
 
 </source>
-        <translation>Le projet est au format Scrivener : le fichier %1 appartient à sa copie de travail (%2), et non au dossier .scriv. Le classeur est écrit dans le .scriv lors du prochain enregistrement réussi ; ne copiez pas ce fichier à la main par-dessus quoi que ce soit.
+        <translation>Le projet est au format Scrivener&#xa0;: le fichier %1 appartient à sa copie de travail (%2), et non au dossier .scriv. Le classeur est écrit dans le .scriv lors du prochain enregistrement réussi&#xa0;; ne copiez pas ce fichier à la main par-dessus quoi que ce soit.
 
 </translation>
     </message>
@@ -20639,14 +20639,14 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
         <source>The project is encrypted, and so are the files of this copy (OpenPGP, to your key and the recovery key; only this note is plain): Kleopatra, Gpg4win or GnuPG decrypt them with your key.
 
 </source>
-        <translation>Le projet est chiffré, et les fichiers de cette copie le sont aussi (OpenPGP, pour votre clé et la clé de récupération ; seule cette note est en clair) : Kleopatra, Gpg4win ou GnuPG les déchiffrent avec votre clé.
+        <translation>Le projet est chiffré, et les fichiers de cette copie le sont aussi (OpenPGP, pour votre clé et la clé de récupération&#xa0;; seule cette note est en clair)&#xa0;: Kleopatra, Gpg4win ou GnuPG les déchiffrent avec votre clé.
 
 </translation>
     </message>
     <message>
         <source>This copy is complete: all %1 files were written.
 </source>
-        <translation>Cette copie est complète : les %1 fichiers ont été écrits.
+        <translation>Cette copie est complète&#xa0;: les %1 fichiers ont été écrits.
 </translation>
     </message>
     <message>
@@ -20654,14 +20654,14 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
 %3
 
 </source>
-        <translation>CETTE COPIE EST INCOMPLÈTE : %1 fichiers sur %2 ont été écrits. Non écrits :
+        <translation>CETTE COPIE EST INCOMPLÈTE&#xa0;: %1 fichiers sur %2 ont été écrits. Non écrits&#xa0;:
 %3
 
 </translation>
     </message>
     <message>
         <source>No copy was needed: nothing was waiting to be written into the project&apos;s own folder.</source>
-        <translation>Aucune copie n&apos;était nécessaire : rien n&apos;attendait d&apos;être écrit dans le dossier propre du projet.</translation>
+        <translation>Aucune copie n&apos;était nécessaire&#xa0;: rien n&apos;attendait d&apos;être écrit dans le dossier propre du projet.</translation>
     </message>
     <message>
         <source>The .scriv gets the changes with the next save that works.</source>
@@ -20669,17 +20669,17 @@ Vos projets récents, vos propres thèmes, dispositions, barres d&apos;outils et
     </message>
     <message>
         <source>No copy could be written: %1</source>
-        <translation>Aucune copie n&apos;a pu être écrite : %1</translation>
+        <translation>Aucune copie n&apos;a pu être écrite&#xa0;: %1</translation>
     </message>
     <message>
         <source>The texts not saved are in:
 %1
 
 The copy is complete: %2 of %2 files were written, with the project file as it is in memory, named *.copy (the README in that folder says how to put it back).</source>
-        <translation>Les textes non enregistrés se trouvent dans :
+        <translation>Les textes non enregistrés se trouvent dans&#xa0;:
 %1
 
-La copie est complète : %2 fichiers sur %2 ont été écrits, avec le fichier du projet tel qu&apos;il est en mémoire, nommé *.copy (le README de ce dossier explique comment le remettre en place).</translation>
+La copie est complète&#xa0;: %2 fichiers sur %2 ont été écrits, avec le fichier du projet tel qu&apos;il est en mémoire, nommé *.copy (le README de ce dossier explique comment le remettre en place).</translation>
     </message>
     <message>
         <source>This copy is INCOMPLETE: %1 of %2 files were written, in:
@@ -20687,15 +20687,15 @@ La copie est complète : %2 fichiers sur %2 ont été écrits, avec le fichier 
 
 Not written:
 %4</source>
-        <translation>Cette copie est INCOMPLÈTE : %1 fichiers sur %2 ont été écrits, dans :
+        <translation>Cette copie est INCOMPLÈTE&#xa0;: %1 fichiers sur %2 ont été écrits, dans&#xa0;:
 %3
 
-Non écrits :
+Non écrits&#xa0;:
 %4</translation>
     </message>
     <message>
         <source>The project folder is no longer at %1 (renamed, moved, or its drive is not connected). Nothing was written; your changes are kept while the project stays open. Put the folder back and save again.</source>
-        <translation>Le dossier du projet ne se trouve plus à l&apos;emplacement %1 (renommé, déplacé, ou son lecteur n&apos;est pas connecté). Rien n&apos;a été écrit ; vos modifications sont conservées tant que le projet reste ouvert. Remettez le dossier en place et enregistrez de nouveau.</translation>
+        <translation>Le dossier du projet ne se trouve plus à l&apos;emplacement %1 (renommé, déplacé, ou son lecteur n&apos;est pas connecté). Rien n&apos;a été écrit&#xa0;; vos modifications sont conservées tant que le projet reste ouvert. Remettez le dossier en place et enregistrez de nouveau.</translation>
     </message>
     <message>
         <source>list of documents</source>
@@ -20711,11 +20711,11 @@ Non écrits :
     </message>
     <message>
         <source>The project file %1 was changed elsewhere (another computer or program), and that version could not be kept in %2, so it was not replaced. Check that the project folder is writable and the disk is not full.</source>
-        <translation>Le fichier de projet %1 a été modifié ailleurs (autre ordinateur ou autre programme), et cette version n&apos;a pas pu être conservée dans %2 ; il n&apos;a donc pas été remplacé. Vérifiez que le dossier du projet est accessible en écriture et que le disque n&apos;est pas plein.</translation>
+        <translation>Le fichier de projet %1 a été modifié ailleurs (autre ordinateur ou autre programme), et cette version n&apos;a pas pu être conservée dans %2&#xa0;; il n&apos;a donc pas été remplacé. Vérifiez que le dossier du projet est accessible en écriture et que le disque n&apos;est pas plein.</translation>
     </message>
     <message>
         <source>Cannot open %1: %2</source>
-        <translation>Impossible d&apos;ouvrir %1 : %2</translation>
+        <translation>Impossible d&apos;ouvrir %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>The project file is damaged (%1).</source>
@@ -20723,7 +20723,7 @@ Non écrits :
     </message>
     <message>
         <source>The project file is damaged: its binder is nested more than %1 levels deep.</source>
-        <translation>Le fichier de projet est endommagé : son classeur est imbriqué sur plus de %1 niveaux.</translation>
+        <translation>Le fichier de projet est endommagé&#xa0;: son classeur est imbriqué sur plus de %1 niveaux.</translation>
     </message>
     <message numerus="yes">
         <source>The project file contained %n character(s) that are not allowed in it (control characters, for example from pasted text), so it could not be read before. They were removed, and the project file is saved without them.</source>
@@ -20738,7 +20738,7 @@ Non écrits :
     </message>
     <message>
         <source>%1 is not a project file of %2 (it holds &quot;%3&quot;). It was not opened and is not changed.</source>
-        <translation>%1 n&apos;est pas un fichier de projet de %2 (il contient « %3 »). Il n&apos;a pas été ouvert et n&apos;est pas modifié.</translation>
+        <translation>%1 n&apos;est pas un fichier de projet de %2 (il contient «&#xa0;%3&#xa0;»). Il n&apos;a pas été ouvert et n&apos;est pas modifié.</translation>
     </message>
     <message numerus="yes">
         <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
@@ -20750,13 +20750,13 @@ Non écrits :
     <message numerus="yes">
         <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
-            <numerusform>%n élément avait le même identifiant qu&apos;un autre élément et en a reçu un nouveau (chacun conserve une copie du texte qu&apos;ils partageaient) ; vérifiez-le.</numerusform>
-            <numerusform>%n éléments avaient le même identifiant qu&apos;un autre élément et en ont reçu un nouveau (chacun conserve une copie du texte qu&apos;ils partageaient) ; vérifiez-les.</numerusform>
+            <numerusform>%n élément avait le même identifiant qu&apos;un autre élément et en a reçu un nouveau (chacun conserve une copie du texte qu&apos;ils partageaient)&#xa0;; vérifiez-le.</numerusform>
+            <numerusform>%n éléments avaient le même identifiant qu&apos;un autre élément et en ont reçu un nouveau (chacun conserve une copie du texte qu&apos;ils partageaient)&#xa0;; vérifiez-les.</numerusform>
         </translation>
     </message>
     <message>
         <source>The project file was repaired while it was read: %1</source>
-        <translation>Le fichier de projet a été réparé pendant sa lecture : %1</translation>
+        <translation>Le fichier de projet a été réparé pendant sa lecture&#xa0;: %1</translation>
     </message>
     <message>
         <source>Label</source>
@@ -20775,11 +20775,11 @@ Non écrits :
     </message>
     <message>
         <source>&amp;Replace:</source>
-        <translation>Remp&amp;lacer :</translation>
+        <translation>Remp&amp;lacer&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;With:</source>
-        <translation>&amp;Par :</translation>
+        <translation>&amp;Par&#xa0;:</translation>
     </message>
     <message>
         <source>Match &amp;case</source>
@@ -20795,7 +20795,7 @@ Non écrits :
     </message>
     <message>
         <source>&quot;Replace&quot; is a regular expression; &quot;With&quot; may use \1 to \9 for its groups.</source>
-        <translation>« Remplacer » est une expression régulière ; « Par » peut utiliser \1 à \9 pour ses groupes.</translation>
+        <translation>«&#xa0;Remplacer&#xa0;» est une expression régulière&#xa0;; «&#xa0;Par&#xa0;» peut utiliser \1 à \9 pour ses groupes.</translation>
     </message>
     <message>
         <source>Replace in</source>
@@ -20867,11 +20867,11 @@ Non écrits :
     </message>
     <message>
         <source>Before replacing &quot;%1&quot;</source>
-        <translation>Avant le remplacement de « %1 »</translation>
+        <translation>Avant le remplacement de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Left as they are, because their file cannot be read (such a file is never written over): %1.</source>
-        <translation>Laissés tels quels, car leur fichier ne peut pas être lu (un tel fichier n&apos;est jamais écrasé) : %1.</translation>
+        <translation>Laissés tels quels, car leur fichier ne peut pas être lu (un tel fichier n&apos;est jamais écrasé)&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Nothing found.</source>
@@ -20915,20 +20915,20 @@ Non écrits :
     <message numerus="yes">
         <source>%Ln occurrence(s) replaced in %1: %2.</source>
         <translation>
-            <numerusform>%Ln occurrence remplacée dans %1 : %2.</numerusform>
-            <numerusform>%Ln occurrences remplacées dans %1 : %2.</numerusform>
+            <numerusform>%Ln occurrence remplacée dans %1&#xa0;: %2.</numerusform>
+            <numerusform>%Ln occurrences remplacées dans %1&#xa0;: %2.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%Ln occurrence(s) found in %1: %2.</source>
         <translation>
-            <numerusform>%Ln occurrence trouvée dans %1 : %2.</numerusform>
-            <numerusform>%Ln occurrences trouvées dans %1 : %2.</numerusform>
+            <numerusform>%Ln occurrence trouvée dans %1&#xa0;: %2.</numerusform>
+            <numerusform>%Ln occurrences trouvées dans %1&#xa0;: %2.</numerusform>
         </translation>
     </message>
     <message>
         <source>Snapshots taken: %1.</source>
-        <translation>Instantanés pris : %1.</translation>
+        <translation>Instantanés pris&#xa0;: %1.</translation>
     </message>
     <message>
         <source>nothing (the text is removed)</source>
@@ -20940,7 +20940,7 @@ Non écrits :
 %3
 
 This cannot be undone as a whole.%4</source>
-        <translation>Remplacer « %1 » par %2 ?
+        <translation>Remplacer «&#xa0;%1&#xa0;» par %2&#xa0;?
 
 %3
 
@@ -20999,11 +20999,11 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Take over the settings now; the text of the project changes at once</source>
-        <translation>Prendre en compte les paramètres maintenant ; le texte du projet change immédiatement</translation>
+        <translation>Prendre en compte les paramètres maintenant&#xa0;; le texte du projet change immédiatement</translation>
     </message>
     <message>
         <source>Name of the &quot;Label&quot; field (e.g. POV):</source>
-        <translation>Nom du champ « Libellé » (p. ex. point de vue) :</translation>
+        <translation>Nom du champ «&#xa0;Libellé&#xa0;» (p. ex. point de vue)&#xa0;:</translation>
     </message>
     <message>
         <source>Color</source>
@@ -21039,7 +21039,7 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Name of the &quot;Status&quot; field:</source>
-        <translation>Nom du champ « Statut » :</translation>
+        <translation>Nom du champ «&#xa0;Statut&#xa0;»&#xa0;:</translation>
     </message>
     <message>
         <source>Add status</source>
@@ -21055,11 +21055,11 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Section types tell Compile what each document is (part, chapter, scene …). &quot;Default types by structure&quot; assigns them automatically from the binder level; level 0 is the Draft folder itself.</source>
-        <translation>Les types de section indiquent à Compiler ce qu&apos;est chaque document (partie, chapitre, scène …). « Types par défaut selon la structure » les attribue automatiquement d&apos;après le niveau du classeur ; le niveau 0 est le dossier Manuscrit lui-même.</translation>
+        <translation>Les types de section indiquent à Compiler ce qu&apos;est chaque document (partie, chapitre, scène …). «&#xa0;Types par défaut selon la structure&#xa0;» les attribue automatiquement d&apos;après le niveau du classeur&#xa0;; le niveau 0 est le dossier Manuscrit lui-même.</translation>
     </message>
     <message>
         <source>Section types:</source>
-        <translation>Types de section :</translation>
+        <translation>Types de section&#xa0;:</translation>
     </message>
     <message>
         <source>Add section type</source>
@@ -21071,7 +21071,7 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Default types by structure:</source>
-        <translation>Types par défaut selon la structure :</translation>
+        <translation>Types par défaut selon la structure&#xa0;:</translation>
     </message>
     <message>
         <source>Documents</source>
@@ -21135,27 +21135,27 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Font:</source>
-        <translation>Police :</translation>
+        <translation>Police&#xa0;:</translation>
     </message>
     <message>
         <source>Size:</source>
-        <translation>Taille :</translation>
+        <translation>Taille&#xa0;:</translation>
     </message>
     <message>
         <source>Line spacing:</source>
-        <translation>Interligne :</translation>
+        <translation>Interligne&#xa0;:</translation>
     </message>
     <message>
         <source>First line indent:</source>
-        <translation>Retrait de la première ligne :</translation>
+        <translation>Retrait de la première ligne&#xa0;:</translation>
     </message>
     <message>
         <source>Space after paragraphs:</source>
-        <translation>Espace après les paragraphes :</translation>
+        <translation>Espace après les paragraphes&#xa0;:</translation>
     </message>
     <message>
         <source>Alignment:</source>
-        <translation>Alignement :</translation>
+        <translation>Alignement&#xa0;:</translation>
     </message>
     <message>
         <source>Use Current</source>
@@ -21171,7 +21171,7 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Text in the main font, size and spacing of its document takes the new values; what differs from it (larger headings, a passage in another font, a paragraph without indent) stays</source>
-        <translation>Le texte dans la police, la taille et l&apos;espacement principaux de son document reprend les nouvelles valeurs ; ce qui en diffère (titres plus grands, passage dans une autre police, paragraphe sans retrait) reste</translation>
+        <translation>Le texte dans la police, la taille et l&apos;espacement principaux de son document reprend les nouvelles valeurs&#xa0;; ce qui en diffère (titres plus grands, passage dans une autre police, paragraphe sans retrait) reste</translation>
     </message>
     <message>
         <source>This is the look of the text of the whole project. Apply and OK change all documents at once, and every document that changes gets a snapshot first (Inspector ▸ Snapshots). Text formatted by hand (Format ▸ Font, Format ▸ Paragraph, the ruler) changes only with the last check box.</source>
@@ -21183,11 +21183,11 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Markdown (plain text files; fonts and paragraph formatting set by hand are stored as small markers)</source>
-        <translation>Markdown (fichiers en texte brut ; les polices et la mise en forme de paragraphe définies à la main sont stockées sous forme de petits marqueurs)</translation>
+        <translation>Markdown (fichiers en texte brut&#xa0;; les polices et la mise en forme de paragraphe définies à la main sont stockées sous forme de petits marqueurs)</translation>
     </message>
     <message>
         <source>RTF (rich text files; every document carries its complete formatting)</source>
-        <translation>RTF (fichiers en texte enrichi ; chaque document porte sa mise en forme complète)</translation>
+        <translation>RTF (fichiers en texte enrichi&#xa0;; chaque document porte sa mise en forme complète)</translation>
     </message>
     <message>
         <source>Changing this converts every document of the project. Take a backup first if you are unsure (File ▸ Back Up ▸ Back Up Now).</source>
@@ -21255,7 +21255,7 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Document templates folder:</source>
-        <translation>Dossier des modèles de document :</translation>
+        <translation>Dossier des modèles de document&#xa0;:</translation>
     </message>
     <message>
         <source>Documents inside the templates folder appear in Project ▸ New From Template.</source>
@@ -21263,7 +21263,7 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Folder for new bookmarked documents:</source>
-        <translation>Dossier des nouveaux documents mis en signet :</translation>
+        <translation>Dossier des nouveaux documents mis en signet&#xa0;:</translation>
     </message>
     <message>
         <source>Ask for the folder each time</source>
@@ -21271,7 +21271,7 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Used by the &quot;+&quot; button below the bookmarks of a Quick Reference panel: the new document is created in this folder and added to the project bookmarks.</source>
-        <translation>Utilisé par le bouton « + » sous les signets d&apos;un panneau de référence rapide : le nouveau document est créé dans ce dossier et ajouté aux signets du projet.</translation>
+        <translation>Utilisé par le bouton «&#xa0;+&#xa0;» sous les signets d&apos;un panneau de référence rapide&#xa0;: le nouveau document est créé dans ce dossier et ajouté aux signets du projet.</translation>
     </message>
     <message>
         <source>Browse…</source>
@@ -21279,7 +21279,7 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Composition mode background image:</source>
-        <translation>Image d&apos;arrière-plan du mode composition :</translation>
+        <translation>Image d&apos;arrière-plan du mode composition&#xa0;:</translation>
     </message>
     <message>
         <source>Background Image</source>
@@ -21299,15 +21299,15 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Project title:</source>
-        <translation>Titre du projet :</translation>
+        <translation>Titre du projet&#xa0;:</translation>
     </message>
     <message>
         <source>Title for compiled documents:</source>
-        <translation>Titre des documents compilés :</translation>
+        <translation>Titre des documents compilés&#xa0;:</translation>
     </message>
     <message>
         <source>Author for compiled documents:</source>
-        <translation>Auteur des documents compilés :</translation>
+        <translation>Auteur des documents compilés&#xa0;:</translation>
     </message>
     <message>
         <source>Project Formatting</source>
@@ -21316,7 +21316,7 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     <message>
         <source>Some documents could not be changed:
 %1</source>
-        <translation>Certains documents n&apos;ont pas pu être modifiés :
+        <translation>Certains documents n&apos;ont pas pu être modifiés&#xa0;:
 %1</translation>
     </message>
     <message>
@@ -21325,15 +21325,15 @@ Cette opération ne peut pas être annulée en bloc.%4</translation>
     </message>
     <message>
         <source>Convert all documents from Markdown to RTF?</source>
-        <translation>Convertir tous les documents de Markdown en RTF ?</translation>
+        <translation>Convertir tous les documents de Markdown en RTF&#xa0;?</translation>
     </message>
     <message>
         <source>Convert all documents from RTF to Markdown?
 
 Fonts, sizes and colors of individual passages are not kept in Markdown; bold, italics, headings, notes and similar are.</source>
-        <translation>Convertir tous les documents de RTF en Markdown ?
+        <translation>Convertir tous les documents de RTF en Markdown&#xa0;?
 
-Les polices, tailles et couleurs de passages individuels ne sont pas conservées en Markdown ; le gras, l&apos;italique, les titres, les notes et éléments semblables le sont.</translation>
+Les polices, tailles et couleurs de passages individuels ne sont pas conservées en Markdown&#xa0;; le gras, l&apos;italique, les titres, les notes et éléments semblables le sont.</translation>
     </message>
     <message>
         <source>Convert</source>
@@ -21342,7 +21342,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     <message>
         <source>Some documents could not be converted:
 %1</source>
-        <translation>Certains documents n&apos;ont pas pu être convertis :
+        <translation>Certains documents n&apos;ont pas pu être convertis&#xa0;:
 %1</translation>
     </message>
 </context>
@@ -21472,7 +21472,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Keep this window above the main window (for all windows: Window ▸ Float Quick Reference Panels)</source>
-        <translation>Garder cette fenêtre au-dessus de la fenêtre principale (pour toutes les fenêtres : Fenêtre ▸ Détacher les panneaux de référence rapide)</translation>
+        <translation>Garder cette fenêtre au-dessus de la fenêtre principale (pour toutes les fenêtres&#xa0;: Fenêtre ▸ Détacher les panneaux de référence rapide)</translation>
     </message>
     <message>
         <source>Float</source>
@@ -21516,11 +21516,11 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Show the project bookmarks beside the document; a click on one shows it in this panel</source>
-        <translation>Afficher les signets du projet à côté du document ; un clic sur l&apos;un d&apos;eux l&apos;affiche dans ce panneau</translation>
+        <translation>Afficher les signets du projet à côté du document&#xa0;; un clic sur l&apos;un d&apos;eux l&apos;affiche dans ce panneau</translation>
     </message>
     <message>
         <source>Synopsis: a short summary shown on index cards and in the outliner.</source>
-        <translation>Synopsis : un court résumé affiché sur les fiches et dans le plan.</translation>
+        <translation>Synopsis&#xa0;: un court résumé affiché sur les fiches et dans le plan.</translation>
     </message>
     <message>
         <source>Add a keyword of the project</source>
@@ -21552,11 +21552,11 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Created:</source>
-        <translation>Créé :</translation>
+        <translation>Créé&#xa0;:</translation>
     </message>
     <message>
         <source>Modified:</source>
-        <translation>Modifié :</translation>
+        <translation>Modifié&#xa0;:</translation>
     </message>
     <message>
         <source>Include in Compile</source>
@@ -21572,7 +21572,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Section type:</source>
-        <translation>Type de section :</translation>
+        <translation>Type de section&#xa0;:</translation>
     </message>
     <message>
         <source>none</source>
@@ -21584,7 +21584,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Create the new document in:</source>
-        <translation>Créer le nouveau document dans :</translation>
+        <translation>Créer le nouveau document dans&#xa0;:</translation>
     </message>
     <message>
         <source>Don&apos;t ask again</source>
@@ -21596,7 +21596,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Name of the new document:</source>
-        <translation>Nom du nouveau document :</translation>
+        <translation>Nom du nouveau document&#xa0;:</translation>
     </message>
     <message>
         <source>New Note</source>
@@ -21674,11 +21674,11 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Format:</source>
-        <translation>Format :</translation>
+        <translation>Format&#xa0;:</translation>
     </message>
     <message>
         <source>Font:</source>
-        <translation>Police :</translation>
+        <translation>Police&#xa0;:</translation>
     </message>
     <message>
         <source>Typewriter font of the system</source>
@@ -21686,7 +21686,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Courier Prime, Courier New or the nearest font that is installed (now: %1)</source>
-        <translation>Courier Prime, Courier New ou la police la plus proche installée (actuellement : %1)</translation>
+        <translation>Courier Prime, Courier New ou la police la plus proche installée (actuellement&#xa0;: %1)</translation>
     </message>
     <message>
         <source> pt</source>
@@ -21694,7 +21694,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Units:</source>
-        <translation>Unités :</translation>
+        <translation>Unités&#xa0;:</translation>
     </message>
     <message>
         <source>inches</source>
@@ -21706,7 +21706,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Elements:</source>
-        <translation>Éléments :</translation>
+        <translation>Éléments&#xa0;:</translation>
     </message>
     <message>
         <source>New element</source>
@@ -21726,7 +21726,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>What the element is to other screenwriting programs (Fountain and Final Draft files)</source>
@@ -21734,7 +21734,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Kind:</source>
-        <translation>Type :</translation>
+        <translation>Type&#xa0;:</translation>
     </message>
     <message>
         <source>The letter that chooses the element in the list of elements (Enter on an empty line)</source>
@@ -21742,7 +21742,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Letter in the list of elements:</source>
-        <translation>Lettre dans la liste des éléments :</translation>
+        <translation>Lettre dans la liste des éléments&#xa0;:</translation>
     </message>
     <message>
         <source>An empty script starts with this element</source>
@@ -21770,7 +21770,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Style:</source>
-        <translation>Style :</translation>
+        <translation>Style&#xa0;:</translation>
     </message>
     <message>
         <source>Choose…</source>
@@ -21782,7 +21782,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Text color:</source>
-        <translation>Couleur du texte :</translation>
+        <translation>Couleur du texte&#xa0;:</translation>
     </message>
     <message>
         <source>Font</source>
@@ -21802,27 +21802,27 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Alignment:</source>
-        <translation>Alignement :</translation>
+        <translation>Alignement&#xa0;:</translation>
     </message>
     <message>
         <source>Indent from the left:</source>
-        <translation>Retrait depuis la gauche :</translation>
+        <translation>Retrait depuis la gauche&#xa0;:</translation>
     </message>
     <message>
         <source>Indent from the right:</source>
-        <translation>Retrait depuis la droite :</translation>
+        <translation>Retrait depuis la droite&#xa0;:</translation>
     </message>
     <message>
         <source>First line:</source>
-        <translation>Première ligne :</translation>
+        <translation>Première ligne&#xa0;:</translation>
     </message>
     <message>
         <source>Blank lines above:</source>
-        <translation>Lignes vides au-dessus :</translation>
+        <translation>Lignes vides au-dessus&#xa0;:</translation>
     </message>
     <message>
         <source>Line spacing:</source>
-        <translation>Interligne :</translation>
+        <translation>Interligne&#xa0;:</translation>
     </message>
     <message>
         <source>Keep on one page with the next paragraph (compiled files)</source>
@@ -21834,23 +21834,23 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Enter at the end goes to:</source>
-        <translation>Entrée en fin de ligne mène à :</translation>
+        <translation>Entrée en fin de ligne mène à&#xa0;:</translation>
     </message>
     <message>
         <source>Tab on an empty line changes it to:</source>
-        <translation>Tab sur une ligne vide la change en :</translation>
+        <translation>Tab sur une ligne vide la change en&#xa0;:</translation>
     </message>
     <message>
         <source>Tab after text goes to:</source>
-        <translation>Tab après du texte mène à :</translation>
+        <translation>Tab après du texte mène à&#xa0;:</translation>
     </message>
     <message>
         <source>If this is filled in, Tab types it instead of going to another element (scene headings: &quot; - &quot; before the time of day)</source>
-        <translation>S&apos;il est rempli, la touche Tab l&apos;insère au lieu de passer à un autre élément (intitulés de scène : « - » avant le moment de la journée)</translation>
+        <translation>S&apos;il est rempli, la touche Tab l&apos;insère au lieu de passer à un autre élément (intitulés de scène&#xa0;: «&#xa0;-&#xa0;» avant le moment de la journée)</translation>
     </message>
     <message>
         <source>…or Tab types:</source>
-        <translation>…ou la touche Tab produit :</translation>
+        <translation>…ou la touche Tab produit&#xa0;:</translation>
     </message>
     <message>
         <source>text</source>
@@ -21858,7 +21858,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Typed around the text by itself:</source>
-        <translation>Tapé automatiquement autour du texte :</translation>
+        <translation>Tapé automatiquement autour du texte&#xa0;:</translation>
     </message>
     <message>
         <source>Tab and Enter</source>
@@ -21866,11 +21866,11 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Offered while the paragraph is typed (one per line):</source>
-        <translation>Proposé pendant la saisie du paragraphe (un par ligne) :</translation>
+        <translation>Proposé pendant la saisie du paragraphe (un par ligne)&#xa0;:</translation>
     </message>
     <message>
         <source>Offered after the text Tab types (one per line):</source>
-        <translation>Proposé après le texte que la touche Tab insère (un par ligne) :</translation>
+        <translation>Proposé après le texte que la touche Tab insère (un par ligne)&#xa0;:</translation>
     </message>
     <message>
         <source>Also offer what other paragraphs of this element in the document say (character names, locations)</source>
@@ -21882,7 +21882,7 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>Preview:</source>
-        <translation>Aperçu :</translation>
+        <translation>Aperçu&#xa0;:</translation>
     </message>
     <message>
         <source>Manage</source>
@@ -21910,11 +21910,11 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>There is an element called &quot;%1&quot; already.</source>
-        <translation>Il existe déjà un élément nommé « %1 ».</translation>
+        <translation>Il existe déjà un élément nommé «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>An element name cannot be empty or contain the characters : &quot; &lt; &gt; \ { } ; /</source>
-        <translation>Un nom d&apos;élément ne peut pas être vide ni contenir les caractères : &quot; &lt; &gt; \ { } ; /</translation>
+        <translation>Un nom d&apos;élément ne peut pas être vide ni contenir les caractères&#xa0;: &quot; &lt; &gt; \ { }&#xa0;; /</translation>
     </message>
     <message>
         <source>New Element</source>
@@ -21958,11 +21958,11 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     </message>
     <message>
         <source>&quot;%1&quot; is now in the list of formats under Format &gt; Scriptwriting &gt; Script Format in every project.</source>
-        <translation>« %1 » figure maintenant dans la liste des formats sous Format &gt; Scénario &gt; Format de script dans chaque projet.</translation>
+        <translation>«&#xa0;%1&#xa0;» figure maintenant dans la liste des formats sous Format &gt; Scénario &gt; Format de script dans chaque projet.</translation>
     </message>
     <message>
         <source>Remove &quot;%1&quot; From My Formats</source>
-        <translation>Retirer « %1 » de mes formats</translation>
+        <translation>Retirer «&#xa0;%1&#xa0;» de mes formats</translation>
     </message>
     <message>
         <source>Give the format a name.</source>
@@ -21982,8 +21982,8 @@ Les polices, tailles et couleurs de passages individuels ne sont pas conservées
     <message>
         <source>File: %1
 Saved %2 from the project “%3” by %4.</source>
-        <translation>Fichier : %1
-Enregistré %2 à partir du projet « %3 » par %4.</translation>
+        <translation>Fichier&#xa0;: %1
+Enregistré %2 à partir du projet «&#xa0;%3&#xa0;» par %4.</translation>
     </message>
     <message>
         <source>(no date)</source>
@@ -21991,7 +21991,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>The file has nothing for this section; the project keeps its settings.</source>
-        <translation>Le fichier ne contient rien pour cette section ; le projet conserve ses paramètres.</translation>
+        <translation>Le fichier ne contient rien pour cette section&#xa0;; le projet conserve ses paramètres.</translation>
     </message>
     <message>
         <source>The same in the project and in the file.</source>
@@ -22004,8 +22004,8 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     <message numerus="yes">
         <source>The project&apos;s settings differ from the file in %n section(s). Choose for each what to do; “Quillbinder default” is what a new project gets. Labels, status, section types, keywords, custom metadata and styles that documents use are always kept.</source>
         <translation>
-            <numerusform>Les paramètres du projet diffèrent de ceux du fichier dans %n section. Choisissez pour chacune ce qu&apos;il faut faire ; « Valeur par défaut de Quillbinder » est ce que reçoit un nouveau projet. Les libellés, statuts, types de section, mots-clés, métadonnées personnalisées et styles que des documents utilisent sont toujours conservés.</numerusform>
-            <numerusform>Les paramètres du projet diffèrent de ceux du fichier dans %n sections. Choisissez pour chacune ce qu&apos;il faut faire ; « Valeur par défaut de Quillbinder » est ce que reçoit un nouveau projet. Les libellés, statuts, types de section, mots-clés, métadonnées personnalisées et styles que des documents utilisent sont toujours conservés.</numerusform>
+            <numerusform>Les paramètres du projet diffèrent de ceux du fichier dans %n section. Choisissez pour chacune ce qu&apos;il faut faire&#xa0;; «&#xa0;Valeur par défaut de Quillbinder&#xa0;» est ce que reçoit un nouveau projet. Les libellés, statuts, types de section, mots-clés, métadonnées personnalisées et styles que des documents utilisent sont toujours conservés.</numerusform>
+            <numerusform>Les paramètres du projet diffèrent de ceux du fichier dans %n sections. Choisissez pour chacune ce qu&apos;il faut faire&#xa0;; «&#xa0;Valeur par défaut de Quillbinder&#xa0;» est ce que reçoit un nouveau projet. Les libellés, statuts, types de section, mots-clés, métadonnées personnalisées et styles que des documents utilisent sont toujours conservés.</numerusform>
         </translation>
     </message>
     <message>
@@ -22061,7 +22061,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Name:</source>
-        <translation>Nom :</translation>
+        <translation>Nom&#xa0;:</translation>
     </message>
     <message>
         <source>My Project</source>
@@ -22069,7 +22069,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Save in:</source>
-        <translation>Enregistrer dans :</translation>
+        <translation>Enregistrer dans&#xa0;:</translation>
     </message>
     <message>
         <source>Browse…</source>
@@ -22077,7 +22077,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Format:</source>
-        <translation>Format :</translation>
+        <translation>Format&#xa0;:</translation>
     </message>
     <message>
         <source>%1 project</source>
@@ -22089,7 +22089,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Scrivener format: the project can be opened in Scrivener 3 as well (File &gt; Save As)</source>
-        <translation>Format Scrivener : le projet peut aussi être ouvert dans Scrivener 3 (Fichier &gt; Enregistrer sous)</translation>
+        <translation>Format Scrivener&#xa0;: le projet peut aussi être ouvert dans Scrivener 3 (Fichier &gt; Enregistrer sous)</translation>
     </message>
     <message>
         <source>Open Other…</source>
@@ -22109,7 +22109,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Where should the project be saved?</source>
-        <translation>Où le projet doit-il être enregistré ?</translation>
+        <translation>Où le projet doit-il être enregistré&#xa0;?</translation>
     </message>
     <message>
         <source>Open Project</source>
@@ -22132,31 +22132,31 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Draft words:</source>
-        <translation>Mots du manuscrit :</translation>
+        <translation>Mots du manuscrit&#xa0;:</translation>
     </message>
     <message>
         <source>Draft characters:</source>
-        <translation>Caractères du manuscrit :</translation>
+        <translation>Caractères du manuscrit&#xa0;:</translation>
     </message>
     <message>
         <source>Words included in compile:</source>
-        <translation>Mots inclus dans la compilation :</translation>
+        <translation>Mots inclus dans la compilation&#xa0;:</translation>
     </message>
     <message>
         <source>Documents in the Draft:</source>
-        <translation>Documents du manuscrit :</translation>
+        <translation>Documents du manuscrit&#xa0;:</translation>
     </message>
     <message>
         <source>Estimated pages (250 words):</source>
-        <translation>Pages estimées (250 mots) :</translation>
+        <translation>Pages estimées (250 mots)&#xa0;:</translation>
     </message>
     <message>
         <source>Words in the whole project:</source>
-        <translation>Mots dans l&apos;ensemble du projet :</translation>
+        <translation>Mots dans l&apos;ensemble du projet&#xa0;:</translation>
     </message>
     <message>
         <source>Words this session:</source>
-        <translation>Mots de cette session :</translation>
+        <translation>Mots de cette session&#xa0;:</translation>
     </message>
 </context>
 <context>
@@ -22171,11 +22171,11 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>&amp;Name:</source>
-        <translation>&amp;Nom :</translation>
+        <translation>&amp;Nom&#xa0;:</translation>
     </message>
     <message>
         <source>Type:</source>
-        <translation>Type :</translation>
+        <translation>Type&#xa0;:</translation>
     </message>
     <message>
         <source>Character style</source>
@@ -22199,7 +22199,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Paragraph after &amp;Enter:</source>
-        <translation>Paragraphe après &amp;Entrée :</translation>
+        <translation>Paragraphe après &amp;Entrée&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Keep on one page with the next paragraph (when compiled)</source>
@@ -22215,11 +22215,11 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Please enter a name of up to 60 characters without : &quot; &lt; &gt; \ { } ;</source>
-        <translation>Veuillez saisir un nom d&apos;au plus 60 caractères sans : &quot; &lt; &gt; \ { } ;</translation>
+        <translation>Veuillez saisir un nom d&apos;au plus 60 caractères sans&#xa0;: &quot; &lt; &gt; \ { }&#xa0;;</translation>
     </message>
     <message>
         <source>There is a style named “%1” already.</source>
-        <translation>Il existe déjà un style nommé « %1 ».</translation>
+        <translation>Il existe déjà un style nommé «&#xa0;%1&#xa0;».</translation>
     </message>
 </context>
 <context>
@@ -22238,11 +22238,11 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>&amp;Name:</source>
-        <translation>&amp;Nom :</translation>
+        <translation>&amp;Nom&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Style:</source>
-        <translation>&amp;Style :</translation>
+        <translation>&amp;Style&#xa0;:</translation>
     </message>
     <message>
         <source>Formatting to save</source>
@@ -22270,7 +22270,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Paragraph after &amp;Enter:</source>
-        <translation>Paragraphe après &amp;Entrée :</translation>
+        <translation>Paragraphe après &amp;Entrée&#xa0;:</translation>
     </message>
     <message>
         <source>All text in the project that uses the style is updated.</source>
@@ -22278,11 +22278,11 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Please enter a name of up to 60 characters without : &quot; &lt; &gt; \ { } ;</source>
-        <translation>Veuillez saisir un nom d&apos;au plus 60 caractères sans : &quot; &lt; &gt; \ { } ;</translation>
+        <translation>Veuillez saisir un nom d&apos;au plus 60 caractères sans&#xa0;: &quot; &lt; &gt; \ { }&#xa0;;</translation>
     </message>
     <message>
         <source>There is a style named “%1” already. Choose another name, or use Redefine Style From Selection to change that style.</source>
-        <translation>Il existe déjà un style nommé « %1 ». Choisissez un autre nom, ou utilisez Redéfinir le style à partir de la sélection pour modifier ce style.</translation>
+        <translation>Il existe déjà un style nommé «&#xa0;%1&#xa0;». Choisissez un autre nom, ou utilisez Redéfinir le style à partir de la sélection pour modifier ce style.</translation>
     </message>
 </context>
 <context>
@@ -22316,7 +22316,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Double-click applies a style to the text. “¶” paragraph style, “¶a” with character formatting, “a” character style.</source>
-        <translation>Un double-clic applique un style au texte. « ¶ » style de paragraphe, « ¶a » avec mise en forme des caractères, « a » style de caractère.</translation>
+        <translation>Un double-clic applique un style au texte. «&#xa0;¶&#xa0;» style de paragraphe, «&#xa0;¶a&#xa0;» avec mise en forme des caractères, «&#xa0;a&#xa0;» style de caractère.</translation>
     </message>
     <message>
         <source>New Style From Selection…</source>
@@ -22368,7 +22368,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Body text: follows the project&apos;s formatting.</source>
-        <translation>Corps de texte : suit la mise en forme du projet.</translation>
+        <translation>Corps de texte&#xa0;: suit la mise en forme du projet.</translation>
     </message>
     <message>
         <source>Paragraph styles</source>
@@ -22407,7 +22407,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>What %1 knows about itself and this computer. Copy it into a message when you report a problem; it names files and folders but holds no text of your documents. Names of files and folders can contain personal names: look it over before you send it.</source>
-        <translation>Ce que %1 sait de lui-même et de cet ordinateur. Copiez-le dans un message lorsque vous signalez un problème ; il mentionne des fichiers et des dossiers mais ne contient aucun texte de vos documents. Les noms de fichiers et de dossiers peuvent contenir des noms de personnes : relisez-le avant de l&apos;envoyer.</translation>
+        <translation>Ce que %1 sait de lui-même et de cet ordinateur. Copiez-le dans un message lorsque vous signalez un problème&#xa0;; il mentionne des fichiers et des dossiers mais ne contient aucun texte de vos documents. Les noms de fichiers et de dossiers peuvent contenir des noms de personnes&#xa0;: relisez-le avant de l&apos;envoyer.</translation>
     </message>
     <message>
         <source>Copy to Clipboard</source>
@@ -22446,7 +22446,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Size:</source>
-        <translation>Taille :</translation>
+        <translation>Taille&#xa0;:</translation>
     </message>
     <message>
         <source>My own</source>
@@ -22454,7 +22454,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Design:</source>
-        <translation>Modèle :</translation>
+        <translation>Modèle&#xa0;:</translation>
     </message>
     <message>
         <source>Lines</source>
@@ -22470,7 +22470,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Width:</source>
-        <translation>Largeur :</translation>
+        <translation>Largeur&#xa0;:</translation>
     </message>
     <message>
         <source>Only between the rows (none at the sides)</source>
@@ -22482,23 +22482,23 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Space inside a cell:</source>
-        <translation>Espace à l&apos;intérieur d&apos;une cellule :</translation>
+        <translation>Espace à l&apos;intérieur d&apos;une cellule&#xa0;:</translation>
     </message>
     <message>
         <source>0: the lines of neighboring cells are one line</source>
-        <translation>0 : les traits des cellules voisines ne font qu&apos;un</translation>
+        <translation>0&#xa0;: les traits des cellules voisines ne font qu&apos;un</translation>
     </message>
     <message>
         <source>Space between cells:</source>
-        <translation>Espace entre les cellules :</translation>
+        <translation>Espace entre les cellules&#xa0;:</translation>
     </message>
     <message>
         <source>Header rows:</source>
-        <translation>Lignes d&apos;en-tête :</translation>
+        <translation>Lignes d&apos;en-tête&#xa0;:</translation>
     </message>
     <message>
         <source>Every other row:</source>
-        <translation>Une ligne sur deux :</translation>
+        <translation>Une ligne sur deux&#xa0;:</translation>
     </message>
     <message>
         <source>Place in the text</source>
@@ -22514,11 +22514,11 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>All the same; or shares, for example 30, 70</source>
-        <translation>Toutes identiques ; ou des proportions, par exemple 30, 70</translation>
+        <translation>Toutes identiques&#xa0;; ou des proportions, par exemple 30, 70</translation>
     </message>
     <message>
         <source>Column widths:</source>
-        <translation>Largeur des colonnes :</translation>
+        <translation>Largeur des colonnes&#xa0;:</translation>
     </message>
     <message>
         <source>Left</source>
@@ -22534,7 +22534,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Alignment:</source>
-        <translation>Alignement :</translation>
+        <translation>Alignement&#xa0;:</translation>
     </message>
     <message>
         <source>On its own lines</source>
@@ -22550,7 +22550,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Text:</source>
-        <translation>Texte :</translation>
+        <translation>Texte&#xa0;:</translation>
     </message>
     <message>
         <source>Color</source>
@@ -22585,7 +22585,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Deadline:</source>
-        <translation>Échéance :</translation>
+        <translation>Échéance&#xa0;:</translation>
     </message>
     <message>
         <source>Session target</source>
@@ -22605,7 +22605,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Reset the session count:</source>
-        <translation>Réinitialiser le compteur de la session :</translation>
+        <translation>Réinitialiser le compteur de la session&#xa0;:</translation>
     </message>
     <message>
         <source>Count text written anywhere in the project (not only in the Draft)</source>
@@ -22617,7 +22617,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>Writing days:</source>
-        <translation>Jours d&apos;écriture :</translation>
+        <translation>Jours d&apos;écriture&#xa0;:</translation>
     </message>
     <message>
         <source>Mon</source>
@@ -22690,7 +22690,7 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>types &quot;%1&quot;</source>
-        <translation>saisit « %1 »</translation>
+        <translation>saisit «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>list of elements</source>
@@ -22702,11 +22702,11 @@ Enregistré %2 à partir du projet « %3 » par %4.</translation>
     </message>
     <message>
         <source>The text of this document has not arrived on this computer yet (is your sync program finished?). It is shown empty and cannot be edited, so nothing is saved in its place. Close the project and open it again once the sync program is done.</source>
-        <translation>Le texte de ce document n&apos;est pas encore arrivé sur cet ordinateur (votre programme de synchronisation a-t-il terminé ?). Il est affiché vide et ne peut pas être modifié, de sorte que rien n&apos;est enregistré à sa place. Fermez le projet et rouvrez-le une fois le programme de synchronisation terminé.</translation>
+        <translation>Le texte de ce document n&apos;est pas encore arrivé sur cet ordinateur (votre programme de synchronisation a-t-il terminé&#xa0;?). Il est affiché vide et ne peut pas être modifié, de sorte que rien n&apos;est enregistré à sa place. Fermez le projet et rouvrez-le une fois le programme de synchronisation terminé.</translation>
     </message>
     <message>
         <source>The file of this document cannot be read, so it is shown empty and cannot be edited (the file is not overwritten). Check its permissions or the drive it is on, then reopen the project.</source>
-        <translation>Le fichier de ce document ne peut pas être lu ; il est donc affiché vide et ne peut pas être modifié (le fichier n&apos;est pas écrasé). Vérifiez ses autorisations ou le lecteur où il se trouve, puis rouvrez le projet.</translation>
+        <translation>Le fichier de ce document ne peut pas être lu&#xa0;; il est donc affiché vide et ne peut pas être modifié (le fichier n&apos;est pas écrasé). Vérifiez ses autorisations ou le lecteur où il se trouve, puis rouvrez le projet.</translation>
     </message>
     <message>
         <source>Paste</source>
@@ -22792,11 +22792,11 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>Add &quot;%1&quot; to Dictionary</source>
-        <translation>Ajouter « %1 » au dictionnaire</translation>
+        <translation>Ajouter «&#xa0;%1&#xa0;» au dictionnaire</translation>
     </message>
     <message>
         <source>Ignore &quot;%1&quot;</source>
-        <translation>Ignorer « %1 »</translation>
+        <translation>Ignorer «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>More Commands</source>
@@ -22828,11 +22828,11 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>Width on screen:</source>
-        <translation>Largeur à l&apos;écran :</translation>
+        <translation>Largeur à l&apos;écran&#xa0;:</translation>
     </message>
     <message>
         <source>Original size: %1 × %2 px. The height follows the width.</source>
-        <translation>Taille d&apos;origine : %1 × %2 px. La hauteur suit la largeur.</translation>
+        <translation>Taille d&apos;origine&#xa0;: %1 × %2 px. La hauteur suit la largeur.</translation>
     </message>
     <message>
         <source>Original Size</source>
@@ -22871,7 +22871,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>To change colors and fonts, use File ▸ Options ▸ Appearance and then Save as Theme. Built-in themes and themes of add-ons cannot be changed; duplicate one to get a theme of your own.</source>
-        <translation>Pour modifier les couleurs et les polices, utilisez Fichier ▸ Options ▸ Apparence puis Enregistrer comme thème. Les thèmes intégrés et ceux des modules complémentaires ne peuvent pas être modifiés ; dupliquez-en un pour obtenir un thème qui vous est propre.</translation>
+        <translation>Pour modifier les couleurs et les polices, utilisez Fichier ▸ Options ▸ Apparence puis Enregistrer comme thème. Les thèmes intégrés et ceux des modules complémentaires ne peuvent pas être modifiés&#xa0;; dupliquez-en un pour obtenir un thème qui vous est propre.</translation>
     </message>
     <message>
         <source>Duplicate Theme</source>
@@ -22891,7 +22891,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>Delete the theme “%1”? This cannot be undone.</source>
-        <translation>Supprimer le thème « %1 » ? Cette action est irréversible.</translation>
+        <translation>Supprimer le thème «&#xa0;%1&#xa0;»&#xa0;? Cette action est irréversible.</translation>
     </message>
     <message>
         <source>Export Theme</source>
@@ -22968,7 +22968,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>The look could not be saved in %1: %2</source>
-        <translation>L&apos;apparence n&apos;a pas pu être enregistrée dans %1 : %2</translation>
+        <translation>L&apos;apparence n&apos;a pas pu être enregistrée dans %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>The look you had was saved in %1 first.</source>
@@ -22987,7 +22987,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>Save the look in My Look 1 or My Look 2 first (it replaces the look saved there), or switch without saving it?</source>
-        <translation>Enregistrer d&apos;abord l&apos;apparence dans Mon apparence 1 ou Mon apparence 2 (elle remplace l&apos;apparence enregistrée à cet endroit), ou changer sans l&apos;enregistrer ?</translation>
+        <translation>Enregistrer d&apos;abord l&apos;apparence dans Mon apparence 1 ou Mon apparence 2 (elle remplace l&apos;apparence enregistrée à cet endroit), ou changer sans l&apos;enregistrer&#xa0;?</translation>
     </message>
     <message>
         <source>Save in My Look 1</source>
@@ -23007,7 +23007,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>%1 already holds a look. Replace it with the look you see now? The look saved there cannot be brought back.</source>
-        <translation>%1 contient déjà une apparence. La remplacer par l&apos;apparence que vous voyez maintenant ? L&apos;apparence enregistrée à cet endroit ne pourra pas être récupérée.</translation>
+        <translation>%1 contient déjà une apparence. La remplacer par l&apos;apparence que vous voyez maintenant&#xa0;? L&apos;apparence enregistrée à cet endroit ne pourra pas être récupérée.</translation>
     </message>
     <message>
         <source>Replace the Look in %1</source>
@@ -23023,15 +23023,15 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>Empty: choosing it saves the look you see now as %1</source>
-        <translation>Vide : le choisir enregistre l&apos;apparence que vous voyez maintenant comme %1</translation>
+        <translation>Vide&#xa0;: le choisir enregistre l&apos;apparence que vous voyez maintenant comme %1</translation>
     </message>
     <message>
         <source>Your own look saved as %1; it brings back the colors and fonts saved there</source>
-        <translation>Votre propre apparence enregistrée comme %1 ; elle rétablit les couleurs et les polices qui y sont enregistrées</translation>
+        <translation>Votre propre apparence enregistrée comme %1&#xa0;; elle rétablit les couleurs et les polices qui y sont enregistrées</translation>
     </message>
     <message>
         <source>Show the theme “%1”</source>
-        <translation>Afficher le thème « %1 »</translation>
+        <translation>Afficher le thème «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Save the Current Look as %1</source>
@@ -23039,7 +23039,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>Theme: %1 (click for the list of themes, Light, Dark and your own looks)</source>
-        <translation>Thème : %1 (cliquez pour la liste des thèmes, Clair, Sombre et vos propres apparences)</translation>
+        <translation>Thème&#xa0;: %1 (cliquez pour la liste des thèmes, Clair, Sombre et vos propres apparences)</translation>
     </message>
 </context>
 <context>
@@ -23105,7 +23105,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>Toolbar:</source>
-        <translation>Barre d&apos;outils :</translation>
+        <translation>Barre d&apos;outils&#xa0;:</translation>
     </message>
     <message>
         <source>Available commands</source>
@@ -23137,7 +23137,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>Size of all toolbars:</source>
-        <translation>Taille de toutes les barres d&apos;outils :</translation>
+        <translation>Taille de toutes les barres d&apos;outils&#xa0;:</translation>
     </message>
     <message>
         <source>Reset</source>
@@ -23176,7 +23176,7 @@ Ctrl+clic pour ouvrir</translation>
     </message>
     <message>
         <source>The new file could not be put in the place of %1, and that file could not be put back: it is now %2. Rename it to its old name.</source>
-        <translation>Le nouveau fichier n&apos;a pas pu être mis à la place de %1, et ce fichier n&apos;a pas pu être remis en place : il s&apos;appelle maintenant %2. Renommez-le avec son ancien nom.</translation>
+        <translation>Le nouveau fichier n&apos;a pas pu être mis à la place de %1, et ce fichier n&apos;a pas pu être remis en place&#xa0;: il s&apos;appelle maintenant %2. Renommez-le avec son ancien nom.</translation>
     </message>
     <message>
         <source>Check for Updates</source>
@@ -23204,7 +23204,7 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>This copy of %1 cannot make a secure connection, so it cannot look for updates. Download the current AppImage once from the project&apos;s page; from then on the check works.</source>
-        <translation>Cette copie de %1 ne peut pas établir de connexion sécurisée et ne peut donc pas rechercher de mises à jour. Téléchargez une fois l&apos;AppImage actuelle depuis la page du projet ; à partir de là, la recherche fonctionne.</translation>
+        <translation>Cette copie de %1 ne peut pas établir de connexion sécurisée et ne peut donc pas rechercher de mises à jour. Téléchargez une fois l&apos;AppImage actuelle depuis la page du projet&#xa0;; à partir de là, la recherche fonctionne.</translation>
     </message>
     <message>
         <source>No update information was found at the project&apos;s address.</source>
@@ -23220,7 +23220,7 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>The update information could not be trusted and was ignored: %1.</source>
-        <translation>Les informations de mise à jour n&apos;ont pas pu être authentifiées et ont été ignorées : %1.</translation>
+        <translation>Les informations de mise à jour n&apos;ont pas pu être authentifiées et ont été ignorées&#xa0;: %1.</translation>
     </message>
     <message>
         <source>The update information was older than the one %1 has already seen, and was ignored.</source>
@@ -23274,31 +23274,31 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>The new program version needs a new AppImage. %1 downloads it, puts it in the place of the AppImage you started (%2), keeps the one you have now beside it as &quot;%3&quot;, and starts again.</source>
-        <translation>La nouvelle version du programme nécessite une nouvelle AppImage. %1 la télécharge, la met à la place de l&apos;AppImage que vous avez lancée (%2), conserve celle que vous avez maintenant à côté sous le nom « %3 », et redémarre.</translation>
+        <translation>La nouvelle version du programme nécessite une nouvelle AppImage. %1 la télécharge, la met à la place de l&apos;AppImage que vous avez lancée (%2), conserve celle que vous avez maintenant à côté sous le nom «&#xa0;%3&#xa0;», et redémarre.</translation>
     </message>
     <message>
         <source>The new program version needs a new AppImage. It is saved in your Downloads folder; close %1, put the new file in the place of the old one and start it.</source>
-        <translation>La nouvelle version du programme nécessite une nouvelle AppImage. Elle est enregistrée dans votre dossier Téléchargements ; fermez %1, placez le nouveau fichier à la place de l&apos;ancien et lancez-le.</translation>
+        <translation>La nouvelle version du programme nécessite une nouvelle AppImage. Elle est enregistrée dans votre dossier Téléchargements&#xa0;; fermez %1, placez le nouveau fichier à la place de l&apos;ancien et lancez-le.</translation>
     </message>
     <message>
         <source>The new program version needs the whole program anew. %1 downloads its setup program, checks it and closes; the setup program then unpacks the new version into the folder of this one (%2) and starts it. Your settings, your add-ons and everything else in &quot;data&quot; stay as they are.</source>
-        <translation>La nouvelle version du programme nécessite le programme entier à nouveau. %1 télécharge son programme d&apos;installation, le vérifie et se ferme ; le programme d&apos;installation décompresse alors la nouvelle version dans le dossier de celle-ci (%2) et la lance. Vos paramètres, vos modules complémentaires et tout le reste dans « data » restent tels quels.</translation>
+        <translation>La nouvelle version du programme nécessite le programme entier à nouveau. %1 télécharge son programme d&apos;installation, le vérifie et se ferme&#xa0;; le programme d&apos;installation décompresse alors la nouvelle version dans le dossier de celle-ci (%2) et la lance. Vos paramètres, vos modules complémentaires et tout le reste dans «&#xa0;data&#xa0;» restent tels quels.</translation>
     </message>
     <message>
         <source>The new version for Android is a new app file (APK). %1 opens its download in your browser; install it from there or from your Downloads folder. Your projects, your settings and your add-ons stay as they are.</source>
-        <translation>La nouvelle version pour Android est un nouveau fichier d&apos;application (APK). %1 ouvre son téléchargement dans votre navigateur ; installez-la à partir de là ou de votre dossier Téléchargements. Vos projets, vos paramètres et vos modules complémentaires restent tels quels.</translation>
+        <translation>La nouvelle version pour Android est un nouveau fichier d&apos;application (APK). %1 ouvre son téléchargement dans votre navigateur&#xa0;; installez-la à partir de là ou de votre dossier Téléchargements. Vos projets, vos paramètres et vos modules complémentaires restent tels quels.</translation>
     </message>
     <message>
         <source>Delay: you are reminded again in %1. Each further delay waits longer (1 day, 1 week, 2 weeks, then every 4 weeks). A security update cannot be ignored, and its reminders do not end.</source>
-        <translation>Reporter : vous serez averti de nouveau dans %1. Chaque report suivant attend plus longtemps (1 jour, 1 semaine, 2 semaines, puis toutes les 4 semaines). Une mise à jour de sécurité ne peut pas être ignorée, et ses rappels ne s&apos;arrêtent pas.</translation>
+        <translation>Reporter&#xa0;: vous serez averti de nouveau dans %1. Chaque report suivant attend plus longtemps (1 jour, 1 semaine, 2 semaines, puis toutes les 4 semaines). Une mise à jour de sécurité ne peut pas être ignorée, et ses rappels ne s&apos;arrêtent pas.</translation>
     </message>
     <message>
         <source>You have delayed this four times. This is the last reminder: Delay now ends the reminders for this version. Help &gt; Add-ons and Updates &gt; Check for Updates Now still shows it.</source>
-        <translation>Vous avez reporté cela quatre fois. Ceci est le dernier rappel : Reporter met maintenant fin aux rappels pour cette version. Aide &gt; Modules et mises à jour &gt; Rechercher des mises à jour maintenant l&apos;affiche toujours.</translation>
+        <translation>Vous avez reporté cela quatre fois. Ceci est le dernier rappel&#xa0;: Reporter met maintenant fin aux rappels pour cette version. Aide &gt; Modules et mises à jour &gt; Rechercher des mises à jour maintenant l&apos;affiche toujours.</translation>
     </message>
     <message>
         <source>Delay: you are reminded again in %1. Each further delay waits longer (1 day, 1 week, 2 weeks, 4 weeks); after that there is one last reminder, and then the reminders for this version end.</source>
-        <translation>Reporter : vous serez averti de nouveau dans %1. Chaque report suivant attend plus longtemps (1 jour, 1 semaine, 2 semaines, 4 semaines) ; après cela, il y a un dernier rappel, puis les rappels pour cette version prennent fin.</translation>
+        <translation>Reporter&#xa0;: vous serez averti de nouveau dans %1. Chaque report suivant attend plus longtemps (1 jour, 1 semaine, 2 semaines, 4 semaines)&#xa0;; après cela, il y a un dernier rappel, puis les rappels pour cette version prennent fin.</translation>
     </message>
     <message>
         <source>Open the Download in the Browser</source>
@@ -23306,7 +23306,7 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>Download and Install (recommended: security)</source>
-        <translation>Télécharger et installer (recommandé : sécurité)</translation>
+        <translation>Télécharger et installer (recommandé&#xa0;: sécurité)</translation>
     </message>
     <message>
         <source>Download and Install</source>
@@ -23330,15 +23330,15 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>%1 %2: its download is open in your browser. Install the file from there; your projects and settings stay.</source>
-        <translation>%1 %2 : son téléchargement est ouvert dans votre navigateur. Installez le fichier à partir de là ; vos projets et vos paramètres restent.</translation>
+        <translation>%1 %2&#xa0;: son téléchargement est ouvert dans votre navigateur. Installez le fichier à partir de là&#xa0;; vos projets et vos paramètres restent.</translation>
     </message>
     <message>
         <source>%1 %2: the browser could not be opened. The file is %3</source>
-        <translation>%1 %2 : le navigateur n&apos;a pas pu être ouvert. Le fichier est %3</translation>
+        <translation>%1 %2&#xa0;: le navigateur n&apos;a pas pu être ouvert. Le fichier est %3</translation>
     </message>
     <message>
         <source>%1: %2 could not be written.</source>
-        <translation>%1 : %2 n&apos;a pas pu être écrit.</translation>
+        <translation>%1&#xa0;: %2 n&apos;a pas pu être écrit.</translation>
     </message>
     <message>
         <source>Downloading %1 %2...</source>
@@ -23346,11 +23346,11 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>%1: the download was cancelled.</source>
-        <translation>%1 : le téléchargement a été annulé.</translation>
+        <translation>%1&#xa0;: le téléchargement a été annulé.</translation>
     </message>
     <message>
         <source>%1: the download failed (%2).</source>
-        <translation>%1 : le téléchargement a échoué (%2).</translation>
+        <translation>%1&#xa0;: le téléchargement a échoué (%2).</translation>
     </message>
     <message>
         <source>the file could not be written, or is larger than announced</source>
@@ -23358,19 +23358,19 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>%1: the downloaded file is not the one the signed list names, so it was not installed.</source>
-        <translation>%1 : le fichier téléchargé n&apos;est pas celui que nomme la liste signée ; il n&apos;a donc pas été installé.</translation>
+        <translation>%1&#xa0;: le fichier téléchargé n&apos;est pas celui que nomme la liste signée&#xa0;; il n&apos;a donc pas été installé.</translation>
     </message>
     <message>
         <source>%1 %2: its setup program is downloaded and checked.</source>
-        <translation>%1 %2 : son programme d&apos;installation est téléchargé et vérifié.</translation>
+        <translation>%1 %2&#xa0;: son programme d&apos;installation est téléchargé et vérifié.</translation>
     </message>
     <message>
         <source>%1 %2 is in the place of your AppImage. The one you had is kept as %3; delete it when the new version works for you.</source>
-        <translation>%1 %2 est à la place de votre AppImage. Celle que vous aviez est conservée sous le nom %3 ; supprimez-la quand la nouvelle version vous convient.</translation>
+        <translation>%1 %2 est à la place de votre AppImage. Celle que vous aviez est conservée sous le nom %3&#xa0;; supprimez-la quand la nouvelle version vous convient.</translation>
     </message>
     <message>
         <source>%1 %2: %3</source>
-        <translation>%1 %2 : %3</translation>
+        <translation>%1 %2&#xa0;: %3</translation>
     </message>
     <message>
         <source>%1 %2 was saved as %3. Close %1, put that file in the place of the AppImage you use, and start it.</source>
@@ -23378,7 +23378,7 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>Not installed:</source>
-        <translation>Non installé :</translation>
+        <translation>Non installé&#xa0;:</translation>
     </message>
     <message>
         <source>Nothing was installed.</source>
@@ -23386,7 +23386,7 @@ Il récupère un petit fichier, au plus une fois par jour, et vous indique quand
     </message>
     <message>
         <source>%1 closes now, and the setup program unpacks the new version into this folder and starts it. With &quot;Later&quot; nothing changes, and the update is offered again.</source>
-        <translation>%1 se ferme maintenant, et le programme d&apos;installation décompresse la nouvelle version dans ce dossier et la lance. Avec « Plus tard », rien ne change et la mise à jour est de nouveau proposée.</translation>
+        <translation>%1 se ferme maintenant, et le programme d&apos;installation décompresse la nouvelle version dans ce dossier et la lance. Avec «&#xa0;Plus tard&#xa0;», rien ne change et la mise à jour est de nouveau proposée.</translation>
     </message>
     <message>
         <source>Close and Update Now</source>
@@ -23413,7 +23413,7 @@ You can close %2 and start the file yourself:
 Or download the current version from the project&apos;s page.</source>
         <translation>Le programme d&apos;installation n&apos;a pas pu être démarré (%1). Windows le bloque peut-être parce qu&apos;il n&apos;est pas signé. Rien n&apos;a été modifié.
 
-Vous pouvez fermer %2 et lancer vous-même le fichier :
+Vous pouvez fermer %2 et lancer vous-même le fichier&#xa0;:
 %3
 
 Ou télécharger la version actuelle depuis la page du projet.</translation>
@@ -23450,23 +23450,106 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>Today&apos;s writing: %1 of %2 characters (click for Project Targets)</source>
-        <translation>Écriture du jour : %1 sur %2 caractères (cliquer pour les objectifs du projet)</translation>
+        <translation>Écriture du jour&#xa0;: %1 sur %2 caractères (cliquer pour les objectifs du projet)</translation>
     </message>
     <message>
         <source>Today&apos;s writing: %1 of %2 words (click for Project Targets)</source>
-        <translation>Écriture du jour : %1 sur %2 mots (cliquer pour les objectifs du projet)</translation>
+        <translation>Écriture du jour&#xa0;: %1 sur %2 mots (cliquer pour les objectifs du projet)</translation>
     </message>
     <message>
         <source>The draft: %1 of %2 characters (click for Project Targets)</source>
-        <translation>Le manuscrit : %1 sur %2 caractères (cliquer pour les objectifs du projet)</translation>
+        <translation>Le manuscrit&#xa0;: %1 sur %2 caractères (cliquer pour les objectifs du projet)</translation>
     </message>
     <message>
         <source>The draft: %1 of %2 words (click for Project Targets)</source>
-        <translation>Le manuscrit : %1 sur %2 mots (cliquer pour les objectifs du projet)</translation>
+        <translation>Le manuscrit&#xa0;: %1 sur %2 mots (cliquer pour les objectifs du projet)</translation>
     </message>
     <message>
         <source>%1 / %2 draft</source>
         <translation>%1 / %2 manuscrit</translation>
+    </message>
+</context>
+<context>
+    <name>qb::aboutdialog</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 Go</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 Mo</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Licence : %1</translation>
+    </message>
+    <message>
+        <source>non-commercial use only</source>
+        <translation>usage non commercial uniquement</translation>
+    </message>
+    <message>
+        <source>Made by: %1</source>
+        <translation>Créé par : %1</translation>
+    </message>
+    <message>
+        <source>download %1</source>
+        <translation>téléchargement : %1</translation>
+    </message>
+    <message>
+        <source>memory in use about %1</source>
+        <translation>mémoire utilisée : environ %1</translation>
+    </message>
+    <message>
+        <source>languages: %1</source>
+        <translation>langues : %1</translation>
+    </message>
+    <message>
+        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
+        <translation>L&apos;assistant de traduction n&apos;est pas installé. Ses licences sont listées ici dès qu&apos;il l&apos;est.</translation>
+    </message>
+    <message>
+        <source>AI models</source>
+        <translation>Modèles d&apos;IA</translation>
+    </message>
+    <message>
+        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
+        <translation>Les fonctions d&apos;IA exécutent leurs modèles sur cet ordinateur. Rien ne le quitte, sauf le téléchargement d&apos;un modèle que vous choisissez. Chaque modèle a sa propre licence ; les modèles, leurs licences et les détails que les pages de paramètres omettent sont listés ici.</translation>
+    </message>
+    <message>
+        <source>All AI functions</source>
+        <translation>Toutes les fonctions d&apos;IA</translation>
+    </message>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Lecture à voix haute</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Transcription vocale</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Écriture manuscrite</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Assistant de traduction</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>À propos</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Détails...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Plus d&apos;informations sous Aide &gt; À propos, onglet Modèles d&apos;IA</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Produit par un modèle d&apos;IA sur cet ordinateur.</translation>
     </message>
 </context>
 <context>
@@ -23533,7 +23616,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>the old interactive tutorial (no longer used; this add-on can be removed)</source>
-        <translation>l&apos;ancien didacticiel interactif (n&apos;est plus utilisé ; ce module complémentaire peut être retiré)</translation>
+        <translation>l&apos;ancien didacticiel interactif (n&apos;est plus utilisé&#xa0;; ce module complémentaire peut être retiré)</translation>
     </message>
     <message>
         <source>Cannot write %1%2</source>
@@ -23549,7 +23632,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The package&apos;s signature does not match: it was changed after it was signed, or it is damaged. It cannot be installed; download it again from the project&apos;s release page.</source>
-        <translation>La signature du paquet ne correspond pas : il a été modifié après sa signature, ou il est endommagé. Il ne peut pas être installé ; téléchargez-le de nouveau depuis la page de publication du projet.</translation>
+        <translation>La signature du paquet ne correspond pas&#xa0;: il a été modifié après sa signature, ou il est endommagé. Il ne peut pas être installé&#xa0;; téléchargez-le de nouveau depuis la page de publication du projet.</translation>
     </message>
     <message>
         <source>The package was made for a newer version of the program.</source>
@@ -23561,7 +23644,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The package contains an invalid file name: %1</source>
-        <translation>Le paquet contient un nom de fichier non valide : %1</translation>
+        <translation>Le paquet contient un nom de fichier non valide&#xa0;: %1</translation>
     </message>
     <message>
         <source>The package is damaged (%1 does not match its checksum). Download it again.</source>
@@ -23569,11 +23652,11 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>This add-on was made for Windows; it does not work on this system.</source>
-        <translation>Ce module complémentaire a été conçu pour Windows ; il ne fonctionne pas sur ce système.</translation>
+        <translation>Ce module complémentaire a été conçu pour Windows&#xa0;; il ne fonctionne pas sur ce système.</translation>
     </message>
     <message>
         <source>This add-on was made for Linux; it does not work on this system. Use its Windows version.</source>
-        <translation>Ce module complémentaire a été conçu pour Linux ; il ne fonctionne pas sur ce système. Utilisez sa version Windows.</translation>
+        <translation>Ce module complémentaire a été conçu pour Linux&#xa0;; il ne fonctionne pas sur ce système. Utilisez sa version Windows.</translation>
     </message>
     <message>
         <source>This add-on needs program version %1 or newer (you have %2).</source>
@@ -23581,7 +23664,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>This add-on was built for the libraries of another program version (runtime &quot;%1&quot;; this program has &quot;%2&quot;). Download the add-on&apos;s version for this program from the release page of the project.</source>
-        <translation>Ce module complémentaire a été compilé pour les bibliothèques d&apos;une autre version du programme (runtime « %1 » ; ce programme a « %2 »). Téléchargez la version du module complémentaire pour ce programme depuis la page de publication du projet.</translation>
+        <translation>Ce module complémentaire a été compilé pour les bibliothèques d&apos;une autre version du programme (runtime «&#xa0;%1&#xa0;»&#xa0;; ce programme a «&#xa0;%2&#xa0;»). Téléchargez la version du module complémentaire pour ce programme depuis la page de publication du projet.</translation>
     </message>
     <message>
         <source>before 0.80.0</source>
@@ -23597,19 +23680,19 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>Older than the installed version %1; it will replace it.</source>
-        <translation>Plus ancienne que la version installée %1 ; elle la remplacera.</translation>
+        <translation>Plus ancienne que la version installée %1&#xa0;; elle la remplacera.</translation>
     </message>
     <message>
         <source>This version is already installed; it will be installed again.</source>
-        <translation>Cette version est déjà installée ; elle sera installée de nouveau.</translation>
+        <translation>Cette version est déjà installée&#xa0;; elle sera installée de nouveau.</translation>
     </message>
     <message>
         <source>This program update does not fit your installed program (it needs runtime &quot;%1&quot;, you have &quot;%2&quot;). A new download of the program is required.</source>
-        <translation>Cette mise à jour du programme ne convient pas à votre programme installé (elle nécessite le runtime « %1 », vous avez « %2 »). Un nouveau téléchargement du programme est nécessaire.</translation>
+        <translation>Cette mise à jour du programme ne convient pas à votre programme installé (elle nécessite le runtime «&#xa0;%1&#xa0;», vous avez «&#xa0;%2&#xa0;»). Un nouveau téléchargement du programme est nécessaire.</translation>
     </message>
     <message>
         <source>This program update does not fit your AppImage (it needs runtime &quot;%1&quot;, you have &quot;%2&quot;). A new AppImage is required.</source>
-        <translation>Cette mise à jour du programme ne convient pas à votre AppImage (elle nécessite le runtime « %1 », vous avez « %2 »). Une nouvelle AppImage est nécessaire.</translation>
+        <translation>Cette mise à jour du programme ne convient pas à votre AppImage (elle nécessite le runtime «&#xa0;%1&#xa0;», vous avez «&#xa0;%2&#xa0;»). Une nouvelle AppImage est nécessaire.</translation>
     </message>
     <message>
         <source>The program update is incomplete.</source>
@@ -23617,7 +23700,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>Program version %1 is already there; this part is left out.</source>
-        <translation>La version %1 du programme est déjà là ; cette partie est omise.</translation>
+        <translation>La version %1 du programme est déjà là&#xa0;; cette partie est omise.</translation>
     </message>
     <message>
         <source>program version %1 (already there)</source>
@@ -23637,7 +23720,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>This version is already running; it will be installed again.</source>
-        <translation>Cette version est déjà en cours d&apos;exécution ; elle sera installée de nouveau.</translation>
+        <translation>Cette version est déjà en cours d&apos;exécution&#xa0;; elle sera installée de nouveau.</translation>
     </message>
     <message>
         <source>Older than the running version %1.</source>
@@ -23657,15 +23740,15 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>%1: %2</source>
-        <translation>%1 : %2</translation>
+        <translation>%1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Cannot write %1: %2</source>
-        <translation>Impossible d&apos;écrire %1 : %2</translation>
+        <translation>Impossible d&apos;écrire %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Cannot write the package&apos;s signature into %1: %2</source>
-        <translation>Impossible d&apos;écrire la signature du paquet dans %1 : %2</translation>
+        <translation>Impossible d&apos;écrire la signature du paquet dans %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Cannot create %1</source>
@@ -23681,11 +23764,11 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>Add-on &quot;%1&quot; was unpacked, but it could not be switched on (%2). Free some space or check the folder, then switch it on in the Add-on Manager.</source>
-        <translation>Le module complémentaire « %1 » a été décompressé, mais il n&apos;a pas pu être activé (%2). Libérez de l&apos;espace ou vérifiez le dossier, puis activez-le dans le gestionnaire de modules.</translation>
+        <translation>Le module complémentaire «&#xa0;%1&#xa0;» a été décompressé, mais il n&apos;a pas pu être activé (%2). Libérez de l&apos;espace ou vérifiez le dossier, puis activez-le dans le gestionnaire de modules.</translation>
     </message>
     <message>
         <source>Add-on &quot;%1&quot; %2 installed (%3).</source>
-        <translation>Module complémentaire « %1 » %2 installé (%3).</translation>
+        <translation>Module complémentaire «&#xa0;%1&#xa0;» %2 installé (%3).</translation>
     </message>
     <message>
         <source>no content</source>
@@ -23701,11 +23784,11 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>the version installed before could not be put back and is in %1 (rename that folder to &quot;%2&quot;)</source>
-        <translation>la version installée auparavant n&apos;a pas pu être remise en place et se trouve dans %1 (renommez ce dossier en « %2 »)</translation>
+        <translation>la version installée auparavant n&apos;a pas pu être remise en place et se trouve dans %1 (renommez ce dossier en «&#xa0;%2&#xa0;»)</translation>
     </message>
     <message>
         <source>Not everything could be put back as it was: %1.</source>
-        <translation>Tout n&apos;a pas pu être remis comme avant : %1.</translation>
+        <translation>Tout n&apos;a pas pu être remis comme avant&#xa0;: %1.</translation>
     </message>
     <message>
         <source>Cannot replace %1</source>
@@ -23717,11 +23800,11 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>This program update is not signed by the Quillbinder project, so it is not installed. Program updates are installed only with the project&apos;s signature; download the update from the project&apos;s release page.</source>
-        <translation>Cette mise à jour du programme n&apos;est pas signée par le projet Quillbinder ; elle n&apos;est donc pas installée. Les mises à jour du programme ne sont installées qu&apos;avec la signature du projet ; téléchargez la mise à jour depuis la page de publication du projet.</translation>
+        <translation>Cette mise à jour du programme n&apos;est pas signée par le projet Quillbinder&#xa0;; elle n&apos;est donc pas installée. Les mises à jour du programme ne sont installées qu&apos;avec la signature du projet&#xa0;; téléchargez la mise à jour depuis la page de publication du projet.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is not signed by the Quillbinder project. To install it anyway from the command line, add --allow-unsigned.</source>
-        <translation>« %1 » n&apos;est pas signé par le projet Quillbinder. Pour l&apos;installer quand même depuis la ligne de commande, ajoutez --allow-unsigned.</translation>
+        <translation>«&#xa0;%1&#xa0;» n&apos;est pas signé par le projet Quillbinder. Pour l&apos;installer quand même depuis la ligne de commande, ajoutez --allow-unsigned.</translation>
     </message>
     <message>
         <source>Cannot read %1</source>
@@ -23773,7 +23856,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The choice could not be saved, so the version in use stays (%1).</source>
-        <translation>Le choix n&apos;a pas pu être enregistré ; la version utilisée reste donc en place (%1).</translation>
+        <translation>Le choix n&apos;a pas pu être enregistré&#xa0;; la version utilisée reste donc en place (%1).</translation>
     </message>
     <message>
         <source>Program version %1 is not installed.</source>
@@ -23785,7 +23868,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>Program version %1 was not removed: the list of versions could not be updated (%2).</source>
-        <translation>La version %1 du programme n&apos;a pas été retirée : la liste des versions n&apos;a pas pu être mise à jour (%2).</translation>
+        <translation>La version %1 du programme n&apos;a pas été retirée&#xa0;: la liste des versions n&apos;a pas pu être mise à jour (%2).</translation>
     </message>
 </context>
 <context>
@@ -23812,11 +23895,11 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The graphics card &quot;%1&quot; was not found; the processor is used.</source>
-        <translation>La carte graphique « %1 » est introuvable ; le processeur est utilisé.</translation>
+        <translation>La carte graphique «&#xa0;%1&#xa0;» est introuvable&#xa0;; le processeur est utilisé.</translation>
     </message>
     <message>
         <source>The model does not fit into the free memory of the graphics card; the processor is used.</source>
-        <translation>Le modèle ne tient pas dans la mémoire libre de la carte graphique ; le processeur est utilisé.</translation>
+        <translation>Le modèle ne tient pas dans la mémoire libre de la carte graphique&#xa0;; le processeur est utilisé.</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -23832,7 +23915,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The AI engine could not be loaded: %1</source>
-        <translation>Le moteur d&apos;IA n&apos;a pas pu être chargé : %1</translation>
+        <translation>Le moteur d&apos;IA n&apos;a pas pu être chargé&#xa0;: %1</translation>
     </message>
     <message>
         <source>The installed AI engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
@@ -23840,7 +23923,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The model &quot;%1&quot; could not be loaded: %2</source>
-        <translation>Le modèle « %1 » n&apos;a pas pu être chargé : %2</translation>
+        <translation>Le modèle «&#xa0;%1&#xa0;» n&apos;a pas pu être chargé&#xa0;: %2</translation>
     </message>
     <message>
         <source>The model is not loaded.</source>
@@ -23944,7 +24027,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     <message>
         <source>These files could not be removed:
 %1</source>
-        <translation>Ces fichiers n&apos;ont pas pu être retirés :
+        <translation>Ces fichiers n&apos;ont pas pu être retirés&#xa0;:
 %1</translation>
     </message>
 </context>
@@ -23959,7 +24042,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     <name>qb::collab</name>
     <message>
         <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
-        <translation>Un appareil inconnu a tenté de reprendre l&apos;hébergement de « %1 ». Il a été refusé.</translation>
+        <translation>Un appareil inconnu a tenté de reprendre l&apos;hébergement de «&#xa0;%1&#xa0;». Il a été refusé.</translation>
     </message>
 </context>
 <context>
@@ -23988,7 +24071,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The project was being saved all the time; no whole copy could be made.</source>
-        <translation>Le projet était enregistré en permanence ; aucune copie complète n&apos;a pu être faite.</translation>
+        <translation>Le projet était enregistré en permanence&#xa0;; aucune copie complète n&apos;a pu être faite.</translation>
     </message>
     <message>
         <source>The host could not make a copy of the project to back up.</source>
@@ -24032,7 +24115,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The host could not do it: %1</source>
-        <translation>L&apos;hôte n&apos;a pas pu l&apos;exécuter : %1</translation>
+        <translation>L&apos;hôte n&apos;a pas pu l&apos;exécuter&#xa0;: %1</translation>
     </message>
     <message>
         <source>The host refused the snapshot job (%1).</source>
@@ -24051,11 +24134,11 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     <name>qb::collab::Service</name>
     <message>
         <source>Hosting &quot;%1&quot; could not start: %2</source>
-        <translation>L&apos;hébergement de « %1 » n&apos;a pas pu démarrer : %2</translation>
+        <translation>L&apos;hébergement de «&#xa0;%1&#xa0;» n&apos;a pas pu démarrer&#xa0;: %2</translation>
     </message>
     <message>
         <source>The list of devices of &quot;%1&quot; could not be saved: %2</source>
-        <translation>La liste des appareils de « %1 » n&apos;a pas pu être enregistrée : %2</translation>
+        <translation>La liste des appareils de «&#xa0;%1&#xa0;» n&apos;a pas pu être enregistrée&#xa0;: %2</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is no longer shared with this device: the host stopped sharing it or took this device out. The copy on this device stays as a project of its own.</source>
@@ -24063,11 +24146,11 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>Hosting was not handed over: %1</source>
-        <translation>L&apos;hébergement n&apos;a pas été transféré : %1</translation>
+        <translation>L&apos;hébergement n&apos;a pas été transféré&#xa0;: %1</translation>
     </message>
     <message>
         <source>A snapshot job that was cut off could not be finished: %1</source>
-        <translation>Une tâche d&apos;instantané interrompue n&apos;a pas pu être terminée : %1</translation>
+        <translation>Une tâche d&apos;instantané interrompue n&apos;a pas pu être terminée&#xa0;: %1</translation>
     </message>
     <message>
         <source>This device, the host of &quot;%1&quot;, could not save a change (%2). Changes from all devices wait; Live Sync tries again every 30 seconds and goes on by itself when saving works.</source>
@@ -24103,11 +24186,11 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>The copy of &quot;%1&quot; cannot be used: %2</source>
-        <translation>La copie de « %1 » est inutilisable : %2</translation>
+        <translation>La copie de «&#xa0;%1&#xa0;» est inutilisable&#xa0;: %2</translation>
     </message>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
-        <translation>La liste des appareils de l&apos;hôte est inutilisable : %1</translation>
+        <translation>La liste des appareils de l&apos;hôte est inutilisable&#xa0;: %1</translation>
     </message>
     <message>
         <source>The host has no free space left, so it cannot take your changes now. They are kept on this device and sent when the host has space again.</source>
@@ -24167,7 +24250,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>
-        <translation>L&apos;hébergement ne peut pas être transféré pour le moment : %1</translation>
+        <translation>L&apos;hébergement ne peut pas être transféré pour le moment&#xa0;: %1</translation>
     </message>
     <message>
         <source>This device runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
@@ -24189,14 +24272,14 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     <name>qb::collab::ServiceStatus</name>
     <message>
         <source>The backup could not be asked for: this device is not connected to the host.</source>
-        <translation>La sauvegarde n&apos;a pas pu être demandée : cet appareil n&apos;est pas connecté à l&apos;hôte.</translation>
+        <translation>La sauvegarde n&apos;a pas pu être demandée&#xa0;: cet appareil n&apos;est pas connecté à l&apos;hôte.</translation>
     </message>
 </context>
 <context>
     <name>qb::commands</name>
     <message>
         <source>A shortcut needs Ctrl, Alt or Meta (or a function key): “%1” alone is needed for writing.</source>
-        <translation>Un raccourci nécessite Ctrl, Alt ou Meta (ou une touche de fonction) : « %1 » seul sert à écrire.</translation>
+        <translation>Un raccourci nécessite Ctrl, Alt ou Meta (ou une touche de fonction)&#xa0;: «&#xa0;%1&#xa0;» seul sert à écrire.</translation>
     </message>
     <message>
         <source>This is not a file with keyboard shortcuts.</source>
@@ -24207,7 +24290,7 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     <name>qb::compile::DocxExporter</name>
     <message>
         <source>Cannot write %1: %2</source>
-        <translation>Impossible d&apos;écrire %1 : %2</translation>
+        <translation>Impossible d&apos;écrire %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Cannot write %1</source>
@@ -24251,6 +24334,30 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     <message>
         <source>The Quillbinder wallet</source>
         <translation>Le portefeuille de Quillbinder</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no access to the system&apos;s key store.</source>
+        <translation>Cette version de Quillbinder n&apos;a pas accès au trousseau de clés du système.</translation>
+    </message>
+    <message>
+        <source>Windows Credential Manager</source>
+        <translation>Gestionnaire d&apos;identifiants Windows</translation>
+    </message>
+    <message>
+        <source>Android Keystore</source>
+        <translation>Android Keystore</translation>
+    </message>
+    <message>
+        <source>KWallet or the Secret Service</source>
+        <translation>KWallet ou le Secret Service</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
+        <translation>Le trousseau de clés du système n&apos;a pas répondu à temps. On ne peut donc pas être sûr que la phrase secrète ait été conservée. Si le trousseau l&apos;enregistre malgré tout, elle sera de nouveau supprimée.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store is busy.</source>
+        <translation>Le trousseau de clés du système est occupé.</translation>
     </message>
     <message>
         <source>no key store</source>
@@ -24309,10 +24416,37 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
 </context>
 <context>
+    <name>qb::dictoffer</name>
+    <message>
+        <source>Spelling Dictionary</source>
+        <translation>Dictionnaire orthographique</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
+        <translation>Le dictionnaire %1 est désactivé dans le gestionnaire de modules complémentaires. L&apos;activer ?</translation>
+    </message>
+    <message>
+        <source>Another download is running.</source>
+        <translation>Un autre téléchargement est en cours.</translation>
+    </message>
+    <message>
+        <source>Downloading the %1 dictionary...</source>
+        <translation>Téléchargement du dictionnaire %1...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.</source>
+        <translation>Vérifier désormais l&apos;orthographe de vos textes en %1 ? Sinon, ils seront toujours vérifiés en %2.</translation>
+    </message>
+</context>
+<context>
     <name>qb::handwriting</name>
     <message>
         <source>The handwriting engine could not be loaded: %1</source>
-        <translation>Le moteur d&apos;écriture manuscrite n&apos;a pas pu être chargé : %1</translation>
+        <translation>Le moteur d&apos;écriture manuscrite n&apos;a pas pu être chargé&#xa0;: %1</translation>
     </message>
     <message>
         <source>The handwriting engine does not offer the interface this version needs.</source>
@@ -24355,15 +24489,15 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     </message>
     <message>
         <source>Cancel: the text goes back to the strip</source>
-        <translation>Annuler : le texte retourne dans la bande</translation>
+        <translation>Annuler&#xa0;: le texte retourne dans la bande</translation>
     </message>
     <message>
         <source>Handwriting: off. Tap to switch it on; press and hold for the choices.</source>
-        <translation>Écriture manuscrite : désactivée. Touchez pour l&apos;activer ; appuyez longuement pour voir les choix.</translation>
+        <translation>Écriture manuscrite&#xa0;: désactivée. Touchez pour l&apos;activer&#xa0;; appuyez longuement pour voir les choix.</translation>
     </message>
     <message>
         <source>Handwriting: %1. Tap to switch it off; press and hold for the choices.</source>
-        <translation>Écriture manuscrite : %1. Touchez pour la désactiver ; appuyez longuement pour voir les choix.</translation>
+        <translation>Écriture manuscrite&#xa0;: %1. Touchez pour la désactiver&#xa0;; appuyez longuement pour voir les choix.</translation>
     </message>
     <message>
         <source>Writing on the editor.
@@ -24404,15 +24538,15 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Handwriting model:</source>
-        <translation>Modèle d&apos;écriture manuscrite :</translation>
+        <translation>Modèle d&apos;écriture manuscrite&#xa0;:</translation>
     </message>
     <message>
         <source>Main language:</source>
-        <translation>Langue principale :</translation>
+        <translation>Langue principale&#xa0;:</translation>
     </message>
     <message>
         <source>Fallback language:</source>
-        <translation>Langue de repli :</translation>
+        <translation>Langue de repli&#xa0;:</translation>
     </message>
     <message>
         <source>Writing</source>
@@ -24420,19 +24554,19 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Pause before a line is read:</source>
-        <translation>Pause avant la lecture d&apos;une ligne :</translation>
+        <translation>Pause avant la lecture d&apos;une ligne&#xa0;:</translation>
     </message>
     <message>
         <source>The ink stays for:</source>
-        <translation>L&apos;encre reste pendant :</translation>
+        <translation>L&apos;encre reste pendant&#xa0;:</translation>
     </message>
     <message>
         <source>The ink fades over:</source>
-        <translation>L&apos;encre s&apos;estompe pendant :</translation>
+        <translation>L&apos;encre s&apos;estompe pendant&#xa0;:</translation>
     </message>
     <message>
         <source>Ink color:</source>
-        <translation>Couleur de l&apos;encre :</translation>
+        <translation>Couleur de l&apos;encre&#xa0;:</translation>
     </message>
     <message>
         <source>Ink Color</source>
@@ -24444,7 +24578,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Ink width:</source>
-        <translation>Épaisseur de l&apos;encre :</translation>
+        <translation>Épaisseur de l&apos;encre&#xa0;:</translation>
     </message>
     <message>
         <source>Grid (in the inspector&apos;s pad)</source>
@@ -24452,11 +24586,11 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Style:</source>
-        <translation>Style :</translation>
+        <translation>Style&#xa0;:</translation>
     </message>
     <message>
         <source>Color:</source>
-        <translation>Couleur :</translation>
+        <translation>Couleur&#xa0;:</translation>
     </message>
     <message>
         <source>Grid Color</source>
@@ -24464,11 +24598,11 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Line width:</source>
-        <translation>Épaisseur des lignes :</translation>
+        <translation>Épaisseur des lignes&#xa0;:</translation>
     </message>
     <message>
         <source>Opacity:</source>
-        <translation>Opacité :</translation>
+        <translation>Opacité&#xa0;:</translation>
     </message>
     <message>
         <source>small</source>
@@ -24480,7 +24614,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Size:</source>
-        <translation>Taille :</translation>
+        <translation>Taille&#xa0;:</translation>
     </message>
     <message>
         <source>Hand protection</source>
@@ -24500,7 +24634,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Writing hand:</source>
-        <translation>Main d&apos;écriture :</translation>
+        <translation>Main d&apos;écriture&#xa0;:</translation>
     </message>
     <message>
         <source>weak</source>
@@ -24512,7 +24646,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Strength:</source>
-        <translation>Intensité :</translation>
+        <translation>Intensité&#xa0;:</translation>
     </message>
     <message>
         <source>Pen and finger</source>
@@ -24532,7 +24666,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>A pen counts as in use after its last touch for:</source>
-        <translation>Un stylet est considéré comme utilisé après son dernier contact pendant :</translation>
+        <translation>Un stylet est considéré comme utilisé après son dernier contact pendant&#xa0;:</translation>
     </message>
     <message>
         <source>Learning your hand</source>
@@ -24544,7 +24678,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain).</source>
-        <translation>Seules les lignes que vous avez corrigées sont conservées : l&apos;image de l&apos;encre et le texte corrigé. Elles restent sur cet appareil et ne sont jamais envoyées nulle part. Tant qu&apos;un projet chiffré est ouvert, rien n&apos;est conservé (les fichiers seraient en clair).</translation>
+        <translation>Seules les lignes que vous avez corrigées sont conservées&#xa0;: l&apos;image de l&apos;encre et le texte corrigé. Elles restent sur cet appareil et ne sont jamais envoyées nulle part. Tant qu&apos;un projet chiffré est ouvert, rien n&apos;est conservé (les fichiers seraient en clair).</translation>
     </message>
     <message>
         <source>Delete the Kept Lines</source>
@@ -24610,7 +24744,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Make the text stick to the pen or finger; tap a text field to show the place</source>
-        <translation>Faire coller le texte au stylet ou au doigt ; touchez un champ de texte pour montrer l&apos;emplacement</translation>
+        <translation>Faire coller le texte au stylet ou au doigt&#xa0;; touchez un champ de texte pour montrer l&apos;emplacement</translation>
     </message>
     <message>
         <source>Insert</source>
@@ -24648,15 +24782,15 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>The handwriting model&apos;s codec could not be read: %1</source>
-        <translation>Le codec du modèle d&apos;écriture manuscrite n&apos;a pas pu être lu : %1</translation>
+        <translation>Le codec du modèle d&apos;écriture manuscrite n&apos;a pas pu être lu&#xa0;: %1</translation>
     </message>
     <message>
         <source>The handwriting model could not be loaded: %1</source>
-        <translation>Le modèle d&apos;écriture manuscrite n&apos;a pas pu être chargé : %1</translation>
+        <translation>Le modèle d&apos;écriture manuscrite n&apos;a pas pu être chargé&#xa0;: %1</translation>
     </message>
     <message>
         <source>The line could not be read: %1</source>
-        <translation>La ligne n&apos;a pas pu être lue : %1</translation>
+        <translation>La ligne n&apos;a pas pu être lue&#xa0;: %1</translation>
     </message>
     <message>
         <source>Handwriting</source>
@@ -24672,7 +24806,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Installed: the engine, the line model and the word lists of %1.</source>
-        <translation>Installé : le moteur, le modèle de lignes et les listes de mots de %1.</translation>
+        <translation>Installé&#xa0;: le moteur, le modèle de lignes et les listes de mots de %1.</translation>
     </message>
     <message>
         <source>no language</source>
@@ -24688,7 +24822,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Not installed yet: %1. Install it to write by hand.</source>
-        <translation>Pas encore installé : %1. Installez-le pour écrire à la main.</translation>
+        <translation>Pas encore installé&#xa0;: %1. Installez-le pour écrire à la main.</translation>
     </message>
 </context>
 <context>
@@ -24725,7 +24859,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Binder and one editor showing text; the inspector is closed.</source>
-        <translation>Classeur et un éditeur affichant du texte ; l&apos;inspecteur est fermé.</translation>
+        <translation>Classeur et un éditeur affichant du texte&#xa0;; l&apos;inspecteur est fermé.</translation>
     </message>
     <message>
         <source>Editor Only</source>
@@ -24741,7 +24875,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Outliner on the left, text on the right. The binder loads groups into the outliner; a click on a row of the outliner opens that document on the right.</source>
-        <translation>Le plan à gauche, le texte à droite. Le classeur charge des groupes dans le plan ; un clic sur une ligne du plan ouvre ce document à droite.</translation>
+        <translation>Le plan à gauche, le texte à droite. Le classeur charge des groupes dans le plan&#xa0;; un clic sur une ligne du plan ouvre ce document à droite.</translation>
     </message>
     <message>
         <source>Corkboard and Editor</source>
@@ -24749,7 +24883,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Corkboard above, text below. The binder loads groups into the corkboard; a click on a card opens that document below.</source>
-        <translation>Le tableau en liège au-dessus, le texte en dessous. Le classeur charge des groupes dans le tableau en liège ; un clic sur une fiche ouvre ce document en dessous.</translation>
+        <translation>Le tableau en liège au-dessus, le texte en dessous. Le classeur charge des groupes dans le tableau en liège&#xa0;; un clic sur une fiche ouvre ce document en dessous.</translation>
     </message>
     <message>
         <source>Two Editors</source>
@@ -24792,15 +24926,15 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Kind: %1</source>
-        <translation>Type : %1</translation>
+        <translation>Type&#xa0;: %1</translation>
     </message>
     <message>
         <source>Name: %1</source>
-        <translation>Nom : %1</translation>
+        <translation>Nom&#xa0;: %1</translation>
     </message>
     <message>
         <source>Folder: %1</source>
-        <translation>Dossier : %1</translation>
+        <translation>Dossier&#xa0;: %1</translation>
     </message>
     <message>
         <source>It is not there now (moved, renamed, or on a drive that is not connected).</source>
@@ -24808,7 +24942,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     </message>
     <message>
         <source>Open it?</source>
-        <translation>L&apos;ouvrir ?</translation>
+        <translation>L&apos;ouvrir&#xa0;?</translation>
     </message>
     <message>
         <source>This link points to a program or a file that starts one:
@@ -24816,7 +24950,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
 %1
 
 Such files are not opened from a link. If you trust it, open it yourself from your file manager.</source>
-        <translation>Ce lien pointe vers un programme ou un fichier qui en lance un :
+        <translation>Ce lien pointe vers un programme ou un fichier qui en lance un&#xa0;:
 
 %1
 
@@ -24828,11 +24962,11 @@ De tels fichiers ne sont pas ouverts depuis un lien. Si vous lui faites confianc
 %1
 
 Opening it connects to that computer, which may then learn your user name. Open it?</source>
-        <translation>Ce lien pointe vers un fichier situé sur un autre ordinateur du réseau :
+        <translation>Ce lien pointe vers un fichier situé sur un autre ordinateur du réseau&#xa0;:
 
 %1
 
-L&apos;ouvrir établit une connexion avec cet ordinateur, qui peut alors apprendre votre nom d&apos;utilisateur. L&apos;ouvrir ?</translation>
+L&apos;ouvrir établit une connexion avec cet ordinateur, qui peut alors apprendre votre nom d&apos;utilisateur. L&apos;ouvrir&#xa0;?</translation>
     </message>
     <message>
         <source>This link is not a web or mail address; it is handed to whatever program is set up on this computer for &quot;%1&quot;:
@@ -24840,11 +24974,11 @@ L&apos;ouvrir établit une connexion avec cet ordinateur, qui peut alors apprend
 %2
 
 Open it?</source>
-        <translation>Ce lien n&apos;est ni une adresse web ni une adresse e-mail ; il est confié au programme configuré sur cet ordinateur pour « %1 » :
+        <translation>Ce lien n&apos;est ni une adresse web ni une adresse e-mail&#xa0;; il est confié au programme configuré sur cet ordinateur pour «&#xa0;%1&#xa0;»&#xa0;:
 
 %2
 
-L&apos;ouvrir ?</translation>
+L&apos;ouvrir&#xa0;?</translation>
     </message>
     <message>
         <source>Open Link</source>
@@ -24856,7 +24990,7 @@ L&apos;ouvrir ?</translation>
 %1
 
 It is not opened from here. If you trust it, open it yourself from your file manager.</source>
-        <translation>Ce fichier est un programme ou en lance un :
+        <translation>Ce fichier est un programme ou en lance un&#xa0;:
 
 %1
 
@@ -24915,7 +25049,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Take over this draft? The document is locked for you, a snapshot of its present text is made first, and the draft&apos;s text replaces it.</source>
-        <translation>Reprendre ce brouillon ? Le document est verrouillé pour vous, un instantané de son texte actuel est pris d&apos;abord, puis le texte du brouillon le remplace.</translation>
+        <translation>Reprendre ce brouillon&#xa0;? Le document est verrouillé pour vous, un instantané de son texte actuel est pris d&apos;abord, puis le texte du brouillon le remplace.</translation>
     </message>
     <message>
         <source>Delete Draft</source>
@@ -24923,7 +25057,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Delete this draft? Its text cannot be brought back.</source>
-        <translation>Supprimer ce brouillon ? Son texte ne pourra pas être récupéré.</translation>
+        <translation>Supprimer ce brouillon&#xa0;? Son texte ne pourra pas être récupéré.</translation>
     </message>
 </context>
 <context>
@@ -25029,7 +25163,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>The project could not be joined: %1</source>
-        <translation>Le projet n&apos;a pas pu être rejoint : %1</translation>
+        <translation>Le projet n&apos;a pas pu être rejoint&#xa0;: %1</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
@@ -25045,7 +25179,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Pair this device first (Pair a Device...); then its projects are listed here.</source>
-        <translation>Associez d&apos;abord cet appareil (Associer un appareil...) ; ses projets sont alors listés ici.</translation>
+        <translation>Associez d&apos;abord cet appareil (Associer un appareil...)&#xa0;; ses projets sont alors listés ici.</translation>
     </message>
     <message>
         <source>No shared projects found. Pair the device that shares the project first.</source>
@@ -25060,11 +25194,11 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Read-only: %1</source>
-        <translation>Lecture seule : %1</translation>
+        <translation>Lecture seule&#xa0;: %1</translation>
     </message>
     <message>
         <source>%1 asks to edit &quot;%2&quot;.</source>
-        <translation>%1 demande à modifier « %2 ».</translation>
+        <translation>%1 demande à modifier «&#xa0;%2&#xa0;».</translation>
     </message>
     <message>
         <source>Save and Hand Over</source>
@@ -25080,7 +25214,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>%1 has not answered. You can take over &quot;%2&quot;; the changes %1 has not saved stay on %1 as a recovery draft.</source>
-        <translation>%1 n&apos;a pas répondu. Vous pouvez reprendre « %2 » ; les modifications que %1 n&apos;a pas enregistrées restent sur %1 comme brouillon de récupération.</translation>
+        <translation>%1 n&apos;a pas répondu. Vous pouvez reprendre «&#xa0;%2&#xa0;»&#xa0;; les modifications que %1 n&apos;a pas enregistrées restent sur %1 comme brouillon de récupération.</translation>
     </message>
     <message>
         <source>Take Over</source>
@@ -25092,15 +25226,15 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>&quot;%1&quot; is being worked on on %2.</source>
-        <translation>On travaille sur « %1 » sur %2.</translation>
+        <translation>On travaille sur «&#xa0;%1&#xa0;» sur %2.</translation>
     </message>
     <message>
         <source>Asked %1 to let you edit &quot;%2&quot;...</source>
-        <translation>Demande envoyée à %1 pour vous laisser modifier « %2 »...</translation>
+        <translation>Demande envoyée à %1 pour vous laisser modifier «&#xa0;%2&#xa0;»...</translation>
     </message>
     <message>
         <source>Read-only: held by %1, who has not been reachable since %2.</source>
-        <translation>Lecture seule : détenu par %1, qui est injoignable depuis %2.</translation>
+        <translation>Lecture seule&#xa0;: détenu par %1, qui est injoignable depuis %2.</translation>
     </message>
     <message>
         <source>a while</source>
@@ -25108,7 +25242,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Read-only: being edited on %1.</source>
-        <translation>Lecture seule : en cours de modification sur %1.</translation>
+        <translation>Lecture seule&#xa0;: en cours de modification sur %1.</translation>
     </message>
     <message>
         <source>Ask to Edit</source>
@@ -25126,7 +25260,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     <name>qb::livesync::LiveSyncPage</name>
     <message>
         <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>
-        <translation>Live Sync maintient un projet identique sur plusieurs de vos appareils du même réseau, tant qu&apos;ils sont connectés. Il est désactivé tant que vous ne l&apos;activez pas. Le contenu circule chiffré entre vos appareils associés ; les fichiers d&apos;un projet non chiffré restent lisibles sur chaque appareil, comme les sauvegardes ZIP d&apos;un tel projet : utilisez le chiffrement propre à votre appareil et un lecteur de sauvegarde chiffré.</translation>
+        <translation>Live Sync maintient un projet identique sur plusieurs de vos appareils du même réseau, tant qu&apos;ils sont connectés. Il est désactivé tant que vous ne l&apos;activez pas. Le contenu circule chiffré entre vos appareils associés&#xa0;; les fichiers d&apos;un projet non chiffré restent lisibles sur chaque appareil, comme les sauvegardes ZIP d&apos;un tel projet&#xa0;: utilisez le chiffrement propre à votre appareil et un lecteur de sauvegarde chiffré.</translation>
     </message>
     <message>
         <source>Turn on Live Sync</source>
@@ -25134,7 +25268,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>This device&apos;s name:</source>
-        <translation>Nom de cet appareil :</translation>
+        <translation>Nom de cet appareil&#xa0;:</translation>
     </message>
     <message>
         <source>Keep hosting when the last window is closed</source>
@@ -25178,7 +25312,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Address of the other device (name or number, and a port if it is not the usual one):</source>
-        <translation>Adresse de l&apos;autre appareil (nom ou numéro, et un port s&apos;il n&apos;est pas le port habituel) :</translation>
+        <translation>Adresse de l&apos;autre appareil (nom ou numéro, et un port s&apos;il n&apos;est pas le port habituel)&#xa0;:</translation>
     </message>
     <message>
         <source>Remove Device</source>
@@ -25186,7 +25320,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Remove &quot;%1&quot;? It loses access to every project of this device at once, and has to be paired again to take part.</source>
-        <translation>Retirer « %1 » ? Il perd aussitôt l&apos;accès à tous les projets de cet appareil et devra être associé de nouveau pour participer.</translation>
+        <translation>Retirer «&#xa0;%1&#xa0;»&#xa0;? Il perd aussitôt l&apos;accès à tous les projets de cet appareil et devra être associé de nouveau pour participer.</translation>
     </message>
     <message>
         <source>No address yet.</source>
@@ -25194,7 +25328,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Addresses of this device: %1. Port: %2.</source>
-        <translation>Adresses de cet appareil : %1. Port : %2.</translation>
+        <translation>Adresses de cet appareil&#xa0;: %1. Port&#xa0;: %2.</translation>
     </message>
     <message>
         <source>Turn on Live Sync to see them.</source>
@@ -25202,15 +25336,15 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>Fingerprint: %1</source>
-        <translation>Empreinte : %1</translation>
+        <translation>Empreinte&#xa0;: %1</translation>
     </message>
     <message>
         <source>Protocol: %1</source>
-        <translation>Protocole : %1</translation>
+        <translation>Protocole&#xa0;: %1</translation>
     </message>
     <message>
         <source>Round trips: %1</source>
-        <translation>Temps d&apos;aller-retour : %1</translation>
+        <translation>Temps d&apos;aller-retour&#xa0;: %1</translation>
     </message>
     <message>
         <source>Nothing to show.</source>
@@ -25230,7 +25364,7 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
     </message>
     <message>
         <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
-        <translation>Cet appareil a été associé avant la version 0.100.0. Tant qu&apos;il reste associé ainsi, cet appareil annonce le même nom sur chaque réseau et peut être suivi. Retirez-le et associez de nouveau les deux appareils.</translation>
+        <translation type="vanished">Cet appareil a été associé avant la version 0.100.0. Tant qu&apos;il reste associé ainsi, cet appareil annonce le même nom sur chaque réseau et peut être suivi. Retirez-le et associez de nouveau les deux appareils.</translation>
     </message>
     <message>
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
@@ -25287,9 +25421,9 @@ Il n&apos;est pas ouvert à partir d&apos;ici. Si vous lui faites confiance, ouv
         <source>Host: %1
 Your role: %2
 State: %3</source>
-        <translation>Hôte : %1
-Votre rôle : %2
-État : %3</translation>
+        <translation>Hôte&#xa0;: %1
+Votre rôle&#xa0;: %2
+État&#xa0;: %3</translation>
     </message>
     <message>
         <source>this device</source>
@@ -25297,7 +25431,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Read-only: %1</source>
-        <translation>Lecture seule : %1</translation>
+        <translation>Lecture seule&#xa0;: %1</translation>
     </message>
     <message>
         <source>(this device)</source>
@@ -25336,19 +25470,19 @@ Votre rôle : %2
     </message>
     <message>
         <source>Nobody is editing &quot;%1&quot;.</source>
-        <translation>Personne ne modifie « %1 ».</translation>
+        <translation>Personne ne modifie «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>You are editing &quot;%1&quot;.</source>
-        <translation>Vous modifiez « %1 ».</translation>
+        <translation>Vous modifiez «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is held by %2, who has not been reachable since %3.</source>
-        <translation>« %1 » est détenu par %2, qui est injoignable depuis %3.</translation>
+        <translation>«&#xa0;%1&#xa0;» est détenu par %2, qui est injoignable depuis %3.</translation>
     </message>
     <message>
         <source>&quot;%1&quot; is being edited on %2.</source>
-        <translation>« %1 » est en cours de modification sur %2.</translation>
+        <translation>«&#xa0;%1&#xa0;» est en cours de modification sur %2.</translation>
     </message>
     <message>
         <source>There was no answer.</source>
@@ -25360,7 +25494,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>You asked; waiting for the answer.</source>
-        <translation>Vous avez fait la demande ; en attente de la réponse.</translation>
+        <translation>Vous avez fait la demande&#xa0;; en attente de la réponse.</translation>
     </message>
 </context>
 <context>
@@ -25399,7 +25533,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>An unknown device tried to take over hosting of &quot;%1&quot;. It was refused.</source>
-        <translation>Un appareil inconnu a tenté de reprendre l&apos;hébergement de « %1 ». Il a été refusé.</translation>
+        <translation>Un appareil inconnu a tenté de reprendre l&apos;hébergement de «&#xa0;%1&#xa0;». Il a été refusé.</translation>
     </message>
     <message>
         <source>Live Sync, %1</source>
@@ -25407,11 +25541,11 @@ Votre rôle : %2
     </message>
     <message>
         <source>Live Sync: %1</source>
-        <translation>Live Sync : %1</translation>
+        <translation>Live Sync&#xa0;: %1</translation>
     </message>
     <message>
         <source>Host: %1</source>
-        <translation>Hôte : %1</translation>
+        <translation>Hôte&#xa0;: %1</translation>
     </message>
     <message numerus="yes">
         <source>%n change(s) waiting to be sent</source>
@@ -25446,7 +25580,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>This project cannot be shared: %1</source>
-        <translation>Ce projet ne peut pas être partagé : %1</translation>
+        <translation>Ce projet ne peut pas être partagé&#xa0;: %1</translation>
     </message>
     <message>
         <source>Live Sync is not running.</source>
@@ -25461,7 +25595,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
-        <translation>Pour associer deux appareils, ouvrez la fenêtre d&apos;association sur l&apos;un d&apos;eux (elle reste ouverte deux minutes), puis choisissez cet appareil ici, sur l&apos;autre. Les deux affichent les mêmes six chiffres : comparez-les et confirmez.</translation>
+        <translation>Pour associer deux appareils, ouvrez la fenêtre d&apos;association sur l&apos;un d&apos;eux (elle reste ouverte deux minutes), puis choisissez cet appareil ici, sur l&apos;autre. Les deux affichent les mêmes six chiffres&#xa0;: comparez-les et confirmez.</translation>
     </message>
     <message>
         <source>Devices with an open pairing window</source>
@@ -25505,7 +25639,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Address of the other device (name or number, and a port if it is not the usual one):</source>
-        <translation>Adresse de l&apos;autre appareil (nom ou numéro, et un port s&apos;il n&apos;est pas le port habituel) :</translation>
+        <translation>Adresse de l&apos;autre appareil (nom ou numéro, et un port s&apos;il n&apos;est pas le port habituel)&#xa0;:</translation>
     </message>
     <message>
         <source>Waiting for the other device to confirm...</source>
@@ -25513,7 +25647,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Pairing stopped: the codes differ. Someone else may be between the devices; do not pair them.</source>
-        <translation>Association interrompue : les codes sont différents. Quelqu&apos;un d&apos;autre se trouve peut-être entre les appareils ; ne les associez pas.</translation>
+        <translation>Association interrompue&#xa0;: les codes sont différents. Quelqu&apos;un d&apos;autre se trouve peut-être entre les appareils&#xa0;; ne les associez pas.</translation>
     </message>
     <message>
         <source>Close the Pairing Window</source>
@@ -25644,7 +25778,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Hosting cannot be handed over now: %1</source>
-        <translation>L&apos;hébergement ne peut pas être transféré pour le moment : %1</translation>
+        <translation>L&apos;hébergement ne peut pas être transféré pour le moment&#xa0;: %1</translation>
     </message>
     <message>
         <source>made after the split</source>
@@ -25664,7 +25798,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Open the project &quot;%1&quot; in a window first: the draft&apos;s text is taken into it from there.</source>
-        <translation>Ouvrez d&apos;abord le projet « %1 » dans une fenêtre : le texte du brouillon y est repris à partir de là.</translation>
+        <translation>Ouvrez d&apos;abord le projet «&#xa0;%1&#xa0;» dans une fenêtre&#xa0;: le texte du brouillon y est repris à partir de là.</translation>
     </message>
 </context>
 <context>
@@ -25679,7 +25813,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>This device has no system key store, so Quillbinder keeps its keys in its own wallet, a file locked with a master passphrase. Choose the passphrase now; it is asked once each time you start Quillbinder. It is never stored, and nobody can recover it for you: if you lose it, the keys in the wallet are lost.</source>
-        <translation>Cet appareil n&apos;a pas de trousseau de clés système, Quillbinder conserve donc ses clés dans son propre portefeuille, un fichier verrouillé par une phrase secrète principale. Choisissez la phrase secrète maintenant ; elle est demandée une fois à chaque démarrage de Quillbinder. Elle n&apos;est jamais enregistrée et personne ne peut la récupérer pour vous : si vous la perdez, les clés du portefeuille sont perdues.</translation>
+        <translation>Cet appareil n&apos;a pas de trousseau de clés système, Quillbinder conserve donc ses clés dans son propre portefeuille, un fichier verrouillé par une phrase secrète principale. Choisissez la phrase secrète maintenant&#xa0;; elle est demandée une fois à chaque démarrage de Quillbinder. Elle n&apos;est jamais enregistrée et personne ne peut la récupérer pour vous&#xa0;: si vous la perdez, les clés du portefeuille sont perdues.</translation>
     </message>
     <message>
         <source>Type the master passphrase of the Quillbinder wallet. It is asked once each time you start Quillbinder.</source>
@@ -25687,11 +25821,11 @@ Votre rôle : %2
     </message>
     <message>
         <source>Passphrase:</source>
-        <translation>Phrase secrète :</translation>
+        <translation>Phrase secrète&#xa0;:</translation>
     </message>
     <message>
         <source>Once more:</source>
-        <translation>Encore une fois :</translation>
+        <translation>Encore une fois&#xa0;:</translation>
     </message>
     <message>
         <source>The two entries are not the same.</source>
@@ -25706,19 +25840,19 @@ Votre rôle : %2
     <name>qb::objects::Store</name>
     <message>
         <source>The templates of the objects (%1) could not be read; the standard templates are used. The file stays as it is until the templates are changed.</source>
-        <translation>Les modèles des objets (%1) n&apos;ont pas pu être lus ; les modèles standard sont utilisés. Le fichier reste tel quel jusqu&apos;à la modification des modèles.</translation>
+        <translation>Les modèles des objets (%1) n&apos;ont pas pu être lus&#xa0;; les modèles standard sont utilisés. Le fichier reste tel quel jusqu&apos;à la modification des modèles.</translation>
     </message>
     <message>
         <source>The object file %1 could not be read; it is left as it is.</source>
-        <translation>Le fichier d&apos;objets %1 n&apos;a pas pu être lu ; il est laissé tel quel.</translation>
+        <translation>Le fichier d&apos;objets %1 n&apos;a pas pu être lu&#xa0;; il est laissé tel quel.</translation>
     </message>
     <message>
         <source>Objects of the unknown category &quot;%1&quot; were found; the category was added.</source>
-        <translation>Des objets de la catégorie inconnue « %1 » ont été trouvés ; la catégorie a été ajoutée.</translation>
+        <translation>Des objets de la catégorie inconnue «&#xa0;%1&#xa0;» ont été trouvés&#xa0;; la catégorie a été ajoutée.</translation>
     </message>
     <message>
         <source>Objects: categories and templates</source>
-        <translation>Objets : catégories et modèles</translation>
+        <translation>Objets&#xa0;: catégories et modèles</translation>
     </message>
     <message>
         <source>Unnamed</source>
@@ -25749,43 +25883,43 @@ Votre rôle : %2
     <name>qb::optstore</name>
     <message>
         <source>Part of the look: kept by the program as the look for new projects. An open project keeps a look of its own.</source>
-        <translation>Élément de l&apos;apparence : conservé par le programme comme apparence des nouveaux projets. Un projet ouvert conserve une apparence qui lui est propre.</translation>
+        <translation>Élément de l&apos;apparence&#xa0;: conservé par le programme comme apparence des nouveaux projets. Un projet ouvert conserve une apparence qui lui est propre.</translation>
     </message>
     <message>
         <source>Part of the look: kept with this project, as chosen in &quot;Show and change the look of&quot; above.</source>
-        <translation>Élément de l&apos;apparence : conservé avec ce projet, comme choisi dans « Afficher et modifier l&apos;apparence de » ci-dessus.</translation>
+        <translation>Élément de l&apos;apparence&#xa0;: conservé avec ce projet, comme choisi dans «&#xa0;Afficher et modifier l&apos;apparence de&#xa0;» ci-dessus.</translation>
     </message>
     <message>
         <source>Part of the look: kept by the program as the look for new projects, as chosen in &quot;Show and change the look of&quot; above.</source>
-        <translation>Élément de l&apos;apparence : conservé par le programme comme apparence des nouveaux projets, comme choisi dans « Afficher et modifier l&apos;apparence de » ci-dessus.</translation>
+        <translation>Élément de l&apos;apparence&#xa0;: conservé par le programme comme apparence des nouveaux projets, comme choisi dans «&#xa0;Afficher et modifier l&apos;apparence de&#xa0;» ci-dessus.</translation>
     </message>
     <message>
         <source>Fixed: kept by the program for all projects. A project cannot keep a value of its own here.</source>
-        <translation>Fixe : conservé par le programme pour tous les projets. Un projet ne peut pas conserver ici de valeur qui lui soit propre.</translation>
+        <translation>Fixe&#xa0;: conservé par le programme pour tous les projets. Un projet ne peut pas conserver ici de valeur qui lui soit propre.</translation>
     </message>
     <message>
         <source>Depends on the setting: kept by the program for all projects. An open project can keep a value of its own: &quot;Settings for: This project&quot;.</source>
-        <translation>Dépend du réglage : conservé par le programme pour tous les projets. Un projet ouvert peut conserver une valeur qui lui est propre : « Paramètres pour : Ce projet ».</translation>
+        <translation>Dépend du réglage&#xa0;: conservé par le programme pour tous les projets. Un projet ouvert peut conserver une valeur qui lui est propre&#xa0;: «&#xa0;Paramètres pour&#xa0;: Ce projet&#xa0;».</translation>
     </message>
     <message>
         <source>Depends on the setting: kept by the program for all projects. Projects&apos; own values are not used now (General &gt; Which settings come first).</source>
-        <translation>Dépend du réglage : conservé par le programme pour tous les projets. Les valeurs propres aux projets ne sont pas utilisées actuellement (Général &gt; Quels paramètres ont la priorité).</translation>
+        <translation>Dépend du réglage&#xa0;: conservé par le programme pour tous les projets. Les valeurs propres aux projets ne sont pas utilisées actuellement (Général &gt; Quels paramètres ont la priorité).</translation>
     </message>
     <message>
         <source>Depends on the setting: this project keeps a value of its own, used while it is open.</source>
-        <translation>Dépend du réglage : ce projet conserve une valeur qui lui est propre, utilisée tant qu&apos;il est ouvert.</translation>
+        <translation>Dépend du réglage&#xa0;: ce projet conserve une valeur qui lui est propre, utilisée tant qu&apos;il est ouvert.</translation>
     </message>
     <message>
         <source>Depends on the setting: this project uses the value for all projects. Change it here and press OK to keep a value of its own.</source>
-        <translation>Dépend du réglage : ce projet utilise la valeur de tous les projets. Modifiez-la ici et appuyez sur OK pour conserver une valeur qui lui soit propre.</translation>
+        <translation>Dépend du réglage&#xa0;: ce projet utilise la valeur de tous les projets. Modifiez-la ici et appuyez sur OK pour conserver une valeur qui lui soit propre.</translation>
     </message>
     <message>
         <source>Depends on the setting: here you change the value for all projects. This project keeps a value of its own, which it uses while it is open.</source>
-        <translation>Dépend du réglage : ici, vous modifiez la valeur de tous les projets. Ce projet conserve une valeur qui lui est propre, qu&apos;il utilise tant qu&apos;il est ouvert.</translation>
+        <translation>Dépend du réglage&#xa0;: ici, vous modifiez la valeur de tous les projets. Ce projet conserve une valeur qui lui est propre, qu&apos;il utilise tant qu&apos;il est ouvert.</translation>
     </message>
     <message>
         <source>Depends on the setting: kept by the program for all projects. A project can keep a value of its own: &quot;Settings for: This project&quot;.</source>
-        <translation>Dépend du réglage : conservé par le programme pour tous les projets. Un projet peut conserver une valeur qui lui est propre : « Paramètres pour : Ce projet ».</translation>
+        <translation>Dépend du réglage&#xa0;: conservé par le programme pour tous les projets. Un projet peut conserver une valeur qui lui est propre&#xa0;: «&#xa0;Paramètres pour&#xa0;: Ce projet&#xa0;».</translation>
     </message>
 </context>
 <context>
@@ -25804,11 +25938,11 @@ Votre rôle : %2
     </message>
     <message>
         <source>Volume (click: mute)</source>
-        <translation>Volume (clic : couper le son)</translation>
+        <translation>Volume (clic&#xa0;: couper le son)</translation>
     </message>
     <message>
         <source>Pause and rewind: pausing goes back %1 seconds (Options &gt; Behaviors &gt; Playback)</source>
-        <translation>Pause et retour en arrière : la pause revient en arrière de %1 secondes (Options &gt; Comportements &gt; Lecture)</translation>
+        <translation>Pause et retour en arrière&#xa0;: la pause revient en arrière de %1 secondes (Options &gt; Comportements &gt; Lecture)</translation>
     </message>
     <message>
         <source>Skip back %1 seconds (Ctrl+Alt+,)</source>
@@ -25987,7 +26121,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>The voice pack holds a file that does not belong to it (%1), so it was not installed.</source>
-        <translation>Le pack de voix contient un fichier qui n&apos;en fait pas partie (%1) ; il n&apos;a donc pas été installé.</translation>
+        <translation>Le pack de voix contient un fichier qui n&apos;en fait pas partie (%1)&#xa0;; il n&apos;a donc pas été installé.</translation>
     </message>
     <message>
         <source>The voice pack is empty.</source>
@@ -26027,7 +26161,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>The installed AI engine cannot play sound; install its newest version.</source>
-        <translation>Le moteur d&apos;IA installé ne peut pas lire de son ; installez sa version la plus récente.</translation>
+        <translation>Le moteur d&apos;IA installé ne peut pas lire de son&#xa0;; installez sa version la plus récente.</translation>
     </message>
 </context>
 <context>
@@ -26066,11 +26200,11 @@ Votre rôle : %2
     </message>
     <message>
         <source>Read Aloud: %1 (the marked text, or from the cursor to the end)</source>
-        <translation>Lecture à voix haute : %1 (le texte marqué, ou du curseur à la fin)</translation>
+        <translation>Lecture à voix haute&#xa0;: %1 (le texte marqué, ou du curseur à la fin)</translation>
     </message>
     <message>
         <source>Read Aloud: Stop</source>
-        <translation>Lecture à voix haute : Arrêter</translation>
+        <translation>Lecture à voix haute&#xa0;: Arrêter</translation>
     </message>
     <message>
         <source>Open a text to read it aloud.</source>
@@ -26086,11 +26220,11 @@ Votre rôle : %2
     </message>
     <message>
         <source>Style</source>
-        <translation>Style</translation>
+        <translation type="vanished">Style</translation>
     </message>
     <message>
         <source>Speed</source>
-        <translation>Vitesse</translation>
+        <translation type="vanished">Vitesse</translation>
     </message>
 </context>
 <context>
@@ -26105,15 +26239,15 @@ Votre rôle : %2
     </message>
     <message>
         <source>Language:</source>
-        <translation>Langue :</translation>
+        <translation>Langue&#xa0;:</translation>
     </message>
     <message>
         <source>Automatic: the graphics card when the model fits into its free memory, else the computer&apos;s memory and processor.</source>
-        <translation>Automatique : la carte graphique si le modèle tient dans sa mémoire libre, sinon la mémoire et le processeur de l&apos;ordinateur.</translation>
+        <translation>Automatique&#xa0;: la carte graphique si le modèle tient dans sa mémoire libre, sinon la mémoire et le processeur de l&apos;ordinateur.</translation>
     </message>
     <message>
         <source>Device:</source>
-        <translation>Appareil :</translation>
+        <translation>Appareil&#xa0;:</translation>
     </message>
     <message>
         <source>Model speed:</source>
@@ -26205,7 +26339,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Speed:</source>
-        <translation>Vitesse :</translation>
+        <translation>Vitesse&#xa0;:</translation>
     </message>
     <message>
         <source>How fast the voice reads</source>
@@ -26313,7 +26447,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Ready: press Play on the Read Aloud toolbar.</source>
-        <translation>Prêt : appuyez sur Lecture dans la barre d&apos;outils Lecture à voix haute.</translation>
+        <translation>Prêt&#xa0;: appuyez sur Lecture dans la barre d&apos;outils Lecture à voix haute.</translation>
     </message>
     <message>
         <source>%1 (hidden)</source>
@@ -26369,7 +26503,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Not measured: no model is installed.</source>
-        <translation>Non mesurée : aucun modèle n&apos;est installé.</translation>
+        <translation>Non mesurée&#xa0;: aucun modèle n&apos;est installé.</translation>
     </message>
     <message>
         <source>Measuring the speed with a short test sentence...</source>
@@ -26381,7 +26515,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Slower than real time (about %1 times slower on this device): Read Aloud makes a few sentences ahead before it plays.</source>
-        <translation>Plus lent que le temps réel (environ %1 fois plus lent sur cet appareil) : la lecture à voix haute prépare quelques phrases d&apos;avance avant de lire.</translation>
+        <translation>Plus lent que le temps réel (environ %1 fois plus lent sur cet appareil)&#xa0;: la lecture à voix haute prépare quelques phrases d&apos;avance avant de lire.</translation>
     </message>
     <message>
         <source>Faster than real time (%1 seconds of work for one second of sound).</source>
@@ -26389,7 +26523,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>The speed test failed: %1</source>
-        <translation>Le test de vitesse a échoué : %1</translation>
+        <translation>Le test de vitesse a échoué&#xa0;: %1</translation>
     </message>
     <message>
         <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
@@ -26397,15 +26531,15 @@ Votre rôle : %2
     </message>
     <message>
         <source>Model:</source>
-        <translation>Modèle :</translation>
+        <translation type="vanished">Modèle :</translation>
     </message>
     <message>
         <source>Automatic</source>
-        <translation>Automatique</translation>
+        <translation type="vanished">Automatique</translation>
     </message>
     <message>
         <source>The engine is not installed yet: install it below, then a model.</source>
-        <translation>Le moteur n&apos;est pas encore installé : installez-le ci-dessous, puis un modèle.</translation>
+        <translation type="vanished">Le moteur n&apos;est pas encore installé : installez-le ci-dessous, puis un modèle.</translation>
     </message>
 </context>
 <context>
@@ -26431,18 +26565,18 @@ Votre rôle : %2
     <name>qb::readaloud::presets</name>
     <message>
         <source>My Voice</source>
-        <translation>Ma voix</translation>
+        <translation type="vanished">Ma voix</translation>
     </message>
     <message>
         <source>%1 copy</source>
-        <translation>Copie de %1</translation>
+        <translation type="vanished">Copie de %1</translation>
     </message>
 </context>
 <context>
     <name>qb::replace</name>
     <message>
         <source>The regular expression has a mistake: %1</source>
-        <translation>L&apos;expression régulière comporte une erreur : %1</translation>
+        <translation>L&apos;expression régulière comporte une erreur&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -26550,11 +26684,11 @@ Votre rôle : %2
     </message>
     <message>
         <source>it uses %1, formats licensed under patents, which the add-on &quot;Media Playback&quot; leaves out. Install the add-on &quot;Extra Video and Audio Formats&quot; (a separate download).</source>
-        <translation>il utilise %1, des formats sous licence de brevets, que le module complémentaire « Media Playback » omet. Installez le module complémentaire « Extra Video and Audio Formats » (un téléchargement distinct).</translation>
+        <translation>il utilise %1, des formats sous licence de brevets, que le module complémentaire «&#xa0;Media Playback&#xa0;» omet. Installez le module complémentaire «&#xa0;Extra Video and Audio Formats&#xa0;» (un téléchargement distinct).</translation>
     </message>
     <message>
         <source>it uses %1, a format licensed under patents, which the add-on &quot;Media Playback&quot; leaves out. Install the add-on &quot;Extra Video and Audio Formats&quot; (a separate download).</source>
-        <translation>il utilise %1, un format sous licence de brevets, que le module complémentaire « Media Playback » omet. Installez le module complémentaire « Extra Video and Audio Formats » (un téléchargement distinct).</translation>
+        <translation>il utilise %1, un format sous licence de brevets, que le module complémentaire «&#xa0;Media Playback&#xa0;» omet. Installez le module complémentaire «&#xa0;Extra Video and Audio Formats&#xa0;» (un téléchargement distinct).</translation>
     </message>
     <message>
         <source>The file cannot be played.</source>
@@ -26566,7 +26700,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>No sound output was found (is PipeWire or PulseAudio running?).</source>
-        <translation>Aucune sortie audio n&apos;a été trouvée (PipeWire ou PulseAudio est-il en cours d&apos;exécution ?).</translation>
+        <translation>Aucune sortie audio n&apos;a été trouvée (PipeWire ou PulseAudio est-il en cours d&apos;exécution&#xa0;?).</translation>
     </message>
     <message>
         <source>Qt&apos;s %1 backend is missing (%2).</source>
@@ -26609,15 +26743,15 @@ Votre rôle : %2
     </message>
     <message>
         <source>Missing on this system: %1</source>
-        <translation>Manquant sur ce système : %1</translation>
+        <translation>Manquant sur ce système&#xa0;: %1</translation>
     </message>
     <message>
         <source>Plays common audio and video files without other programs, also H.264, H.265 and AAC (add-on &quot;Extra Video and Audio Formats&quot;).</source>
-        <translation>Lit les fichiers audio et vidéo courants sans autres programmes, y compris H.264, H.265 et AAC (module complémentaire « Extra Video and Audio Formats »).</translation>
+        <translation>Lit les fichiers audio et vidéo courants sans autres programmes, y compris H.264, H.265 et AAC (module complémentaire «&#xa0;Extra Video and Audio Formats&#xa0;»).</translation>
     </message>
     <message>
         <source>Plays free formats without other programs (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC and other formats licensed under patents need the add-on &quot;Extra Video and Audio Formats&quot;.</source>
-        <translation>Lit les formats libres sans autres programmes (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC et d&apos;autres formats sous licence de brevets nécessitent le module complémentaire « Extra Video and Audio Formats ».</translation>
+        <translation>Lit les formats libres sans autres programmes (MP3, Ogg, Opus, FLAC, WAV, WebM ...). H.264, H.265, AAC et d&apos;autres formats sous licence de brevets nécessitent le module complémentaire «&#xa0;Extra Video and Audio Formats&#xa0;».</translation>
     </message>
     <message>
         <source>GStreamer of the system</source>
@@ -26625,23 +26759,23 @@ Votre rôle : %2
     </message>
     <message>
         <source>Not available since %1 0.80.0: the Qt it uses (The Qt Company&apos;s own build of Qt 6.12) plays through FFmpeg only. The built-in way plays the same formats (H.264, H.265 and AAC with the add-on &quot;Extra Video and Audio Formats&quot;).</source>
-        <translation>Non disponible depuis %1 0.80.0 : le Qt qu&apos;il utilise (la compilation de Qt 6.12 propre à The Qt Company) ne lit que via FFmpeg. La méthode intégrée lit les mêmes formats (H.264, H.265 et AAC avec le module complémentaire « Extra Video and Audio Formats »).</translation>
+        <translation>Non disponible depuis %1 0.80.0&#xa0;: le Qt qu&apos;il utilise (la compilation de Qt 6.12 propre à The Qt Company) ne lit que via FFmpeg. La méthode intégrée lit les mêmes formats (H.264, H.265 et AAC avec le module complémentaire «&#xa0;Extra Video and Audio Formats&#xa0;»).</translation>
     </message>
     <message>
         <source>Cannot load %1: %2</source>
-        <translation>Impossible de charger %1 : %2</translation>
+        <translation>Impossible de charger %1&#xa0;: %2</translation>
     </message>
     <message>
         <source>Unknown way of playing &quot;%1&quot;.</source>
-        <translation>Méthode de lecture inconnue « %1 ».</translation>
+        <translation>Méthode de lecture inconnue «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>%1 cannot be used: %2</source>
-        <translation>%1 ne peut pas être utilisé : %2</translation>
+        <translation>%1 ne peut pas être utilisé&#xa0;: %2</translation>
     </message>
     <message>
         <source>Cannot load the player: %1</source>
-        <translation>Impossible de charger le lecteur : %1</translation>
+        <translation>Impossible de charger le lecteur&#xa0;: %1</translation>
     </message>
     <message>
         <source>The player library is damaged (no entry point).</source>
@@ -26661,7 +26795,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Plays what Windows plays (MP3, AAC, H.264, WMA, WAV, FLAC ...); more formats come with codec extensions from the Microsoft Store.</source>
-        <translation>Lit ce que Windows lit (MP3, AAC, H.264, WMA, WAV, FLAC ...) ; d&apos;autres formats viennent avec les extensions de codecs du Microsoft Store.</translation>
+        <translation>Lit ce que Windows lit (MP3, AAC, H.264, WMA, WAV, FLAC ...)&#xa0;; d&apos;autres formats viennent avec les extensions de codecs du Microsoft Store.</translation>
     </message>
     <message>
         <source>Qt&apos;s Windows backend is missing in the add-on (%1).</source>
@@ -26669,7 +26803,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>FFmpeg (add-on &quot;Extra Video and Audio Formats&quot;)</source>
-        <translation>FFmpeg (module complémentaire « Extra Video and Audio Formats »)</translation>
+        <translation>FFmpeg (module complémentaire «&#xa0;Extra Video and Audio Formats&#xa0;»)</translation>
     </message>
     <message>
         <source>Plays more formats (also Ogg, Opus, WebM, Matroska ...) with the FFmpeg libraries built by The Qt Company for Qt Multimedia.</source>
@@ -26677,7 +26811,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Install the add-on &quot;Extra Video and Audio Formats&quot; (and switch it on) to use it.</source>
-        <translation>Installez le module complémentaire « Extra Video and Audio Formats » (et activez-le) pour l&apos;utiliser.</translation>
+        <translation>Installez le module complémentaire «&#xa0;Extra Video and Audio Formats&#xa0;» (et activez-le) pour l&apos;utiliser.</translation>
     </message>
     <message>
         <source>No way of playing is available.</source>
@@ -26688,7 +26822,7 @@ Votre rôle : %2
     <name>qbweb::Loader</name>
     <message>
         <source>Secure web pages (https) cannot be fetched: the TLS support is missing (the add-on&apos;s TLS plugin or the system&apos;s OpenSSL 3, package libssl3).</source>
-        <translation>Les pages web sécurisées (https) ne peuvent pas être récupérées : la prise en charge de TLS est manquante (le plugin TLS du module complémentaire ou OpenSSL 3 du système, paquet libssl3).</translation>
+        <translation>Les pages web sécurisées (https) ne peuvent pas être récupérées&#xa0;: la prise en charge de TLS est manquante (le plugin TLS du module complémentaire ou OpenSSL 3 du système, paquet libssl3).</translation>
     </message>
     <message>
         <source>Fetching %1 …</source>
@@ -26700,7 +26834,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>The address does not lead to a web page (it is “%1”).</source>
-        <translation>L&apos;adresse ne mène pas à une page web (c&apos;est « %1 »).</translation>
+        <translation>L&apos;adresse ne mène pas à une page web (c&apos;est «&#xa0;%1&#xa0;»).</translation>
     </message>
     <message numerus="yes">
         <source>Fetching %Ln picture(s) …</source>
@@ -26711,7 +26845,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>Fetching pictures: %1 of %2 …</source>
-        <translation>Récupération des images : %1 sur %2 …</translation>
+        <translation>Récupération des images&#xa0;: %1 sur %2 …</translation>
     </message>
     <message>
         <source>1 picture could not be fetched or is in a format the program does not show.</source>
@@ -26723,19 +26857,19 @@ Votre rôle : %2
     </message>
     <message>
         <source>1 picture was left out: its address is on this computer or on a private network, and the page comes from the internet.</source>
-        <translation>1 image a été omise : son adresse se trouve sur cet ordinateur ou sur un réseau privé, et la page provient d&apos;internet.</translation>
+        <translation>1 image a été omise&#xa0;: son adresse se trouve sur cet ordinateur ou sur un réseau privé, et la page provient d&apos;internet.</translation>
     </message>
     <message>
         <source>%1 pictures were left out: their addresses are on this computer or on a private network, and the page comes from the internet.</source>
-        <translation>%1 images ont été omises : leurs adresses se trouvent sur cet ordinateur ou sur un réseau privé, et la page provient d&apos;internet.</translation>
+        <translation>%1 images ont été omises&#xa0;: leurs adresses se trouvent sur cet ordinateur ou sur un réseau privé, et la page provient d&apos;internet.</translation>
     </message>
     <message>
         <source>The page builds its text with a script; the text was taken from the page&apos;s data, without formatting and pictures.</source>
-        <translation>La page construit son texte avec un script ; le texte a été pris dans les données de la page, sans mise en forme ni images.</translation>
+        <translation>La page construit son texte avec un script&#xa0;; le texte a été pris dans les données de la page, sans mise en forme ni images.</translation>
     </message>
     <message>
         <source>Little text was found on the page. It may be built by a script, need a login, or be mostly pictures; “Only the article” off takes the whole page.</source>
-        <translation>Peu de texte a été trouvé sur la page. Elle est peut-être construite par un script, nécessite une connexion, ou se compose surtout d&apos;images ; désactiver « Seulement l&apos;article » prend la page entière.</translation>
+        <translation>Peu de texte a été trouvé sur la page. Elle est peut-être construite par un script, nécessite une connexion, ou se compose surtout d&apos;images&#xa0;; désactiver «&#xa0;Seulement l&apos;article&#xa0;» prend la page entière.</translation>
     </message>
     <message>
         <source>From %1 · retrieved %2</source>
@@ -26758,11 +26892,11 @@ Votre rôle : %2
     </message>
     <message>
         <source>&amp;Address:</source>
-        <translation>A&amp;dresse :</translation>
+        <translation>A&amp;dresse&#xa0;:</translation>
     </message>
     <message>
         <source>&amp;Title:</source>
-        <translation>&amp;Titre :</translation>
+        <translation>&amp;Titre&#xa0;:</translation>
     </message>
     <message>
         <source>Type or paste the address of a page and press Load. What will be imported is shown here.</source>
@@ -26786,15 +26920,15 @@ Votre rôle : %2
     </message>
     <message>
         <source>Text document: can be edited, annotated and compiled</source>
-        <translation>Document texte : peut être modifié, annoté et compilé</translation>
+        <translation>Document texte&#xa0;: peut être modifié, annoté et compilé</translation>
     </message>
     <message>
         <source>Web page document: read-only, for reference</source>
-        <translation>Document de page web : en lecture seule, pour référence</translation>
+        <translation>Document de page web&#xa0;: en lecture seule, pour référence</translation>
     </message>
     <message>
         <source>The page goes into “%1”; its address becomes a bookmark of the document, author and date go into its notes.</source>
-        <translation>La page va dans « %1 » ; son adresse devient un signet du document, l&apos;auteur et la date vont dans ses notes.</translation>
+        <translation>La page va dans «&#xa0;%1&#xa0;»&#xa0;; son adresse devient un signet du document, l&apos;auteur et la date vont dans ses notes.</translation>
     </message>
     <message>
         <source>&amp;Import</source>
@@ -26828,7 +26962,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>The page builds its text with a script: the text comes from the page&apos;s data.</source>
-        <translation>La page construit son texte avec un script : le texte vient des données de la page.</translation>
+        <translation>La page construit son texte avec un script&#xa0;: le texte vient des données de la page.</translation>
     </message>
 </context>
 <context>
@@ -26836,6 +26970,24 @@ Votre rôle : %2
     <message>
         <source>Read Aloud</source>
         <translation>Lecture à voix haute</translation>
+    </message>
+</context>
+<context>
+    <name>readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Ma voix</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>Copie de %1</translation>
+    </message>
+</context>
+<context>
+    <name>speech</name>
+    <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation type="vanished">Le modèle vocal n&apos;est pas encore téléchargé. Cliquez pour ouvrir la fenêtre de téléchargement.</translation>
     </message>
 </context>
 <context>
@@ -26866,127 +27018,7 @@ Votre rôle : %2
     </message>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
-        <translation>La transcription de test s&apos;est terminée sans réponse : le fichier est endommagé, ou cet ordinateur ne peut pas l&apos;exécuter. Quillbinder lui-même n&apos;est pas affecté. Le modèle n&apos;est pas utilisé.</translation>
-    </message>
-</context>
-<context>
-    <name>speech</name>
-    <message>
-        <source>The speech model is not downloaded yet. Click to open the download window.</source>
-        <translation>Le modèle vocal n&apos;est pas encore téléchargé. Cliquez pour ouvrir la fenêtre de téléchargement.</translation>
-    </message>
-</context>
-<context>
-    <name>readaloud::presets</name>
-    <message>
-        <source>My Voice</source>
-        <translation>Ma voix</translation>
-    </message>
-    <message>
-        <source>%1 copy</source>
-        <translation>Copie de %1</translation>
-    </message>
-</context>
-<context>
-    <name>qb::dictoffer</name>
-    <message>
-        <source>Spelling Dictionary</source>
-        <translation>Dictionnaire orthographique</translation>
-    </message>
-    <message>
-        <source>Another download is running.</source>
-        <translation>Un autre téléchargement est en cours.</translation>
-    </message>
-    <message>
-        <source>Downloading the %1 dictionary...</source>
-        <translation>Téléchargement du dictionnaire %1...</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
-    </message>
-</context>
-<context>
-    <name>qb::aboutdialog</name>
-    <message>
-        <source>%1 GB</source>
-        <translation>%1 Go</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 Mo</translation>
-    </message>
-    <message>
-        <source>License: %1</source>
-        <translation>Licence : %1</translation>
-    </message>
-    <message>
-        <source>non-commercial use only</source>
-        <translation>usage non commercial uniquement</translation>
-    </message>
-    <message>
-        <source>Made by: %1</source>
-        <translation>Créé par : %1</translation>
-    </message>
-    <message>
-        <source>download %1</source>
-        <translation>téléchargement : %1</translation>
-    </message>
-    <message>
-        <source>memory in use about %1</source>
-        <translation>mémoire utilisée : environ %1</translation>
-    </message>
-    <message>
-        <source>languages: %1</source>
-        <translation>langues : %1</translation>
-    </message>
-    <message>
-        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
-        <translation>L&apos;assistant de traduction n&apos;est pas installé. Ses licences sont listées ici dès qu&apos;il l&apos;est.</translation>
-    </message>
-    <message>
-        <source>AI models</source>
-        <translation>Modèles d&apos;IA</translation>
-    </message>
-    <message>
-        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
-        <translation>Les fonctions d&apos;IA exécutent leurs modèles sur cet ordinateur. Rien ne le quitte, sauf le téléchargement d&apos;un modèle que vous choisissez. Chaque modèle a sa propre licence ; les modèles, leurs licences et les détails que les pages de paramètres omettent sont listés ici.</translation>
-    </message>
-    <message>
-        <source>All AI functions</source>
-        <translation>Toutes les fonctions d&apos;IA</translation>
-    </message>
-    <message>
-        <source>Read Aloud</source>
-        <translation>Lecture à voix haute</translation>
-    </message>
-    <message>
-        <source>Speech Transcription</source>
-        <translation>Transcription vocale</translation>
-    </message>
-    <message>
-        <source>Handwriting</source>
-        <translation>Écriture manuscrite</translation>
-    </message>
-    <message>
-        <source>Translation Helper</source>
-        <translation>Assistant de traduction</translation>
-    </message>
-    <message>
-        <source>About</source>
-        <translation>À propos</translation>
-    </message>
-    <message>
-        <source>Details...</source>
-        <translation>Détails...</translation>
-    </message>
-    <message>
-        <source>More about this in Help &gt; About, tab AI models</source>
-        <translation>Plus d&apos;informations sous Aide &gt; À propos, onglet Modèles d&apos;IA</translation>
-    </message>
-    <message>
-        <source>Made by an AI model on this computer.</source>
-        <translation>Produit par un modèle d&apos;IA sur cet ordinateur.</translation>
+        <translation type="vanished">La transcription de test s&apos;est terminée sans réponse : le fichier est endommagé, ou cet ordinateur ne peut pas l&apos;exécuter. Quillbinder lui-même n&apos;est pas affecté. Le modèle n&apos;est pas utilisé.</translation>
     </message>
 </context>
 </TS>

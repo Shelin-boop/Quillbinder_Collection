@@ -4671,19 +4671,19 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     </message>
     <message>
         <source>%1 is no WAV file</source>
-        <translation>%1 bir WAV dosyası değil</translation>
+        <translation type="vanished">%1 bir WAV dosyası değil</translation>
     </message>
     <message>
         <source>Medium</source>
-        <translation>Orta</translation>
+        <translation type="vanished">Orta</translation>
     </message>
     <message>
         <source>Large v3</source>
-        <translation>Large v3</translation>
+        <translation type="vanished">Large v3</translation>
     </message>
     <message>
         <source>Large v3 Turbo</source>
-        <translation>Large v3 Turbo</translation>
+        <translation type="vanished">Large v3 Turbo</translation>
     </message>
 </context>
 <context>
@@ -5134,43 +5134,43 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     </message>
     <message>
         <source>Model:</source>
-        <translation>Model:</translation>
+        <translation type="vanished">Model:</translation>
     </message>
     <message>
         <source>Installed:</source>
-        <translation>Kurulu:</translation>
+        <translation type="vanished">Kurulu:</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation>Kaldır</translation>
+        <translation type="vanished">Kaldır</translation>
     </message>
     <message>
         <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
-        <translation>Hugging Face&apos;teki whisper.cpp model dosyaları (kullanılabilir özgün kaynak)</translation>
+        <translation type="vanished">Hugging Face&apos;teki whisper.cpp model dosyaları (kullanılabilir özgün kaynak)</translation>
     </message>
     <message>
         <source>Source:</source>
-        <translation>Kaynak:</translation>
+        <translation type="vanished">Kaynak:</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation>Durdur</translation>
+        <translation type="vanished">Durdur</translation>
     </message>
     <message>
         <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
-        <translation>Model, seçtiğinizde bir kez indirilir; ondan sonra bu bilgisayardan hiçbir şey çıkmaz. Kullanılmadan önce denetlenir: sağlama toplamı, dosyadaki model açıklaması ve kısa bir deneme yazıya dökmesi. Ancak ondan sonra kullanımdaki modelin yerini alır; o model silinir.</translation>
+        <translation type="vanished">Model, seçtiğinizde bir kez indirilir; ondan sonra bu bilgisayardan hiçbir şey çıkmaz. Kullanılmadan önce denetlenir: sağlama toplamı, dosyadaki model açıklaması ve kısa bir deneme yazıya dökmesi. Ancak ondan sonra kullanımdaki modelin yerini alır; o model silinir.</translation>
     </message>
     <message>
         <source>Model File</source>
-        <translation>Model Dosyası</translation>
+        <translation type="vanished">Model Dosyası</translation>
     </message>
     <message>
         <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation>whisper.cpp modelleri (*.bin);;Tüm dosyalar (*)</translation>
+        <translation type="vanished">whisper.cpp modelleri (*.bin);;Tüm dosyalar (*)</translation>
     </message>
     <message>
         <source>none yet</source>
-        <translation>henüz yok</translation>
+        <translation type="vanished">henüz yok</translation>
     </message>
     <message>
         <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
@@ -5305,11 +5305,11 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     </message>
     <message>
         <source>The model cannot be saved in %1.</source>
-        <translation>Model %1 içine kaydedilemiyor.</translation>
+        <translation type="vanished">Model %1 içine kaydedilemiyor.</translation>
     </message>
     <message>
         <source>The model did not pass the test transcription (%1). The model in use stays.</source>
-        <translation>Model deneme yazıya dökmesini geçemedi (%1). Kullanımdaki model kalır.</translation>
+        <translation type="vanished">Model deneme yazıya dökmesini geçemedi (%1). Kullanımdaki model kalır.</translation>
     </message>
 </context>
 <context>
@@ -5826,7 +5826,7 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     </message>
     <message>
         <source>Ready. Press the microphone (toolbar or above) to start.</source>
-        <translation>Hazır. Başlamak için mikrofona basın (araç çubuğu veya yukarıda).</translation>
+        <translation type="vanished">Hazır. Başlamak için mikrofona basın (araç çubuğu veya yukarıda).</translation>
     </message>
 </context>
 <context>
@@ -5916,7 +5916,7 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     </message>
     <message>
         <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
-        <translation>Konuşmayı Yazıya Dökme, bir kaydın metnini tek bir modelle, Whisper large-v3-turbo (8 bit) ile yazar; model programın indirme penceresiyle indirilir. Burada onun yerine kendi model dosyanızı kullanabilirsiniz: çok dilli bir whisper.cpp modeli (.bin dosyası). Önce denetlenir: dosyadaki açıklama ve kısa bir kaydın deneme yazıya dökmesi; program bunu kendi ayrı sürecinde çalıştırır, böylece hasarlı bir dosya ona zarar veremez. Bu eklenti açıkken dosya standart modelin yerini alır; eklentiyi kaldırırsanız veya kapatırsanız standart model yeniden kullanılır.</translation>
+        <translation type="vanished">Konuşmayı Yazıya Dökme, bir kaydın metnini tek bir modelle, Whisper large-v3-turbo (8 bit) ile yazar; model programın indirme penceresiyle indirilir. Burada onun yerine kendi model dosyanızı kullanabilirsiniz: çok dilli bir whisper.cpp modeli (.bin dosyası). Önce denetlenir: dosyadaki açıklama ve kısa bir kaydın deneme yazıya dökmesi; program bunu kendi ayrı sürecinde çalıştırır, böylece hasarlı bir dosya ona zarar veremez. Bu eklenti açıkken dosya standart modelin yerini alır; eklentiyi kaldırırsanız veya kapatırsanız standart model yeniden kullanılır.</translation>
     </message>
 </context>
 <context>
@@ -15537,19 +15537,19 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
     </message>
     <message>
         <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>On bir dil arasında çeviri için ve İngilizce yazım ile dil bilgisi için öneriler sunar. Çevirileri kesin değildir: her birini denetleyin; bunun için iki dili de iyi bilmek gerekir. Yardım &gt; Eklentiler ve Güncellemeler &gt; Güncelleme veya Eklenti Kur ile kurun; Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi eklentileri gösterir, açar ve kapatır.</translation>
+        <translation type="vanished">On bir dil arasında çeviri için ve İngilizce yazım ile dil bilgisi için öneriler sunar. Çevirileri kesin değildir: her birini denetleyin; bunun için iki dili de iyi bilmek gerekir. Yardım &gt; Eklentiler ve Güncellemeler &gt; Güncelleme veya Eklenti Kur ile kurun; Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi eklentileri gösterir, açar ve kapatır.</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür bir yazılımdır: herkes, ücretli veya ücretsiz, lisansı ve projeyi ile kaynağını adlandıran NOTICE dosyasını koruyarak onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir. Garanti yoktur.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Windows için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları, programın yanındaki ayrı Qt6*.dll dosyaları ve eklenti klasörleridir; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır) ve zlib, programa gömülüdür.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Microsoft&apos;un Visual C++ çalışma zamanı dosyaları, Microsoft&apos;un yeniden dağıtılabilir kod koşullarına uygun olarak değiştirilmeden verilir.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Ses ve video eklentileri Qt Multimedia&apos;yı (GNU LGPL sürüm 3) getirir. &quot;Ek Video ve Ses Biçimleri&quot; eklentisi ayrıca, The Qt Company&apos;nin Qt Multimedia için derlediği FFmpeg kitaplıklarını (avcodec, avformat, avutil, swresample, swscale) da getirir; bunlar GNU LGPL 2.1 veya üzeri altında lisanslıdır ve ayrı DLL dosyaları olarak değiştirilebilir; notları sürümü ve nasıl derlendiğini belirtir. Biçimlerinden bazılarını oynatmak için patent lisansı gerekip gerekmediği ülkeye bağlıdır.&lt;/p&gt;&lt;p&gt;Bu parçaların kullanıldığı hâliyle kaynak kodu, %4 adresindeki &quot;Üçüncü taraf kaynak kodu&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür bir yazılımdır: herkes, ücretli veya ücretsiz, lisansı ve projeyi ile kaynağını adlandıran NOTICE dosyasını koruyarak onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir. Garanti yoktur.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Windows için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları, programın yanındaki ayrı Qt6*.dll dosyaları ve eklenti klasörleridir; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır) ve zlib, programa gömülüdür.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Microsoft&apos;un Visual C++ çalışma zamanı dosyaları, Microsoft&apos;un yeniden dağıtılabilir kod koşullarına uygun olarak değiştirilmeden verilir.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Ses ve video eklentileri Qt Multimedia&apos;yı (GNU LGPL sürüm 3) getirir. &quot;Ek Video ve Ses Biçimleri&quot; eklentisi ayrıca, The Qt Company&apos;nin Qt Multimedia için derlediği FFmpeg kitaplıklarını (avcodec, avformat, avutil, swresample, swscale) da getirir; bunlar GNU LGPL 2.1 veya üzeri altında lisanslıdır ve ayrı DLL dosyaları olarak değiştirilebilir; notları sürümü ve nasıl derlendiğini belirtir. Biçimlerinden bazılarını oynatmak için patent lisansı gerekip gerekmediği ülkeye bağlıdır.&lt;/p&gt;&lt;p&gt;Bu parçaların kullanıldığı hâliyle kaynak kodu, %4 adresindeki &quot;Üçüncü taraf kaynak kodu&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür bir yazılımdır: herkes, ücretli veya ücretsiz, lisansı ve projeyi ile kaynağını adlandıran NOTICE dosyasını koruyarak onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir. Garanti yoktur.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Android için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları APK içindeki ayrı dosyalardır; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir veya APK kaynaktan yeniden derlenebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır), programa gömülüdür.&lt;/li&gt;&lt;li&gt;OpenSSL (web sayfalarını içe aktarmak için güvenli bağlantılar), Apache License 2.0 altında.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Android NDK&apos;nın C++ çalışma zamanı (LLVM) ile uygulamanın Java bölümündeki AndroidX ve Kotlin kitaplıkları, Apache License 2.0 altında.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Bu parçaların kullanıldığı hâliyle kaynak kodu, %4 adresindeki &quot;Üçüncü taraf kaynak kodu&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür bir yazılımdır: herkes, ücretli veya ücretsiz, lisansı ve projeyi ile kaynağını adlandıran NOTICE dosyasını koruyarak onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir. Garanti yoktur.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını kullanır; aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;nin Android için kendi derlemesi, GNU LGPL sürüm 3 altında. Kitaplıkları APK içindeki ayrı dosyalardır; her biri aynı sürümün başka bir derlemesiyle değiştirilebilir veya APK kaynaktan yeniden derlenebilir.&lt;/li&gt;&lt;li&gt;Hunspell (yazım denetimi, Mozilla Public License 1.1 altında kullanılır), programa gömülüdür.&lt;/li&gt;&lt;li&gt;OpenSSL (web sayfalarını içe aktarmak için güvenli bağlantılar), Apache License 2.0 altında.&lt;/li&gt;&lt;li&gt;LibreOffice&apos;ten İngilizce ve Almanca yazım sözlükleri, değiştirilmeden: Almanca olanlar GNU GPL sürüm 2 veya 3 altında, İngiliz İngilizcesi GNU LGPL altında, Amerikan İngilizcesi SCOWL lisansı altında.&lt;/li&gt;&lt;li&gt;Android NDK&apos;nın C++ çalışma zamanı (LLVM) ile uygulamanın Java bölümündeki AndroidX ve Kotlin kitaplıkları, Apache License 2.0 altında.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Bu parçaların kullanıldığı hâliyle kaynak kodu, %4 adresindeki &quot;Üçüncü taraf kaynak kodu&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür bir yazılımdır: herkes, ücretli veya ücretsiz, lisansı ve projeyi ile kaynağını adlandıran NOTICE dosyasını koruyarak onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir. Garanti yoktur.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını (Qt, Hunspell, ICU, Breeze simgeleri ve daha fazlası) kullanır. Aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler.&lt;/p&gt;&lt;p&gt;Ses ve video eklentileri, GNU LGPL 2.1 veya üzeri altında lisanslı FFmpeg kodunu kullanır; kullanıldığı hâliyle kaynak kodu, %4 adresindeki &quot;Üçüncü taraf kaynak kodu&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, anahat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, Apache License 2.0 altında özgür bir yazılımdır: herkes, ücretli veya ücretsiz, lisansı ve projeyi ile kaynağını adlandıran NOTICE dosyasını koruyarak onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına verebilir. Garanti yoktur.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını (Qt, Hunspell, ICU, Breeze simgeleri ve daha fazlası) kullanır. Aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de) bunları tam metinleriyle listeler.&lt;/p&gt;&lt;p&gt;Ses ve video eklentileri, GNU LGPL 2.1 veya üzeri altında lisanslı FFmpeg kodunu kullanır; kullanıldığı hâliyle kaynak kodu, %4 adresindeki &quot;Üçüncü taraf kaynak kodu&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
     </message>
 </context>
 <context>
@@ -23352,6 +23352,89 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     </message>
 </context>
 <context>
+    <name>qb::aboutdialog</name>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Lisans: %1</translation>
+    </message>
+    <message>
+        <source>non-commercial use only</source>
+        <translation>yalnızca ticari olmayan kullanım</translation>
+    </message>
+    <message>
+        <source>Made by: %1</source>
+        <translation>Yapan: %1</translation>
+    </message>
+    <message>
+        <source>download %1</source>
+        <translation>indirme %1</translation>
+    </message>
+    <message>
+        <source>memory in use about %1</source>
+        <translation>kullanımdaki bellek yaklaşık %1</translation>
+    </message>
+    <message>
+        <source>languages: %1</source>
+        <translation>diller: %1</translation>
+    </message>
+    <message>
+        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
+        <translation>Çeviri Yardımcısı kurulu değil. Kurulunca lisansları burada listelenir.</translation>
+    </message>
+    <message>
+        <source>AI models</source>
+        <translation>Yapay Zekâ Modelleri</translation>
+    </message>
+    <message>
+        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
+        <translation>Yapay zekâ işlevleri modellerini bu bilgisayarda çalıştırır. Seçtiğiniz bir modelin indirilmesi dışında hiçbir şey bilgisayardan çıkmaz. Her modelin kendi lisansı vardır; modeller, lisansları ve ayar sayfalarında yer almayan ayrıntılar burada listelenir.</translation>
+    </message>
+    <message>
+        <source>All AI functions</source>
+        <translation>Tüm yapay zekâ işlevleri</translation>
+    </message>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Sesli Okuma</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Konuşmayı Yazıya Dökme</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>El Yazısı</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Çeviri Yardımcısı</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Hakkında</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Ayrıntılar...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Bununla ilgili daha fazlası için Yardım &gt; Hakkında, Yapay Zekâ Modelleri sekmesi</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Bu bilgisayardaki bir yapay zekâ modeli tarafından üretildi.</translation>
+    </message>
+</context>
+<context>
     <name>qb::addons</name>
     <message numerus="yes">
         <source>%Ln theme(s)</source>
@@ -24127,6 +24210,30 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Quillbinder cüzdanı</translation>
     </message>
     <message>
+        <source>This build of Quillbinder has no access to the system&apos;s key store.</source>
+        <translation>Quillbinder&apos;ın bu sürümünün sistemin anahtar deposuna erişimi yok.</translation>
+    </message>
+    <message>
+        <source>Windows Credential Manager</source>
+        <translation>Windows Kimlik Bilgisi Yöneticisi</translation>
+    </message>
+    <message>
+        <source>Android Keystore</source>
+        <translation>Android Keystore</translation>
+    </message>
+    <message>
+        <source>KWallet or the Secret Service</source>
+        <translation>KWallet veya Secret Service</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
+        <translation>Sistemin anahtar deposu zamanında yanıt vermedi, bu yüzden parolanın saklanıp saklanmadığı belli değil. Depo parolayı yine de alırsa, parola yeniden silinir.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store is busy.</source>
+        <translation>Sistemin anahtar deposu meşgul.</translation>
+    </message>
+    <message>
         <source>no key store</source>
         <translation>anahtar deposu yok</translation>
     </message>
@@ -24180,6 +24287,33 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>Download the %1 dictionary (%2)?</source>
         <translation>%1 sözlüğü indirilsin mi (%2)?</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictoffer</name>
+    <message>
+        <source>Spelling Dictionary</source>
+        <translation>Yazım Sözlüğü</translation>
+    </message>
+    <message>
+        <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
+        <translation>%1 sözlüğü Eklenti Yöneticisi&apos;nde kapalı. Açılsın mı?</translation>
+    </message>
+    <message>
+        <source>Another download is running.</source>
+        <translation>Başka bir indirme çalışıyor.</translation>
+    </message>
+    <message>
+        <source>Downloading the %1 dictionary...</source>
+        <translation>%1 sözlüğü indiriliyor...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.</source>
+        <translation>Metinlerinizin yazımı bundan sonra %1 ile denetlensin mi? Hayırsa, yine %2 ile denetlenir.</translation>
     </message>
 </context>
 <context>
@@ -25103,7 +25237,7 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     </message>
     <message>
         <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
-        <translation>Bu cihaz 0.100.0 sürümünden önce eşleştirilmiş. Bu şekilde eşleştirilmiş kaldığı sürece bu cihaz her ağda aynı adı duyurur ve izlenebilir. Cihazı kaldırın ve ikisini yeniden eşleştirin.</translation>
+        <translation type="vanished">Bu cihaz 0.100.0 sürümünden önce eşleştirilmiş. Bu şekilde eşleştirilmiş kaldığı sürece bu cihaz her ağda aynı adı duyurur ve izlenebilir. Cihazı kaldırın ve ikisini yeniden eşleştirin.</translation>
     </message>
     <message>
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
@@ -25957,11 +26091,11 @@ Durum: %3</translation>
     </message>
     <message>
         <source>Style</source>
-        <translation>Stil</translation>
+        <translation type="vanished">Stil</translation>
     </message>
     <message>
         <source>Speed</source>
-        <translation>Hız</translation>
+        <translation type="vanished">Hız</translation>
     </message>
 </context>
 <context>
@@ -26268,15 +26402,15 @@ Durum: %3</translation>
     </message>
     <message>
         <source>Model:</source>
-        <translation>Model:</translation>
+        <translation type="vanished">Model:</translation>
     </message>
     <message>
         <source>Automatic</source>
-        <translation>Otomatik</translation>
+        <translation type="vanished">Otomatik</translation>
     </message>
     <message>
         <source>The engine is not installed yet: install it below, then a model.</source>
-        <translation>Motor henüz kurulu değil: önce aşağıdan motoru, sonra bir modeli kurun.</translation>
+        <translation type="vanished">Motor henüz kurulu değil: önce aşağıdan motoru, sonra bir modeli kurun.</translation>
     </message>
 </context>
 <context>
@@ -26302,11 +26436,11 @@ Durum: %3</translation>
     <name>qb::readaloud::presets</name>
     <message>
         <source>My Voice</source>
-        <translation>Sesim</translation>
+        <translation type="vanished">Sesim</translation>
     </message>
     <message>
         <source>%1 copy</source>
-        <translation>%1 kopyası</translation>
+        <translation type="vanished">%1 kopyası</translation>
     </message>
 </context>
 <context>
@@ -26705,6 +26839,24 @@ Durum: %3</translation>
     </message>
 </context>
 <context>
+    <name>readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Sesim</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>%1 kopyası</translation>
+    </message>
+</context>
+<context>
+    <name>speech</name>
+    <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation type="vanished">Konuşma modeli henüz indirilmedi. İndirme penceresini açmak için tıklayın.</translation>
+    </message>
+</context>
+<context>
     <name>transcriptionmodel::Check</name>
     <message>
         <source>The check was stopped.</source>
@@ -26732,127 +26884,7 @@ Durum: %3</translation>
     </message>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
-        <translation>Deneme yazıya dökümü yanıtsız bitti: dosya hasarlı ya da bu bilgisayar onu çalıştıramıyor. Quillbinder&apos;ın kendisi etkilenmez. Model kullanılmıyor.</translation>
-    </message>
-</context>
-<context>
-    <name>speech</name>
-    <message>
-        <source>The speech model is not downloaded yet. Click to open the download window.</source>
-        <translation>Konuşma modeli henüz indirilmedi. İndirme penceresini açmak için tıklayın.</translation>
-    </message>
-</context>
-<context>
-    <name>readaloud::presets</name>
-    <message>
-        <source>My Voice</source>
-        <translation>Sesim</translation>
-    </message>
-    <message>
-        <source>%1 copy</source>
-        <translation>%1 kopyası</translation>
-    </message>
-</context>
-<context>
-    <name>qb::dictoffer</name>
-    <message>
-        <source>Spelling Dictionary</source>
-        <translation>Yazım Sözlüğü</translation>
-    </message>
-    <message>
-        <source>Another download is running.</source>
-        <translation>Başka bir indirme çalışıyor.</translation>
-    </message>
-    <message>
-        <source>Downloading the %1 dictionary...</source>
-        <translation>%1 sözlüğü indiriliyor...</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>İptal</translation>
-    </message>
-</context>
-<context>
-    <name>qb::aboutdialog</name>
-    <message>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <source>License: %1</source>
-        <translation>Lisans: %1</translation>
-    </message>
-    <message>
-        <source>non-commercial use only</source>
-        <translation>yalnızca ticari olmayan kullanım</translation>
-    </message>
-    <message>
-        <source>Made by: %1</source>
-        <translation>Yapan: %1</translation>
-    </message>
-    <message>
-        <source>download %1</source>
-        <translation>indirme %1</translation>
-    </message>
-    <message>
-        <source>memory in use about %1</source>
-        <translation>kullanımdaki bellek yaklaşık %1</translation>
-    </message>
-    <message>
-        <source>languages: %1</source>
-        <translation>diller: %1</translation>
-    </message>
-    <message>
-        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
-        <translation>Çeviri Yardımcısı kurulu değil. Kurulunca lisansları burada listelenir.</translation>
-    </message>
-    <message>
-        <source>AI models</source>
-        <translation>Yapay Zekâ Modelleri</translation>
-    </message>
-    <message>
-        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
-        <translation>Yapay zekâ işlevleri modellerini bu bilgisayarda çalıştırır. Seçtiğiniz bir modelin indirilmesi dışında hiçbir şey bilgisayardan çıkmaz. Her modelin kendi lisansı vardır; modeller, lisansları ve ayar sayfalarında yer almayan ayrıntılar burada listelenir.</translation>
-    </message>
-    <message>
-        <source>All AI functions</source>
-        <translation>Tüm yapay zekâ işlevleri</translation>
-    </message>
-    <message>
-        <source>Read Aloud</source>
-        <translation>Sesli Okuma</translation>
-    </message>
-    <message>
-        <source>Speech Transcription</source>
-        <translation>Konuşmayı Yazıya Dökme</translation>
-    </message>
-    <message>
-        <source>Handwriting</source>
-        <translation>El Yazısı</translation>
-    </message>
-    <message>
-        <source>Translation Helper</source>
-        <translation>Çeviri Yardımcısı</translation>
-    </message>
-    <message>
-        <source>About</source>
-        <translation>Hakkında</translation>
-    </message>
-    <message>
-        <source>Details...</source>
-        <translation>Ayrıntılar...</translation>
-    </message>
-    <message>
-        <source>More about this in Help &gt; About, tab AI models</source>
-        <translation>Bununla ilgili daha fazlası için Yardım &gt; Hakkında, Yapay Zekâ Modelleri sekmesi</translation>
-    </message>
-    <message>
-        <source>Made by an AI model on this computer.</source>
-        <translation>Bu bilgisayardaki bir yapay zekâ modeli tarafından üretildi.</translation>
+        <translation type="vanished">Deneme yazıya dökümü yanıtsız bitti: dosya hasarlı ya da bu bilgisayar onu çalıştıramıyor. Quillbinder&apos;ın kendisi etkilenmez. Model kullanılmıyor.</translation>
     </message>
 </context>
 </TS>
