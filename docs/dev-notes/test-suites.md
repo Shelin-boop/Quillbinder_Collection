@@ -306,6 +306,17 @@ packs (`styles.json`, a bad zip, a foreign file, the clip chosen by emotion and 
 list (`core/Pronunciation`: whole words, case-insensitive, one list for all languages, applied before synthesis; in the project file, the
 backup, the encrypted project and the Live Sync diff), `modelUsable()`, and the waiting signal. One real-model check runs when `QB_V0100C_REAL_DIR` (a folder with `talker.gguf` and `tokenizer-12hz-Q8_0.gguf`), `QB_V0100C_REAL_CLIP` (a reference clip, .wav) and `QB_V0100C_REAL_CLIP_TEXT` are set and `<build>/qbai/libqbai.so.1` is the real engine; otherwise it prints a "skipped" line.
 
+## v0100j (0.100.0, P5: Read Aloud's page, voices (presets), pronunciation dialog)
+
+`qb_v0100j_tests` (needs the fake libqbai of v0990h: `add_dependencies(... qb-fake-qbai)`; a catalog of the one model and a style pack with a clip per point written by the suite): the update from 0.99.0's
+settings (voice and style become a built-in preset), the presets without a window (18 built-in per language, ticks, hide and show, own presets added / changed / copied / removed, built-in
+ones protected, per language, kept in the settings), the page's controls reaching the engine (liveliness, seed, pitch, speed, the pauses, all 25 points of the emotion x expression grid
+choosing their own clip), the page's preset buttons and list, the toolbar's drop-down (ticked presets only, a choice sets the voice), the removed-model list wired into the download window,
+the pronunciation page and dialog (the project's list, hints for seven languages, Play reads the respelling as it is, struck through without a model and a click opens the download window),
+the twelve points of File > Options in the normal and the small interface (names fit their cells, the row needs at most 700 px), and the page opened with Play pressed, the model absent and
+present (item 134). Screenshots `page-default`, `page-presets`, `pronunciation-dialog`, `play-opens-download`, `options-read-aloud-*`, `options-pronunciation-*`.
+`xvfb-run -a build/tests/qb_v0100j_tests /tmp/shots`. The tablet fit test has the entries `readaloud` (File > Options > Read Aloud) and `pronunciation` (the dialog).
+
 ## v0990n (0.99.0, item 114: Read Aloud)
 
 `qb_v0990n_tests` (a window; the fake libqbai of v0990h with its fake sound output, so nothing is played): the choices and sentence splitter,

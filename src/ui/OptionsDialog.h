@@ -56,6 +56,7 @@ class ThemePreview;
 class KeyboardPage;
 namespace handwriting { class HandwritingPage; }
 namespace readaloud { class ReadAloudPage; }
+class PronunciationPage;
 class EncryptionPage;
 
 class OptionsDialog : public QDialog
@@ -66,7 +67,7 @@ public:
     // is now a section of the icon row (Plugins: Extras > Add-ons and Plugins).
     enum Page { General = 0, Appearance, Editing, Behaviors, Keyboard, Backup, Plugins };
     // The sections of the icon row, in Scrivener's order plus Extras.
-    enum Section { SGeneral = 0, SEditing, SBehaviors, SAppearance, SCorrections, SKeyboard, SSharing, SBackup, SEncryption, SLiveSync, SExtras, SectionCount };
+    enum Section { SGeneral = 0, SEditing, SBehaviors, SAppearance, SCorrections, SKeyboard, SSharing, SBackup, SEncryption, SLiveSync, SReadAloud, SExtras, SectionCount };
 
     explicit OptionsDialog(QWidget *parent = nullptr, int page = 0);
     ~OptionsDialog() override;
@@ -144,6 +145,7 @@ private:
     QWidget *sharingSection();
     QWidget *backupSection();
     QWidget *encryptionSection();
+    QWidget *readAloudSection();   // 0.100.0: the top point Read Aloud (Voice, Pronunciation)
     QWidget *extrasSection();
 
     // Appearance: one page per part of the window, with its options, fonts and colors
@@ -296,7 +298,8 @@ private:
     QLabel *m_objectsTemplates = nullptr;
     bool m_resetObjectTemplates = false;
     QSpinBox *m_freezeSeconds, *m_keepReports;
-    readaloud::ReadAloudPage *m_readAloud = nullptr;           // 0.99.0 (item 114): General > Read Aloud
+    readaloud::ReadAloudPage *m_readAloud = nullptr;           // 0.99.0 (item 114): Read Aloud > Voice (a top point since 0.100.0)
+    PronunciationPage *m_pronunciation = nullptr;              // 0.100.0 (item 136): Read Aloud > Pronunciation
     handwriting::HandwritingPage *m_handwriting = nullptr;   // 0.99.0: Extras > Handwriting
 };
 

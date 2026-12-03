@@ -18,6 +18,7 @@
 //   setModel(id)                 sets the menus to a model without any signal and without the window
 //   setOpensWindow(false)        the page opens the window itself (the signal missingModelChosen)
 //   setAllModelsButton(false)    hides the button "All Models..."
+//   setLanguageRowAllowed(false) never shows the language menu (a page that chooses the language itself, such as Read Aloud's)
 //   refresh()                    reads the catalog and the disk again (also after every download and removal)
 //   rowVisible(Row)              which of the menus are shown
 //   signals: modelChosen(id)     the writer chose a model (any state); missingModelChosen(id): and it is not downloaded
@@ -43,6 +44,7 @@ public:
     void setModel(const QString &id);
     void setOpensWindow(bool on) { m_opens = on; }
     void setAllModelsButton(bool on);
+    void setLanguageRowAllowed(bool on);
     bool rowVisible(Row r) const;
     QStringList entries(Row r) const;       // the texts of a menu (the tests)
     void choose(Row r, int index);          // as the writer: a menu's entry
@@ -67,7 +69,7 @@ private:
     QWidget *m_engineRow = nullptr, *m_languageRow = nullptr, *m_sizeRow = nullptr;
     QLabel *m_state = nullptr;
     QPushButton *m_all = nullptr;
-    bool m_opens = true, m_filling = false;
+    bool m_opens = true, m_filling = false, m_languageAllowed = true;
 };
 
 } // namespace qb

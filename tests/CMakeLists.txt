@@ -671,6 +671,13 @@ add_executable(qb_v0100c_tests v0100c_tests.cpp)
 target_link_libraries(qb_v0100c_tests PRIVATE qbcore Qt6::Test)
 target_compile_definitions(qb_v0100c_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0100c_tests qb-fake-qbai)
+# 0.100.0 (items 136 and 138): Read Aloud's settings page (the controls reach the engine's parameters), the presets and the toolbar's
+# drop-down, the emotion x expression grid, the pronunciation page and dialog (Play, struck through without a model), the twelve
+# points of File > Options, the update from 0.99.0's settings; with the fake libqbai (xvfb-run -a ./qb_v0100j_tests /tmp/shots)
+add_executable(qb_v0100j_tests v0100j_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100j_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100j_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100j_tests qb-fake-qbai)
 # 0.99.0, Live Sync work package 2: discovery (the small multicast DNS writer and strict reader, responder, browser, manual
 # address, multicast lock; real multicast on the loopback interface) (./qb_ls2_tests /tmp/shots)
 add_executable(qb_ls2_tests ls2_tests.cpp)

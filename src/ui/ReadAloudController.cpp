@@ -1,8 +1,10 @@
 #include "ui/ReadAloudController.h"
 
 #include "core/AiEngine.h"
+#include "core/ReadAloudPresets.h"
 #include "ui/GripBar.h"
 #include "core/ItemIcons.h"
+#include "core/Project.h"
 #include "ui/MainWindow.h"
 #include "ui/TextEditor.h"
 
@@ -139,6 +141,8 @@ void Controller::start()
     m_target = ed;
     disconnect(m_docConn);
     m_docConn = connect(ed->document(), &QTextDocument::contentsChanged, this, [this] { m_session->stop(); });
+    // 0.100.0: the open project's pronunciation list is applied to what the engine gets
+    m_session->setPronunciations(m_window && m_window->project() ? m_window->project()->pronunciations : pronunciation::List());
     if (!m_session->start(all.mid(from, to - from), from, Config::instance().get(), &err))
         emit message(err);
 }
@@ -169,39 +173,28 @@ void Controller::fillMenu()
     const QList<ai::Device> devices = e.isLoaded() ? e.devices() : QList<ai::Device>();
     const ai::CatalogModel *model = resolveModel(s, devices, false);
     const QString lang = effectiveLanguage(s);
-    auto group = [&](const QString &heading, const QStringList &ids, const QString &current,
-                     const std::function<QString(const QString &)> &label,
-                     const std::function<Availability(const QString &)> &avail, const std::function<void(Settings &, const QString &)> &set) {
-        m_menu->addSection(heading);
-        auto *g = new QActionGroup(m_menu);
-        g->setExclusive(true);
-        for (const QString &id : ids) {
-            QAction *ac = m_menu->addAction(label(id));
-            ac->setObjectName(QStringLiteral("readAloud:") + id);
-            ac->setCheckable(true);
-            ac->setActionGroup(g);
-            ac->setChecked(id == current);
-            const Availability a = avail(id);
-            if (!a.ok) {
-                ac->setEnabled(false);
-                ac->setToolTip(a.reason);
-                ac->setStatusTip(a.reason);
-            }
-            connect(ac, &QAction::triggered, this, [id, set] {
-                Settings n = Config::instance().get();
-                set(n, id);
-                Config::instance().set(n);
-            });
+    m_menu->addSection(tr("Voice"));
+    auto *g = new QActionGroup(m_menu);
+    g->setExclusive(true);
+    for (const presets::Preset &p : presets::toolbarList(lang)) {
+        QAction *ac = m_menu->addAction(p.name);
+        ac->setObjectName(QStringLiteral("readAloudPreset:") + p.id);
+        ac->setCheckable(true);
+        ac->setActionGroup(g);
+        ac->setChecked(p.id == s.presetId);
+        const Availability a = pointAvailability(model, lang, p.voice, StylePoint{p.emotion, p.expression});
+        if (!a.ok) {
+            ac->setEnabled(false);
+            ac->setToolTip(a.reason);
+            ac->setStatusTip(a.reason);
         }
-    };
-    group(tr("Voice"), voiceIds(), s.voice, voiceLabel,
-          [&](const QString &id) { return voiceAvailability(model, lang, id, s.style); },
-          [](Settings &n, const QString &id) { n.voice = id; });
-    group(tr("Style"), styleIds(), s.style, styleLabel,
-          [&](const QString &id) { return styleAvailability(model, lang, s.voice, id); },
-          [](Settings &n, const QString &id) { n.style = id; });
-    group(tr("Speed"), speedIds(), s.speed, speedLabel, [](const QString &) { return Availability(); },
-          [](Settings &n, const QString &id) { n.speed = id; });
+        const QString id = p.id;
+        connect(ac, &QAction::triggered, this, [id] {
+            Settings n = Config::instance().get();
+            presets::apply(n, presets::byId(id));
+            Config::instance().set(n);
+        });
+    }
     m_menu->addSeparator();
     QAction *settings = m_menu->addAction(tr("Read Aloud Settings…"));
     settings->setObjectName(QStringLiteral("readAloudSettings"));

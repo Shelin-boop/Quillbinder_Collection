@@ -37,6 +37,20 @@ Manual in the program) describes every function.
   (`--check-asr-model`, `core/AsrCheck.*`), so a bad file cannot crash the program. While the add-on is on its model replaces large-v3-turbo; without it
   large-v3-turbo applies again (downloaded if missing). The Speech plugin finds a model of an enabled add-on through `contentDirs`.
 - Checks: suite `v0100g`; the speech suites v061, v0990m, w4c and the interface checks follow the changes.
+**Read Aloud: the settings page, voices (presets) and the pronunciation dialog (items 136 and 138)**
+
+- **Read Aloud has its own top point in File > Options** (it was a page of General), with the pages **Voice** and **Pronunciation**. The row of icons has twelve points; its icons and
+  cells are smaller (26 px; cells as wide as the longest name needs) and the row scrolls when the window is narrower, so that the row fits the small interface and the tablets.
+- **The page** uses the short model form (`AiEngineBar` + `AiModelForm`, no engine or size menu; the form's language row is switched off with the new `setLanguageRowAllowed(false)`),
+  the language, the device and the model's speed test. Sliders: speed, pitch, pause after a sentence, pause after a paragraph, pauses inside a sentence, liveliness (five steps around the
+  model's temperature); the tick **Same reading every time** (fixed seed); **emotion** (whiny to happy) and **expression** (calm to active) in five steps each, choosing among the voice's 25 style clips.
+- **Voices (presets)** (`core/ReadAloudPresets.*`): today's six voices in three styles are built-in presets per language; the writer adds, changes, copies and removes own ones, hides
+  built-in ones, and a **tick** per preset decides what the toolbar's drop-down lists (the six Neutral ones from the start). Kept per computer in the program's settings. A setting of 0.99.0
+  (voice and style) becomes the built-in preset of both. The toolbar's drop-down lists the ticked presets (`readAloudPreset:<id>`) instead of the Voice, Style and Speed groups.
+- **The pronunciation list** (`ui/PronunciationPage.*`, `ui/PronunciationDialog.*`): per project, a dialog per word with the respelling, a help text per language (seven, generic examples) and a **Play**
+  button (the respelling with the current voice; struck through without a model, a click opens the download window). The reading applies the open project's list.
+- The removed models' files (`removedModelFiles()` of Read Aloud) are wired into the download window's list (`ai::setRemovedFilesProvider`, set where the Read Aloud bar is made).
+- `Settings` has `speedRate` (the slider's speed; 0 means the old Slow/Medium/Fast id) and `presetId`.
 
 **Read Aloud: the style clips (release `models-6`)**
 
