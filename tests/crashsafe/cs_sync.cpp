@@ -5,6 +5,7 @@
 #include "cs.h"
 #include "../speech_test_model.h"
 #include "ui/AiDownloads.h"
+#include "ui/SearchTools.h"
 #include <QCryptographicHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -655,36 +656,43 @@ QString jfkSample()
             return c;
     return QString();
 }
-bool modelJobDone(QObject *tool, int ms) { return waitFor([tool] { return !boolOf(tool, "modelJobRunning"); }, ms); }
 } // namespace
 
 void caseSR02()
 {
+    // 0.100.0: record first, Transcribe afterwards, one model. The real model is the file of QB_SPEECH_MODEL_FILE (a Whisper model with the
+    // catalog model's header, put where the program keeps the catalog's model); the real engine is needed too.
     QObject *tool = speechObject();
     const QString model = qEnvironmentVariable("QB_SPEECH_MODEL_FILE");
     const QString jfk = jfkSample();
     if (!tool || !QFileInfo::exists(model) || jfk.isEmpty()) {
-        note(QStringLiteral("[S] no tool, no Small model (QB_SPEECH_MODEL_FILE) or no jfk.wav: left out"));
+        note(QStringLiteral("[S] no tool, no model file (QB_SPEECH_MODEL_FILE) or no jfk.wav: left out"));
         return;
     }
     const QString id = QStringLiteral("speech-transcription");
-    toolhost::host().setSetting(id, QStringLiteral("mode"), QStringLiteral("live"));
+    const QString installed = speechtest::installCatalogModel();
+    QFile::remove(installed);
+    if (!QFile::copy(model, installed)) {
+        check(false, QStringLiteral("(the model file is put in place)"), installed);
+        return;
+    }
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w->project())
         return;
     for (const int gpu : {-1, 0}) {
         toolhost::host().setSetting(id, QStringLiteral("gpu"), gpu);
         toolhost::host().setSetting(id, QStringLiteral("threads"), 1);
-        QMetaObject::invokeMethod(tool, "useLocalModel", Qt::DirectConnection, Q_ARG(QString, model));
-        modelJobDone(tool, 900000);
         toolhost::host().setSetting(id, QStringLiteral("hint"), QStringLiteral("Mädchen, Straße"));
         for (const QString &quality : {QStringLiteral("fast"), QStringLiteral("careful")}) {
             toolhost::host().setSetting(id, QStringLiteral("quality"), quality);
-            QElapsedTimer t;
-            t.start();
             bool started = false;
             QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, jfk));
             const QString file = stringOf(tool, "recordingFile");
+            waitFor([tool] { return !boolOf(tool, "isBusy"); }, 120000);
+            QElapsedTimer t;
+            t.start();
+            bool going = false;
+            QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, going), Q_ARG(QString, wavOf(file)));
             TextEditor *e = showDoc(w, textItems(w->project()).value(5));
             if (e && gpu == -1 && quality == QLatin1String("fast"))
                 for (const QString &profile : {QStringLiteral("slow"), QStringLiteral("fast")})
@@ -692,7 +700,7 @@ void caseSR02()
             waitFor([tool] { return !boolOf(tool, "isBusy"); }, 900000);
             const QString text = readText(file);
             fact(QStringLiteral("S-R02 %1, %2: s per s of speech").arg(gpu < 0 ? QStringLiteral("processor") : QStringLiteral("Vulkan"), quality), double(t.elapsed()) / 11000.0);
-            check(started && text.contains(QLatin1String("country"), Qt::CaseInsensitive), QStringLiteral("the JFK sample holds its key words (%1, %2)").arg(gpu < 0 ? QStringLiteral("processor") : QStringLiteral("Vulkan"), quality), text.left(200));
+            check(started && going && text.contains(QLatin1String("country"), Qt::CaseInsensitive), QStringLiteral("the JFK sample holds its key words (%1, %2)").arg(gpu < 0 ? QStringLiteral("processor") : QStringLiteral("Vulkan"), quality), text.left(200));
         }
     }
     finishProject(w);
@@ -812,7 +820,15 @@ void caseSR04()
         chooseByMenu(w, QStringLiteral("style:Block Quote"));
         ++steps;
     }
-    w->convertQuotes(true, QStringLiteral("en"), w);
+    {
+        ScopedWaiter waiter(ConvertQuotesDialog::staticMetaObject.className());
+        withModal<ConvertQuotesDialog>(300, [](ConvertQuotesDialog *d) {
+            d->convert(false);
+            d->reject();
+        }, 100, waiter.alive);
+        w->convertQuotes(true, QStringLiteral("en"), w);
+        settle(400);
+    }
     ++steps;
     chapter->synopsis += QStringLiteral(" See the dictated scene (qb://%1).").arg(scene->id);
     p->notifyItemChanged(chapter);
