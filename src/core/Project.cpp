@@ -1385,7 +1385,7 @@ bool Project::saveImpl(QString *error, bool quick)
         const qint64 since = m_lastIndexWrite.isValid() ? m_lastIndexWrite.elapsed() : kCountsWait;
         // (0.81.0: and after a save that failed, so that an autosave that leaves the counts out does not count as the
         // save that worked again)
-        const bool countsDue = m_countsDirty && (!quick || since >= kCountsWait || m_lastSaveFailed);
+        const bool countsDue = m_countsDirty && (!quick || (!m_indexStaged && (since >= kCountsWait || m_lastSaveFailed)));
         if (ok && (m_indexDirty || countsDue || !QFileInfo::exists(m_indexFile))) {
             const bool binderChanged = m_indexDirty || !QFileInfo::exists(m_indexFile);
             if (!saveIndex(error))
@@ -1400,7 +1400,7 @@ bool Project::saveImpl(QString *error, bool quick)
                         *error = why; // not a reason to stop the save: the program never reads it
                 }
             }
-        } else if (ok && m_countsDirty) {
+        } else if (ok && m_countsDirty && !m_indexStaged) {
             QTimer::singleShot(int(kCountsWait - since) + 100, this, [this] {
                 if (m_countsDirty && m_lastIndexWrite.isValid() && m_lastIndexWrite.elapsed() >= kCountsWait)
                     scheduleSave();
@@ -2023,6 +2023,8 @@ bool Project::saveIndex(QString *error)
         m_indexMark = syncsafe::stampOf(m_indexFile);
         m_indexSha = sha;
         m_indexShaLazy = false;
+        m_indexStaged = false;
+        ++m_indexGeneration;
         // 0.93.0: when a save runs, the marks go only after the commit's checked sync (a folder whose sync failed before
         // is synced again there); at once when no save runs
         auto clear = [this] {
@@ -2041,10 +2043,16 @@ bool Project::saveIndex(QString *error)
             m_indexDirty = false;
             m_countsDirty = false;
             m_lastIndexWrite.start();
-        }, [this, sha] { // in place (also when the folder's sync then fails): what is on disk now
+        }, [this, sha, bytes] { // in place (also when the folder's sync then fails): what is on disk now
             m_indexMark = syncsafe::stampOf(m_indexFile);
             m_indexSha = sha;
             m_indexShaLazy = false;
+            m_indexStaged = false; // the whole file is written from memory: the staged state is in it
+            ++m_indexGeneration;
+            if (m_keepIndexBytes) {
+                m_patchBytes = bytes;
+                m_patchSha = sha;
+            }
         })) {
         if (error)
             *error = why;
@@ -2093,12 +2101,12 @@ void Project::resolveIndexSha()
     m_indexShaLazy = false;
 }
 
-bool Project::patchIndexCounts(const QStringList &ids, QString *error)
+bool Project::buildPatchedIndex(const QStringList &ids, QByteArray *out)
 {
     if (m_leaving || m_indexDirty || m_follower || !scrivenerPath.isEmpty() || !m_indexMark.known || m_indexSha.isEmpty()
         || !QFileInfo::exists(m_indexFile) || syncsafe::changedSince(m_indexMark, m_indexFile))
         return false;
-    if (!m_indexShaLazy && m_patchSha != m_indexSha) {
+    if (!m_indexStaged && !m_indexShaLazy && m_patchSha != m_indexSha) {
         QByteArray cur;
         if (!vault::readFile(m_indexFile, &cur) || QCryptographicHash::hash(cur, QCryptographicHash::Sha256) != m_indexSha)
             return false;
@@ -2165,6 +2173,15 @@ bool Project::patchIndexCounts(const QStringList &ids, QString *error)
         }
         b.replace(h0 + 1, h1 - h0, mine);
     }
+    *out = b;
+    return true;
+}
+
+bool Project::patchIndexCounts(const QStringList &ids, QString *error)
+{
+    QByteArray b;
+    if (!buildPatchedIndex(ids, &b))
+        return false;
     // the one file is written the way every single file is (a temporary file, synced, then put in place: atomic by itself, so
     // no journal); its SHA-256 is only made when a full save or a check needs it (resolveIndexSha)
     m_saveTimer.stop();
@@ -2192,6 +2209,70 @@ bool Project::patchIndexCounts(const QStringList &ids, QString *error)
         emit saved();
     return ok;
 }
+
+bool Project::stageIndexCounts(const QStringList &ids)
+{
+    QByteArray b;
+    if (!buildPatchedIndex(ids, &b))
+        return false;
+    m_patchBytes = b;
+    m_indexStaged = true;
+    ++m_stageSerial;
+    // the counts are in the staged bytes: an autosave does not write the file for them (placeIndex does, a full save too)
+    m_countsDirty = true;
+    m_saveTimer.stop();
+    m_gapTimer.stop();
+    m_dirtySince.invalidate();
+    return true;
+}
+
+Project::StagedIndex Project::stagedIndex() const
+{
+    StagedIndex s;
+    s.bytes = m_patchBytes;
+    s.serial = m_stageSerial;
+    s.generation = m_indexGeneration;
+    return s;
+}
+
+bool Project::placeIndex(const StagedIndex &s, const QByteArray &sealed, const QByteArray &plainSha, QString *error)
+{
+    if (s.generation != m_indexGeneration || !m_indexStaged) // a full save wrote the whole file since: this state is older
+        return false;
+    QSaveFile f(m_indexFile);
+    if (!f.open(QIODevice::WriteOnly) || safesave::writeRaw(f, sealed) != sealed.size() || !safesave::commit(f)) {
+        if (error)
+            *error = tr("Cannot write %1").arg(QDir::toNativeSeparators(m_indexFile));
+        return false;
+    }
+    m_indexMark = syncsafe::stampOf(m_indexFile);
+    m_indexSha = plainSha;
+    m_indexShaLazy = false;
+    m_lastIndexWrite.start();
+    if (s.serial == m_stageSerial) { // nothing newer was staged meanwhile
+        m_indexStaged = false;
+        m_countsDirty = false;
+        m_patchSha = plainSha;
+    }
+    return true;
+}
+
+bool Project::primeIndexCache()
+{
+    m_keepIndexBytes = true;
+    if (m_indexSha.isEmpty() || m_patchSha == m_indexSha)
+        return true;
+    QByteArray cur;
+    if (!vault::readFile(m_indexFile, &cur) || QCryptographicHash::hash(cur, QCryptographicHash::Sha256) != m_indexSha)
+        return false;
+    m_patchBytes = cur;
+    m_patchSha = m_indexSha;
+    return true;
+}
+
+QString Project::indexFilePath() const { return m_indexFile; }
+
+bool Project::indexIsSealed() const { return vault::active() && vault::seals(m_indexFile); }
 
 bool Project::loadIndex(QString *error)
 {
@@ -2556,10 +2637,17 @@ void Project::setFollower(collab::Follower *follower)
 void Project::acknowledgeIndexOnDisk()
 {
     m_indexShaLazy = false;
+    m_indexStaged = false;
+    ++m_indexGeneration;
     QByteArray cur;
     m_indexMark = syncsafe::stampOf(m_indexFile);
-    if (vault::readFile(m_indexFile, &cur))
+    if (vault::readFile(m_indexFile, &cur)) {
         m_indexSha = QCryptographicHash::hash(cur, QCryptographicHash::Sha256);
+        if (m_keepIndexBytes) {
+            m_patchBytes = cur;
+            m_patchSha = m_indexSha;
+        }
+    }
 }
 
 bool Project::canChange(const QString &resource) const { return !m_follower || m_follower->canChange(resource); }

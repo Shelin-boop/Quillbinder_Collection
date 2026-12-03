@@ -27,11 +27,29 @@ Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 -
   (`m_json`), so a write joins bytes instead of building 10,000 JSON objects. Same file bytes. Check: `ls8` (`testLedgerBytes`).
 - **After the fix, per commit, plain** (1,000 documents, project file 4 MB; the machine was shared, so the p95 is noisy): project file part p50 15 ms
   / p95 52 ms / max 69 ms, ledger p50 7 ms / p95 17 ms, both together p50 23 ms / p95 61 ms / max 86 ms.
-- **Encrypted** (same project): project file part p50 181 ms / p95 388 ms, ledger p50 50 ms / p95 82 ms, both p50 235 ms / p95 444 ms. The cost is
-  the sealing of the whole 4 MB file (RNP, about 20 MB a second here: 55 ms per commit at 1.2 MB); it cannot go down while the replicated project
-  file is one sealed file written at every commit. Left open for 0.100.0: the host of an encrypted project of 1,000 documents stalls for about
-  0.2 s per commit (a smaller project costs in proportion: 300 documents about 55 ms).
-- Not done: `HostSession` still reads and hashes the written project file once per commit (`upsert`); about 15 ms plain at 4 MB.
+- **Encrypted projects**: the project file is sealed whole (RNP, AES-256, about 20 MB a second here), which cost 181 ms (p50) / 388 ms (p95) per
+  commit at 1,000 documents (4 MB) after the patch above, and nothing can make that cheap while the file is written at every commit. So a
+  commit of texts alone does not write it: `Project::stageIndexCounts` patches the counts into the cached bytes in memory (`primeIndexCache`
+  keeps them decrypted for the host's Project, also after every full write) and `ProjectHostBackend` writes them later in one piece: 2 s after
+  the last such commit, at the latest 10 s after the first (`setCountsDelays`; the suites shorten them with `QB_LS_COUNTS_IDLE_MS` and
+  `QB_LS_COUNTS_MAX_MS`). The seal runs on a thread of its own (`vault::planSeal` on the window's thread takes the recipients' public keys,
+  `vault::sealWith` encrypts with a ring of its own that holds only those, so it never waits for the device ring's lock) and also hashes the
+  sealed bytes; the window's thread then writes the file (`Project::placeIndex`) and `HostSession::publishProjectFile` makes a commit of the
+  project file alone (log record, state, event; the hash is the thread's, no re-read), which is how the replicas get the counts. Never two
+  seals at once: commits that come while one runs stay staged and arm the timer again when it is done. The order rule is in `placeIndex`: a
+  state is refused when a full write of the project file happened since it was staged (generation), and an older state never clears a newer
+  staged one (serial). A full save (binder commit, anything else that saves the project) writes the staged counts with the rest; an autosave
+  never does while a state is staged (`saveImpl`). `flushPending` (called by `HostSession::stop`, before a reopen, and by the backend's
+  destructor) seals and writes what is held back at once; close and stop lose no counts. Plain projects keep the patch path above.
+- **After, encrypted** (1,000 documents, Release build as always: CMakeLists sets Release when none is named), per commit: project file part
+  p50 2.9 ms / p95 5.4 ms (project file 4 MB, `--pad 4000`) and p50 1.2 ms / p95 1.6 ms (1.2 MB, `--pad 1000`); the ledger, sealed whole at each
+  commit, p50 53 ms / p95 78 ms (4 MB) and p50 53 ms / p95 82 ms (1.2 MB); both together p50 57 ms / p95 81 ms and p50 54 ms / p95 84 ms. The
+  held-back write on the window's thread (place the file, tell the replicas) p50 16 ms / max 20 ms (4 MB), p50 8.6 ms / max 12 ms (1.2 MB); the
+  seal itself (about 0.2 s at 4 MB) is off that thread. Before: p50 235 ms / p95 444 ms.
+- **What is left, in plain words**: a backup taken by the host during the seconds before a held-back write carries the counts as of the last write
+  (they are recomputed when a document is edited and written with the next full save); the project file as sent to a replica that joins in that
+  time has the same counts. `HostSession` reads and hashes the project file once per commit (`upsert`), about 15 ms at 4 MB, which the numbers
+  above do not include.
 - Joining: the copy of both 1,000-document projects took 2.8 s (plain) and 3.5 s (encrypted) for the typing device.
 
 ## 0.100.0: the faults of the system test's Live Sync cases (part a)

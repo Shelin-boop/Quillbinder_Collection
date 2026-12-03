@@ -11,6 +11,7 @@ Manual in the program) describes every function.
 **Live Sync does not work with 0.99.x any more (LIVESYNC-6, -12)**
 
 - Live Sync: a project of about 100 documents or more could not be copied to another device (the link was closed for too many messages at once); fixed. A change of one text on the host no longer rewrites the whole project file (large projects: about 0.2 s less per change).
+- Live Sync: the host of an encrypted project of 1,000 documents no longer stalls for about 0.2 s at every change of a text. The counts of the changed documents are written a moment later (2 seconds after the last change, at the latest 10 seconds after the first), sealed on a thread of its own, and nothing of them is lost when the project closes.
 - Live Sync has a new protocol version (pairing, discovery, the link's first message, the session). A device of another version is refused at once with the message "This device runs another version of Quillbinder's Live Sync. Update both devices to the same version."; both devices need 0.100.0 or newer.
 - Devices paired with 0.99.x are not used any more: the Live Sync page marks them "pair again" and they are paired again once. This device no longer announces a fixed id for them.
 - A device that was away for so long that the other devices shortened their record of who hosted is told to leave the project and join it again.
