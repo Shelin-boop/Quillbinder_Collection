@@ -21,3 +21,6 @@ ffmpeg 53616e77f11c7cac57f666541a058e1ead24ca2d769deabc67cede6ee4b0ab4b ffmpeg-w
 crypto 68fa933b5dafff1339820c8a74a633d669ac74460aa21dbdcf49577fec747f9d crypto-windows-68fa933b5dafff13.tar.xz 590ee458443edb1a1ffc4659fd56f8128220bba99a9b3ef46e0fa2b2391d3c09
 onnxruntime 70b0e8ec5f6e2a114cdcdd1beffffcafeb338dac91a2adb697e65d4ea70e7fce onnxruntime-windows-70b0e8ec5f6e2a11.tar.xz add3948735f32e258fbf346024017c883263fe1aa250627c128ded700218423b
 hunspell 68c44d49170ad3b9e059d387cfca0e61e2173adc91a35e85075c2e46288ee611 hunspell-windows-68c44d49170ad3b9.tar.xz add948d9f98ce969b293e8a3882f157c10ffeed27dc2dd2a0ed7a1b35fee20f2
+# - run 47202205796 of win-packs/0.100.0 (2026-12-03): the AI engine (ggml v1.1.1 with Vulkan SDK 1.4.363.1, whisper.cpp v1.9.6,
+#   qwentts.cpp 2edb35f, Sonic), MSVC 14.52
+aiengine 6cf4471742e71c1a18795c315437333c0845ca227862230ccce3f184bd5d3e76 aiengine-windows-6cf4471742e71c1a.tar.xz 016993efa988740cf645219e94c3aa30f3a66965291cb2cf7cdad39a0c4d0aeb

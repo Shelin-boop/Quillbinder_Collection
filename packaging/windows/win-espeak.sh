@@ -61,12 +61,13 @@ gh release download "deps-espeak-linux-$(echo "$PACKFILE" | sed 's/^espeak-linux
     --repo Shelin-boop/Quillbinder_Collection -p "$PACKFILE" -D "$WORK"
 echo "$PACKSUM  $WORK/$PACKFILE" | sha256sum -c --quiet || { echo "win-espeak: $PACKFILE does not match its pin" >&2; exit 1; }
 mkdir linux && tar -xJf "$PACKFILE" -C linux
+LP=linux; [ -d linux/espeak/data-min ] && LP=linux/espeak   # (the Linux pack keeps its files under espeak/)
 rm -rf "$PREFIX"
 mkdir -p "$PREFIX/lib" "$PREFIX/include" "$PREFIX/licenses"
 cp "$WORK/install/lib/espeak-ng.lib" "$PREFIX/lib/"
 cp -r "$WORK/install/include/espeak-ng" "$PREFIX/include/"
-cp -r linux/data-min "$PREFIX/"
-cp linux/licenses/* "$PREFIX/licenses/"
+cp -r "$LP/data-min" "$PREFIX/"
+cp "$LP"/licenses/* "$PREFIX/licenses/"
 test -f "$PREFIX/data-min/phontab" && test -f "$PREFIX/data-min/en_dict" && test -f "$PREFIX/data-min/de_dict"
 ( cd "$PREFIX/data-min" && find . -type f | LC_ALL=C sort | xargs sha256sum ) > "$PREFIX/data-min.sha256"
 echo "$STAMP" > "$PREFIX/version.txt"
