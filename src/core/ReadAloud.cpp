@@ -317,6 +317,15 @@ Fit fitOf(const ai::CatalogModel &m, const QString &choice, const QList<ai::Devi
     Fit f;
     f.need = qint64(m.memoryMB) * 1024 * 1024;
     auto size = [](qint64 b) { return QLocale().formattedDataSize(b, 1, QLocale::DataSizeSIFormat); };
+    // audit READALOUD-6: a model this program has loaded already is in the memory it needs: the system's free memory does not
+    // count it, so it would look as if there were no room for the model that is there
+    for (const modelmem::LoadedModel &lm : modelmem::ModelMemory::instance().models())
+        if (lm.id == QStringLiteral("read-aloud:") + m.id) {
+            f.fits = true;
+            f.where = lm.where;
+            f.text = tr("loaded");
+            return f;
+        }
     if (choice == QLatin1String("auto") || choice.startsWith(QLatin1String("gpu:"))) {
         const ai::Device d = ai::pickDevice(devices, choice, f.need);
         if (d.gpu && d.free >= f.need) {
@@ -378,7 +387,31 @@ const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> 
                 continue;   // slower than real time: only when no other model does
             return m;
         }
-    return onlyInstalled || all.isEmpty() ? nullptr : all.first();
+    if (onlyInstalled) {
+        // No installed model has room in the memory right now (other programs, a browser). That is not "no model is installed"
+        // (audit READALOUD-6): the installed model with the best rank is returned, and the load rule of core/ModelMemory.h
+        // decides when it loads and says why when it cannot ("not enough free memory ..."). The memory-fallback hook may name
+        // another installed model first.
+        const ai::CatalogModel *first = nullptr;
+        for (const ai::CatalogModel *m : all)
+            if (ai::isInstalled(*m)) {
+                first = m;
+                break;
+            }
+        if (first)
+            if (const ai::CatalogModel *other = memoryFallbackModel(s, devices, *first, catalog))
+                return other;
+        return first;
+    }
+    return all.isEmpty() ? nullptr : all.first();
+}
+
+// The hook for the second speech engine (Kokoro, package P9): `tooBig` is the installed model that does not fit the free memory
+// now. P9 returns a smaller installed model for this language here (Kokoro's small model) and resolveModel() hands it on; until
+// then there is none.
+const ai::CatalogModel *memoryFallbackModel(const Settings &, const QList<ai::Device> &, const ai::CatalogModel &, const ai::Catalog &)
+{
+    return nullptr;
 }
 
 // ============================================================================================ models that are gone

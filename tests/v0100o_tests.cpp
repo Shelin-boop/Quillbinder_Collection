@@ -519,6 +519,28 @@ int main(int argc, char **argv)
               QStringLiteral("and they hold the notices"));
     }
 
+    // ---------------------------------------------------------------- READALOUD-6
+    std::printf("---- one big model, little free memory\n");
+    {
+        installByHand(QStringLiteral("t-qwen"), served);
+        const ai::CatalogModel *m = ai::Catalog::builtIn().model(QStringLiteral("t-qwen"));
+        readaloud::Settings s;
+        s.language = QStringLiteral("en");
+        s.device = QStringLiteral("cpu");
+        sysmem::setFakeRam(sysmem::Figures{16 * GB, 1 * GB});   // 15 GB in use: the model's 5.8 GB are not free
+        check(!readaloud::fitOf(*m, s.device, {}).fits, QStringLiteral("(the model does not fit the free memory now)"));
+        check(readaloud::resolveModel(s, {}, true) == m, QStringLiteral("an installed model is chosen all the same: the load rule will say why it cannot load (READALOUD-6)"));
+        check(readaloud::memoryFallbackModel(s, {}, *m) == nullptr, QStringLiteral("(the hook for another engine names no model yet)"));
+        sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});
+        modelmem::ModelMemory &mm = modelmem::ModelMemory::instance();
+        const modelmem::Decision d = mm.requestLoad(QStringLiteral("read-aloud:t-qwen"), QStringLiteral("t-qwen"), qint64(5800) * 1024 * 1024, QStringLiteral("ram"), nullptr);
+        mm.modelLoaded(QStringLiteral("read-aloud:t-qwen"));
+        sysmem::setFakeRam(sysmem::Figures{16 * GB, 1 * GB});
+        check(d.allowed && readaloud::fitOf(*m, s.device, {}).fits, QStringLiteral("a model this program has loaded counts as fitting although the system's free memory is small"));
+        mm.modelUnloaded(QStringLiteral("read-aloud:t-qwen"));
+        sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});
+        ai::removeModel(*m);
+    }
 
 
 

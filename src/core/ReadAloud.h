@@ -167,6 +167,11 @@ void rememberSpeed(const QString &modelId, const QString &deviceChoice, double r
 // installed does not count (for reading); without it the best candidate is named (for the page). Null: no model at all.
 const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> &devices, bool onlyInstalled,
                                      const ai::Catalog &catalog = ai::Catalog::builtIn());
+// 0.100.0 (audit READALOUD-6): with `onlyInstalled`, an installed model whose memory is not free right now is still returned (the
+// load rule says why it does not load). This hook is asked first about the installed model that does not fit: the second speech
+// engine (Kokoro, package P9) returns a smaller installed model for the language here; null (the default) keeps the model.
+const ai::CatalogModel *memoryFallbackModel(const Settings &s, const QList<ai::Device> &devices, const ai::CatalogModel &tooBig,
+                                            const ai::Catalog &catalog = ai::Catalog::builtIn());
 
 // ---- voices and styles -------------------------------------------------------------------------------------------------
 // Where the reference clips of Qwen3-TTS' voices are: <models>/read-aloud-voices/<lang>/<voice>-<style>.wav with the spoken
