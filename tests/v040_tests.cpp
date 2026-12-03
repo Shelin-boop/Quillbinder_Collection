@@ -416,9 +416,9 @@ int main(int argc, char **argv)
                   && about.contains(QLatin1String(QB_APP_VERSION_SHOWN)),
               QStringLiteral("About: version, the GNU GPL and NOTICE, Claude as the only credit, independent of Literature & Latte"), about);
         bool button = false;
-        withModal<QMessageBox>(500, [&](QMessageBox *b) {
+        withModal<QDialog>(500, [&](QDialog *b) {   // (0.100.0: About is a window with the tabs About and AI models)
             shot(b, QStringLiteral("v040-02-about"));
-            for (QAbstractButton *btn : b->buttons())
+            for (QAbstractButton *btn : b->findChildren<QAbstractButton *>())
                 if (btn->objectName() == QLatin1String("aboutLicenses")) {
                     button = true;
                     btn->click();

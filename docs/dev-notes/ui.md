@@ -2,6 +2,18 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.100.0: less text on the settings pages (item 143)
+
+- `ui/AboutDialog.*`: About is a tabbed window (`aboutBox`, tabs `aboutTabs`: About with `aboutText`, AI models with
+  `aboutAiModels`). The AI part is HTML built from the catalog (`aiModelsHtml`), parts are anchors (general, readaloud, speech,
+  handwriting, translation). `detailsLink(part)` makes the small link; `aiNoteRow(part)` the note line with it. Moved
+  explanations are looked up with `QCoreApplication::translate` in their old context, so their translations stay where they were.
+- `OptionsDialog.cpp` `condenseHints`: after the pages are built, a hint label over 100 characters is hidden and its text becomes the
+  tool tip of the control before it; a long check box keeps its first part. Dynamic status lines use `aboutdialog::oneLine` (first
+  sentence, else cut before " (" or at a word) with the whole text as tool tip. Plugins cannot call the program: Speech Transcription
+  and Translation Helper carry a copy of `oneLine` and open About by calling the main window's slot `showAboutPart`.
+- `ToolLicenses` (tool interface 1.4): a tool's `licenseText()` goes into the part "translation".
+
 ## 0.100.0: audit fixes of the AI models, downloads and Read Aloud
 
 - **Leftovers** (`core/AiModelInfo.cpp`): the default list skips links, the program's own folders (`read-aloud-voices`, `read-aloud-styles`, any `*.new`) and a catalog id's folder. Anything that removes a folder goes through `ai::removePathNoFollow()`
