@@ -5,6 +5,7 @@
 #include "ui/Ask.h"
 #include "ui/LinkOpen.h"
 #include "ui/MainWindow.h"
+#include "ui/ReadAloudController.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/ProjectCryptoUi.h"
 #include "core/crypto/Vault.h"
@@ -3838,6 +3839,8 @@ bool MainWindow::closeProject()
     look::activate(nullptr); // the areas show the look for new projects again
     settingslayer::activate(QString()); // the program's own settings again (0.62)
     clearBinderSteps();
+    if (m_readAloud)
+        m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
     m_project.reset();
     crash::setSessionProject(QString());
     crash::note(QStringLiteral("project closed"));

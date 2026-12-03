@@ -22,7 +22,11 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
 {
     m_session = &Session::shared();
     connect(m_session, &Session::sentence, this, [this](int s, int l) { markSentence(s, l); });
-    connect(m_session, &Session::stateChanged, this, [this] { refresh(); });
+    connect(m_session, &Session::stateChanged, this, [this] {
+        if (m_session->state() == Session::Idle)
+            m_started = false;
+        refresh();
+    });
     connect(m_session, &Session::finished, this, [this](bool) { clearMark(); refresh(); });
     connect(m_session, &Session::failed, this, [this](const QString &why) { emit message(why); });
     // Qwen3-TTS could not be loaded during the reading (the memory rule, most often): Kokoro took over; the writer is told which engine
@@ -165,12 +169,25 @@ void Controller::start()
         emit message(err);
         return;
     }
+    m_started = true;
     // which engine reads, when it is not the usual one (audit READALOUD-6, package P9): Kokoro because Qwen3-TTS is not installed,
     // too slow here, or does not fit the memory
     ai::Engine &e = ai::Engine::instance();
     const EngineChoice choice = chooseEngine(cfg, e.isLoaded() ? e.devices() : QList<ai::Device>(), true);
     if (choice.kokoro && cfg.engine == QLatin1String("auto") && !choice.text.isEmpty())
         emit message(choice.text);
+}
+
+Controller::~Controller()
+{
+    stopForClose();
+}
+
+void Controller::stopForClose()
+{
+    if (m_started && m_session->state() != Session::Idle)
+        stopReading();
+    m_started = false;
 }
 
 void Controller::stopReading()
