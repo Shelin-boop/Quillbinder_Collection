@@ -28,6 +28,7 @@ on:
       - 'tools/get-crypto.sh'
       - 'tools/get-onnxruntime.sh'
       - 'tools/get-ai-engine.sh'
+      - 'tools/get-espeak.sh'
       - 'tools/ai-engine/**'
       - 'addons/translation-proofreading/source/packaging/build-deps.sh'
       - 'tools/deps-pack.sh'
@@ -48,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pack: [ffmpeg, whisper, translator, crypto, onnxruntime, aiengine]
+        pack: [ffmpeg, whisper, translator, crypto, onnxruntime, aiengine, espeak]
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     timeout-minutes: 150   # (the aiengine pack with the Vulkan shaders is the long one)
@@ -104,6 +105,7 @@ jobs:
             crypto) script=tools/get-crypto.sh ;;
             onnxruntime) script=tools/get-onnxruntime.sh ;;
             aiengine) script=tools/get-ai-engine.sh ;;
+            espeak) script=tools/get-espeak.sh ;;
           esac
           "$script" > "out/build-$PACK.log" 2>&1 || { tail -60 "out/build-$PACK.log"; exit 1; }
           echo "built in $(( ($(date +%s) - start) / 60 )) min"; tail -5 "out/build-$PACK.log"
@@ -130,6 +132,7 @@ jobs:
             crypto) tools/deps-pack.sh pack crypto out build/crypto ;;
             onnxruntime) tools/deps-pack.sh pack onnxruntime out build/onnxruntime ;;
             aiengine) tools/deps-pack.sh pack aiengine out build/ai-engine ;;
+            espeak) tools/deps-pack.sh pack espeak out build/espeak-ng ;;
           esac
           # the libraries in the pack, for the log (D3 asks the same of the release workflow's caches)
           # (only this pack's folders: a folder that is not there would make find, and with it the step, fail)
@@ -140,6 +143,7 @@ jobs:
             crypto) dirs=(build/crypto) ;;
             onnxruntime) dirs=(build/onnxruntime) ;;
             aiengine) dirs=(build/ai-engine) ;;
+            espeak) dirs=(build/espeak-ng) ;;
           esac
           find "${dirs[@]}" -type f \( -name '*.so*' -o -name '*.a' \) | sort | xargs -r sha256sum > "out/libraries-$PACK.txt"
           wc -l "out/libraries-$PACK.txt"

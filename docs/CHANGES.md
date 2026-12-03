@@ -6,6 +6,7 @@ Manual in the program) describes every function.
 ## 0.100.0 beta
 
 **A security update for Linux** (`packaging/update-feed/security.json`): it closes the holes the audit of this version found in Live Sync (the peers' identity and the discovery keys, LIVESYNC-5, -11), in the encrypted project's password checks (REST-1, -2) and in the model downloads (the pinned checksums); the update window says "recommended (security)" to everyone with an older version.
+- Build side, no change for writers: espeak-ng (for the Kokoro voices' engine package) is a ready-made dependency pack like FFmpeg and the others, built in the release's clean container; without a pinned pack it is built from source as before.
 
 **Live Sync does not work with 0.99.x any more (LIVESYNC-6, -12)**
 

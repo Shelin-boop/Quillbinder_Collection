@@ -13,8 +13,9 @@
 # rebuild of that version, so the pinned source carries the fixes. (Checked on the web by the lead on 2026-12-03; this script cannot
 # check it offline.) A newer pin must be a version at or above -12, and tools/security-watch.json watches the part. The engine also gives
 # espeak-ng no more than about 1000 bytes of text per call (engines/kokoro/phonemize.cpp). The build runs in a folder of its own, takes about two minutes and needs gcc, make, autoconf, automake, libtool,
-# pkg-config and dpkg-dev (apt-get installs the missing ones as root). A pack of tools/deps-pack.sh was not made for it: the build is
-# small, and the pins make it exact.
+# pkg-config and dpkg-dev (apt-get installs the missing ones as root).
+# As get-whisper.sh: first the ready-made pack of this recipe (tools/deps-pack.sh, pinned in tools/deps-packs.txt, built by
+# .github/workflows/deps.yml), the build from source only without one (QB_DEPS_PACK=0: always).
 # QB_ESPEAK_POOL changes the archive address (the tests use a file:// folder).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -33,6 +34,10 @@ STAMP="espeak-ng $VERSION static en de"
 done_here() { [ "$(cat "$PREFIX/version.txt" 2>/dev/null)" = "$STAMP" ] && [ -f "$PREFIX/lib/libespeak-ng.a" ] && [ -f "$PREFIX/data-min/phontab" ]; }
 if done_here; then
     echo "espeak-ng is there: $PREFIX ($VERSION)"
+    exit 0
+fi
+if "$ROOT/tools/deps-pack.sh" fetch espeak "$PREFIX" && done_here; then
+    echo "espeak-ng is there: $PREFIX ($VERSION, ready-made pack)"
     exit 0
 fi
 need=""

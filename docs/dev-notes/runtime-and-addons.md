@@ -2,6 +2,10 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## espeak-ng as a ready-made dependency pack (0.100.0 beta)
+
+- `tools/deps-pack.sh` has a seventh pack, `espeak` (recipe: the hash of `tools/get-espeak.sh` and the versions of gcc, make, autoconf, automake, libtool; fetch checks `version.txt`, `lib/libespeak-ng.a`, `include/espeak-ng/espeak_ng.h`, `data-min/phontab`). `tools/get-espeak.sh` asks for the pinned pack first (`QB_DEPS_PACK=0` builds from source) and keeps its stamp check; `deps.yml` builds it in the clean container (its `apt-get` line installs the tools). The recipe hash depends on the tools of the machine that prints it, so it is the workflow's hash that counts; until a line for it stands in `tools/deps-packs.txt`, the script builds from source as before.
+
 ## The official add-ons are parts of the program (0.100.0 beta, item 145)
 
 - **The list**: `packaging/builtin-addons.txt` (12 ids), the same as `addons::builtinIds()` (suite v0100h compares them). The add-on
