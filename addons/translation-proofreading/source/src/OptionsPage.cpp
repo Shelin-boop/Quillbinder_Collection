@@ -153,9 +153,11 @@ OptionsPage::OptionsPage(TranslateTool *tool, QWidget *parent)
         c->setChecked(true);
         rl->addWidget(c);
     }
-    auto *own = new QLabel(tr("Your own replacements, one per line, as <i>old =&gt; new</i> (whole words; the case of "
-                              "the first letter is kept):"),
-                           rules);
+    // 0.100.0 (item 143, the release's check with this part built): one line on the page, the whole text as the tool tip
+    const QString ownText = tr("Your own replacements, one per line, as <i>old =&gt; new</i> (whole words; the case of "
+                               "the first letter is kept):");
+    auto *own = new QLabel(oneLine(ownText) + QLatin1Char(':'), rules);
+    own->setToolTip(ownText);
     own->setWordWrap(true);
     rl->addWidget(own);
     m_replacements = new QPlainTextEdit(rules);
