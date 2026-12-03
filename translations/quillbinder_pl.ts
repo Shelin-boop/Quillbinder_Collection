@@ -5143,6 +5143,10 @@ Wczytać je również? Zrób to tylko wtedy, gdy plik pochodzi od ciebie lub z z
         <translation>Jest wolniejszy niż mowa: przy długich fragmentach tekst się spóźnia.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Sprawdzanie silnika AI i kart graficznych ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Automatyczny</translation>
     </message>
@@ -26276,6 +26280,14 @@ Stan: %3</translation>
         <translation>Czytaj na głos: %1 (zaznaczony tekst albo od kursora do końca)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Sprawdzanie ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Czytaj na głos: sprawdzanie silnika AI ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Czytaj na głos: Zatrzymaj</translation>
     </message>
@@ -26503,6 +26515,10 @@ Stan: %3</translation>
         <translation>Silnik nie jest jeszcze zainstalowany: zainstaluj go powyżej, a potem model.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Sprawdzanie silnika AI ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Model nie jest jeszcze zainstalowany: pobierz go powyżej.</translation>
     </message>
@@ -26652,6 +26668,10 @@ Stan: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>Drugie okno nie odpowiedziało (mogło zostać zamknięte).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Sprawdzanie ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

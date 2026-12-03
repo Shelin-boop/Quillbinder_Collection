@@ -5097,6 +5097,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Lebih lambat dari ucapan: pada bagian yang panjang teks akan tertinggal.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Memeriksa mesin AI dan kartu grafis ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Otomatis</translation>
     </message>
@@ -26018,6 +26022,14 @@ Keadaan: %3</translation>
         <translation>Baca Nyaring: %1 (teks yang ditandai, atau dari kursor sampai akhir)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Memeriksa ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Baca Nyaring: memeriksa mesin AI ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Baca Nyaring: Berhenti</translation>
     </message>
@@ -26245,6 +26257,10 @@ Keadaan: %3</translation>
         <translation>Mesin belum terpasang: pasang di atas, lalu modelnya.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Memeriksa mesin AI ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Model belum terpasang: unduh di atas.</translation>
     </message>
@@ -26394,6 +26410,10 @@ Keadaan: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>Jendela lain tidak menjawab (mungkin sudah ditutup).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Memeriksa ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

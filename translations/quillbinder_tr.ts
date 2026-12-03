@@ -5097,6 +5097,10 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Konuşmadan yavaş: uzun bölümlerde metin geride kalıyor.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Yapay zekâ motoru ve grafik kartları denetleniyor ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Otomatik</translation>
     </message>
@@ -26018,6 +26022,14 @@ Durum: %3</translation>
         <translation>Sesli Oku: %1 (işaretli metin veya imleçten sona kadar)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Denetleniyor ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Sesli Oku: yapay zekâ motoru denetleniyor ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Sesli Oku: Durdur</translation>
     </message>
@@ -26245,6 +26257,10 @@ Durum: %3</translation>
         <translation>Motor henüz kurulu değil: önce yukarıdan motoru, sonra modeli kurun.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Yapay zekâ motoru denetleniyor ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Model henüz kurulu değil: yukarıdan indirin.</translation>
     </message>
@@ -26394,6 +26410,10 @@ Durum: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>Diğer pencere yanıt vermedi (kapatılmış olabilir).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Denetleniyor ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

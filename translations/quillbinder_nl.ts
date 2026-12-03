@@ -5120,6 +5120,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Het is langzamer dan spraak: bij lange stukken loopt de tekst achter.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Bezig met controleren van de AI-engine en de videokaarten ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Automatisch</translation>
     </message>
@@ -26147,6 +26151,14 @@ Status: %3</translation>
         <translation>Voorlezen: %1 (de gemarkeerde tekst, of van de cursor tot het einde)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Bezig met controleren ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Voorlezen: bezig met controleren van de AI-engine ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Voorlezen: Stoppen</translation>
     </message>
@@ -26374,6 +26386,10 @@ Status: %3</translation>
         <translation>De engine is nog niet geïnstalleerd: installeer die hierboven, daarna het model.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Bezig met controleren van de AI-engine ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Het model is nog niet geïnstalleerd: download het hierboven.</translation>
     </message>
@@ -26523,6 +26539,10 @@ Status: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>Het andere venster antwoordde niet (het is mogelijk gesloten).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Bezig met controleren ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

@@ -5120,6 +5120,10 @@ Accettarli anche? Accettali solo se hai creato tu il file o ti fidi della sua pr
         <translation>È più lento del parlato: nei passaggi lunghi il testo resta indietro.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Verifica del motore IA e delle schede grafiche in corso ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Automatico</translation>
     </message>
@@ -26147,6 +26151,14 @@ Stato: %3</translation>
         <translation>Lettura ad alta voce: %1 (il testo contrassegnato, o dal cursore alla fine)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Verifica in corso ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Lettura ad alta voce: verifica del motore IA in corso ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Lettura ad alta voce: Interrompi</translation>
     </message>
@@ -26374,6 +26386,10 @@ Stato: %3</translation>
         <translation>Il motore non è ancora installato: installalo qui sopra, poi il modello.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Verifica del motore IA in corso ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Il modello non è ancora installato: scaricalo qui sopra.</translation>
     </message>
@@ -26523,6 +26539,10 @@ Stato: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>L&apos;altra finestra non ha risposto (potrebbe essere stata chiusa).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Verifica in corso ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

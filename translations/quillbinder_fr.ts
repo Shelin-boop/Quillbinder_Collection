@@ -5120,6 +5120,10 @@ Les reprendre aussi&#xa0;? Ne le faites que si vous avez créé le fichier vous-
         <translation>Il est plus lent que la parole&#xa0;: le texte prend du retard sur de longs passages.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Vérification du moteur d&apos;IA et des cartes graphiques ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Automatique</translation>
     </message>
@@ -26147,6 +26151,14 @@ Votre rôle&#xa0;: %2
         <translation>Lecture à voix haute&#xa0;: %1 (le texte marqué, ou du curseur à la fin)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Vérification ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Lecture à voix haute : vérification du moteur d&apos;IA ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Lecture à voix haute&#xa0;: Arrêter</translation>
     </message>
@@ -26374,6 +26386,10 @@ Votre rôle&#xa0;: %2
         <translation>Le moteur n&apos;est pas encore installé : installez-le ci-dessus, puis le modèle.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Vérification du moteur d&apos;IA ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Le modèle n&apos;est pas encore installé : téléchargez-le ci-dessus.</translation>
     </message>
@@ -26523,6 +26539,10 @@ Votre rôle&#xa0;: %2
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>L&apos;autre fenêtre n&apos;a pas répondu (elle a peut-être été fermée).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Vérification ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

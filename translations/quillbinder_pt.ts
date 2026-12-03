@@ -5120,6 +5120,10 @@ Aceitar isso também? Aceite apenas se você mesmo criou o arquivo ou confia na 
         <translation>Ele é mais lento que a fala: o texto fica para trás em trechos longos.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Verificando o mecanismo de IA e as placas de vídeo ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
@@ -26147,6 +26151,14 @@ Estado: %3</translation>
         <translation>Ler em voz alta: %1 (o texto marcado, ou do cursor até o fim)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Verificando ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Ler em voz alta: verificando o mecanismo de IA ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Ler em voz alta: parar</translation>
     </message>
@@ -26374,6 +26386,10 @@ Estado: %3</translation>
         <translation>O mecanismo ainda não está instalado: instale-o acima e depois o modelo.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Verificando o mecanismo de IA ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>O modelo ainda não está instalado: baixe-o acima.</translation>
     </message>
@@ -26523,6 +26539,10 @@ Estado: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>A outra janela não respondeu (ela pode ter sido fechada).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Verificando ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

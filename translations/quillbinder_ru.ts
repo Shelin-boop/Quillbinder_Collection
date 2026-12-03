@@ -5143,6 +5143,10 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <translation>Она медленнее речи: на длинных отрезках текст отстаёт.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Проверка ИИ-движка и видеокарт ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Автоматически</translation>
     </message>
@@ -26276,6 +26280,14 @@ State: %3</source>
         <translation>Чтение вслух: %1 (выделенный текст или от курсора до конца)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Проверка ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Чтение вслух: проверка ИИ-движка ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Чтение вслух: стоп</translation>
     </message>
@@ -26503,6 +26515,10 @@ State: %3</source>
         <translation>Движок ещё не установлен: установите его выше, затем модель.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Проверка ИИ-движка ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>Модель ещё не установлена: скачайте её выше.</translation>
     </message>
@@ -26652,6 +26668,10 @@ State: %3</source>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>Другое окно не ответило (возможно, оно было закрыто).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Проверка ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

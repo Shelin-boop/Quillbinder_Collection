@@ -5120,6 +5120,10 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <translation>Es más lento que el habla: en tramos largos el texto se queda atrás.</translation>
     </message>
     <message>
+        <source>Checking the AI engine and the graphics cards ...</source>
+        <translation>Comprobando el motor de IA y las tarjetas gráficas ...</translation>
+    </message>
+    <message>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
@@ -26147,6 +26151,14 @@ Estado: %3</translation>
         <translation>Leer en voz alta: %1 (el texto marcado, o desde el cursor hasta el final)</translation>
     </message>
     <message>
+        <source>Checking ...</source>
+        <translation>Comprobando ...</translation>
+    </message>
+    <message>
+        <source>Read Aloud: checking the AI engine ...</source>
+        <translation>Leer en voz alta: comprobando el motor de IA ...</translation>
+    </message>
+    <message>
         <source>Read Aloud: Stop</source>
         <translation>Leer en voz alta: Detener</translation>
     </message>
@@ -26374,6 +26386,10 @@ Estado: %3</translation>
         <translation>El motor aún no está instalado: instálalo arriba y después el modelo.</translation>
     </message>
     <message>
+        <source>Checking the AI engine ...</source>
+        <translation>Comprobando el motor de IA ...</translation>
+    </message>
+    <message>
         <source>The model is not installed yet: download it above.</source>
         <translation>El modelo aún no está instalado: descárgalo arriba.</translation>
     </message>
@@ -26523,6 +26539,10 @@ Estado: %3</translation>
     <message>
         <source>The other window did not answer (it may have been closed).</source>
         <translation>La otra ventana no respondió (puede que se haya cerrado).</translation>
+    </message>
+    <message>
+        <source>Checking ...</source>
+        <translation>Comprobando ...</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>
