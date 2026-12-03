@@ -8,8 +8,9 @@
 //              {"t":"ERROR","code":"NOT_PAIRED"} and closes, saying nothing else; a client refuses a server it does not know
 //   - pairing: any key is taken, but the link is marked Pairing: only the pairing exchange may run on it
 //   - pinned:  a client that expects exactly one key (a project's host)
-// After the handshake both sides send {"t":"HELLO","v":1,"id":<own device id>} first; the link is Ready when the peer's
-// HELLO has come within 5 s and its id is that of the key it authenticated with.
+// After the handshake both sides send {"t":"HELLO","v":2,"id":<own device id>} first; the link is Ready when the peer's
+// HELLO has come within 5 s and its id is that of the key it authenticated with. A HELLO of another "v" (0.99.x sends 1) ends the
+// link with the code PROTOCOL_VERSION (0.100.0: no compatibility with 0.99.x).
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Link.h"
 #include "core/collab/net/PeerStore.h"
@@ -24,6 +25,9 @@
 namespace qb {
 namespace collab {
 namespace net {
+
+// the "v" of the HELLO both sides send first (0.100.0: 2; 0.99.x sent 1 and is refused with PROTOCOL_VERSION)
+constexpr int kHelloVersion = 2;
 
 struct TrustPolicy {
     // Reject: the handshake is stopped (IDENTITY_MISMATCH). Unknown: handshake done, then NOT_PAIRED (a client treats it

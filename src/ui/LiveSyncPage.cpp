@@ -211,8 +211,8 @@ void LiveSyncPage::refreshDevices()
         const QString seen = d.online ? tr("Online now") : (d.lastSeen.isValid() ? QLocale().toString(d.lastSeen, QLocale::ShortFormat) : tr("Never"));
         auto *it = new QTreeWidgetItem(m_devices, {d.needsRepairing ? tr("%1 (pair again)").arg(d.name) : d.name, seen});
         if (d.needsRepairing) // LIVESYNC-6
-            it->setToolTip(0, tr("This device was paired before version 0.100.0. As long as it stays paired this way, this device announces "
-                                 "the same name on every network and can be followed. Remove it and pair the two again."));
+            it->setToolTip(0, tr("This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. "
+                                 "Update it to 0.100.0 or newer, remove it here and pair the two again."));
         it->setData(0, Qt::UserRole, d.deviceId);
         if (d.deviceId == keep)
             m_devices->setCurrentItem(it);

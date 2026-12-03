@@ -268,5 +268,21 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   not-a-link checked); `peerIsSelf` (SO_PEERCRED) is checked on accept, on connect and in `isServed`. `legacyServerName` is where 0.99.0 listened (LIVESYNC-15).
 - **Checkpoint** (LIVESYNC-4): `verifyChain` compares a checkpoint's host and base state with the trusted step of its epoch and always checks its signature.
 - **Not changed**: LIVESYNC-5 (the long-lived certificate is shown before trust is known: a per-session certificate needs a new pairing protocol),
-  LIVESYNC-11 (a new discovery key cannot reach devices that are offline without breaking their way to find this device), LIVESYNC-12 (compacting only when
-  every member knows checkpoints needs a protocol version in the members' messages). Written as known limits in the manual and `design-decisions.md`.
+  LIVESYNC-11 (a new discovery key cannot reach devices that are offline without breaking their way to find this device). Written as known limits in the manual
+  and `design-decisions.md`. LIVESYNC-6 and -12 were done by the protocol version below.
+
+## 0.100.0: no compatibility with 0.99.x (protocol version 2; LIVESYNC-6, -12)
+
+- **One version everywhere**: `proto::kProtocol` (session messages, `"v"`), `net::kHelloVersion` (the HELLO that both sides of a TLS link send first) and
+  `mdns::kDiscoveryVersion` (the TXT record's `v=`) are all 2; 0.99.x sent 1. A link whose peer's HELLO has another `"v"` ends with the code
+  `PROTOCOL_VERSION` before it is Ready (`TlsLink::onFrames`); `Service::noteWireRefusal` turns it into one notice (at most every 5 minutes, not one per retry)
+  and the pairing windows show it through `ServiceControl::pairingReasonText`. A discovery record of version 1 is not listed. There is no negotiation and no fallback.
+- **Pairings of 0.99.x** (`PeerRecord::legacy`): a `peers.json` of file version 1 holds records without a discovery key; they are read as legacy, stay in
+  the list (the Live Sync page shows "(pair again)"), are not found by `contains` / `find` (no trust) and never match an announced id. The file is
+  written as version 2 and keeps the mark (`"legacy": true`); pairing the device again replaces the record. The fixed instance id is never announced
+  (`Service::announcedNow`); the pairing's confirmation without a discovery key ends with `PROTOCOL_VERSION`. Kept for the same computer:
+  `legacyServerName` and the W_STOP to a 0.99.0 service process (LIVESYNC-15).
+- **Checkpoint** (LIVESYNC-12): the chain is shortened in `Authority::persist` as before; now every member can read a checkpoint. A device whose chain
+  ends before a checkpoint cannot anchor the new chain: `Authority::onAuthority` checks the chain alone (the checkpoint's signature by a member) and emits
+  `rejoinNeeded` instead of refusing an unknown device; `Service` shows a notice that the project has to be left and joined again. LIVESYNC-4's checks are unchanged.
+- **Test switch**: `QB_LS_HELLO_V` sets the version of the HELLO a test build sends (a fake peer of another version; suite `v0100u`).

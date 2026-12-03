@@ -383,7 +383,7 @@ static void testBackupState()
     w.refusals.clear();
     const MemLink::Pair pr = MemLink::createPair(QCryptographicHash::hash("host", QCryptographicHash::Sha256), QCryptographicHash::hash("devX", QCryptographicHash::Sha256), w.host.get());
     w.host->addLink(pr.a);
-    pr.b->sendJson(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", 1}, {"protoMax", 1}, {"name", "x"}}));
+    pr.b->sendJson(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", kProtocol}, {"protoMax", kProtocol}, {"name", "x"}}));
     pr.b->sendJson(make("BACKUP_REQUEST", QString::fromLatin1(kUuid)));
     settle();
     check(w.refusals.contains("NO_ACCESS") && backup::backupsFor(w.proj.get(), w.backupDir).size() == before, QStringLiteral("a request of a device that has no access is refused and starts nothing"));
@@ -705,7 +705,7 @@ static void testSecurity(const QString &tmp)
             got << o;
     });
     w.host->addLink(rp.a);
-    rp.b->sendJson(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", 1}, {"protoMax", 1}, {"name", "raw"}}));
+    rp.b->sendJson(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", kProtocol}, {"protoMax", kProtocol}, {"name", "raw"}}));
     rp.b->sendJson(make("JOIN", QString::fromLatin1(kUuid), QJsonObject{{"epoch", 1}, {"seq", 0}}));
     settle();
     auto lastOf = [&](const char *t) {

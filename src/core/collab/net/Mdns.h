@@ -59,6 +59,8 @@ bool parse(const QByteArray &packet, Message *out, QString *error = nullptr);
 // The names of the service (the instance's id is 16 lower-case hex digits).
 QString serviceName();                       // "_quillbinder._tcp.local"
 bool validInstanceId(const QString &id);
+// the version in the TXT record ("v="); 0.99.x announced 1 and is not listed (0.100.0: no compatibility)
+constexpr int kDiscoveryVersion = 2;
 QString instanceName(const QString &id);     // "<id>._quillbinder._tcp.local"
 QString hostName(const QString &id);         // "<id>.local"
 

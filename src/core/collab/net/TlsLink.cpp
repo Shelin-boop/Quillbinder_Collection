@@ -1,6 +1,7 @@
 // The TLS 1.3 link and the listener of Live Sync: see TlsLink.h.
 #include "core/collab/net/TlsLink.h"
 
+#include "core/TestSwitches.h"
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCoreApplication>
@@ -360,7 +361,7 @@ void TlsLink::activated()
     }
     if (!quiet)
         sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("HELLO")},
-                                        {QStringLiteral("v"), 1},
+                                        {QStringLiteral("v"), QB_TEST_ENV_SET("QB_LS_HELLO_V") ? QB_TEST_ENV("QB_LS_HELLO_V").toInt() : kHelloVersion}, // (the switch: a fake peer of another version)
                                         {QStringLiteral("id"), d->self->deviceId()}}));
 }
 
@@ -382,6 +383,10 @@ void TlsLink::onFrames(const QList<Frame> &frames)
                 static const QRegularExpression valid(QStringLiteral("^[A-Z_]{1,32}$"));
                 const QString c = o.value(QStringLiteral("code")).toString();
                 failWith(valid.match(c).hasMatch() ? c : QStringLiteral("BAD_FRAME"));
+                return;
+            }
+            if (t == QLatin1String("HELLO") && o.value(QStringLiteral("v")).toInt() != kHelloVersion) {
+                failWith(QStringLiteral("PROTOCOL_VERSION"));
                 return;
             }
             if (t != QLatin1String("HELLO") || o.value(QStringLiteral("id")).toString() != info.deviceId) {

@@ -280,8 +280,10 @@ void PairingSession::onFrame(const Frame &f)
         theirs = o.value(QStringLiteral("ok")).toBool();
         if (theirs)
             otherKey = QByteArray::fromBase64(o.value(QStringLiteral("dsk")).toString().toLatin1());
-        if (otherKey.size() != 16)
-            otherKey.clear(); // (a device of an older version tells none: it is found by its instance id as before)
+        if (theirs && otherKey.size() != 16) { // (0.100.0: every device tells its key; a device of 0.99.x does not)
+            abort(QStringLiteral("PROTOCOL_VERSION"));
+            return;
+        }
         theirsKnown = true;
         proceed();
         return;

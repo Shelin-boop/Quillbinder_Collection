@@ -130,7 +130,7 @@ public:
                     d.online = true;
             }
             d.lastSeen = QDateTime::fromSecsSinceEpoch(r.pairedAt);
-            d.needsRepairing = r.discoveryKey.isEmpty(); // LIVESYNC-6
+            d.needsRepairing = r.legacy; // paired by 0.99.x: not used, pair again
             l << d;
         }
         return l;
@@ -703,6 +703,20 @@ void Service::makeAuthority(Proj *p)
                            "this device stays as a project of its own.")
                             .arg(title));
         });
+    });
+    connect(a, &Authority::rejoinNeeded, this, [this, uuid] {
+        Proj *q = m_projects.value(uuid);
+        if (!q)
+            return;
+        const QString w = tr("\"%1\" was changed by the other devices while this device was away for a long time, and this device can no longer "
+                             "follow them. Leave the project and join it again.")
+                              .arg(q->entry.title);
+        if (!q->notices.contains(w))
+            q->notices << w;
+        while (q->notices.size() > 3)
+            q->notices.removeFirst();
+        emit notice(w);
+        emit projectChanged(uuid);
     });
     connect(a, &Authority::handoverFinished, this, [this, uuid](bool ok, const QString &why) {
         if (!ok && !why.isEmpty())
@@ -1635,7 +1649,8 @@ void Service::connectClient(Proj *p)
             q->client->attach(ScopedLink::wrap(link));
         }
     });
-    connect(link, &Link::closed, this, [this, uuid, link](const QString &) {
+    connect(link, &Link::closed, this, [this, uuid, link](const QString &code) {
+        noteWireRefusal(code);
         Proj *q = m_projects.value(uuid);
         if (!q || q->link != link)
             return;
@@ -2008,6 +2023,7 @@ void Service::meshDial(Proj *p, const Member &mb)
             learnAddress(device, target.first, target.second);
     });
     connect(link, &Link::closed, this, [this, uuid, device, link](const QString &code) {
+        noteWireRefusal(code);
         if (Proj *q = m_projects.value(uuid)) {
             MeshPeer &m = q->mesh[device];
             if (m.dialing == link)
@@ -2096,8 +2112,26 @@ void Service::meshFrame(Proj *p, const QString &device, const Frame &f)
 
 // ---------------------------------------------------------------- the listener
 
+// 0.100.0: a peer of another version of Live Sync (0.99.x) is refused by the link at once (PROTOCOL_VERSION); the writer is told, once
+void Service::noteWireRefusal(const QString &code)
+{
+    if (code != QLatin1String("PROTOCOL_VERSION"))
+        return;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (m_wireNoticeAt && now - m_wireNoticeAt < 5 * 60 * 1000) // (one note, not one per retry)
+        return;
+    m_wireNoticeAt = now;
+    emit notice(wireVersionText());
+}
+
+QString Service::wireVersionText()
+{
+    return tr("This device runs another version of Quillbinder's Live Sync. Update both devices to the same version.");
+}
+
 void Service::onTlsLink(TlsLink *link)
 {
+    connect(link, &Link::closed, this, [this](const QString &code) { noteWireRefusal(code); });
     connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
         if (st != Link::State::Ready)
             return;
@@ -2198,11 +2232,7 @@ qint64 Service::announceHour() const { return (m_clock ? m_clock->wallMs() : QDa
 
 QString Service::announcedNow() const
 {
-    // a device paired before 0.100.0 knows this device only by its instance id: while there is one, that id is announced as before
-    // (pairing the two again ends it); otherwise the id of this hour
-    for (const net::PeerRecord &r : m_peers->peers())
-        if (r.discoveryKey.isEmpty())
-            return m_id->instanceId();
+    // the id of this hour (0.100.0: the fixed instance id is never announced; devices paired by 0.99.x are not used)
     return net::DeviceIdentity::announcedId(m_id->discoveryKey(), announceHour());
 }
 
@@ -2578,7 +2608,7 @@ void Service::pairWith(const QString &host, quint16 port)
                 emit devicesChanged();
             });
         } else if (st == Link::State::Closed && !m_pairing) {
-            emit pairingFinished(false, QStringLiteral("LINK"));
+            emit pairingFinished(false, link->closeCode() == QLatin1String("PROTOCOL_VERSION") ? link->closeCode() : QStringLiteral("LINK"));
         }
     });
 }

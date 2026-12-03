@@ -331,7 +331,7 @@ void Discovery::update(const QString &id)
     if (it == m_entries.end())
         return;
     Entry &e = *it;
-    if (!e.havePtr || !e.haveSrv || e.info.version != 1)
+    if (!e.havePtr || !e.haveSrv || e.info.version != mdns::kDiscoveryVersion)
         return;
     if (e.info.addresses.isEmpty() && !e.sawA && acceptable(e.from))   // no A record: the sender's own address
         e.info.addresses << e.from;

@@ -323,7 +323,7 @@ static std::shared_ptr<RawPeer> rawPeer(World &w, const QString &name, Role role
     });
     w.host->addLink(r->atHost);
     if (hello)
-        r->send(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", 1}, {"protoMax", 1}, {"name", name}}));
+        r->send(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", kProtocol}, {"protoMax", kProtocol}, {"name", name}}));
     if (join)
         r->send(make("JOIN", QString::fromLatin1(kUuid), QJsonObject{{"epoch", 1}, {"seq", 0}}));
     settle();
@@ -376,7 +376,7 @@ static void testMessages()
     check(validate(make("HB"), &code), QStringLiteral("a plain HB is valid"));
     check(!validate(QJsonObject{{"t", "HB"}}, &code, &why) && code == "BAD_OP", QStringLiteral("a message without an id is refused"), why);
     check(!validate(QJsonObject{{"t", "NOPE"}, {"id", "1"}}, &code) && code == "BAD_OP", QStringLiteral("an unknown type gives BAD_OP"));
-    check(!validate(QJsonObject{{"t", "HB"}, {"id", "1"}, {"v", 2}}, &code) && code == "UNSUPPORTED_VERSION", QStringLiteral("another major version gives UNSUPPORTED_VERSION"));
+    check(!validate(QJsonObject{{"t", "HB"}, {"id", "1"}, {"v", kProtocol + 1}}, &code) && code == "UNSUPPORTED_VERSION", QStringLiteral("another major version gives UNSUPPORTED_VERSION"));
     check(validate(QJsonObject{{"t", "HB"}, {"id", "1"}, {"extra", "x"}}, &code), QStringLiteral("unknown fields are ignored"));
     check(!validate(QJsonObject{{"t", "RESYNC"}, {"id", "1"}, {"fromSeq", "3"}}, &code) && code == "BAD_OP", QStringLiteral("a field of the wrong kind is refused"));
     check(!validate(QJsonObject{{"t", "RESYNC"}, {"id", "1"}, {"fromSeq", 1.5}}, &code), QStringLiteral("a number that is no integer is refused"));
@@ -838,7 +838,7 @@ static void testJoinAndCommit(const QString &)
     settle();
     check(raw->codes.contains("UNKNOWN_PROJECT"), QStringLiteral("a project the host does not host: UNKNOWN_PROJECT"));
     auto old = rawPeer(w, "devOld", Role::Editor, false, false);
-    old->send(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", 2}, {"protoMax", 3}}));
+    old->send(make("HELLO", QString::fromLatin1(kUuid), QJsonObject{{"protoMin", kProtocol + 1}, {"protoMax", kProtocol + 2}}));
     settle();
     check(old->codes.contains("UNSUPPORTED_VERSION"), QStringLiteral("a device that needs another protocol version: UNSUPPORTED_VERSION"));
     auto early = rawPeer(w, "devEarly", Role::Editor, false, false);
@@ -1443,7 +1443,7 @@ static void testSecurity(const QString &tmp)
         check(hostText(w, "docB") == "after the full drive", QStringLiteral("(AU-18) the change is in the host's folder"));
     }
     // a message of a type the host does not take
-    raw->send(make("WELCOME", QString::fromLatin1(kUuid), QJsonObject{{"proto", 1}}));
+    raw->send(make("WELCOME", QString::fromLatin1(kUuid), QJsonObject{{"proto", kProtocol}}));
     raw->send(make("SNAPSHOT_OP", QString::fromLatin1(kUuid)));
     raw->send(make("VOTE", QString::fromLatin1(kUuid)));
     settle();

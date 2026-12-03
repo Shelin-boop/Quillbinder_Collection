@@ -954,6 +954,34 @@ static void testUnknownDevice()
     broken.signature[0] = char(broken.signature.at(0) ^ 0x55);
     B->auth->handleMessage(C->deviceId(), proto::make(proto::T::AUTHORITY, P, {{QStringLiteral("chain"), QJsonArray{A->auth->chain().first().toJson(), broken.toJson()}}}));
     check(B->auth->epoch() == 1 && B->unknown.size() == 6, "a proof with a bad signature is refused");
+    // 0.100.0 (LIVESYNC-12): a chain that begins with a checkpoint beyond everything this device holds, signed by a member: this device
+    // was away too long; it is told to join again (no refusal of an unknown device)
+    {
+        // a chain of epochs 1 to 5 between A and B, shortened to a checkpoint (epoch 4) and the step 5; B's own chain ends at epoch 1
+        DeviceIdentity *hostId = A->id.get(), *otherId = B->id.get();
+        QList<Proof> longChain{makeFounding(P, 1, *hostId)};
+        for (int i = 2; i <= 5; ++i) {
+            longChain << makeHandover(P, i - 1, i, otherId->deviceId(), i, QStringLiteral("h%1").arg(i), QStringLiteral("ld"), *hostId);
+            std::swap(hostId, otherId);
+        }
+        const QList<Proof> cut = compactedChain(longChain, *otherId, 1);
+        Proof cp = cut.first();
+        QJsonArray cutJson;
+        for (const Proof &x : cut)
+            cutJson.append(x.toJson());
+        bool rejoin = false;
+        QObject::connect(B->auth.get(), &Authority::rejoinNeeded, [&] { rejoin = true; });
+        const int unknownBefore = B->unknown.size();
+        B->auth->handleMessage(A->deviceId(), proto::make(proto::T::AUTHORITY, P, {{QStringLiteral("chain"), cutJson}}));
+        check(rejoin && B->unknown.size() == unknownBefore && B->auth->epoch() == 1, "a chain that starts with a checkpoint beyond this device's chain: told to join again, nobody refused");
+        Proof bad = cp;
+        bad.signature = QByteArray(64, 'x');
+        rejoin = false;
+        QJsonArray badJson = cutJson;
+        badJson[0] = bad.toJson();
+        B->auth->handleMessage(A->deviceId(), proto::make(proto::T::AUTHORITY, P, {{QStringLiteral("chain"), badJson}}));
+        check(!rejoin && B->unknown.size() == unknownBefore + 1, "the same checkpoint with a wrong signature is a refusal, not a rejoin");
+    }
     // a member that may not host
     World r({QStringLiteral("A"), QStringLiteral("R"), QStringLiteral("B")}, QStringLiteral("A"), {}, {QStringLiteral("R")});
     Node *R = r.n(QStringLiteral("R")), *RB = r.n(QStringLiteral("B"));
