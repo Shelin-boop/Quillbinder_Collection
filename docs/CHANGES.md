@@ -188,7 +188,7 @@ Manual in the program) describes every function.
 - Fix (KOKORO-1, KOKORO-2): **a damaged or hostile voices file no longer ends the program**: the Kokoro engine reads the shape of each voice by hand, refuses a file above 64 MB or with more than 512 entries or with entries that share their data, reads the file once, and no exception leaves the engine library any more (Read Aloud says why the voice cannot be loaded instead of closing Quillbinder).
 - Fix (KOKORO-3): **a Kokoro model with another audio output is refused**: the engine finds the sound output by its name ("waveform" or "audio"), checks that it is float32 at load and after each run, and caps one piece at 60 seconds of sound.
 - Fix (KOKORO-4): **espeak-ng's 2023 flaws**: the pinned source (Ubuntu 24.04's 1.51+dfsg-12build1) carries the fixes of CVE-2023-49990 to 49994 (Ubuntu lists it as not affected); this is written in `tools/get-espeak.sh` and the security watch; the engine gives espeak-ng no more than about 1000 bytes of text per call.
-- Fix (KOKORO-5): **the workflow that builds the German voices installs exact versions**: torch from PyTorch's CPU index alone, everything else from PyPI alone (no `--extra-index-url`), and the full `pip freeze` goes into the run's files. (Hashes are not pinned: they cannot be made offline; the published release is unchanged.)
+- Fix (KOKORO-5): **the workflow that builds the German voices installs exact versions**: torch from PyTorch's CPU index alone, everything else from PyPI alone (no `--extra-index-url`), and the full `pip freeze` goes into the run's files. (The hashes follow in "The findings that were fixed only in part, finished" below; the published release is unchanged.)
 - Fix (KOKORO-6): **Automatic no longer picks Kokoro when its engine package is not usable**, and when Kokoro's load fails during a reading Qwen3-TTS (when installed and fitting) reads instead; the writer is told which engine reads.
 - Fix (KOKORO-7): **the message about the switch to Kokoro** says the memory is short only when the memory rule refused Qwen3-TTS (else: could not be loaded); when both loads fail, the error names both reasons.
 - Fix (READALOUD-7): **the engine takes a synthesis call with the version 2 parameter size** again (the interface contract of `src/tools/QbAi.h`).
@@ -215,7 +215,7 @@ Manual in the program) describes every function.
 - Fix (LIVESYNC-4): **a forged checkpoint cannot name a host.** A checkpoint of a shortened chain is checked against the step it replaces (its host and state must be the same) and is always signed by a member.
 - Fix (LIVESYNC-6): **File > Options > Live Sync marks the devices that still have to be paired again** ("pair again") because they were paired before 0.100.0 and keep this device announcing a name that does not change.
 - Fix (LIVESYNC-7): **the wallet is written and read without Qt's JSON classes**, so no copy of a secret stays as text in freed memory, and no core file is written for the program while a wallet is unlocked (Linux).
-- Fix (LIVESYNC-8): **a received large file is copied in pieces also while a window of a shared project is open** (the decision is made per path, not per program). An encrypted project still passes it through memory.
+- Fix (LIVESYNC-8): **a received large file is copied in pieces also while a window of a shared project is open** (the decision is made per path, not per program). (An encrypted project's file is encrypted in pieces too: see "The findings that were fixed only in part, finished" below.)
 - Fix (LIVESYNC-9): **the Join window keeps the reason why a join failed** until you choose another project or try again, and rebuilds its list only when the list changed.
 - Fix (LIVESYNC-10): **paired devices whose clocks differ by up to 12 hours still find each other** (before: one hour).
 - Fix (LIVESYNC-13): **Compare in Recovery Drafts writes the draft's text to the program's private folder** for an encrypted project, not to the shared temporary folder.
@@ -243,6 +243,17 @@ Manual in the program) describes every function.
 - Fix (REST-11): **changing the program's language no longer changes the language your texts are checked in** without asking: after the dictionary download a question of its own ("Check the spelling of your texts in French from now on?", default No) decides, and the open editors are told.
 - Fix (REST-12): **the pronunciation list is prepared once** and not for every sentence (the comparison itself was already done without copies).
 - Suite `v0100t`.
+
+**The findings that were fixed only in part, finished (suite `v0100x` and the suites named below)**
+
+- Fix (TRANSCRIPTION-6): **a recording is read and turned into 16 kHz sound in the engine's worker thread**, not in the window's. Transcribe returns at once; a file that cannot be read is told as the run's fault, and Cancel stops the reading.
+- Fix (TRANSCRIPTION-12): **Cancel returns at once, also while the model is still loading** (or the file is being read). The run ends there; what the worker still holds of it (the load, the waiting pieces) carries the old run's number and is dropped. The model that was loaded stays loaded for the next run.
+- Fix (TRANSCRIPTION-13): **the check of a model file of one's own asks the program's memory rule first** (the same rule as for a model that is used; "not checked now" with the reason when the memory is needed elsewhere), and the check process runs with an address-space limit that follows the model's size and a processor-time limit (Linux).
+- Fix (TRANSCRIPTION-14): **the Transcriptions tab no longer looks at the model file in the window's thread**: the file is looked at in a thread of its own now and then (only while the tab is shown), so a model on a slow network drive cannot stall typing.
+- Fix (LIVESYNC-8): **a received large file of an encrypted project is encrypted in pieces** (from file to file, the same OpenPGP file as before), never held whole in memory; the save batch and the blob store use it.
+- Fix (MODELS-8): **checking what an earlier, stopped download left (the kept part, the finished parts, the joined file) runs in a thread of its own**; the download window says "Checking what was downloaded..." and Cancel works during the check.
+- Fix (REST-5): **the key store no longer holds the window**: remembering and forgetting a passphrase go on in the background (the Options page and the unlock dialog continue when the store has answered), and when the window must wait for a key read (opening an encrypted project) a small note with **Stop waiting** appears after a few seconds. A passphrase that the store takes after the writer stopped waiting is removed again.
+- Fix (KOKORO-5): **the German job of the workflow that builds the Kokoro models installs from a hash-locked list** (`tools/models/models-7-lock.txt`: every package, the dependencies too, with the SHA-256 of the wheels; `--require-hashes --no-deps`), PyPI alone; torch comes from PyTorch's CPU index alone and its wheel's SHA-256 is printed in the run's summary and compared with `tools/models/models-7-torch.sha256` once that file exists.
 
 ## 0.99.0 beta (2026-11-27)
 

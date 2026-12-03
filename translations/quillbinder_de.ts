@@ -54,6 +54,14 @@
         <source>The recording could not be written to %1: %2. What was recorded up to %3 s is kept.</source>
         <translation>Die Aufnahme konnte nicht nach %1 geschrieben werden: %2. Was bis %3 s aufgenommen wurde, bleibt erhalten.</translation>
     </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The recording could not be read.</source>
+        <translation>Die Aufnahme konnte nicht gelesen werden.</translation>
+    </message>
 </context>
 <context>
     <name>Handwriting</name>
@@ -5863,6 +5871,14 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
         <translation>Eine eigene Modelldatei wird unter Android nicht unterstützt: Die Prüfung braucht einen zweiten Prozess des Programms. Das verwendete Modell bleibt.</translation>
     </message>
+    <message>
+        <source>%1 is not checked now: %2</source>
+        <translation>%1 wird jetzt nicht geprüft: %2</translation>
+    </message>
+    <message>
+        <source>this computer does not have the memory for it at the moment.</source>
+        <translation>dieser Computer hat im Moment nicht genug Speicher dafür.</translation>
+    </message>
 </context>
 <context>
     <name>WebImporter</name>
@@ -6705,6 +6721,10 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     <message>
         <source>The catalog has no models for this function yet.</source>
         <translation>Der Katalog enthält für diese Funktion noch keine Modelle.</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Heruntergeladenes wird geprüft …</translation>
     </message>
 </context>
 <context>
@@ -24148,6 +24168,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>no key store</source>
         <translation>kein Schlüsselspeicher</translation>
     </message>
+    <message>
+        <source>You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
+        <translation>Sie haben nicht weiter auf den Schlüsselspeicher des Systems gewartet, daher wurde die Passphrase nicht gespeichert. Falls der Speicher sie doch noch annimmt, wird sie wieder entfernt.</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system's key store.</source>
+        <translation>Sie haben nicht weiter auf den Schlüsselspeicher des Systems gewartet.</translation>
+    </message>
 </context>
 <context>
     <name>qb::dictionaries</name>
@@ -26723,6 +26751,21 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
         <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::ui::ProjectCrypto</name>
+    <message>
+        <source>Waiting for the key store</source>
+        <translation>Warten auf den Schlüsselspeicher</translation>
+    </message>
+    <message>
+        <source>Quillbinder is waiting for the system's key store (%1). It may be asking for the password of your wallet or keyring in a window of its own.</source>
+        <translation>Quillbinder wartet auf den Schlüsselspeicher des Systems (%1). Möglicherweise fragt er in einem eigenen Fenster nach dem Passwort Ihrer Wallet oder Ihres Schlüsselbunds.</translation>
+    </message>
+    <message>
+        <source>Stop waiting</source>
+        <translation>Nicht weiter warten</translation>
     </message>
 </context>
 </TS>

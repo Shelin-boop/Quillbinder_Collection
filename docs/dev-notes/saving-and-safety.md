@@ -13,6 +13,15 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - `CrashDialogs.cpp`: `g_encryptedSeen` (sticky for the session); the recent-project actions carry the property `qbSensitive`.
 - The Read Aloud page's `shown()` sets `presetId` only when `controlsMatchPreset()`; the page's `m_presetId` stays the list's selection.
 
+## Key store without waiting, streaming seal (0.100.0, REST-5 and LIVESYNC-8 finished)
+
+- `KeyStore::readAsync/writeAsync/removeAsync(entry, context, done)`: the answer always arrives through `context`'s event loop; `Pending::stop()` ("Stop waiting") answers at once and drops the late answer; a write that the store takes after
+  being stopped is removed again. `SystemStore` runs `run()` in a thread of its own; `FallbackStore` asks the system store that way and the wallet (its unlock prompt belongs to the window's thread) in the callback. The sync calls stay for threads
+  that have to wait anyway (and for the tests); on the window's thread they show the program's wait window after `QB_TEST_KEYSTORE_ASK_MS` (3 s) through `KeyStore::setWaitHandler` (set by `ui::connectWindow`).
+  Not made asynchronous: `crypto::accessFor` (opening an encrypted project reads the key before the window can go on; its callers return a yes or no at once), so it keeps the modal "Stop waiting" window.
+- `vault::sealFile(plainSource, decidesPath, outPath, ...)` encrypts from file to file through RNP's stream (`KeyRing::encryptFile`), asks the write gate like `seal()`, honors `QB_TEST_SEAL_FAILS`. `Batch::stageFile` uses it for a plain
+  source and an encrypted target (`stageImpl(..., sealFromFile)`: the waiting file is the encrypted stream, its SHA-256 is taken from it); `BlobHub::finishIn` too. Decryption of big files was already by file (`vault::copy`, `plainPath`).
+
 ## The key store's wait (0.100.0, S-Z01)
 
 `SystemStore::run` (`core/crypto/KeyStore.cpp`) waits for QtKeychain's job in a local event loop; it used to wait without end, so a desktop whose Secret Service
