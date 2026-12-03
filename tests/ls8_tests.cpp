@@ -819,6 +819,32 @@ static qint64 percentile(QList<qint64> v, double p)
     return v.at(qMin<int>(v.size() - 1, int(std::ceil(p * v.size())) - 1));
 }
 
+// item 132: a commit of texts alone leaves the project file as it is (the counts are written later, the way of the autosave)
+static void testTextCommitLeavesProjectFile(const QString &base)
+{
+    std::printf("== the host's commit of a text does not rewrite the project file\n");
+    QString err;
+    auto proj = Project::create(base + "/hostcost", "Cost", &err);
+    QStringList ids;
+    for (int i = 0; i < 20; ++i) {
+        BinderItem *it = proj->model()->createItem(proj->draft(), -1, ItemType::Text, QStringLiteral("Doc %1").arg(i));
+        proj->docs()->text(it->id)->setPlainText(QStringLiteral("some words %1\n").arg(i));
+        ids << it->id;
+    }
+    proj->save(&err);
+    proj->docs()->saveDirty(&err);
+    const QString folder = proj->folderPath();
+    proj.reset();
+    qb::collab::ProjectHostBackend be(folder);
+    check(be.open(&err), QStringLiteral("the host's project opens"), err);
+    const QString idx = QDir(folder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files).first().absoluteFilePath();
+    const QByteArray before = readBytes(idx);
+    const QString rel = QStringLiteral("content/") + ids.first() + QStringLiteral("/text.md");
+    writeBytes(folder + "/" + rel, "a changed text with more words in it\n");
+    check(be.afterCommit({}, {rel}, {}, &err), QStringLiteral("the commit of one text is done"), err);
+    check(readBytes(idx) == before, QStringLiteral("the project file was not written again for a commit of one text"));
+}
+
 static void testLatencySmoke()
 {
     std::printf("== a change reaches the other copy (in-memory smoke run)\n");
@@ -1409,6 +1435,7 @@ int main(int argc, char **argv)
     testJobRecovery();
     testRestoreNewProject(tmp.path());
     testSecurity(tmp.path());
+    testTextCommitLeavesProjectFile(tmp.path());
     testLatencySmoke();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;

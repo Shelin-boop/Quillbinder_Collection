@@ -32,6 +32,9 @@ constexpr qint64 kMaxJson = 1024 * 1024;
 constexpr qint64 kMaxDataBytes = 256 * 1024;
 constexpr int kDataHeader = 16 + 8;
 constexpr int kMaxControlPerSecond = 200;
+// the three messages of a file transfer (BLOB_GET, BLOB_PUT, BLOB_DONE) have a budget of their own: a copy of a project of
+// many documents fetches one file after the other, and a fast link carries hundreds of them a second (0.100.0, item 132)
+constexpr int kMaxBlobControlPerSecond = 5000;
 } // namespace limits
 
 enum class FrameError { None, BadFrame, TooBig, RateLimit };
@@ -52,10 +55,11 @@ public:
     qint64 pending() const { return buffer.size(); }
 
 private:
-    bool allowControl();
+    bool allowControl(bool blobTransfer);
     std::function<qint64()> clock;
     QByteArray buffer;
     QList<qint64> stamps; // times of the control frames of the last second
+    QList<qint64> blobStamps; // the same for the messages of file transfers
     FrameError err = FrameError::None;
 };
 

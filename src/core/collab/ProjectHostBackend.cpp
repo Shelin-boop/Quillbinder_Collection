@@ -67,7 +67,13 @@ bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPa
         }
         structural = true;
     } else {
-        m_project->acknowledgeIndexOnDisk();
+        // the project file on disk changed only when operations were applied to it (or it was put); a commit of texts alone
+        // leaves it as the last save wrote it, and reading and hashing a large file again would cost time per commit (0.100.0, item 132)
+        bool indexTouched = !ops.isEmpty();
+        for (const QString &p : putPaths + removedPaths)
+            indexTouched = indexTouched || classify(p).kind == PathKind::Index;
+        if (indexTouched)
+            m_project->acknowledgeIndexOnDisk();
         DocumentStore *store = m_project->docs();
         if (store) {
             for (const QString &id : docIds | noteIds)
@@ -81,7 +87,10 @@ bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPa
             m_project->objects()->load();
     }
     QString saveErr;
-    bool ok = m_project->save(&saveErr);
+    // a commit of texts alone changes only the word counts of the project file: they are written with the next full save or
+    // a minute after the last write (the way of the autosave), not with every commit; the whole file was read, built, hashed
+    // and written for each commit (about 0.2 s at 1,000 documents)
+    bool ok = structural || !ops.isEmpty() || reopen ? m_project->save(&saveErr) : m_project->autosave(&saveErr);
     if (!ok && error)
         *error = saveErr;
     // the list of documents follows the binder: it is written whenever the structure changed

@@ -110,7 +110,7 @@ v0100h 47
 v0100p 36
 mmfmt 47
 ls2 91
-ls1 162
+ls1 165
 welcdark 33
 ls3 139
 ls4 242
@@ -118,7 +118,7 @@ ls5 211
 ls6 215
 ls7 158
 lsroute 15
-ls8 92
+ls8 95
 ls9 96
 ls10 139
 v0100a 30

@@ -5,6 +5,27 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.100.0: the host's cost per commit in a large project (item 132)
+
+Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 --host-time` (two projects of 1,000 documents, project file
+4.0 MiB, 2 cores, localhost; host time on the thread that commits, which is the window's thread when the program hosts itself).
+
+- **A fault found on the way**: a copy of a project of about 100 documents or more never got ready. Every file of the copy costs three control
+  messages (`BLOB_GET`, `BLOB_PUT`, `BLOB_DONE`) and a fast link carried more than the 200 control frames a second that `FrameReader` allows, so the
+  receiver closed the link with `RATE_LIMIT` at once and again at each try. The three file messages now have a budget of their own
+  (`limits::kMaxBlobControlPerSecond`, 5000 a second); everything else keeps 200. Check: `ls1` (`testFrames`).
+- **Before the fix**: a commit of texts alone cost p50 188 ms / p95 239 ms for the project file (read and hashed twice, built, written: only
+  the word counts had changed) plus the ledger, 229 ms / 279 ms together (plain). That stalls typing, so `ProjectHostBackend::afterCommit`
+  no longer reads the project file when no operation and no index path came with the commit, and saves like the autosave (`Project::autosave`:
+  the counts are written with the next full save or a minute after the last write) when the commit is texts alone. Check: `ls8`
+  (`testTextCommitLeavesProjectFile`, fails without the fix).
+- **After the fix, per commit** (plain): project file part p50 0.35 ms / p95 0.46 ms / max 0.62 ms; the ledger of authored commits, rewritten whole
+  at its full 10,000 entries, p50 38 ms / p95 44 ms / max 45 ms. Encrypted: project file part p50 0.51 ms / p95 0.68 ms; ledger p50 83 ms /
+  p95 96 ms / max 98 ms. Edit to the host's confirmation on the typing device (plain) p95 456 ms, control message p95 4 ms.
+- **Left as it is**: the ledger's rewrite (plain 38 to 45 ms, encrypted 83 to 98 ms) is under the 100 ms line but is the largest part now and
+  grows with the sealing; an append-only ledger would remove it. A structural commit (operations on the binder) still writes the whole project file.
+- Joining: the copy of both 1,000-document projects took 2.8 s (plain) and 3.5 s (encrypted) for the typing device.
+
 ## 0.100.0: the faults of the system test's Live Sync cases (part a)
 
 - **A follower that may not write makes its editors read-only** (S-F06): `Follower::isReadOnly()` (Live Sync off: `MainWindow::liveSyncOpenWithoutService`;

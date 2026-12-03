@@ -87,13 +87,14 @@ FrameReader::FrameReader(std::function<qint64()> nowMs) : clock(std::move(nowMs)
         clock = [] { return QDateTime::currentMSecsSinceEpoch(); };
 }
 
-bool FrameReader::allowControl()
+bool FrameReader::allowControl(bool blobTransfer)
 {
     const qint64 now = clock();
-    while (!stamps.isEmpty() && now - stamps.first() >= 1000)
-        stamps.removeFirst();
-    stamps.append(now);
-    return stamps.size() <= limits::kMaxControlPerSecond;
+    QList<qint64> &list = blobTransfer ? blobStamps : stamps;
+    while (!list.isEmpty() && now - list.first() >= 1000)
+        list.removeFirst();
+    list.append(now);
+    return list.size() <= (blobTransfer ? limits::kMaxBlobControlPerSecond : limits::kMaxControlPerSecond);
 }
 
 QList<Frame> FrameReader::feed(const QByteArray &bytes)
@@ -137,12 +138,13 @@ QList<Frame> FrameReader::feed(const QByteArray &bytes)
         pos += 4 + len;
         if (kind == Frame::Json) {
             bool ok = false;
-            f.object(&ok);
+            const QString type = f.object(&ok).value(QStringLiteral("t")).toString();
             if (!ok) {
                 err = FrameError::BadFrame; // not a JSON object
                 break;
             }
-            if (!allowControl()) {
+            const bool blob = type == QLatin1String("BLOB_GET") || type == QLatin1String("BLOB_PUT") || type == QLatin1String("BLOB_DONE");
+            if (!allowControl(blob)) {
                 err = FrameError::RateLimit;
                 break;
             }
