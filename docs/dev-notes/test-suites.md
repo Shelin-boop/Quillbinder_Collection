@@ -936,6 +936,12 @@ version 1 refused, a fake peer that sends the HELLO of 0.99.x (switch `QB_LS_HEL
 legacy (kept, not trusted, not announced, the mark kept when the file is saved, pairing again makes a normal record). The checkpoint's "join again" is checked in `ls6`;
 the old `ls2` and `v0100b` checks follow the new version.
 
+LIVESYNC-11 and -5 (0.100.0): a device with two pairings (keys of each, one announced id per peer, the ids differ and change by the hour, the peer finds only its own, after one is
+removed the other still finds the device and the removed one finds none of the next 30 hours' ids, the other's `peers.json` is unchanged, a record with one key is legacy);
+then over real TLS: a client that never knocks, and one with a wrong secret or a pairing request with the window closed, get `NOT_PAIRED` and learn no key, pin or id; the
+certificate it saw is not the device's, holds neither its key nor its pin, and is another on each connection; a paired device reaches Ready and learns the key inside; a forged
+proof is `IDENTITY_MISMATCH`; the secret of a pairing does not let another key in; pairing over TLS with the window open and closed.
+
 ## v0100n (0.100.0: Live Sync, the third audit)
 
 `qb_v0100n_tests` (no display; seconds; the forged-checkpoint part is skipped without the Botan TLS pack, the wallet part without the wallet). A

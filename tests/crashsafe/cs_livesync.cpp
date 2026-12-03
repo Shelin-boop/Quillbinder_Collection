@@ -342,9 +342,11 @@ public:
     // the devices were paired before (every one with every other), as Pair a Device leaves it
     void pairAll()
     {
-        for (auto &a : devs) {
+        for (size_t i = 0; i < devs.size(); ++i) {
+            auto &a = devs[i];
             col::net::PeerStore ps(a->lsdir);
-            for (auto &b : devs) {
+            for (size_t j = 0; j < devs.size(); ++j) {
+                auto &b = devs[j];
                 if (a == b)
                     continue;
                 col::net::PeerRecord r;
@@ -353,6 +355,12 @@ public:
                 r.name = b->name;
                 r.instanceId = b->instance;
                 r.pairedAt = QDateTime::currentSecsSinceEpoch();
+                // the two keys of this pairing (0.100.0: one made by each side; the same on both sides by the order of the pair)
+                const auto key = [](size_t from, size_t to) {
+                    return QCryptographicHash::hash(QByteArray("cs-key-") + QByteArray::number(qulonglong(from)) + '>' + QByteArray::number(qulonglong(to)), QCryptographicHash::Sha256).left(16);
+                };
+                r.myKey = key(i, j);
+                r.discoveryKey = key(j, i);
                 ps.add(r);
             }
         }

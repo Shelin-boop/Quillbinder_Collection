@@ -857,6 +857,12 @@ static bool makeCluster(const QString &tmp, const QString &app, const QString &t
             r.name = c[j].name;
             r.instanceId = c[j].instance;
             r.pairedAt = 1700000000 + j;
+            // the two keys of the pairing of i and j (the same on both sides, by the order of the pair)
+            const auto key = [](int from, int to) {
+                return QCryptographicHash::hash(QByteArray("ls10-key-") + QByteArray::number(from) + '>' + QByteArray::number(to), QCryptographicHash::Sha256).left(16);
+            };
+            r.myKey = key(i, j);
+            r.discoveryKey = key(j, i);
             ps.add(r);
         }
     }

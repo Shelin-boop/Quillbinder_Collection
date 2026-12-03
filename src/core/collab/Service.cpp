@@ -200,8 +200,8 @@ Service::Service(const Config &config, QObject *parent)
     });
     m_status = std::make_unique<ServiceStatus>(this); // (stable from here on: the screens connect to it before the service runs)
     connect(&m_pairWindow, &net::PairingWindow::closed, this, [this] {
-        if (m_discovery)
-            m_discovery->setPairingOpen(false);
+        m_pairId.clear();
+        refreshAnnouncedId();
     });
 }
 
@@ -243,6 +243,7 @@ bool Service::start(QString *error)
     m_scopedClock = std::make_unique<ScopedClock>(m_clock); // what the sessions do on a tick is the service's work
     m_peers = std::make_unique<net::PeerStore>(m_cfg.dir);
     connect(m_peers.get(), &net::PeerStore::changed, this, &Service::devicesChanged);
+    connect(m_peers.get(), &net::PeerStore::changed, this, &Service::refreshAnnouncedId); // (a device that is removed stops being announced to)
     m_registry = std::make_unique<Registry>(m_cfg.dir);
     if (m_cfg.listen) {
         net::TrustPolicy trust = memberTrust();
@@ -256,10 +257,7 @@ bool Service::start(QString *error)
     if (m_cfg.discovery) {
         m_discovery.reset(Discovery::createUdp());
         if (m_discovery && m_discovery->start() && m_server)
-            {
-                m_announced = announcedNow();
-                m_discovery->publish(m_announced, m_server->port(), m_pairWindow.isOpen());
-            }
+            refreshAnnouncedId();
         if (m_discovery) {
             connect(m_discovery.get(), &Discovery::peerFound, this, &Service::discoveredChanged);
             connect(m_discovery.get(), &Discovery::peerChanged, this, &Service::discoveredChanged);
@@ -1633,7 +1631,7 @@ void Service::connectClient(Proj *p)
         return;
     }
     const auto target = where.at(p->addressTurn++ % where.size());
-    TlsLink *link = TlsLink::connectTo(target.first, target.second, m_id, TrustPolicy::pinned(rec.pin), this);
+    TlsLink *link = TlsLink::connectTo(target.first, target.second, m_id, TrustPolicy::pinned(rec.pin, m_peers.get()), this);
     p->link = link;
     const QString uuid = p->entry.uuid;
     connect(link, &Link::stateChanged, this, [this, uuid, link, target](Link::State st) {
@@ -1729,6 +1727,28 @@ net::TrustPolicy Service::memberTrust()
             return Trust::Pairing;
         return isServer ? Trust::Unknown : TrustPolicy::Reject;
     };
+    // 0.100.0: a connection shows the device key only to a device that knows a secret of this one: the secret of a pairing, or the
+    // one made from this device's own pin (the devices of a shared project that never paired with each other)
+    t.knockKeys = [this] {
+        QList<TrustPolicy::KnockKey> l;
+        for (const net::PeerRecord &r : m_peers->peers()) {
+            const QByteArray sec = r.pairSecret();
+            if (!sec.isEmpty())
+                l.append({sec, r.pin});
+        }
+        return l;
+    };
+    // (only while a project has a member that is no paired device: the others know a pairing's secret, and a removed device
+    // that knew this device's pin must not be able to make it show itself)
+    t.acceptOwnPin = [this] {
+        for (const Proj *p : m_projects)
+            if (p->auth)
+                for (const Member &mb : p->auth->membership().members)
+                    if (mb.id != m_id->deviceId() && !m_peers->contains(mb.pin()))
+                        return true;
+        return false;
+    };
+    t.pairingOpen = [this] { return m_pairWindow.isOpen(); };
     return t;
 }
 
@@ -2002,7 +2022,7 @@ void Service::meshDial(Proj *p, const Member &mb)
     const auto target = where.at(mp.turn++ % where.size());
     const QString uuid = p->entry.uuid;
     const QString device = mb.id;
-    TlsLink *link = TlsLink::connectTo(target.first, target.second, m_id, TrustPolicy::pinned(mb.pin()), this);
+    TlsLink *link = TlsLink::connectTo(target.first, target.second, m_id, TrustPolicy::pinned(mb.pin(), m_peers.get()), this);
     mp.dialing = link;
     connect(link, &Link::stateChanged, this, [this, uuid, device, link, target](Link::State st) {
         Proj *q = m_projects.value(uuid);
@@ -2230,21 +2250,40 @@ QString Service::fingerprint() const
 
 qint64 Service::announceHour() const { return (m_clock ? m_clock->wallMs() : QDateTime::currentMSecsSinceEpoch()) / 3600000; }
 
-QString Service::announcedNow() const
+QList<Discovery::Pub> Service::announcedNow()
 {
-    // the id of this hour (0.100.0: the fixed instance id is never announced; devices paired by 0.99.x are not used)
-    return net::DeviceIdentity::announcedId(m_id->discoveryKey(), announceHour());
+    // 0.100.0 (LIVESYNC-11): one id of this hour for each paired device, made with the key made for that device; devices paired by
+    // 0.99.x are not used. While the pairing window is open one more id (random, for the window alone) invites pairing.
+    QList<Discovery::Pub> l;
+    const qint64 hour = announceHour();
+    for (const net::PeerRecord &r : m_peers->peers()) {
+        const QString id = r.announcedFor(hour);
+        if (!id.isEmpty())
+            l.append({id, false});
+    }
+    if (m_pairWindow.isOpen() && !m_pairId.isEmpty())
+        l.append({m_pairId, true});
+    return l;
 }
 
 void Service::refreshAnnouncedId()
 {
-    if (!m_discovery || !m_server || !m_discovery->published())
+    if (!m_discovery || !m_server || !m_discovery->running())
         return;
-    const QString now = announcedNow();
-    if (now == m_announced)
+    if (m_pairWindow.isOpen() && m_pairId.isEmpty())
+        m_pairId = net::DeviceIdentity::newDiscoveryKey().toHex();
+    const QList<Discovery::Pub> now = announcedNow();
+    QStringList ids;
+    QString key;
+    for (const Discovery::Pub &p : now) {
+        ids << p.id;
+        key += p.id + (p.pairing ? QLatin1String("!") : QLatin1String(" "));
+    }
+    if (key == m_announcedKey && m_discovery->published() == !now.isEmpty())
         return;
-    m_announced = now;
-    m_discovery->publish(now, m_server->port(), m_pairWindow.isOpen()); // (the old id says goodbye)
+    m_announcedKey = key;
+    m_announced = ids;
+    m_discovery->publishSet(now, m_server->port()); // (an id that is not announced any more says goodbye)
 }
 
 QList<Service::DiscoveredPeer> Service::discovered() const
@@ -2253,7 +2292,7 @@ QList<Service::DiscoveredPeer> Service::discovered() const
     if (!m_discovery)
         return l;
     for (const mdns::PeerInfo &pi : m_discovery->peers()) {
-        if (pi.id == m_announced)
+        if (m_announced.contains(pi.id))
             continue;
         DiscoveredPeer d;
         d.key = pi.id;
@@ -2290,7 +2329,7 @@ void Service::fetchRemoteProjects()
                 }
         if (address.isEmpty())
             continue;
-        TlsLink *link = TlsLink::connectTo(address, port, m_id, TrustPolicy::pinned(r.pin), this);
+        TlsLink *link = TlsLink::connectTo(address, port, m_id, TrustPolicy::pinned(r.pin, m_peers.get()), this);
         const QString devId = r.deviceId(), devName = r.name;
         connect(link, &Link::stateChanged, this, [link](Link::State st) {
             if (st == Link::State::Ready)
@@ -2565,8 +2604,8 @@ bool Service::openPairing(QString *why)
 {
     if (!m_pairWindow.open(why))
         return false;
-    if (m_discovery)
-        m_discovery->setPairingOpen(true);
+    m_pairId = net::DeviceIdentity::newDiscoveryKey().toHex();
+    refreshAnnouncedId();
     return true;
 }
 

@@ -11,6 +11,11 @@ Manual in the program) describes every function.
 - Devices paired with 0.99.x are not used any more: the Live Sync page marks them "pair again" and they are paired again once. This device no longer announces a fixed id for them.
 - A device that was away for so long that the other devices shortened their record of who hosted is told to leave the project and join it again.
 
+**Live Sync: a key for each paired device, and the device's key hidden from strangers (LIVESYNC-11, LIVESYNC-5)**
+
+- Each pairing has keys of its own. This device announces on the network one hourly name for each paired device, and only that device can recognize it. Removing a device ends only its keys: the other paired devices keep finding this device, also those that are offline, and nothing has to be done on them. A device removed earlier can no longer recognize any name this device announces. Pairings made with an earlier 0.100.0 test build (one key for all devices) are marked "pair again".
+- A device no longer shows its long-lived certificate to whoever connects. The connection starts with a throwaway certificate that is new every time; the device's own key is proved only inside the encrypted channel, and only to a device that shows it is paired. Someone on the network who is not paired sees nothing that identifies the device across networks. A proof that does not fit ends the connection. Pairing is as before (the six digits); the device's key is shown to a device that asks only while the pairing window is open.
+
 **Less text on the settings pages (item 143)**
 
 - The pages of File > Options keep their controls and at most one short line; the long explanations are now tool tips of the control they explain, or (for the AI functions) are in **Help > About**.

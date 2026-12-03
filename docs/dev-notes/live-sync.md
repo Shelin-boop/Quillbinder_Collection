@@ -247,10 +247,7 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   with no common step is refused ("another founding"), so a device that is behind the checkpoint pairs again.
 - **Pairing names.** `PairingSession::setDisplayName` (the service gives the name chosen in the options); the identity's own name is the
   fallback.
-- **Announced id (AU-23).** `DeviceIdentity::discoveryKey()` (16 random bytes in `device.json`, `dsk`) goes to the other device in `PAIR_CONFIRM`
-  with a "match" only, and is kept in `peers.json` (`dsk`). The announced id is `announcedId(key, hour)`, republished by `Service::refreshAnnouncedId`
-  (called each second from the presence timer; `Discovery::publish` says goodbye for the old id); `PeerRecord::announces` accepts the hour before, this
-  one and the next. A peer with no key keeps matching on its instance id and, while one exists, this device announces its instance id.
+- **Announced id (AU-23).** Superseded by the per-pairing keys of 0.100.0 (section "Discovery keys per pairing and the hidden device key" below).
 - **Socket (AU-24).** `LocalLink::serverName` returns a path in `QStandardPaths::RuntimeLocation` (when it exists and the path is shorter than
   100 bytes), else the plain name as before; `LocalServer::listen` sets the file's rights to the owner's.
 - **Snapshot titles (AU-22).** `snapshots::displayTitle` translates the two titles the host makes (context `qb::snapshots`); the project keeps
@@ -267,9 +264,8 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
 - **Socket** (LIVESYNC-3): `LocalLink::serverName` never returns a bare name on Unix: runtime folder, else `<GenericCache>/qb-ls`, else `~/.qb-ls` (0700, owner and
   not-a-link checked); `peerIsSelf` (SO_PEERCRED) is checked on accept, on connect and in `isServed`. `legacyServerName` is where 0.99.0 listened (LIVESYNC-15).
 - **Checkpoint** (LIVESYNC-4): `verifyChain` compares a checkpoint's host and base state with the trusted step of its epoch and always checks its signature.
-- **Not changed**: LIVESYNC-5 (the long-lived certificate is shown before trust is known: a per-session certificate needs a new pairing protocol),
-  LIVESYNC-11 (a new discovery key cannot reach devices that are offline without breaking their way to find this device). Written as known limits in the manual
-  and `design-decisions.md`. LIVESYNC-6 and -12 were done by the protocol version below.
+- **Not changed then**: LIVESYNC-5 and -11, done in 0.100.0 by the section "Discovery keys per pairing and the hidden device key" below. LIVESYNC-6 and -12 were
+  done by the protocol version below.
 
 ## 0.100.0: no compatibility with 0.99.x (protocol version 2; LIVESYNC-6, -12)
 
@@ -286,3 +282,35 @@ difference). It writes `results.txt` with p50, p95, p99 and the maximum. The num
   ends before a checkpoint cannot anchor the new chain: `Authority::onAuthority` checks the chain alone (the checkpoint's signature by a member) and emits
   `rejoinNeeded` instead of refusing an unknown device; `Service` shows a notice that the project has to be left and joined again. LIVESYNC-4's checks are unchanged.
 - **Test switch**: `QB_LS_HELLO_V` sets the version of the HELLO a test build sends (a fake peer of another version; suite `v0100u`).
+
+## 0.100.0: discovery keys per pairing and the hidden device key (LIVESYNC-11, LIVESYNC-5; wire version unchanged, 2)
+
+0.100.0 refuses 0.99.x anyway, so the wire changed inside protocol version 2 (an earlier 0.100.0 test build and this one do not talk).
+
+- **Keys per pairing** (LIVESYNC-11). The device has no key of its own for discovery any more (`device.json` no longer keeps `dsk`; an old one is dropped). Each
+  `PairingSession` makes `myKey` (`DeviceIdentity::newDiscoveryKey`, 16 random bytes) and sends it in `PAIR_CONFIRM` with a "match" only; `PeerRecord`
+  keeps `myKey` (made here, for that peer) and `discoveryKey` (the one the peer made for this device) in `peers.json` (`mykey`, `dsk`; file version 3).
+  A record without both keys (0.99.x, or a 0.100.0 test build with one key for all) reads as `legacy` (pair again). The id announced for a peer is
+  `announcedId(myKey, hour)` (`PeerRecord::announcedFor`); a peer finds a device with `announces(id, hour)` (its `discoveryKey`, hours -12 to +12).
+  `Service::announcedNow` returns one id per non-legacy peer (a handful at most) and, while the pairing window is open, one random id of the window
+  with the pairing flag; `refreshAnnouncedId` (presence timer, and whenever `peers.json` or the window changes) publishes the set with
+  `Discovery::publishSet` (one mDNS instance per id; an id that is no longer announced says goodbye). Unpairing (`PeerStore::remove`) drops the record, so
+  its key is no longer used for any future hour; the other peers' records are not touched, so devices that are offline need nothing. With no peers and no
+  window nothing is published.
+- **Throwaway certificate** (LIVESYNC-5). `TlsLink` makes a new ECDSA P-256 key and certificate for each connection (`Impl::ephemeral`); the TLS handshake
+  accepts any well formed self-signed certificate and trusts nothing by it. The device key signs inside the channel (`TlsLink.h` has the sequence):
+  KNOCK (client; HMAC of the exporter `key_material_export("QB-LS-CHANNEL-1")` under each secret it shares with the server, or `pair:true`), the server's ID
+  (public key + signature over `QB-LS-ID-S1 || binding`), the client's ID (signature over `QB-LS-ID-C1 || binding || server pin`), then the HELLO
+  as before. The exporter differs in every TLS session, so a proof cannot be replayed or relayed. A signature that does not verify ends the link with
+  `IDENTITY_MISMATCH`. A server answers a knock that no secret fits (or `pair` with the window closed) with `NOT_PAIRED` and shows nothing.
+- **Secrets** (`TrustPolicy::knockKeys`). A pairing's secret is `pairSecret(myKey, discoveryKey)` (a hash of the two keys in sorted order: both sides
+  get the same). Devices of one project that never paired with each other knock with `pinSecret(pin of the server)`; a server accepts it for anyone
+  (`Service::memberTrust` adds the secret of its own pin) and then decides by the client's proved key (membership). So a device is shown only to
+  a device that knows a secret: a pairing's key, or its pin. **Limit**: a device that knows the pin (a removed member of a shared project, that never paired)
+  can still make a server show itself; the pin identifies the device anyway. A secret of a pairing belongs to that peer's pin: a link whose proved key is
+  another is refused (`claimedPin`).
+- **Pairing**: the client has no secret, it sends `pair:true`; a server whose window is open (`TrustPolicy::pairingOpen`) shows its key, then the guest
+  shows its own. The key of a device is thus shown to anyone who asks only while the writer has opened the window (a deliberate, two-minute act), because the
+  codes are made from both keys. The code comparison is unchanged.
+- **Test hooks**: `TlsLink::setNoKnockForTest`, `setForgedProofForTest`, `tlsPeerCertificate`; `PeerRecord::makeKeys` for a pair of records. Suite `v0100u`
+  (per-peer keys, announced ids, a raw client sees only a throwaway certificate, a forged proof, pairing over TLS) and `v0100b` (pairing keys).
