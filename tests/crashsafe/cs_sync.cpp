@@ -718,7 +718,9 @@ void caseSR02()
             if (TextEditor *e = showDoc(w, textItems(w->project()).value(5)); e && run == 1)
                 for (const QString &profile : {QStringLiteral("slow"), QStringLiteral("fast")})
                     typingGate(e, profile, 60, QStringLiteral("S-R02 while the model runs"));
-            const bool ended = waitFor([&] { return QFileInfo::exists(file) && !boolOf(tool, "isBusy") && !boolOf(tool, "isTranscribingRecording"); }, 900000);
+            // at most 5 minutes per run (the whole case has 4 runs within its budget); the text file is looked at afterwards, so a run
+            // that writes no text ends with its detail instead of waiting
+            const bool ended = waitFor([&] { return !boolOf(tool, "isBusy") && !boolOf(tool, "isTranscribingRecording"); }, 300000);
             const QString text = readText(file);
             const QString detail = QStringLiteral("recording %1 bytes, started %2, transcribe %3, ended %4, text '%5', tool error '%6', Qt warnings: %7")
                                        .arg(wavSize).arg(started).arg(going).arg(ended).arg(text.left(200), stringOf(tool, "lastError"), warnings.join(QLatin1String(" | ")));

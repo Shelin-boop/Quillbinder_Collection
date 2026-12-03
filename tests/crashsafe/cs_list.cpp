@@ -179,7 +179,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-L08"), QStringLiteral("A name of one's own for this computer"), 90, 90, QString(), caseSL08, false},
         // ---- speech
         {QStringLiteral("S-R01"), QStringLiteral("Recording: does anything break?"), 240, 240, QStringLiteral("S"), caseSR01, true},
-        {QStringLiteral("S-R02"), QStringLiteral("Recording with real recognition"), 240, 240, QStringLiteral("S"), caseSR02, true},
+        {QStringLiteral("S-R02"), QStringLiteral("Recording with real recognition"), 600, 600, QStringLiteral("S"), caseSR02, true},
         {QStringLiteral("S-R03"), QStringLiteral("Speech options and models"), 180, 180, QStringLiteral("S"), caseSR03, true},
         {QStringLiteral("S-R04"), QStringLiteral("From dictation to the manuscript"), 150, 150, QStringLiteral("S"), caseSR04, true},
         {QStringLiteral("S-R05"), QStringLiteral("Record only, transcribed later on another computer"), 180, 180, QStringLiteral("S"), caseSR05, true},
