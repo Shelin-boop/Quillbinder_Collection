@@ -76,6 +76,8 @@ private:
     modelmem::ModelMemory *m_memory;
     SourceProvider m_provider;
     QThreadPool m_pool;
+    // (STF4c) what the registry's unloader reaches from its work thread; cleared first thing in the destructor
+    std::shared_ptr<modelmem::UnloadGuard<OnnxRecognizer>> m_guard = std::make_shared<modelmem::UnloadGuard<OnnxRecognizer>>();
     QMutex m_mutex;                              // one line at a time; held while loading and reading
     std::unique_ptr<Session> m_session;
     QHash<QString, std::shared_ptr<WordList>> m_lists;

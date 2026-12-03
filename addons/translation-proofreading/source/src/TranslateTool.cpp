@@ -105,6 +105,10 @@ public:
             return false;
         }
         Busy busy(this);
+        {
+            QMutexLocker l(&m_mutex);
+            m_last.insert(slot, qMakePair(model, threads));   // (STF4c) to load it again when the program freed it before a run
+        }
         const QString current = m_raw->loaded(slot);
         bool tracked;
         {
@@ -162,6 +166,10 @@ public:
     }
     void unload(const QString &slot) override
     {
+        {
+            QMutexLocker l(&m_mutex);
+            m_last.remove(slot);   // (STF4c) unloaded on purpose: a run does not load it again
+        }
         const QString current = m_raw->loaded(slot);
         if (current.isEmpty())
             return;
@@ -175,6 +183,8 @@ public:
                     const std::function<bool(int, int)> &progress, QString *error) override
     {
         Busy busy(this);
+        if (!reloadIfFreed(slot, error))
+            return {};
         use(slot);
         return m_raw->run(slot, texts, options,
                           [this, slot, &progress](int done, int total) {
@@ -187,12 +197,16 @@ public:
                                     const RunOptions &options, int count, QString *error) override
     {
         Busy busy(this);
+        if (!reloadIfFreed(slot, error))
+            return {};
         use(slot);
         return m_raw->alternatives(slot, source, current, wordIndex, options, count, error);
     }
     QStringList variants(const QString &slot, const QString &text, const RunOptions &options, int count, QString *error) override
     {
         Busy busy(this);
+        if (!reloadIfFreed(slot, error))
+            return {};
         use(slot);
         return m_raw->variants(slot, text, options, count, error);
     }
@@ -232,6 +246,21 @@ public:
     // (TRANSLATION-1) the program closes: nothing is asked of the program from now on (a call into the program's thread would wait for
     // that thread, which waits for this one)
     void close() { m_closing = true; }
+    // (STF4c) the program's rule freed the slot's model in its work thread after the job loaded it and before this run (that unload
+    // had begun before the job's load said it was used): loaded again once. A run holds Busy, so no later unload takes it now.
+    bool reloadIfFreed(const QString &slot, QString *error)
+    {
+        QPair<ModelFiles, int> last;
+        {
+            QMutexLocker l(&m_mutex);
+            if (!m_last.contains(slot))
+                return true;
+            last = m_last.value(slot);
+        }
+        if (!m_raw->loaded(slot).isEmpty())
+            return true;
+        return load(slot, last.first, last.second, error);
+    }
 
 private:
     // 2.0 (item 144): the model of the slot as this wrapper loaded it. It must not ask the engine (`m_raw->loaded`): the
@@ -300,6 +329,7 @@ private:
     EngineInterface *m_raw;
     mutable QMutex m_mutex;
     QHash<QString, QString> m_slots;   // slot -> model id, as this wrapper loaded them
+    QHash<QString, QPair<ModelFiles, int>> m_last;   // (STF4c) slot -> the model and threads of its last load
     std::atomic_int m_active{0};       // engine calls that use a model now
     std::atomic_bool m_closing{false};
 };

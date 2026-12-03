@@ -5,6 +5,7 @@
 #include "core/KokoroEngine.h"
 #include "core/ModelMemory.h"
 #include "core/ReadAloudAudio.h"
+#include "core/TestSwitches.h"
 #include "core/Zip.h"
 
 #include <QCoreApplication>
@@ -1337,7 +1338,9 @@ protected:
             done(true, QString(), 0);
             return;
         }
-        const int rate = model->sampleRate();
+        if (const int ms = QB_TEST_ENV("QB_READ_ALOUD_START_MS").toInt())   // tests (STF4c): a moment between the look and the reading
+            QThread::msleep(ms);
+        int rate = model->sampleRate();
         double ratio = 0;
         for (int i = 0; i < int(texts.size()) && !cancel.load(); ++i) {
             {
@@ -1350,7 +1353,13 @@ protected:
             QVector<float> pcm;
             QElapsedTimer t;
             t.start();
-            if (!model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err, options)) {
+            bool made = model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err, options);
+            if (!made && !cancel.load() && !model->isLoaded()) {
+                // (STF4c) the registry's idle rule freed the model between two sentences: it is loaded again, once per sentence
+                made = model->load(files, device, &err) && model->synthesize(texts[i], language, voice, nullptr, &cancel, &pcm, &err, options);
+                rate = model->sampleRate();
+            }
+            if (!made) {
                 if (cancel.load())
                     break;
                 done(false, err, 0);

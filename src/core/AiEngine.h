@@ -11,12 +11,16 @@
 // Devices: "auto" (Automatic) takes a graphics card when the model fits into its free memory (the budget its driver reports),
 // else the CPU; or a fixed card ("gpu:<name>"); or "cpu". The cards' figures go to ModelMemory (reportDeviceMemory), and every
 // model is registered there before it loads (requestLoad), so the one rule for the AI's memory applies to it.
+#include "core/ModelMemory.h"
 #include "tools/QbAi.h"
 #include "tools/QbKokoro.h"
 
 #include <QList>
+#include <memory>
 #include <QMutex>
 #include <QObject>
+#include <QPointer>
+#include <QThread>
 #include <QPair>
 #include <QString>
 #include <QStringList>
@@ -117,6 +121,10 @@ public:
     // The devices of the last reading (the CPU first) without asking the engine, for the window's thread; empty before it.
     QList<Device> knownDevices() const;
     bool devicesKnown() const;
+    // 0.100.0 (STF4c): at quit: waits (at most `timeoutMs`, the window's events going on) for a prepare() under way, so that the
+    // program does not end while a thread is inside the engine's load
+    void shutdown(int timeoutMs = 5000);
+    bool prepareThreadRunning() const { return m_prepareThread && m_prepareThread->isRunning(); }
 
 signals:
     void stateChanged();
@@ -135,6 +143,7 @@ private:
     bool m_knownValid = false;
     bool m_preparing = false;
     bool m_prepareDone = false;
+    QPointer<QThread> m_prepareThread;   // STF4c
 };
 
 // What a model consists of: the engine's kind (enum qbai_model_kind) and its files.
@@ -221,6 +230,8 @@ private:
     qbai_model *m_model = nullptr;
     qbkokoro_model *m_kokoro = nullptr;   // 0.100.0: a Kokoro model (kind QBAI_TTS_KOKORO) of libqbkokoro instead of m_model
     std::atomic<int> m_busy{0};
+    // (STF4c) what the registry's unloader reaches from its work thread; cleared first thing in the destructor
+    std::shared_ptr<modelmem::UnloadGuard<Model>> m_guard;
     std::atomic<bool> m_loaded{false};
     std::atomic<bool> m_refused{false};
     mutable QMutex m_infoLock;       // the facts below; held only for a copy

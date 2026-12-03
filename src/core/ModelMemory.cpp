@@ -135,6 +135,15 @@ qint64 ModelMemory::loadedBytes(const QString &where) const
     return sum;
 }
 
+qint64 ModelMemory::pendingBytes(const QString &where, const QString &except) const
+{
+    qint64 sum = 0;
+    for (auto it = m_pending.cbegin(); it != m_pending.cend(); ++it)
+        if (it.key() != except && it->where == where)
+            sum += it->bytes;
+    return sum;
+}
+
 QList<QString> ModelMemory::byAge(const QString &where) const
 {
     QList<QString> out;
@@ -190,12 +199,14 @@ Decision ModelMemory::requestLoad(const QString &id, const QString &name, qint64
     changeBegin();   // the unloads and the load, until the new model is ready (or the load is refused)
     const DeviceFigures fig = device(where);
     if (fig.valid()) {
-        qint64 avail = fig.available;
         const qint64 total = fig.total;
+        // (STF4c) loads allowed but not loaded yet take their memory soon: it counts as used
+        const qint64 pending = pendingBytes(where, id);
+        qint64 avail = qMax<qint64>(0, fig.available - pending);
         // (STF4b) a load that waited for its unloads counts their memory as free, as one step would (the system may keep
         // freed memory a while before it reports it available)
         if (rq && rq->started)
-            avail = qMax(avail, qMin(total, rq->baseAvailable + rq->freed));
+            avail = qMax(avail, qMax<qint64>(0, qMin(total, rq->baseAvailable + rq->freed) - pending));
         auto used = [&] { return double(total - avail) / double(total); };
         // the longest unused first; a model being unloaded is not asked again, nor (in the background) one that stayed in use
         QList<QString> order;
@@ -304,8 +315,13 @@ void ModelMemory::modelLoaded(const QString &id, Unloader unloader)
 void ModelMemory::modelUsed(const QString &id)
 {
     const auto it = m_models.find(id);
-    if (it != m_models.end())
+    if (it != m_models.end()) {
         it->info.lastUsedMs = now();
+        if (it->unloading) {   // (STF4c) its unload has not begun yet: it answers "stays" (the owner uses the model now)
+            QMutexLocker l(&m_unloadLock);
+            m_keepIds.insert(id);
+        }
+    }
 }
 
 void ModelMemory::modelUnloaded(const QString &id)
@@ -348,6 +364,7 @@ bool ModelMemory::unloadInBackground(const QString &id)
     {
         QMutexLocker l(&m_unloadLock);
         m_unloadingIds.insert(id);
+        m_keepIds.remove(id);
     }
     const int delay = m_unloadDelayMs;
     QMetaObject::invokeMethod(unloadWorker(), [this, fn, id, delay, generation] {
@@ -355,7 +372,13 @@ bool ModelMemory::unloadInBackground(const QString &id)
         t.start();
         if (delay > 0)
             QThread::msleep(delay);
-        const bool ok = fn ? fn(id) : false;   // the owner frees the model's memory here, not in the window's thread
+        // (STF4c) used again while this waited: it stays
+        bool used;
+        {
+            QMutexLocker l(&m_unloadLock);
+            used = m_keepIds.remove(id);
+        }
+        const bool ok = !used && fn ? fn(id) : false;   // the owner frees the model's memory here, not in the window's thread
         timing::print(QStringLiteral("registry unload %1 ms: %2, %3").arg(t.elapsed()).arg(id, ok ? QStringLiteral("freed") : QStringLiteral("in use, stays")));
         // the result goes to the registry's thread before a waiting load can ask again (both are posted to that thread in this order)
         QMetaObject::invokeMethod(this, [this, id, ok, generation] { unloadDone(id, ok, generation); }, Qt::QueuedConnection);
@@ -370,6 +393,10 @@ bool ModelMemory::unloadInBackground(const QString &id)
 
 void ModelMemory::unloadDone(const QString &id, bool ok, quint64 generation)
 {
+    {
+        QMutexLocker l(&m_unloadLock);
+        m_keepIds.remove(id);   // (a use that came while the owner already freed it is not kept for a later unload)
+    }
     const QString forLoad = m_unloadFor.take(id);
     Request *rq = forLoad.isEmpty() || !m_requests.contains(forLoad) ? nullptr : &m_requests[forLoad];
     const auto it = m_models.find(id);
@@ -405,6 +432,7 @@ bool ModelMemory::waitForUnloads(const QStringList &ids, int timeoutMs)
     QElapsedTimer t;
     t.start();
     QMutexLocker l(&m_unloadLock);
+    const int generation = m_closeGeneration;   // (STF4c) shutdown() ends the wait
     auto busy = [&] {
         for (const QString &id : ids)
             if (m_unloadingIds.contains(id))
@@ -413,11 +441,55 @@ bool ModelMemory::waitForUnloads(const QStringList &ids, int timeoutMs)
     };
     while (busy()) {
         const qint64 left = timeoutMs - t.elapsed();
-        if (left <= 0)
+        if (left <= 0 || m_closeGeneration != generation)
             return false;
         m_unloadDone.wait(&m_unloadLock, QDeadlineTimer(left));
     }
-    return true;
+    return m_closeGeneration == generation;
+}
+
+// 0.100.0 (STF4c): at quit
+void ModelMemory::shutdown(int timeoutMs)
+{
+    if (m_timer)
+        m_timer->stop();
+    if (m_monitor)
+        m_monitor->stop();
+    {
+        QMutexLocker l(&m_unloadLock);
+        ++m_closeGeneration;   // the loads that wait in work threads give up (requestLoadFromWorker: not loaded)
+    }
+    m_unloadDone.wakeAll();
+    if (!m_unloadThread)
+        return;
+    m_unloadThread->quit();   // the unload under way ends; those still queued do not begin
+    QElapsedTimer t;
+    t.start();
+    while (!m_unloadThread->wait(10)) {
+        // an unloader may wait for this thread (Translation Helper's message line): its events go on
+        if (QCoreApplication::instance())
+            QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (t.elapsed() > timeoutMs)
+            return;   // given up: it ends with the process
+    }
+    QCoreApplication::sendPostedEvents(this);   // the last unload's result
+    // the unloads that never began: their models stay loaded
+    for (auto it = m_models.begin(); it != m_models.end(); ++it)
+        if (it->unloading) {
+            it->unloading = false;
+            changeEnd();
+        }
+    m_unloadFor.clear();
+    {
+        QMutexLocker l(&m_unloadLock);
+        m_unloadingIds.clear();
+        m_keepIds.clear();
+    }
+    m_unloadDone.wakeAll();
+    delete m_unloadWorker;
+    delete m_unloadThread;
+    m_unloadWorker = nullptr;
+    m_unloadThread = nullptr;
 }
 
 Decision ModelMemory::requestLoadFromWorker(ModelMemory *mm, const QString &id, const QString &name, qint64 bytes, const QString &where,
@@ -427,6 +499,15 @@ Decision ModelMemory::requestLoadFromWorker(ModelMemory *mm, const QString &id, 
         return Decision();
     if (QThread::currentThread() == mm->thread())
         return mm->requestLoad(id, name, bytes, where, unloader);
+    int generation;
+    {
+        QMutexLocker l(&mm->m_unloadLock);
+        generation = mm->m_closeGeneration;
+    }
+    auto closing = [&] {
+        QMutexLocker l(&mm->m_unloadLock);
+        return mm->m_closeGeneration != generation;
+    };
     // a few rounds at most: each starts at least one more unload, or decides
     for (int round = 0;; ++round) {
         const Unload how = round < 8 ? Unload::InBackground : Unload::Here;
@@ -447,6 +528,12 @@ Decision ModelMemory::requestLoadFromWorker(ModelMemory *mm, const QString &id, 
         t.restart();
         mm->waitForUnloads(d.waitFor);
         timing::print(QStringLiteral("registry wait for unloads %1 ms: %2").arg(t.elapsed()).arg(QLatin1String(timing::threadName())));
+        if (closing()) {   // (STF4c) the program quits: no load, and no more waiting
+            Decision no;
+            no.allowed = false;
+            no.reason = QCoreApplication::translate("ModelMemory", "The program is closing.");
+            return no;
+        }
     }
 }
 

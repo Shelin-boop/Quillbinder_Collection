@@ -2,6 +2,28 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The review's fixes of the background model work (0.100.0 beta, STF4c)
+
+- **Quit**: `ModelMemory::shutdown()` (start of `ToolHost::shutdownTools`, which the window's close calls before the tools shut down, and
+  `aboutToQuit` in `main.cpp`) stops the idle timer and the low-memory monitor, raises `m_closeGeneration` (waits begun before end:
+  `waitForUnloads` returns false, `requestLoadFromWorker` answers "The program is closing."), quits the unload thread and waits for it
+  with `wait(10)` + `processEvents(ExcludeUserInputEvents)` for at most 5 s (Translation Helper's unloader calls `modelMessage`, a
+  `BlockingQueuedConnection`); queued unloads that never began leave their models loaded. Undone by the next use (the thread starts
+  again lazily, `startWatching` restarts the timer). `Engine::shutdown()` waits the same way for `prepare()`'s thread (`m_prepareThread`).
+- **Pending loads count**: `pendingBytes(where, except)` (allowed, not yet `modelLoaded`) is taken off the available bytes and off a
+  waiting load's `baseAvailable + freed`.
+- **Used while queued**: `modelUsed` on an entry being unloaded puts the id into `m_keepIds` (under `m_unloadLock`); the job looks
+  first and answers "stays" without calling the unloader; `unloadInBackground` and `unloadDone` clear it. Read Aloud's worker loads its
+  model again once per sentence when `synthesize` fails with the model gone (and the sample rate is read again); Translation Helper's
+  `RegisteredEngine` keeps the last model and threads per slot (`m_last`, cleared by a deliberate `unload(slot)`) and loads it again in
+  `run`, `alternatives` and `variants` when the program freed it (`reloadIfFreed`, under `Busy`, so no later unload takes it).
+- **Owners that end**: `modelmem::UnloadGuard<T>` {`QMutex lock`, `T *object`} in `ai::Model` and `OnnxRecognizer`; the destructor
+  clears `object` under the lock first, the unloader calls `unloadIfIdle` only under the lock while it is set (so an end waits for an
+  unload under way). Test switch `QB_AI_UNLOAD_MS` (in `Model::unloadIfIdle`), `QB_READ_ALOUD_START_MS` (Read Aloud's worker,
+  between its look at the model and the first sentence).
+- **Speech Transcription's close**: `~Engine` waits for its thread with `wait(10)` + `processEvents` (a job inside the registry is
+  served; a wait for a free is ended by the shutdown above).
+
 ## Model frees and the engine's load off the window's thread (0.100.0 beta, STF4b)
 
 - **Frees** (`core/ModelMemory.*`): `unloadInBackground(id)` runs the model's unloader in the registry's own thread

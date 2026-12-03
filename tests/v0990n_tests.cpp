@@ -7,6 +7,7 @@
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/ModelMemory.h"
+#include "ui/ToolHost.h"
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/ReadAloud.h"
@@ -640,6 +641,13 @@ int main(int argc, char **argv)
         check(playMs < 500 && checking && checkingText == QLatin1String("Checking ..."),
               QStringLiteral("STF4b: the first Play does not load the AI engine in the window's thread; the button says Checking ..."),
               QStringLiteral("%1 ms, \"%2\"").arg(playMs).arg(checkingText));
+        // STF4c: a quit now (the window's close shuts the tools down first) waits for the engine's load in its work thread
+        QElapsedTimer qt;
+        qt.start();
+        toolhost::host().shutdownTools();
+        const qint64 quitMs = qt.elapsed();
+        check(!engine.prepareThreadRunning() && quitMs >= 700,
+              QStringLiteral("STF4c: at quit the engine's load in its work thread ends before the program does"), QStringLiteral("%1 ms").arg(quitMs));
         check(waitFor([&] { return ctl->session().state() != Session::Idle || !fin.isEmpty(); }, 10000) && !ctl->isChecking()
                   && ctl->playAction()->isEnabled(),
               QStringLiteral("Play with nothing marked starts reading (when the engine is there)"));
@@ -662,6 +670,27 @@ int main(int argc, char **argv)
         check(waitFor([&] { return !fin.isEmpty(); }) && seen.sentences.size() == 1 && seen.sentences[0].first == body.indexOf(QLatin1String("Gamma")),
               QStringLiteral("marked text: only the marked sentence is read"));
         seen.sentences.clear();
+        // STF4c: the registry frees the model in its work thread after the worker found it loaded and before its first sentence: the
+        // worker loads it again and the reading goes on
+        {
+            QTextCursor c0 = ed->textCursor();
+            c0.setPosition(0);
+            ed->setTextCursor(c0);
+            qputenv("QB_READ_ALOUD_START_MS", "700");
+            fin.clear();
+            ctl->playAction()->trigger();
+            QTest::qWait(150);
+            QStringList freed;
+            for (const modelmem::LoadedModel &lm : modelmem::ModelMemory::instance().models())
+                if (lm.id.startsWith(QLatin1String("read-aloud:")) && modelmem::ModelMemory::instance().unloadInBackground(lm.id))
+                    freed << lm.id;
+            const bool ended = waitFor([&] { return !fin.isEmpty(); }, 15000);
+            qunsetenv("QB_READ_ALOUD_START_MS");
+            check(!freed.isEmpty() && ended && fin.value(0).value(0).toBool() && seen.sentences.size() == 3,
+                  QStringLiteral("STF4c: a model freed between the worker's look and its first sentence is loaded again; the reading goes on"),
+                  QStringLiteral("freed %1, ended %2, ok %3, sentences %4").arg(freed.join(QLatin1Char(','))).arg(ended).arg(ended && fin.value(0).value(0).toBool()).arg(seen.sentences.size()));
+            seen.sentences.clear();
+        }
     }
     QObject::disconnect(c);
 

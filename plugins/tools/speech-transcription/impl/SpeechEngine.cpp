@@ -471,7 +471,12 @@ public:
         stopAudio();
         setKeep(false);
         m_thread.quit();
-        m_thread.wait();
+        // (STF4c) a job of the worker may be inside the program's model registry: a call that waits for the window's thread
+        // (served here), or a wait for an unload, which the program's shutdown ends (ModelMemory::shutdown runs before the tools
+        // shut down); a plain wait could hang the close
+        while (!m_thread.wait(10))
+            if (QCoreApplication::instance())
+                QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
         QMutexLocker l(&m_holder.mutex);
         m_holder.drop(false);
     }

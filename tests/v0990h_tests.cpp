@@ -634,6 +634,24 @@ int main(int argc, char **argv)
         check(idle == QStringList({QStringLiteral("read-aloud:test")}) && !m.isLoaded() && loaded == 0 && !mm.isLoaded(QStringLiteral("read-aloud:test")),
               QStringLiteral("idle: ModelMemory unloads it, the engine frees it"));
         mm.setIdleMs(-1);
+        // STF4c: a model that ends while the registry's work thread unloads it: its end waits for that unload (the unloader never
+        // reaches a destroyed model)
+        {
+            auto *g = new ai::Model(QStringLiteral("read-aloud:guard"));
+            const bool gl = g->load(f, QStringLiteral("cpu"), &why);
+            qputenv("QB_AI_UNLOAD_MS", "800");   // the unload takes a while inside the model
+            const bool started = mm.unloadInBackground(QStringLiteral("read-aloud:guard"));
+            QTest::qWait(250);
+            QElapsedTimer dt;
+            dt.start();
+            delete g;
+            const qint64 deleteMs = dt.elapsed();
+            qunsetenv("QB_AI_UNLOAD_MS");
+            QTest::qWait(300);
+            check(gl && started && deleteMs >= 300 && !mm.isLoaded(QStringLiteral("read-aloud:guard")),
+                  QStringLiteral("STF4c: a model that ends while the registry's work thread unloads it waits for that unload, then it is gone"),
+                  QStringLiteral("%1 ms").arg(deleteMs));
+        }
 
         // the memory rule refuses: the computer's memory nearly full
         sysmem::setFakeRam(sysmem::Figures{8 * 1024 * MB, 1024 * MB});

@@ -21,6 +21,8 @@
 #include "ui/UpdateChecker.h"
 #include "ui/MediaPlayback.h"
 #include "ui/ToolHost.h"
+#include "core/AiEngine.h"
+#include "core/ModelMemory.h"
 #ifdef Q_OS_ANDROID
 #include "android/Mobile.h"
 #endif
@@ -202,6 +204,12 @@ int main(int argc, char **argv)
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
 #endif
     QApplication app(argc, argv);
+    // 0.100.0 (STF4c): the AI's own threads end before the program does (the model registry's unloads, the engine's load); the
+    // windows' close does it before the tools shut down, this catches every other way out
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [] {
+        qb::modelmem::ModelMemory::instance().shutdown();
+        qb::ai::Engine::instance().shutdown();
+    });
 #ifdef Q_OS_WIN
     // W4b: the program keeps everything in its own folder; one it cannot write to (Program Files, a read-only stick)
     // is refused before anything is written elsewhere

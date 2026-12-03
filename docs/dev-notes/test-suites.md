@@ -445,10 +445,13 @@ through `QBAI_FAKE_SLOW_MS`), no sound device (`QBAI_FAKE_NO_SOUND`). Screenshot
 smoke test was not made (no model in the session).
 STF4b (0.100.0): before the first reading the engine is forgotten (`Engine::unloadForTests`) and `QB_AI_ENGINE_LOAD_MS=1500` makes its
 load slow: Play must return within 0.5 s with the button disabled and saying "Checking ..." (screenshot `play-checking`), and the
-reading must start by itself.
+reading must start by itself. STF4c: `shutdownTools()` right then waits for the engine's load thread (`Engine::prepareThreadRunning`); with
+`QB_READ_ALOUD_START_MS=700` the test frees the Read Aloud models in the registry's thread after the worker looked at them, and the
+reading still ends well with its three sentences.
 
 ## v0990h (0.99.0)
 
+STF4c (0.100.0): a model deleted while the registry's work thread unloads it (`QB_AI_UNLOAD_MS=800`) waits for that unload.
 `qb_v0990h_tests`: the AI engine packages against a fake libqbai (`tests/fakeqbai/FakeQbAi.cpp`, built as
 `<build>/tests/fake-ai-engine/libqbai.so.1`: a sine for speech, a fixed text for recognition, a fake card from
 `QBAI_FAKE_CARDS`, `QBAI_FAKE_SLOW_MS` to slow it down, files beginning with `FAIL` or `NOGPU` that do not load, and
@@ -571,6 +574,9 @@ while the window's thread pauses less than 0.4 s (a 10 ms timer, `longestPause`)
 load from a work thread (`requestLoadFromWorker`) waits there for the oldest model's free and is then allowed; a model in use is asked
 once and the load refused; the 1.3 test tool, loading from a work thread, is asked to unload its old model outside the window's thread
 (`lastUnloadInWindowThread`). The low-memory check waits for the background unload.
+STF4c: two loads from work threads behind one delayed unload, together over 80 %: one allowed (pending loads count); a model used
+while its unload waits stays and a later unload frees it; `shutdownTools()` during a 2 s unload ends the unload thread (the unload
+finishes within 5 s).
 ## v0990l (0.99.0, item 122: the small interface)
 
 `qb_v0990l_tests`: the rule (`smallui::belowFullHd/resolve/touchTargetPx`, both sides of 1920 x 1080, the three choices), the
