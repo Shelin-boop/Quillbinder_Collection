@@ -1,4 +1,5 @@
 #include "SpeechLogic.h"
+#include "core/TestSwitches.h"
 
 #include <QDir>
 #include <QFile>
@@ -8,6 +9,7 @@
 #include <QLocale>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QThread>
 #include <QtEndian>
 #include <cmath>
 #include <cstring>
@@ -67,6 +69,9 @@ bool ModelHeader::translates() const { return ok && multilingual() && !(nAudioLa
 
 ModelHeader readModelHeader(const QString &file)
 {
+    // tests (0.100.0, STF4): a model file that is slow to answer (a network drive); the window's thread must not wait for it
+    if (const int ms = QB_TEST_ENV("QB_SPEECH_HEADER_MS").toInt())
+        QThread::msleep(ms);
     ModelHeader h;
     QFile f(file);
     if (!f.open(QIODevice::ReadOnly)) {

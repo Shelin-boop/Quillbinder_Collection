@@ -1,5 +1,6 @@
 #include "SpeechTool.h"
 #include "core/TestSwitches.h"
+#include "core/Timing.h"
 #include "ui/Ask.h"
 #include "tools/QbAi.h"
 
@@ -398,8 +399,8 @@ speech::EngineSettings SpeechTool::engineSettings() const
     speech::EngineSettings s;
     s.modelFile = installedModelFile();
     s.modelId = installedModelId().isEmpty() ? QStringLiteral("file") : installedModelId();
-    const speech::ModelHeader h = speech::readModelHeader(s.modelFile);
-    s.modelTranslates = !h.ok || h.translates();
+    // 0.100.0 (STF4): whether the model can translate is read from its file by the engine's work thread (Worker::prepare), not
+    // here: this runs in the window's thread, and the model file may be slow to answer (TRANSCRIPTION-14)
     s.device = setting(QStringLiteral("device"), QStringLiteral("auto")).toString();   // 1.10: "auto", "cpu", "gpu:<name>"
     s.mainLanguage = setting(QStringLiteral("main"), QStringLiteral("en")).toString();
     s.fallbackLanguage = setting(QStringLiteral("fallback"), QStringLiteral("de")).toString();
@@ -561,6 +562,9 @@ bool SpeechTool::transcribeRecording(const QString &wav)
             m_queue << wav; // after the one that runs
         return true;
     }
+    // 0.100.0 (STF4): with QB_TIMING, the time of each step of the window's thread (the model is loaded by the work thread: its
+    // steps are the line "speech model load")
+    qb::timing::Laps laps;
     if (installedModelFile().isEmpty()) {
         // 0.100.0: Transcribe is struck through without the model; a click opens the download window
         m_queue.clear();
@@ -568,12 +572,14 @@ bool SpeechTool::transcribeRecording(const QString &wav)
         showModelWindow();
         return false;
     }
+    laps.lap("model check");
     QString error;
     speech::EngineInterface *e = engine(&error);
     if (!e || !QFileInfo::exists(wav)) {
         m_lastError = e ? tr("The recording is no longer there.") : error;
         return false;
     }
+    laps.lap("engine");
     const QString text = QFileInfo(wav).absolutePath() + QLatin1Char('/') + QFileInfo(wav).completeBaseName() + QStringLiteral(".txt");
     m_recFile = speech::partFileFor(text);
     QFile::remove(m_recFile);
@@ -585,8 +591,10 @@ bool SpeechTool::transcribeRecording(const QString &wav)
     }
     f.close();
     m_tail.clear();
+    laps.lap("text file");
     speech::EngineSettings s = engineSettings();
     s.fileAsFast = true;
+    laps.lap("settings");
     m_transcribingWav = wav;
     m_transcribeStopped = false;
     m_runFailed = false;
@@ -600,9 +608,13 @@ bool SpeechTool::transcribeRecording(const QString &wav)
             QMessageBox::warning(parent, tr("Speech Transcription"), error);
         return false;
     }
+    laps.lap("start");
     if (m_panel)
         m_panel->transcriptionStarted(text);
+    laps.lap("list");
     updateCommand();
+    laps.lap("buttons");
+    laps.print("speech transcribe start (window thread)");
     return true;
 }
 
