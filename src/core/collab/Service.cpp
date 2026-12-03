@@ -130,6 +130,7 @@ public:
                     d.online = true;
             }
             d.lastSeen = QDateTime::fromSecsSinceEpoch(r.pairedAt);
+            d.needsRepairing = r.discoveryKey.isEmpty(); // LIVESYNC-6
             l << d;
         }
         return l;
@@ -1207,6 +1208,10 @@ bool Service::stopSharing(const QString &uuid, QString *error)
         p->auth->endSharing();
     }
     tellWindows(uuid, local::msg(local::ENDED, {{"uuid", uuid}})); // (0.100.0, S-F05: the windows open the project as one of their own)
+    // LIVESYNC-2: what this device sent to its outbox and the host did not confirm yet becomes recovery drafts, kept with the folder
+    // (a stopped project is listed too, see drafts()); before it stayed in a folder that nothing opened again
+    if (Proj *p = m_projects.value(uuid); !host && p && p->client)
+        p->client->pendingToDrafts(tr("Sharing ended before the host confirmed it"));
     stopProject(uuid, false);
     if (host)
         removeAuthorityFiles(e.folder);
@@ -2363,9 +2368,44 @@ static QString firstTextOfUnits(const QJsonArray &units, QString *path, QString 
     return QString();
 }
 
+// LIVESYNC-2: the registry entry of a project whose sharing ended on this device; its outbox (livesync-local in the folder) still
+// holds the changes that were not confirmed. Null when there is no such entry.
+static std::unique_ptr<Outbox> stoppedOutboxOf(const Registry *reg, const QString &uuid, RegistryEntry *entry)
+{
+    RegistryEntry e;
+    if (!reg || !reg->find(uuid, &e) || !e.stopped || e.host || e.folder.isEmpty())
+        return nullptr;
+    auto ob = std::make_unique<Outbox>(e.folder + QStringLiteral("/livesync-local"));
+    if (!ob->load())
+        return nullptr;
+    if (entry)
+        *entry = e;
+    return ob;
+}
+
 QList<Service::DraftEntry> Service::drafts(const QString &uuid) const
 {
     QList<DraftEntry> l;
+    if (m_registry)
+        for (const RegistryEntry &re : m_registry->entries()) {
+            if (!re.stopped || re.host || m_projects.contains(re.uuid) || (!uuid.isEmpty() && re.uuid != uuid))
+                continue;
+            RegistryEntry e;
+            const std::unique_ptr<Outbox> ob = stoppedOutboxOf(m_registry.get(), re.uuid, &e);
+            if (!ob)
+                continue;
+            for (const OutboxEntry &d : ob->drafts()) {
+                DraftEntry de;
+                de.id = QStringLiteral("outbox:") + re.uuid + QLatin1Char(':') + d.opId;
+                de.uuid = re.uuid;
+                de.reason = d.reason;
+                de.whenMs = d.createdMs;
+                QString path, hash;
+                de.docId = firstTextOfUnits(d.units, &path, &hash);
+                de.docTitle = itemTitleIn(e.folder, de.docId);
+                l << de;
+            }
+        }
     for (auto it = m_projects.constBegin(); it != m_projects.constEnd(); ++it) {
         if (!uuid.isEmpty() && it.key() != uuid)
             continue;
@@ -2418,6 +2458,28 @@ Service::DraftContent Service::draftContent(const QString &id) const
         const QString uuid = rest.section(QLatin1Char(':'), 0, 0), opId = rest.section(QLatin1Char(':'), 1);
         const Proj *p = m_projects.value(uuid);
         if (!p || !p->client) {
+            RegistryEntry e;
+            if (const std::unique_ptr<Outbox> ob = stoppedOutboxOf(m_registry.get(), uuid, &e)) { // LIVESYNC-2: a project that is not shared any more
+                for (const OutboxEntry &d : ob->drafts())
+                    if (d.opId == opId) {
+                        QString path, hash;
+                        const QString doc = firstTextOfUnits(d.units, &path, &hash);
+                        QByteArray bytes;
+                        if (!doc.isEmpty())
+                            ob->blobs().read(hash, &bytes);
+                        c.uuid = uuid;
+                        c.docId = doc;
+                        c.docTitle = itemTitleIn(e.folder, doc);
+                        c.text = bytes;
+                        c.rtf = path.endsWith(QLatin1String(".rtf"));
+                        c.reason = d.reason;
+                        c.whenMs = d.createdMs;
+                        c.ok = !doc.isEmpty() && !bytes.isNull();
+                        if (!c.ok)
+                            c.why = tr("This draft holds no text of a document.");
+                        return c;
+                    }
+            }
             c.why = tr("The project of this draft is not shared on this device any more.");
             return c;
         }
@@ -2452,8 +2514,11 @@ bool Service::deleteDraft(const QString &id)
         const QString rest = id.mid(7);
         const QString uuid = rest.section(QLatin1Char(':'), 0, 0), opId = rest.section(QLatin1Char(':'), 1);
         Proj *p = m_projects.value(uuid);
-        if (!p || !p->client)
+        if (!p || !p->client) {
+            if (const std::unique_ptr<Outbox> ob = stoppedOutboxOf(m_registry.get(), uuid, nullptr)) // LIVESYNC-2
+                return ob->removeDraft(opId);
             return false;
+        }
         return p->client->outbox().removeDraft(opId);
     }
     for (Proj *p : m_projects)
@@ -2617,7 +2682,7 @@ static int draftsOf(const Authority *auth, const ClientSession *client)
 {
     int n = client ? int(client->outbox().drafts().size()) : 0;
     if (auth)
-        n += int(const_cast<Authority *>(auth)->drafts().list().size());
+        n += const_cast<Authority *>(auth)->drafts().count(); // (LIVESYNC-14: no reading, no decrypting)
     return n;
 }
 

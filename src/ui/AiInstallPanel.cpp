@@ -295,6 +295,7 @@ void AiInstallPanel::deleteSelected()
         readaloud::removeVoicePacksIfNoQwen();   // the last Qwen model takes the voice packs with it
         m_message->setText(tr("%1 is deleted.").arg(m->title));
         emit changed();
+        AiDownloads::instance().notifyChanged();
     } else {
         m_message->setText(why);
     }

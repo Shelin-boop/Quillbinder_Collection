@@ -146,6 +146,18 @@ QList<Draft> RecoveryDrafts::list() const
     return out;
 }
 
+int RecoveryDrafts::count() const
+{
+    if (m_root.isEmpty())
+        return 0;
+    const QDir dir(m_root + QStringLiteral("/recovery"));
+    int n = 0;
+    for (const QString &name : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name))
+        if (QFileInfo::exists(dir.filePath(name) + QStringLiteral("/draft.json")))
+            ++n;
+    return n;
+}
+
 bool RecoveryDrafts::exists(const QString &id) const
 {
     return !m_root.isEmpty() && QFileInfo::exists(m_root + QStringLiteral("/recovery/") + id + QStringLiteral("/draft.json"));

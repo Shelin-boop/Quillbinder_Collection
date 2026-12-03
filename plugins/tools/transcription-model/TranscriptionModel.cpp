@@ -16,11 +16,37 @@
 #include <QVBoxLayout>
 #include <QtEndian>
 
+#ifdef Q_OS_UNIX
+#include <fcntl.h>
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
+
 using namespace qb::tools;
 
 namespace {
 
 const char *const kTool = "transcription-model";
+
+}
+
+namespace transcriptionmodel {
+
+// TRANSCRIPTION-1: the program file that runs the check: the AppImage when there is one (an installed program update starts
+// through it as well), else this process's file. The check option is handled before the program's loader looks at its state
+// (main.cpp), so that a check never switches a program update off.
+QString checkProgram()
+{
+    const QString appImage = qEnvironmentVariable("APPIMAGE");
+    return appImage.isEmpty() ? QCoreApplication::applicationFilePath() : appImage;
+}
+
+} // namespace transcriptionmodel
+
+namespace {
 
 QString sizeText(qint64 bytes)
 {
@@ -100,6 +126,23 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
     m_cancelled = m_timedOut = false;
     m_process = new QProcess(this);
     m_process->setProcessChannelMode(QProcess::SeparateChannels);
+    // TRANSCRIPTION-13: what the engine writes to the error output is of no use here (a crafted file can make it very long)
+    m_process->setStandardErrorFile(QProcess::nullDevice());
+#ifdef Q_OS_UNIX
+    // low priority, and the first to be stopped when memory runs out: the program and the writer's text come first
+    m_process->setChildProcessModifier([] {
+        ::setpriority(PRIO_PROCESS, 0, 19);
+        const int fd = ::open("/proc/self/oom_score_adj", O_WRONLY);
+        if (fd >= 0) {
+            const ssize_t n = ::write(fd, "1000", 4);
+            Q_UNUSED(n);
+            ::close(fd);
+        }
+    });
+#endif
+#ifdef Q_OS_WIN
+    m_process->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= BELOW_NORMAL_PRIORITY_CLASS; });
+#endif
     connect(m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
         Outcome o;
         const QString out = QString::fromUtf8(m_process->readAllStandardOutput());
@@ -115,7 +158,7 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
             // no answer: the process ended on the file (a crash, or the system stopped it for lack of memory)
             o.crashed = true;
             o.error = tr("The test transcription ended without an answer: the file is damaged, or this computer cannot run it. "
-                         "Quillbinder itself is not affected. The model is not used.");
+                         "The model is not used.");
         } else if (line.startsWith(QLatin1String("OK "))) {
             o.ok = true;
             o.text = line.mid(3);
@@ -138,7 +181,7 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
             m_process->kill();
         }
     });
-    m_process->start(program.isEmpty() ? QCoreApplication::applicationFilePath() : program,
+    m_process->start(program.isEmpty() ? checkProgram() : program,
                      {QStringLiteral("--check-asr-model"), modelFile, wavFile});
 }
 
@@ -172,7 +215,8 @@ TranscriptionModelWindow::TranscriptionModelWindow(ToolHost *host, QWidget *pare
                                 "(8 bit), which it downloads with the program's download window. Here you can use a model file "
                                 "of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: "
                                 "the description in the file, and a test transcription of a short recording, which the program "
-                                "runs in a process of its own, so that a damaged file cannot harm it. While this add-on is "
+                                "runs in a process of its own. This finds files that are broken, not files made to do harm: "
+                                "use only model files from sources you trust. While this add-on is "
                                 "switched on, the file replaces the standard model; if you remove or switch off the add-on, the "
                                 "standard model is used again."),
                              this);
@@ -221,6 +265,7 @@ TranscriptionModelWindow::TranscriptionModelWindow(ToolHost *host, QWidget *pare
             const QFileInfo fi(m_candidate);
             m_host->setSetting(QString::fromLatin1(kTool), QStringLiteral("file"), fi.absoluteFilePath());
             m_host->setSetting(QString::fromLatin1(kTool), QStringLiteral("size"), fi.size());
+            m_host->setSetting(QString::fromLatin1(kTool), QStringLiteral("mtime"), fi.lastModified().toMSecsSinceEpoch());
             m_host->setSetting(QString::fromLatin1(kTool), QStringLiteral("checked"), true);
             msg = tr("%1 passed the test transcription and is used now instead of the standard model.").arg(fi.fileName());
         } else {
@@ -253,7 +298,8 @@ void TranscriptionModelWindow::showState()
     const QString file = m_host->setting(tool, QStringLiteral("file")).toString();
     const bool checked = m_host->setting(tool, QStringLiteral("checked"), false).toBool();
     const QFileInfo fi(file);
-    if (checked && fi.isFile() && fi.size() == m_host->setting(tool, QStringLiteral("size"), 0).toLongLong())
+    if (checked && fi.isFile() && fi.size() == m_host->setting(tool, QStringLiteral("size"), 0).toLongLong()
+        && fi.lastModified().toMSecsSinceEpoch() == m_host->setting(tool, QStringLiteral("mtime"), 0).toLongLong())
         m_inUse->setText(tr("In use: %1 (%2), your model file. %3").arg(fi.fileName(), sizeText(fi.size()), QDir::toNativeSeparators(file)));
     else if (checked && !file.isEmpty())
         m_inUse->setText(tr("In use: the standard model (your model file %1 is no longer there or was changed).")
@@ -268,6 +314,16 @@ void TranscriptionModelWindow::chooseFile(const QString &file)
     if (m_check->isRunning())
         return;
     m_candidate = file;
+#ifdef Q_OS_ANDROID
+    // the Android program cannot start a second process of itself: no check, so no model of one's own
+    {
+        const QString msg = tr("A model file of your own is not supported on Android: the check needs a second process of the program. "
+                               "The model in use stays.");
+        m_message->setText(msg);
+        emit checkFinished(false, msg);
+        return;
+    }
+#endif
     const transcriptionmodel::Header h = transcriptionmodel::readHeader(file);
     if (!h.ok) {
         const QString msg = tr("%1 is not used: %2").arg(QFileInfo(file).fileName(), h.error) + QLatin1Char(' ') + tr("The model in use stays.");

@@ -20,6 +20,13 @@ RemovedFilesProvider &provider()
     return p;
 }
 
+// folders of <data>/ai-models that the program keeps itself and that no catalog id names (Read Aloud's unpacked voice and
+// style packs, and the folders a pack is unpacked into): never a leftover of a removed model
+bool programOwnedFolder(const QString &name)
+{
+    return name == QLatin1String("read-aloud-voices") || name == QLatin1String("read-aloud-styles") || name.endsWith(QLatin1String(".new"));
+}
+
 QString gigabytes(qint64 bytes) { return QLocale().toString(double(bytes) / (1024.0 * 1024 * 1024), 'f', 1); }
 } // namespace
 
@@ -38,9 +45,15 @@ Fit fitsThisComputer(const CatalogModel &m)
         return f;
     }
     if (double(need) > 0.8 * double(ram.total)) {
+        QString card;
+        if (fitsOnACard(need, &card)) {   // the memory of a graphics card is the one the model goes into
+            f.kind = Fit::Fits;
+            f.text = QCoreApplication::translate("qb::ai", "Fits on the graphics card %1").arg(card);
+            return f;
+        }
         f.kind = Fit::TooLarge;
-        f.text = QCoreApplication::translate("qb::ai", "Does not fit: needs %1 GB, this computer has %2 GB")
-                     .arg(gigabytes(need), gigabytes(ram.total));
+        f.text = QCoreApplication::translate("qb::ai", "Does not fit: needs %1 GB; Quillbinder uses at most 80 % of the %2 GB of this computer (%3 GB)")
+                     .arg(gigabytes(need), gigabytes(ram.total), gigabytes(qint64(0.8 * double(ram.total))));
         return f;
     }
     if (double(ram.total - ram.available + need) > 0.8 * double(ram.total)) {
@@ -85,7 +98,7 @@ QList<RemovedFile> removedModelFiles()
         const Catalog &cat = Catalog::builtIn();
         const QDir root(modelsRoot());
         for (const QFileInfo &fi : root.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden, QDir::Name)) {
-            if (cat.model(fi.fileName()))
+            if (cat.model(fi.fileName()) || programOwnedFolder(fi.fileName()) || fi.isSymLink())
                 continue;
             RemovedFile r;
             r.path = fi.absoluteFilePath();
@@ -96,6 +109,8 @@ QList<RemovedFile> removedModelFiles()
     }
     const QDir old(legacySpeechModelsDir());
     for (const QFileInfo &fi : old.entryInfoList(QDir::Files | QDir::Hidden, QDir::Name)) {
+        if (fi.isSymLink())
+            continue;
         RemovedFile r;
         r.path = fi.absoluteFilePath();
         r.label = fi.fileName();
@@ -117,8 +132,7 @@ bool removeRemovedFile(const QString &path, QString *error)
     };
     if (!listed)
         return fail(QCoreApplication::translate("qb::ai", "%1 is not a file of a removed model.").arg(QDir::toNativeSeparators(path)));
-    const QFileInfo fi(path);
-    const bool ok = !fi.exists() || (fi.isDir() ? QDir(path).removeRecursively() : QFile::remove(path));
+    const bool ok = removePathNoFollow(path);
     if (!ok)
         return fail(QCoreApplication::translate("qb::ai", "%1 could not be removed completely.").arg(QDir::toNativeSeparators(path)));
     return true;

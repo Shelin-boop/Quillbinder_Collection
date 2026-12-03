@@ -318,6 +318,14 @@ packs (`styles.json`, a bad zip, a foreign file, the clip chosen by emotion and 
 list (`core/Pronunciation`: whole words, case-insensitive, one list for all languages, applied before synthesis; in the project file, the
 backup, the encrypted project and the Live Sync diff), `modelUsable()`, and the waiting signal. One real-model check runs when `QB_V0100C_REAL_DIR` (a folder with `talker.gguf` and `tokenizer-12hz-Q8_0.gguf`), `QB_V0100C_REAL_CLIP` (a reference clip, .wav) and `QB_V0100C_REAL_CLIP_TEXT` are set and `<build>/qbai/libqbai.so.1` is the real engine; otherwise it prints a "skipped" line.
 
+## v0100o (0.100.0, audit fixes: AI models, downloads, Read Aloud)
+
+`qb_v0100o_tests` (a window; the fake libqbai of v0990h; a local HTTP server and a catalog written by the suite, one block per finding named in its heading): leftovers without a provider (voice and style packs and links are not offered, a link
+is removed itself), the confirmation of "Remove These Files", the memory sentence and a graphics card that fits, the style pack downloaded and unpacked, an error page (503) never written into a kept part and a part bound to its file,
+the private engine folder (a planted link is not followed), the window answering while a kept part is hashed (a timer ticks during the call), a removal reaching `AiDownloads::changed`, the engine line's progress and its buttons, the
+catalog's addresses (no `resolve/main`), the memory rule of Read Aloud (an installed model is chosen when the memory is short, a loaded one fits), the pronunciation list's limits and speed, non-numbers in the audio, the notices of the engine
+package, and the page's engine choice (Automatic / Qwen3-TTS / Kokoro in the form's engine row, the reason line, the lists, the hidden controls, the message when Kokoro takes over). `xvfb-run -a build/tests/qb_v0100o_tests /tmp/shots`. The tablet fit entry `readaloud` covers the page (not run here: it needs `-DQB_MOBILE_PREVIEW=ON`).
+
 ## v0100j (0.100.0, P5: Read Aloud's page, voices (presets), pronunciation dialog)
 
 `qb_v0100j_tests` (needs the fake libqbai of v0990h: `add_dependencies(... qb-fake-qbai)`; a catalog of the one model and a style pack with a clip per point written by the suite): the update from 0.99.0's
@@ -399,6 +407,17 @@ hears nothing) refused without a crash. The test program answers `--check-asr-mo
 add-on's test transcription) with the fake engine (`QB_AI_ENGINE_LIB`); `tests/speech_test_model.h` puts the catalog model on the disk as a sparse file;
 the add-on is "installed and enabled" by a folder named `transcription-model` in `QB_TOOL_DATA`. Needs the build's `tool-plugins` (the speech add-on
 and `libqb-transcription-model.so`). `xvfb-run -a build/tests/qb_v0100g_tests /tmp/shots`.
+
+## v0100p (0.100.0: the audit of Speech Transcription and Transcription Model, TRANSCRIPTION-1 to 15)
+
+`qb_v0100p_tests`: the real `quillbinder` answers `--check-asr-model` with an installed program update on record and leaves the loader's `state.json`
+untouched; the checked WAV reader (`core/WavRead.h`: 0 bits, a chunk length beyond the file, a cut-off description, 64 bit float, 24 bit stereo 48 kHz,
+40 channels); the WAV writer on `/dev/full`; the manifests (`minApp` 0.100.0, no Android), the pinned address, the interface guard; at work with the
+fake engine: a model that does not load leaves no text and keeps the recording (also with "delete the recording" on), a queue goes on past a recording that
+cannot start, a model file replaced by another of the same size is not used, Record while a text is written says why, Cancel stops a piece of 4 seconds
+at once. Needs the build's `tool-plugins`, `tests/fake-ai-engine` and the `quillbinder` program. `xvfb-run -a build/tests/qb_v0100p_tests /tmp/shots`.
+Suites that install the Speech Transcription package before the program's version is 0.100.0 set `QB_TEST_APP_VERSION=0.100.0` (read by
+`addons::inspect`, test builds only).
 
 ## v0990o (0.99.0: handwriting, part 2)
 
@@ -836,3 +855,13 @@ an upper-case id is the same id. Without the pointer rule the suite hangs, which
 chosen names and discovery keys (kept in the file, none after "They Differ"), the hourly announced id and how a paired device matches it,
 the service socket's folder and rights, the snapshot titles. The windows' texts (S-F01) and the real programs' behavior (S-F03) are checked by
 the system test's cases.
+
+## v0100n (0.100.0: Live Sync, the third audit)
+
+`qb_v0100n_tests` (no display; seconds; the forged-checkpoint part is skipped without the Botan TLS pack, the wallet part without the wallet). A
+checkpoint that names another host or base state than the trusted step, or is not signed by a member, is refused (LIVESYNC-4); the service's
+socket without `XDG_RUNTIME_DIR` is in a private folder of the user's own, a link in that place is refused, the old place (0.99.0) is known
+(LIVESYNC-3, 15); the recovery drafts are counted without reading them, a damaged one included (LIVESYNC-14); the partial files of a transfer
+and the removal of stale ones (LIVESYNC-1); the wallet's body without Qt's JSON: names with quotes, slashes and non-ASCII letters and secrets
+of every length come back, and no core file is written while it is unlocked (LIVESYNC-7). The suite sets `XDG_RUNTIME_DIR`, `XDG_CACHE_HOME` and
+`HOME` for itself and gives them back.

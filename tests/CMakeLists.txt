@@ -615,6 +615,18 @@ add_dependencies(qb_v0100g_tests qb-fake-qbai)
 if(TARGET qb-speech-impl)
   add_dependencies(qb_v0100g_tests qb-speech qb-speech-impl qb-transcription-model)
 endif()
+# 0.100.0 (audit of Speech Transcription and Transcription Model, TRANSCRIPTION-1 to 15): the model check and the program loader, a failed
+# transcription keeps the recording, Record while a text is written, the WAV reader and writer, Cancel, the queue, a model file of one's own
+# (xvfb-run -a ./qb_v0100p_tests /tmp/shots)
+add_executable(qb_v0100p_tests v0100p_tests.cpp ${QB_RESOURCES_OBJECTS}
+  ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp)
+target_include_directories(qb_v0100p_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
+target_link_libraries(qb_v0100p_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100p_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100p_tests qb-fake-qbai ${APP_ID})
+if(TARGET qb-speech-impl)
+  add_dependencies(qb_v0100p_tests qb-speech qb-speech-impl qb-transcription-model)
+endif()
 # 0.99.0 (item 122): the small interface: a few round buttons, the binder and the notes as slide-in panels, the rule for Android, record only, profiles (xvfb-run -a -s "-screen 0 1920x1080x24" ./qb_v0990l_tests /tmp/shots)
 add_executable(qb_v0990l_tests v0990l_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0990l_tests PRIVATE qbui Qt6::Test)
@@ -629,6 +641,11 @@ target_compile_definitions(qb_v0100h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 add_executable(qb_v0100f_tests v0100f_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0100f_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0100f_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 0.100.0: audit fixes of the AI models, the downloads and Read Aloud (xvfb-run -a ./qb_v0100o_tests /tmp/shots)
+add_executable(qb_v0100o_tests v0100o_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100o_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100o_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100o_tests qb-fake-qbai)
 # 0.100.0 (item 148): the Translation Helper 2.0 as the tree holds it: manifests, catalog, the add-on's check programs, the engine's
 # locking, documents and run lines (no window: ./qb_v0100k_tests)
 add_executable(qb_v0100k_tests v0100k_tests.cpp)
@@ -767,6 +784,11 @@ target_link_libraries(qb_ls6_tests PRIVATE qbcore Qt6::Network)
 # the service's socket folder, the host's snapshot titles (no display) (./qb_v0100b_tests /tmp/shots)
 add_executable(qb_v0100b_tests v0100b_tests.cpp)
 target_link_libraries(qb_v0100b_tests PRIVATE qbcore Qt6::Network)
+
+# 0.100.0, the third audit of Live Sync (no display): a forged checkpoint, the socket without a runtime folder, the draft count, partial
+# transfers, the wallet's body (./qb_v0100n_tests)
+add_executable(qb_v0100n_tests v0100n_tests.cpp)
+target_link_libraries(qb_v0100n_tests PRIVATE qbcore Qt6::Network)
 
 # 0.99.0, Live Sync work package 7 (the interface): the options page, the toolbar button and its menu, the inspector tab, the
 # binder's marks, the bars, the pairing / join / hosted projects / recovery drafts windows, the wallet's passphrase dialogs,

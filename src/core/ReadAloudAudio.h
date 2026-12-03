@@ -33,6 +33,10 @@ QVector<float> scaleGaps(const QVector<float> &pcm, int rate, double factor, int
 // Silence of `ms` milliseconds.
 QVector<float> silence(int rate, double ms);
 
+// 0.100.0 (audit READALOUD-9): what a model returns is made safe before anything else looks at it: a sample that is not a number
+// (NaN, infinity: a graphics card that overflowed) becomes 0 and the others are held to [-1, 1]. Returns how many were changed.
+int sanitize(QVector<float> &pcm);
+
 // The silence at the beginning and at the end of a piece cut down to `leadMs` and `tailMs` (never more than there was; the speech
 // and a margin the length of the kept silence stay). Returns the piece unchanged when it is silent altogether.
 QVector<float> trimSilence(const QVector<float> &pcm, int rate, double leadMs = 20.0, double tailMs = 60.0);

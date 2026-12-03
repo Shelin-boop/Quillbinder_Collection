@@ -55,6 +55,17 @@ static bool isKde()
 
 int main(int argc, char **argv)
 {
+    // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
+    // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
+    // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.
+    for (int i = 1; i + 2 < argc; ++i) {
+        if (QByteArray(argv[i]) == "--check-asr-model") {
+            QCoreApplication core(argc, argv);
+            const QStringList args = QCoreApplication::arguments();
+            return qb::ai::runCheckAsrModelCommand(args.value(i + 1), args.value(i + 2));
+        }
+    }
+
     // An installed program update takes over here (see core/Launcher.h).
     qb::launcher::maybeRunInstalledCore(argc, argv);
 
@@ -116,12 +127,6 @@ int main(int argc, char **argv)
             if (!ok)
                 std::fprintf(stderr, "%s\n", qPrintable(error));
             return ok ? 0 : 1;
-        }
-        if (a == "--check-asr-model" && i + 2 < argc) {
-            // 0.100.0 (item 140): the add-on "Transcription Model" checks a model file in a process of its own (core/AsrCheck.h)
-            QCoreApplication core(argc, argv);
-            const QStringList args = QCoreApplication::arguments();
-            return qb::ai::runCheckAsrModelCommand(args.value(i + 1), args.value(i + 2));
         }
         if (a == "--install-folder" && i + 1 < argc) {
             // 0.94.0: the full AppImage's start script: every package of a folder, once per version, with a window

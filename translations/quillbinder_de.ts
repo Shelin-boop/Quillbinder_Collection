@@ -46,6 +46,14 @@
         <source>The microphone &quot;%1&quot; could not be opened.</source>
         <translation>Das Mikrofon „%1“ konnte nicht geöffnet werden.</translation>
     </message>
+    <message>
+        <source>The microphone stopped delivering sound at %1; what was recorded up to there is kept.</source>
+        <translation>Das Mikrofon hat um %1 keinen Ton mehr geliefert; was bis dahin aufgenommen wurde, bleibt erhalten.</translation>
+    </message>
+    <message>
+        <source>The recording could not be written to %1: %2. What was recorded up to %3 s is kept.</source>
+        <translation>Die Aufnahme konnte nicht nach %1 geschrieben werden: %2. Was bis %3 s aufgenommen wurde, bleibt erhalten.</translation>
+    </message>
 </context>
 <context>
     <name>Handwriting</name>
@@ -4700,6 +4708,18 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>The model knows English only; Speech Transcription needs one for many languages.</source>
         <translation>Das Modell kennt nur Englisch; die Spracherkennung braucht eines für viele Sprachen.</translation>
     </message>
+    <message>
+        <source>The model is not loaded any more; this piece was not written.</source>
+        <translation>Das Modell ist nicht mehr geladen; dieses Stück wurde nicht geschrieben.</translation>
+    </message>
+    <message>
+        <source>not all of the sound could be written</source>
+        <translation>nicht der ganze Ton konnte geschrieben werden</translation>
+    </message>
+    <message>
+        <source>the recording&apos;s header could not be written</source>
+        <translation>der Kopf der Aufnahme konnte nicht geschrieben werden</translation>
+    </message>
 </context>
 <context>
     <name>RegionPicker</name>
@@ -5430,6 +5450,38 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Start or stop a recording (the arrow beside the button: microphone and options)</source>
         <translation>Aufnahme starten oder beenden (der Pfeil neben der Schaltfläche: Mikrofon und Einstellungen)</translation>
     </message>
+    <message>
+        <source>Speech Transcription 1.11 needs Quillbinder 0.100.0 or later.</source>
+        <translation>Speech Transcription 1.11 braucht Quillbinder 0.100.0 oder neuer.</translation>
+    </message>
+    <message>
+        <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
+        <translation>Eine Transkription läuft. Brechen Sie sie ab, um aufzunehmen, oder warten Sie, bis sie fertig ist.</translation>
+    </message>
+    <message>
+        <source>The text of &quot;%1&quot; could not be written: %2 The recording is kept and can be transcribed again.</source>
+        <translation>Der Text von „%1“ konnte nicht geschrieben werden: %2 Die Aufnahme bleibt erhalten und kann erneut transkribiert werden.</translation>
+    </message>
+    <message>
+        <source>The text of &quot;%1&quot; could not be saved. The recording is kept.</source>
+        <translation>Der Text von „%1“ konnte nicht gespeichert werden. Die Aufnahme bleibt erhalten.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: no text was found in it.</source>
+        <translation>Die Aufnahme „%1“ bleibt erhalten: Es wurde kein Text darin gefunden.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: the trash cannot take it on this drive.</source>
+        <translation>Die Aufnahme „%1“ bleibt erhalten: Der Papierkorb kann sie auf diesem Laufwerk nicht aufnehmen.</translation>
+    </message>
+    <message>
+        <source>Not started: %1 (%2)</source>
+        <translation>Nicht gestartet: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The text file cannot be written: %1</source>
+        <translation>Die Textdatei kann nicht geschrieben werden: %1</translation>
+    </message>
 </context>
 <context>
     <name>TextStatisticsTool</name>
@@ -5941,6 +5993,22 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <source>Recording: the text is written afterwards, with Transcribe in the list. Press the microphone again to stop.</source>
         <translation>Aufnahme läuft: Der Text wird danach mit „Transkribieren“ in der Liste geschrieben. Mit dem Mikrofon beenden Sie die Aufnahme.</translation>
     </message>
+    <message>
+        <source>A transcription is running. Cancel it to record.</source>
+        <translation>Eine Transkription läuft. Brechen Sie sie ab, um aufzunehmen.</translation>
+    </message>
+    <message>
+        <source>The trash cannot take &quot;%1&quot; on this drive. Delete it for good?</source>
+        <translation>Der Papierkorb kann „%1“ auf diesem Laufwerk nicht aufnehmen. Endgültig löschen?</translation>
+    </message>
+    <message>
+        <source>Delete for Good</source>
+        <translation>Endgültig löschen</translation>
+    </message>
+    <message>
+        <source>Kept, because the trash cannot take it: %1</source>
+        <translation>Behalten, weil der Papierkorb sie nicht aufnehmen kann: %1</translation>
+    </message>
 </context>
 <context>
     <name>WebImporter</name>
@@ -6199,6 +6267,14 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 <context>
     <name>qb::AiDownloads</name>
     <message>
+        <source>The download failed: the server answered %1 (%2). What was fetched is kept; try again later.</source>
+        <translation>Der Download ist fehlgeschlagen: Der Server antwortete mit %1 (%2). Was geladen wurde, bleibt erhalten; versuchen Sie es später noch einmal.</translation>
+    </message>
+    <message>
+        <source>A folder for the download could not be made.</source>
+        <translation>Ein Ordner für den Download konnte nicht angelegt werden.</translation>
+    </message>
+    <message>
         <source>Kokoro Engine</source>
         <translation>Kokoro-Engine</translation>
     </message>
@@ -6255,8 +6331,8 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
         <translation>Der Download ist unvollständig (%1 von %2 Bytes).</translation>
     </message>
     <message>
-        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
-        <translation>Die heruntergeladene Datei ist nicht die, die der Katalog nennt (ihre SHA-256-Prüfsumme weicht ab); sie wurde nicht behalten.</translation>
+        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept. The file at its source may have been replaced: try again later, or look for a newer version of Quillbinder.</source>
+        <translation>Die heruntergeladene Datei ist nicht die, die der Katalog nennt (ihre SHA-256 weicht ab), und wurde nicht behalten. Die Datei an der Quelle wurde möglicherweise ersetzt: Versuchen Sie es später noch einmal oder suchen Sie eine neuere Version von Quillbinder.</translation>
     </message>
     <message>
         <source>The download is incomplete.</source>
@@ -6281,6 +6357,14 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 </context>
 <context>
     <name>qb::AiEngineBar</name>
+    <message>
+        <source>Another download is running (%1). The buttons work again when it is finished.</source>
+        <translation>Ein anderer Download läuft (%1). Die Schaltflächen gehen wieder, wenn er fertig ist.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
     <message>
         <source>Install the Engine</source>
         <translation>Engine installieren</translation>
@@ -6508,6 +6592,10 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 <context>
     <name>qb::AiModelForm</name>
     <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
         <source>Whisper</source>
         <translation>Whisper</translation>
     </message>
@@ -6574,6 +6662,22 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 </context>
 <context>
     <name>qb::AiModelWindow</name>
+    <message>
+        <source>Remove these files for good (%1)?
+
+%2
+
+They cannot be downloaded again if you made them yourself.</source>
+        <translation>Diese Dateien endgültig entfernen (%1)?
+
+%2
+
+Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>und %1 weitere</translation>
+    </message>
     <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>
@@ -6667,8 +6771,8 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
         <translation>Dateien entfernter Modelle</translation>
     </message>
     <message>
-        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Nothing uses them.</source>
-        <translation>Modelle, die diese Version von Quillbinder nicht mehr anbietet, haben diese Dateien auf dem Datenträger hinterlassen. Nichts verwendet sie.</translation>
+        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself cannot be downloaded again.</source>
+        <translation>Modelle, die diese Version von Quillbinder nicht mehr anbietet, haben diese Dateien auf dem Datenträger hinterlassen. Quillbinder verwendet sie nicht mehr. Haken Sie an, was entfernt werden soll; eine Datei, die Sie selbst dorthin gelegt haben, lässt sich nicht erneut herunterladen.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -23544,6 +23648,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::ai</name>
     <message>
+        <source>Fits on the graphics card %1</source>
+        <translation>Passt auf die Grafikkarte %1</translation>
+    </message>
+    <message>
         <source>%1 could not be removed completely.</source>
         <translation>%1 konnte nicht vollständig entfernt werden.</translation>
     </message>
@@ -23552,8 +23660,8 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>%1 ist noch nicht veröffentlicht.</translation>
     </message>
     <message>
-        <source>%1 needs about %2 GB of memory; this computer has %3 GB.</source>
-        <translation>%1 braucht etwa %2 GB Speicher; dieser Computer hat %3 GB.</translation>
+        <source>%1 needs about %2 GB of memory; Quillbinder uses at most 80 % of the %3 GB of this computer (%4 GB).</source>
+        <translation>%1 braucht etwa %2 GB Speicher; Quillbinder nutzt höchstens 80 % der %3 GB dieses Computers (%4 GB).</translation>
     </message>
     <message>
         <source>There is not enough room on the disk for %1 (%2 MB are needed).</source>
@@ -23616,8 +23724,8 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Unbekannt: Der Speicher dieses Computers lässt sich nicht auslesen</translation>
     </message>
     <message>
-        <source>Does not fit: needs %1 GB, this computer has %2 GB</source>
-        <translation>Passt nicht: braucht %1 GB, dieser Computer hat %2 GB</translation>
+        <source>Does not fit: needs %1 GB; Quillbinder uses at most 80 % of the %2 GB of this computer (%3 GB)</source>
+        <translation>Passt nicht: braucht %1 GB; Quillbinder nutzt höchstens 80 % der %2 GB dieses Computers (%3 GB)</translation>
     </message>
     <message>
         <source>Fits, but other models or programs must give room first (%1 % of the memory is in use)</source>
@@ -23786,6 +23894,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 </context>
 <context>
     <name>qb::collab::Service</name>
+    <message>
+        <source>Sharing ended before the host confirmed it</source>
+        <translation>Das Teilen endete, bevor der Host es bestätigt hat</translation>
+    </message>
     <message>
         <source>Hosting &quot;%1&quot; could not start: %2</source>
         <translation>Das Hosten von „%1“ konnte nicht gestartet werden: %2</translation>
@@ -24803,6 +24915,14 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
 <context>
     <name>qb::livesync::LiveSyncPage</name>
     <message>
+        <source>%1 (pair again)</source>
+        <translation>%1 (erneut koppeln)</translation>
+    </message>
+    <message>
+        <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
+        <translation>Dieses Gerät wurde vor Version 0.100.0 gekoppelt. Solange es so gekoppelt bleibt, meldet sich dieses Gerät in jedem Netzwerk unter demselben Namen und kann verfolgt werden. Entfernen Sie es und koppeln Sie beide erneut.</translation>
+    </message>
+    <message>
         <source>Live Sync keeps one project the same on several of your devices in the same network, while they are connected. It is off until you turn it on. Content travels encrypted between your paired devices; the files of a project that is not encrypted stay readable on each device, and so do ZIP backups of such a project: use your device&apos;s own encryption and an encrypted backup drive.</source>
         <translation>Live Sync hält ein Projekt auf mehreren Ihrer Geräte im selben Netzwerk gleich, solange sie verbunden sind. Es ist aus, bis Sie es einschalten. Inhalte werden zwischen Ihren gekoppelten Geräten verschlüsselt übertragen; die Dateien eines nicht verschlüsselten Projekts bleiben auf jedem Gerät lesbar, ebenso ZIP-Sicherungen eines solchen Projekts: Nutzen Sie die Verschlüsselung Ihres Geräts und ein verschlüsseltes Sicherungslaufwerk.</translation>
     </message>
@@ -25492,6 +25612,10 @@ Zustand: %3</translation>
 <context>
     <name>qb::readaloud</name>
     <message>
+        <source>loaded</source>
+        <translation>geladen</translation>
+    </message>
+    <message>
         <source>Female 1</source>
         <translation>Weiblich 1</translation>
     </message>
@@ -25698,6 +25822,18 @@ Zustand: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Controller</name>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
+        <translation>Kokoro liest, weil Qwen3-TTS nicht geladen werden konnte.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
+        <translation>Kokoro liest, weil Qwen3-TTS nicht geladen werden konnte: Dafür ist nicht genug freier Speicher da.</translation>
+    </message>
+    <message>
+        <source>Read Aloud is waiting for the next sentence...</source>
+        <translation>Vorlesen wartet auf den nächsten Satz...</translation>
+    </message>
     <message>
         <source>Play</source>
         <translation>Wiedergabe</translation>
@@ -26514,6 +26650,10 @@ Zustand: %3</translation>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Das Programm konnte für die Test-Transkription nicht gestartet werden: %1</translation>
     </message>
+    <message>
+        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
+        <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
+    </message>
 </context>
 <context>
     <name>TranscriptionModelWindow</name>
@@ -26580,6 +26720,14 @@ Zustand: %3</translation>
     <message>
         <source>The standard model is used again.</source>
         <translation>Das Standardmodell wird wieder verwendet.</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
+    </message>
+    <message>
+        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
+        <translation>Eine eigene Modelldatei wird unter Android nicht unterstützt: Die Prüfung braucht einen zweiten Prozess des Programms. Das verwendete Modell bleibt.</translation>
     </message>
 </context>
 <context>
@@ -26861,6 +27009,29 @@ Zustand: %3</translation>
     <message>
         <source>Made by an AI model on this computer.</source>
         <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::WavRead</name>
+    <message>
+        <source>%1 is no WAV file.</source>
+        <translation>%1 ist keine WAV-Datei.</translation>
+    </message>
+    <message>
+        <source>%1 is damaged: its description of the sound is cut off.</source>
+        <translation>%1 ist beschädigt: Die Beschreibung des Tons ist abgeschnitten.</translation>
+    </message>
+    <message>
+        <source>%1 has a WAV format that is not read here (it takes 8, 16, 24 and 32 bit sound or 32 and 64 bit float sound, with up to 32 channels).</source>
+        <translation>%1 hat ein WAV-Format, das hier nicht gelesen wird (gelesen werden 8, 16, 24 und 32 Bit sowie 32 und 64 Bit Gleitkomma, mit bis zu 32 Kanälen).</translation>
+    </message>
+    <message>
+        <source>%1 holds no sound.</source>
+        <translation>%1 enthält keinen Ton.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kann nicht gelesen werden.</translation>
     </message>
 </context>
 </TS>

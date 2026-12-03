@@ -4,13 +4,13 @@
   "version": "1.11",
   "description": "Speech becomes text, on this computer only: a microphone button in the main toolbar starts and stops a recording (the arrow beside it chooses the microphone); the recording is a sound file in a folder of its own, listed in the inspector's tab \"Transcriptions\", and its text is written afterwards when you press Transcribe (with a progress bar and a Cancel button), where it can be edited, copied and put into your text at the cursor. Transcribe is struck through until the speech model is downloaded; a click opens the download window. Nothing is sent anywhere; the model (Whisper large-v3-turbo, 8 bit) is downloaded once and then used without any connection. The add-on \"Transcription Model\" can replace it with a model file of your own.",
   "author": "Quillbinder",
-  "minApp": "0.99.0",
+  "minApp": "0.100.0",
   "whatsNew": [
     "Recording only: the text of a recording is written afterwards, with Transcribe (progress and Cancel); there is no live transcription any more, and no \"Write into the text as I speak\"",
     "One model: Whisper large-v3-turbo (8 bit), downloaded with the program's download window; Transcribe is struck through while it is missing. The other models, another address and a model file of your own are gone from this add-on",
     "New: the add-on \"Transcription Model\" brings a model file of your own, checked before it is used",
     "The settings of 1.10 switch to the one model; the old model files are offered for removal in the download window",
-    "Needs Quillbinder 0.99.0 or later"
+    "Needs Quillbinder 0.100.0 or later (the tool interface 1.4)"
   ],
   "details": [
     "Recognition by whisper.cpp inside the AI Engine add-on; the model is downloaded from whisper.cpp's model files on Hugging Face, checked by its SHA-256, and used without any connection afterwards.",

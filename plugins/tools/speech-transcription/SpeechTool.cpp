@@ -151,7 +151,9 @@ void SpeechTool::setHost(ToolHost *host)
 // old model files stay where they are; the download window offers them for removal (core/AiModelInfo.h).
 void SpeechTool::migrateSettings()
 {
-    if (!m_host || setting(QStringLiteral("settingsVersion"), 0).toInt() >= 2)
+    // TRANSCRIPTION-8: a program older than 0.100.0 (interface below 1.4) has no catalog entry for the model: the settings of 1.10
+    // stay as they are there, and nothing here works
+    if (!m_host || !hostSupported() || setting(QStringLiteral("settingsVersion"), 0).toInt() >= 2)
         return;
     for (const char *old : {"mode", "writeIntoText", "source", "otherAddress", "modelFile"})
         setSetting(QString::fromLatin1(old), QVariant());
@@ -165,8 +167,17 @@ QString SpeechTool::optionsPage() const
     return m_host && m_host->apiVersion() >= 110 ? QStringLiteral("Section") : QStringLiteral("General");
 }
 
+bool SpeechTool::hostSupported() const
+{
+    return m_host && m_host->apiVersion() >= 140;
+}
+
 void SpeechTool::run(const QString &key)
 {
+    if (m_host && !hostSupported()) {
+        m_host->showMessage(tr("Speech Transcription 1.11 needs Quillbinder 0.100.0 or later."), 8000);
+        return;
+    }
     if (key == kRecord)
         toggleRecording();
     else if (key == kRecordOnly) {
@@ -174,6 +185,8 @@ void SpeechTool::run(const QString &key)
             stopRecording();
         else if (!isBusy())
             startRecordOnly(QString());
+        else
+            refuseRecording();
     } else if (key == kShow && m_host && m_host->apiVersion() >= 110)
         m_host->showInspectorTab(kTab);
 }
@@ -185,9 +198,11 @@ void SpeechTool::shutdown()
     if (!m_transcribingWav.isEmpty()) {
         m_transcribeStopped = true; // the recording keeps its Transcribe button
         m_queue.clear();
-    }
-    if (m_engine && m_engine->isRecording())
+        if (m_engine)
+            m_engine->cancel();     // TRANSCRIPTION-12: the model's call is stopped, not waited for
+    } else if (m_engine && m_engine->isRecording()) {
         m_engine->stop();
+    }
     QElapsedTimer t;
     t.start();
     while (m_engine && m_engine->isBusy() && t.elapsed() < 60000) {
@@ -306,7 +321,9 @@ QString SpeechTool::providedModelFile() const
         return QString();
     const QString file = m_host->setting(provider, QStringLiteral("file")).toString();
     const QFileInfo fi(file);
-    if (file.isEmpty() || !fi.isFile() || fi.size() != m_host->setting(provider, QStringLiteral("size"), 0).toLongLong())
+    // TRANSCRIPTION-10: the file that was checked, not another of the same size: size and modification time must both be unchanged
+    if (file.isEmpty() || !fi.isFile() || fi.size() != m_host->setting(provider, QStringLiteral("size"), 0).toLongLong()
+        || fi.lastModified().toMSecsSinceEpoch() != m_host->setting(provider, QStringLiteral("mtime"), 0).toLongLong())
         return QString();
     return file;
 }
@@ -418,8 +435,17 @@ speech::EngineInterface *SpeechTool::engine(QString *error)
     };
     m_engine->onError = [this](const QString &m) {
         m_lastError = m;
+        if (!m_transcribingWav.isEmpty() && !m_runFailed) {
+            m_runFailed = true;   // TRANSCRIPTION-3: the text is not complete (the first reason is kept)
+            m_runError = m;
+        }
         if (m_panel)
             m_panel->setState(QStringLiteral("error ") + m);
+        // a recording that ended on a fault (full disk, microphone gone): the writer must see it
+        if (m_transcribingWav.isEmpty() && !quiet())
+            QTimer::singleShot(0, this, [this, m] {
+                QMessageBox::warning(m_host ? m_host->window() : nullptr, tr("Speech Transcription"), m);
+            });
     };
     return m_engine;
 }
@@ -436,6 +462,23 @@ void SpeechTool::toggleRecording()
         stopRecording();
     else if (!isBusy())
         startRecording();
+    else
+        refuseRecording();
+}
+
+// TRANSCRIPTION-4: the engine works on one thing at a time; a recording cannot start while a text is being written. Said, not
+// swallowed: the status line, the message line of the window and a note; the buttons are put back.
+bool SpeechTool::refuseRecording()
+{
+    m_lastError = tr("A transcription is running. Cancel it to record, or wait until it is finished.");
+    if (m_panel)
+        m_panel->setState(QStringLiteral("error ") + m_lastError);
+    if (m_host && m_host->apiVersion() >= 110)
+        m_host->showMessage(m_lastError, 8000);
+    if (!quiet())
+        QMessageBox::information(m_host ? m_host->window() : nullptr, tr("Speech Transcription"), m_lastError);
+    updateCommand();   // the buttons show "not recording" again
+    return false;
 }
 
 bool SpeechTool::startRecording(const QString &wavFile)
@@ -519,6 +562,8 @@ bool SpeechTool::transcribeRecording(const QString &wav)
     s.fileAsFast = true;
     m_transcribingWav = wav;
     m_transcribeStopped = false;
+    m_runFailed = false;
+    m_runError.clear();
     if (!e->start(s, &error, wav)) {
         QFile::remove(m_recFile);
         m_recFile.clear();
@@ -566,36 +611,81 @@ void SpeechTool::stopRecording()
     if (!m_transcribingWav.isEmpty()) {
         m_transcribeStopped = true; // the rest of the recording is not read: it stays without text
         m_queue.clear();
-    }
-    if (m_engine)
+        if (m_engine)
+            m_engine->cancel();    // TRANSCRIPTION-12: no flush of the buffer, the model's call is stopped
+    } else if (m_engine) {
         m_engine->stop();
+    }
     updateCommand();
 }
 
-// the recording was read to its end: its text is complete
+// the recording was read to its end: its text is complete (only when nothing failed on the way)
 void SpeechTool::finishRecordingText()
 {
     const QString wav = m_transcribingWav;
     const QString part = m_recFile;
+    const bool failed = m_runFailed;
+    const QString why = m_runError;
     m_transcribingWav.clear();
     m_recFile.clear();
+    m_runFailed = false;
+    m_runError.clear();
     const QString text = part.left(part.size() - 5); // without ".part"
+    const QString name = QFileInfo(wav).completeBaseName();
+    QString notice;
     if (m_transcribeStopped) {
         QFile::remove(part);
+    } else if (failed) {
+        // TRANSCRIPTION-3: like Cancel: no text that looks complete, the recording stays and keeps its Transcribe button; the
+        // recordings still waiting are not started (they would meet the same fault)
+        QFile::remove(part);
+        m_queue.clear();
+        notice = tr("The text of \"%1\" could not be written: %2 The recording is kept and can be transcribed again.").arg(name, why);
     } else {
         QFile::remove(text);
-        QFile::rename(part, text);
-        if (setting(QStringLiteral("deleteRecording"), false).toBool() && QFileInfo::exists(text) && !QFile::moveToTrash(wav))
-            QFile::remove(wav);
+        if (!QFile::rename(part, text)) {
+            QFile::remove(part);
+            notice = tr("The text of \"%1\" could not be saved. The recording is kept.").arg(name);
+        } else if (setting(QStringLiteral("deleteRecording"), false).toBool()) {
+            // only after a run without a fault and with a text; never for good when the trash fails
+            if (QFileInfo(text).size() <= 0)
+                notice = tr("The recording \"%1\" was kept: no text was found in it.").arg(name);
+            else if (QFileInfo::exists(wav) && !QFile::moveToTrash(wav))
+                notice = tr("The recording \"%1\" was kept: the trash cannot take it on this drive.").arg(name);
+        }
     }
     m_transcribeStopped = false;
     if (m_panel)
         m_panel->transcriptionFinished(text);
+    if (!notice.isEmpty()) {
+        m_lastError = notice;
+        if (m_panel)
+            m_panel->setState(QStringLiteral("error ") + notice);
+        if (failed && !quiet())
+            QTimer::singleShot(0, this, [this, notice] {
+                QMessageBox::warning(m_host ? m_host->window() : nullptr, tr("Speech Transcription"), notice);
+            });
+    }
     if (!m_queue.isEmpty())
-        QTimer::singleShot(0, this, [this] {
-            if (!m_queue.isEmpty())
-                transcribeRecording(m_queue.takeFirst());
-        });
+        QTimer::singleShot(0, this, [this] { startNextQueued(); });
+}
+
+// TRANSCRIPTION-15: the next recording that can start; one that cannot (gone, renamed, the folder not writable) is skipped
+// and named, the others go on
+void SpeechTool::startNextQueued()
+{
+    QStringList skipped;
+    while (!m_queue.isEmpty() && !isBusy()) {
+        const QString wav = m_queue.takeFirst();
+        if (transcribeRecording(wav))
+            break;
+        skipped << QFileInfo(wav).completeBaseName();
+    }
+    if (!skipped.isEmpty() && m_panel) {
+        const QString note = tr("Not started: %1 (%2)").arg(skipped.join(QStringLiteral(", ")), m_lastError);
+        m_panel->setState(QStringLiteral("error ") + note);
+        m_panel->refresh();
+    }
 }
 
 void SpeechTool::onText(const QString &text, bool newParagraph)
@@ -605,10 +695,15 @@ void SpeechTool::onText(const QString &text, bool newParagraph)
         return;
     // written at once: what was said is safe even if the program ends
     QFile f(m_recFile);
-    if (f.open(QIODevice::Append)) {
-        f.write(add.toUtf8());
-        f.close();
+    const QByteArray bytes = add.toUtf8();
+    if (!f.open(QIODevice::Append) || f.write(bytes) != bytes.size() || !f.flush()) {
+        // TRANSCRIPTION-5: pieces that cannot be written make the run incomplete (it is then not kept as the text)
+        if (!m_runFailed) {
+            m_runFailed = true;
+            m_runError = tr("The text file cannot be written: %1").arg(f.errorString());
+        }
     }
+    f.close();
     m_tail = (m_tail + add).right(8);
     if (m_panel)
         m_panel->appendPiece(add);
@@ -624,7 +719,7 @@ void SpeechTool::onState(const QString &state)
         else if (!m_queue.isEmpty()) // recordings that waited for a live recording to end
             QTimer::singleShot(0, this, [this] {
                 if (!m_queue.isEmpty() && !isBusy())
-                    transcribeRecording(m_queue.takeFirst());
+                    startNextQueued();
             });
         updateCommand();
         emit recordingChanged(false);
@@ -758,7 +853,7 @@ TranscriptPanel::TranscriptPanel(SpeechTool *tool, QWidget *parent) : QWidget(pa
     // the model comes with the program's download window or goes with the add-on "Transcription Model": Transcribe is struck
     // through while there is none (the plugin has no signal of those, so the state is looked at now and then)
     m_modelTimer = new QTimer(this);
-    m_modelTimer->setInterval(1500);
+    m_modelTimer->setInterval(3000);
     connect(m_modelTimer, &QTimer::timeout, this, &TranscriptPanel::refreshModelState);
     m_modelTimer->start();
     m_modelMissing = m_tool->modelMissing();
@@ -938,6 +1033,8 @@ bool TranscriptPanel::rename(const QString &title)
     const QString wav = QFileInfo(m_file).absolutePath() + QLatin1Char('/') + QFileInfo(m_file).completeBaseName() + QStringLiteral(".wav");
     const QString wavTarget = QFileInfo(target).absolutePath() + QLatin1Char('/') + safe + QStringLiteral(".wav");
     const bool hasText = QFileInfo::exists(m_file), hasWav = QFileInfo::exists(wav);
+    if (hasWav)
+        m_tool->forgetQueued(wav);   // TRANSCRIPTION-15: a waiting recording that is renamed leaves the queue
     if (QFileInfo::exists(target) || (hasWav && QFileInfo::exists(wavTarget)) || (!hasText && !hasWav))
         return false;
     if (hasText && !QFile::rename(m_file, target))
@@ -963,9 +1060,24 @@ bool TranscriptPanel::remove(bool ask)
     m_file.clear();
     // the text and its recording (0.64)
     const QString wav = QFileInfo(f).absolutePath() + QLatin1Char('/') + QFileInfo(f).completeBaseName() + QStringLiteral(".wav");
-    for (const QString &x : {f, wav})
-        if (QFileInfo::exists(x) && !QFile::moveToTrash(x))
+    m_tool->forgetQueued(wav);   // TRANSCRIPTION-15
+    QStringList kept;
+    for (const QString &x : {f, wav}) {
+        if (!QFileInfo::exists(x) || QFile::moveToTrash(x))
+            continue;
+        // TRANSCRIPTION-7: the trash cannot take it (a USB stick, a network drive): never deleted for good without asking
+        const bool forGood = ask && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
+                             && qb::ask::question(this, tr("Speech Transcription"),
+                                                  tr("The trash cannot take \"%1\" on this drive. Delete it for good?").arg(QFileInfo(x).fileName()),
+                                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete for Good"))
+                                    == QMessageBox::Yes;
+        if (forGood)
             QFile::remove(x);
+        else
+            kept << QFileInfo(x).fileName();
+    }
+    if (!kept.isEmpty())
+        m_status->setText(tr("Kept, because the trash cannot take it: %1").arg(kept.join(QStringLiteral(", "))));
     m_loading = true;
     m_edit->clear();
     m_loading = false;
@@ -1084,8 +1196,17 @@ void TranscriptPanel::setState(const QString &state)
 
 int TranscriptPanel::transcribeProgress() const { return m_tool->isTranscribingRecording() ? qMax(0, m_percent) : -1; }
 
+void TranscriptPanel::showEvent(QShowEvent *e)
+{
+    QWidget::showEvent(e);
+    refreshModelState();   // looked at again as the panel appears (it is not looked at while the panel is hidden)
+}
+
 void TranscriptPanel::refreshModelState()
 {
+    // TRANSCRIPTION-14: a model file on a network drive may be slow to answer: nothing is asked while the panel is hidden
+    if (!isVisible() && !m_forceModelCheck)
+        return;
     const bool missing = m_tool->modelMissing();
     if (missing == m_modelMissing)
         return;
@@ -1117,6 +1238,10 @@ void TranscriptPanel::setRecording(bool on)
 
 void TranscriptPanel::updateButtons()
 {
+    // TRANSCRIPTION-4: no recording while a text is being written (the engine works on one thing at a time): the button says so
+    const bool blocked = m_tool->isBusy() && !m_tool->isRecording();
+    m_record->setEnabled(!blocked);
+    m_record->setToolTip(blocked ? tr("A transcription is running. Cancel it to record.") : tr("Start or stop speech transcription"));
     const bool has = !m_file.isEmpty();
     const bool locked = has && m_file == m_recordingFile && m_tool->isBusy();
     m_rename->setEnabled(has && !locked);

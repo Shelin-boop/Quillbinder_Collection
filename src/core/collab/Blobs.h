@@ -40,6 +40,8 @@ public:
     QStringList hashes() const;
     qint64 partialSize(const QString &hash) const; // 0 when none
     void dropPartial(const QString &hash);
+    // LIVESYNC-1: partial files that nothing wrote to since `olderThanMs` (ms since 1970); in a sealed folder every one (plain leftovers)
+    void dropStalePartials(qint64 olderThanMs);
 
 private:
     QString m_dir;

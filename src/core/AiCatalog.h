@@ -77,6 +77,11 @@ struct Catalog {
 // <data>/ai-models: ~/.local/share/Quillbinder/ai-models (Windows: the folder "data" of the program folder)
 QString modelsRoot();
 QString modelDir(const QString &id);
+// Removes a file or folder; a symbolic link is removed itself and never followed (0.100.0, audit MODELS-2).
+bool removePathNoFollow(const QString &path);
+// audit MODELS-10: true when a graphics card the engine reported has room for `needBytes` by the memory rule (at most 80 % of the
+// card's memory); its name in `card`. The cards are known only after the AI engine was loaded once.
+bool fitsOnACard(qint64 needBytes, QString *card = nullptr);
 bool isInstalled(const CatalogModel &m);
 // the path of an installed model's "model" or "extra" file ("" when it is not installed)
 QString modelFile(const CatalogModel &m, const QString &role);
