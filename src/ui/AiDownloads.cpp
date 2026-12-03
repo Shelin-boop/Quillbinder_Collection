@@ -36,30 +36,40 @@ QString engineName(const QString &engineId)
                                                  : QCoreApplication::translate("qb::AiDownloads", "AI Engine");
 }
 
-// audit MODELS-8: hashing several GB on the window's thread must not freeze the window (the desktop would offer to kill it): every few
-// MB the events are handled, without the writer's input (a download is under way, so no second one can start: busy() is true)
-void breathe(qint64 &sinceLast, qint64 added)
-{
-    sinceLast += added;
-    if (sinceLast >= (4 << 20)) {
-        sinceLast = 0;
-        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+// audit MODELS-8: hashing several GB never runs in the window's thread: these helpers run in a thread of their own (checkInThread). They
+// stop (false) when `cancel` is set, and report the bytes done through `progress` now and then.
+struct HashJob {
+    const std::atomic<bool> *cancel = nullptr;
+    std::function<void(qint64)> progress;   // (bytes done since the start of the job; called from the thread)
+    qint64 done = 0, since = 0;
+    void add(qint64 n)
+    {
+        done += n;
+        since += n;
+        if (since >= (4 << 20)) {
+            since = 0;
+            if (progress)
+                progress(done);
+        }
     }
-}
+    bool cancelled() const { return cancel && cancel->load(); }
+};
 
-bool sha256Of(const QString &path, QString *hex)
+bool sha256Of(const QString &path, QString *hex, HashJob *job = nullptr)
 {
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return false;
     QCryptographicHash h(QCryptographicHash::Sha256);
-    qint64 since = 0;
     for (;;) {
+        if (job && job->cancelled())
+            return false;
         const QByteArray chunk = f.read(1 << 20);
         if (chunk.isEmpty())
             break;
         h.addData(chunk);
-        breathe(since, chunk.size());
+        if (job)
+            job->add(chunk.size());
     }
     if (f.error() != QFileDevice::NoError)
         return false;
@@ -67,20 +77,23 @@ bool sha256Of(const QString &path, QString *hex)
     return true;
 }
 // the SHA-256 of a part of a file (0.100.0: a part of a file in parts that was fetched before the stop)
-bool sha256OfRegion(const QString &path, qint64 offset, qint64 length, QString *hex)
+bool sha256OfRegion(const QString &path, qint64 offset, qint64 length, QString *hex, HashJob *job = nullptr)
 {
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly) || !f.seek(offset))
         return false;
     QCryptographicHash h(QCryptographicHash::Sha256);
-    qint64 left = length, since = 0;
+    qint64 left = length;
     while (left > 0) {
+        if (job && job->cancelled())
+            return false;
         const QByteArray chunk = f.read(qMin<qint64>(left, 1 << 20));
         if (chunk.isEmpty())
             return false;
         h.addData(chunk);
         left -= chunk.size();
-        breathe(since, chunk.size());
+        if (job)
+            job->add(chunk.size());
     }
     *hex = QString::fromLatin1(h.result().toHex());
     return true;
@@ -103,6 +116,31 @@ AiDownloads &AiDownloads::instance()
 }
 
 AiDownloads::AiDownloads(QObject *parent) : QObject(parent) {}
+
+AiDownloads::~AiDownloads()
+{
+    m_cancelled = true;   // a check in its thread ends at the next block
+    if (m_checkThread)
+        m_checkThread->wait();
+}
+
+// MODELS-8: `work` runs in a thread of its own (it gets nothing of this object but m_cancelled); `done` gets its answer in this
+// object's thread. busy() stays true meanwhile (m_job is set), so no second job starts.
+void AiDownloads::checkInThread(std::function<QVariant()> work, std::function<void(const QVariant &)> done)
+{
+    auto result = std::make_shared<QVariant>();
+    QThread *t = QThread::create([result, work] { *result = work(); });
+    m_checkThread = t;
+    m_checking = true;
+    emit checkingChanged(m_job, true);
+    connect(t, &QThread::finished, t, &QObject::deleteLater);
+    connect(t, &QThread::finished, this, [this, result, done] {
+        m_checking = false;
+        emit checkingChanged(m_job, false);
+        done(*result);
+    });
+    t->start();
+}
 
 QNetworkReply *AiDownloads::get(const QString &url, qint64 resumeFrom)
 {
@@ -215,16 +253,18 @@ void AiDownloads::download(const QString &modelId)
     m_pieces.clear();
     m_doneBefore = 0;
     m_total = 0;
+    // pass 1 (quick): what an earlier download left is bound to its file; the parts that would be checked again are listed
+    struct Check {
+        QString part;
+        qint64 start = 0, size = 0;
+        QString sha256;
+    };
+    QList<QList<Check>> perFile;
     for (const ai::CatalogFile &f : m->files) {
         const QString target = dir + QLatin1Char('/') + f.name;
         if (QFileInfo::exists(okMarker(dir, f.name)) && QFileInfo(target).size() == f.size)
-            continue;   // checked in an earlier download that stopped later
+            continue;
         QFile::remove(okMarker(dir, f.name));
-        const QList<ai::CatalogFile> parts = f.parts.isEmpty() ? QList<ai::CatalogFile>{f} : f.parts;
-        // 0.100.0 (AU-08): what an earlier, stopped download left in "<file>.part" is kept: parts that are complete and
-        // whose SHA-256 fits are not fetched again, the one that was stopped goes on where it stopped
-        // audit MODELS-5: a kept part belongs to one file (its SHA-256 is written beside it); a part of another file (an older
-        // catalog, another version of the file) is not continued
         {
             const QString binding = target + QStringLiteral(".part.for");
             const QByteArray want = f.sha256.toLatin1() + '\n';
@@ -237,6 +277,63 @@ void AiDownloads::download(const QString &modelId)
                     b.write(want);
             }
         }
+        const QList<ai::CatalogFile> parts = f.parts.isEmpty() ? QList<ai::CatalogFile>{f} : f.parts;
+        const qint64 have = QFileInfo(target + QStringLiteral(".part")).size();
+        QList<Check> list;
+        qint64 filePos = 0;
+        for (int i = 0; i < parts.size() && parts.size() > 1 && i < parts.size() - 1; ++i) {
+            const qint64 start = filePos;
+            filePos += parts[i].size;
+            if (have < filePos)
+                break;
+            list << Check{target + QStringLiteral(".part"), start, parts[i].size, parts[i].sha256};
+        }
+        if (!list.isEmpty())
+            perFile << list;
+    }
+    if (perFile.isEmpty()) {
+        planPieces(m, {});
+        return;
+    }
+    // MODELS-8: the finished parts' SHA-256 is worked out in a thread of its own (the first part that does not fit ends a file's list)
+    const std::atomic<bool> *cancel = &m_cancelled;
+    checkInThread(
+        [perFile, cancel]() -> QVariant {
+            QVariantMap verified;
+            HashJob hj;
+            hj.cancel = cancel;
+            for (const QList<Check> &list : perFile)
+                for (const Check &c : list) {
+                    QString hex;
+                    const bool ok = sha256OfRegion(c.part, c.start, c.size, &hex, &hj) && hex == c.sha256;
+                    verified.insert(c.part + QLatin1Char('@') + QString::number(c.start), ok);
+                    if (!ok)
+                        break;
+                }
+            return verified;
+        },
+        [this, m](const QVariant &answer) {
+            if (m_cancelled) {
+                finish(false, tr("The download was cancelled."));
+                return;
+            }
+            QHash<QString, bool> verified;
+            const QVariantMap map = answer.toMap();
+            for (auto it = map.cbegin(); it != map.cend(); ++it)
+                verified.insert(it.key(), it.value().toBool());
+            planPieces(m, verified);
+        });
+}
+
+// pass 2 of download(): the pieces that are still to be fetched; `verified`: the finished parts whose SHA-256 was checked
+void AiDownloads::planPieces(const ai::CatalogModel *m, const QHash<QString, bool> &verified)
+{
+    const QString dir = ai::modelDir(m->id);
+    for (const ai::CatalogFile &f : m->files) {
+        const QString target = dir + QLatin1Char('/') + f.name;
+        if (QFileInfo::exists(okMarker(dir, f.name)) && QFileInfo(target).size() == f.size)
+            continue;   // checked in an earlier download that stopped later
+        const QList<ai::CatalogFile> parts = f.parts.isEmpty() ? QList<ai::CatalogFile>{f} : f.parts;
         qint64 have = QFileInfo(target + QStringLiteral(".part")).size();
         qint64 filePos = 0;
         bool skipping = parts.size() > 1;
@@ -245,8 +342,7 @@ void AiDownloads::download(const QString &modelId)
             filePos += parts[i].size;
             m_total += parts[i].size;
             if (skipping && i < parts.size() - 1 && have >= filePos) {   // (the last part always goes through the piece, which places the file)
-                QString hex;
-                if (sha256OfRegion(target + QStringLiteral(".part"), start, parts[i].size, &hex) && hex == parts[i].sha256) {
+                if (verified.value(target + QStringLiteral(".part@") + QString::number(start), false)) {
                     m_doneBefore += parts[i].size;
                     continue;
                 }
@@ -370,21 +466,64 @@ void AiDownloads::nextPiece()
     }
     m_hash.reset();
     if (resume > 0) {
-        bool ok = m_file.seek(p.fileOffset);
-        qint64 left = resume, since = 0;
-        while (ok && left > 0) {
-            const QByteArray chunk = m_file.read(qMin<qint64>(left, 1 << 20));
-            ok = !chunk.isEmpty();
-            m_hash.addData(chunk);
-            left -= chunk.size();
-            breathe(since, chunk.size());
-        }
-        if (!ok) {   // the kept part cannot be read: from the start
-            m_hash.reset();
-            m_file.resize(p.fileOffset);
-            resume = 0;
-        }
+        // MODELS-8: what was kept goes into the hash in a thread of its own (its own file handle), the window stays free, Cancel works
+        const QString path = p.target;
+        const qint64 offset = p.fileOffset;
+        QCryptographicHash *hash = &m_hash;
+        const std::atomic<bool> *cancel = &m_cancelled;
+        const QString job = m_job;
+        const qint64 before = m_doneBefore, total = m_total;
+        QPointer<AiDownloads> self(this);
+        checkInThread(
+            [path, offset, resume, hash, cancel, job, before, total, self]() -> QVariant {
+                QFile in(path);
+                if (!in.open(QIODevice::ReadOnly) || !in.seek(offset))
+                    return false;
+                HashJob hj;
+                hj.cancel = cancel;
+                hj.progress = [self, job, before, total](qint64 done) {
+                    if (self)
+                        QMetaObject::invokeMethod(self.data(), [self, job, before, done, total] {
+                            if (self)
+                                emit self->progress(job, before + done, total);
+                        }, Qt::QueuedConnection);
+                };
+                qint64 left = resume;
+                while (left > 0) {
+                    if (hj.cancelled())
+                        return false;
+                    const QByteArray chunk = in.read(qMin<qint64>(left, 1 << 20));
+                    if (chunk.isEmpty())
+                        return false;
+                    hash->addData(chunk);
+                    left -= chunk.size();
+                    hj.add(chunk.size());
+                }
+                return true;
+            },
+            [this, p, resume](const QVariant &ok) {
+                if (m_cancelled) {
+                    m_file.close();
+                    finish(false, tr("The download was cancelled."));
+                    return;
+                }
+                qint64 r = resume;
+                if (!ok.toBool()) {   // the kept part cannot be read: from the start
+                    m_hash.reset();
+                    m_file.resize(p.fileOffset);
+                    r = 0;
+                }
+                startPiece(p, r);
+            });
+        return;
     }
+    startPiece(p, 0);
+}
+
+void AiDownloads::startPiece(const Piece &p, qint64 resume)
+{
+    if (!busy())
+        return;
     m_file.seek(p.fileOffset + resume);
     m_pieceDone = resume;
     m_resume = resume;
@@ -510,6 +649,32 @@ void AiDownloads::nextPiece()
             finish(ok, ok ? tr("%1 is installed.").arg(engineName(m_job)) : why);
             return;
         }
+        if (p.last && p.wholeSha256 != p.sha256 && QFileInfo(p.target).size() == p.wholeSize) {
+            // MODELS-8: the joined file's SHA-256 is worked out in a thread of its own; the model goes on when it is there
+            const QString path = p.target;
+            const std::atomic<bool> *cancel = &m_cancelled;
+            checkInThread(
+                [path, cancel]() -> QVariant {
+                    HashJob hj;
+                    hj.cancel = cancel;
+                    QString hex;
+                    return sha256Of(path, &hex, &hj) ? hex : QString();
+                },
+                [this, p](const QVariant &hex) {
+                    if (m_cancelled) {
+                        finish(false, tr("The download was cancelled."));
+                        return;
+                    }
+                    QString why;
+                    if (!placeFile(p, &why, hex.toString().isEmpty() ? QStringLiteral("-") : hex.toString())) {
+                        QFile::remove(p.target);
+                        finish(false, why);
+                        return;
+                    }
+                    afterPiece(p);
+                });
+            return;
+        }
         if (p.last) {
             QString why;
             if (!placeFile(p, &why)) {
@@ -518,13 +683,18 @@ void AiDownloads::nextPiece()
                 return;
             }
         }
-        m_doneBefore += m_pieceDone;
-        m_pieces.removeFirst();
-        nextPiece();
+        afterPiece(p);
     });
 }
 
-bool AiDownloads::placeFile(const Piece &p, QString *error)
+void AiDownloads::afterPiece(const Piece &)
+{
+    m_doneBefore += m_pieceDone;
+    m_pieces.removeFirst();
+    nextPiece();
+}
+
+bool AiDownloads::placeFile(const Piece &p, QString *error, const QString &wholeHex)
 {
     // a file in parts: each part was checked; now the whole file (a single piece was checked as the whole)
     if (QFileInfo(p.target).size() != p.wholeSize) {
@@ -532,8 +702,11 @@ bool AiDownloads::placeFile(const Piece &p, QString *error)
         return false;
     }
     if (p.wholeSha256 != p.sha256) {
-        QString hex;
-        if (!sha256Of(p.target, &hex) || hex != p.wholeSha256) {
+        // (the hash comes from the caller, which worked it out in a thread; without it, here, for a caller that has none)
+        QString hex = wholeHex;
+        if (hex.isEmpty() && !sha256Of(p.target, &hex))
+            hex.clear();
+        if (hex != p.wholeSha256) {
             *error = tr("The joined file is not the one the catalog names (its SHA-256 differs), so it was not kept.");
             return false;
         }

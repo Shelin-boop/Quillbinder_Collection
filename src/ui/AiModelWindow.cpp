@@ -157,6 +157,10 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     AiDownloads &d = AiDownloads::instance();
     connect(&d, &AiDownloads::progress, this, &AiModelWindow::onProgress);
     connect(&d, &AiDownloads::finished, this, &AiModelWindow::onFinished);
+    // MODELS-8: while what was downloaded before is checked (in a thread of its own) the window says so; Cancel works
+    connect(&d, &AiDownloads::checkingChanged, this, [this](const QString &, bool on) {
+        m_message->setText(on ? tr("Checking what was downloaded...") : QString());
+    });
     connect(&d, &AiDownloads::changed, this, &AiModelWindow::refresh);   // another window or page removed a model
 
     // a size that fits the small interface as well: never larger than the screen

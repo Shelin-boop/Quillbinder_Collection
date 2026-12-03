@@ -766,7 +766,8 @@ int main(int argc, char **argv)
         const Done bad = waitFinished(d, [&] { d.download(QStringLiteral("fake-bad")); });
         check(!bad.ok && bad.message.contains(QLatin1String("SHA-256")) && !ai::isInstalled(*c.model(QStringLiteral("fake-bad")))
                   && QDir(ai::modelDir(QStringLiteral("fake-bad"))).entryList(QDir::Files | QDir::Hidden).isEmpty(),
-              QStringLiteral("a file that is not the one the catalog names is not kept"), bad.message);
+              QStringLiteral("a file that is not the one the catalog names is not kept"),
+              bad.message + QLatin1Char(' ') + QDir(ai::modelDir(QStringLiteral("fake-bad"))).entryList(QDir::Files | QDir::Hidden).join(QLatin1Char(',')));
         const Done two = waitFinished(d, [&] { d.download(QStringLiteral("fake-two")); });
         const int requestsBefore = d.requests();
         writeFile(source + QStringLiteral("/fake-two--b.bin"), good);
