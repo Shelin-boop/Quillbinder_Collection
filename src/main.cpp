@@ -6,6 +6,7 @@
 #include "ui/FirstStartDialog.h"
 #include "ui/FullInstallWindow.h"
 #include "core/Addons.h"
+#include "core/AsrCheck.h"
 #include "core/CrashGuard.h"
 #include "core/Launcher.h"
 #include "core/Platform.h"
@@ -90,6 +91,7 @@ int main(int argc, char **argv)
                         "  --install-folder <folder>  install the packages of a folder once per version (the full AppImage)\n"
                         "  --allow-unsigned   with --install: also a package not signed by the project\n"
                         "  --versions         list the installed program versions\n"
+                        "  --check-asr-model <model> <wav>  test a speech model file (used by the add-on Transcription Model)\n"
                         "  --tool <key>       run a command of a writing tool without the main window\n"
                         "  --scratch-pad      the scratch pad (same as --tool scratch-pad.show)\n",
                         QB_APP_ID, QB_PROJECT_FILE_SUFFIX);
@@ -113,6 +115,12 @@ int main(int argc, char **argv)
             if (!ok)
                 std::fprintf(stderr, "%s\n", qPrintable(error));
             return ok ? 0 : 1;
+        }
+        if (a == "--check-asr-model" && i + 2 < argc) {
+            // 0.100.0 (item 140): the add-on "Transcription Model" checks a model file in a process of its own (core/AsrCheck.h)
+            QCoreApplication core(argc, argv);
+            const QStringList args = QCoreApplication::arguments();
+            return qb::ai::runCheckAsrModelCommand(args.value(i + 1), args.value(i + 2));
         }
         if (a == "--install-folder" && i + 1 < argc) {
             // 0.94.0: the full AppImage's start script: every package of a folder, once per version, with a window

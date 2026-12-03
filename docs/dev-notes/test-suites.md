@@ -344,6 +344,17 @@ marks, choosing a missing model opens the window, "All Models..."), `ui/AiModelW
 dialog. Needs nothing but the build (no engine, no network: the "release" is a `QTcpServer` of the test; `QB_AI_CATALOG` and `QB_AI_MODEL_SOURCE`).
 `xvfb-run -a build/tests/qb_v0100f_tests /tmp/shots`. The tablet fit test has the entry `models` (`QB_FIT_ONLY=models`).
 
+## v0100g (0.100.0: Speech Transcription 1.11, the one model, the add-on "Transcription Model")
+
+`qb_v0100g_tests` (42 checks): the one model (catalog entry, address, size, SHA-256, no other model or address in the add-on's source), the hint of a
+failed download (a closed local port), the settings of 0.99.0 switched to the one model and the old model files in the removal list, no live mode in the
+tool's commands, the menus and the options, Transcribe struck through without the model and enabled with it, a transcription's progress bar and Cancel, the
+add-on's model replacing large-v3-turbo and the way back, and bad model files (no model, English only, one that crashes, one that does not load, one that
+hears nothing) refused without a crash. The test program answers `--check-asr-model <model> <wav>` itself (it stands in for the program in the
+add-on's test transcription) with the fake engine (`QB_AI_ENGINE_LIB`); `tests/speech_test_model.h` puts the catalog model on the disk as a sparse file;
+the add-on is "installed and enabled" by a folder named `transcription-model` in `QB_TOOL_DATA`. Needs the build's `tool-plugins` (the speech add-on
+and `libqb-transcription-model.so`). `xvfb-run -a build/tests/qb_v0100g_tests /tmp/shots`.
+
 ## v0990o (0.99.0: handwriting, part 2)
 
 `qb_v0990o_tests`: the model's input (96 high, width a multiple of 8, padding, planes, see-through pictures), the codec JSON, the

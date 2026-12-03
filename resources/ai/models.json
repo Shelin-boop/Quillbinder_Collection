@@ -897,6 +897,34 @@
      "sha256": ""
     }
    ]
+  },
+  {
+   "id": "whisper-large-v3-turbo-q8",
+   "title": "Whisper large-v3-turbo (8-bit)",
+   "summary": "Turns a recording of speech into text, in many languages, on this computer; the model of Speech Transcription. Downloaded from Hugging Face, where whisper.cpp's model files are kept.",
+   "kinds": [
+    "asr"
+   ],
+   "engine": "whisper",
+   "languages": [
+    "en", "de", "es", "fr", "pt", "it", "ru", "id", "tr", "pl", "nl"
+   ],
+   "license": "MIT",
+   "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
+   "credit": "Whisper large-v3-turbo by OpenAI (MIT License), converted for whisper.cpp by Georgi Gerganov",
+   "source": "https://huggingface.co/ggerganov/whisper.cpp (ggml-large-v3-turbo-q8_0.bin)",
+   "nonCommercial": false,
+   "sizeMB": 874,
+   "memoryMB": 1600,
+   "model": "ggml-large-v3-turbo-q8_0.bin",
+   "files": [
+    {
+     "name": "ggml-large-v3-turbo-q8_0.bin",
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin",
+     "size": 874188075,
+     "sha256": "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1"
+    }
+   ]
   }
  ]
 }

@@ -58,6 +58,15 @@ bool sha256OfRegion(const QString &path, qint64 offset, qint64 length, QString *
     *hex = QString::fromLatin1(h.result().toHex());
     return true;
 }
+
+// 0.100.0 (item 140): a speech model that fails to download says where else a model can come from
+QString withAddonHint(const QString &modelId, const QString &message)
+{
+    const ai::CatalogModel *m = ai::Catalog::builtIn().model(modelId);
+    if (!m || !m->is(QStringLiteral("asr")))
+        return message;
+    return message + QLatin1Char(' ') + QCoreApplication::translate("qb::AiDownloads", "Another model can be installed via add-on.");
+}
 } // namespace
 
 AiDownloads &AiDownloads::instance()
@@ -154,12 +163,12 @@ void AiDownloads::download(const QString &modelId)
     }
     const QString problem = ai::downloadProblem(*m);
     if (!problem.isEmpty()) {
-        emit finished(modelId, false, problem);
+        emit finished(modelId, false, withAddonHint(modelId, problem));
         return;
     }
     const QString dir = ai::modelDir(m->id);
     if (!QDir().mkpath(dir)) {
-        emit finished(modelId, false, tr("%1 could not be made.").arg(QDir::toNativeSeparators(dir)));
+        emit finished(modelId, false, withAddonHint(modelId, tr("%1 could not be made.").arg(QDir::toNativeSeparators(dir))));
         return;
     }
     m_job = modelId;
@@ -440,7 +449,9 @@ void AiDownloads::finish(bool ok, const QString &message)
     m_pieces.clear();
     m_reply = nullptr;
     m_file.close();
-    emit finished(what, ok, message);
+    // a failed download of a speech model (not one the writer stopped) tells that another model can come with an add-on
+    const QString shown = (!ok && !m_engineJob && !m_cancelled) ? withAddonHint(what, message) : message;
+    emit finished(what, ok, shown);
     if (ok)
         emit changed();
     // a Qwen model reads with the voices of the Read Aloud language: its pack follows (a moment later: the slots of

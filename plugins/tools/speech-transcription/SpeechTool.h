@@ -2,12 +2,14 @@
 // Writing tool "Speech Transcription" (add-on, 0.61; tool interface 1.1).
 //
 // A button of the main toolbar starts and stops a recording; the arrow beside it chooses the
-// microphone. What is said becomes text in a new transcription file (a folder outside every
-// project, File > Options > Speech), listed in the inspector's tab "Transcriptions", where it can
-// be edited and copied. Speech recognition runs on this computer only (whisper.cpp): the model
-// is downloaded once, when the writer chooses it, from whisper.cpp's model files on Hugging Face
-// (or another address, or a file the writer downloaded), checked (checksum, the model's
-// description in the file, a test transcription) and only then put in place of the old one.
+// microphone. A recording is a sound file (WAV) in a folder outside every project (File > Options >
+// Speech); its text is written afterwards, when the writer presses Transcribe in the list of the
+// inspector's tab "Transcriptions" (since 1.11 there is no live transcription), where the text can be
+// edited and copied. Speech recognition runs on this computer only (whisper.cpp in the program's AI engine).
+// There is one model: Whisper large-v3-turbo (8 bit) of the program's catalog (id kModelId), downloaded from
+// whisper.cpp's model files on Hugging Face with the program's download window (File > Options > Speech, or a click on
+// the struck-through Transcribe); the add-on "Transcription Model" can replace it with a model file of the writer's own,
+// which the plugin finds through the settings of that add-on (providedModelFile()).
 #include "SpeechApi.h"
 #include "SpeechLogic.h"
 #include "tools/ToolApi.h"
@@ -21,9 +23,8 @@ class QFileSystemWatcher;
 class QLabel;
 class QListWidget;
 class QMenu;
-class QNetworkAccessManager;
-class QNetworkReply;
 class QPlainTextEdit;
+class QPushButton;
 class QProgressBar;
 class QTimer;
 class QToolButton;
@@ -68,6 +69,11 @@ public slots:
     void setLevel(float level);
     void setState(const QString &state);
     void setRecording(bool on);
+    // 0.100.0: the model came or went (the program's download window, the add-on "Transcription Model"): Transcribe is struck
+    // through while there is none
+    void refreshModelState();
+    bool transcribeStruckThrough() const { return m_modelMissing; }
+    int transcribeProgress() const;      // percent of the recording being written, -1: none
 
 private:
     void load(const QString &file);
@@ -84,7 +90,11 @@ private:
     QPlainTextEdit *m_edit;
     QToolButton *m_record, *m_rename, *m_delete, *m_copy, *m_folderButton, *m_transcribeAll, *m_insert;
     QLabel *m_status;
-    QProgressBar *m_level;
+    QProgressBar *m_level, *m_transProgress;
+    QPushButton *m_transCancel;
+    QTimer *m_modelTimer;
+    bool m_modelMissing = false;
+    int m_percent = -1;
     QTimer *m_saveTimer;
     QFileSystemWatcher *m_watch;
 };
@@ -98,7 +108,7 @@ public:
     static constexpr const char *kId = "speech-transcription";
     QString id() const override { return QString::fromLatin1(kId); }
     QString name() const override { return tr("Speech Transcription"); }
-    QString version() const override { return QStringLiteral("1.10"); } // 1.1 (0.64): Record only; 1.10 (0.99.0): the program's AI engine
+    QString version() const override { return QStringLiteral("1.11"); } // 1.1 (0.64): Record only; 1.10 (0.99.0): the program's AI engine; 1.11 (0.100.0): recording only, one model
     QList<qb::tools::Command> commands() const override;
     void setHost(qb::tools::ToolHost *host) override;
     void run(const QString &key) override;
@@ -121,11 +131,17 @@ public:
     QVariant setting(const QString &key, const QVariant &def = QVariant()) const;
     void setSetting(const QString &key, const QVariant &value);
     QString folder() const;                 // the transcriptions
-    QString modelsDir() const;              // ~/.local/share/<App>/tools/speech-transcription/models
-    QString installedModelFile() const;     // empty: none (the add-on's own download, else the program's catalog: 1.10)
-    QString ownModelFile() const;           // the add-on's own download or file of the writer
-    QString catalogModelFile() const;       // the model "whisper-<id>" of the program's catalog, when installed there
-    QString installedModelId() const;       // catalog id, or "file"
+    // The model in use: the one an installed, enabled add-on provides (providedModelFile()), else the catalog's kModelId when it is
+    // downloaded; empty: none (Transcribe is struck through)
+    Q_INVOKABLE QString installedModelFile() const;
+    Q_INVOKABLE QString catalogModelFile() const;       // the model kModelId of the program's catalog, when it is downloaded
+    // 0.100.0 (item 140): a model the add-on "Transcription Model" provides: that add-on is installed and switched on, and the
+    // file it checked is still there with its size. Empty otherwise.
+    Q_INVOKABLE QString providedModelFile() const;
+    Q_INVOKABLE QString installedModelId() const;       // kModelId, or "file" for a provided model
+    Q_INVOKABLE bool modelMissing() const { return installedModelFile().isEmpty(); }
+    // The program's download window of the models of "asr" with the model chosen (an older program: the options)
+    void showModelWindow();
     QString speechDir() const;              // the add-on's speech/ folder (engine, libraries, sample)
     QString samplePath() const;             // the test recording (samples/jfk.wav)
     speech::EngineSettings engineSettings() const;
@@ -133,52 +149,38 @@ public:
     speech::EngineInterface *engine(QString *error = nullptr);
     TranscriptPanel *panel() const { return m_panel; }
 
+    static constexpr const char *kModelId = "whisper-large-v3-turbo-q8";   // the program's catalog
+    static constexpr const char *kProviderId = "transcription-model";      // the add-on that may provide a model
+
 public slots:
     // also used by the tests
     void toggleRecording();
     bool startRecording(const QString &wavFile = QString());   // a WAV file instead of the microphone (tests)
     void stopRecording();
-    // 0.64: Record only (File > Options > Speech; the standard on Android): the microphone goes into
-    // a WAV file, and its text is written later with Transcribe (one recording or all of them)
-    bool recordOnly() const;
+    // The text of a recording is written later with Transcribe (one recording or all of them); it shows its progress and
+    // cancelTranscription() stops it (the recording keeps its Transcribe button)
     bool transcribeRecording(const QString &wavFile);
     int transcribeAll();
+    void cancelTranscription();
     bool isTranscribingRecording() const;
     QStringList queuedRecordings() const { return m_queue; }
     bool isBusy() const;
     bool isRecording() const;
     QString lastError() const { return m_lastError; }
     QString recordingFile() const { return m_recFile; }
-    // models
-    void downloadModel(const QString &id);                      // from the source chosen in the options
-    void useLocalModel(const QString &file);                     // a file the writer downloaded
-    void cancelDownload();
-    bool removeModel();
-    bool modelJobRunning() const { return m_job != Job::None; }
-    QString modelMessage() const { return m_modelMessage; }
-    // A model whose checksum is not the known one (another address, a file of the writer's): the
-    // answer to the question asked before it is read (tests: QB_SPEECH_ACCEPT_CHANGED=1 answers yes).
-    void setAcceptChanged(bool yes) { m_acceptChanged = yes; }
 
 signals:
-    void modelProgress(qint64 done, qint64 total);
-    void modelJobFinished(bool ok, const QString &message);
     void recordingChanged(bool on);
     void aiChanged();   // 1.10: the AI panel says that the engine or a model was installed or removed
 
 private:
-    enum class Job { None, Download, Check };
     void fillMenu();
     void onText(const QString &text, bool newParagraph);
     void onState(const QString &state);
-    void checkAndInstall(const QString &file, const QString &expectedId, bool fromDownload);
-    // after the sums: the description and the test transcription; known = the catalog entry whose
-    // sums the file has (nullptr: none)
-    void checkModelFile(const QString &file, const speech::CatalogEntry *known, const QString &expectedId);
-    void finishJob(bool ok, const QString &message);
     void updateCommand();
     bool startRecordOnly(const QString &wavFile);
     void finishRecordingText();
+    void migrateSettings();
 
     qb::tools::ToolHost *m_host = nullptr;
     QPointer<TranscriptPanel> m_panel;
@@ -191,13 +193,4 @@ private:
     bool m_transcribeStopped = false;
     QStringList m_queue;       // recordings waiting for Transcribe
     QString m_lastError;
-    // models
-    Job m_job = Job::None;
-    QNetworkAccessManager *m_net = nullptr;
-    QPointer<QNetworkReply> m_reply;
-    QString m_partFile;
-    QString m_jobId;
-    QString m_modelMessage;
-    bool m_acceptChanged = false;
-    bool m_cancelled = false;
 };

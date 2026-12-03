@@ -340,6 +340,24 @@ a tag points elsewhere), none changed except where said here.
 - Published 2026-11-27 (run 46013112875, 73 assets, every size and SHA-256 equal to the release's own digests): `tools/models/models-5-catalog.json` is its catalog.json; `resources/ai/models.json` is made from it. Each Pocket TTS mmproj holds 20 voices (the staged ones; the mmproj has 50.8 MB because it has no voice encoder).
 - A release asset may have less than 2 GiB: the largest file (Qwen 1.7B Q8_0) has 2,079,448,256 bytes, so no file is split.
   `catalog.json` is uploaded last: a stopped upload is finished by the next run, which skips what is there.
+## 0.100.0: Speech Transcription 1.11, the one model and the add-on "Transcription Model"
+
+- **No live mode.** `SpeechTool` records only (`startRecording` = record to a WAV); the text is written by `transcribeRecording` / `transcribeAll`,
+  cancelled by `cancelTranscription`. `migrateSettings()` (settingsVersion 2) drops `mode`, `writeIntoText`, `source`, `otherAddress`, `modelFile` and
+  sets `model` to the one id. `SpeechLogic`'s catalog has one entry; the plugin links no Qt Network.
+- **The model** is the program's catalog entry `whisper-large-v3-turbo-q8` (`resources/ai/models.json`, `tools/models/make-catalog.py` keeps "asr" entries);
+  `CatalogFile::url` is an absolute https address used instead of the release address (`QB_AI_MODEL_SOURCE` still wins in tests). `AiDownloads` adds the
+  hint "Another model can be installed via add-on." to a failed download of an "asr" model. `ai::removedModelFiles()` always appends the files in
+  `<data>/tools/speech-transcription/models`.
+- **ToolHost 1.4** (`apiVersion()` 140): `showAiModels(kinds, select)` opens `AiModelWindow`. A plugin must test `apiVersion() >= 140`.
+- **A provider add-on**: `SpeechTool::providedModelFile()` takes the file named in the settings of tool `transcription-model` (`file`, `size`, `checked`)
+  only when `host->contentDirs("transcription-model")` is not empty (installed and enabled) and the file still has the saved size; else
+  `catalogModelFile()`. The add-on's window checks a file with `transcriptionmodel::readHeader` (ggml magic, vocabulary, English-only refused) and then
+  runs `<program> --check-asr-model <model> <wav>` (`core/AsrCheck.*`, prints `OK <text>` or `ERROR <reason>`, needs at least 3 words) so a crash
+  ends only the check. Android cannot start that process: the add-on does the format check only there.
+- Test helpers: `tests/speech_test_model.h`; the fake engine (`tests/fakeqbai`) treats a file with the ggml magic as a model whose marker at offset 48
+  makes it crash (`CRASH`), fail to load (`FAIL`) or answer empty (`EMPTY`).
+
 ## 0.99.0: Speech Transcription 1.10 (the AI engine instead of its own whisper.cpp)
 
 - **Layout.** `libqb-speech-impl.so` no longer links whisper.cpp or ggml: it gets the engine from the host (`ToolHost::aiEngine`,

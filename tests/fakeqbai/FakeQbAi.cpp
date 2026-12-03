@@ -5,7 +5,9 @@
 //  - devices: the CPU and the cards of QBAI_FAKE_CARDS ("<name>,<total MB>,<free MB>[,i]" separated by ";", "i" for a
 //    graphics part that shares the RAM); without it one card "Fake Card" with 4096 MB, 3072 MB free; "" for none
 //  - model_memory: the sizes of the files
-//  - load: a file that begins with "FAIL" does not load; one that begins with "NOGPU" does not load on a card
+//  - load: a file that begins with "FAIL" does not load; one that begins with "NOGPU" does not load on a card; 0.100.0: one
+//    that has "CRASH" at its start or after a 48-byte model header ends the process (std::abort), "FAIL" there does not load,
+//    "EMPTY" there loads but transcribes to nothing (the add-on "Transcription Model" checks a model in a process of its own)
 //  - transcribe: "[<language>] The quick brown fox jumps over the lazy dog." in two segments
 //  - synthesize: a sine of 440 Hz at 24 kHz, 50 ms per character of the text, in pieces of 1200 samples (QBAI_FAKE_SLOW_MS
 //    waits after each piece, so that a test can cancel). 0.100.0: the sine's phase follows the seed (the same seed gives the
@@ -147,6 +149,7 @@ struct qbai_model {
     int device = 0;
     int64_t bytes = 0;
     std::vector<std::string> voices, languages;
+    bool empty = false;   // transcribes to nothing ("EMPTY" at the start of the model file)
 };
 
 namespace {
@@ -170,7 +173,20 @@ qbai_model *load(const qbai_load_params *p)
         fail(QBAI_BAD_ARGS, "no such device");
         return nullptr;
     }
-    const std::string h = head(p->model_path);
+    std::string h = head(p->model_path);
+    if (h.rfind("lmgg", 0) == 0) {   // a real-looking header (ggml's magic, little-endian): the marker follows it (48 bytes)
+        FILE *f = std::fopen(p->model_path, "rb");
+        char buf[8] = {};
+        size_t n = 0;
+        if (f) {
+            std::fseek(f, 48, SEEK_SET);
+            n = std::fread(buf, 1, sizeof buf - 1, f);
+            std::fclose(f);
+        }
+        h.assign(buf, n);
+    }
+    if (h.rfind("CRASH", 0) == 0)
+        std::abort();
     if (h.rfind("FAIL", 0) == 0) {
         fail(QBAI_ERROR, "the fake model says it cannot load");
         return nullptr;
@@ -181,6 +197,7 @@ qbai_model *load(const qbai_load_params *p)
     }
     auto *m = new qbai_model;
     m->kind = p->kind;
+    m->empty = h.rfind("EMPTY", 0) == 0;
     m->device = p->device;
     m->bytes = modelMemory(p->kind, p->model_path, p->extra_path, p->device);
     if (p->kind == QBAI_TTS_QWEN && h.rfind("CUSTOM", 0) == 0)
@@ -233,6 +250,13 @@ int transcribe(qbai_model *m, const float *pcm, int64_t samples, const qbai_tran
     const bool v2 = p->size >= int(sizeof(qbai_transcribe_params));
     const std::string lang = p->language ? p->language : "auto";
     const std::string first = "[" + lang + "] The quick brown fox", second = " jumps over the lazy dog.";
+    // QBAI_FAKE_TRANSCRIBE_MS: each piece takes that long (cancellable), so that a test can cancel a transcription that is running
+    if (const char *slowAsr = std::getenv("QBAI_FAKE_TRANSCRIBE_MS"))
+        for (int waited = 0; waited < std::atoi(slowAsr); waited += 20) {
+            if (p->cancel && p->cancel(p->user))
+                return fail(QBAI_CANCELLED, "cancelled");
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
     if (p->cancel && p->cancel(p->user))
         return fail(QBAI_CANCELLED, "cancelled");
     if (p->progress)
@@ -246,6 +270,8 @@ int transcribe(qbai_model *m, const float *pcm, int64_t samples, const qbai_tran
     if (p->progress)
         p->progress(100, p->user);
     std::string all = first + second + (p->translate ? " (in English)" : "");
+    if (m->empty)
+        all.clear();
     if (v2 && p->beam_size > 1)
         all += " (beam " + std::to_string(p->beam_size) + ")";
     if (v2 && p->no_speech_max > 0.f)

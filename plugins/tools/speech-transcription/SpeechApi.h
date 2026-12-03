@@ -1,6 +1,6 @@
 #pragma once
 // Between the two libraries of the add-on "Speech Transcription" (0.61):
-//  - libqb-speech.so       the writing tool the program loads (Qt Widgets, Network): commands,
+//  - libqb-speech.so       the writing tool the program loads (Qt Widgets): commands,
 //                          the inspector tab, the options, models and their download
 //  - libqb-speech-impl.so  the engine, loaded by the tool when it is needed: microphone (Qt
 //                          Multimedia, brought by the add-on), pauses; the recognition itself is done by the

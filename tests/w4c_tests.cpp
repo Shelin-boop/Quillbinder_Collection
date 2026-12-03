@@ -112,7 +112,6 @@ int main(int argc, char **argv)
 #endif
     qputenv("QB_NO_DIALOGS", "1");
     qputenv("QB_SPEECH_FAST", "1");             // a recording from a file runs faster than real time
-    qputenv("QB_SPEECH_ACCEPT_CHANGED", "1");   // a model that is not one of the catalog's (tiny) is checked without asking
     const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderW4cTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderW4cTest"));
@@ -197,22 +196,19 @@ int main(int argc, char **argv)
         QFile::copy(model, copy);
         const QString texts = odd + QStringLiteral("/Transkripte \u00fc");
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("folder"), texts);
-        toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("mode"), QStringLiteral("live"));
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("cpu"));
         toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("main"), QStringLiteral("en"));
+        // 0.100.0: the model comes through the add-on "Transcription Model" (a file in a folder named with "\u00fc")
+        QDir().mkpath(odd + QStringLiteral("/Inhalt/transcription-model"));
+        qputenv("QB_TOOL_DATA", (odd + QStringLiteral("/Inhalt")).toUtf8());
+        toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("file"), copy);
+        toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("size"), QFileInfo(copy).size());
+        toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("checked"), true);
         QElapsedTimer t;
         t.start();
-        QMetaObject::invokeMethod(tool, "useLocalModel", Qt::DirectConnection, Q_ARG(QString, copy));
-        const bool done = waitFor([tool] { return !callBool(tool, "modelJobRunning"); }, 600000);
-        const QString message = callString(tool, "modelMessage");
-        const QString installedFile =
-            toolhost::host().setting(QStringLiteral("speech-transcription"), QStringLiteral("modelFile")).toString();
-        check(done && message.startsWith(QLatin1String("Installed")) && installedFile.startsWith(data)
-                  && QFileInfo::exists(installedFile),
-              QStringLiteral("a model in a folder named with \"\u00fc\" passes the check: the engine and whisper.cpp load from "
-                             "the add-on (in the data folder named with \"\u00fc\"), and the test recording is heard"),
-              message + QLatin1String(" / ") + installedFile);
-        note(QStringLiteral("model check (%1 s): %2").arg(t.elapsed() / 1000).arg(message));
+        const QString installedFile = callString(tool, "installedModelFile");
+        check(installedFile == copy && QFileInfo::exists(installedFile),
+              QStringLiteral("a model in a folder named with \"\u00fc\" is found through the add-on"), installedFile);
 
         // a recording from a file, as the microphone would deliver it
         const QString wav = odd + QStringLiteral("/Aufnahme \u00e4.wav");
@@ -223,14 +219,15 @@ int main(int argc, char **argv)
         QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, wav));
         const QString file = callString(tool, "recordingFile");
         waitFor([tool] { return !callBool(tool, "isBusy"); }, 600000);
+        bool transcribing = false;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, transcribing), Q_ARG(QString, wav));
+        waitFor([tool] { return !callBool(tool, "isBusy"); }, 600000);
         const QString text = readText(file);
         check(started && file.startsWith(texts) && text.contains(QLatin1String("country"), Qt::CaseInsensitive),
               QStringLiteral("a recording is written as text into the transcription folder named with \"\u00fc\""),
               QStringLiteral("started %1, file %2, last error %3: %4")
                   .arg(started).arg(file, callString(tool, "lastError"), text));
         note(QStringLiteral("recording (%1 s): %2").arg(t.elapsed() / 1000).arg(text.simplified()));
-        check(callBool(tool, "removeModel") && !QFileInfo::exists(installedFile),
-              QStringLiteral("Remove deletes the model again"));
     } else {
         note(QStringLiteral("model checks not run (QB_SPEECH_MODEL_FILE not set or not there)"));
     }

@@ -725,8 +725,8 @@ static void addonWindow(MainWindow &w, const QString &work)
         technical = technical || desc.contains(t) || QJsonDocument(mo.value(QStringLiteral("whatsNew")).toArray()).toJson().contains(t.toUtf8());
     const QString det = QJsonDocument(mo.value(QStringLiteral("details")).toArray()).toJson();
     check(!technical && det.contains(QStringLiteral("whisper.cpp")) && det.contains(QStringLiteral("Vulkan")) && det.contains(QStringLiteral("Qt Multimedia 6.12.1"))
-              && det.contains(QStringLiteral("TLS")) && det.contains(QStringLiteral("u2404-qt6.12-r2")),
-          QStringLiteral("Speech Transcription: whisper.cpp, Vulkan, Qt Multimedia, the TLS plugin and the runtime are under details; the description is for writers"), desc);
+              && det.contains(QStringLiteral("u2404-qt6.12-r2")),
+          QStringLiteral("Speech Transcription: whisper.cpp, Vulkan, Qt Multimedia and the runtime are under details (0.100.0: no TLS plugin, no download of its own); the description is for writers"), desc);
     // the window
     bool seen = false, collapsed = false, opened = false, textOk = false;
     QTimer::singleShot(500, [&] {

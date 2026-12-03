@@ -10,6 +10,9 @@
 //    sizes, other transcription models). By default every folder of <data>/ai-models whose name is no catalog id. The
 //    function that lists the files of the removed models for every place they are kept (package P3 of 0.100.0) is handed in
 //    through setRemovedFilesProvider(); then its list is used.
+//  - 0.100.0 (item 140): the model files that Speech Transcription up to 1.9 kept in its own folder (tools/speech-transcription/
+//    models: Small, Medium, Large v3 and Large v3 Turbo, an own file the writer had copied there, and their ".part" files)
+//    are always in the list, whichever way the rest of it was made: the add-on has one model now, in the catalog.
 #include "core/AiCatalog.h"
 
 #include <QList>
@@ -40,6 +43,7 @@ struct RemovedFile {
 using RemovedFilesProvider = std::function<QList<RemovedFile>()>;
 void setRemovedFilesProvider(RemovedFilesProvider provider);   // an empty function: the default again
 QList<RemovedFile> removedModelFiles();
+QString legacySpeechModelsDir();      // <data>/tools/speech-transcription/models
 // Removes one entry of removedModelFiles() (a path that is not in the list is refused); false with the reason.
 bool removeRemovedFile(const QString &path, QString *error = nullptr);
 

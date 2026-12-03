@@ -64,7 +64,7 @@ check("models.json: format 1, release models-5", built_in["format"] == 1 and bui
 # 0.100.0: the program's catalog dropped the models it no longer offers (Pocket TTS, Qwen 0.6B and 1.7B Q4); the definitions of the
 # release models-5 still list them (the release is not changed), so the order is compared for the ids the program keeps; the style
 # packs of the release models-6 (tests/models6_tests.py) are listed after them
-kept = [m["id"] for m in built_in["models"] if "stylepack" not in m["kinds"]]
+kept = [m["id"] for m in built_in["models"] if not ({"stylepack", "asr"} & set(m["kinds"]))]
 check("models.json has the same ids in the same order as the definitions (those it still offers; the style packs of models-6 after them)",
       kept == [m["id"] for m in models if m["id"] in kept] and set(kept) < set(by_id) and not any(i.startswith("pocket-tts") for i in kept))
 kinds = {k for m in models for k in m["kinds"]}
@@ -127,7 +127,7 @@ published = jload(os.path.join(M, "models-5-catalog.json"))
 check("the published release's catalog (models-5-catalog.json) lists the same ids and files as the definitions",
       [(m["id"], [f["asset"] for f in m["files"]]) for m in published["models"] if "voicepack" not in m["kinds"]] == [(m["id"], [f["asset"] for f in m["files"]]) for m in models if "voicepack" not in m["kinds"]])
 check("models.json: every file has its size and a 64-hex SHA-256 from the published release",
-      all(len(f.get("sha256", "")) == 64 and f.get("size", 0) > 0 for m in built_in["models"] if "voicepack" not in m["kinds"] and "stylepack" not in m["kinds"] for f in m["files"]))
+      all(len(f.get("sha256", "")) == 64 and f.get("size", 0) > 0 for m in built_in["models"] if "voicepack" not in m["kinds"] and not ({"stylepack", "asr"} & set(m["kinds"])) for f in m["files"]))
 # THE PLACEHOLDER CHECK: it fails until the lead has run the job "voices" and put the measured size and SHA-256 of the seven
 # packs into resources/ai/models.json (python3 tools/models/make-catalog.py models-json resources/ai/models.json --catalog <catalog.json of the release>)
 packs = [m for m in built_in["models"] if "voicepack" in m["kinds"]]
@@ -322,7 +322,7 @@ try:
     r3 = subprocess.run([sys.executable, "-I", os.path.join(M, "make-catalog.py"), "models-json", os.path.join(tmp, "m3.json"), "--catalog", os.path.join(M, "models-5-catalog.json")], capture_output=True, text=True)
     m3 = jload(os.path.join(tmp, "m3.json")) if r3.returncode == 0 else {"models": []}
     check("models-json with the published release's catalog equals the committed built-in catalog", r3.returncode == 0 and {**m3, "models": []} == {**built_in, "models": []}
-          and [m for m in m3["models"] if m["id"] in kept] == [m for m in built_in["models"] if "stylepack" not in m["kinds"]], r3.stderr)
+          and [m for m in m3["models"] if m["id"] in kept] == [m for m in built_in["models"] if not ({"stylepack", "asr"} & set(m["kinds"]))], r3.stderr)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
