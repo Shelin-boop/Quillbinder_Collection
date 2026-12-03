@@ -138,7 +138,7 @@ public:
             host->modelUnloaded(id);
             host->modelMessage(false);
             return fail((device > 0 ? QObject::tr("The model could not be loaded onto the graphics card. Choose the processor "
-                                                  "under Options > Speech > Processing, or a smaller model.")
+                                                  "under Options > Speech > Processing.")
                                     : QObject::tr("The model could not be loaded (damaged file, or not enough memory)."))
                         + (detail.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(detail)));
         }

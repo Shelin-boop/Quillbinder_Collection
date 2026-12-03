@@ -8,6 +8,8 @@ Manual in the program) describes every function.
 **A security update for Linux** (`packaging/update-feed/security.json`): it closes the holes the audit of this version found in Live Sync (the peers' identity and the discovery keys, LIVESYNC-5, -11), in the encrypted project's password checks (REST-1, -2) and in the model downloads (the pinned checksums); the update window says "recommended (security)" to everyone with an older version.
 - Build side, no change for writers: espeak-ng (for the Kokoro voices' engine package) is a ready-made dependency pack like FFmpeg and the others, built in the release's clean container; without a pinned pack it is built from source as before.
 
+**Texts that still described removed or changed things:** the messages and the manual no longer speak of the add-on Speech Transcription (a built-in part), a speech model from another address, a smaller speech model, or installing Web Page Import, Scratch Pad and Media Playback as add-ons; they point to the Add-on Manager (switch on, Repair Parts).
+
 **Live Sync does not work with 0.99.x any more (LIVESYNC-6, -12)**
 
 - Live Sync: a project of about 100 documents or more could not be copied to another device (the link was closed for too many messages at once); fixed. A change of one text on the host no longer rewrites the whole project file (large projects: about 0.2 s less per change).
