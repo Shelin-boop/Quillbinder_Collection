@@ -135,6 +135,9 @@ public:
     // May this device change the resource now ("doc:<id>", "structure", "settings", "object:<oid>", "mindmap:<id>",
     // "project")? Always true for a project that is no follower's.
     bool canChange(const QString &resource) const;
+    // 0.100.0 (S-F06): a shared project this device may not change at all (Live Sync off, the Reader role, no connection): its
+    // fields take no input (the gate would refuse the write and the input would be lost without a word)
+    bool liveReadOnly() const;
     // The authority's save adds files to its batch (livesync/state.json and the log of the commit): called inside the
     // save, after the texts, the objects and the project file, with the batch of the save; false stops the save (the
     // reason in *error)

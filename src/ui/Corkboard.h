@@ -46,6 +46,7 @@ public:
     explicit Corkboard(QWidget *parent = nullptr);
 
     void setProject(Project *p);
+    void refreshLiveReadOnly(); // 0.100.0 (S-F06)
     // containers: their children are shown (stacked if several).
     // loose: shown as cards themselves (multiple selection of documents).
     void setContent(const QList<BinderItem *> &containers, const QList<BinderItem *> &loose);

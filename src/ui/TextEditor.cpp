@@ -254,7 +254,7 @@ void TextEditor::setProjectDocument(Project *project, BinderItem *item, QTextDoc
 // keys, so that nothing is typed that the gate would refuse to write
 void TextEditor::refreshLiveReadOnly()
 {
-    const bool live = m_project && m_project->follower() && m_project->follower()->isReadOnly();
+    const bool live = m_project && m_project->follower() && m_project->follower()->isFixedReadOnly();
     if (live == property("qbLiveReadOnly").toBool())
         return;
     setProperty("qbLiveReadOnly", live);

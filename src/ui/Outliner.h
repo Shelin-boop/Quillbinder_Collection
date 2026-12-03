@@ -40,6 +40,7 @@ class Outliner : public QTreeView
 public:
     explicit Outliner(QWidget *parent = nullptr);
     void setProject(Project *p);
+    void refreshLiveReadOnly(); // 0.100.0 (S-F06): ends an open edit when the project became read-only
     void setContent(const QList<BinderItem *> &containers, const QList<BinderItem *> &loose);
     QList<BinderItem *> selectedItems() const;
     void selectItems(const QList<BinderItem *> &items);

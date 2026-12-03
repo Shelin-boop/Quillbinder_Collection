@@ -13,6 +13,7 @@
 // smoke (2026-11-09): the quick profile with the shortest typing runs and loops, for a shakedown of the harness.
 #include "crashsafe/cs.h"
 
+#include "AppInfo.h"
 #include "core/Addons.h"
 #include "core/CrashGuard.h"
 #include "ui/MainWindow.h"

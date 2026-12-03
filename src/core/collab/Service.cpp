@@ -2708,6 +2708,7 @@ QJsonObject Service::stateJson(const QString &uuid) const
     const QString why = readOnlyReason(*p);
     o.insert(QStringLiteral("readOnly"), !why.isEmpty());
     o.insert(QStringLiteral("readOnlyReason"), why);
+    o.insert(QStringLiteral("readOnlyFixed"), !why.isEmpty() && p->client && p->client->role() == QLatin1String("reader")); // (0.100.0, S-F01) the other reasons pass
     QJsonObject held;
     QJsonArray unreachable, mine;
     if (c) {

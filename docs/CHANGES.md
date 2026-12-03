@@ -136,6 +136,12 @@ Manual in the program) describes every function.
 - Fix (AU-25): **a big file that Live Sync places into a project (the host's and the copies' media) is copied from the received file in pieces** (1 MiB), no longer read whole into memory first. An encrypted project, or a window of the project in the same program, still passes the content through memory.
 - Fix (AU-26): **the wallet's secrets and the device key leave no plain copy behind**: the buffers that held them (the master passphrase as bytes, the text sealed into the file, the entries replaced or removed, the device key as it is loaded) are overwritten when they are no longer needed.
 - System test (no change for a writer): S-F04 to S-F08 pass; the new suite `v0100a` (a read-only follower's editors, `SaveBatch::stageFile`, the wallet).
+**Live Sync faults, follow-ups (system test S-F01, S-F06, U-29)**
+
+- Fix (S-F06): **the inspector's title and synopsis, the comment cards, the corkboard's cards and the outliner's columns take no input while this device may not change the shared project** (Live Sync off, the Reader role, no connection), and take it again when it may. Before, they took input and the write gate kept it away, so what was typed was lost without a word.
+- Fix (S-F01): **keys typed in a moment of reconnecting are no longer lost**: the editors, the inspector's fields, the cards and the columns are read-only only for a fixed reason (the Reader role, Live Sync turned off on this device); in a state that passes (not connected, being brought up to date) they take input as before, and what is typed is kept as a draft ("Your changes are kept on this device"). The first fix of 0.100.0 had closed them for every such state.
+- Fix (U-29): **the default color of an inline annotation reaches 4.8 : 1 in the dark theme** on its mark (it was 4.47 : 1 in one welcome document); a color the writer chose is shown as it is.
+
 **Live Sync faults, part b (system test S-F01, S-F03, U-29; audit AU-21 to AU-24)**
 
 - Fix (S-F01): **the pairing window of the second device to press Codes Match says "Paired"**, not "Waiting for the other device to confirm..." (the waiting text was set after the pairing had finished).

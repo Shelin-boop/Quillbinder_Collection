@@ -11,6 +11,20 @@ why; the details of each part are in the header of its files and in `live-sync-a
   the Reader role: `ServiceClient::applyState`) is read by `TextEditor::refreshLiveReadOnly()` (when a document is put in, and for every editor of
   the project when the state changes: `LiveSyncGlue::onState`), by `EditorPane::refreshHeader` (the title) and by `MainWindow::updateActions` (the
   commands that change the binder). Before, the gate only kept the writes away: the editor took keys and the save counted as done.
+- **Fixed and passing read-only states** (follow-up, F1, S-F01): `Follower::setReadOnly(on, reason, fixed)`; `isFixedReadOnly()` is what the
+  editors, the title, the inspector, the cards and the columns read (`Project::liveReadOnly()`). Fixed: the Reader role (`readOnlyFixed` in the
+  service's state message) and Live Sync turned off on this device. Passing (not fixed): not connected, being brought up to date, the service's
+  connection lost: the fields take input and the gate keeps the writes as drafts, as at 0.99.0. A read-only editor in a moment of reconnecting dropped keys.
+- **The other places that edit** (follow-up, F1): `Project::liveReadOnly()` (the follower is read-only) is read by `BinderModel::flags` (no
+  `ItemIsEditable`/`ItemIsUserCheckable`: the outliner's columns and the binder's rename), `Corkboard::startEdit`, and
+  `Inspector::refreshLiveReadOnly()` (title, synopsis, comment cards; also called from `refreshNotesTab` and at card creation).
+  `LiveSyncGlue::onState` calls them (and `Corkboard`/`Outliner::refreshLiveReadOnly`, which end an open edit without a write) next to the
+  text editors. Checks: suite `v0100a`.
+- **`vault::readFile` and a plain file in an encrypted project: by design** (0.99.0, encryption review L1; looked at again in F1): in a folder whose
+  marker says the files are encrypted and with no conversion under way, a file that does not start like an encrypted one is reported as damaged
+  (`Error::Damaged`), because the next save would write over what may be a damaged file. The one migration path that has plain files there
+  (`sealLiveSyncFiles` in `Service.cpp`, S-F07) therefore reads the raw bytes itself and writes them again through `safesave::writeFile`; that is
+  the intended way, not a workaround to remove.
 - **The vault in the service** (S-F07): `Service::openProject` puts the folder in the vault (`vault::Scope`) before the authority, membership and ledger
   are read (the service process of the program has no window that did it). A copy's folder is new when it opens and gets its marker with the
   first files: `replicaReplaced` makes the scope then and writes the Live Sync files that were written plain before (`sealLiveSyncFiles`). The files

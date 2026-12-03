@@ -327,6 +327,7 @@ QWidget *Inspector::buildNotesTab()
     head->addWidget(m_imageToggle);
     cl->addLayout(head);
     m_synopsis = new CardEdit(card);
+    m_synopsis->setObjectName(QStringLiteral("synopsisEdit"));
     m_synopsis->setPlaceholderText(tr("Synopsis: a short summary shown on index cards and in the outliner."));
     m_synopsis->setMinimumHeight(90);
     cl->addWidget(m_synopsis, 1);
@@ -390,6 +391,7 @@ QWidget *Inspector::buildNotesTab()
     m_notesScope->addItems({tr("Document Notes"), tr("Project Notes")});
     nl->addWidget(m_notesScope);
     m_notes = new TextEditor(notesBox);
+    m_notes->setObjectName(QStringLiteral("documentNotes"));
     m_notes->setFrameShape(QFrame::StyledPanel);
     m_notes->setLineWrapMode(QTextEdit::WidgetWidth);
     nl->addWidget(m_notes, 1);
@@ -461,6 +463,7 @@ void Inspector::refreshNotesTab()
     const bool hasItem = m_item && m_project;
     m_cardTitle->setEnabled(hasItem);
     m_synopsis->setEnabled(hasItem);
+    refreshLiveReadOnly();
     m_cardTitle->setText(hasItem ? m_item->title : QString());
     if (!m_synopsis->hasFocus() || !hasItem || m_synopsis->toPlainText() != m_item->synopsis) {
         if (!(m_synopsis->hasFocus() && hasItem && m_synopsis->toPlainText() == m_item->synopsis))
@@ -1389,6 +1392,18 @@ public:
 };
 } // namespace
 
+void Inspector::refreshLiveReadOnly()
+{
+    const bool ro = m_project && m_project->liveReadOnly();
+    m_cardTitle->setReadOnly(ro);
+    m_synopsis->setReadOnly(ro);
+    for (auto it = m_noteCards.cbegin(); it != m_noteCards.cend(); ++it) {
+        auto *card = static_cast<NoteCard *>(it.value());
+        if (card && card->edit)
+            card->edit->setReadOnly(ro || isInlineNote(card->kind));
+    }
+}
+
 QWidget *Inspector::buildCommentsTab()
 {
     auto *w = new QWidget;
@@ -1590,7 +1605,7 @@ void Inspector::refreshScopeComments()
             card->edit->setFrameShape(QFrame::NoFrame);
             card->edit->setPlainText(n.text);
             const bool inlineNote = isInlineNote(n.kind);
-            card->edit->setReadOnly(inlineNote);
+            card->edit->setReadOnly(inlineNote || (m_project && m_project->liveReadOnly()));
             card->edit->setToolTip(inlineNote ? tr("Inline notes are edited directly in the text.") : QString());
             cl->addWidget(card->edit);
             const QColor bg = kindColor(n);
@@ -1785,7 +1800,7 @@ void Inspector::refreshComments()
         card->setPalette(pal);
         card->edit->setPalette(pal);
         const bool inlineNote = isInlineNote(n.kind);
-        card->edit->setReadOnly(inlineNote);
+        card->edit->setReadOnly(inlineNote || (m_project && m_project->liveReadOnly()));
         card->edit->setToolTip(inlineNote ? tr("Inline notes are edited directly in the text.") : QString());
         if (card->edit->toPlainText() != n.text && !card->edit->hasFocus()) {
             m_updating = true;
