@@ -12,8 +12,8 @@
         <translation>De sleutelopslag van het systeem wilde de wachtzin niet bewaren, dus hij wordt eenmaal per sessie gevraagd.</translation>
     </message>
     <message>
-        <source>The passphrase could not be kept in the system&apos;s key store, so it is asked for once in each session.</source>
-        <translation>De wachtzin kon niet in de sleutelopslag van het systeem worden bewaard, dus hij wordt eenmaal per sessie gevraagd.</translation>
+        <source>The passphrase could not be confirmed as kept in the system&apos;s key store, so it is asked for once in each session.</source>
+        <translation>De wachtzin kon niet worden bevestigd als bewaard in de sleutelopslag van het systeem, dus hij wordt eenmaal per sessie gevraagd.</translation>
     </message>
     <message>
         <source>Remember the passphrase on this device</source>
@@ -45,6 +45,14 @@
     <message>
         <source>The microphone &quot;%1&quot; could not be opened.</source>
         <translation>De microfoon &quot;%1&quot; kon niet worden geopend.</translation>
+    </message>
+    <message>
+        <source>The microphone stopped delivering sound at %1; what was recorded up to there is kept.</source>
+        <translation>De microfoon leverde bij %1 geen geluid meer; wat tot dan toe is opgenomen, blijft bewaard.</translation>
+    </message>
+    <message>
+        <source>The recording could not be written to %1: %2. What was recorded up to %3 s is kept.</source>
+        <translation>De opname kon niet naar %1 worden geschreven: %2. Wat tot %3 s is opgenomen, blijft bewaard.</translation>
     </message>
 </context>
 <context>
@@ -3152,8 +3160,8 @@ Wat tot nu toe is geschreven, staat in %2. Er is niets gewijzigd in het Scrivene
         <translation>Licenties van derden</translation>
     </message>
     <message>
-        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;Apache License 2.0&lt;/b&gt;: anyone may use, copy, change and pass it on, keeping the license and the NOTICE file, which names the project and its source. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company&apos;s own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu&apos;s archive has Ubuntu&apos;s as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 zelf valt onder de &lt;b&gt;Apache License 2.0&lt;/b&gt;: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, met behoud van de licentie en het NOTICE-bestand, dat het project en de bron noemt. De AppImage bevat ook onderdelen van andere projecten, elk onder een eigen licentie; ze staan hier met hun volledige licentieteksten (dezelfde teksten staan in de AppImage onder &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is de eigen build van Qt %3 van The Qt Company; de andere bibliotheken zijn die van Ubuntu 24.04. De broncode van elk daarvan, precies in de gebruikte versie, staat in de release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; van de projectpagina, in het bestand dat onder de licentie wordt genoemd (het archief van Ubuntu heeft ook die van Ubuntu). Je mag de bibliotheken in de AppImage vervangen door je eigen builds. Add-ons hebben hun eigen licentiebestanden.&lt;/p&gt;</translation>
+        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;GNU General Public License, version 3 or later&lt;/b&gt;: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code; its text and the NOTICE file, which names the project and its source, are the first entry. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company&apos;s own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu&apos;s archive has Ubuntu&apos;s as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;%1 zelf valt onder de &lt;b&gt;GNU General Public License, versie 3 of later&lt;/b&gt;: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, zolang kopieën en wijzigingen onder dezelfde licentie blijven en met hun broncode worden geleverd; de tekst ervan en het NOTICE-bestand, dat het project en zijn bron noemt, vormen het eerste item. De AppImage bevat ook delen van andere projecten, elk onder een eigen licentie; ze staan hier met hun volledige licentieteksten (dezelfde teksten staan in de AppImage onder &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is de eigen build van Qt %3 van The Qt Company; de andere bibliotheken zijn die van Ubuntu 24.04. De broncode van elk ervan, precies in de gebruikte versie, staat in de release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; op de projectpagina, in het bestand dat onder de licentie wordt genoemd (ook het archief van Ubuntu heeft die van Ubuntu). Je mag de bibliotheken in de AppImage vervangen door je eigen builds. Add-ons hebben hun eigen licentiebestanden.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1
@@ -4409,14 +4417,6 @@ Bron: %1</translation>
         <translation>Sneltoets in het programma: Venster &gt; Kladblok (Opties &gt; Toetsenbord). In elk programma: laat het bureaublad &lt;code&gt;%1&lt;/code&gt; uitvoeren (zie Opties &gt; Toetsenbord).</translation>
     </message>
     <message>
-        <source>%1 is no WAV file</source>
-        <translation>%1 is geen WAV-bestand</translation>
-    </message>
-    <message>
-        <source>%1: a WAV format that is not read here</source>
-        <translation>%1: een WAV-indeling die hier niet wordt gelezen</translation>
-    </message>
-    <message>
         <source>The AI engine is not installed (or could not be loaded). Install it under File &gt; Options &gt; Speech.</source>
         <translation>De AI-engine is niet geïnstalleerd (of kon niet worden geladen). Installeer hem onder Bestand &gt; Opties &gt; Spraak.</translation>
     </message>
@@ -4441,36 +4441,20 @@ Bron: %1</translation>
         <translation>De AI-engine kon een fragment niet transcriberen.</translation>
     </message>
     <message>
+        <source>The model is not loaded any more; this piece was not written.</source>
+        <translation>Het model is niet meer geladen; dit stuk is niet geschreven.</translation>
+    </message>
+    <message>
         <source>Small</source>
         <translation>Klein</translation>
     </message>
     <message>
-        <source>Download 190 MB, memory about 0.5 GB. Fast, also on older processors. Recognition is good for clear speech; translation into English only rough. For quick notes.</source>
-        <translation>Download 190 MB, geheugen ongeveer 0,5 GB. Snel, ook op oudere processors. De herkenning is goed bij duidelijke spraak; vertaling naar het Engels slechts ruw. Voor snelle notities.</translation>
+        <source>Large v3 Turbo (8 bit)</source>
+        <translation>Large v3 Turbo (8 bit)</translation>
     </message>
     <message>
-        <source>Medium</source>
-        <translation>Middelgroot</translation>
-    </message>
-    <message>
-        <source>Download 539 MB, memory about 1.2 GB. Keeps up with speech on most processors of recent years (estimate). Good recognition and translation.</source>
-        <translation>Download 539 MB, geheugen ongeveer 1,2 GB. Houdt het spreektempo bij op de meeste processors van de laatste jaren (schatting). Goede herkenning en vertaling.</translation>
-    </message>
-    <message>
-        <source>Large v3</source>
-        <translation>Large v3</translation>
-    </message>
-    <message>
-        <source>Download about 1.1 GB, memory about 2 GB. The best recognition and translation. On a processor often slower than speech: in long stretches the text falls behind (estimate). A graphics card helps.</source>
-        <translation>Download ongeveer 1,1 GB, geheugen ongeveer 2 GB. De beste herkenning en vertaling. Op een processor vaak langzamer dan spraak: bij lange stukken loopt de tekst achter (schatting). Een videokaart helpt.</translation>
-    </message>
-    <message>
-        <source>Large v3 Turbo</source>
-        <translation>Large v3 Turbo</translation>
-    </message>
-    <message>
-        <source>Download 574 MB, memory about 0.9 GB. Recognition close to Large v3 and faster, but it cannot translate: what is said in the fallback language stays in that language.</source>
-        <translation>Download 574 MB, geheugen ongeveer 0,9 GB. Herkenning dicht bij Large v3 en sneller, maar vertalen kan niet: wat in de terugvaltaal wordt gezegd, blijft in die taal.</translation>
+        <source>Download 874 MB, memory about 1.6 GB. Recognition close to Large v3 and faster, but it cannot translate: what is said in the fallback language stays in that language.</source>
+        <translation>Download 874 MB, geheugen ongeveer 1,6 GB. Herkenning dicht bij Large v3 en sneller, maar het kan niet vertalen: wat in de terugvaltaal wordt gezegd, blijft in die taal.</translation>
     </message>
     <message>
         <source>The file cannot be read: %1</source>
@@ -4499,6 +4483,14 @@ Bron: %1</translation>
     <message>
         <source>The recording cannot be written: %1</source>
         <translation>De opname kan niet worden geschreven: %1</translation>
+    </message>
+    <message>
+        <source>not all of the sound could be written</source>
+        <translation>niet al het geluid kon worden geschreven</translation>
+    </message>
+    <message>
+        <source>the recording&apos;s header could not be written</source>
+        <translation>de kop van de opname kon niet worden geschreven</translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -4691,6 +4683,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source> s</source>
         <translation> s</translation>
+    </message>
+    <message>
+        <source>The model knows English only; Speech Transcription needs one for many languages.</source>
+        <translation>Het model kent alleen Engels; Spraaktranscriptie heeft er een nodig voor veel talen.</translation>
     </message>
 </context>
 <context>
@@ -4912,54 +4908,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Model (spraakherkenning op deze computer)</translation>
     </message>
     <message>
-        <source>%1 (recommended)</source>
-        <translation>%1 (aanbevolen)</translation>
-    </message>
-    <message>
-        <source>Model:</source>
-        <translation>Model:</translation>
-    </message>
-    <message>
-        <source>Installed:</source>
-        <translation>Geïnstalleerd:</translation>
-    </message>
-    <message>
-        <source>Download and Use</source>
-        <translation>Downloaden en gebruiken</translation>
-    </message>
-    <message>
-        <source>Use a File I Downloaded…</source>
-        <translation>Een gedownload bestand gebruiken…</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Verwijderen</translation>
-    </message>
-    <message>
-        <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
-        <translation>De modelbestanden van whisper.cpp op Hugging Face (de bruikbare oorspronkelijke bron)</translation>
-    </message>
-    <message>
-        <source>Other address:</source>
-        <translation>Ander adres:</translation>
-    </message>
-    <message>
-        <source>https://... (a folder with the model files, or the address of one file)</source>
-        <translation>https://... (een map met de modelbestanden, of het adres van één bestand)</translation>
-    </message>
-    <message>
-        <source>Source:</source>
-        <translation>Bron:</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Stoppen</translation>
-    </message>
-    <message>
-        <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
-        <translation>Het model wordt eenmaal gedownload, wanneer je het kiest; daarna verlaat niets deze computer. Vóór gebruik wordt het gecontroleerd: de controlesom, de beschrijving van het model in het bestand en een korte proeftranscriptie. Pas dan vervangt het het model dat in gebruik is, dat wordt verwijderd.</translation>
-    </message>
-    <message>
         <source>Processing</source>
         <translation>Verwerking</translation>
     </message>
@@ -4974,6 +4922,34 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>The number of processor cores and the time after which a model that is not used is unloaded are set for all AI functions together, in File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>Het aantal processorkernen en de tijd waarna een ongebruikt model wordt vrijgegeven, worden voor alle AI-functies samen ingesteld in Bestand &gt; Opties &gt; Algemeen &gt; AI-modellen.</translation>
+    </message>
+    <message>
+        <source>Made by an AI model on this computer.</source>
+        <translation>Gemaakt door een AI-model op deze computer.</translation>
+    </message>
+    <message>
+        <source>Details...</source>
+        <translation>Details...</translation>
+    </message>
+    <message>
+        <source>More about this in Help &gt; About, tab AI models</source>
+        <translation>Meer hierover in Help &gt; Info, tabblad AI-modellen</translation>
+    </message>
+    <message>
+        <source>In use:</source>
+        <translation>In gebruik:</translation>
+    </message>
+    <message>
+        <source>Download Window…</source>
+        <translation>Downloadvenster…</translation>
+    </message>
+    <message>
+        <source>The program&apos;s window that downloads, checks and removes the models of the AI functions</source>
+        <translation>Het venster van het programma waarin de modellen van de AI-functies worden gedownload, gecontroleerd en verwijderd</translation>
+    </message>
+    <message>
+        <source>Processor cores and unloading: File &gt; Options &gt; General &gt; AI Models.</source>
+        <translation>Processorkernen en vrijgeven: Bestand &gt; Opties &gt; Algemeen &gt; AI-modellen.</translation>
     </message>
     <message>
         <source>Fast</source>
@@ -5068,24 +5044,16 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Map:</translation>
     </message>
     <message>
-        <source>When the microphone starts:</source>
-        <translation>Wanneer de microfoon start:</translation>
+        <source>no model yet (Transcribe is struck through until it is downloaded)</source>
+        <translation>nog geen model (Transcriberen is doorgestreept totdat het is gedownload)</translation>
     </message>
     <message>
-        <source>Transcribe live (the text follows a few seconds after each pause)</source>
-        <translation>Live transcriberen (de tekst volgt een paar seconden na elke pauze)</translation>
+        <source>%1 (%2), provided by the add-on &quot;Transcription Model&quot;</source>
+        <translation>%1 (%2), geleverd door de add-on &quot;Transcriptiemodel&quot;</translation>
     </message>
     <message>
-        <source>Record only: the text is written later, when you press Transcribe in the list (uses little power: for a laptop on battery or a phone)</source>
-        <translation>Alleen opnemen: de tekst wordt later geschreven, wanneer je in de lijst op Transcriberen drukt (gebruikt weinig stroom: voor een laptop op accu of een telefoon)</translation>
-    </message>
-    <message>
-        <source>Write into the text as I speak</source>
-        <translation>In de tekst schrijven terwijl ik spreek</translation>
-    </message>
-    <message>
-        <source>Each piece of live speech is also inserted at the cursor of the text you are editing.</source>
-        <translation>Elk stuk live spraak wordt ook ingevoegd bij de cursor van de tekst die je bewerkt.</translation>
+        <source>Whisper large-v3-turbo, 8 bit (%1, %2)</source>
+        <translation>Whisper large-v3-turbo, 8 bit (%1, %2)</translation>
     </message>
     <message>
         <source>Delete a recording once its text is written</source>
@@ -5116,14 +5084,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Map van de transcripties</translation>
     </message>
     <message>
-        <source>Model File</source>
-        <translation>Modelbestand</translation>
-    </message>
-    <message>
-        <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation>whisper.cpp-modellen (*.bin);;Alle bestanden (*)</translation>
-    </message>
-    <message>
         <source>Install a model first.</source>
         <translation>Installeer eerst een model.</translation>
     </message>
@@ -5142,18 +5102,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>It is slower than speech: the text falls behind in long stretches.</source>
         <translation>Het is langzamer dan spraak: bij lange stukken loopt de tekst achter.</translation>
-    </message>
-    <message>
-        <source>none yet</source>
-        <translation>nog geen</translation>
-    </message>
-    <message>
-        <source>%1 (%2, %3)</source>
-        <translation>%1 (%2, %3)</translation>
-    </message>
-    <message>
-        <source>Download Again</source>
-        <translation>Opnieuw downloaden</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -5191,10 +5139,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
 <context>
     <name>SpeechTool</name>
     <message>
-        <source>Start or stop speech transcription (the arrow beside the button: microphone and options)</source>
-        <translation>Spraaktranscriptie starten of stoppen (de pijl naast de knop: microfoon en opties)</translation>
-    </message>
-    <message>
         <source>Record &amp;Only</source>
         <translation>Alleen &amp;opnemen</translation>
     </message>
@@ -5205,6 +5149,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>The transcriptions in the inspector</source>
         <translation>De transcripties in de Inspector</translation>
+    </message>
+    <message>
+        <source>Speech Transcription 1.11 needs Quillbinder 0.100.0 or later.</source>
+        <translation>Spraaktranscriptie 1.11 heeft Quillbinder 0.100.0 of nieuwer nodig.</translation>
     </message>
     <message>
         <source>Speech transcriptions</source>
@@ -5247,6 +5195,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>&amp;Spraaktranscriptie</translation>
     </message>
     <message>
+        <source>Start or stop a recording (the arrow beside the button: microphone and options)</source>
+        <translation>Een opname starten of stoppen (de pijl naast de knop: microfoon en opties)</translation>
+    </message>
+    <message>
         <source>Show Transcri&amp;ptions</source>
         <translation>Transcripties &amp;tonen</translation>
     </message>
@@ -5259,20 +5211,16 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>De spraakengine is beschadigd (geen toegangspunt).</translation>
     </message>
     <message>
+        <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
+        <translation>Er loopt een transcriptie. Annuleer die om op te nemen, of wacht tot hij klaar is.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Er is nog geen spraakmodel geïnstalleerd.</translation>
     </message>
     <message>
         <source>Speech Transcription</source>
         <translation>Spraaktranscriptie</translation>
-    </message>
-    <message>
-        <source>No speech model is installed yet. Choose one under File &gt; Options &gt; Speech; it is downloaded once, after that everything runs on this computer.</source>
-        <translation>Er is nog geen spraakmodel geïnstalleerd. Kies er een onder Bestand &gt; Opties &gt; Spraak; het wordt eenmaal gedownload, daarna draait alles op deze computer.</translation>
-    </message>
-    <message>
-        <source>Open the Options</source>
-        <translation>De opties openen</translation>
     </message>
     <message>
         <source>The transcription file cannot be written: %1</source>
@@ -5283,92 +5231,32 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>De opname is er niet meer.</translation>
     </message>
     <message>
+        <source>The text of &quot;%1&quot; could not be written: %2 The recording is kept and can be transcribed again.</source>
+        <translation>De tekst van &quot;%1&quot; kon niet worden geschreven: %2 De opname is bewaard en kan opnieuw worden getranscribeerd.</translation>
+    </message>
+    <message>
+        <source>The text of &quot;%1&quot; could not be saved. The recording is kept.</source>
+        <translation>De tekst van &quot;%1&quot; kon niet worden opgeslagen. De opname is bewaard.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: no text was found in it.</source>
+        <translation>De opname &quot;%1&quot; is bewaard: er is geen tekst in gevonden.</translation>
+    </message>
+    <message>
+        <source>The recording &quot;%1&quot; was kept: the trash cannot take it on this drive.</source>
+        <translation>De opname &quot;%1&quot; is bewaard: de prullenbak kan hem op deze schijf niet aannemen.</translation>
+    </message>
+    <message>
+        <source>Not started: %1 (%2)</source>
+        <translation>Niet gestart: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The text file cannot be written: %1</source>
+        <translation>Het tekstbestand kan niet worden geschreven: %1</translation>
+    </message>
+    <message>
         <source>Stop speech transcription</source>
         <translation>Spraaktranscriptie stoppen</translation>
-    </message>
-    <message>
-        <source>The address %1 is not used: models are downloaded only from https:// addresses. Change the address in the options.</source>
-        <translation>Het adres %1 wordt niet gebruikt: modellen worden alleen van https://-adressen gedownload. Wijzig het adres in de opties.</translation>
-    </message>
-    <message>
-        <source>Downloading %1 from %2 ...</source>
-        <translation>%1 downloaden van %2 ...</translation>
-    </message>
-    <message>
-        <source>The model cannot be saved in %1.</source>
-        <translation>Het model kan niet in %1 worden opgeslagen.</translation>
-    </message>
-    <message>
-        <source>Download stopped. A new download continues where this one stopped.</source>
-        <translation>Download gestopt. Een nieuwe download gaat verder waar deze is gestopt.</translation>
-    </message>
-    <message>
-        <source>The download failed: %1. Try again (it continues where it stopped), choose another address, or use a file you downloaded yourself.</source>
-        <translation>De download is mislukt: %1. Probeer het opnieuw (hij gaat verder waar hij stopte), kies een ander adres of gebruik een bestand dat je zelf hebt gedownload.</translation>
-    </message>
-    <message>
-        <source>Copying %1 ...</source>
-        <translation>%1 kopiëren ...</translation>
-    </message>
-    <message>
-        <source>The file could not be copied to %1 (the disk may be full).</source>
-        <translation>Het bestand kon niet naar %1 worden gekopieerd (de schijf is mogelijk vol).</translation>
-    </message>
-    <message>
-        <source>Checking the model (checksum, description, test transcription) ...</source>
-        <translation>Het model controleren (controlesom, beschrijving, proeftranscriptie) ...</translation>
-    </message>
-    <message>
-        <source>Not installed: the downloaded file does not have the known checksum of &quot;%1&quot; (it may be damaged, or not the file of the official source). The model in use stays. Try again later.</source>
-        <translation>Niet geïnstalleerd: het gedownloade bestand heeft niet de bekende controlesom van &quot;%1&quot; (het is mogelijk beschadigd, of niet het bestand van de officiële bron). Het model in gebruik blijft. Probeer het later opnieuw.</translation>
-    </message>
-    <message>
-        <source>The file differs from the one Quillbinder knows for &quot;%1&quot; (its checksum is another). Use it only if you trust where it comes from: it is read by the speech engine. Check and use it?</source>
-        <translation>Het bestand verschilt van het bestand dat Quillbinder kent voor &quot;%1&quot; (de controlesom is een andere). Gebruik het alleen als je de herkomst vertrouwt: het wordt door de spraakengine gelezen. Controleren en gebruiken?</translation>
-    </message>
-    <message>
-        <source>The file is not one of the models Quillbinder knows (its checksum is another). Use it only if you trust where it comes from: it is read by the speech engine. Check and use it?</source>
-        <translation>Het bestand is niet een van de modellen die Quillbinder kent (de controlesom is een andere). Gebruik het alleen als je de herkomst vertrouwt: het wordt door de spraakengine gelezen. Controleren en gebruiken?</translation>
-    </message>
-    <message>
-        <source>Not installed: the file differs from the known one. The model in use stays.</source>
-        <translation>Niet geïnstalleerd: het bestand verschilt van het bekende bestand. Het model in gebruik blijft.</translation>
-    </message>
-    <message>
-        <source>The file is not a usable model: %1</source>
-        <translation>Het bestand is geen bruikbaar model: %1</translation>
-    </message>
-    <message>
-        <source>it knows English only</source>
-        <translation>het kent alleen Engels</translation>
-    </message>
-    <message>
-        <source>it wrote &quot;%1&quot;</source>
-        <translation>het schreef &quot;%1&quot;</translation>
-    </message>
-    <message>
-        <source>The model did not pass the test transcription (%1). The model in use stays.</source>
-        <translation>Het model slaagde niet voor de proeftranscriptie (%1). Het model in gebruik blijft.</translation>
-    </message>
-    <message>
-        <source>Installed: %1 (%2). Test transcription passed: %3 s of speech took %4 s.</source>
-        <translation>Geïnstalleerd: %1 (%2). Proeftranscriptie geslaagd: %3 s spraak duurde %4 s.</translation>
-    </message>
-    <message>
-        <source>On this computer the model is slower than speech: in long stretches the text falls behind.</source>
-        <translation>Op deze computer is het model langzamer dan spraak: bij lange stukken loopt de tekst achter.</translation>
-    </message>
-    <message>
-        <source>Remove the model %1? Speech transcription needs a model; it can be downloaded again.</source>
-        <translation>Het model %1 verwijderen? Spraaktranscriptie heeft een model nodig; het kan opnieuw worden gedownload.</translation>
-    </message>
-    <message>
-        <source>Remove Model</source>
-        <translation>Model verwijderen</translation>
-    </message>
-    <message>
-        <source>The model was removed.</source>
-        <translation>Het model is verwijderd.</translation>
     </message>
     <message>
         <source>Speech</source>
@@ -5770,6 +5658,18 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Kies een transcriptie, of druk op de microfoon om er een te starten.</translation>
     </message>
     <message>
+        <source>Writing the text: %p %</source>
+        <translation>De tekst schrijven: %p %</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>Stop writing the text; the recording keeps its Transcribe button</source>
+        <translation>Het schrijven van de tekst stoppen; de opname houdt zijn knop Transcriberen</translation>
+    </message>
+    <message>
         <source>Rename</source>
         <translation>Hernoemen</translation>
     </message>
@@ -5792,6 +5692,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>Write the text of this recording now</source>
         <translation>De tekst van deze opname nu schrijven</translation>
+    </message>
+    <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation>Het spraakmodel is nog niet gedownload. Klik om het downloadvenster te openen.</translation>
     </message>
     <message>
         <source>This recording has no text yet. Press Transcribe in its line (or Transcribe All) to write it.</source>
@@ -5818,6 +5722,18 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Naar de prullenbak verplaatsen</translation>
     </message>
     <message>
+        <source>The trash cannot take &quot;%1&quot; on this drive. Delete it for good?</source>
+        <translation>De prullenbak kan &quot;%1&quot; op deze schijf niet aannemen. Definitief verwijderen?</translation>
+    </message>
+    <message>
+        <source>Delete for Good</source>
+        <translation>Definitief verwijderen</translation>
+    </message>
+    <message>
+        <source>Kept, because the trash cannot take it: %1</source>
+        <translation>Bewaard, omdat de prullenbak het niet kan aannemen: %1</translation>
+    </message>
+    <message>
         <source>The text is on the clipboard.</source>
         <translation>De tekst staat op het klembord.</translation>
     </message>
@@ -5830,24 +5746,24 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>De tekst is bij de cursor ingevoegd.</translation>
     </message>
     <message>
-        <source>No speech model yet: File &gt; Options &gt; Speech.</source>
-        <translation>Nog geen spraakmodel: Bestand &gt; Opties &gt; Spraak.</translation>
+        <source>Recording works without the speech model. To write the text of a recording, the model is needed: press the struck-through Transcribe to download it.</source>
+        <translation>Opnemen werkt zonder het spraakmodel. Om de tekst van een opname te schrijven is het model nodig: druk op het doorgestreepte Transcriberen om het te downloaden.</translation>
     </message>
     <message>
-        <source>Ready. Press the microphone (toolbar or above) to start.</source>
-        <translation>Klaar. Druk op de microfoon (werkbalk of hierboven) om te starten.</translation>
+        <source>Ready. Press the microphone (toolbar or above) to record; the text is written afterwards with Transcribe.</source>
+        <translation>Klaar. Druk op de microfoon (werkbalk of hierboven) om op te nemen; de tekst wordt daarna geschreven met Transcriberen.</translation>
+    </message>
+    <message>
+        <source>Recording: the text is written afterwards, with Transcribe in the list. Press the microphone again to stop.</source>
+        <translation>Opnemen: de tekst wordt daarna geschreven, met Transcriberen in de lijst. Druk nogmaals op de microfoon om te stoppen.</translation>
+    </message>
+    <message>
+        <source>A transcription is running. Cancel it to record.</source>
+        <translation>Er loopt een transcriptie. Annuleer die om op te nemen.</translation>
     </message>
     <message>
         <source>Loading the model ...</source>
         <translation>Het model laden ...</translation>
-    </message>
-    <message>
-        <source>Listening: speak now. A pause ends a piece; its text follows a few seconds later.</source>
-        <translation>Luisteren: spreek nu. Een pauze beëindigt een stuk; de tekst volgt een paar seconden later.</translation>
-    </message>
-    <message>
-        <source>Recording (record only): the text is written later, with Transcribe in the list. Press the microphone again to stop.</source>
-        <translation>Opnemen (alleen opnemen): de tekst wordt later geschreven, met Transcriberen in de lijst. Druk nogmaals op de microfoon om te stoppen.</translation>
     </message>
     <message>
         <source>Writing the text of the recording: %1 % read ...</source>
@@ -5860,6 +5776,92 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>Finished. The text can be edited and copied now.</source>
         <translation>Klaar. De tekst kan nu worden bewerkt en gekopieerd.</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelTool</name>
+    <message>
+        <source>Transcription &amp;Model…</source>
+        <translation>Transcriptie&amp;model…</translation>
+    </message>
+    <message>
+        <source>Use a model file of your own for Speech Transcription</source>
+        <translation>Een eigen modelbestand gebruiken voor Spraaktranscriptie</translation>
+    </message>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Transcriptiemodel</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelWindow</name>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Transcriptiemodel</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Spraaktranscriptie schrijft de tekst van een opname met één model, Whisper large-v3-turbo (8 bit), dat het downloadt met het downloadvenster van het programma. Hier kun je in plaats daarvan een eigen modelbestand gebruiken: een whisper.cpp-model (een .bin-bestand) voor veel talen. Het wordt eerst gecontroleerd: de beschrijving in het bestand en een testtranscriptie van een korte opname, die het programma in een eigen proces uitvoert. Zo worden bestanden gevonden die kapot zijn, niet bestanden die gemaakt zijn om schade aan te richten: gebruik alleen modelbestanden van bronnen die je vertrouwt. Zolang deze add-on aanstaat, vervangt het bestand het standaardmodel; als je de add-on verwijdert of uitzet, wordt het standaardmodel weer gebruikt.</translation>
+    </message>
+    <message>
+        <source>Choose Model File…</source>
+        <translation>Modelbestand kiezen…</translation>
+    </message>
+    <message>
+        <source>Use the Standard Model</source>
+        <translation>Het standaardmodel gebruiken</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <source>%1 passed the test transcription and is used now instead of the standard model.</source>
+        <translation>%1 heeft de testtranscriptie doorstaan en wordt nu gebruikt in plaats van het standaardmodel.</translation>
+    </message>
+    <message>
+        <source>%1 is not used: %2</source>
+        <translation>%1 wordt niet gebruikt: %2</translation>
+    </message>
+    <message>
+        <source>The model in use stays.</source>
+        <translation>Het model dat in gebruik is, blijft.</translation>
+    </message>
+    <message>
+        <source>Model File</source>
+        <translation>Modelbestand</translation>
+    </message>
+    <message>
+        <source>whisper.cpp models (*.bin);;All files (*)</source>
+        <translation>whisper.cpp-modellen (*.bin);;Alle bestanden (*)</translation>
+    </message>
+    <message>
+        <source>In use: %1 (%2), your model file. %3</source>
+        <translation>In gebruik: %1 (%2), je eigen modelbestand. %3</translation>
+    </message>
+    <message>
+        <source>In use: the standard model (your model file %1 is no longer there or was changed).</source>
+        <translation>In gebruik: het standaardmodel (je modelbestand %1 is er niet meer of is gewijzigd).</translation>
+    </message>
+    <message>
+        <source>In use: the standard model, Whisper large-v3-turbo (8 bit).</source>
+        <translation>In gebruik: het standaardmodel, Whisper large-v3-turbo (8 bit).</translation>
+    </message>
+    <message>
+        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
+        <translation>Een eigen modelbestand wordt op Android niet ondersteund: de controle heeft een tweede proces van het programma nodig. Het model dat in gebruik is, blijft.</translation>
+    </message>
+    <message>
+        <source>The test recording of Speech Transcription is not there: install the add-on Speech Transcription first. The model in use stays.</source>
+        <translation>De testopname van Spraaktranscriptie is er niet: installeer eerst de add-on Spraaktranscriptie. Het model dat in gebruik is, blijft.</translation>
+    </message>
+    <message>
+        <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
+        <translation>%1 (%2) wordt gecontroleerd: een testtranscriptie loopt in een eigen proces. Dit kan een minuut of langer duren ...</translation>
+    </message>
+    <message>
+        <source>The standard model is used again.</source>
+        <translation>Het standaardmodel wordt weer gebruikt.</translation>
     </message>
 </context>
 <context>
@@ -5973,6 +5975,16 @@ Move the whole Quillbinder folder to a place of your own, for example C:\Users\&
 
 Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\Users\&lt;je naam&gt;\Quillbinder, en start het vandaar. Program Files en andere beschermde mappen werken niet, omdat het programma geen beheerdersrechten nodig heeft.</translation>
     </message>
+    <message>
+        <source>Not every part of the program could be installed:
+%1
+
+Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.</source>
+        <translation>Niet elk onderdeel van het programma kon worden geïnstalleerd:
+%1
+
+Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; Onderdelen herstellen probeert het opnieuw.</translation>
+    </message>
 </context>
 <context>
     <name>playback</name>
@@ -6036,6 +6048,14 @@ Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\User
         <translation>Bevat</translation>
     </message>
     <message>
+        <source>&lt;b&gt;Built-in parts and spelling dictionaries&lt;/b&gt; — untick to switch one off; only a downloaded dictionary can be removed</source>
+        <translation>&lt;b&gt;Ingebouwde onderdelen en spellingwoordenboeken&lt;/b&gt; — haal het vinkje weg om er een uit te zetten; alleen een gedownload woordenboek kan worden verwijderd</translation>
+    </message>
+    <message>
+        <source>Part</source>
+        <translation>Onderdeel</translation>
+    </message>
+    <message>
         <source>Install From File…</source>
         <translation>Installeren uit bestand…</translation>
     </message>
@@ -6048,8 +6068,20 @@ Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\User
         <translation>Map openen</translation>
     </message>
     <message>
+        <source>Repair Parts</source>
+        <translation>Onderdelen herstellen</translation>
+    </message>
+    <message>
+        <source>Installs the parts of the program again that are missing or damaged, from the program&apos;s own files.</source>
+        <translation>Installeert de onderdelen van het programma die ontbreken of beschadigd zijn opnieuw, uit de eigen bestanden van het programma.</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>The parts of the program are in order. A part that was installed again is used after a restart.</source>
+        <translation>De onderdelen van het programma zijn in orde. Een onderdeel dat opnieuw is geïnstalleerd, wordt na een herstart gebruikt.</translation>
     </message>
     <message>
         <source>The change could not be saved, so it will be undone when the program starts again.
@@ -6111,6 +6143,14 @@ Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\User
 <context>
     <name>qb::AiDownloads</name>
     <message>
+        <source>The %1 dictionary</source>
+        <translation>Het %1-woordenboek</translation>
+    </message>
+    <message>
+        <source>Kokoro Engine</source>
+        <translation>Kokoro-engine</translation>
+    </message>
+    <message>
         <source>Handwriting Engine</source>
         <translation>Handschrift-engine</translation>
     </message>
@@ -6119,12 +6159,20 @@ Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\User
         <translation>AI-engine</translation>
     </message>
     <message>
+        <source>Another model can be installed via add-on.</source>
+        <translation>Een ander model kan via een add-on worden geïnstalleerd.</translation>
+    </message>
+    <message>
         <source>%1 is not a package of the %2.</source>
         <translation>%1 is geen pakket van de %2.</translation>
     </message>
     <message>
         <source>Another download is running.</source>
         <translation>Er loopt al een andere download.</translation>
+    </message>
+    <message>
+        <source>A folder for the download could not be made.</source>
+        <translation>Er kon geen map voor de download worden gemaakt.</translation>
     </message>
     <message>
         <source>The model %1 is not in the catalog.</source>
@@ -6151,8 +6199,16 @@ Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\User
         <translation>Deze kopie van %1 kan geen beveiligde verbinding maken en dus niet downloaden. Download de huidige AppImage eenmalig van de pagina van het project.</translation>
     </message>
     <message>
+        <source>The server answered a continued download with another part of the file, so it was not kept.</source>
+        <translation>De server antwoordde op een voortgezette download met een ander deel van het bestand, dus het is niet bewaard.</translation>
+    </message>
+    <message>
         <source>The download failed: the file could not be written, or is larger than announced.</source>
         <translation>De download is mislukt: het bestand kon niet worden geschreven of is groter dan aangekondigd.</translation>
+    </message>
+    <message>
+        <source>The download failed: the server answered %1 (%2). What was fetched is kept; try again later.</source>
+        <translation>De download is mislukt: de server antwoordde %1 (%2). Wat is opgehaald, blijft bewaard; probeer het later opnieuw.</translation>
     </message>
     <message>
         <source>The download failed (%1).</source>
@@ -6163,8 +6219,8 @@ Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\User
         <translation>De download is onvolledig (%1 van %2 bytes).</translation>
     </message>
     <message>
-        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
-        <translation>Het gedownloade bestand is niet het bestand dat de catalogus noemt (de SHA-256 wijkt af), dus het is niet bewaard.</translation>
+        <source>The downloaded file is not the one the catalog names (its SHA-256 differs), so it was not kept. The file at its source may have been replaced: try again later, or look for a newer version of Quillbinder.</source>
+        <translation>Het gedownloade bestand is niet het bestand dat de catalogus noemt (de SHA-256 wijkt af), dus het is niet bewaard. Het bestand bij de bron is mogelijk vervangen: probeer het later opnieuw, of zoek een nieuwere versie van Quillbinder.</translation>
     </message>
     <message>
         <source>The download is incomplete.</source>
@@ -6173,6 +6229,93 @@ Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\User
     <message>
         <source>The joined file is not the one the catalog names (its SHA-256 differs), so it was not kept.</source>
         <translation>Het samengevoegde bestand is niet het bestand dat de catalogus noemt (de SHA-256 wijkt af), dus het is niet bewaard.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiEngineBar</name>
+    <message>
+        <source>Install the Engine</source>
+        <translation>De engine installeren</translation>
+    </message>
+    <message>
+        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
+        <translation>Downloadt de engine van deze versie van de releasepagina van het project en installeert hem</translation>
+    </message>
+    <message>
+        <source>Install from File...</source>
+        <translation>Installeren uit bestand...</translation>
+    </message>
+    <message>
+        <source>Installs the engine from a package file (for a computer without a connection)</source>
+        <translation>Installeert de engine uit een pakketbestand (voor een computer zonder verbinding)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>The handwriting engine is not installed.</source>
+        <translation>De handschrift-engine is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>De AI-engine is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
+        <translation>De geïnstalleerde engine %1 is gemaakt voor een andere versie van Quillbinder: installeer hem opnieuw.</translation>
+    </message>
+    <message>
+        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
+        <translation>De engine %1 staat uit (Help &gt; Add-ons en updates &gt; Add-ons beheren).</translation>
+    </message>
+    <message>
+        <source>The handwriting engine %1 is installed.</source>
+        <translation>De handschrift-engine %1 is geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The AI engine %1 is installed.</source>
+        <translation>De AI-engine %1 is geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The new engine is used after Quillbinder is started again.</source>
+        <translation>De nieuwe engine wordt gebruikt nadat Quillbinder opnieuw is gestart.</translation>
+    </message>
+    <message>
+        <source>Install Again</source>
+        <translation>Opnieuw installeren</translation>
+    </message>
+    <message>
+        <source>Downloading the engine...</source>
+        <translation>De engine downloaden...</translation>
+    </message>
+    <message>
+        <source>Another download is running (%1). The buttons work again when it is finished.</source>
+        <translation>Er loopt een andere download (%1). De knoppen werken weer als die klaar is.</translation>
+    </message>
+    <message>
+        <source>Install the Engine from a File</source>
+        <translation>De engine installeren uit een bestand</translation>
+    </message>
+    <message>
+        <source>Quillbinder packages (*.qbpkg)</source>
+        <translation>Quillbinder-pakketten (*.qbpkg)</translation>
+    </message>
+    <message>
+        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
+        <translation>Dit pakket is niet ondertekend door het Quillbinder-project, dus er kan niet worden vastgesteld of het van het project zelf is. Installeer het alleen als je de herkomst vertrouwt.</translation>
+    </message>
+    <message>
+        <source>Install Anyway</source>
+        <translation>Toch installeren</translation>
+    </message>
+    <message>
+        <source>The engine was not installed.</source>
+        <translation>De engine is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The engine is installed.</source>
+        <translation>De engine is geïnstalleerd.</translation>
     </message>
 </context>
 <context>
@@ -6320,6 +6463,248 @@ Verplaats de hele Quillbinder-map naar een plek van jezelf, bijvoorbeeld C:\User
     <message>
         <source>%1 is deleted.</source>
         <translation>%1 is verwijderd.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelForm</name>
+    <message>
+        <source>Whisper</source>
+        <translation>Whisper</translation>
+    </message>
+    <message>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS</source>
+        <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Kokoro</source>
+        <translation>Kokoro</translation>
+    </message>
+    <message>
+        <source>Line model (ONNX)</source>
+        <translation>Lijnmodel (ONNX)</translation>
+    </message>
+    <message>
+        <source>Word list</source>
+        <translation>Woordenlijst</translation>
+    </message>
+    <message>
+        <source>All languages</source>
+        <translation>Alle talen</translation>
+    </message>
+    <message>
+        <source>not downloaded</source>
+        <translation>niet gedownload</translation>
+    </message>
+    <message>
+        <source>Engine:</source>
+        <translation>Engine:</translation>
+    </message>
+    <message>
+        <source>Language:</source>
+        <translation>Taal:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Grootte:</translation>
+    </message>
+    <message>
+        <source>All Models...</source>
+        <translation>Alle modellen...</translation>
+    </message>
+    <message>
+        <source>Opens the window with the models of all functions: their size, whether they fit this computer, download and removal</source>
+        <translation>Opent het venster met de modellen van alle functies: hun grootte, of ze op deze computer passen, downloaden en verwijderen</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>De catalogus heeft nog geen modellen voor deze functie.</translation>
+    </message>
+    <message>
+        <source>downloaded</source>
+        <translation>gedownload</translation>
+    </message>
+    <message>
+        <source>not downloaded (choose it to download)</source>
+        <translation>niet gedownload (kies het om te downloaden)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiModelWindow</name>
+    <message>
+        <source>Read Aloud</source>
+        <translation>Voorlezen</translation>
+    </message>
+    <message>
+        <source>Speech Transcription</source>
+        <translation>Spraaktranscriptie</translation>
+    </message>
+    <message>
+        <source>Handwriting</source>
+        <translation>Handschrift</translation>
+    </message>
+    <message>
+        <source>Handwriting (word list)</source>
+        <translation>Handschrift (woordenlijst)</translation>
+    </message>
+    <message>
+        <source>Translation Helper</source>
+        <translation>Vertaalhulp</translation>
+    </message>
+    <message>
+        <source>Fits</source>
+        <translation>Past</translation>
+    </message>
+    <message>
+        <source>Fits later</source>
+        <translation>Past later</translation>
+    </message>
+    <message>
+        <source>Does not fit</source>
+        <translation>Past niet</translation>
+    </message>
+    <message>
+        <source>Not known</source>
+        <translation>Onbekend</translation>
+    </message>
+    <message>
+        <source>All AI Models</source>
+        <translation>Alle AI-modellen</translation>
+    </message>
+    <message>
+        <source>AI Models</source>
+        <translation>AI-modellen</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Model</translation>
+    </message>
+    <message>
+        <source>Function</source>
+        <translation>Functie</translation>
+    </message>
+    <message>
+        <source>Size on disk</source>
+        <translation>Grootte op schijf</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Geheugen</translation>
+    </message>
+    <message>
+        <source>This computer</source>
+        <translation>Deze computer</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Downloaden</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>Stops the download; what was fetched is kept, and the next download goes on from there</source>
+        <translation>Stopt de download; wat is opgehaald, blijft bewaard en de volgende download gaat daar verder</translation>
+    </message>
+    <message>
+        <source>Files of removed models</source>
+        <translation>Bestanden van verwijderde modellen</translation>
+    </message>
+    <message>
+        <source>Models that this version of Quillbinder no longer offers left these files on the disk. Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself cannot be downloaded again.</source>
+        <translation>Modellen die deze versie van Quillbinder niet meer aanbiedt, hebben deze bestanden op de schijf achtergelaten. Quillbinder gebruikt ze niet meer. Vink aan welke je wilt verwijderen; een bestand dat je zelf daar hebt neergezet, kan niet opnieuw worden gedownload.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Naam</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Grootte</translation>
+    </message>
+    <message>
+        <source>Remove These Files</source>
+        <translation>Deze bestanden verwijderen</translation>
+    </message>
+    <message>
+        <source>Downloaded</source>
+        <translation>Gedownload</translation>
+    </message>
+    <message>
+        <source>Not published yet</source>
+        <translation>Nog niet gepubliceerd</translation>
+    </message>
+    <message>
+        <source>Not downloaded</source>
+        <translation>Niet gedownload</translation>
+    </message>
+    <message>
+        <source>Remove These Files (%1)</source>
+        <translation>Deze bestanden verwijderen (%1)</translation>
+    </message>
+    <message>
+        <source>The catalog has no models for this function yet.</source>
+        <translation>De catalogus heeft nog geen modellen voor deze functie.</translation>
+    </message>
+    <message>
+        <source>License: %1</source>
+        <translation>Licentie: %1</translation>
+    </message>
+    <message>
+        <source>Remove Partial Download</source>
+        <translation>Gedeeltelijke download verwijderen</translation>
+    </message>
+    <message>
+        <source>Downloading %1...</source>
+        <translation>%1 downloaden...</translation>
+    </message>
+    <message>
+        <source>%1 may be used for non-commercial purposes only (%2). Download it?</source>
+        <translation>%1 mag alleen voor niet-commerciële doeleinden worden gebruikt (%2). Downloaden?</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this computer? It can be downloaded again.</source>
+        <translation>%1 van deze computer verwijderen? Het kan opnieuw worden gedownload.</translation>
+    </message>
+    <message>
+        <source>%1 is removed.</source>
+        <translation>%1 is verwijderd.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>en nog %1</translation>
+    </message>
+    <message>
+        <source>Remove these files for good (%1)?
+
+%2
+
+They cannot be downloaded again if you made them yourself.</source>
+        <translation>Deze bestanden definitief verwijderen (%1)?
+
+%2
+
+Ze kunnen niet opnieuw worden gedownload als je ze zelf hebt gemaakt.</translation>
+    </message>
+    <message>
+        <source>The files of removed models are removed.</source>
+        <translation>De bestanden van verwijderde modellen worden verwijderd.</translation>
     </message>
 </context>
 <context>
@@ -8359,6 +8744,10 @@ Pagina&apos;s (250 woorden): %5</translation>
         <translation>Een project in het formaat van Scrivener kan niet worden versleuteld: Scrivener kon de bestanden niet openen. De back-ups ervan kunnen wel worden versleuteld; die schakelaar hoort bij elke computer, dus zet hem aan op elke computer die back-ups van het project maakt.</translation>
     </message>
     <message>
+        <source>The backups of an encrypted project are always encrypted.</source>
+        <translation>De back-ups van een versleuteld project zijn altijd versleuteld.</translation>
+    </message>
+    <message>
         <source>The switch &quot;%1&quot; could not be changed.</source>
         <translation>De schakelaar “%1” kon niet worden gewijzigd.</translation>
     </message>
@@ -9606,6 +9995,31 @@ Er wordt niets geschreven in de eigen mappen van Windows of in het register, ten
     <message>
         <source>%1 of %2: %3</source>
         <translation>%1 van %2: %3</translation>
+    </message>
+    <message>
+        <source>Not every part of the program could be installed:
+%1
+
+The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.</source>
+        <translation>Niet elk onderdeel van het programma kon worden geïnstalleerd:
+%1
+
+Het programma start toch. Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; Onderdelen herstellen probeert het opnieuw.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::FullMessageDialog</name>
+    <message>
+        <source>Message</source>
+        <translation>Bericht</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
     </message>
 </context>
 <context>
@@ -11441,6 +11855,18 @@ Sneltoetsen die je zelf hebt ingesteld, blijven zoals ze zijn.</translation>
         <translation>&amp;Prullenbak legen…</translation>
     </message>
     <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: binder, prikbord, outliner, gecombineerde tekst, momentopnamen, mindmaps, objecten en compileren.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Medewerkers&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de GNU General Public License, versie 3 of een latere versie: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, zolang kopieën en wijzigingen onder dezelfde licentie blijven en vergezeld gaan van hun broncode. Versies vóór 0.100.0 vielen onder de Apache License 2.0. De licentietekst en het NOTICE-bestand, dat het project en zijn bron noemt, vormen het eerste item van &lt;b&gt;Licenties van derden…&lt;/b&gt;. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt onderdelen van andere projecten, elk onder een eigen licentie; &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, de eigen build van The Qt Company voor Windows, onder de GNU LGPL versie 3. De bibliotheken ervan zijn de afzonderlijke Qt6*.dll-bestanden en pluginmappen naast het programma; elk kan worden vervangen door een andere build van dezelfde versie.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, gebruikt onder de Mozilla Public License 1.1) en zlib, ingebouwd in het programma.&lt;/li&gt;&lt;li&gt;De spellingwoordenboeken voor Engels en Duits van LibreOffice, ongewijzigd: de Duitse onder de GNU GPL versie 2 of 3, Brits Engels onder de GNU LGPL, Amerikaans Engels onder de SCOWL-licentie.&lt;/li&gt;&lt;li&gt;De runtimebestanden van Microsoft Visual C++, ongewijzigd doorgegeven onder de voorwaarden van Microsoft voor herdistribueerbare code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;De add-ons voor audio en video brengen Qt Multimedia mee (GNU LGPL versie 3). De add-on &quot;Extra video- en audioformaten&quot; brengt ook de FFmpeg-bibliotheken mee zoals gebouwd door The Qt Company voor Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), onder de GNU LGPL 2.1 of later en vervangbaar als afzonderlijke DLL-bestanden; de notities ervan noemen de versie en hoe die is gebouwd. Of voor het afspelen van sommige formaten een patentlicentie nodig is, hangt af van het land.&lt;/p&gt;&lt;p&gt;De broncode van deze onderdelen, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsformaten zodat je projecten tussen de programma&apos;s kunt verplaatsen.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: binder, prikbord, outliner, gecombineerde tekst, momentopnamen, mindmaps, objecten en compileren.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Medewerkers&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de GNU General Public License, versie 3 of een latere versie: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, zolang kopieën en wijzigingen onder dezelfde licentie blijven en vergezeld gaan van hun broncode. Versies vóór 0.100.0 vielen onder de Apache License 2.0. De licentietekst en het NOTICE-bestand, dat het project en zijn bron noemt, vormen het eerste item van &lt;b&gt;Licenties van derden…&lt;/b&gt;. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt onderdelen van andere projecten, elk onder een eigen licentie; &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, de eigen build van The Qt Company voor Android, onder de GNU LGPL versie 3. De bibliotheken ervan zijn afzonderlijke bestanden in de APK; elk kan worden vervangen door een andere build van dezelfde versie, of de APK kan opnieuw worden gebouwd vanuit de broncode.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, gebruikt onder de Mozilla Public License 1.1), ingebouwd in het programma.&lt;/li&gt;&lt;li&gt;OpenSSL (beveiligde verbindingen voor het importeren van webpagina&apos;s) onder de Apache License 2.0.&lt;/li&gt;&lt;li&gt;De spellingwoordenboeken voor Engels en Duits van LibreOffice, ongewijzigd: de Duitse onder de GNU GPL versie 2 of 3, Brits Engels onder de GNU LGPL, Amerikaans Engels onder de SCOWL-licentie.&lt;/li&gt;&lt;li&gt;De C++-runtime van de NDK van Android (LLVM) en de AndroidX- en Kotlin-bibliotheken van het Java-deel van de app, onder de Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;De broncode van deze onderdelen, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsformaten zodat je projecten tussen de programma&apos;s kunt verplaatsen.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
+        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: binder, prikbord, outliner, gecombineerde tekst, momentopnamen, mindmaps, objecten en compileren.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Medewerkers&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de GNU General Public License, versie 3 of een latere versie: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, zolang kopieën en wijzigingen onder dezelfde licentie blijven en vergezeld gaan van hun broncode. Versies vóór 0.100.0 vielen onder de Apache License 2.0. De licentietekst en het NOTICE-bestand, dat het project en zijn bron noemt, vormen het eerste item van &lt;b&gt;Licenties van derden…&lt;/b&gt;. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt onderdelen van andere projecten (Qt, Hunspell, ICU, de Breeze-pictogrammen en meer), elk onder een eigen licentie. &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten.&lt;/p&gt;&lt;p&gt;De add-ons voor audio en video gebruiken code van FFmpeg, onder de GNU LGPL 2.1 of later; de broncode ervan, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsformaten zodat je projecten tussen de programma&apos;s kunt verplaatsen.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>Unlock the Key</source>
         <translation>Sleutel ontgrendelen</translation>
     </message>
@@ -12178,18 +12604,6 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
     <message>
         <source> (program update; AppImage %1)</source>
         <translation> (programma-update; AppImage %1)</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: Binder, prikbord, overzicht, gecombineerde tekst, momentopnamen, mindmaps, objecten en samenstellen.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de Apache License 2.0: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, met of zonder vergoeding, met behoud van de licentie en het NOTICE-bestand, dat het project en de bron noemt. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt onderdelen van andere projecten, elk onder een eigen licentie; &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, de eigen build van The Qt Company voor Windows, onder de GNU LGPL versie 3. De bibliotheken zijn de losse Qt6*.dll-bestanden en pluginmappen naast het programma; elk kan worden vervangen door een andere build van dezelfde versie.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, gebruikt onder de Mozilla Public License 1.1) en zlib, ingebouwd in het programma.&lt;/li&gt;&lt;li&gt;De spellingwoordenboeken voor Engels en Duits van LibreOffice, ongewijzigd: de Duitse onder de GNU GPL versie 2 of 3, Brits Engels onder de GNU LGPL, Amerikaans Engels onder de SCOWL-licentie.&lt;/li&gt;&lt;li&gt;De runtimebestanden van Microsoft Visual C++, ongewijzigd doorgegeven onder de voorwaarden van Microsoft voor herdistribueerbare code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;De add-ons voor audio en video brengen Qt Multimedia mee (GNU LGPL versie 3). De add-on &quot;Extra Video and Audio Formats&quot; brengt ook de FFmpeg-bibliotheken mee zoals gebouwd door The Qt Company voor Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), onder de GNU LGPL 2.1 of later en vervangbaar als losse dll-bestanden; de notities ervan noemen de versie en hoe ze is gebouwd. Of voor sommige van de indelingen een patentlicentie nodig is om ze af te spelen, hangt af van het land.&lt;/p&gt;&lt;p&gt;De broncode van deze onderdelen, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsindelingen zodat je projecten tussen de programma&apos;s kunnen verhuizen.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: Binder, prikbord, overzicht, gecombineerde tekst, momentopnamen, mindmaps, objecten en samenstellen.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de Apache License 2.0: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, met of zonder vergoeding, met behoud van de licentie en het NOTICE-bestand, dat het project en de bron noemt. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt onderdelen van andere projecten, elk onder een eigen licentie; &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, de eigen build van The Qt Company voor Android, onder de GNU LGPL versie 3. De bibliotheken zijn losse bestanden in de APK; elk kan worden vervangen door een andere build van dezelfde versie, of de APK kan opnieuw uit de broncode worden gebouwd.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, gebruikt onder de Mozilla Public License 1.1), ingebouwd in het programma.&lt;/li&gt;&lt;li&gt;OpenSSL (beveiligde verbindingen voor het importeren van webpagina&apos;s) onder de Apache License 2.0.&lt;/li&gt;&lt;li&gt;De spellingwoordenboeken voor Engels en Duits van LibreOffice, ongewijzigd: de Duitse onder de GNU GPL versie 2 of 3, Brits Engels onder de GNU LGPL, Amerikaans Engels onder de SCOWL-licentie.&lt;/li&gt;&lt;li&gt;De C++-runtime van Android&apos;s NDK (LLVM) en de AndroidX- en Kotlin-bibliotheken in het Java-deel van de app, onder de Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;De broncode van deze onderdelen, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsindelingen zodat je projecten tussen de programma&apos;s kunnen verhuizen.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: Binder, prikbord, overzicht, gecombineerde tekst, momentopnamen, mindmaps, objecten en samenstellen.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de Apache License 2.0: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, met of zonder vergoeding, met behoud van de licentie en het NOTICE-bestand, dat het project en de bron noemt. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt onderdelen van andere projecten (Qt, Hunspell, ICU, de Breeze-pictogrammen en meer), elk onder een eigen licentie. &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten.&lt;/p&gt;&lt;p&gt;De add-ons voor audio en video gebruiken code van FFmpeg, onder de GNU LGPL 2.1 of later; de broncode ervan, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsindelingen zodat je projecten tussen de programma&apos;s kunnen verhuizen.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&amp;Combined Text</source>
@@ -14366,6 +14780,10 @@ Er bestaat geen element van dezelfde soort voor: %1. Hun alinea&apos;s worden al
             <numerusform>%Ln documenten</numerusform>
         </translation>
     </message>
+    <message>
+        <source>The project could not be saved.</source>
+        <translation>Het project kon niet worden opgeslagen.</translation>
+    </message>
     <message numerus="yes">
         <source>%Ln snapshot(s) deleted.</source>
         <translation>
@@ -14765,10 +15183,6 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>De add-on “%1” %2.</translation>
     </message>
     <message>
-        <source>It turns speech into text. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>Hij zet spraak om in tekst. Installeer hem met Help &gt; Add-ons en updates &gt; Update of add-on installeren; Help &gt; Add-ons en updates &gt; Add-onbeheer toont de add-ons en schakelt ze in en uit.</translation>
-    </message>
-    <message>
         <source>&amp;Translation Helper…</source>
         <translation>&amp;Vertaalhulp…</translation>
     </message>
@@ -14781,8 +15195,16 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Vertaalhulp</translation>
     </message>
     <message>
-        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>Het geeft suggesties voor het vertalen tussen elf talen en voor Engelse spelling en grammatica. De vertalingen zijn niet nauwkeurig: controleer elke vertaling, wat een praktische kennis van beide talen vraagt. Installeer de add-on met Help &gt; Add-ons en updates &gt; Update of add-on installeren; Help &gt; Add-ons en updates &gt; Add-onbeheer toont de add-ons en schakelt ze in en uit.</translation>
+        <source>It is a part of the program. Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on and off, and &quot;Repair Parts&quot; there installs it again when it is missing or damaged.</source>
+        <translation>Het is een onderdeel van het programma. Help &gt; Add-ons en updates &gt; Add-onbeheer schakelt het in en uit, en met &quot;Onderdelen herstellen&quot; wordt het daar opnieuw geïnstalleerd als het ontbreekt of beschadigd is.</translation>
+    </message>
+    <message>
+        <source>It turns speech into text.</source>
+        <translation>Het zet spraak om in tekst.</translation>
+    </message>
+    <message>
+        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
+        <translation>Het geeft suggesties voor vertalen tussen elf talen en voor Engelse spelling en grammatica. De vertalingen ervan zijn niet nauwkeurig: controleer ze stuk voor stuk, wat een goede kennis van beide talen vereist.</translation>
     </message>
     <message>
         <source>Open Add-on Manager</source>
@@ -14948,6 +15370,10 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Voorlezen</translation>
     </message>
     <message>
+        <source>Voice</source>
+        <translation>Stem</translation>
+    </message>
+    <message>
         <source>Sm&amp;all Interface</source>
         <translation>Kleine &amp;interface</translation>
     </message>
@@ -15026,6 +15452,10 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
         <translation>Live Sync staat uit op dit apparaat. Zet het aan in Bestand &gt; Opties &gt; Live Sync om aan dit gedeelde project te werken</translation>
+    </message>
+    <message>
+        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Dit gedeelde project is alleen-lezen: Live Sync staat uit op dit apparaat. Zet het aan in Bestand &gt; Opties &gt; Live Sync om eraan te werken.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -17709,20 +18139,12 @@ Doorgaan?</translation>
         <translation>CPU-kernen voor de AI:</translation>
     </message>
     <message>
-        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
-        <translation>Eén instelling voor elke AI-functie. De standaard is driekwart van de kernen (naar beneden afgerond); een computer met 6 kernen of minder houdt één kern vrij. Het werk van de AI draait met lage prioriteit.</translation>
-    </message>
-    <message>
         <source>Unload a model after</source>
         <translation>Een model vrijgeven na</translation>
     </message>
     <message>
         <source>minutes unused</source>
         <translation>minuten ongebruikt</translation>
-    </message>
-    <message>
-        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
-        <translation>Een model dat niet wordt gebruikt, wordt na deze tijd vrijgegeven. Voordat een model laadt, wordt het langst ongebruikte model eerst vrijgegeven wanneer meer dan de helft van het geheugen dat het nodig heeft (het geheugen van de computer of van een videokaart) in gebruik is; als het nieuwe model dat geheugen nog steeds boven 80 % zou brengen, wordt het niet geladen en zegt de berichtenregel onder de inspector waarom. Meldt het systeem een tekort aan geheugen, dan worden ongebruikte modellen meteen vrijgegeven.</translation>
     </message>
     <message>
         <source>Memory in use:</source>
@@ -17763,6 +18185,34 @@ Doorgaan?</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Voorlezen</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <translation>Stem</translation>
+    </message>
+    <message>
+        <source>Pronunciation</source>
+        <translation>Uitspraak</translation>
+    </message>
+    <message>
+        <source>A model that is not used is unloaded after this time.</source>
+        <translation>Een model dat niet wordt gebruikt, wordt na deze tijd uit het geheugen gehaald.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 models are downloaded.</source>
+        <translation>%1 van %2 modellen zijn gedownload.</translation>
+    </message>
+    <message>
+        <source>All Models...</source>
+        <translation>Alle modellen...</translation>
+    </message>
+    <message>
+        <source>Opens the window with the models of all functions: size on disk, memory, whether they fit this computer, download and removal</source>
+        <translation>Opent het venster met de modellen van alle functies: grootte op schijf, geheugen, of ze op deze computer passen, downloaden en verwijderen</translation>
+    </message>
+    <message>
+        <source>Models:</source>
+        <translation>Modellen:</translation>
     </message>
     <message>
         <source>Scratch Pad</source>
@@ -18597,16 +19047,24 @@ Doorgaan?</translation>
         <translation>Onderstrepingsstijl:</translation>
     </message>
     <message>
+        <source>Dictionaries for English and German come from your system (e.g. install the package hunspell-de-de for German); the dictionaries of the other languages of the program are downloaded when you choose one.</source>
+        <translation>Woordenboeken voor Engels en Duits komen van je systeem (installeer bijvoorbeeld het pakket hunspell-de-de voor Duits); de woordenboeken van de andere talen van het programma worden gedownload wanneer je er een kiest.</translation>
+    </message>
+    <message>
+        <source>%1 (%2), switched off in the Add-on Manager</source>
+        <translation>%1 (%2), uitgeschakeld in het Add-onbeheer</translation>
+    </message>
+    <message>
+        <source>%1 (%2), not downloaded: %3</source>
+        <translation>%1 (%2), niet gedownload: %3</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Geen woordenboeken gevonden</translation>
     </message>
     <message>
         <source>Dictionary:</source>
         <translation>Woordenboek:</translation>
-    </message>
-    <message>
-        <source>Dictionaries come from your system (e.g. install the package hunspell-de-de for German).</source>
-        <translation>Woordenboeken komen van je systeem (installeer bijvoorbeeld het pakket hunspell-nl voor Nederlands).</translation>
     </message>
     <message>
         <source>View Personal Word List...</source>
@@ -20781,6 +21239,116 @@ Lettertypen, groottes en kleuren van afzonderlijke passages blijven in Markdown 
     </message>
 </context>
 <context>
+    <name>qb::PronunciationDialog</name>
+    <message>
+        <source>Spell the word the way it sounds, in short pieces joined by hyphens or blanks. A long vowel: double it or add a letter (&quot;ee&quot; as in &quot;meet&quot;, &quot;oo&quot; as in &quot;moon&quot;, &quot;ay&quot; as in &quot;day&quot;). A short vowel: one letter (&quot;a&quot; as in &quot;cat&quot;, &quot;i&quot; as in &quot;sit&quot;). Stress: write the stressed piece in capitals (&quot;ba-NA-na&quot;). A hard &quot;g&quot; is &quot;g&quot;, a soft one &quot;j&quot;. Example: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</source>
+        <translation>Spel het woord zoals het klinkt, in korte stukjes verbonden door streepjes of spaties. Een lange klinker: verdubbel hem of voeg een letter toe (&quot;ee&quot; als in &quot;meet&quot;, &quot;oo&quot; als in &quot;moon&quot;, &quot;ay&quot; als in &quot;day&quot;). Een korte klinker: één letter (&quot;a&quot; als in &quot;cat&quot;, &quot;i&quot; als in &quot;sit&quot;). Klemtoon: schrijf het beklemtoonde stuk in hoofdletters (&quot;ba-NA-na&quot;). Een harde &quot;g&quot; is &quot;g&quot;, een zachte &quot;j&quot;. Voorbeeld: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with &quot;h&quot; or a doubled vowel (&quot;Ruhe&quot;, &quot;Beet&quot;); short vowel: before a doubled consonant (&quot;Bett&quot;, &quot;Mutter&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-ne&quot;). German spellings of sounds: &quot;sch&quot; for the sh sound, &quot;z&quot; for ts, &quot;w&quot; for English v, &quot;j&quot; for English y, &quot;ch&quot; as in &quot;ich&quot; or &quot;ach&quot;. Example: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</source>
+        <translation>Spel het woord zoals een Duitse lezer het zegt. Lange klinker: één klinker voor één medeklinker, of met &quot;h&quot; of een verdubbelde klinker (&quot;Ruhe&quot;, &quot;Beet&quot;); korte klinker: voor een verdubbelde medeklinker (&quot;Bett&quot;, &quot;Mutter&quot;). Klemtoon: de beklemtoonde lettergreep in hoofdletters (&quot;ba-NA-ne&quot;). Duitse spellingen van klanken: &quot;sch&quot; voor de sj-klank, &quot;z&quot; voor ts, &quot;w&quot; voor de Engelse v, &quot;j&quot; voor de Engelse y, &quot;ch&quot; zoals in &quot;ich&quot; of &quot;ach&quot;. Voorbeeld: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Spanish spellings of sounds: &quot;j&quot; for the throaty h, &quot;gu&quot; before e or i for a hard g, &quot;qu&quot; or &quot;k&quot; for k, &quot;ll&quot; or &quot;y&quot; for the y sound, &quot;gü&quot; for gw; &quot;h&quot; is silent. Example: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</source>
+        <translation>Spel het woord zoals een Spaanse lezer het zegt, in lettergrepen verbonden door streepjes. Spaans heeft vijf klinkers (a e i o u) en geen lange of korte. Klemtoon: de beklemtoonde lettergreep in hoofdletters (&quot;ba-NA-na&quot;). Spaanse spellingen van klanken: &quot;j&quot; voor de keelklank h, &quot;gu&quot; voor e of i voor een harde g, &quot;qu&quot; of &quot;k&quot; voor k, &quot;ll&quot; of &quot;y&quot; voor de j-klank, &quot;gü&quot; voor gw; &quot;h&quot; is stil. Voorbeeld: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: &quot;é&quot; (closed) and &quot;è&quot; (open) differ, &quot;ou&quot; is the oo sound, &quot;u&quot; the rounded ee sound, &quot;eu&quot; the rounded e. Nasal vowels are written &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Stress falls on the last syllable of a group: write it in capitals (&quot;ba-na-NE&quot;). &quot;ch&quot; is the sh sound, &quot;j&quot; the zh sound, &quot;gn&quot; the ny sound. Example: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</source>
+        <translation>Spel het woord zoals een Franse lezer het zegt, in lettergrepen verbonden door streepjes. Klinkers: &quot;é&quot; (gesloten) en &quot;è&quot; (open) verschillen, &quot;ou&quot; is de oe-klank, &quot;u&quot; de afgeronde ie-klank, &quot;eu&quot; de afgeronde e. Nasale klinkers worden geschreven als &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. De klemtoon valt op de laatste lettergreep van een groep: schrijf die in hoofdletters (&quot;ba-na-NE&quot;). &quot;ch&quot; is de sj-klank, &quot;j&quot; de zj-klank, &quot;gn&quot; de nj-klank. Voorbeeld: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: &quot;é&quot; and &quot;ó&quot; are open, &quot;ê&quot; and &quot;ô&quot; closed. Nasal sounds: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). &quot;ch&quot; is the sh sound, &quot;lh&quot; the ly sound, &quot;nh&quot; the ny sound, &quot;ss&quot; a sharp s, a single &quot;s&quot; between vowels sounds like z. Example: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</source>
+        <translation>Spel het woord zoals een Portugese lezer het zegt, in lettergrepen verbonden door streepjes. Open en gesloten klinkers: &quot;é&quot; en &quot;ó&quot; zijn open, &quot;ê&quot; en &quot;ô&quot; gesloten. Nasale klanken: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Klemtoon: de beklemtoonde lettergreep in hoofdletters (&quot;ba-NA-na&quot;). &quot;ch&quot; is de sj-klank, &quot;lh&quot; de lj-klank, &quot;nh&quot; de nj-klank, &quot;ss&quot; een scherpe s, een enkele &quot;s&quot; tussen klinkers klinkt als z. Voorbeeld: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard (&quot;pala&quot; and &quot;palla&quot; differ). &quot;e&quot; and &quot;o&quot; can be open (&quot;è&quot;, &quot;ò&quot;) or closed (&quot;é&quot;, &quot;ó&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Italian spellings of sounds: &quot;c&quot; and &quot;g&quot; before e or i are soft (ch and j sounds), &quot;ch&quot; and &quot;gh&quot; keep them hard, &quot;sc&quot; before e or i is the sh sound, &quot;gn&quot; the ny sound. Example: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</source>
+        <translation>Spel het woord zoals een Italiaanse lezer het zegt, in lettergrepen verbonden door streepjes. Dubbele medeklinkers worden gehoord (&quot;pala&quot; en &quot;palla&quot; verschillen). &quot;e&quot; en &quot;o&quot; kunnen open (&quot;è&quot;, &quot;ò&quot;) of gesloten (&quot;é&quot;, &quot;ó&quot;) zijn. Klemtoon: de beklemtoonde lettergreep in hoofdletters (&quot;ba-NA-na&quot;). Italiaanse spellingen van klanken: &quot;c&quot; en &quot;g&quot; voor e of i zijn zacht (tsj- en dzj-klanken), &quot;ch&quot; en &quot;gh&quot; houden ze hard, &quot;sc&quot; voor e of i is de sj-klank, &quot;gn&quot; de nj-klank. Voorbeeld: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals (&quot;ба-НА-н&quot;). Unstressed &quot;о&quot; sounds like &quot;а&quot; and unstressed &quot;е&quot; like &quot;и&quot;: write what you hear. Hard and soft consonants are set by the vowel after them: &quot;а, о, у, ы, э&quot; keep the consonant hard, &quot;я, ё, ю, и, е&quot; make it soft. Example: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</source>
+        <translation>Spel het woord in het Cyrillisch zoals een Russische lezer het zegt, in lettergrepen verbonden door streepjes. Klemtoon: de beklemtoonde lettergreep in hoofdletters (&quot;ба-НА-н&quot;). Onbeklemtoonde &quot;о&quot; klinkt als &quot;а&quot; en onbeklemtoonde &quot;е&quot; als &quot;и&quot;: schrijf wat je hoort. Harde en zachte medeklinkers worden bepaald door de klinker erachter: &quot;а, о, у, ы, э&quot; houden de medeklinker hard, &quot;я, ё, ю, и, е&quot; maken hem zacht. Voorbeeld: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and change the spelling until it sounds right.</source>
+        <translation>Spel het woord zoals een lezer van de taal het zou uitspreken, in korte stukjes verbonden door streepjes. Markeer het beklemtoonde stuk met hoofdletters. Schrijf elke klank met de letters die jouw taal ervoor gebruikt; probeer het woord uit met Afspelen en pas de spelling aan tot het goed klinkt.</translation>
+    </message>
+    <message>
+        <source>Pronunciation</source>
+        <translation>Uitspraak</translation>
+    </message>
+    <message>
+        <source>The word as you write it</source>
+        <translation>Het woord zoals je het schrijft</translation>
+    </message>
+    <message>
+        <source>Word:</source>
+        <translation>Woord:</translation>
+    </message>
+    <message>
+        <source>How it is spoken, spelled out</source>
+        <translation>Hoe het wordt uitgesproken, uitgeschreven</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Afspelen</translation>
+    </message>
+    <message>
+        <source>Spoken as:</source>
+        <translation>Uitgesproken als:</translation>
+    </message>
+    <message>
+        <source>Hints for:</source>
+        <translation>Hints voor:</translation>
+    </message>
+    <message>
+        <source>The entry counts for every language of this project; the hints only help you to spell it for the language that reads it.</source>
+        <translation>De invoer geldt voor elke taal van dit project; de hints helpen je alleen om het te spellen voor de taal die het leest.</translation>
+    </message>
+    <message>
+        <source>Reads the respelling with the voice that is set for Read Aloud</source>
+        <translation>Leest de uitspraakspelling voor met de stem die is ingesteld voor Voorlezen</translation>
+    </message>
+    <message>
+        <source>No Read Aloud model is installed: click to open the download window</source>
+        <translation>Er is geen Voorlezen-model geïnstalleerd: klik om het downloadvenster te openen</translation>
+    </message>
+    <message>
+        <source>Write how the word is spoken first.</source>
+        <translation>Schrijf eerst hoe het woord wordt uitgesproken.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PronunciationPage</name>
+    <message>
+        <source>Open a project to keep a pronunciation list: it is saved in the project.</source>
+        <translation>Open een project om een uitspraaklijst te bewaren: die wordt in het project opgeslagen.</translation>
+    </message>
+    <message>
+        <source>Word</source>
+        <translation>Woord</translation>
+    </message>
+    <message>
+        <source>Spoken as</source>
+        <translation>Uitgesproken als</translation>
+    </message>
+    <message>
+        <source>Words that the voice reads wrongly (names, made-up words, foreign words) with a spelling that it reads right. The list belongs to this project and counts for every language of it.</source>
+        <translation>Woorden die de stem verkeerd leest (namen, verzonnen woorden, vreemde woorden) met een spelling die hij goed leest. De lijst hoort bij dit project en geldt voor elke taal ervan.</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Toevoegen...</translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation>Wijzigen...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Verwijderen</translation>
+    </message>
+</context>
+<context>
     <name>qb::QuickRefWindow</name>
     <message>
         <source>Document options (drag the icon to put the document somewhere else)</source>
@@ -22744,6 +23312,29 @@ Of download de huidige versie van de pagina van het project.</translation>
     </message>
 </context>
 <context>
+    <name>qb::WavRead</name>
+    <message>
+        <source>%1 is no WAV file.</source>
+        <translation>%1 is geen WAV-bestand.</translation>
+    </message>
+    <message>
+        <source>%1 is damaged: its description of the sound is cut off.</source>
+        <translation>%1 is beschadigd: de beschrijving van het geluid is afgebroken.</translation>
+    </message>
+    <message>
+        <source>%1 has a WAV format that is not read here (it takes 8, 16, 24 and 32 bit sound or 32 and 64 bit float sound, with up to 32 channels).</source>
+        <translation>%1 heeft een WAV-indeling die hier niet wordt gelezen (ondersteund zijn 8, 16, 24 en 32 bit geluid of 32 en 64 bit floatgeluid, met maximaal 32 kanalen).</translation>
+    </message>
+    <message>
+        <source>%1 holds no sound.</source>
+        <translation>%1 bevat geen geluid.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kan niet worden gelezen.</translation>
+    </message>
+</context>
+<context>
     <name>qb::WritingProgress</name>
     <message>
         <source>%1 / %2 today</source>
@@ -22889,6 +23480,10 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>vóór 0.80.0</translation>
     </message>
     <message>
+        <source>This replaces a part of the program (version %1).</source>
+        <translation>Dit vervangt een onderdeel van het programma (versie %1).</translation>
+    </message>
+    <message>
         <source>Replaces version %1.</source>
         <translation>Vervangt versie %1.</translation>
     </message>
@@ -23009,6 +23604,10 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>Kan %1 niet vervangen</translation>
     </message>
     <message>
+        <source>&quot;%1&quot; is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.</source>
+        <translation>&quot;%1&quot; is een onderdeel van het programma. Een pakket dat niet door het Quillbinder-project is ondertekend, kan het niet vervangen.</translation>
+    </message>
+    <message>
         <source>This program update is not signed by the Quillbinder project, so it is not installed. Program updates are installed only with the project&apos;s signature; download the update from the project&apos;s release page.</source>
         <translation>Deze programma-update is niet ondertekend door het Quillbinder-project, dus wordt hij niet geïnstalleerd. Programma-updates worden alleen met de handtekening van het project geïnstalleerd; download de update van de releasepagina van het project.</translation>
     </message>
@@ -23023,6 +23622,34 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>The file is too large to be a package.</source>
         <translation>Het bestand is te groot om een pakket te zijn.</translation>
+    </message>
+    <message>
+        <source>%1 is not a part of the program.</source>
+        <translation>%1 is geen onderdeel van het programma.</translation>
+    </message>
+    <message>
+        <source>%1 is not the file of the program update that carried it.</source>
+        <translation>%1 is niet het bestand van de programma-update die het meebracht.</translation>
+    </message>
+    <message>
+        <source>Another copy of the program is installing the parts of the program.</source>
+        <translation>Een andere kopie van het programma installeert de onderdelen van het programma.</translation>
+    </message>
+    <message>
+        <source>Part &quot;%1&quot; is there already.</source>
+        <translation>Onderdeel &quot;%1&quot; is er al.</translation>
+    </message>
+    <message>
+        <source>This program has no folder of parts to repair them from.</source>
+        <translation>Dit programma heeft geen map met onderdelen om ze uit te herstellen.</translation>
+    </message>
+    <message>
+        <source>These parts are now part of the program and are switched on: %1. Help &gt; Add-ons and Updates &gt; Add-on Manager switches each of them off.</source>
+        <translation>Deze onderdelen maken nu deel uit van het programma en zijn ingeschakeld: %1. Help &gt; Add-ons en updates &gt; Add-onbeheer schakelt elk ervan uit.</translation>
+    </message>
+    <message>
+        <source>This is a part of the program: it can be switched off, but not removed.</source>
+        <translation>Dit is een onderdeel van het programma: het kan worden uitgeschakeld, maar niet verwijderd.</translation>
     </message>
     <message>
         <source>The add-on is not installed.</source>
@@ -23064,8 +23691,8 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>%1 is nog niet gepubliceerd.</translation>
     </message>
     <message>
-        <source>%1 needs about %2 GB of memory; this computer has %3 GB.</source>
-        <translation>%1 heeft ongeveer %2 GB geheugen nodig; deze computer heeft %3 GB.</translation>
+        <source>%1 needs about %2 GB of memory; Quillbinder uses at most 80 % of the %3 GB of this computer (%4 GB).</source>
+        <translation>%1 heeft ongeveer %2 GB geheugen nodig; Quillbinder gebruikt maximaal 80 % van de %3 GB van deze computer (%4 GB).</translation>
     </message>
     <message>
         <source>There is not enough room on the disk for %1 (%2 MB are needed).</source>
@@ -23114,6 +23741,66 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>Stopped.</source>
         <translation>Gestopt.</translation>
+    </message>
+    <message>
+        <source>The installed AI engine cannot change the pitch; install its newest version.</source>
+        <translation>De geïnstalleerde AI-engine kan de toonhoogte niet wijzigen; installeer de nieuwste versie ervan.</translation>
+    </message>
+    <message>
+        <source>Needs no memory of its own</source>
+        <translation>Heeft geen eigen geheugen nodig</translation>
+    </message>
+    <message>
+        <source>Not known: this computer&apos;s memory cannot be read</source>
+        <translation>Onbekend: het geheugen van deze computer kan niet worden gelezen</translation>
+    </message>
+    <message>
+        <source>Fits on the graphics card %1</source>
+        <translation>Past op de videokaart %1</translation>
+    </message>
+    <message>
+        <source>Does not fit: needs %1 GB; Quillbinder uses at most 80 % of the %2 GB of this computer (%3 GB)</source>
+        <translation>Past niet: heeft %1 GB nodig; Quillbinder gebruikt maximaal 80 % van de %2 GB van deze computer (%3 GB)</translation>
+    </message>
+    <message>
+        <source>Fits, but other models or programs must give room first (%1 % of the memory is in use)</source>
+        <translation>Past, maar andere modellen of programma&apos;s moeten eerst ruimte maken (%1 % van het geheugen is in gebruik)</translation>
+    </message>
+    <message>
+        <source>Fits this computer</source>
+        <translation>Past op deze computer</translation>
+    </message>
+    <message>
+        <source>%1 is not a file of a removed model.</source>
+        <translation>%1 is geen bestand van een verwijderd model.</translation>
+    </message>
+    <message>
+        <source>The model file is not there.</source>
+        <translation>Het modelbestand is er niet.</translation>
+    </message>
+    <message>
+        <source>the model to check</source>
+        <translation>het te controleren model</translation>
+    </message>
+    <message>
+        <source>The model wrote no text for the test recording.</source>
+        <translation>Het model schreef geen tekst voor de testopname.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine is not installed.</source>
+        <translation>De Kokoro-engine is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
+        <translation>De Kokoro-engine is onvolledig. Installeer hem opnieuw vanaf de instellingenpagina.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine could not be loaded: %1</source>
+        <translation>De Kokoro-engine kon niet worden geladen: %1</translation>
+    </message>
+    <message>
+        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
+        <translation>De geïnstalleerde Kokoro-engine is ouder dan deze versie van Quillbinder nodig heeft. Installeer de engine opnieuw vanaf de instellingenpagina.</translation>
     </message>
 </context>
 <context>
@@ -23291,6 +23978,10 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>Alleen projecten in de eigen indeling van Quillbinder kunnen worden gedeeld.</translation>
     </message>
     <message>
+        <source>Sharing ended before the host confirmed it</source>
+        <translation>Het delen eindigde voordat de host het bevestigde</translation>
+    </message>
+    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Het andere apparaat stuurde een project waaraan niet kan worden deelgenomen.</translation>
     </message>
@@ -23448,6 +24139,53 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>no key store</source>
         <translation>geen sleutelopslag</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictionaries</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <translation>Spaans</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <translation>Frans</translation>
+    </message>
+    <message>
+        <source>Indonesian</source>
+        <translation>Indonesisch</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <translation>Italiaans</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <translation>Nederlands</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <translation>Pools</translation>
+    </message>
+    <message>
+        <source>Portuguese (Brazil)</source>
+        <translation>Portugees (Brazilië)</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <translation>Russisch</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <translation>Turks</translation>
+    </message>
+    <message>
+        <source>Download the %1 dictionary (%2)?</source>
+        <translation>Het woordenboek %1 downloaden (%2)?</translation>
     </message>
 </context>
 <context>
@@ -24366,6 +25104,14 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <source>Never</source>
         <translation>Nooit</translation>
     </message>
+    <message>
+        <source>%1 (pair again)</source>
+        <translation>%1 (opnieuw koppelen)</translation>
+    </message>
+    <message>
+        <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
+        <translation>Dit apparaat is gekoppeld vóór versie 0.100.0. Zolang het zo gekoppeld blijft, kondigt dit apparaat op elk netwerk dezelfde naam aan en kan het worden gevolgd. Verwijder het en koppel de twee opnieuw.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -25004,6 +25750,38 @@ Status: %3</translation>
         <translation>Snel</translation>
     </message>
     <message>
+        <source>Qwen3-TTS</source>
+        <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Kokoro</source>
+        <translation>Kokoro</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>The speech model is not part of this version.</source>
+        <translation>Het spraakmodel maakt geen deel uit van deze versie.</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>De AI-engine is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The speech model is not installed.</source>
+        <translation>Het spraakmodel is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>No Kokoro voice is installed.</source>
+        <translation>Er is geen Kokoro-stem geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>loaded</source>
+        <translation>geladen</translation>
+    </message>
+    <message>
         <source>fits on %1</source>
         <translation>past op %1</translation>
     </message>
@@ -25014,6 +25792,66 @@ Status: %3</translation>
     <message>
         <source>fits in RAM</source>
         <translation>past in RAM</translation>
+    </message>
+    <message>
+        <source>Kokoro has no voice for this language.</source>
+        <translation>Kokoro heeft geen stem voor deze taal.</translation>
+    </message>
+    <message>
+        <source>The Kokoro voice is not installed.</source>
+        <translation>De Kokoro-stem is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The model was chosen in the settings.</source>
+        <translation>Het model is gekozen in de instellingen.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because you chose it.</source>
+        <translation>Kokoro leest voor omdat je het hebt gekozen.</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS reads because you chose it.</source>
+        <translation>Qwen3-TTS leest voor omdat je het hebt gekozen.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
+        <translation>Kokoro leest voor omdat Qwen3-TTS niet is geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>Kokoro leest voor omdat Qwen3-TTS op deze computer langzamer is dan realtime.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
+        <translation>Kokoro leest voor omdat Qwen3-TTS niet in het geheugen van deze computer past.</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS reads.</source>
+        <translation>Qwen3-TTS leest voor.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 kon niet worden verwijderd.</translation>
+    </message>
+    <message>
+        <source>The language of the style pack is not valid.</source>
+        <translation>De taal van het stijlpakket is niet geldig.</translation>
+    </message>
+    <message>
+        <source>The style pack cannot be read as a zip file.</source>
+        <translation>Het stijlpakket kan niet als zipbestand worden gelezen.</translation>
+    </message>
+    <message>
+        <source>The style pack holds a file that does not belong to it (%1), so it was not installed.</source>
+        <translation>Het stijlpakket bevat een bestand dat er niet bij hoort (%1), dus het is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>The style pack is empty.</source>
+        <translation>Het stijlpakket is leeg.</translation>
+    </message>
+    <message>
+        <source>The style pack has no file.</source>
+        <translation>Het stijlpakket bevat geen bestand.</translation>
     </message>
     <message>
         <source>The language of the voice pack is not valid.</source>
@@ -25032,6 +25870,18 @@ Status: %3</translation>
         <translation>Het stempakket is leeg.</translation>
     </message>
     <message>
+        <source>This Kokoro model has no voice of this kind.</source>
+        <translation>Dit Kokoro-model heeft geen stem van dit soort.</translation>
+    </message>
+    <message>
+        <source>This style is not in the style pack.</source>
+        <translation>Deze stijl zit niet in het stijlpakket.</translation>
+    </message>
+    <message>
+        <source>%1 Kokoro could not be loaded either: %2</source>
+        <translation>%1 Kokoro kon ook niet worden geladen: %2</translation>
+    </message>
+    <message>
         <source>%1 could not be made.</source>
         <translation>%1 kon niet worden gemaakt.</translation>
     </message>
@@ -25044,16 +25894,8 @@ Status: %3</translation>
         <translation>Het stempakket bevat geen bestand.</translation>
     </message>
     <message>
-        <source>This model does not have this voice.</source>
-        <translation>Dit model heeft deze stem niet.</translation>
-    </message>
-    <message>
         <source>Voice not installed yet.</source>
         <translation>Stem nog niet geïnstalleerd.</translation>
-    </message>
-    <message>
-        <source>This model has no style control.</source>
-        <translation>Dit model heeft geen stijlregeling.</translation>
     </message>
     <message>
         <source>The voice&apos;s reference clip cannot be read.</source>
@@ -25066,6 +25908,22 @@ Status: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Controller</name>
+    <message>
+        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
+        <translation>Qwen3-TTS leest voor omdat Kokoro niet kon worden geladen.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
+        <translation>Kokoro leest voor omdat Qwen3-TTS niet kon worden geladen: er is niet genoeg vrij geheugen voor.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
+        <translation>Kokoro leest voor omdat Qwen3-TTS niet kon worden geladen.</translation>
+    </message>
+    <message>
+        <source>Read Aloud is waiting for the next sentence...</source>
+        <translation>Voorlezen wacht op de volgende zin...</translation>
+    </message>
     <message>
         <source>Play</source>
         <translation>Afspelen</translation>
@@ -25099,14 +25957,6 @@ Status: %3</translation>
         <translation>Stem</translation>
     </message>
     <message>
-        <source>Style</source>
-        <translation>Stijl</translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation>Snelheid</translation>
-    </message>
-    <message>
         <source>Read Aloud Settings…</source>
         <translation>Instellingen voor Voorlezen…</translation>
     </message>
@@ -25118,20 +25968,12 @@ Status: %3</translation>
         <translation>nog geen model voor deze taal</translation>
     </message>
     <message>
-        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
-        <translation>Voorlezen leest de gemarkeerde tekst (of van de cursor tot het einde) voor met een spraakmodel op deze computer. Er wordt niets geïnstalleerd voordat je het hier installeert. Het geluid wordt alleen afgespeeld, nooit opgeslagen.</translation>
-    </message>
-    <message>
         <source>Voice model</source>
         <translation>Stemmodel</translation>
     </message>
     <message>
         <source>Language:</source>
         <translation>Taal:</translation>
-    </message>
-    <message>
-        <source>Model:</source>
-        <translation>Model:</translation>
     </message>
     <message>
         <source>Automatic: the graphics card when the model fits into its free memory, else the computer&apos;s memory and processor.</source>
@@ -25142,36 +25984,256 @@ Status: %3</translation>
         <translation>Apparaat:</translation>
     </message>
     <message>
+        <source>Model speed:</source>
+        <translation>Modelsnelheid:</translation>
+    </message>
+    <message>
+        <source>Voices</source>
+        <translation>Stemmen</translation>
+    </message>
+    <message>
+        <source>The ticked voices are in the drop-down of the Read Aloud toolbar. The built-in voices cannot be changed or removed; copy one to make your own.</source>
+        <translation>De aangevinkte stemmen staan in de keuzelijst van de werkbalk Voorlezen. De ingebouwde stemmen kunnen niet worden gewijzigd of verwijderd; kopieer er een om een eigen stem te maken.</translation>
+    </message>
+    <message>
+        <source>Show hidden voices</source>
+        <translation>Verborgen stemmen tonen</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>Naam:</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Toevoegen</translation>
+    </message>
+    <message>
+        <source>Keeps the voice and the sliders below as a new voice with this name</source>
+        <translation>Bewaart de stem en de schuifregelaars hieronder als een nieuwe stem met deze naam</translation>
+    </message>
+    <message>
+        <source>Save Changes</source>
+        <translation>Wijzigingen opslaan</translation>
+    </message>
+    <message>
+        <source>Keeps the name, the voice and the sliders below in the voice chosen in the list</source>
+        <translation>Bewaart de naam, de stem en de schuifregelaars hieronder in de stem die in de lijst is gekozen</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Verbergen</translation>
+    </message>
+    <message>
+        <source>Reading</source>
+        <translation>Lezen</translation>
+    </message>
+    <message>
+        <source>Voice:</source>
+        <translation>Stem:</translation>
+    </message>
+    <message>
+        <source>Emotion:</source>
+        <translation>Emotie:</translation>
+    </message>
+    <message>
+        <source>From whiny to happy: five steps of the voice&apos;s own style</source>
+        <translation>Van jengelig naar blij: vijf stappen van de eigen stijl van de stem</translation>
+    </message>
+    <message>
+        <source>Whiny</source>
+        <translation>Jengelig</translation>
+    </message>
+    <message>
+        <source>Happy</source>
+        <translation>Blij</translation>
+    </message>
+    <message>
+        <source>Expression:</source>
+        <translation>Expressie:</translation>
+    </message>
+    <message>
+        <source>From calm to active: five steps of the voice&apos;s own style</source>
+        <translation>Van rustig naar actief: vijf stappen van de eigen stijl van de stem</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Rustig</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Actief</translation>
+    </message>
+    <message>
         <source>Speed:</source>
         <translation>Snelheid:</translation>
+    </message>
+    <message>
+        <source>How fast the voice reads</source>
+        <translation>Hoe snel de stem leest</translation>
+    </message>
+    <message>
+        <source>Slower</source>
+        <translation>Langzamer</translation>
+    </message>
+    <message>
+        <source>Faster</source>
+        <translation>Sneller</translation>
+    </message>
+    <message>
+        <source>Pitch:</source>
+        <translation>Toonhoogte:</translation>
+    </message>
+    <message>
+        <source>How high the voice reads</source>
+        <translation>Hoe hoog de stem voorleest</translation>
+    </message>
+    <message>
+        <source>Lower</source>
+        <translation>Lager</translation>
+    </message>
+    <message>
+        <source>Higher</source>
+        <translation>Hoger</translation>
+    </message>
+    <message>
+        <source>Pause after a sentence:</source>
+        <translation>Pauze na een zin:</translation>
+    </message>
+    <message>
+        <source>Silence after each sentence</source>
+        <translation>Stilte na elke zin</translation>
+    </message>
+    <message>
+        <source>Short</source>
+        <translation>Kort</translation>
+    </message>
+    <message>
+        <source>Long</source>
+        <translation>Lang</translation>
+    </message>
+    <message>
+        <source>Pause after a paragraph:</source>
+        <translation>Pauze na een alinea:</translation>
+    </message>
+    <message>
+        <source>Silence after each paragraph</source>
+        <translation>Stilte na elke alinea</translation>
+    </message>
+    <message>
+        <source>Pauses inside a sentence:</source>
+        <translation>Pauzes binnen een zin:</translation>
+    </message>
+    <message>
+        <source>The pauses at commas, colons and dashes, shorter or longer than the voice makes them</source>
+        <translation>De pauzes bij komma&apos;s, dubbele punten en streepjes, korter of langer dan de stem ze maakt</translation>
+    </message>
+    <message>
+        <source>Shorter</source>
+        <translation>Korter</translation>
+    </message>
+    <message>
+        <source>Longer</source>
+        <translation>Langer</translation>
+    </message>
+    <message>
+        <source>Liveliness:</source>
+        <translation>Levendigheid:</translation>
+    </message>
+    <message>
+        <source>How much the voice varies from reading to reading; the middle step is the model&apos;s own</source>
+        <translation>Hoe sterk de stem van voorlezing tot voorlezing verschilt; de middelste stand is die van het model zelf</translation>
+    </message>
+    <message>
+        <source>Even</source>
+        <translation>Gelijkmatig</translation>
+    </message>
+    <message>
+        <source>Lively</source>
+        <translation>Levendig</translation>
+    </message>
+    <message>
+        <source>Same reading every time</source>
+        <translation>Elke keer dezelfde voorlezing</translation>
+    </message>
+    <message>
+        <source>The same text is read the same way each time (a fixed seed)</source>
+        <translation>Dezelfde tekst wordt elke keer op dezelfde manier voorgelezen (een vaste startwaarde)</translation>
+    </message>
+    <message>
+        <source>The engine is not installed yet: install it above, then the model.</source>
+        <translation>De engine is nog niet geïnstalleerd: installeer die hierboven, daarna het model.</translation>
+    </message>
+    <message>
+        <source>The model is not installed yet: download it above.</source>
+        <translation>Het model is nog niet geïnstalleerd: download het hierboven.</translation>
     </message>
     <message>
         <source>The processor cores and the minutes a model stays loaded are set for all AI functions in File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>De processorkernen en de minuten dat een model geladen blijft, worden voor alle AI-functies ingesteld in Bestand &gt; Opties &gt; Algemeen &gt; AI-modellen.</translation>
     </message>
     <message>
-        <source>Automatic (%1)</source>
-        <translation>Automatisch (%1)</translation>
-    </message>
-    <message>
-        <source>Automatic</source>
-        <translation>Automatisch</translation>
-    </message>
-    <message>
-        <source>%1: %2, %3, %4</source>
-        <translation>%1: %2, %3, %4</translation>
-    </message>
-    <message>
-        <source>The engine is not installed yet: install it below, then a model.</source>
-        <translation>De engine is nog niet geïnstalleerd: installeer hem hieronder, daarna een model.</translation>
-    </message>
-    <message>
-        <source>No model is installed for this language yet: download one below.</source>
-        <translation>Voor deze taal is nog geen model geïnstalleerd: download er hieronder een.</translation>
-    </message>
-    <message>
         <source>Ready: press Play on the Read Aloud toolbar.</source>
         <translation>Klaar: druk op Afspelen op de werkbalk Voorlezen.</translation>
+    </message>
+    <message>
+        <source>%1 (hidden)</source>
+        <translation>%1 (verborgen)</translation>
+    </message>
+    <message>
+        <source>Built-in voice</source>
+        <translation>Ingebouwde stem</translation>
+    </message>
+    <message>
+        <source>Your voice</source>
+        <translation>Eigen stem</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Tonen</translation>
+    </message>
+    <message>
+        <source>Takes a built-in voice out of the list and the toolbar, or brings it back</source>
+        <translation>Haalt een ingebouwde stem uit de lijst en de werkbalk, of brengt die terug</translation>
+    </message>
+    <message>
+        <source>Only built-in voices can be hidden; remove your own</source>
+        <translation>Alleen ingebouwde stemmen kunnen worden verborgen; verwijder een eigen stem</translation>
+    </message>
+    <message>
+        <source>Built-in voices cannot be removed</source>
+        <translation>Ingebouwde stemmen kunnen niet worden verwijderd</translation>
+    </message>
+    <message>
+        <source>Built-in voices cannot be changed: use Add for a voice of your own</source>
+        <translation>Ingebouwde stemmen kunnen niet worden gewijzigd: gebruik Toevoegen voor een eigen stem</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>default</source>
+        <translation>standaard</translation>
+    </message>
+    <message>
+        <source>My Voice</source>
+        <translation>Mijn stem</translation>
+    </message>
+    <message>
+        <source>Remove Voice</source>
+        <translation>Stem verwijderen</translation>
+    </message>
+    <message>
+        <source>Remove the voice &quot;%1&quot;? This cannot be undone.</source>
+        <translation>De stem &quot;%1&quot; verwijderen? Dit kan niet ongedaan worden gemaakt.</translation>
     </message>
     <message>
         <source>Not measured: no model is installed.</source>
@@ -25218,6 +26280,17 @@ Status: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Mijn stem</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>%1 kopie</translation>
+    </message>
+</context>
+<context>
     <name>qb::replace</name>
     <message>
         <source>The regular expression has a mistake: %1</source>
@@ -25233,6 +26306,17 @@ Status: %3</translation>
     <message>
         <source>Close this panel (Esc)</source>
         <translation>Dit paneel sluiten (Esc)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::snapshots</name>
+    <message>
+        <source>Before takeover by %1</source>
+        <translation>Voor overname door %1</translation>
+    </message>
+    <message>
+        <source>Before rolling back</source>
+        <translation>Voor het terugdraaien</translation>
     </message>
 </context>
 <context>
@@ -25604,6 +26688,33 @@ Status: %3</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Voorlezen</translation>
+    </message>
+</context>
+<context>
+    <name>transcriptionmodel::Check</name>
+    <message>
+        <source>The check was stopped.</source>
+        <translation>De controle is gestopt.</translation>
+    </message>
+    <message>
+        <source>The test transcription took too long: the model is not used.</source>
+        <translation>De testtranscriptie duurde te lang: het model wordt niet gebruikt.</translation>
+    </message>
+    <message>
+        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
+        <translation>De testtranscriptie eindigde zonder antwoord: het bestand is beschadigd, of deze computer kan het niet uitvoeren. Het model wordt niet gebruikt.</translation>
+    </message>
+    <message>
+        <source>The model did not pass the test transcription: %1</source>
+        <translation>Het model heeft de testtranscriptie niet doorstaan: %1</translation>
+    </message>
+    <message>
+        <source>no answer</source>
+        <translation>geen antwoord</translation>
+    </message>
+    <message>
+        <source>The program could not be started for the test transcription: %1</source>
+        <translation>Het programma kon niet worden gestart voor de testtranscriptie: %1</translation>
     </message>
 </context>
 </TS>

@@ -37,47 +37,47 @@
     </message>
     <message>
         <source>Noun</source>
-        <translation type="unfinished"></translation>
+        <translation>Sustantivo</translation>
     </message>
     <message>
         <source>Verb</source>
-        <translation type="unfinished"></translation>
+        <translation>Verbo</translation>
     </message>
     <message>
         <source>Adjective</source>
-        <translation type="unfinished"></translation>
+        <translation>Adjetivo</translation>
     </message>
     <message>
         <source>Adverb</source>
-        <translation type="unfinished"></translation>
+        <translation>Adverbio</translation>
     </message>
     <message>
         <source>The text is in the output language already: it is proofread instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>El texto ya está en el idioma de salida: se revisa en su lugar.</translation>
     </message>
     <message>
         <source>The %1 dictionary is not downloaded (File &gt; Options &gt; Translation Helper).</source>
-        <translation type="unfinished"></translation>
+        <translation>El diccionario de %1 no está descargado (Archivo &gt; Opciones &gt; Ayudante de traducción).</translation>
     </message>
     <message>
         <source>The %1 dictionary cannot be read: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>El diccionario de %1 no se puede leer: %2</translation>
     </message>
     <message>
         <source>Translating needs the model: download it in File &gt; Options &gt; Translation Helper.</source>
-        <translation type="unfinished"></translation>
+        <translation>Para traducir hace falta el modelo: descárgalo en Archivo &gt; Opciones &gt; Ayudante de traducción.</translation>
     </message>
     <message>
         <source>%1 is not a word; %2 may be what you meant.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 no es una palabra; quizá querías decir %2.</translation>
     </message>
     <message>
         <source>1 dash replaced by a comma (rule: no em-dashes).</source>
-        <translation type="unfinished"></translation>
+        <translation>1 raya sustituida por una coma (regla: sin rayas largas).</translation>
     </message>
     <message>
         <source>%1 dashes replaced (rule: no em-dashes).</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 rayas sustituidas (regla: sin rayas largas).</translation>
     </message>
 </context>
 <context>
@@ -92,7 +92,7 @@
     </message>
     <message>
         <source>Type or paste your text here. It is translated or proofread while you type: choose the languages and the style above. One word gets its meanings, similar and related words.</source>
-        <translation type="unfinished"></translation>
+        <translation>Escribe o pega aquí tu texto. Se traduce o se revisa mientras escribes: elige arriba los idiomas y el estilo. Una sola palabra muestra sus significados y sus palabras similares y relacionadas.</translation>
     </message>
 </context>
 <context>
@@ -417,71 +417,70 @@ Al descargarlo aceptas su licencia: %2</translation>
     </message>
     <message>
         <source>The Translation Helper gives suggestions: it translates between eleven languages and proofreads text in all of them, on this computer. Its translations are not precise; check each one, which needs a working knowledge of both languages. Download a model once (it is checked, then used without any connection). The licenses of the models and the data are in Help &gt; About.</source>
-        <translation type="unfinished"></translation>
+        <translation>El Ayudante de traducción ofrece sugerencias: traduce entre once idiomas y revisa textos en todos ellos, en este equipo. Sus traducciones no son precisas; comprueba cada una, lo que exige conocer bien ambos idiomas. Descarga un modelo una vez (se comprueba y después se usa sin conexión). Las licencias de los modelos y de los datos están en Ayuda &gt; Acerca de.</translation>
     </message>
     <message>
         <source>Model</source>
-        <translation type="unfinished"></translation>
+        <translation>Modelo</translation>
     </message>
     <message>
         <source>One model does all the work: Qwen3 1.7B is the default; Qwen3 4B is better and slower. Only the one you choose is loaded.</source>
-        <translation type="unfinished"></translation>
+        <translation>Un solo modelo hace todo el trabajo: Qwen3 1.7B es el predeterminado; Qwen3 4B es mejor y más lento. Solo se carga el que elijas.</translation>
     </message>
     <message>
         <source>Dictionaries</source>
-        <translation type="unfinished"></translation>
+        <translation>Diccionarios</translation>
     </message>
     <message>
         <source>What a single word means in each language: its word classes and meanings. English needs no download (WordNet is built in). Each is a separate download under its own license, which is shown first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Qué significa una palabra suelta en cada idioma: sus clases de palabra y significados. El inglés no necesita descarga (WordNet está integrado). Cada uno es una descarga aparte con su propia licencia, que se muestra antes.</translation>
     </message>
     <message>
         <source>Models of earlier versions</source>
-        <translation type="unfinished"></translation>
+        <translation>Modelos de versiones anteriores</translation>
     </message>
     <message>
         <source>Remove These Files</source>
-        <translation type="unfinished"></translation>
+        <translation>Quitar estos archivos</translation>
     </message>
     <message>
         <source> ms</source>
-        <translation type="unfinished"></translation>
+        <translation> ms</translation>
     </message>
     <message>
         <source>The pause in typing after which the text is translated or proofread again.</source>
-        <translation type="unfinished"></translation>
+        <translation>La pausa al escribir tras la cual el texto se vuelve a traducir o revisar.</translation>
     </message>
     <message>
         <source>Pause in typing:</source>
-        <translation type="unfinished"></translation>
+        <translation>Pausa al escribir:</translation>
     </message>
     <message>
         <source>How long the pointer rests on a clicked word of the input before words of a similar meaning appear.</source>
-        <translation type="unfinished"></translation>
+        <translation>Cuánto tiempo reposa el puntero sobre una palabra del texto de entrada en la que se ha hecho clic, antes de que aparezcan palabras de significado parecido.</translation>
     </message>
     <message>
         <source>Rest on a word:</source>
-        <translation type="unfinished"></translation>
+        <translation>Reposo sobre una palabra:</translation>
     </message>
     <message numerus="yes">
         <source>%n model(s) of earlier versions (CoEdIT and OPUS-MT) are not used any more and take %1 MB on the disk.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n modelo de versiones anteriores (CoEdIT y OPUS-MT) ya no se usa y ocupa %1 MB en el disco.</numerusform>
+            <numerusform>%n modelos de versiones anteriores (CoEdIT y OPUS-MT) ya no se usan y ocupan %1 MB en el disco.</numerusform>
         </translation>
     </message>
     <message>
         <source>- %1 (a link: only the link is removed)</source>
-        <translation type="unfinished"></translation>
+        <translation>- %1 (un enlace: solo se quita el enlace)</translation>
     </message>
     <message>
         <source>- %1 (%2 MB)</source>
-        <translation type="unfinished"></translation>
+        <translation>- %1 (%2 MB)</translation>
     </message>
     <message>
         <source>Remove these folders from the disk?</source>
-        <translation type="unfinished"></translation>
+        <translation>¿Quitar estas carpetas del disco?</translation>
     </message>
 </context>
 <context>
@@ -492,7 +491,7 @@ Al descargarlo aceptas su licencia: %2</translation>
     </message>
     <message>
         <source>The result appears here. A click on a word offers other words; a double click shows what the dictionary says about it, below.</source>
-        <translation type="unfinished"></translation>
+        <translation>El resultado aparece aquí. Un clic en una palabra ofrece otras palabras; con doble clic se muestra abajo lo que dice el diccionario sobre ella.</translation>
     </message>
 </context>
 <context>
@@ -1131,195 +1130,195 @@ Al descargarlo aceptas su licencia: %2</translation>
     </message>
     <message>
         <source>Double-click a word in the text or in the result: what the dictionary says about it appears here, with the status of the work above.</source>
-        <translation type="unfinished"></translation>
+        <translation>Haz doble clic en una palabra del texto o del resultado: aquí aparece lo que dice el diccionario sobre ella, con el estado del trabajo arriba.</translation>
     </message>
     <message>
         <source>This tool only suggests: every suggestion needs someone who knows both languages to check it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Esta herramienta solo sugiere: cada sugerencia necesita que alguien que conozca ambos idiomas la compruebe.</translation>
     </message>
     <message>
         <source>Options...</source>
-        <translation type="unfinished"></translation>
+        <translation>Opciones...</translation>
     </message>
     <message>
         <source>Input language</source>
-        <translation type="unfinished"></translation>
+        <translation>Idioma de entrada</translation>
     </message>
     <message>
         <source>The language of your text; Automatic finds it.</source>
-        <translation type="unfinished"></translation>
+        <translation>El idioma de tu texto; Automático lo detecta.</translation>
     </message>
     <message>
         <source>Output language</source>
-        <translation type="unfinished"></translation>
+        <translation>Idioma de salida</translation>
     </message>
     <message>
         <source>The language of the translation.</source>
-        <translation type="unfinished"></translation>
+        <translation>El idioma de la traducción.</translation>
     </message>
     <message>
         <source>Style</source>
-        <translation type="unfinished"></translation>
+        <translation>Estilo</translation>
     </message>
     <message>
         <source>Correct stays close to the text; By meaning is free and natural.</source>
-        <translation type="unfinished"></translation>
+        <translation>Correcto se mantiene cerca del texto; Por significado es libre y natural.</translation>
     </message>
     <message>
         <source>Tone</source>
-        <translation type="unfinished"></translation>
+        <translation>Tono</translation>
     </message>
     <message>
         <source>For translating and for proofreading.</source>
-        <translation type="unfinished"></translation>
+        <translation>Para traducir y para revisar.</translation>
     </message>
     <message>
         <source>Task</source>
-        <translation type="unfinished"></translation>
+        <translation>Tarea</translation>
     </message>
     <message>
         <source>Automatic proofreads when the text is in the output language, and translates otherwise.</source>
-        <translation type="unfinished"></translation>
+        <translation>Automático revisa cuando el texto está en el idioma de salida, y en caso contrario traduce.</translation>
     </message>
     <message>
         <source>By meaning</source>
-        <translation type="unfinished"></translation>
+        <translation>Por significado</translation>
     </message>
     <message>
         <source>Formal</source>
-        <translation type="unfinished"></translation>
+        <translation>Formal</translation>
     </message>
     <message>
         <source>Informal</source>
-        <translation type="unfinished"></translation>
+        <translation>Informal</translation>
     </message>
     <message>
         <source>Novel</source>
-        <translation type="unfinished"></translation>
+        <translation>Novela</translation>
     </message>
     <message>
         <source>Proofreading</source>
-        <translation type="unfinished"></translation>
+        <translation>Revisión</translation>
     </message>
     <message>
         <source>Translation</source>
-        <translation type="unfinished"></translation>
+        <translation>Traducción</translation>
     </message>
     <message>
         <source>Translate Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Traducir de vuelta</translation>
     </message>
     <message>
         <source>The top output becomes the input and is translated back into the language of the text it came from.</source>
-        <translation type="unfinished"></translation>
+        <translation>La salida de arriba pasa a ser la entrada y se traduce de vuelta al idioma del texto del que procede.</translation>
     </message>
     <message>
         <source>Puts the top output into the editor at the cursor; a selection there is replaced.</source>
-        <translation type="unfinished"></translation>
+        <translation>Pone la salida de arriba en el editor, en el cursor; la selección que haya allí se sustituye.</translation>
     </message>
     <message>
         <source>Copies the top output to the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation>Copia la salida de arriba en el portapapeles.</translation>
     </message>
     <message>
         <source>Stops the work that is running.</source>
-        <translation type="unfinished"></translation>
+        <translation>Detiene el trabajo en curso.</translation>
     </message>
     <message>
         <source>Inspector</source>
-        <translation type="unfinished"></translation>
+        <translation>Inspector</translation>
     </message>
     <message>
         <source>Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Ventana</translation>
     </message>
     <message>
         <source>Puts the Translation Helper back into the inspector.</source>
-        <translation type="unfinished"></translation>
+        <translation>Devuelve el Ayudante de traducción al inspector.</translation>
     </message>
     <message>
         <source>Opens the Translation Helper in a window of its own.</source>
-        <translation type="unfinished"></translation>
+        <translation>Abre el Ayudante de traducción en una ventana propia.</translation>
     </message>
     <message>
         <source>Waiting for you to stop typing...</source>
-        <translation type="unfinished"></translation>
+        <translation>Esperando a que dejes de escribir...</translation>
     </message>
     <message>
         <source>Stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>Detenido.</translation>
     </message>
     <message>
         <source>No model is downloaded yet. Download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aún no hay ningún modelo descargado. Descarga Qwen3 1.7B en Archivo &gt; Opciones &gt; Ayudante de traducción.</translation>
     </message>
     <message>
         <source>%1.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1.</translation>
     </message>
     <message>
         <source>%1: 1 change. Click a word for other words.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: 1 cambio. Haz clic en una palabra para ver otras.</translation>
     </message>
     <message>
         <source>%1: %2 changes. Click a word for other words.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: %2 cambios. Haz clic en una palabra para ver otras.</translation>
     </message>
     <message>
         <source>Translated. %1. Click a word for other words.</source>
-        <translation type="unfinished"></translation>
+        <translation>Traducido. %1. Haz clic en una palabra para ver otras.</translation>
     </message>
     <message>
         <source>Click to use this word</source>
-        <translation type="unfinished"></translation>
+        <translation>Haz clic para usar esta palabra</translation>
     </message>
     <message>
         <source>Similar:</source>
-        <translation type="unfinished"></translation>
+        <translation>Similares:</translation>
     </message>
     <message>
         <source>Related words:</source>
-        <translation type="unfinished"></translation>
+        <translation>Palabras relacionadas:</translation>
     </message>
     <message>
         <source>The dictionary does not have this word.</source>
-        <translation type="unfinished"></translation>
+        <translation>El diccionario no tiene esta palabra.</translation>
     </message>
     <message>
         <source>%1 is the output now.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 es ahora la salida.</translation>
     </message>
     <message>
         <source>Keep my words</source>
-        <translation type="unfinished"></translation>
+        <translation>Conservar mis palabras</translation>
     </message>
     <message>
         <source>Use the correction</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar la corrección</translation>
     </message>
     <message>
         <source>No model is available for other words.</source>
-        <translation type="unfinished"></translation>
+        <translation>No hay ningún modelo disponible para otras palabras.</translation>
     </message>
     <message>
         <source>Use this word</source>
-        <translation type="unfinished"></translation>
+        <translation>Usar esta palabra</translation>
     </message>
     <message>
         <source>No similar words found.</source>
-        <translation type="unfinished"></translation>
+        <translation>No se encontraron palabras similares.</translation>
     </message>
     <message>
         <source>Put into the editor.</source>
-        <translation type="unfinished"></translation>
+        <translation>Puesto en el editor.</translation>
     </message>
     <message>
         <source>Copied.</source>
-        <translation type="unfinished"></translation>
+        <translation>Copiado.</translation>
     </message>
     <message>
         <source>No model is downloaded yet: download Qwen3 1.7B in File &gt; Options &gt; Translation Helper.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aún no hay ningún modelo descargado: descarga Qwen3 1.7B en Archivo &gt; Opciones &gt; Ayudante de traducción.</translation>
     </message>
 </context>
 <context>
@@ -1374,63 +1373,63 @@ Al descargarlo aceptas su licencia: %2</translation>
     </message>
     <message>
         <source>Suggestions for translating between eleven languages and for proofreading, in the inspector</source>
-        <translation type="unfinished"></translation>
+        <translation>Sugerencias para traducir entre once idiomas y para revisar, en el inspector</translation>
     </message>
     <message>
         <source>Open in a Separate Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Abrir en una ventana aparte</translation>
     </message>
     <message>
         <source>Options...</source>
-        <translation type="unfinished"></translation>
+        <translation>Opciones...</translation>
     </message>
     <message>
         <source>CoEdIT (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>CoEdIT (%1)</translation>
     </message>
     <message>
         <source>OPUS-MT (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>OPUS-MT (%1)</translation>
     </message>
     <message>
         <source>Cannot remove %1</source>
-        <translation type="unfinished"></translation>
+        <translation>No se puede quitar %1</translation>
     </message>
     <message>
         <source>Translation Helper %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ayudante de traducción %1</translation>
     </message>
     <message>
         <source>Models</source>
-        <translation type="unfinished"></translation>
+        <translation>Modelos</translation>
     </message>
     <message>
         <source>Dictionaries</source>
-        <translation type="unfinished"></translation>
+        <translation>Diccionarios</translation>
     </message>
     <message>
         <source>- The dictionaries of the other languages are extracts of the Wiktionary (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/), downloaded separately.</source>
-        <translation type="unfinished"></translation>
+        <translation>- Los diccionarios de los demás idiomas son extractos del Wikcionario (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/), que se descargan aparte.</translation>
     </message>
     <message>
         <source>- Princeton WordNet 3.0 (meanings, words of a similar meaning and related words; WordNet license): https://wordnet.princeton.edu/license-and-commercial-use</source>
-        <translation type="unfinished"></translation>
+        <translation>- Princeton WordNet 3.0 (significados, palabras de significado parecido y palabras relacionadas; licencia de WordNet): https://wordnet.princeton.edu/license-and-commercial-use</translation>
     </message>
     <message>
         <source>- The American spellings come from SCOWL by Kevin Atkinson.</source>
-        <translation type="unfinished"></translation>
+        <translation>- Las grafías estadounidenses proceden de SCOWL, de Kevin Atkinson.</translation>
     </message>
     <message>
         <source>Engine</source>
-        <translation type="unfinished"></translation>
+        <translation>Motor</translation>
     </message>
     <message>
         <source>The program is closing.</source>
-        <translation type="unfinished"></translation>
+        <translation>El programa se está cerrando.</translation>
     </message>
     <message>
         <source>Waiting for the model to finish loading...</source>
-        <translation type="unfinished"></translation>
+        <translation>Esperando a que el modelo termine de cargarse...</translation>
     </message>
 </context>
 </TS>

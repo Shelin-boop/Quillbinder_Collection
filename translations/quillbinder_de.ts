@@ -3760,14 +3760,6 @@ Quelle: %1</translation>
         <translation>Tastenkürzel im Programm: Fenster &gt; Notizblock (Einstellungen &gt; Tastatur). In jedem Programm: Lassen Sie den Desktop &lt;code&gt;%1&lt;/code&gt; ausführen (siehe Einstellungen &gt; Tastatur).</translation>
     </message>
     <message>
-        <source>%1 is no WAV file</source>
-        <translation>%1 ist keine WAV-Datei</translation>
-    </message>
-    <message>
-        <source>%1: a WAV format that is not read here</source>
-        <translation>%1: ein WAV-Format, das hier nicht gelesen wird</translation>
-    </message>
-    <message>
         <source>The AI engine is not installed (or could not be loaded). Install it under File &gt; Options &gt; Speech.</source>
         <translation>Die KI-Engine ist nicht installiert (oder konnte nicht geladen werden). Installieren Sie sie unter Datei &gt; Einstellungen &gt; Sprache.</translation>
     </message>
@@ -3796,32 +3788,12 @@ Quelle: %1</translation>
         <translation>Klein</translation>
     </message>
     <message>
-        <source>Download 190 MB, memory about 0.5 GB. Fast, also on older processors. Recognition is good for clear speech; translation into English only rough. For quick notes.</source>
-        <translation>Download 190 MB, Speicher etwa 0,5 GB. Schnell, auch auf älteren Prozessoren. Die Erkennung ist bei klarer Sprache gut; die Übersetzung ins Englische nur grob. Für schnelle Notizen.</translation>
+        <source>Large v3 Turbo (8 bit)</source>
+        <translation>Large v3 Turbo (8 Bit)</translation>
     </message>
     <message>
-        <source>Medium</source>
-        <translation>Mittel</translation>
-    </message>
-    <message>
-        <source>Download 539 MB, memory about 1.2 GB. Keeps up with speech on most processors of recent years (estimate). Good recognition and translation.</source>
-        <translation>Download 539 MB, Speicher etwa 1,2 GB. Hält auf den meisten Prozessoren der letzten Jahre mit der Sprache Schritt (Schätzung). Gute Erkennung und Übersetzung.</translation>
-    </message>
-    <message>
-        <source>Large v3</source>
-        <translation>Large v3</translation>
-    </message>
-    <message>
-        <source>Download about 1.1 GB, memory about 2 GB. The best recognition and translation. On a processor often slower than speech: in long stretches the text falls behind (estimate). A graphics card helps.</source>
-        <translation>Download etwa 1,1 GB, Speicher etwa 2 GB. Die beste Erkennung und Übersetzung. Auf einem Prozessor oft langsamer als die Sprache: bei langen Passagen hinkt der Text hinterher (Schätzung). Eine Grafikkarte hilft.</translation>
-    </message>
-    <message>
-        <source>Large v3 Turbo</source>
-        <translation>Large v3 Turbo</translation>
-    </message>
-    <message>
-        <source>Download 574 MB, memory about 0.9 GB. Recognition close to Large v3 and faster, but it cannot translate: what is said in the fallback language stays in that language.</source>
-        <translation>Download 574 MB, Speicher etwa 0,9 GB. Erkennung nahe an Large v3 und schneller, aber es kann nicht übersetzen: Was in der Ausweichsprache gesprochen wird, bleibt in dieser Sprache.</translation>
+        <source>Download 874 MB, memory about 1.6 GB. Recognition close to Large v3 and faster, but it cannot translate: what is said in the fallback language stays in that language.</source>
+        <translation>Download 874 MB, Speicherbedarf etwa 1,6 GB. Erkennung nahe an Large v3 und schneller, kann aber nicht übersetzen: Was in der Ersatzsprache gesprochen wird, bleibt in dieser Sprache.</translation>
     </message>
     <message>
         <source>The file cannot be read: %1</source>
@@ -4701,10 +4673,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation> s</translation>
     </message>
     <message>
-        <source>&lt;p&gt;%1 itself is under the &lt;b&gt;Apache License 2.0&lt;/b&gt;: anyone may use, copy, change and pass it on, keeping the license and the NOTICE file, which names the project and its source. The AppImage also carries parts of other projects, each under its own license; they are listed here with their full license texts (the same texts are in the AppImage under &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt is The Qt Company&apos;s own build of Qt %3; the other libraries are those of Ubuntu 24.04. The source code of each, exactly in the version used, is in the release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; of the project page, in the file named below its license (Ubuntu&apos;s archive has Ubuntu&apos;s as well). You may replace the libraries inside the AppImage with your own builds. Add-ons carry their own license files.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 selbst steht unter der &lt;b&gt;Apache-Lizenz 2.0&lt;/b&gt;: Jeder darf es verwenden, kopieren, ändern und weitergeben, wenn er die Lizenz und die Datei NOTICE beibehält, die das Projekt und seinen Quellcode nennt. Das AppImage enthält außerdem Teile anderer Projekte, jeweils unter eigener Lizenz; sie sind hier mit ihren vollständigen Lizenztexten aufgeführt (dieselben Texte liegen im AppImage unter &lt;i&gt;usr/share/doc/quillbinder/licenses&lt;/i&gt;). Qt ist der eigene Build von The Qt Company von Qt %3; die übrigen Bibliotheken stammen aus Ubuntu 24.04. Der Quellcode jeder Bibliothek, genau in der verwendeten Version, befindet sich im Release &lt;a href=&quot;%2&quot;&gt;Third-party source code&lt;/a&gt; auf der Projektseite, in der Datei, die unter der jeweiligen Lizenz genannt ist (das Ubuntu-Archiv enthält ihn ebenfalls). Sie dürfen die Bibliotheken im AppImage durch eigene Builds ersetzen. Erweiterungen bringen ihre eigenen Lizenzdateien mit.&lt;/p&gt;</translation>
-    </message>
-    <message>
         <source>The model knows English only; Speech Transcription needs one for many languages.</source>
         <translation>Das Modell kennt nur Englisch; die Spracherkennung braucht eines für viele Sprachen.</translation>
     </message>
@@ -4940,54 +4908,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Modell (Spracherkennung auf diesem Computer)</translation>
     </message>
     <message>
-        <source>%1 (recommended)</source>
-        <translation>%1 (empfohlen)</translation>
-    </message>
-    <message>
-        <source>Model:</source>
-        <translation>Modell:</translation>
-    </message>
-    <message>
-        <source>Installed:</source>
-        <translation>Installiert:</translation>
-    </message>
-    <message>
-        <source>Download and Use</source>
-        <translation>Herunterladen und verwenden</translation>
-    </message>
-    <message>
-        <source>Use a File I Downloaded…</source>
-        <translation>Eine heruntergeladene Datei verwenden…</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
-        <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
-        <translation>Modelldateien von whisper.cpp auf Hugging Face (die brauchbare Originalquelle)</translation>
-    </message>
-    <message>
-        <source>Other address:</source>
-        <translation>Andere Adresse:</translation>
-    </message>
-    <message>
-        <source>https://... (a folder with the model files, or the address of one file)</source>
-        <translation>https://... (ein Ordner mit den Modelldateien oder die Adresse einer Datei)</translation>
-    </message>
-    <message>
-        <source>Source:</source>
-        <translation>Quelle:</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Stopp</translation>
-    </message>
-    <message>
-        <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
-        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen; danach verlässt nichts diesen Computer. Vor der Verwendung wird es geprüft: seine Prüfsumme, die Beschreibung des Modells in der Datei und eine kurze Testtranskription. Erst dann ersetzt es das verwendete Modell, das gelöscht wird.</translation>
-    </message>
-    <message>
         <source>Processing</source>
         <translation>Verarbeitung</translation>
     </message>
@@ -5096,26 +5016,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Ordner:</translation>
     </message>
     <message>
-        <source>When the microphone starts:</source>
-        <translation>Wenn das Mikrofon startet:</translation>
-    </message>
-    <message>
-        <source>Transcribe live (the text follows a few seconds after each pause)</source>
-        <translation>Live transkribieren (der Text folgt einige Sekunden nach jeder Pause)</translation>
-    </message>
-    <message>
-        <source>Record only: the text is written later, when you press Transcribe in the list (uses little power: for a laptop on battery or a phone)</source>
-        <translation>Nur aufnehmen: Der Text wird später geschrieben, wenn Sie in der Liste auf „Transkribieren“ drücken (verbraucht wenig Strom: für einen Laptop im Akkubetrieb oder ein Telefon)</translation>
-    </message>
-    <message>
-        <source>Write into the text as I speak</source>
-        <translation>Beim Sprechen in den Text schreiben</translation>
-    </message>
-    <message>
-        <source>Each piece of live speech is also inserted at the cursor of the text you are editing.</source>
-        <translation>Jeder Abschnitt der Live-Sprache wird zusätzlich an der Cursorposition des Textes eingefügt, den Sie gerade bearbeiten.</translation>
-    </message>
-    <message>
         <source>Delete a recording once its text is written</source>
         <translation>Eine Aufnahme löschen, sobald ihr Text geschrieben ist</translation>
     </message>
@@ -5144,14 +5044,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Ordner der Transkriptionen</translation>
     </message>
     <message>
-        <source>Model File</source>
-        <translation>Modelldatei</translation>
-    </message>
-    <message>
-        <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation>whisper.cpp-Modelle (*.bin);;Alle Dateien (*)</translation>
-    </message>
-    <message>
         <source>Install a model first.</source>
         <translation>Installieren Sie zuerst ein Modell.</translation>
     </message>
@@ -5170,18 +5062,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>It is slower than speech: the text falls behind in long stretches.</source>
         <translation>Es ist langsamer als die Sprache: Bei langen Passagen hinkt der Text hinterher.</translation>
-    </message>
-    <message>
-        <source>none yet</source>
-        <translation>noch keins</translation>
-    </message>
-    <message>
-        <source>%1 (%2, %3)</source>
-        <translation>%1 (%2, %3)</translation>
-    </message>
-    <message>
-        <source>Download Again</source>
-        <translation>Erneut herunterladen</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -5228,10 +5108,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Das Fenster des Programms, das die Modelle der KI-Funktionen herunterlädt, prüft und entfernt</translation>
     </message>
     <message>
-        <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
-        <translation>Das Modell wird einmal heruntergeladen, wenn Sie es wählen (aus den Modelldateien von whisper.cpp auf Hugging Face); danach verlässt nichts diesen Computer. Ein anderes Modell lässt sich mit dem Add-on „Transcription Model“ einrichten.</translation>
-    </message>
-    <message>
         <source>no model yet (Transcribe is struck through until it is downloaded)</source>
         <translation>noch kein Modell („Transkribieren“ ist durchgestrichen, bis es heruntergeladen ist)</translation>
     </message>
@@ -5262,10 +5138,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
 </context>
 <context>
     <name>SpeechTool</name>
-    <message>
-        <source>Start or stop speech transcription (the arrow beside the button: microphone and options)</source>
-        <translation>Spracherkennung starten oder beenden (der Pfeil neben der Schaltfläche: Mikrofon und Einstellungen)</translation>
-    </message>
     <message>
         <source>Record &amp;Only</source>
         <translation>Nur &amp;aufnehmen</translation>
@@ -5339,14 +5211,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Spracherkennung</translation>
     </message>
     <message>
-        <source>No speech model is installed yet. Choose one under File &gt; Options &gt; Speech; it is downloaded once, after that everything runs on this computer.</source>
-        <translation>Es ist noch kein Sprachmodell installiert. Wählen Sie eines unter Datei &gt; Einstellungen &gt; Sprache; es wird einmal heruntergeladen, danach läuft alles auf diesem Computer.</translation>
-    </message>
-    <message>
-        <source>Open the Options</source>
-        <translation>Einstellungen öffnen</translation>
-    </message>
-    <message>
         <source>The transcription file cannot be written: %1</source>
         <translation>Die Transkriptionsdatei kann nicht geschrieben werden: %1</translation>
     </message>
@@ -5357,90 +5221,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>Stop speech transcription</source>
         <translation>Spracherkennung beenden</translation>
-    </message>
-    <message>
-        <source>The address %1 is not used: models are downloaded only from https:// addresses. Change the address in the options.</source>
-        <translation>Die Adresse %1 wird nicht verwendet: Modelle werden nur von Adressen mit https:// heruntergeladen. Ändern Sie die Adresse in den Einstellungen.</translation>
-    </message>
-    <message>
-        <source>Downloading %1 from %2 ...</source>
-        <translation>Lade %1 von %2 herunter ...</translation>
-    </message>
-    <message>
-        <source>The model cannot be saved in %1.</source>
-        <translation>Das Modell kann nicht in %1 gespeichert werden.</translation>
-    </message>
-    <message>
-        <source>Download stopped. A new download continues where this one stopped.</source>
-        <translation>Download angehalten. Ein neuer Download setzt dort fort, wo dieser stehen geblieben ist.</translation>
-    </message>
-    <message>
-        <source>The download failed: %1. Try again (it continues where it stopped), choose another address, or use a file you downloaded yourself.</source>
-        <translation>Der Download ist fehlgeschlagen: %1. Versuchen Sie es erneut (er setzt dort fort, wo er stehen geblieben ist), wählen Sie eine andere Adresse oder verwenden Sie eine selbst heruntergeladene Datei.</translation>
-    </message>
-    <message>
-        <source>Copying %1 ...</source>
-        <translation>Kopiere %1 ...</translation>
-    </message>
-    <message>
-        <source>The file could not be copied to %1 (the disk may be full).</source>
-        <translation>Die Datei konnte nicht nach %1 kopiert werden (vielleicht ist die Platte voll).</translation>
-    </message>
-    <message>
-        <source>Checking the model (checksum, description, test transcription) ...</source>
-        <translation>Prüfe das Modell (Prüfsumme, Beschreibung, Testtranskription) ...</translation>
-    </message>
-    <message>
-        <source>Not installed: the downloaded file does not have the known checksum of &quot;%1&quot; (it may be damaged, or not the file of the official source). The model in use stays. Try again later.</source>
-        <translation>Nicht installiert: Die heruntergeladene Datei hat nicht die bekannte Prüfsumme von „%1“ (sie ist möglicherweise beschädigt oder nicht die Datei der offiziellen Quelle). Das verwendete Modell bleibt. Versuchen Sie es später erneut.</translation>
-    </message>
-    <message>
-        <source>The file differs from the one Quillbinder knows for &quot;%1&quot; (its checksum is another). Use it only if you trust where it comes from: it is read by the speech engine. Check and use it?</source>
-        <translation>Die Datei weicht von der ab, die Quillbinder für „%1“ kennt (ihre Prüfsumme ist eine andere). Verwenden Sie sie nur, wenn Sie der Herkunft vertrauen: Sie wird von der Spracherkennungs-Engine gelesen. Prüfen und verwenden?</translation>
-    </message>
-    <message>
-        <source>The file is not one of the models Quillbinder knows (its checksum is another). Use it only if you trust where it comes from: it is read by the speech engine. Check and use it?</source>
-        <translation>Die Datei gehört nicht zu den Modellen, die Quillbinder kennt (ihre Prüfsumme ist eine andere). Verwenden Sie sie nur, wenn Sie der Herkunft vertrauen: Sie wird von der Spracherkennungs-Engine gelesen. Prüfen und verwenden?</translation>
-    </message>
-    <message>
-        <source>Not installed: the file differs from the known one. The model in use stays.</source>
-        <translation>Nicht installiert: Die Datei weicht von der bekannten ab. Das verwendete Modell bleibt.</translation>
-    </message>
-    <message>
-        <source>The file is not a usable model: %1</source>
-        <translation>Die Datei ist kein brauchbares Modell: %1</translation>
-    </message>
-    <message>
-        <source>it knows English only</source>
-        <translation>es kennt nur Englisch</translation>
-    </message>
-    <message>
-        <source>it wrote &quot;%1&quot;</source>
-        <translation>es schrieb „%1“</translation>
-    </message>
-    <message>
-        <source>The model did not pass the test transcription (%1). The model in use stays.</source>
-        <translation>Das Modell hat die Testtranskription nicht bestanden (%1). Das verwendete Modell bleibt.</translation>
-    </message>
-    <message>
-        <source>Installed: %1 (%2). Test transcription passed: %3 s of speech took %4 s.</source>
-        <translation>Installiert: %1 (%2). Testtranskription bestanden: %3 s Sprache dauerten %4 s.</translation>
-    </message>
-    <message>
-        <source>On this computer the model is slower than speech: in long stretches the text falls behind.</source>
-        <translation>Auf diesem Computer ist das Modell langsamer als die Sprache: Bei langen Passagen hinkt der Text hinterher.</translation>
-    </message>
-    <message>
-        <source>Remove the model %1? Speech transcription needs a model; it can be downloaded again.</source>
-        <translation>Das Modell %1 entfernen? Die Spracherkennung braucht ein Modell; es kann erneut heruntergeladen werden.</translation>
-    </message>
-    <message>
-        <source>Remove Model</source>
-        <translation>Modell entfernen</translation>
-    </message>
-    <message>
-        <source>The model was removed.</source>
-        <translation>Das Modell wurde entfernt.</translation>
     </message>
     <message>
         <source>Speech</source>
@@ -5902,6 +5682,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Den Text dieser Aufnahme jetzt schreiben</translation>
     </message>
     <message>
+        <source>The speech model is not downloaded yet. Click to open the download window.</source>
+        <translation>Das Sprachmodell ist noch nicht heruntergeladen. Klicken Sie, um das Downloadfenster zu öffnen.</translation>
+    </message>
+    <message>
         <source>This recording has no text yet. Press Transcribe in its line (or Transcribe All) to write it.</source>
         <translation>Diese Aufnahme hat noch keinen Text. Drücken Sie in ihrer Zeile auf „Transkribieren“ (oder „Alle transkribieren“), um ihn zu schreiben.</translation>
     </message>
@@ -5938,24 +5722,8 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Der Text wurde an der Cursorposition eingefügt.</translation>
     </message>
     <message>
-        <source>No speech model yet: File &gt; Options &gt; Speech.</source>
-        <translation>Noch kein Sprachmodell: Datei &gt; Einstellungen &gt; Sprache.</translation>
-    </message>
-    <message>
-        <source>Ready. Press the microphone (toolbar or above) to start.</source>
-        <translation>Bereit. Drücken Sie das Mikrofon (Symbolleiste oder oben), um zu beginnen.</translation>
-    </message>
-    <message>
         <source>Loading the model ...</source>
         <translation>Lade das Modell ...</translation>
-    </message>
-    <message>
-        <source>Listening: speak now. A pause ends a piece; its text follows a few seconds later.</source>
-        <translation>Hört zu: Sprechen Sie jetzt. Eine Pause beendet ein Stück; sein Text folgt einige Sekunden später.</translation>
-    </message>
-    <message>
-        <source>Recording (record only): the text is written later, with Transcribe in the list. Press the microphone again to stop.</source>
-        <translation>Aufnahme (nur aufnehmen): Der Text wird später mit „Transkribieren“ in der Liste geschrieben. Drücken Sie das Mikrofon erneut, um zu beenden.</translation>
     </message>
     <message>
         <source>Writing the text of the recording: %1 % read ...</source>
@@ -6008,6 +5776,92 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>Kept, because the trash cannot take it: %1</source>
         <translation>Behalten, weil der Papierkorb sie nicht aufnehmen kann: %1</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelTool</name>
+    <message>
+        <source>Transcription &amp;Model…</source>
+        <translation>Transcription &amp;Model …</translation>
+    </message>
+    <message>
+        <source>Use a model file of your own for Speech Transcription</source>
+        <translation>Eine eigene Modelldatei für die Spracherkennung verwenden</translation>
+    </message>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Transkriptionsmodell</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptionModelWindow</name>
+    <message>
+        <source>Transcription Model</source>
+        <translation>Transcription Model</translation>
+    </message>
+    <message>
+        <source>Choose Model File…</source>
+        <translation>Modelldatei wählen …</translation>
+    </message>
+    <message>
+        <source>Use the Standard Model</source>
+        <translation>Standardmodell verwenden</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>%1 passed the test transcription and is used now instead of the standard model.</source>
+        <translation>%1 hat die Test-Transkription bestanden und wird jetzt statt des Standardmodells verwendet.</translation>
+    </message>
+    <message>
+        <source>%1 is not used: %2</source>
+        <translation>%1 wird nicht verwendet: %2</translation>
+    </message>
+    <message>
+        <source>The model in use stays.</source>
+        <translation>Das verwendete Modell bleibt.</translation>
+    </message>
+    <message>
+        <source>Model File</source>
+        <translation>Modelldatei</translation>
+    </message>
+    <message>
+        <source>whisper.cpp models (*.bin);;All files (*)</source>
+        <translation>whisper.cpp-Modelle (*.bin);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>In use: %1 (%2), your model file. %3</source>
+        <translation>In Gebrauch: %1 (%2), Ihre Modelldatei. %3</translation>
+    </message>
+    <message>
+        <source>In use: the standard model (your model file %1 is no longer there or was changed).</source>
+        <translation>In Gebrauch: das Standardmodell (Ihre Modelldatei %1 ist nicht mehr da oder wurde geändert).</translation>
+    </message>
+    <message>
+        <source>In use: the standard model, Whisper large-v3-turbo (8 bit).</source>
+        <translation>In Gebrauch: das Standardmodell, Whisper large-v3-turbo (8 Bit).</translation>
+    </message>
+    <message>
+        <source>The test recording of Speech Transcription is not there: install the add-on Speech Transcription first. The model in use stays.</source>
+        <translation>Die Testaufnahme der Spracherkennung fehlt: Installieren Sie zuerst das Add-on Speech Transcription. Das verwendete Modell bleibt.</translation>
+    </message>
+    <message>
+        <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
+        <translation>%1 (%2) wird geprüft: Eine Test-Transkription läuft in einem eigenen Prozess. Das kann eine Minute oder länger dauern …</translation>
+    </message>
+    <message>
+        <source>The standard model is used again.</source>
+        <translation>Das Standardmodell wird wieder verwendet.</translation>
+    </message>
+    <message>
+        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
+        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
+    </message>
+    <message>
+        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
+        <translation>Eine eigene Modelldatei wird unter Android nicht unterstützt: Die Prüfung braucht einen zweiten Prozess des Programms. Das verwendete Modell bleibt.</translation>
     </message>
 </context>
 <context>
@@ -6278,7 +6132,7 @@ Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile repa
         <translation>Teile reparieren</translation>
     </message>
     <message>
-        <source>Installs the parts of the program again that are missing or damaged, from the program's own files.</source>
+        <source>Installs the parts of the program again that are missing or damaged, from the program&apos;s own files.</source>
         <translation>Installiert die Teile des Programms neu, die fehlen oder beschädigt sind, aus den eigenen Dateien des Programms.</translation>
     </message>
     <message>
@@ -8792,21 +8646,6 @@ Seiten (250 Wörter): %5</translation>
     </message>
 </context>
 <context>
-    <name>qb::FullMessageDialog</name>
-    <message>
-        <source>Message</source>
-        <translation>Meldung</translation>
-    </message>
-    <message>
-        <source>Copy</source>
-        <translation>Kopieren</translation>
-    </message>
-    <message>
-        <source>Close</source>
-        <translation>Schließen</translation>
-    </message>
-</context>
-<context>
     <name>qb::EncryptionPage</name>
     <message>
         <source>The backups of an encrypted project are always encrypted.</source>
@@ -10166,6 +10005,21 @@ The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt
 %1
 
 Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung &gt; Teile reparieren versucht es erneut.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::FullMessageDialog</name>
+    <message>
+        <source>Message</source>
+        <translation>Meldung</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopieren</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Schließen</translation>
     </message>
 </context>
 <context>
@@ -15405,14 +15259,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Die Erweiterung „%1“ %2.</translation>
     </message>
     <message>
-        <source>It turns speech into text. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>Sie wandelt Sprache in Text um. Installieren Sie sie mit Hilfe &gt; Erweiterungen und Updates &gt; Update oder Erweiterung installieren; Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung zeigt die Erweiterungen und schaltet sie ein und aus.</translation>
-    </message>
-    <message>
-        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation>Sie macht Vorschläge zum Übersetzen zwischen elf Sprachen und für die englische Rechtschreibung und Grammatik. Ihre Übersetzungen sind nicht genau; prüfen Sie jede einzelne, wozu Sie beide Sprachen gut kennen müssen. Installieren Sie sie mit Hilfe &gt; Erweiterungen und Updates &gt; Update oder Erweiterung installieren; Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung zeigt die Erweiterungen und schaltet sie ein und aus.</translation>
-    </message>
-    <message>
         <source>Open Add-on Manager</source>
         <translation>Erweiterungsverwaltung öffnen</translation>
     </message>
@@ -15679,23 +15525,11 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Dieses geteilte Projekt ist schreibgeschützt: Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Optionen &gt; Live Sync ein, um daran zu arbeiten.</translation>
     </message>
     <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der Apache-Lizenz 2.0: Jeder darf sie mit oder ohne Gebühr verwenden, kopieren, ändern und weitergeben, wenn er die Lizenz und die Datei NOTICE beibehält, die das Projekt und seinen Quellcode nennt. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte, jeweils unter ihrer eigenen Lizenz; &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, der eigene Build von The Qt Company für Windows, unter der GNU LGPL Version 3. Seine Bibliotheken sind die separaten Qt6*.dll-Dateien und Plugin-Ordner neben dem Programm; jede kann durch einen anderen Build derselben Version ersetzt werden.&lt;/li&gt;&lt;li&gt;Hunspell (Rechtschreibung, verwendet unter der Mozilla Public License 1.1) und zlib, in das Programm eingebaut.&lt;/li&gt;&lt;li&gt;Die Rechtschreibwörterbücher für Englisch und Deutsch von LibreOffice, unverändert: die deutschen unter der GNU GPL Version 2 oder 3, Britisches Englisch unter der GNU LGPL, Amerikanisches Englisch unter der SCOWL-Lizenz.&lt;/li&gt;&lt;li&gt;Die Laufzeitdateien von Microsofts Visual C++, unverändert weitergegeben unter Microsofts Bedingungen für weitergabefähigen Code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Die Erweiterungen für Audio und Video bringen Qt Multimedia mit (GNU LGPL Version 3). Die Erweiterung „Extra Video and Audio Formats“ bringt zudem die FFmpeg-Bibliotheken mit, wie sie von The Qt Company für Qt Multimedia gebaut werden (avcodec, avformat, avutil, swresample, swscale), lizenziert unter der GNU LGPL 2.1 oder später und als separate DLL-Dateien ersetzbar; ihre Hinweise nennen die Version und wie sie gebaut wurde. Ob für das Abspielen einiger ihrer Formate eine Patentlizenz nötig ist, hängt vom Land ab.&lt;/p&gt;&lt;p&gt;Der Quellcode dieser Teile, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der Apache-Lizenz 2.0: Jeder darf sie mit oder ohne Gebühr verwenden, kopieren, ändern und weitergeben, wenn er die Lizenz und die Datei NOTICE beibehält, die das Projekt und seinen Quellcode nennt. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte, jeweils unter ihrer eigenen Lizenz; &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, der eigene Build von The Qt Company für Android, unter der GNU LGPL Version 3. Seine Bibliotheken sind separate Dateien in der APK; jede kann durch einen anderen Build derselben Version ersetzt oder die APK aus dem Quellcode neu gebaut werden.&lt;/li&gt;&lt;li&gt;Hunspell (Rechtschreibung, verwendet unter der Mozilla Public License 1.1), in das Programm eingebaut.&lt;/li&gt;&lt;li&gt;OpenSSL (sichere Verbindungen für den Import von Webseiten) unter der Apache-Lizenz 2.0.&lt;/li&gt;&lt;li&gt;Die Rechtschreibwörterbücher für Englisch und Deutsch von LibreOffice, unverändert: die deutschen unter der GNU GPL Version 2 oder 3, Britisches Englisch unter der GNU LGPL, Amerikanisches Englisch unter der SCOWL-Lizenz.&lt;/li&gt;&lt;li&gt;Die C++-Laufzeitbibliothek von Androids NDK (LLVM) sowie die AndroidX- und Kotlin-Bibliotheken im Java-Teil der App, unter der Apache-Lizenz 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Der Quellcode dieser Teile, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Ein Schreibstudio für lange Texte: Binder, Pinnwand, Gliederung, Gesamttext, Momentaufnahmen, Mindmaps, Objekte und Kompilieren.&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Mitwirkende&lt;/b&gt;&lt;br&gt;Hauptentwickler: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lizenz&lt;/b&gt;&lt;br&gt;%1 ist freie Software unter der Apache-Lizenz 2.0: Jeder darf sie mit oder ohne Gebühr verwenden, kopieren, ändern und weitergeben, wenn er die Lizenz und die Datei NOTICE beibehält, die das Projekt und seinen Quellcode nennt. Ohne Gewährleistung.&lt;/p&gt;&lt;p&gt;Das Programm verwendet Teile anderer Projekte (Qt, Hunspell, ICU, die Breeze-Symbole und mehr), jeweils unter ihrer eigenen Lizenz. &lt;b&gt;Lizenzen von Drittanbietern…&lt;/b&gt; weiter unten (auch im Hilfe-Menü) listet sie mit ihren vollständigen Texten auf.&lt;/p&gt;&lt;p&gt;Die Erweiterungen für Audio und Video verwenden Code von FFmpeg, lizenziert unter der GNU LGPL 2.1 oder später; ihr Quellcode, wie verwendet, befindet sich im Release „Third-party source code“ von %4.&lt;/p&gt;&lt;p&gt;Scrivener und Scapple sind Produkte von Literature &amp;amp; Latte. %1 ist ein unabhängiges Programm, das nicht von diesem Unternehmen stammt und nicht mit ihm verbunden ist; es liest und schreibt deren Dateiformate, damit Ihre Projekte zwischen den Programmen wechseln können.&lt;/p&gt;</translation>
-    </message>
-    <message>
         <source>Voice</source>
         <translation>Stimme</translation>
     </message>
     <message>
-        <source>It is a part of the program. Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on and off, and "Repair Parts" there installs it again when it is missing or damaged.</source>
+        <source>It is a part of the program. Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on and off, and &quot;Repair Parts&quot; there installs it again when it is missing or damaged.</source>
         <translation>Es ist ein Teil des Programms. Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung schaltet ihn ein und aus, und „Teile reparieren“ dort installiert ihn neu, wenn er fehlt oder beschädigt ist.</translation>
     </message>
     <message>
@@ -18281,20 +18115,12 @@ Fortfahren?</translation>
         <translation>CPU-Kerne für die KI:</translation>
     </message>
     <message>
-        <source>One setting for every AI function. The default is three quarters of the cores (rounded down); a computer with 6 cores or fewer keeps one core free. The AI&apos;s work runs at a low priority.</source>
-        <translation>Eine Einstellung für jede KI-Funktion. Standard sind drei Viertel der Kerne (abgerundet); ein Computer mit 6 oder weniger Kernen lässt einen Kern frei. Die Arbeit der KI läuft mit niedriger Priorität.</translation>
-    </message>
-    <message>
         <source>Unload a model after</source>
         <translation>Ein Modell entladen nach</translation>
     </message>
     <message>
         <source>minutes unused</source>
         <translation>Minuten ohne Benutzung</translation>
-    </message>
-    <message>
-        <source>A model that is not used is unloaded after this time. Before a model loads, when more than half of the memory it needs (the computer&apos;s memory or a graphics card&apos;s) is in use, the model unused longest is unloaded first; when the new model would still bring that memory over 80 %, it is not loaded, and the message line under the inspector says why. When the system reports a shortage of memory, idle models are unloaded at once.</source>
-        <translation>Ein nicht benutztes Modell wird nach dieser Zeit entladen. Bevor ein Modell geladen wird, wird das am längsten ungenutzte Modell zuerst entladen, wenn mehr als die Hälfte des Speichers, den es braucht (Arbeitsspeicher des Computers oder einer Grafikkarte), belegt ist; würde das neue Modell diesen Speicher dann noch immer über 80 % bringen, wird es nicht geladen, und die Meldungszeile unter dem Inspektor nennt den Grund. Meldet das System Speichermangel, werden ungenutzte Modelle sofort entladen.</translation>
     </message>
     <message>
         <source>Memory in use:</source>
@@ -18335,6 +18161,10 @@ Fortfahren?</translation>
     <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>
+    </message>
+    <message>
+        <source>A model that is not used is unloaded after this time.</source>
+        <translation>Ein Modell, das nicht verwendet wird, wird nach dieser Zeit entladen.</translation>
     </message>
     <message>
         <source>Scratch Pad</source>
@@ -19167,10 +18997,6 @@ Fortfahren?</translation>
     <message>
         <source>Dictionary:</source>
         <translation>Wörterbuch:</translation>
-    </message>
-    <message>
-        <source>Dictionaries come from your system (e.g. install the package hunspell-de-de for German).</source>
-        <translation>Wörterbücher stammen von Ihrem System (installieren Sie z. B. das Paket hunspell-de-de für Deutsch).</translation>
     </message>
     <message>
         <source>View Personal Word List...</source>
@@ -21413,6 +21239,116 @@ Schriften, Größen und Farben einzelner Passagen bleiben in Markdown nicht erha
     </message>
 </context>
 <context>
+    <name>qb::PronunciationDialog</name>
+    <message>
+        <source>Spell the word the way it sounds, in short pieces joined by hyphens or blanks. A long vowel: double it or add a letter (&quot;ee&quot; as in &quot;meet&quot;, &quot;oo&quot; as in &quot;moon&quot;, &quot;ay&quot; as in &quot;day&quot;). A short vowel: one letter (&quot;a&quot; as in &quot;cat&quot;, &quot;i&quot; as in &quot;sit&quot;). Stress: write the stressed piece in capitals (&quot;ba-NA-na&quot;). A hard &quot;g&quot; is &quot;g&quot;, a soft one &quot;j&quot;. Example: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</source>
+        <translation>Schreiben Sie das Wort so, wie es klingt, in kurzen Stücken, die durch Bindestriche oder Leerzeichen verbunden sind. Ein langer Vokal: verdoppeln Sie ihn oder fügen Sie einen Buchstaben hinzu (&quot;ee&quot; wie in &quot;meet&quot;, &quot;oo&quot; wie in &quot;moon&quot;, &quot;ay&quot; wie in &quot;day&quot;). Ein kurzer Vokal: ein Buchstabe (&quot;a&quot; wie in &quot;cat&quot;, &quot;i&quot; wie in &quot;sit&quot;). Betonung: Schreiben Sie das betonte Stück in Großbuchstaben (&quot;ba-NA-na&quot;). Ein hartes &quot;g&quot; ist &quot;g&quot;, ein weiches &quot;j&quot;. Beispiel: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with &quot;h&quot; or a doubled vowel (&quot;Ruhe&quot;, &quot;Beet&quot;); short vowel: before a doubled consonant (&quot;Bett&quot;, &quot;Mutter&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-ne&quot;). German spellings of sounds: &quot;sch&quot; for the sh sound, &quot;z&quot; for ts, &quot;w&quot; for English v, &quot;j&quot; for English y, &quot;ch&quot; as in &quot;ich&quot; or &quot;ach&quot;. Example: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</source>
+        <translation>Schreiben Sie das Wort so, wie ein deutscher Leser es spricht. Langer Vokal: ein Vokal vor einem einzelnen Konsonanten oder mit &quot;h&quot; oder einem doppelten Vokal (&quot;Ruhe&quot;, &quot;Beet&quot;); kurzer Vokal: vor einem doppelten Konsonanten (&quot;Bett&quot;, &quot;Mutter&quot;). Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-ne&quot;). Deutsche Schreibweisen von Lauten: &quot;sch&quot; für den Sch-Laut, &quot;z&quot; für ts, &quot;w&quot; für das englische v, &quot;j&quot; für das englische y, &quot;ch&quot; wie in &quot;ich&quot; oder &quot;ach&quot;. Beispiel: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Spanish spellings of sounds: &quot;j&quot; for the throaty h, &quot;gu&quot; before e or i for a hard g, &quot;qu&quot; or &quot;k&quot; for k, &quot;ll&quot; or &quot;y&quot; for the y sound, &quot;gü&quot; for gw; &quot;h&quot; is silent. Example: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</source>
+        <translation>Schreiben Sie das Wort so, wie ein spanischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Spanisch hat fünf Vokale (a e i o u) und keine langen oder kurzen. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). Spanische Schreibweisen von Lauten: &quot;j&quot; für das kehlige h, &quot;gu&quot; vor e oder i für ein hartes g, &quot;qu&quot; oder &quot;k&quot; für k, &quot;ll&quot; oder &quot;y&quot; für den j-Laut, &quot;gü&quot; für gw; &quot;h&quot; bleibt stumm. Beispiel: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: &quot;é&quot; (closed) and &quot;è&quot; (open) differ, &quot;ou&quot; is the oo sound, &quot;u&quot; the rounded ee sound, &quot;eu&quot; the rounded e. Nasal vowels are written &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Stress falls on the last syllable of a group: write it in capitals (&quot;ba-na-NE&quot;). &quot;ch&quot; is the sh sound, &quot;j&quot; the zh sound, &quot;gn&quot; the ny sound. Example: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</source>
+        <translation>Schreiben Sie das Wort so, wie ein französischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Vokale: &quot;é&quot; (geschlossen) und &quot;è&quot; (offen) unterscheiden sich, &quot;ou&quot; ist der U-Laut, &quot;u&quot; der gerundete I-Laut, &quot;eu&quot; das gerundete e. Nasale Vokale schreibt man &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Die Betonung liegt auf der letzten Silbe einer Gruppe: Schreiben Sie sie in Großbuchstaben (&quot;ba-na-NE&quot;). &quot;ch&quot; ist der Sch-Laut, &quot;j&quot; der stimmhafte Sch-Laut, &quot;gn&quot; der nj-Laut. Beispiel: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: &quot;é&quot; and &quot;ó&quot; are open, &quot;ê&quot; and &quot;ô&quot; closed. Nasal sounds: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). &quot;ch&quot; is the sh sound, &quot;lh&quot; the ly sound, &quot;nh&quot; the ny sound, &quot;ss&quot; a sharp s, a single &quot;s&quot; between vowels sounds like z. Example: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</source>
+        <translation>Schreiben Sie das Wort so, wie ein portugiesischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Offene und geschlossene Vokale: &quot;é&quot; und &quot;ó&quot; sind offen, &quot;ê&quot; und &quot;ô&quot; geschlossen. Nasallaute: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). &quot;ch&quot; ist der Sch-Laut, &quot;lh&quot; der lj-Laut, &quot;nh&quot; der nj-Laut, &quot;ss&quot; ein scharfes s, ein einzelnes &quot;s&quot; zwischen Vokalen klingt wie ein weiches s. Beispiel: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard (&quot;pala&quot; and &quot;palla&quot; differ). &quot;e&quot; and &quot;o&quot; can be open (&quot;è&quot;, &quot;ò&quot;) or closed (&quot;é&quot;, &quot;ó&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Italian spellings of sounds: &quot;c&quot; and &quot;g&quot; before e or i are soft (ch and j sounds), &quot;ch&quot; and &quot;gh&quot; keep them hard, &quot;sc&quot; before e or i is the sh sound, &quot;gn&quot; the ny sound. Example: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</source>
+        <translation>Schreiben Sie das Wort so, wie ein italienischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Doppelte Konsonanten hört man (&quot;pala&quot; und &quot;palla&quot; unterscheiden sich). &quot;e&quot; und &quot;o&quot; können offen (&quot;è&quot;, &quot;ò&quot;) oder geschlossen (&quot;é&quot;, &quot;ó&quot;) sein. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). Italienische Schreibweisen von Lauten: &quot;c&quot; und &quot;g&quot; vor e oder i sind weich (tsch- und dsch-Laut), &quot;ch&quot; und &quot;gh&quot; halten sie hart, &quot;sc&quot; vor e oder i ist der Sch-Laut, &quot;gn&quot; der nj-Laut. Beispiel: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals (&quot;ба-НА-н&quot;). Unstressed &quot;о&quot; sounds like &quot;а&quot; and unstressed &quot;е&quot; like &quot;и&quot;: write what you hear. Hard and soft consonants are set by the vowel after them: &quot;а, о, у, ы, э&quot; keep the consonant hard, &quot;я, ё, ю, и, е&quot; make it soft. Example: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</source>
+        <translation>Schreiben Sie das Wort kyrillisch so, wie ein russischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Betonung: die betonte Silbe in Großbuchstaben (&quot;ба-НА-н&quot;). Unbetontes &quot;о&quot; klingt wie &quot;а&quot; und unbetontes &quot;е&quot; wie &quot;и&quot;: Schreiben Sie, was Sie hören. Harte und weiche Konsonanten bestimmt der Vokal danach: &quot;а, о, у, ы, э&quot; lassen den Konsonanten hart, &quot;я, ё, ю, и, е&quot; machen ihn weich. Beispiel: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</translation>
+    </message>
+    <message>
+        <source>Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and change the spelling until it sounds right.</source>
+        <translation>Schreiben Sie das Wort so, wie ein Leser der Sprache es ausspräche, in kurzen Stücken, die durch Bindestriche verbunden sind. Markieren Sie das betonte Stück mit Großbuchstaben. Schreiben Sie jeden Laut mit den Buchstaben, die Ihre Sprache dafür verwendet; probieren Sie das Wort mit Wiedergabe und ändern Sie die Schreibweise, bis es richtig klingt.</translation>
+    </message>
+    <message>
+        <source>Pronunciation</source>
+        <translation>Aussprache</translation>
+    </message>
+    <message>
+        <source>The word as you write it</source>
+        <translation>Das Wort, wie Sie es schreiben</translation>
+    </message>
+    <message>
+        <source>Word:</source>
+        <translation>Wort:</translation>
+    </message>
+    <message>
+        <source>How it is spoken, spelled out</source>
+        <translation>Wie es gesprochen wird, ausgeschrieben</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Wiedergabe</translation>
+    </message>
+    <message>
+        <source>Spoken as:</source>
+        <translation>Gesprochen als:</translation>
+    </message>
+    <message>
+        <source>Hints for:</source>
+        <translation>Hinweise für:</translation>
+    </message>
+    <message>
+        <source>The entry counts for every language of this project; the hints only help you to spell it for the language that reads it.</source>
+        <translation>Der Eintrag gilt für jede Sprache dieses Projekts; die Hinweise helfen Ihnen nur, ihn für die Sprache zu schreiben, die ihn liest.</translation>
+    </message>
+    <message>
+        <source>Reads the respelling with the voice that is set for Read Aloud</source>
+        <translation>Liest die Ausspracheschreibung mit der Stimme, die für Vorlesen eingestellt ist</translation>
+    </message>
+    <message>
+        <source>No Read Aloud model is installed: click to open the download window</source>
+        <translation>Es ist kein Vorlesen-Modell installiert: Klicken öffnet das Download-Fenster</translation>
+    </message>
+    <message>
+        <source>Write how the word is spoken first.</source>
+        <translation>Schreiben Sie zuerst, wie das Wort gesprochen wird.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::PronunciationPage</name>
+    <message>
+        <source>Words that the voice reads wrongly (names, made-up words, foreign words) with a spelling that it reads right. The list belongs to this project and counts for every language of it.</source>
+        <translation>Wörter, die die Stimme falsch liest (Namen, erfundene Wörter, Fremdwörter), mit einer Schreibweise, die sie richtig liest. Die Liste gehört zu diesem Projekt und gilt für jede seiner Sprachen.</translation>
+    </message>
+    <message>
+        <source>Open a project to keep a pronunciation list: it is saved in the project.</source>
+        <translation>Öffnen Sie ein Projekt, um eine Aussprache-Liste zu führen: Sie wird im Projekt gespeichert.</translation>
+    </message>
+    <message>
+        <source>Word</source>
+        <translation>Wort</translation>
+    </message>
+    <message>
+        <source>Spoken as</source>
+        <translation>Gesprochen als</translation>
+    </message>
+    <message>
+        <source>Add...</source>
+        <translation>Hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation>Ändern...</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+</context>
+<context>
     <name>qb::QuickRefWindow</name>
     <message>
         <source>Document options (drag the icon to put the document somewhere else)</source>
@@ -23376,6 +23312,29 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     </message>
 </context>
 <context>
+    <name>qb::WavRead</name>
+    <message>
+        <source>%1 is no WAV file.</source>
+        <translation>%1 ist keine WAV-Datei.</translation>
+    </message>
+    <message>
+        <source>%1 is damaged: its description of the sound is cut off.</source>
+        <translation>%1 ist beschädigt: Die Beschreibung des Tons ist abgeschnitten.</translation>
+    </message>
+    <message>
+        <source>%1 has a WAV format that is not read here (it takes 8, 16, 24 and 32 bit sound or 32 and 64 bit float sound, with up to 32 channels).</source>
+        <translation>%1 hat ein WAV-Format, das hier nicht gelesen wird (gelesen werden 8, 16, 24 und 32 Bit sowie 32 und 64 Bit Gleitkomma, mit bis zu 32 Kanälen).</translation>
+    </message>
+    <message>
+        <source>%1 holds no sound.</source>
+        <translation>%1 enthält keinen Ton.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kann nicht gelesen werden.</translation>
+    </message>
+</context>
+<context>
     <name>qb::WritingProgress</name>
     <message>
         <source>%1 / %2 today</source>
@@ -23693,7 +23652,7 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Dies ist ein Teil des Programms: Er kann ausgeschaltet, aber nicht entfernt werden.</translation>
     </message>
     <message>
-        <source>"%1" is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.</source>
+        <source>&quot;%1&quot; is a part of the program. A package that is not signed by the Quillbinder project cannot replace it.</source>
         <translation>„%1“ ist ein Teil des Programms. Ein Paket, das nicht vom Quillbinder-Projekt signiert ist, kann ihn nicht ersetzen.</translation>
     </message>
     <message>
@@ -23830,6 +23789,18 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
         <translation>Die installierte Kokoro-Engine ist älter, als diese Version von Quillbinder braucht. Installieren Sie die Engine erneut auf der Einstellungsseite.</translation>
+    </message>
+    <message>
+        <source>The model file is not there.</source>
+        <translation>Die Modelldatei ist nicht vorhanden.</translation>
+    </message>
+    <message>
+        <source>the model to check</source>
+        <translation>das zu prüfende Modell</translation>
+    </message>
+    <message>
+        <source>The model wrote no text for the test recording.</source>
+        <translation>Das Modell hat für die Testaufnahme keinen Text geschrieben.</translation>
     </message>
 </context>
 <context>
@@ -24162,24 +24133,59 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::crypto</name>
     <message>
-        <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
-        <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet, daher ist nicht sicher, ob die Passphrase abgelegt wurde. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt.</translation>
-    </message>
-    <message>
-        <source>The system&apos;s key store is busy.</source>
-        <translation>Der Schlüsselspeicher des Systems ist beschäftigt.</translation>
-    </message>
-    <message>
-        <source>The system&apos;s key store did not answer in time.</source>
-        <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet.</translation>
-    </message>
-    <message>
         <source>The Quillbinder wallet</source>
         <translation>Die Quillbinder-Wallet</translation>
     </message>
     <message>
         <source>no key store</source>
         <translation>kein Schlüsselspeicher</translation>
+    </message>
+</context>
+<context>
+    <name>qb::dictionaries</name>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <source>Download the %1 dictionary (%2)?</source>
+        <translation>Wörterbuch %1 (%2) herunterladen?</translation>
+    </message>
+    <message>
+        <source>Spanish</source>
+        <translation>Spanisch</translation>
+    </message>
+    <message>
+        <source>French</source>
+        <translation>Französisch</translation>
+    </message>
+    <message>
+        <source>Indonesian</source>
+        <translation>Indonesisch</translation>
+    </message>
+    <message>
+        <source>Italian</source>
+        <translation>Italienisch</translation>
+    </message>
+    <message>
+        <source>Dutch</source>
+        <translation>Niederländisch</translation>
+    </message>
+    <message>
+        <source>Polish</source>
+        <translation>Polnisch</translation>
+    </message>
+    <message>
+        <source>Portuguese (Brazil)</source>
+        <translation>Portugiesisch (Brasilien)</translation>
+    </message>
+    <message>
+        <source>Russian</source>
+        <translation>Russisch</translation>
+    </message>
+    <message>
+        <source>Turkish</source>
+        <translation>Türkisch</translation>
     </message>
 </context>
 <context>
@@ -25832,6 +25838,10 @@ Zustand: %3</translation>
         <translation>Das Stimmpaket ist leer.</translation>
     </message>
     <message>
+        <source>%1 Kokoro could not be loaded either: %2</source>
+        <translation>%1 Kokoro konnte auch nicht geladen werden: %2</translation>
+    </message>
+    <message>
         <source>%1 could not be made.</source>
         <translation>%1 konnte nicht erstellt werden.</translation>
     </message>
@@ -25895,14 +25905,6 @@ Zustand: %3</translation>
         <source>The style pack has no file.</source>
         <translation>Das Stilpaket enthält keine Datei.</translation>
     </message>
-    <message>
-        <source>This model does not have this voice.</source>
-        <translation>Dieses Modell hat diese Stimme nicht.</translation>
-    </message>
-    <message>
-        <source>This model has no style control.</source>
-        <translation>Dieses Modell hat keine Stilsteuerung.</translation>
-    </message>
 </context>
 <context>
     <name>qb::readaloud::Controller</name>
@@ -25955,14 +25957,6 @@ Zustand: %3</translation>
         <translation>Stimme</translation>
     </message>
     <message>
-        <source>Style</source>
-        <translation>Stil</translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation>Geschwindigkeit</translation>
-    </message>
-    <message>
         <source>Read Aloud Settings…</source>
         <translation>Einstellungen für Vorlesen…</translation>
     </message>
@@ -25982,20 +25976,12 @@ Zustand: %3</translation>
         <translation>noch kein Modell für diese Sprache</translation>
     </message>
     <message>
-        <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
-        <translation>Vorlesen liest den markierten Text (oder ab der Cursorposition bis zum Ende) mit einem Sprachmodell auf diesem Computer vor. Es wird nichts installiert, bis Sie es hier installieren. Der Ton wird nur abgespielt, nie gespeichert.</translation>
-    </message>
-    <message>
         <source>Voice model</source>
         <translation>Stimmmodell</translation>
     </message>
     <message>
         <source>Language:</source>
         <translation>Sprache:</translation>
-    </message>
-    <message>
-        <source>Model:</source>
-        <translation>Modell:</translation>
     </message>
     <message>
         <source>Automatic: the graphics card when the model fits into its free memory, else the computer&apos;s memory and processor.</source>
@@ -26012,26 +25998,6 @@ Zustand: %3</translation>
     <message>
         <source>The processor cores and the minutes a model stays loaded are set for all AI functions in File &gt; Options &gt; General &gt; AI Models.</source>
         <translation>Die Prozessorkerne und die Minuten, die ein Modell geladen bleibt, werden für alle KI-Funktionen unter Datei &gt; Einstellungen &gt; Allgemein &gt; KI-Modelle festgelegt.</translation>
-    </message>
-    <message>
-        <source>Automatic (%1)</source>
-        <translation>Automatisch (%1)</translation>
-    </message>
-    <message>
-        <source>Automatic</source>
-        <translation>Automatisch</translation>
-    </message>
-    <message>
-        <source>%1: %2, %3, %4</source>
-        <translation>%1: %2, %3, %4</translation>
-    </message>
-    <message>
-        <source>The engine is not installed yet: install it below, then a model.</source>
-        <translation>Die Engine ist noch nicht installiert: Installieren Sie sie unten, dann ein Modell.</translation>
-    </message>
-    <message>
-        <source>No model is installed for this language yet: download one below.</source>
-        <translation>Für diese Sprache ist noch kein Modell installiert: Laden Sie unten eines herunter.</translation>
     </message>
     <message>
         <source>Ready: press Play on the Read Aloud toolbar.</source>
@@ -26314,6 +26280,17 @@ Zustand: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::readaloud::presets</name>
+    <message>
+        <source>My Voice</source>
+        <translation>Meine Stimme</translation>
+    </message>
+    <message>
+        <source>%1 copy</source>
+        <translation>%1 Kopie</translation>
+    </message>
+</context>
+<context>
     <name>qb::replace</name>
     <message>
         <source>The regular expression has a mistake: %1</source>
@@ -26329,6 +26306,17 @@ Zustand: %3</translation>
     <message>
         <source>Close this panel (Esc)</source>
         <translation>Dieses Bedienfeld schließen (Esc)</translation>
+    </message>
+</context>
+<context>
+    <name>qb::snapshots</name>
+    <message>
+        <source>Before takeover by %1</source>
+        <translation>Vor der Übernahme durch %1</translation>
+    </message>
+    <message>
+        <source>Before rolling back</source>
+        <translation>Vor dem Zurücksetzen</translation>
     </message>
 </context>
 <context>
@@ -26698,30 +26686,8 @@ Zustand: %3</translation>
 <context>
     <name>readaloud</name>
     <message>
-        <source>%1 Kokoro could not be loaded either: %2</source>
-        <translation>%1 Kokoro konnte auch nicht geladen werden: %2</translation>
-    </message>
-    <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>
-    </message>
-</context>
-<context>
-    <name>qb::snapshots</name>
-    <message>
-        <source>Before takeover by %1</source>
-        <translation>Vor der Übernahme durch %1</translation>
-    </message>
-    <message>
-        <source>Before rolling back</source>
-        <translation>Vor dem Zurücksetzen</translation>
-    </message>
-</context>
-<context>
-    <name>speech</name>
-    <message>
-        <source>The speech model is not downloaded yet. Click to open the download window.</source>
-        <translation>Das Sprachmodell ist noch nicht heruntergeladen. Ein Klick öffnet das Download-Fenster.</translation>
     </message>
 </context>
 <context>
@@ -26733,10 +26699,6 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription took too long: the model is not used.</source>
         <translation>Die Test-Transkription hat zu lange gedauert: Das Modell wird nicht verwendet.</translation>
-    </message>
-    <message>
-        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
-        <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Quillbinder selbst ist nicht betroffen. Das Modell wird nicht verwendet.</translation>
     </message>
     <message>
         <source>The model did not pass the test transcription: %1</source>
@@ -26753,393 +26715,6 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
         <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
-    </message>
-</context>
-<context>
-    <name>TranscriptionModelWindow</name>
-    <message>
-        <source>Transcription Model</source>
-        <translation>Transcription Model</translation>
-    </message>
-    <message>
-        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
-        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt, damit eine beschädigte Datei nichts anrichten kann. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
-    </message>
-    <message>
-        <source>Choose Model File…</source>
-        <translation>Modelldatei wählen …</translation>
-    </message>
-    <message>
-        <source>Use the Standard Model</source>
-        <translation>Standardmodell verwenden</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>%1 passed the test transcription and is used now instead of the standard model.</source>
-        <translation>%1 hat die Test-Transkription bestanden und wird jetzt statt des Standardmodells verwendet.</translation>
-    </message>
-    <message>
-        <source>%1 is not used: %2</source>
-        <translation>%1 wird nicht verwendet: %2</translation>
-    </message>
-    <message>
-        <source>The model in use stays.</source>
-        <translation>Das verwendete Modell bleibt.</translation>
-    </message>
-    <message>
-        <source>Model File</source>
-        <translation>Modelldatei</translation>
-    </message>
-    <message>
-        <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation>whisper.cpp-Modelle (*.bin);;Alle Dateien (*)</translation>
-    </message>
-    <message>
-        <source>In use: %1 (%2), your model file. %3</source>
-        <translation>In Gebrauch: %1 (%2), Ihre Modelldatei. %3</translation>
-    </message>
-    <message>
-        <source>In use: the standard model (your model file %1 is no longer there or was changed).</source>
-        <translation>In Gebrauch: das Standardmodell (Ihre Modelldatei %1 ist nicht mehr da oder wurde geändert).</translation>
-    </message>
-    <message>
-        <source>In use: the standard model, Whisper large-v3-turbo (8 bit).</source>
-        <translation>In Gebrauch: das Standardmodell, Whisper large-v3-turbo (8 Bit).</translation>
-    </message>
-    <message>
-        <source>The test recording of Speech Transcription is not there: install the add-on Speech Transcription first. The model in use stays.</source>
-        <translation>Die Testaufnahme der Spracherkennung fehlt: Installieren Sie zuerst das Add-on Speech Transcription. Das verwendete Modell bleibt.</translation>
-    </message>
-    <message>
-        <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
-        <translation>%1 (%2) wird geprüft: Eine Test-Transkription läuft in einem eigenen Prozess. Das kann eine Minute oder länger dauern …</translation>
-    </message>
-    <message>
-        <source>The standard model is used again.</source>
-        <translation>Das Standardmodell wird wieder verwendet.</translation>
-    </message>
-    <message>
-        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own. This finds files that are broken, not files made to do harm: use only model files from sources you trust. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
-        <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
-    </message>
-    <message>
-        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
-        <translation>Eine eigene Modelldatei wird unter Android nicht unterstützt: Die Prüfung braucht einen zweiten Prozess des Programms. Das verwendete Modell bleibt.</translation>
-    </message>
-</context>
-<context>
-    <name>TranscriptionModelTool</name>
-    <message>
-        <source>Transcription &amp;Model…</source>
-        <translation>Transcription &amp;Model …</translation>
-    </message>
-    <message>
-        <source>Use a model file of your own for Speech Transcription</source>
-        <translation>Eine eigene Modelldatei für die Spracherkennung verwenden</translation>
-    </message>
-</context>
-<context>
-    <name>qb::PronunciationDialog</name>
-    <message>
-        <source>Spell the word the way it sounds, in short pieces joined by hyphens or blanks. A long vowel: double it or add a letter (&quot;ee&quot; as in &quot;meet&quot;, &quot;oo&quot; as in &quot;moon&quot;, &quot;ay&quot; as in &quot;day&quot;). A short vowel: one letter (&quot;a&quot; as in &quot;cat&quot;, &quot;i&quot; as in &quot;sit&quot;). Stress: write the stressed piece in capitals (&quot;ba-NA-na&quot;). A hard &quot;g&quot; is &quot;g&quot;, a soft one &quot;j&quot;. Example: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie es klingt, in kurzen Stücken, die durch Bindestriche oder Leerzeichen verbunden sind. Ein langer Vokal: verdoppeln Sie ihn oder fügen Sie einen Buchstaben hinzu (&quot;ee&quot; wie in &quot;meet&quot;, &quot;oo&quot; wie in &quot;moon&quot;, &quot;ay&quot; wie in &quot;day&quot;). Ein kurzer Vokal: ein Buchstabe (&quot;a&quot; wie in &quot;cat&quot;, &quot;i&quot; wie in &quot;sit&quot;). Betonung: Schreiben Sie das betonte Stück in Großbuchstaben (&quot;ba-NA-na&quot;). Ein hartes &quot;g&quot; ist &quot;g&quot;, ein weiches &quot;j&quot;. Beispiel: &quot;colonel&quot; -&gt; &quot;KER-nul&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way a German reader says it. Long vowel: one vowel before a single consonant, or with &quot;h&quot; or a doubled vowel (&quot;Ruhe&quot;, &quot;Beet&quot;); short vowel: before a doubled consonant (&quot;Bett&quot;, &quot;Mutter&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-ne&quot;). German spellings of sounds: &quot;sch&quot; for the sh sound, &quot;z&quot; for ts, &quot;w&quot; for English v, &quot;j&quot; for English y, &quot;ch&quot; as in &quot;ich&quot; or &quot;ach&quot;. Example: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein deutscher Leser es spricht. Langer Vokal: ein Vokal vor einem einzelnen Konsonanten oder mit &quot;h&quot; oder einem doppelten Vokal (&quot;Ruhe&quot;, &quot;Beet&quot;); kurzer Vokal: vor einem doppelten Konsonanten (&quot;Bett&quot;, &quot;Mutter&quot;). Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-ne&quot;). Deutsche Schreibweisen von Lauten: &quot;sch&quot; für den Sch-Laut, &quot;z&quot; für ts, &quot;w&quot; für das englische v, &quot;j&quot; für das englische y, &quot;ch&quot; wie in &quot;ich&quot; oder &quot;ach&quot;. Beispiel: &quot;Orange&quot; -&gt; &quot;o-RANG-sche&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way a Spanish reader says it, in syllables joined by hyphens. Spanish has five vowels (a e i o u) and no long or short ones. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Spanish spellings of sounds: &quot;j&quot; for the throaty h, &quot;gu&quot; before e or i for a hard g, &quot;qu&quot; or &quot;k&quot; for k, &quot;ll&quot; or &quot;y&quot; for the y sound, &quot;gü&quot; for gw; &quot;h&quot; is silent. Example: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein spanischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Spanisch hat fünf Vokale (a e i o u) und keine langen oder kurzen. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). Spanische Schreibweisen von Lauten: &quot;j&quot; für das kehlige h, &quot;gu&quot; vor e oder i für ein hartes g, &quot;qu&quot; oder &quot;k&quot; für k, &quot;ll&quot; oder &quot;y&quot; für den j-Laut, &quot;gü&quot; für gw; &quot;h&quot; bleibt stumm. Beispiel: &quot;whisky&quot; -&gt; &quot;güis-ki&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way a French reader says it, in syllables joined by hyphens. Vowels: &quot;é&quot; (closed) and &quot;è&quot; (open) differ, &quot;ou&quot; is the oo sound, &quot;u&quot; the rounded ee sound, &quot;eu&quot; the rounded e. Nasal vowels are written &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Stress falls on the last syllable of a group: write it in capitals (&quot;ba-na-NE&quot;). &quot;ch&quot; is the sh sound, &quot;j&quot; the zh sound, &quot;gn&quot; the ny sound. Example: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein französischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Vokale: &quot;é&quot; (geschlossen) und &quot;è&quot; (offen) unterscheiden sich, &quot;ou&quot; ist der U-Laut, &quot;u&quot; der gerundete I-Laut, &quot;eu&quot; das gerundete e. Nasale Vokale schreibt man &quot;an&quot;, &quot;on&quot;, &quot;in&quot;. Die Betonung liegt auf der letzten Silbe einer Gruppe: Schreiben Sie sie in Großbuchstaben (&quot;ba-na-NE&quot;). &quot;ch&quot; ist der Sch-Laut, &quot;j&quot; der stimmhafte Sch-Laut, &quot;gn&quot; der nj-Laut. Beispiel: &quot;week-end&quot; -&gt; &quot;ouik-ènd&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way a Portuguese reader says it, in syllables joined by hyphens. Open and closed vowels: &quot;é&quot; and &quot;ó&quot; are open, &quot;ê&quot; and &quot;ô&quot; closed. Nasal sounds: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). &quot;ch&quot; is the sh sound, &quot;lh&quot; the ly sound, &quot;nh&quot; the ny sound, &quot;ss&quot; a sharp s, a single &quot;s&quot; between vowels sounds like z. Example: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein portugiesischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Offene und geschlossene Vokale: &quot;é&quot; und &quot;ó&quot; sind offen, &quot;ê&quot; und &quot;ô&quot; geschlossen. Nasallaute: &quot;ão&quot;, &quot;ã&quot;, &quot;em&quot;, &quot;om&quot;. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). &quot;ch&quot; ist der Sch-Laut, &quot;lh&quot; der lj-Laut, &quot;nh&quot; der nj-Laut, &quot;ss&quot; ein scharfes s, ein einzelnes &quot;s&quot; zwischen Vokalen klingt wie ein weiches s. Beispiel: &quot;mouse&quot; -&gt; &quot;mau-zi&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way an Italian reader says it, in syllables joined by hyphens. Double consonants are heard (&quot;pala&quot; and &quot;palla&quot; differ). &quot;e&quot; and &quot;o&quot; can be open (&quot;è&quot;, &quot;ò&quot;) or closed (&quot;é&quot;, &quot;ó&quot;). Stress: the stressed syllable in capitals (&quot;ba-NA-na&quot;). Italian spellings of sounds: &quot;c&quot; and &quot;g&quot; before e or i are soft (ch and j sounds), &quot;ch&quot; and &quot;gh&quot; keep them hard, &quot;sc&quot; before e or i is the sh sound, &quot;gn&quot; the ny sound. Example: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</source>
-        <translation>Schreiben Sie das Wort so, wie ein italienischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Doppelte Konsonanten hört man (&quot;pala&quot; und &quot;palla&quot; unterscheiden sich). &quot;e&quot; und &quot;o&quot; können offen (&quot;è&quot;, &quot;ò&quot;) oder geschlossen (&quot;é&quot;, &quot;ó&quot;) sein. Betonung: die betonte Silbe in Großbuchstaben (&quot;ba-NA-na&quot;). Italienische Schreibweisen von Lauten: &quot;c&quot; und &quot;g&quot; vor e oder i sind weich (tsch- und dsch-Laut), &quot;ch&quot; und &quot;gh&quot; halten sie hart, &quot;sc&quot; vor e oder i ist der Sch-Laut, &quot;gn&quot; der nj-Laut. Beispiel: &quot;weekend&quot; -&gt; &quot;uìk-end&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word in Cyrillic the way a Russian reader says it, in syllables joined by hyphens. Stress: the stressed syllable in capitals (&quot;ба-НА-н&quot;). Unstressed &quot;о&quot; sounds like &quot;а&quot; and unstressed &quot;е&quot; like &quot;и&quot;: write what you hear. Hard and soft consonants are set by the vowel after them: &quot;а, о, у, ы, э&quot; keep the consonant hard, &quot;я, ё, ю, и, е&quot; make it soft. Example: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</source>
-        <translation>Schreiben Sie das Wort kyrillisch so, wie ein russischer Leser es spricht, in Silben, die durch Bindestriche verbunden sind. Betonung: die betonte Silbe in Großbuchstaben (&quot;ба-НА-н&quot;). Unbetontes &quot;о&quot; klingt wie &quot;а&quot; und unbetontes &quot;е&quot; wie &quot;и&quot;: Schreiben Sie, was Sie hören. Harte und weiche Konsonanten bestimmt der Vokal danach: &quot;а, о, у, ы, э&quot; lassen den Konsonanten hart, &quot;я, ё, ю, и, е&quot; machen ihn weich. Beispiel: &quot;хот-дог&quot; -&gt; &quot;хот-ДОГ&quot;.</translation>
-    </message>
-    <message>
-        <source>Spell the word the way a reader of the language would sound it out, in short pieces joined by hyphens. Mark the stressed piece in capitals. Write each sound with the letters your language uses for it; try the word with Play and change the spelling until it sounds right.</source>
-        <translation>Schreiben Sie das Wort so, wie ein Leser der Sprache es ausspräche, in kurzen Stücken, die durch Bindestriche verbunden sind. Markieren Sie das betonte Stück mit Großbuchstaben. Schreiben Sie jeden Laut mit den Buchstaben, die Ihre Sprache dafür verwendet; probieren Sie das Wort mit Wiedergabe und ändern Sie die Schreibweise, bis es richtig klingt.</translation>
-    </message>
-    <message>
-        <source>Pronunciation</source>
-        <translation>Aussprache</translation>
-    </message>
-    <message>
-        <source>The word as you write it</source>
-        <translation>Das Wort, wie Sie es schreiben</translation>
-    </message>
-    <message>
-        <source>Word:</source>
-        <translation>Wort:</translation>
-    </message>
-    <message>
-        <source>How it is spoken, spelled out</source>
-        <translation>Wie es gesprochen wird, ausgeschrieben</translation>
-    </message>
-    <message>
-        <source>Play</source>
-        <translation>Wiedergabe</translation>
-    </message>
-    <message>
-        <source>Spoken as:</source>
-        <translation>Gesprochen als:</translation>
-    </message>
-    <message>
-        <source>Hints for:</source>
-        <translation>Hinweise für:</translation>
-    </message>
-    <message>
-        <source>The entry counts for every language of this project; the hints only help you to spell it for the language that reads it.</source>
-        <translation>Der Eintrag gilt für jede Sprache dieses Projekts; die Hinweise helfen Ihnen nur, ihn für die Sprache zu schreiben, die ihn liest.</translation>
-    </message>
-    <message>
-        <source>Reads the respelling with the voice that is set for Read Aloud</source>
-        <translation>Liest die Ausspracheschreibung mit der Stimme, die für Vorlesen eingestellt ist</translation>
-    </message>
-    <message>
-        <source>No Read Aloud model is installed: click to open the download window</source>
-        <translation>Es ist kein Vorlesen-Modell installiert: Klicken öffnet das Download-Fenster</translation>
-    </message>
-    <message>
-        <source>Write how the word is spoken first.</source>
-        <translation>Schreiben Sie zuerst, wie das Wort gesprochen wird.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::PronunciationPage</name>
-    <message>
-        <source>Words that the voice reads wrongly (names, made-up words, foreign words) with a spelling that it reads right. The list belongs to this project and counts for every language of it.</source>
-        <translation>Wörter, die die Stimme falsch liest (Namen, erfundene Wörter, Fremdwörter), mit einer Schreibweise, die sie richtig liest. Die Liste gehört zu diesem Projekt und gilt für jede seiner Sprachen.</translation>
-    </message>
-    <message>
-        <source>Open a project to keep a pronunciation list: it is saved in the project.</source>
-        <translation>Öffnen Sie ein Projekt, um eine Aussprache-Liste zu führen: Sie wird im Projekt gespeichert.</translation>
-    </message>
-    <message>
-        <source>Word</source>
-        <translation>Wort</translation>
-    </message>
-    <message>
-        <source>Spoken as</source>
-        <translation>Gesprochen als</translation>
-    </message>
-    <message>
-        <source>Add...</source>
-        <translation>Hinzufügen...</translation>
-    </message>
-    <message>
-        <source>Change...</source>
-        <translation>Ändern...</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-</context>
-<context>
-    <name>readaloud::presets</name>
-    <message>
-        <source>My Voice</source>
-        <translation>Meine Stimme</translation>
-    </message>
-    <message>
-        <source>%1 copy</source>
-        <translation>%1 Kopie</translation>
-    </message>
-</context>
-<context>
-    <name>qb::dictionaries</name>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <source>Download the %1 dictionary (%2)?</source>
-        <translation>Wörterbuch %1 (%2) herunterladen?</translation>
-    </message>
-    <message>
-        <source>Spanish</source>
-        <translation>Spanisch</translation>
-    </message>
-    <message>
-        <source>French</source>
-        <translation>Französisch</translation>
-    </message>
-    <message>
-        <source>Indonesian</source>
-        <translation>Indonesisch</translation>
-    </message>
-    <message>
-        <source>Italian</source>
-        <translation>Italienisch</translation>
-    </message>
-    <message>
-        <source>Dutch</source>
-        <translation>Niederländisch</translation>
-    </message>
-    <message>
-        <source>Polish</source>
-        <translation>Polnisch</translation>
-    </message>
-    <message>
-        <source>Portuguese (Brazil)</source>
-        <translation>Portugiesisch (Brasilien)</translation>
-    </message>
-    <message>
-        <source>Russian</source>
-        <translation>Russisch</translation>
-    </message>
-    <message>
-        <source>Turkish</source>
-        <translation>Türkisch</translation>
-    </message>
-</context>
-<context>
-    <name>qb::dictoffer</name>
-    <message>
-        <source>Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.</source>
-        <translation>Die Rechtschreibung Ihrer Texte ab jetzt auf %1 prüfen? Sonst werden sie weiter auf %2 geprüft.</translation>
-    </message>
-    <message>
-        <source>Spelling Dictionary</source>
-        <translation>Rechtschreibwörterbuch</translation>
-    </message>
-    <message>
-        <source>Another download is running.</source>
-        <translation>Ein anderer Download läuft.</translation>
-    </message>
-    <message>
-        <source>Downloading the %1 dictionary...</source>
-        <translation>Das Wörterbuch %1 wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>The %1 dictionary is switched off in the Add-on Manager. Switch it on?</source>
-        <translation>Das Wörterbuch „%1“ ist in der Erweiterungsverwaltung ausgeschaltet. Einschalten?</translation>
-    </message>
-</context>
-<context>
-    <name>qb::aboutdialog</name>
-    <message>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
-    </message>
-    <message>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <source>License: %1</source>
-        <translation>Lizenz: %1</translation>
-    </message>
-    <message>
-        <source>non-commercial use only</source>
-        <translation>nur für nichtkommerzielle Nutzung</translation>
-    </message>
-    <message>
-        <source>Made by: %1</source>
-        <translation>Hersteller: %1</translation>
-    </message>
-    <message>
-        <source>download %1</source>
-        <translation>Download %1</translation>
-    </message>
-    <message>
-        <source>memory in use about %1</source>
-        <translation>Speicherbedarf etwa %1</translation>
-    </message>
-    <message>
-        <source>languages: %1</source>
-        <translation>Sprachen: %1</translation>
-    </message>
-    <message>
-        <source>Translation Helper is not installed. Its licenses are listed here once it is.</source>
-        <translation>Der Übersetzungshelfer ist nicht installiert. Seine Lizenzen stehen hier, sobald er installiert ist.</translation>
-    </message>
-    <message>
-        <source>AI models</source>
-        <translation>KI-Modelle</translation>
-    </message>
-    <message>
-        <source>The AI functions run their models on this computer. Nothing leaves it except the download of a model that you choose. Every model has its own license; the models, their licenses and the details that the settings pages leave out are listed here.</source>
-        <translation>Die KI-Funktionen führen ihre Modelle auf diesem Computer aus. Nichts verlässt ihn außer dem Download eines Modells, das Sie auswählen. Jedes Modell hat seine eigene Lizenz; die Modelle, ihre Lizenzen und die Einzelheiten, die die Einstellungsseiten weglassen, stehen hier.</translation>
-    </message>
-    <message>
-        <source>All AI functions</source>
-        <translation>Alle KI-Funktionen</translation>
-    </message>
-    <message>
-        <source>Read Aloud</source>
-        <translation>Vorlesen</translation>
-    </message>
-    <message>
-        <source>Speech Transcription</source>
-        <translation>Sprachtranskription</translation>
-    </message>
-    <message>
-        <source>Handwriting</source>
-        <translation>Handschrift</translation>
-    </message>
-    <message>
-        <source>Translation Helper</source>
-        <translation>Übersetzungshelfer</translation>
-    </message>
-    <message>
-        <source>About</source>
-        <translation>Über</translation>
-    </message>
-    <message>
-        <source>Details...</source>
-        <translation>Details...</translation>
-    </message>
-    <message>
-        <source>More about this in Help &gt; About, tab AI models</source>
-        <translation>Mehr dazu unter Hilfe &gt; Über, Reiter KI-Modelle</translation>
-    </message>
-    <message>
-        <source>Made by an AI model on this computer.</source>
-        <translation>Von einem KI-Modell auf diesem Computer erstellt.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::WavRead</name>
-    <message>
-        <source>%1 is no WAV file.</source>
-        <translation>%1 ist keine WAV-Datei.</translation>
-    </message>
-    <message>
-        <source>%1 is damaged: its description of the sound is cut off.</source>
-        <translation>%1 ist beschädigt: Die Beschreibung des Tons ist abgeschnitten.</translation>
-    </message>
-    <message>
-        <source>%1 has a WAV format that is not read here (it takes 8, 16, 24 and 32 bit sound or 32 and 64 bit float sound, with up to 32 channels).</source>
-        <translation>%1 hat ein WAV-Format, das hier nicht gelesen wird (gelesen werden 8, 16, 24 und 32 Bit sowie 32 und 64 Bit Gleitkomma, mit bis zu 32 Kanälen).</translation>
-    </message>
-    <message>
-        <source>%1 holds no sound.</source>
-        <translation>%1 enthält keinen Ton.</translation>
-    </message>
-    <message>
-        <source>%1 cannot be read.</source>
-        <translation>%1 kann nicht gelesen werden.</translation>
     </message>
 </context>
 </TS>
