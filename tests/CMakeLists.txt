@@ -858,3 +858,9 @@ foreach(t IN LISTS QB_TEST_TARGETS)
     target_sources(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/test_locale.cpp)
   endif()
 endforeach()
+
+# 0.100.0 (the findings fixed only in part, finished): the checked WAV reader's cancel, the limits of the model check's process
+# (./qb_v0100x_tests; the other parts have their checks in v0100g, v0990f, v0100f and v0100d)
+add_executable(qb_v0100x_tests v0100x_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/transcription-model/TranscriptionModel.cpp)
+target_include_directories(qb_v0100x_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(qb_v0100x_tests PRIVATE qbcore Qt6::Widgets)

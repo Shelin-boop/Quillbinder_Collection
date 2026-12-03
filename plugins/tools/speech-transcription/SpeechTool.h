@@ -98,6 +98,7 @@ private:
     QProgressBar *m_level, *m_transProgress;
     QPushButton *m_transCancel;
     QTimer *m_modelTimer;
+    bool m_probing = false;           // a look at the model file is under way in a thread (TRANSCRIPTION-14)
     bool m_modelMissing = false;
     bool m_forceModelCheck = false;   // tests: the panel is not shown in an offscreen run
     int m_percent = -1;
@@ -146,6 +147,16 @@ public:
     Q_INVOKABLE QString providedModelFile() const;
     Q_INVOKABLE QString installedModelId() const;       // kModelId, or "file" for a provided model
     Q_INVOKABLE bool modelMissing() const { return installedModelFile().isEmpty(); }
+    // TRANSCRIPTION-14: the panel asks without touching the model file in the window's thread. probeModel() reads only settings
+    // (and the catalog's path on the program's own disk); probeMissing() does the file access and runs in a thread of its own.
+    struct ModelProbe {
+        bool provided = false;      // the add-on "Transcription Model" is on and has a checked file
+        QString file;
+        qint64 size = 0, mtime = 0; // as they were when it was checked
+        QString catalog;            // the catalog model's file ("" when it is not downloaded)
+    };
+    ModelProbe probeModel() const;
+    static bool probeMissing(const ModelProbe &probe);
     // The program's download window of the models of "asr" with the model chosen (an older program: the options)
     void showModelWindow();
     QString speechDir() const;              // the add-on's speech/ folder (engine, libraries, sample)

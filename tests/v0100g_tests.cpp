@@ -9,6 +9,7 @@
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/AiCatalog.h"
+#include "core/SystemMemory.h"
 #include "core/AiModelInfo.h"
 #include "core/AsrCheck.h"
 #include "core/BinderModel.h"
@@ -427,6 +428,43 @@ int main(int argc, char **argv)
         writeWav(audio, 2);
     }
 
+    // ================================================================ F4: the recording is read in the worker, Cancel does not wait for a loading model
+    {
+        writeWav(audio, 8);
+        const QString wav3 = recordOnce();
+        qputenv("QB_SPEECH_READ_MS", "1500");   // the file takes 1.5 s to read (a slow drive)
+        QElapsedTimer t;
+        t.start();
+        bool started = false;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, wav3));
+        const qint64 startMs = t.elapsed();
+        check(started && startMs < 700 && callBool(tool, "isBusy"),
+              QStringLiteral("TRANSCRIPTION-6: starting a transcription does not wait for the file to be read"), QString::number(startMs));
+        QMetaObject::invokeMethod(tool, "cancelTranscription", Qt::DirectConnection);
+        check(!callBool(tool, "isBusy"), QStringLiteral("TRANSCRIPTION-12: Cancel while the file is read ends the run at once"));
+        qunsetenv("QB_SPEECH_READ_MS");
+        settle(1800);   // (the worker's late answer is dropped)
+        check(!callBool(tool, "isBusy") && !callBool(tool, "isTranscribingRecording"), QStringLiteral("... and the late answer starts nothing"));
+        qputenv("QB_SPEECH_LOAD_MS", "2500");   // the model takes 2.5 s to load
+        t.restart();
+        started = false;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, wav3));
+        settle(400);
+        QMetaObject::invokeMethod(tool, "cancelTranscription", Qt::DirectConnection);
+        const bool freed = !callBool(tool, "isBusy");
+        check(started && freed && t.elapsed() < 1500,
+              QStringLiteral("TRANSCRIPTION-12: Cancel while the model loads returns at once"), QString::number(t.elapsed()));
+        qunsetenv("QB_SPEECH_LOAD_MS");
+        // a new run right after: it must not be disturbed by the answers of the cancelled one
+        settle(300);
+        started = false;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, wav3));
+        const bool ended = waitFor([tool] { return !callBool(tool, "isBusy"); }, 30000);
+        const QString text3 = wav3.left(wav3.size() - 4) + QStringLiteral(".txt");
+        check(started && ended && QFileInfo::exists(text3), QStringLiteral("... and the next run after it completes with its text"));
+        writeWav(audio, 2);
+    }
+
     // ================================================================ the add-on: its model replaces large-v3-turbo, and the way back
     {
         const QString standard = speechtest::installCatalogModel();
@@ -468,6 +506,17 @@ int main(int argc, char **argv)
                   QStringLiteral("a model that hears nothing in the test recording is refused"), m);
             // a good one
             const QString good = writeModel(dir + QStringLiteral("/mymodel.bin"), "GOOD");
+            // TRANSCRIPTION-13: the program's memory rule decides before the check process starts: no memory, no check
+            {
+                qb::sysmem::Figures none;
+                none.total = qint64(8) << 30;
+                none.available = 0;
+                qb::sysmem::setFakeRam(none);
+                m = choose(good);
+                qb::sysmem::clearFakeRam();
+                check(!m.contains(QLatin1String("passed")) && m.contains(QLatin1String("not checked now")) && callString(tool, "installedModelFile") != good,
+                      QStringLiteral("TRANSCRIPTION-13: with no memory free the check does not start (the memory rule)"), m);
+            }
             m = choose(good);
             check(m.contains(QLatin1String("passed")) && callString(tool, "installedModelFile") == good,
                   QStringLiteral("a good model passes the test transcription and replaces large-v3-turbo"), m);
