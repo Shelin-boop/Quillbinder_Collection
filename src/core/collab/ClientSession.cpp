@@ -502,7 +502,8 @@ bool ClientSession::placeFiles(const QJsonArray &files, QString *error)
             QString err;
             const QString hash = f.value(QStringLiteral("hash")).toString(); // (0.100.0, AU-25: copied into place in pieces)
             if (!isHashHex(hash) || !m_outbox->blobs().has(hash)
-                || !batch.stageFile(m_cfg.folder + QLatin1Char('/') + path, m_outbox->blobs().path(hash), path, QStringLiteral("Live Sync"), &err)) {
+                || !batch.stageFile(m_cfg.folder + QLatin1Char('/') + path, m_outbox->blobs().path(hash), path, QStringLiteral("Live Sync"), &err,
+                                 true)) { // (S-F07: the host's file as it lies on its disk, encrypted already in an encrypted project: never sealed again)
                 if (error)
                     *error = err;
                 batch.drop();
