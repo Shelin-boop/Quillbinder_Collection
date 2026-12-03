@@ -444,6 +444,29 @@ a tag points elsewhere), none changed except where said here.
 - **Baseline on 6.12.1** (before these changes): every suite passed except `secwatch`, `v0920` and `v0913`, which followed
   from the new runtime.
 
+## Kokoro for Read Aloud (0.100.0, item 141)
+
+- **Parts**: `engines/kokoro/` builds `libqbkokoro` (C++17, no Qt; `src/tools/QbKokoro.h` is its C interface, version 1): the text to phonemes
+  (espeak-ng's C API, `espeak_TextToPhonemes` with IPA and ties, then the mapping to Kokoro's 114 symbols in `phonemize.cpp`), the NumPy `.npz`
+  reader for the voices (stored entries only), and ONNX Runtime's C API loaded with dlopen (`OrtGetApiBase`). `src/core/KokoroEngine.*` loads
+  it with QLibrary; `ai::Model` routes catalog kind `QBAI_TTS_KOKORO` (engine "kokoro") to it, libqbai refuses kind 4. The package
+  `addons/kokoro-engine` (`stage.sh`) holds `libqbkokoro.so.1`, its own `libonnxruntime.so.1`, `engine/espeak-ng-data` (about 1.3 MB) and the
+  licenses; `tools/get-espeak.sh` builds espeak-ng static (no Sonic: a libsonic loaded from outside the engine's folder makes libqbai refuse to load).
+- **The run**: tokens are `[0] + ids + [0]` (int64, at most 510 ids per piece; longer text is cut at blanks), the style is the voice array's row of
+  the token count (float 1x256), the speed a float; the output is 24,000 Hz mono. The test switches `QB_KOKORO_ENGINE_LIB`, `QB_KOKORO_ESPEAK_DATA`
+  and `QB_KOKORO_ORT_LIB` name the files; `tests/data/fake-kokoro.onnx` (made by `tests/make-fake-kokoro.py`) makes one sample per token.
+- **For the page (P5)**: `Settings::engine` ("auto", "qwen", "kokoro"), `engineIds()`, `engineLabel()`, `chooseEngine()` (reason: setting, slow, memory,
+  only-kokoro, default, none; with a text), `controlsFor(kokoro)` (the controls to hide), `speedTestModel()`, the Session's `usedModelId()`,
+  `engineReason()` and the signal `engineChanged`, and `kokoroEngineUsable()`.
+- **Windows**: ONNX Runtime's Windows library (`onnxruntime.dll`, same C API), espeak-ng built static with MSVC or MinGW (its C API is the same; the
+  data folder is the same files), `qbkokoro.dll` from the same CMake target, QLibrary instead of the `.so` name (`QBKOKORO_LIBRARY_WINDOWS`);
+  `get-espeak.sh` has no Windows counterpart yet. Paths to the model files must be passed as UTF-8 (the engine converts to wide characters for ONNX Runtime).
+- **Android**: ONNX Runtime's Android AAR (`libonnxruntime.so` per ABI, same C API), espeak-ng cross-built static per ABI with the NDK; the
+  data files go into the package folder, not APK assets (espeak-ng reads real files). The library is loaded from the app's native-library folder.
+  Not planned in this package: both need their own build scripts (no Windows or Android build of espeak-ng exists here).
+- **License**: espeak-ng is GPL-3.0-or-later and sits in the same process as the program (Apache-2.0) through the package: the package carries its
+  license text and source reference; the maintainer should confirm this is acceptable.
+
 ## The security watch (2026-11-21)
 
 - **What**: `.github/workflows/security-watch.yml` runs `tools/security-watch.py` once a day (04:37 UTC) on the

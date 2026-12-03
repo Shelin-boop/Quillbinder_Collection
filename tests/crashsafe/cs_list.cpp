@@ -216,6 +216,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-J03"), QStringLiteral("Read Aloud: Pause and Stop"), 60, 60, QString(), caseSJ03, false},
         {QStringLiteral("S-J04"), QStringLiteral("Read Aloud: a voice the model lacks is greyed"), 45, 45, QString(), caseSJ04, false},
         {QStringLiteral("S-J05"), QStringLiteral("Read Aloud: a model that does not fit is refused with its reason"), 60, 60, QString(), caseSJ05, false},
+        {QStringLiteral("S-J06"), QStringLiteral("Read Aloud: Kokoro chosen in the settings reads (the engine of low-end computers)"), 60, 60, QString(), caseSJ06, false},
         // ---- data safety
         {QStringLiteral("S-D01"), QStringLiteral("Autosave while typing on the large project"), 510, 510, QString(), caseSD01, true},
         {QStringLiteral("S-D01e"), QStringLiteral("Autosave while typing on the large project (encrypted project)"), 673, 673, QString(), caseSD01, true},

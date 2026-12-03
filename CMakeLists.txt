@@ -462,6 +462,8 @@ endif()
 # (tools/get-ai-engine.sh). The program does not link it (it opens it with QLibrary); Linux only in this part.
 if(UNIX AND NOT APPLE AND NOT ANDROID)
   add_subdirectory(engines/qbai)
+  # 0.100.0: libqbkokoro (Read Aloud's Kokoro for low-end computers): built when espeak-ng is there (tools/get-espeak.sh)
+  add_subdirectory(engines/kokoro)
 endif()
 
 # Importers (src/import/ImporterApi.h): .doc files and web pages, add-ons as well (addons/import-*).

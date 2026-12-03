@@ -533,7 +533,7 @@ int main(int argc, char **argv)
                         packs += 100;
                 }
             langs.sort();
-            check(packs == 7 && langs == QStringList({"de", "en", "es", "fr", "it", "pt", "ru"}) && own.ofKinds({QStringLiteral("tts")}).size() == 1
+            check(packs == 7 && langs == QStringList({"de", "en", "es", "fr", "it", "pt", "ru"}) && [&] { int n = 0; for (const ai::CatalogModel &m : own.ofKinds({QStringLiteral("tts")})) n += m.engine != QLatin1String("kokoro"); return n; }() == 1
                       && own.ofKinds({QStringLiteral("voicepack")}).size() == 7,
                   QStringLiteral("the catalog has seven voice packs, one per Qwen language, and they are no \"tts\" models"), QString::number(packs));
 

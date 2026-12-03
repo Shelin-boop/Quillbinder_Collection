@@ -474,6 +474,18 @@ Help > Add to / Remove from Application Menu with a fake AppImage in a temporary
 updater's `.before-update` copy), the full AppImage's window and `quillbinder --install-folder` (with and without display,
 needs `build/quillbinder`), the start script and the download page's size note.
 
+## v0100i and models7 (0.100.0, item 141: Kokoro)
+
+`tests/v0100i_tests.cpp` (C++, 89 checks): the catalog entries and their agreement with `tools/models/models-7.json`, the automatic choice (a slow
+speed test, the memory rule, the setting, only Kokoro installed, German voices, Spanish without Kokoro), the controls and the setting, the
+phonemizer on fixed English and German sentences (stable phoneme strings, every symbol in Kokoro's vocabulary, the respelling before phonemizing),
+the model route with `tests/data/fake-kokoro.onnx` (tokens, speed and the style row are read back from the PCM; cancel, unknown voice, more than 510
+tokens, bad voices files), a reading through the Session and the fall back to Kokoro when Qwen3-TTS cannot be loaded. libqbai is loaded first: the
+system's libespeak-ng (used when `build/espeak-ng` is missing) brings a libsonic that libqbai refuses to meet. A part whose files are missing prints
+SKIP; the real-model check runs when `QB_V0100I_REAL_DIR` (English: `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin`) and `QB_V0100I_REAL_DE_DIR`
+(`kokoro-de-<voice>.int8.onnx`, `voices-de-<voice>.npz`) are set (on a VM). `tests/models7_tests.py` (Python, 17 checks) checks the workflow, the
+definitions, the pins and the catalog. The system-test case S-J06 (`cs_new099c.cpp`) reads with Kokoro chosen.
+
 ## The suites
 
     QB_SUITES="v040 m13" QB_SAMPLE=10 tools/run-all-tests.sh build/test-results-x11 x11   # the default run

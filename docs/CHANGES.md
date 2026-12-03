@@ -5,6 +5,20 @@ Manual in the program) describes every function.
 
 ## 0.100.0 beta
 
+**Read Aloud: Kokoro for slower computers (item 141, engine and core; the page follows in another package)**
+
+- **Kokoro-82M (8-bit)** reads English and German on computers that are too slow or have too little memory for Qwen3-TTS: about 100 MB, two voices
+  in English (Female 1 and Male 1) and one each in German (Victoria and Martin). Release `models-7`, made on GitHub by `models-7.yml`: the English
+  files are downloaded and checked by their SHA-256, the German voices are exported to ONNX and quantized, and each voice is checked by a synthesis
+  (sound of 1 to 12 seconds, loud enough, no clipping); a German failure never stops the English files. The catalog lists the three models as not
+  published yet until the release exists.
+- **Automatic choice**: Qwen3-TTS reads unless its speed test says it is slower than real time or it does not fit the memory; then Kokoro reads
+  (when installed). The setting `engine` (Automatic, Qwen3-TTS, Kokoro) overrides. Kokoro has no style, emotion, expression, liveliness or seed;
+  speed, pitch and pauses work as before. The core API for the page: `Settings::engine`, `chooseEngine`, `controlsFor`, `speedTestModel`.
+- **The engine package "Kokoro Engine"** (`libqbkokoro`, ONNX Runtime and espeak-ng's data for English and German, about 20 MB) turns the text to
+  phonemes with espeak-ng (GPL-3.0-or-later, built static) and runs the model; it is installed with the first Kokoro model.
+- The pronunciation list is applied before the text is phonemized. New suites `v0100i` (C++) and `models7` (Python), a system-test case S-J06.
+
 **Read Aloud: one model, more control (engine and core)**
 
 - **One model**: Qwen3-TTS 1.7B (Q8_0). Pocket TTS and its libraries (llama.cpp's libmtmd) left the AI engine package, the catalog, the license list and the manual; the smaller Qwen3-TTS models are no longer offered. The engine's interface is version 3 (temperature, pitch); versions 1 and 2 are still served. The settings of 0.99.0 move over; the files of the models no longer offered are listed (path, size) so that they can be removed.

@@ -64,12 +64,13 @@ check("models.json: format 1, release models-5", built_in["format"] == 1 and bui
 # 0.100.0: the program's catalog dropped the models it no longer offers (Pocket TTS, Qwen 0.6B and 1.7B Q4); the definitions of the
 # release models-5 still list them (the release is not changed), so the order is compared for the ids the program keeps; the style
 # packs of the release models-6 (tests/models6_tests.py) are listed after them
-kept = [m["id"] for m in built_in["models"] if "stylepack" not in m["kinds"]]
+# (the Kokoro entries of the release models-7 come after, tests/v0100i_tests.cpp and tests/models7_tests.py check them)
+kept = [m["id"] for m in built_in["models"] if "stylepack" not in m["kinds"] and m["engine"] != "kokoro"]
 check("models.json has the same ids in the same order as the definitions (those it still offers; the style packs of models-6 after them)",
       kept == [m["id"] for m in models if m["id"] in kept] and set(kept) < set(by_id) and not any(i.startswith("pocket-tts") for i in kept))
 kinds = {k for m in models for k in m["kinds"]}
 check("kinds are handwriting, wordlist, tts and voicepack", kinds == {"handwriting", "wordlist", "tts", "voicepack"}, kinds)
-check("engines are onnx, pocket-tts, qwen3-tts or none (word lists)", {m["engine"] for m in models} == {"onnx", "pocket-tts", "qwen3-tts", ""})
+check("engines are onnx, pocket-tts, qwen3-tts or none (word lists)", {m["engine"] for m in models} == {"onnx", "pocket-tts", "qwen3-tts", ""})  # (this release only)
 for m in models:
     names = [f["name"] for f in m["files"]]
     ok = (m["model"] in names and (not m.get("extra") or m["extra"] in names) and len(set(names)) == len(names)

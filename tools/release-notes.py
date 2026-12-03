@@ -93,6 +93,9 @@ def addon_note(f):
     if f.startswith("handwriting-engine"):
         return (" The engine of handwriting recognition (ONNX Runtime). The settings page of Handwriting installs it; this file "
                 "is for a computer without a connection. It holds no models.")
+    if f.startswith("kokoro-engine"):
+        return (" The engine of Kokoro, the small reading voice of Read Aloud for slower computers (ONNX Runtime and espeak-ng). The "
+                "settings page of Read Aloud installs it; this file is for a computer without a connection. It holds no models.")
     return ""
 
 

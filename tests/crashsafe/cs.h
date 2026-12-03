@@ -259,6 +259,7 @@ void caseSJ01();
 void caseSJ02();
 void caseSJ03();
 void caseSJ04();
+void caseSJ06();                          // Read Aloud with Kokoro chosen
 void caseSJ05();                          // the .qbx, or the .scriv
 // 0.99.0 (cs_livesync.cpp): Live Sync between real programs; (cs_new099d.cpp) three things of the version through the window
 void caseSF01();
