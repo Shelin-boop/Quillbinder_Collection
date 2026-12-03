@@ -42,8 +42,6 @@ Manual in the program) describes every function.
   Range), the bytes already there go into the SHA-256, and the whole file is checked at the end; finished parts of a file in parts are checked again and not fetched
   again. A server that answers 200 or 416 gets a fresh start of that file.
 - Checks: suite `v0100f` (49 checks, with a local HTTP server that does ranges, one that does not and one that answers 416); the tablet fit test has the new windows.
-## 0.100.0 (in work)
-
 **Live Sync faults, part a (system test S-F04 to S-F08; audit AU-25, AU-26)**
 
 - Fix (S-F06): **a shared project opened with Live Sync off is read-only in every place that edits**: the text and notes editors take no keys (before, they took keys and the save said "Saved" while nothing was written), the title field, and the commands that change the binder (new document and folder, rename, move, trash, duplicate, split, merge, convert, group, import) are off, and the status bar says why. The same holds for a device with the Reader role, and the editors follow the role when it changes.
@@ -54,8 +52,6 @@ Manual in the program) describes every function.
 - Fix (AU-25): **a big file that Live Sync places into a project (the host's and the copies' media) is copied from the received file in pieces** (1 MiB), no longer read whole into memory first. An encrypted project, or a window of the project in the same program, still passes the content through memory.
 - Fix (AU-26): **the wallet's secrets and the device key leave no plain copy behind**: the buffers that held them (the master passphrase as bytes, the text sealed into the file, the entries replaced or removed, the device key as it is loaded) are overwritten when they are no longer needed.
 - System test (no change for a writer): S-F04 to S-F08 pass; the new suite `v0100a` (a read-only follower's editors, `SaveBatch::stageFile`, the wallet).
-## 0.100.0 (in work)
-
 **Live Sync faults, part b (system test S-F01, S-F03, U-29; audit AU-21 to AU-24)**
 
 - Fix (S-F01): **the pairing window of the second device to press Codes Match says "Paired"**, not "Waiting for the other device to confirm..." (the waiting text was set after the pairing had finished).
