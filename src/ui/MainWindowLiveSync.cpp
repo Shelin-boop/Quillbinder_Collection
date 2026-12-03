@@ -595,13 +595,25 @@ void MainWindow::liveSyncDraftAction(livesync::DraftAction *a)
         emit control.draftNote(tr("Nothing was changed: the snapshot of the present text could not be made (%1).").arg(err));
         return;
     }
+    // (0.100.0, S-F08) the text this window shows is what the host holds now. After the lock was lost, this window's text stayed what it
+    // had typed (it was handed over and kept as a draft), because a text that was edited here is never read anew while its undo steps
+    // are there; the files moved on to the other device's text. The window compares its new text with what it read last, so the draft's
+    // text, equal to the stale one, was taken for "no change" and nothing reached the host. What was handed over is not unsaved any
+    // more: the steps are dropped and the text is read again.
+    {
+        QTextDocument *shown = m_project->docs()->text(a->docId);
+        shown->setModified(false);
+        shown->clearUndoRedoStacks();
+        m_project->docs()->reload(a->docId);
+    }
     QTextCursor c(m_project->docs()->text(a->docId));
     c.beginEditBlock();
     c.select(QTextCursor::Document);
     c.removeSelectedText();
     c.insertFragment(QTextDocumentFragment(&draft));
     c.endEditBlock();
-    if (!m_project->save(&err)) {
+    const bool savedOk = m_project->save(&err);
+    if (!savedOk) {
         emit control.draftNote(tr("The draft's text could not be saved: %1").arg(err));
         return;
     }
