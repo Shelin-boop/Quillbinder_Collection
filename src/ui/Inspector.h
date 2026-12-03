@@ -60,6 +60,9 @@ public:
     // Inspect > Go to Synopsis / Go to Document Notes); false when there is nothing to write in (no document)
     bool focusSynopsis();
     bool focusNotes();
+    // 0.100.0 (S-F06): the synopsis, the title and the comment cards take no input while this device may not change the shared
+    // project, and again when it may
+    void refreshLiveReadOnly();
     int currentTab() const;
     // Tabs of writing tools (tool interface 1.1, 0.61): their buttons sit at the left end
     // of the row; their numbers follow Objects in the order they were added.

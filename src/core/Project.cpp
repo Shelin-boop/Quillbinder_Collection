@@ -2421,6 +2421,8 @@ void Project::acknowledgeIndexOnDisk()
 
 bool Project::canChange(const QString &resource) const { return !m_follower || m_follower->canChange(resource); }
 
+bool Project::liveReadOnly() const { return m_follower && m_follower->isFixedReadOnly(); }
+
 void Project::beginRemoteApply()
 {
     if (m_remoteApply++ == 0 && m_follower)

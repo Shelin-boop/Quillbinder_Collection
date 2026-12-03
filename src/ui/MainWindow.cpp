@@ -2582,7 +2582,7 @@ void MainWindow::updateActions()
                           "saveAs", "saveCopyScrivener", "saveCopyQuillbinder"})
         a[QLatin1String(k)]->setEnabled(has);
     // 0.100.0 (S-F06): a shared project this device may not change (Live Sync off, Reader role): nothing that changes it is offered
-    if (has && m_project->follower() && m_project->follower()->isReadOnly())
+    if (has && m_project->follower() && m_project->follower()->isFixedReadOnly())
         for (const char *k : {"newText", "newFolder", "trash", "duplicate", "rename", "split", "splitTitle", "merge", "toFolder", "toText", "group",
                               "moveUp", "moveDown", "moveLeft", "moveRight", "sheetToObject", "emptyTrash", "importFiles", "importWebPage",
                               "importSplit"})

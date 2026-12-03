@@ -12,6 +12,9 @@
 #include "core/SaveBatch.h"
 #include "core/collab/Gate.h"
 #include "core/crypto/Wallet.h"
+#include "ui/Corkboard.h"
+#include "ui/Inspector.h"
+#include "ui/Outliner.h"
 #include "ui/TextEditor.h"
 
 #include <QApplication>
@@ -19,6 +22,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QRandomGenerator>
 #include <QTemporaryDir>
 #include <QTextDocument>
@@ -145,6 +150,113 @@ static void testReadOnlyEditors(const QString &tmp)
     check(ed.isReadOnly() && notes.isReadOnly(), QStringLiteral("... and read-only again when the role says so"));
     ed.setProjectDocument(p.get(), item, p->docs()->text(docId));
     check(ed.isReadOnly(), QStringLiteral("the document shown again stays read-only"));
+    // S-F01: a state that passes (not connected, being brought up to date) keeps the editors open for keys: what is typed there is
+    // kept as a draft (read-only editors lost the keys typed in a moment of reconnecting)
+    follower.setReadOnly(true, QStringLiteral("this device is not connected to the host"), false);
+    TextEditor::refreshLiveReadOnly(p.get());
+    check(follower.isReadOnly() && !follower.isFixedReadOnly() && !p->liveReadOnly(), QStringLiteral("a passing read-only state is not a fixed one"));
+    check(!ed.isReadOnly() && !notes.isReadOnly(), QStringLiteral("... the editors keep taking keys"));
+    follower.setReadOnly(true, QStringLiteral("this device has read-only access to the project"));
+    TextEditor::refreshLiveReadOnly(p.get());
+    check(follower.isFixedReadOnly() && ed.isReadOnly() && notes.isReadOnly(), QStringLiteral("... and a fixed one (the Reader role) closes them again"));
+    follower.setReadOnly(true, QStringLiteral("connection lost"), false);
+    TextEditor::refreshLiveReadOnly(p.get());
+    check(!ed.isReadOnly(), QStringLiteral("... and they open again when only a passing state is left"));
+}
+
+// ---- S-F06's follow-up: the inspector's fields, the corkboard's cards and the outliner's columns
+static void testReadOnlySurfaces(const QString &tmp)
+{
+    QString err;
+    QString file, docId;
+    {
+        auto p = Project::create(tmp + QStringLiteral("/ro2"), QStringLiteral("Shared"), &err);
+        if (!p) {
+            check(false, QStringLiteral("the second project is made"), err);
+            return;
+        }
+        BinderItem *a = p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("One"));
+        a->synopsis = QStringLiteral("A line.");
+        docId = a->id;
+        p->docs()->text(a->id)->setPlainText(QStringLiteral("Words."));
+        p->save(&err);
+        file = p->indexPath();
+    }
+    collab::Follower follower;
+    follower.setReadOnly(true, QStringLiteral("Live Sync is turned off on this device"));
+    auto p = Project::open(file, &err, &follower);
+    check(bool(p), QStringLiteral("the project opens as a follower (second)"), err);
+    if (!p)
+        return;
+    BinderItem *item = p->item(docId);
+    check(p->liveReadOnly(), QStringLiteral("Project::liveReadOnly follows the follower"));
+
+    // the inspector
+    Inspector insp;
+    insp.setProject(p.get());
+    insp.setItem(item);
+    auto *title = insp.findChild<QLineEdit *>(QStringLiteral("cardTitle"));
+    auto *syn = insp.findChild<QPlainTextEdit *>(QStringLiteral("synopsisEdit"));
+    check(title && syn && title->isReadOnly() && syn->isReadOnly(), QStringLiteral("the inspector's title and synopsis take no input"));
+    auto *notes = insp.findChild<TextEditor *>(QStringLiteral("documentNotes"));
+    check(notes && notes->isReadOnly(), QStringLiteral("... nor does the document notes' editor of the inspector"));
+    follower.setReadOnly(false);
+    insp.refreshLiveReadOnly();
+    TextEditor::refreshLiveReadOnly(p.get());
+    check(title && syn && notes && !title->isReadOnly() && !syn->isReadOnly() && !notes->isReadOnly(),
+          QStringLiteral("the inspector's fields take input again when the follower may write"));
+    follower.setReadOnly(true, QStringLiteral("Reader"));
+    insp.refreshLiveReadOnly();
+    check(title && syn && title->isReadOnly() && syn->isReadOnly(), QStringLiteral("... and none again when the role says so"));
+
+    // the outliner: no editor opens in an editable column
+    Outliner ol;
+    ol.resize(900, 400);
+    ol.setProject(p.get());
+    ol.setContent({}, {item});
+    ol.show();
+    qApp->processEvents();
+    const QModelIndex idxTitle = ol.model()->index(0, BinderModel::ColTitle);
+    const QModelIndex idxLabel = ol.model()->index(0, BinderModel::ColLabel);
+    check(idxTitle.isValid() && !(ol.model()->flags(idxTitle) & Qt::ItemIsEditable) && !(ol.model()->flags(idxLabel) & Qt::ItemIsEditable),
+          QStringLiteral("the outliner's title and label columns are not editable"));
+    ol.edit(idxTitle);
+    check(ol.indexWidget(idxTitle) == nullptr, QStringLiteral("... and an edit asked for opens no editor"));
+    follower.setReadOnly(false);
+    check((ol.model()->flags(idxTitle) & Qt::ItemIsEditable) && (ol.model()->flags(idxLabel) & Qt::ItemIsEditable),
+          QStringLiteral("the columns are editable again when the follower may write"));
+    ol.edit(idxTitle);
+    check(ol.indexWidget(idxTitle) != nullptr, QStringLiteral("... and the editor opens"));
+    follower.setReadOnly(true, QStringLiteral("Reader"));
+    ol.refreshLiveReadOnly();
+    qApp->processEvents();
+    check(ol.indexWidget(idxTitle) == nullptr, QStringLiteral("an edit open when the role changes ends without a write"));
+    ol.hide();
+
+    // the corkboard: a card's title and synopsis do not open for editing
+    Corkboard cork;
+    cork.resize(800, 500);
+    cork.setProject(p.get());
+    cork.setContent({}, {item});
+    cork.show();
+    qApp->processEvents();
+    auto editorsOpen = [&] {
+        int n = 0;
+        for (QLineEdit *e : cork.viewport()->findChildren<QLineEdit *>())
+            n += e->isVisible();
+        for (QPlainTextEdit *e : cork.viewport()->findChildren<QPlainTextEdit *>())
+            n += e->isVisible();
+        return n;
+    };
+    cork.editTitleOf(item);
+    check(editorsOpen() == 0, QStringLiteral("a read-only follower: a corkboard card opens no title editor"));
+    follower.setReadOnly(false);
+    cork.editTitleOf(item);
+    check(editorsOpen() == 1, QStringLiteral("... and it opens when the follower may write"));
+    follower.setReadOnly(true, QStringLiteral("Reader"));
+    cork.refreshLiveReadOnly();
+    check(editorsOpen() == 0, QStringLiteral("a card edit open when the role changes ends"));
+    check(item->title == QStringLiteral("One"), QStringLiteral("... and the title is as it was"));
 }
 
 // ---- AU-26
@@ -200,6 +312,7 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     testStageFile(tmp.path());
     testReadOnlyEditors(tmp.path());
+    testReadOnlySurfaces(tmp.path());
     testWallet(tmp.path());
     std::printf("%d pass\n%d failure(s)\n", passes, failures);
     return failures ? 1 : 0;

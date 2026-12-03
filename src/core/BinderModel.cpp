@@ -319,6 +319,9 @@ Qt::ItemFlags BinderModel::flags(const QModelIndex &index) const
     }
     if (!it->isRootFolder())
         f |= Qt::ItemIsDragEnabled;
+    // 0.100.0 (S-F06): a project this device may not change takes no input in the outliner's columns (nor a rename in the binder)
+    if (m_project->liveReadOnly())
+        f &= ~(Qt::ItemIsEditable | Qt::ItemIsUserCheckable);
     return f;
 }
 

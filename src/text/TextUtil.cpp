@@ -35,7 +35,7 @@ static double contrastOf(const QColor &a, const QColor &b)
 }
 
 // 0.100.0 (U-29): the default red of an inline annotation, made lighter on a dark editor (darker on a light one) until its text
-// reaches 4.5 : 1 on the mark over the editor's background; a color the writer chose is shown as it is
+// reaches 4.8 : 1 (a margin over 4.5 : 1, because the painted mark differs a little from this blend) on the mark over the editor's background; a color the writer chose is shown as it is
 static QColor readableAnnotation(const QColor &ink)
 {
     if (!qGuiApp) // (a program without a window system: no editor)
@@ -47,7 +47,7 @@ static QColor readableAnnotation(const QColor &ink)
     const QColor behind = QColor::fromRgbF(base.redF() * (1 - a) + ink.redF() * a, base.greenF() * (1 - a) + ink.greenF() * a,
                                            base.blueF() * (1 - a) + ink.blueF() * a);
     QColor c = ink;
-    for (int i = 0; i < 30 && contrastOf(c, behind) < 4.5; ++i)
+    for (int i = 0; i < 40 && contrastOf(c, behind) < 4.8; ++i)
         c = luminanceOf(base) < 0.5 ? c.lighter(108) : c.darker(108);
     return c;
 }

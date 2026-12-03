@@ -19,6 +19,10 @@
 #include "import/Compare.h"
 #include "import/CompareFiles.h"
 #include "ui/MainWindow.h"
+#include "ui/Corkboard.h"
+#include "ui/EditorPane.h"
+#include "ui/Inspector.h"
+#include "ui/Outliner.h"
 #include "ui/TextEditor.h"
 
 #include <QApplication>
@@ -398,6 +402,16 @@ void LiveSyncGlue::onState()
         }
     }
     TextEditor::refreshLiveReadOnly(m_project); // (0.100.0, S-F06) the Reader role comes and goes
+    if (m_window->m_inspector)
+        m_window->m_inspector->refreshLiveReadOnly(); // ... and the synopsis, the title and the comment cards with it
+    for (EditorPane *pane : m_window->m_panes)
+        if (pane) {
+            pane->refreshHeader();
+            if (pane->corkboard())
+                pane->corkboard()->refreshLiveReadOnly();
+            if (pane->outliner())
+                pane->outliner()->refreshLiveReadOnly();
+        }
     m_window->updateActions();
 }
 

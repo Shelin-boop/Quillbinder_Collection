@@ -1302,7 +1302,7 @@ void EditorPane::refreshHeader()
         BinderItem *it = m_items.first();
         if (!m_title->hasFocus())
             m_title->setText(it->title);
-        m_title->setReadOnly(m_project && m_project->follower() && m_project->follower()->isReadOnly()); // (0.100.0, S-F06)
+        m_title->setReadOnly(m_project && m_project->follower() && m_project->follower()->isFixedReadOnly()); // (0.100.0, S-F06)
         m_iconButton->setIcon(icons::forItem(m_project, it));
     } else {
         m_title->setText(tr("%Ln document(s)", "", int(m_items.size())));

@@ -32,10 +32,11 @@ QStringList Follower::refusedPaths() const
     return m_refused;
 }
 
-void Follower::setReadOnly(bool on, const QString &reason)
+void Follower::setReadOnly(bool on, const QString &reason, bool fixed)
 {
     QMutexLocker l(&m_lock);
     m_readOnly = on;
+    m_readOnlyFixed = on && fixed;
     m_readOnlyReason = on ? reason : QString();
 }
 
