@@ -1104,8 +1104,9 @@ void HostSession::onCommit(Peer *p, const QJsonObject &m)
     for (const FileOp &f : files) {
         if (f.kind != FileOp::Put)
             continue;
-        QByteArray bytes;
-        if (!m_incoming.read(f.hash, &bytes, &err) || !batch.stage(m_folder + QLatin1Char('/') + f.path, bytes, f.path, QStringLiteral("Live Sync"), &err)) {
+        // (0.100.0, AU-25: a received file is copied into place in pieces, not read whole)
+        if (!isHashHex(f.hash) || !m_incoming.has(f.hash)
+            || !batch.stageFile(m_folder + QLatin1Char('/') + f.path, m_incoming.path(f.hash), f.path, QStringLiteral("Live Sync"), &err)) {
             staged = false;
             break;
         }

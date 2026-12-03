@@ -499,10 +499,10 @@ bool ClientSession::placeFiles(const QJsonArray &files, QString *error)
         }
         const QString kind = f.value(QStringLiteral("kind")).toString();
         if (kind == QLatin1String("put")) {
-            QByteArray bytes;
             QString err;
-            if (!m_outbox->blobs().read(f.value(QStringLiteral("hash")).toString(), &bytes, &err)
-                || !batch.stage(m_cfg.folder + QLatin1Char('/') + path, bytes, path, QStringLiteral("Live Sync"), &err)) {
+            const QString hash = f.value(QStringLiteral("hash")).toString(); // (0.100.0, AU-25: copied into place in pieces)
+            if (!isHashHex(hash) || !m_outbox->blobs().has(hash)
+                || !batch.stageFile(m_cfg.folder + QLatin1Char('/') + path, m_outbox->blobs().path(hash), path, QStringLiteral("Live Sync"), &err)) {
                 if (error)
                     *error = err;
                 batch.drop();
