@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The rest of the audit (0.100.0, REST-1 to 12, suite `v0100t`)
+
+- `Passphrase.cpp`: a letter run of 3 or more is "in a word" (2.3 bits a letter) when two or more such runs exist, or when it alone looks like a word
+  (`wordLike`: no capitals in its script, or all small / all capitals / one capital first, a fifth of the letters vowels, at most 4 consonants in a row).
+  A word of the EFF list costs log2(list size) in the cheapest reading (the suggestion draws from it).
+- `KeyStore.cpp`: `gaveUpAt` (not a session flag any more): reads wait out 5 minutes after a timeout, a late answer of the abandoned job clears it, Write and
+  Remove always try. A write that timed out and is taken late is deleted again (`writeSeq` per entry: a newer write of the entry stays). `thread_local waiting`
+  refuses a second request that starts from the event loop of the first. `ProjectCrypto.cpp` takes `deviceRingLock` only around ring calls, never around the store.
+- `CrashDialogs.cpp`: `g_encryptedSeen` (sticky for the session); the recent-project actions carry the property `qbSensitive`.
+- The Read Aloud page's `shown()` sets `presetId` only when `controlsMatchPreset()`; the page's `m_presetId` stays the list's selection.
+
 ## The key store's wait (0.100.0, S-Z01)
 
 `SystemStore::run` (`core/crypto/KeyStore.cpp`) waits for QtKeychain's job in a local event loop; it used to wait without end, so a desktop whose Secret Service

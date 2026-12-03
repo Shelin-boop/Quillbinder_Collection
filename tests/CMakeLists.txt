@@ -810,6 +810,12 @@ add_executable(qb_v0100e_tests v0100e_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0100e_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0100e_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 
+# 0.100.0 (audit of the rest, REST-1 to 12): the passphrase check, the mind map's right button and wheel, the Read Aloud page, the dictionary
+# offer, the pronunciation list, the recent actions of a crash report (xvfb-run -a ./qb_v0100t_tests /tmp/shots)
+add_executable(qb_v0100t_tests v0100t_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0100t_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0100t_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+
 # 0.100.0, the key store's wait (S-Z01): a wallet that never answers (a private session bus and a silent wallet) (./qb_v0100d_tests)
 add_executable(qb_v0100d_tests v0100d_tests.cpp)
 target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)

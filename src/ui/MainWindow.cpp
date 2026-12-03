@@ -3152,7 +3152,9 @@ void MainWindow::rebuildRecentMenu()
 {
     m_recentMenu->clear();
     for (const QString &p : AppSettings::instance().recentProjects) {
-        m_recentMenu->addAction(QFileInfo(p).completeBaseName(), this, [this, p] { openProject(p); })->setToolTip(p);
+        QAction *a = m_recentMenu->addAction(QFileInfo(p).completeBaseName(), this, [this, p] { openProject(p); });
+        a->setToolTip(p);
+        a->setProperty("qbSensitive", true); // the crash report's recent actions never write the name of a project (REST-6)
     }
     if (m_recentMenu->isEmpty())
         m_recentMenu->addAction(tr("No recent projects"))->setEnabled(false);

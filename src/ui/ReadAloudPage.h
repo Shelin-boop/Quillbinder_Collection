@@ -44,7 +44,8 @@ class ReadAloudPage : public QWidget
 public:
     explicit ReadAloudPage(QWidget *parent = nullptr);
     void apply();                    // the widgets -> the settings
-    Settings shown() const;          // what the widgets show now
+    Settings shown() const;
+    bool controlsMatchPreset(const Settings &shownValues) const;          // what the widgets show now
     // the speed test of the model shown (also started when the choice changes)
     void measure();
     static QString languageLabel(const QString &code);

@@ -408,6 +408,13 @@ add-on's test transcription) with the fake engine (`QB_AI_ENGINE_LIB`); `tests/s
 the add-on is "installed and enabled" by a folder named `transcription-model` in `QB_TOOL_DATA`. Needs the build's `tool-plugins` (the speech add-on
 and `libqb-transcription-model.so`). `xvfb-run -a build/tests/qb_v0100g_tests /tmp/shots`.
 
+## v0100t (0.100.0: the audit of the rest, REST-1 to 12)
+
+`qb_v0100t_tests`: the passphrase check (one long word, words written together, a Chinese and a Russian phrase, three words of the suggested list, what keeps its value),
+the pronunciation list's cache, the mind map's lost right release / right press during a left drag / sideways swipe and Shift + wheel, the Read Aloud page's width
+(minimum size, readouts inside) and presets (a moved slider, Remove asks), the sub page's sideways scroll bar, the question after the dictionary download, the marked
+recent-project entries. The key store's late answers are in `v0100d` (needs `dbus-daemon`). Needs nothing else. `xvfb-run -a build/tests/qb_v0100t_tests /tmp/shots`.
+
 ## v0100p (0.100.0: the audit of Speech Transcription and Transcription Model, TRANSCRIPTION-1 to 15)
 
 `qb_v0100p_tests`: the real `quillbinder` answers `--check-asr-model` with an installed program update on record and leaves the loader's `state.json`

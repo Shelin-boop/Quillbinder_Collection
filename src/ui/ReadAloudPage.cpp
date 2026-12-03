@@ -4,12 +4,14 @@
 #include "ui/AiDownloads.h"
 #include "ui/AiEngineBar.h"
 #include "ui/AiModelForm.h"
+#include "ui/Ask.h"
 #include "ui/Language.h"
 #include "ui/OptionStorage.h"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -19,6 +21,7 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QStandardItemModel>
+#include <QMessageBox>
 #include <QVBoxLayout>
 #include <cmath>
 
@@ -151,10 +154,16 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     m_remove->setObjectName(QStringLiteral("raPresetRemove"));
     m_hide = new QPushButton(tr("Hide"), pbox);
     m_hide->setObjectName(QStringLiteral("raPresetHide"));
-    for (QPushButton *b : {m_add, m_save, m_copy, m_remove, m_hide})
+    // two rows, so that the buttons fit a narrow window (REST-9)
+    auto *buttons2 = new QHBoxLayout;
+    for (QPushButton *b : {m_add, m_save, m_copy})
         buttons->addWidget(b);
+    for (QPushButton *b : {m_remove, m_hide})
+        buttons2->addWidget(b);
     buttons->addStretch(1);
+    buttons2->addStretch(1);
     pl->addLayout(buttons);
+    pl->addLayout(buttons2);
     lay->addWidget(pbox);
 
     // ---- the reading
@@ -169,28 +178,30 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     auto addSlider = [&](const QString &label, const char *name, int lo, int hi, QSlider **out, const QString &tip, const QString &left,
                          const QString &right) {
         auto *row = new QWidget(rbox);
-        auto *h = new QHBoxLayout(row);
-        h->setContentsMargins(0, 0, 0, 0);
+        // the slider and its readout on top, the names of its two ends under it: no fixed widths beside the slider (REST-9)
+        auto *g = new QGridLayout(row);
+        g->setContentsMargins(0, 0, 0, 0);
+        g->setVerticalSpacing(0);
         auto *s = new QSlider(Qt::Horizontal, row);
         s->setObjectName(QLatin1String(name));
         s->setRange(lo, hi);
         s->setToolTip(tip);
         s->setTickPosition(QSlider::TicksBelow);
         s->setTickInterval(1);
-        s->setMinimumWidth(120);
+        s->setMinimumWidth(100);
         auto *l = new QLabel(left, row);
         auto *r = new QLabel(right, row);
-        l->setMinimumWidth(64);
-        r->setMinimumWidth(64);
-        l->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        r->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         auto *val = new QLabel(row);
-        val->setMinimumWidth(70);
+        val->setMinimumWidth(56);
         val->setObjectName(QLatin1String(name) + QStringLiteral("Value"));
         m_readouts << val;
-        h->addWidget(l);
-        h->addWidget(s, 1);
-        h->addWidget(r);
-        h->addWidget(val);
+        g->addWidget(s, 0, 0, 1, 2);
+        g->addWidget(val, 0, 2);
+        g->addWidget(l, 1, 0);
+        g->addWidget(r, 1, 1);
+        g->setColumnStretch(0, 1);
+        g->setColumnStretch(1, 1);
         rl->addRow(label, row);
         *out = s;
     };
@@ -479,9 +490,27 @@ Settings ReadAloudPage::shown() const
     s.innerPauseFactor = innerPauseSteps().value(m_inner->value(), 1.0);
     s.temperature = livelySteps().value(m_lively->value());
     s.seed = m_same->isChecked() ? 42 : -1;
-    s.presetId = m_presetId;
     s.clamp();
+    // REST-10: values moved away from the voice's own are not under its name any more (the toolbar ticks no voice then)
+    s.presetId = controlsMatchPreset(s) ? m_presetId : QString();
     return s;
+}
+
+bool ReadAloudPage::controlsMatchPreset(const Settings &shownValues) const
+{
+    const presets::Preset p = presets::byId(m_presetId);
+    if (!p.isValid())
+        return false;
+    // the values of a Settings as the sliders show them
+    auto sliderValues = [](const Settings &s) {
+        return QList<qint64>{qRound(s.speedValue() * 20), qRound(s.pitch * 20), qBound(0, qRound(s.sentencePauseMs / 50.0), 30),
+                             qBound(0, qRound(s.paragraphPauseMs / 100.0), 30), nearestIndex(innerPauseSteps(), s.innerPauseFactor),
+                             nearestIndex(livelySteps(), s.temperature), s.seed >= 0 ? 1 : 0, s.point().emotion, s.point().expression};
+    };
+    Settings ps = shownValues;
+    presets::apply(ps, p);
+    ps.clamp();
+    return ps.voice == shownValues.voice && sliderValues(ps) == sliderValues(shownValues);
 }
 
 presets::Preset ReadAloudPage::presetFromControls() const
@@ -542,6 +571,9 @@ void ReadAloudPage::removePreset()
 {
     const presets::Preset p = presets::byId(m_presetId);
     if (!p.isValid() || p.builtIn)
+        return;
+    // REST-10: it cannot be brought back
+    if (!ask::confirm(this, tr("Remove Voice"), tr("Remove the voice \"%1\"? This cannot be undone.").arg(p.name), tr("Remove")))
         return;
     const int row = m_presets->currentRow();
     presets::remove(p.id);

@@ -68,7 +68,7 @@ QString rememberPassphrase(const QString &fingerprint, const QByteArray &passphr
     case qc::KeyStore::Status::Denied:
         return QCoreApplication::translate("EncryptionPage", "The system's key store refused to keep the passphrase, so it is asked for once in each session.");
     default:
-        return QCoreApplication::translate("EncryptionPage", "The passphrase could not be kept in the system's key store, so it is asked for once in each session.");
+        return QCoreApplication::translate("EncryptionPage", "The passphrase could not be confirmed as kept in the system's key store, so it is asked for once in each session.");
     }
 }
 

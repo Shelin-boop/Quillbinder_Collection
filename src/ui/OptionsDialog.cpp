@@ -499,7 +499,7 @@ QWidget *OptionsDialog::subPages(int section, const QList<std::pair<QString, QWi
         auto *scroll = new QScrollArea(stack);
         scroll->setFrameShape(QFrame::StyledPanel);
         scroll->setWidgetResizable(true);
-        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded); // REST-9: a page wider than the window can be reached
         scroll->setWidget(p.second);
         stack->addWidget(scroll);
     }
@@ -3141,12 +3141,15 @@ void OptionsDialog::apply()
                 QMessageBox::information(this, tr("Language"),
                                          tr("The program speaks %1 from its next start.").arg(language::displayName(code)));
             // 0.100.0 (item 145): the spelling dictionary of that language is offered (when spell checking is on and the language
-            // has one that is not here yet); the writer's own spelling language stays unless it is English
+            // has one that is not here yet). REST-11: the language the texts are checked in changes only when the writer says so
+            // in a question of its own (the download alone does not decide it); the running editors are told then
             if (const dictionaries::Entry *e = dictionaries::forUi(code)) {
                 if (as.spellCheck && !dictionaries::installed(e->id) && !QB_TEST_ENV_SET("QB_NO_DIALOGS") && isVisible()
-                    && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))) {
+                    && dictoffer::offer(this, *e) && as.spellLanguage.startsWith(QLatin1String("en_"))
+                    && dictoffer::offerSwitchSpelling(this, *e, as.spellLanguage)) {
                     as.spellLanguage = e->spell;
                     as.save();
+                    as.notifyChanged();
                     if (m_spellLang)
                         fillSpellLanguages(e->spell);
                 }

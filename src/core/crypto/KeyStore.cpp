@@ -13,9 +13,14 @@
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QElapsedTimer>
+#include <QCursor>
+#include <QGuiApplication>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QThread>
 #include <QTimer>
 #include <atomic>
+#include <chrono>
 #include <memory>
 
 #ifdef QB_HAVE_QTKEYCHAIN
@@ -223,15 +228,41 @@ private:
         const int t = QB_TEST_ENV("QB_TEST_KEYSTORE_TIMEOUT_MS").toInt(&ok);
         return ok && t > 0 ? t : 20000;
     }
-    static bool &gaveUp()
+    // REST-3 (0.100.0): after a timeout the key store is not asked again by the program on its own (a read when a project
+    // opens) for a while, so that a hang does not stop every opening for 20 seconds. It does not last the session: a late
+    // answer of the abandoned call ends it at once (the writer had the wallet's own prompt open), it ends by itself, and
+    // what the writer asks for by hand (Remember, Forget) always tries.
+    static std::atomic<qint64> &gaveUpAt()
     {
-        static bool v = false; // after one timeout the key store is not asked again in this session
+        static std::atomic<qint64> v{0}; // steady clock in ms; 0 = not given up
         return v;
+    }
+    static qint64 nowMs()
+    {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+    static bool gaveUp()
+    {
+        const qint64 t = gaveUpAt().load();
+        return t != 0 && nowMs() - t < 5 * 60 * 1000;
+    }
+    // REST-4: the newest write per entry; a write that timed out and is taken by the store later is removed again, unless
+    // a newer write of the same entry was asked for since
+    static QMutex &writeMutex()
+    {
+        static QMutex m;
+        return m;
+    }
+    static QHash<QString, quint64> &writeSeq()
+    {
+        static QHash<QString, quint64> h;
+        return h;
     }
 
     struct Request {
         enum Kind { Write, Read, Remove } kind = Read;
         QString entry, text;
+        quint64 seq = 0; // of a write
     };
     struct Answer {
         QKeychain::Error code = QKeychain::OtherError;
@@ -287,6 +318,23 @@ private:
             // the answer may still come: the job deletes itself then, and nothing here is touched any more
             QObject::disconnect(job, nullptr, &loop, nullptr);
             job->setAutoDelete(true);
+            const Request req = r;
+            QObject::connect(job, &QKeychain::Job::finished, job, [req, job] {
+                gaveUpAt().store(0); // the store answers after all
+                if (req.kind != Request::Write || job->error() != QKeychain::NoError)
+                    return;
+                {
+                    QMutexLocker lock(&writeMutex());
+                    if (writeSeq().value(req.entry) != req.seq)
+                        return; // a newer write of this entry: it stays
+                }
+                // the writer was told that the passphrase was not kept: it does not stay
+                auto *d = new QKeychain::DeletePasswordJob(service());
+                d->setKey(req.entry);
+                d->setAutoDelete(true);
+                d->setInsecureFallback(false);
+                d->start();
+            });
             a.timedOut = true;
             return a;
         }
@@ -318,8 +366,26 @@ private:
         }();
         return ctx;
     }
+    // the window thread shows the wait (a wait cursor); the other threads show nothing
+    struct WaitCursor {
+        bool on = false;
+        WaitCursor()
+        {
+            if (QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread()
+                && qobject_cast<QGuiApplication *>(QCoreApplication::instance())) {
+                QGuiApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
+                on = true;
+            }
+        }
+        ~WaitCursor()
+        {
+            if (on)
+                QGuiApplication::restoreOverrideCursor();
+        }
+    };
     static Answer executeAway(const Request &r, int ms)
     {
+        WaitCursor cursor;
         auto shared = std::make_shared<Shared>();
         QMetaObject::invokeMethod(worker(), [shared, r, ms] {
             shared->answer = execute(r, ms);
@@ -345,19 +411,41 @@ private:
 
     static Status run(const Request &r, QString *error, QString *text)
     {
-        const QString timedOut = say("The system's key store did not answer in time.");
-        if (gaveUp()) {
+        const QString timedOut = r.kind == Request::Write
+            ? say("The system's key store did not answer in time, so it is not certain that the passphrase was kept. If the "
+                  "store takes it after all, it is removed again.")
+            : say("The system's key store did not answer in time.");
+        // REST-5: while one call waits, a handler that runs in its event loop (autosave, the idle lock) does not start a
+        // second one behind it
+        thread_local int waiting = 0;
+        if (waiting > 0) {
+            if (error)
+                *error = say("The system's key store is busy.");
+            return Status::Failed;
+        }
+        if (gaveUp() && r.kind == Request::Read) {
             if (error)
                 *error = timedOut;
             return Status::Failed;
         }
-        const Answer a = executeAway(r, waitMs());
+        Request req = r;
+        if (req.kind == Request::Write) {
+            QMutexLocker lock(&writeMutex());
+            req.seq = ++writeSeq()[req.entry];
+        }
+        struct Guard {
+            int &n;
+            explicit Guard(int &x) : n(x) { ++n; }
+            ~Guard() { --n; }
+        } guard(waiting);
+        const Answer a = executeAway(req, waitMs());
         if (a.timedOut) {
-            gaveUp() = true;
+            gaveUpAt().store(nowMs());
             if (error)
                 *error = timedOut;
             return Status::Failed;
         }
+        gaveUpAt().store(0);
         if (error)
             *error = a.errorString;
         if (text)
