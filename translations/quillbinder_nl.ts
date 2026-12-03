@@ -23,12 +23,20 @@
 <context>
     <name>Engine</name>
     <message>
+        <source>The recording could not be read.</source>
+        <translation>De opname kon niet worden gelezen.</translation>
+    </message>
+    <message>
         <source>A transcription is still running.</source>
         <translation>Er loopt nog een transcriptie.</translation>
     </message>
     <message>
         <source>No model is installed.</source>
         <translation>Er is geen model geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>%1 kan niet worden gelezen.</translation>
     </message>
     <message>
         <source>Quillbinder asks for permission to use the microphone. Allow it, then press Record again.</source>
@@ -2080,6 +2088,10 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
     <message>
         <source>The file %1 of an earlier save is in the way and could not be moved aside.</source>
         <translation>Het bestand %1 van een eerdere keer opslaan zit in de weg en kon niet opzij worden gezet.</translation>
+    </message>
+    <message>
+        <source>%1 could not be encrypted.</source>
+        <translation>%1 kon niet worden versleuteld.</translation>
     </message>
     <message>
         <source>The drive reported an error when the folder %1 was synced (%2). Nothing was changed.</source>
@@ -4429,8 +4441,8 @@ Bron: %1</translation>
         <translation>Het model is niet geladen: het geheugen is elders nodig.</translation>
     </message>
     <message>
-        <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing, or a smaller model.</source>
-        <translation>Het model kon niet op de videokaart worden geladen. Kies de processor onder Opties &gt; Spraak &gt; Verwerking, of een kleiner model.</translation>
+        <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing.</source>
+        <translation>Het model kon niet op de grafische kaart worden geladen. Kies de processor onder Opties &gt; Spraak &gt; Verwerking.</translation>
     </message>
     <message>
         <source>The model could not be loaded (damaged file, or not enough memory).</source>
@@ -4691,22 +4703,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>Shortcut: Window &gt; Scratch Pad (Options &gt; Keyboard).</source>
         <translation>Sneltoets: Venster &gt; Kladblok (Opties &gt; Toetsenbord).</translation>
-    </message>
-    <message>
-        <source>%1 is no WAV file</source>
-        <translation type="vanished">%1 is geen wav-bestand</translation>
-    </message>
-    <message>
-        <source>Medium</source>
-        <translation type="vanished">Medium</translation>
-    </message>
-    <message>
-        <source>Large v3</source>
-        <translation type="vanished">Large v3</translation>
-    </message>
-    <message>
-        <source>Large v3 Turbo</source>
-        <translation type="vanished">Large v3 Turbo</translation>
     </message>
 </context>
 <context>
@@ -5156,46 +5152,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>whisper vertaalt alleen naar het Engels: met %1 als hoofdtaal blijft wat je in %2 zegt, in %2.</translation>
     </message>
     <message>
-        <source>Model:</source>
-        <translation type="vanished">Model:</translation>
-    </message>
-    <message>
-        <source>Installed:</source>
-        <translation type="vanished">Geïnstalleerd:</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation type="vanished">Verwijderen</translation>
-    </message>
-    <message>
-        <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
-        <translation type="vanished">De modelbestanden van whisper.cpp op Hugging Face (de bruikbare oorspronkelijke bron)</translation>
-    </message>
-    <message>
-        <source>Source:</source>
-        <translation type="vanished">Bron:</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation type="vanished">Stoppen</translation>
-    </message>
-    <message>
-        <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
-        <translation type="vanished">Het model wordt eenmaal gedownload, wanneer je het kiest; daarna verlaat niets deze computer. Voordat het wordt gebruikt, wordt het gecontroleerd: de controlesom, de beschrijving van het model in het bestand en een korte testtranscriptie. Pas dan vervangt het het model dat in gebruik is, dat wordt verwijderd.</translation>
-    </message>
-    <message>
-        <source>Model File</source>
-        <translation type="vanished">Modelbestand</translation>
-    </message>
-    <message>
-        <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation type="vanished">whisper.cpp-modellen (*.bin);;Alle bestanden (*)</translation>
-    </message>
-    <message>
-        <source>none yet</source>
-        <translation type="vanished">nog geen</translation>
-    </message>
-    <message>
         <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
         <translation>Het model wordt eenmaal gedownload, wanneer je het kiest (van de modelbestanden van whisper.cpp op Hugging Face); daarna verlaat niets deze computer. Een ander model kan worden geïnstalleerd met de add-on &quot;Transcriptiemodel&quot;.</translation>
     </message>
@@ -5325,14 +5281,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>Speech</source>
         <translation>Spraak</translation>
-    </message>
-    <message>
-        <source>The model cannot be saved in %1.</source>
-        <translation type="vanished">Het model kan niet worden opgeslagen in %1.</translation>
-    </message>
-    <message>
-        <source>The model did not pass the test transcription (%1). The model in use stays.</source>
-        <translation type="vanished">Het model heeft de testtranscriptie niet doorstaan (%1). Het model dat in gebruik is, blijft.</translation>
     </message>
 </context>
 <context>
@@ -5849,10 +5797,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <source>Finished. The text can be edited and copied now.</source>
         <translation>Klaar. De tekst kan nu worden bewerkt en gekopieerd.</translation>
     </message>
-    <message>
-        <source>Ready. Press the microphone (toolbar or above) to start.</source>
-        <translation type="vanished">Klaar. Druk op de microfoon (werkbalk of hierboven) om te beginnen.</translation>
-    </message>
 </context>
 <context>
     <name>TranscriptionModelTool</name>
@@ -5928,8 +5872,16 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Een eigen modelbestand wordt op Android niet ondersteund: de controle heeft een tweede proces van het programma nodig. Het model dat in gebruik is, blijft.</translation>
     </message>
     <message>
-        <source>The test recording of Speech Transcription is not there: install the add-on Speech Transcription first. The model in use stays.</source>
-        <translation>De testopname van Spraaktranscriptie is er niet: installeer eerst de add-on Spraaktranscriptie. Het model dat in gebruik is, blijft.</translation>
+        <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
+        <translation>De testopname van Spraaktranscriptie is er niet: zet eerst Spraaktranscriptie aan (Add-onbeheer). Het model dat in gebruik is, blijft.</translation>
+    </message>
+    <message>
+        <source>%1 is not checked now: %2</source>
+        <translation>%1 wordt nu niet gecontroleerd: %2</translation>
+    </message>
+    <message>
+        <source>this computer does not have the memory for it at the moment.</source>
+        <translation>deze computer heeft er op dit moment niet genoeg geheugen voor.</translation>
     </message>
     <message>
         <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
@@ -5938,10 +5890,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>The standard model is used again.</source>
         <translation>Het standaardmodel wordt weer gebruikt.</translation>
-    </message>
-    <message>
-        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
-        <translation type="vanished">Spraaktranscriptie schrijft de tekst van een opname met één model, Whisper large-v3-turbo (8 bit), dat het downloadt met het downloadvenster van het programma. Hier kun je in plaats daarvan een eigen modelbestand gebruiken: een whisper.cpp-model (een .bin-bestand) voor veel talen. Het wordt eerst gecontroleerd: de beschrijving in het bestand en een testtranscriptie van een korte opname, die het programma in een eigen proces uitvoert, zodat een beschadigd bestand er geen schade mee kan aanrichten. Zolang deze add-on aanstaat, vervangt het bestand het standaardmodel; als je de add-on verwijdert of uitzet, wordt het standaardmodel weer gebruikt.</translation>
     </message>
 </context>
 <context>
@@ -6069,8 +6017,8 @@ Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; Onderdelen herstellen probee
 <context>
     <name>playback</name>
     <message>
-        <source>Playing audio and video inside the program needs the add-on &quot;Media Playback&quot; (Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Audio en video afspelen in het programma vereist de add-on &quot;Media Playback&quot; (Help &gt; Add-ons en updates &gt; Update of add-on installeren; Help &gt; Add-ons en updates &gt; Add-onbeheer).</translation>
+        <source>Playing audio and video inside the program needs the part &quot;Media Playback&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>Audio en video in het programma afspelen vereist het onderdeel &quot;Mediaweergave&quot;, dat uitstaat of ontbreekt (Help &gt; Add-ons en updates &gt; Add-onbeheer).</translation>
     </message>
     <message>
         <source>Audio and video cannot be played here: %1</source>
@@ -6721,6 +6669,10 @@ Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; Onderdelen herstellen probee
     <message>
         <source>Remove These Files</source>
         <translation>Deze bestanden verwijderen</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Het gedownloade wordt gecontroleerd...</translation>
     </message>
     <message>
         <source>Downloaded</source>
@@ -14593,12 +14545,12 @@ Het project waaraan je werkt, blijft waar het is.</translation>
         <translation>Webpagina importeren</translation>
     </message>
     <message>
-        <source>Web pages are imported by the add-on “Web Page Import”, which is not installed or is switched off.</source>
-        <translation>Webpagina&apos;s worden geïmporteerd door de add-on “Web Page Import”, die niet is geïnstalleerd of is uitgeschakeld.</translation>
+        <source>Web pages are imported by the part “Web Page Import”, which is switched off or missing.</source>
+        <translation>Webpagina&apos;s worden geïmporteerd door het onderdeel “Webpagina importeren”, dat uitstaat of ontbreekt.</translation>
     </message>
     <message>
-        <source>Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager switches add-ons on and off.</source>
-        <translation>Installeer hem met Help &gt; Add-ons en updates &gt; Update of add-on installeren; Help &gt; Add-ons en updates &gt; Add-onbeheer schakelt add-ons in en uit.</translation>
+        <source>Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on, and &quot;Repair Parts&quot; there installs it again.</source>
+        <translation>Met Help &gt; Add-ons en updates &gt; Add-onbeheer zet je het aan en met &quot;Onderdelen herstellen&quot; daar installeer je het opnieuw.</translation>
     </message>
     <message>
         <source>Add-on Manager…</source>
@@ -15526,12 +15478,12 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Alleen opnemen: het geluid wordt bewaard en de tekst kan later worden geschreven</translation>
     </message>
     <message>
-        <source>Record Only is off: the installed Speech Transcription add-on is too old. Update it in the Add-on Manager.</source>
-        <translation>Alleen opnemen is uit: de geïnstalleerde add-on Spraaktranscriptie is te oud. Werk hem bij in het Add-onbeheer.</translation>
+        <source>Record Only is off: the installed Speech Transcription is too old. Update the program.</source>
+        <translation>Alleen opnemen is uit: de geïnstalleerde Spraaktranscriptie is te oud. Werk het programma bij.</translation>
     </message>
     <message>
-        <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
-        <translation>Alleen opnemen is uit: het heeft de add-on Spraaktranscriptie nodig, die niet is geïnstalleerd. Het Add-onbeheer kan hem toevoegen.</translation>
+        <source>Record Only is off: it needs Speech Transcription, which is switched off or missing. The Add-on Manager can switch it on or repair it.</source>
+        <translation>Alleen opnemen is uit: het heeft Spraaktranscriptie nodig, die uitstaat of ontbreekt. Het Add-onbeheer kan die aanzetten of herstellen.</translation>
     </message>
     <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
@@ -15623,22 +15575,6 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>De tekst van het concept is nu de tekst van &quot;%1&quot;; een momentopname van de tekst daarvoor is bewaard. Het concept blijft in de lijst.</translation>
-    </message>
-    <message>
-        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation type="vanished">Het geeft suggesties voor het vertalen tussen elf talen en voor Engelse spelling en grammatica. De vertalingen ervan zijn niet nauwkeurig: controleer ze stuk voor stuk, wat een werkkennis van beide talen vereist. Installeer het met Help &gt; Add-ons en updates &gt; Update of add-on installeren; Help &gt; Add-ons en updates &gt; Add-onbeheer toont de add-ons en zet ze aan en uit.</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: binder, prikbord, overzicht, gecombineerde tekst, momentopnamen, mindmaps, objecten en samenstellen.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Dankbetuiging&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de Apache License 2.0: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, met of zonder vergoeding, mits de licentie en het NOTICE-bestand behouden blijven, dat het project en de bron ervan noemt. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt delen van andere projecten, elk onder een eigen licentie; &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, de eigen build van The Qt Company voor Windows, onder de GNU LGPL versie 3. De bibliotheken ervan zijn de afzonderlijke Qt6*.dll-bestanden en pluginmappen naast het programma; elk kan worden vervangen door een andere build van dezelfde versie.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, gebruikt onder de Mozilla Public License 1.1) en zlib, ingebouwd in het programma.&lt;/li&gt;&lt;li&gt;De spellingwoordenboeken voor Engels en Duits van LibreOffice, ongewijzigd: de Duitse onder de GNU GPL versie 2 of 3, Brits Engels onder de GNU LGPL, Amerikaans Engels onder de SCOWL-licentie.&lt;/li&gt;&lt;li&gt;De Visual C++-runtimebestanden van Microsoft, ongewijzigd doorgegeven onder de voorwaarden van Microsoft voor herdistribueerbare code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;De add-ons voor audio en video brengen Qt Multimedia mee (GNU LGPL versie 3). De add-on &quot;Extra video- en audioformaten&quot; brengt ook de FFmpeg-bibliotheken mee zoals gebouwd door The Qt Company voor Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), gelicentieerd onder de GNU LGPL 2.1 of nieuwer en vervangbaar als afzonderlijke dll-bestanden; de notities ervan noemen de versie en hoe ze is gebouwd. Of een octrooilicentie nodig is om sommige van die formaten af te spelen, hangt van het land af.&lt;/p&gt;&lt;p&gt;De broncode van deze delen, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsformaten zodat je projecten tussen de programma&apos;s kunnen worden uitgewisseld.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: binder, prikbord, overzicht, gecombineerde tekst, momentopnamen, mindmaps, objecten en samenstellen.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Dankbetuiging&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de Apache License 2.0: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, met of zonder vergoeding, mits de licentie en het NOTICE-bestand behouden blijven, dat het project en de bron ervan noemt. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt delen van andere projecten, elk onder een eigen licentie; &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, de eigen build van The Qt Company voor Android, onder de GNU LGPL versie 3. De bibliotheken ervan zijn afzonderlijke bestanden in de APK; elk kan worden vervangen door een andere build van dezelfde versie, of de APK kan opnieuw uit de broncode worden gebouwd.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, gebruikt onder de Mozilla Public License 1.1), ingebouwd in het programma.&lt;/li&gt;&lt;li&gt;OpenSSL (beveiligde verbindingen voor het importeren van webpagina&apos;s) onder de Apache License 2.0.&lt;/li&gt;&lt;li&gt;De spellingwoordenboeken voor Engels en Duits van LibreOffice, ongewijzigd: de Duitse onder de GNU GPL versie 2 of 3, Brits Engels onder de GNU LGPL, Amerikaans Engels onder de SCOWL-licentie.&lt;/li&gt;&lt;li&gt;De C++-runtime van de NDK van Android (LLVM) en de AndroidX- en Kotlin-bibliotheken van het Java-gedeelte van de app, onder de Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;De broncode van deze delen, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsformaten zodat je projecten tussen de programma&apos;s kunnen worden uitgewisseld.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: binder, prikbord, overzicht, gecombineerde tekst, momentopnamen, mindmaps, objecten en samenstellen.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Dankbetuiging&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de Apache License 2.0: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, met of zonder vergoeding, mits de licentie en het NOTICE-bestand behouden blijven, dat het project en de bron ervan noemt. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt delen van andere projecten (Qt, Hunspell, ICU, de Breeze-pictogrammen en meer), elk onder een eigen licentie. &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten.&lt;/p&gt;&lt;p&gt;De add-ons voor audio en video gebruiken code van FFmpeg, gelicentieerd onder de GNU LGPL 2.1 of nieuwer; de broncode ervan, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsformaten zodat je projecten tussen de programma&apos;s kunnen worden uitgewisseld.&lt;/p&gt;</translation>
     </message>
 </context>
 <context>
@@ -18319,10 +18255,6 @@ Doorgaan?</translation>
         <translation>Kladblok</translation>
     </message>
     <message>
-        <source>The Scratch Pad (Window &gt; Scratch Pad) comes with the add-on &quot;Scratch Pad&quot;; once it is installed (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
-        <translation>Het Kladblok (Venster &gt; Kladblok) hoort bij de add-on &quot;Scratch Pad&quot;; zodra die is geïnstalleerd (Help &gt; Add-ons en updates &gt; Add-onbeheer), stel je hier de map en het soort nieuwe notities in.</translation>
-    </message>
-    <message>
         <source>No folder chosen</source>
         <translation>Geen map gekozen</translation>
     </message>
@@ -19391,6 +19323,10 @@ Doorgaan?</translation>
             <numerusform>Het geopende project heeft &lt;a href=&quot;show&quot;&gt;%Ln eigen instelling&lt;/a&gt;, die het bewaart.</numerusform>
             <numerusform>Het geopende project heeft &lt;a href=&quot;show&quot;&gt;%Ln eigen instellingen&lt;/a&gt;, die het bewaart.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The Scratch Pad (Window &gt; Scratch Pad) is a part of the program; once it is switched on (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
+        <translation>Het Kladblok (Venster &gt; Kladblok) is een onderdeel van het programma; zodra het aanstaat (Help &gt; Add-ons en updates &gt; Add-onbeheer), stel je hier de map en het soort nieuwe notities in.</translation>
     </message>
     <message>
         <source>Normal (22 px)</source>
@@ -20712,6 +20648,18 @@ Niet geschreven:
     <message>
         <source>The project file %1 was changed elsewhere (another computer or program), and that version could not be kept in %2, so it was not replaced. Check that the project folder is writable and the disk is not full.</source>
         <translation>Het projectbestand %1 is elders gewijzigd (op een andere computer of in een ander programma) en die versie kon niet worden bewaard in %2, dus is het niet vervangen. Controleer of de projectmap beschrijfbaar is en de schijf niet vol is.</translation>
+    </message>
+    <message>
+        <source>Cannot write %1</source>
+        <translation>Kan %1 niet schrijven</translation>
+    </message>
+    <message>
+        <source>The project file was not written: it is not encrypted.</source>
+        <translation>Het projectbestand is niet geschreven: het is niet versleuteld.</translation>
+    </message>
+    <message>
+        <source>The project file was not written: a save of this project is not finished.</source>
+        <translation>Het projectbestand is niet geschreven: het opslaan van dit project is niet voltooid.</translation>
     </message>
     <message>
         <source>Cannot open %1: %2</source>
@@ -25363,10 +25311,6 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>%1 (opnieuw koppelen)</translation>
     </message>
     <message>
-        <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
-        <translation type="vanished">Dit apparaat is gekoppeld vóór versie 0.100.0. Zolang het zo gekoppeld blijft, kondigt dit apparaat op elk netwerk dezelfde naam aan en kan het worden gevolgd. Verwijder het en koppel de twee opnieuw.</translation>
-    </message>
-    <message>
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
         <translation>Dit apparaat is gekoppeld met een versie van vóór 0.100.0, waarmee Live Sync van deze versie niet werkt. Werk het bij naar 0.100.0 of nieuwer, verwijder het hier en koppel de twee opnieuw.</translation>
     </message>
@@ -26218,14 +26162,6 @@ Status: %3</translation>
         <source>Read Aloud Settings…</source>
         <translation>Instellingen voor Voorlezen…</translation>
     </message>
-    <message>
-        <source>Style</source>
-        <translation type="vanished">Stijl</translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation type="vanished">Snelheid</translation>
-    </message>
 </context>
 <context>
     <name>qb::readaloud::ReadAloudPage</name>
@@ -26529,18 +26465,6 @@ Status: %3</translation>
         <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
         <translation>Voorlezen leest de gemarkeerde tekst (of van de cursor tot het einde) voor met een spraakmodel op deze computer. Er wordt niets geïnstalleerd totdat je het hier installeert. Het geluid wordt alleen afgespeeld, nooit opgeslagen.</translation>
     </message>
-    <message>
-        <source>Model:</source>
-        <translation type="vanished">Model:</translation>
-    </message>
-    <message>
-        <source>Automatic</source>
-        <translation type="vanished">Automatisch</translation>
-    </message>
-    <message>
-        <source>The engine is not installed yet: install it below, then a model.</source>
-        <translation type="vanished">De engine is nog niet geïnstalleerd: installeer die hieronder, daarna een model.</translation>
-    </message>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
@@ -26559,17 +26483,6 @@ Status: %3</translation>
     <message>
         <source>There is no text to read.</source>
         <translation>Er is geen tekst om voor te lezen.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::readaloud::presets</name>
-    <message>
-        <source>My Voice</source>
-        <translation type="vanished">Mijn stem</translation>
-    </message>
-    <message>
-        <source>%1 copy</source>
-        <translation type="vanished">%1 kopie</translation>
     </message>
 </context>
 <context>
@@ -26984,13 +26897,6 @@ Status: %3</translation>
     </message>
 </context>
 <context>
-    <name>speech</name>
-    <message>
-        <source>The speech model is not downloaded yet. Click to open the download window.</source>
-        <translation type="vanished">Het spraakmodel is nog niet gedownload. Klik om het downloadvenster te openen.</translation>
-    </message>
-</context>
-<context>
     <name>transcriptionmodel::Check</name>
     <message>
         <source>The check was stopped.</source>
@@ -27015,10 +26921,6 @@ Status: %3</translation>
     <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Het programma kon niet worden gestart voor de testtranscriptie: %1</translation>
-    </message>
-    <message>
-        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
-        <translation type="vanished">De testtranscriptie eindigde zonder antwoord: het bestand is beschadigd, of deze computer kan het niet uitvoeren. Quillbinder zelf wordt er niet door beïnvloed. Het model wordt niet gebruikt.</translation>
     </message>
 </context>
 </TS>

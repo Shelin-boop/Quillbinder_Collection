@@ -23,12 +23,20 @@
 <context>
     <name>Engine</name>
     <message>
+        <source>The recording could not be read.</source>
+        <translation>No se pudo leer la grabación.</translation>
+    </message>
+    <message>
         <source>A transcription is still running.</source>
         <translation>Todavía hay una transcripción en curso.</translation>
     </message>
     <message>
         <source>No model is installed.</source>
         <translation>No hay ningún modelo instalado.</translation>
+    </message>
+    <message>
+        <source>%1 cannot be read.</source>
+        <translation>No se puede leer %1.</translation>
     </message>
     <message>
         <source>Quillbinder asks for permission to use the microphone. Allow it, then press Record again.</source>
@@ -2080,6 +2088,10 @@ Se conserva en %3 y la próxima copia de seguridad la colocará en su sitio.</tr
     <message>
         <source>The file %1 of an earlier save is in the way and could not be moved aside.</source>
         <translation>El archivo %1 de un guardado anterior estorba y no se pudo apartar.</translation>
+    </message>
+    <message>
+        <source>%1 could not be encrypted.</source>
+        <translation>No se pudo cifrar %1.</translation>
     </message>
     <message>
         <source>The drive reported an error when the folder %1 was synced (%2). Nothing was changed.</source>
@@ -4429,8 +4441,8 @@ Código fuente: %1</translation>
         <translation>El modelo no se cargó: la memoria se necesita en otro sitio.</translation>
     </message>
     <message>
-        <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing, or a smaller model.</source>
-        <translation>No se pudo cargar el modelo en la tarjeta gráfica. Elige el procesador en Opciones &gt; Voz &gt; Procesamiento, o un modelo más pequeño.</translation>
+        <source>The model could not be loaded onto the graphics card. Choose the processor under Options &gt; Speech &gt; Processing.</source>
+        <translation>No se pudo cargar el modelo en la tarjeta gráfica. Elige el procesador en Opciones &gt; Voz &gt; Procesamiento.</translation>
     </message>
     <message>
         <source>The model could not be loaded (damaged file, or not enough memory).</source>
@@ -4691,22 +4703,6 @@ Take these too? Take them only if you made the file yourself or trust where it c
     <message>
         <source>Shortcut: Window &gt; Scratch Pad (Options &gt; Keyboard).</source>
         <translation>Atajo: Ventana &gt; Bloc de notas (Opciones &gt; Teclado).</translation>
-    </message>
-    <message>
-        <source>%1 is no WAV file</source>
-        <translation type="vanished">%1 no es un archivo WAV</translation>
-    </message>
-    <message>
-        <source>Medium</source>
-        <translation type="vanished">Medio</translation>
-    </message>
-    <message>
-        <source>Large v3</source>
-        <translation type="vanished">Large v3</translation>
-    </message>
-    <message>
-        <source>Large v3 Turbo</source>
-        <translation type="vanished">Large v3 Turbo</translation>
     </message>
 </context>
 <context>
@@ -5156,46 +5152,6 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <translation>whisper solo traduce al inglés: con %1 como idioma principal, lo que dices en %2 se queda en %2.</translation>
     </message>
     <message>
-        <source>Model:</source>
-        <translation type="vanished">Modelo:</translation>
-    </message>
-    <message>
-        <source>Installed:</source>
-        <translation type="vanished">Instalado:</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation type="vanished">Quitar</translation>
-    </message>
-    <message>
-        <source>whisper.cpp&apos;s model files on Hugging Face (the usable original source)</source>
-        <translation type="vanished">Archivos de modelo de whisper.cpp en Hugging Face (la fuente original utilizable)</translation>
-    </message>
-    <message>
-        <source>Source:</source>
-        <translation type="vanished">Fuente:</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation type="vanished">Detener</translation>
-    </message>
-    <message>
-        <source>The model is downloaded once, when you choose it; after that nothing leaves this computer. Before it is used it is checked: its checksum, the description of the model in the file, and a short test transcription. Only then does it replace the model in use, which is deleted.</source>
-        <translation type="vanished">El modelo se descarga una vez, cuando lo eliges; después nada sale de este equipo. Antes de usarlo se comprueba: su suma de verificación, la descripción del modelo en el archivo y una breve transcripción de prueba. Solo entonces sustituye al modelo en uso, que se elimina.</translation>
-    </message>
-    <message>
-        <source>Model File</source>
-        <translation type="vanished">Archivo de modelo</translation>
-    </message>
-    <message>
-        <source>whisper.cpp models (*.bin);;All files (*)</source>
-        <translation type="vanished">Modelos whisper.cpp (*.bin);;Todos los archivos (*)</translation>
-    </message>
-    <message>
-        <source>none yet</source>
-        <translation type="vanished">todavía ninguno</translation>
-    </message>
-    <message>
         <source>The model is downloaded once, when you choose it (from whisper.cpp&apos;s model files on Hugging Face); after that nothing leaves this computer. Another model can be installed with the add-on &quot;Transcription Model&quot;.</source>
         <translation>El modelo se descarga una vez, cuando lo eliges (de los archivos de modelo de whisper.cpp en Hugging Face); después nada sale de este equipo. Se puede instalar otro modelo con el complemento «Modelo de transcripción».</translation>
     </message>
@@ -5325,14 +5281,6 @@ Take these too? Take them only if you made the file yourself or trust where it c
     <message>
         <source>Speech</source>
         <translation>Voz</translation>
-    </message>
-    <message>
-        <source>The model cannot be saved in %1.</source>
-        <translation type="vanished">El modelo no se puede guardar en %1.</translation>
-    </message>
-    <message>
-        <source>The model did not pass the test transcription (%1). The model in use stays.</source>
-        <translation type="vanished">El modelo no superó la transcripción de prueba (%1). Se mantiene el modelo en uso.</translation>
     </message>
 </context>
 <context>
@@ -5849,10 +5797,6 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <source>Finished. The text can be edited and copied now.</source>
         <translation>Terminado. Ahora se puede editar y copiar el texto.</translation>
     </message>
-    <message>
-        <source>Ready. Press the microphone (toolbar or above) to start.</source>
-        <translation type="vanished">Listo. Pulsa el micrófono (barra de herramientas o arriba) para empezar.</translation>
-    </message>
 </context>
 <context>
     <name>TranscriptionModelTool</name>
@@ -5928,8 +5872,16 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <translation>Un archivo de modelo propio no es compatible con Android: la comprobación necesita un segundo proceso del programa. Se mantiene el modelo en uso.</translation>
     </message>
     <message>
-        <source>The test recording of Speech Transcription is not there: install the add-on Speech Transcription first. The model in use stays.</source>
-        <translation>Falta la grabación de prueba de la transcripción de voz: instala primero el complemento Transcripción de voz. Se mantiene el modelo en uso.</translation>
+        <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
+        <translation>La grabación de prueba de la transcripción de voz no está: activa primero la transcripción de voz (Gestor de complementos). Se mantiene el modelo en uso.</translation>
+    </message>
+    <message>
+        <source>%1 is not checked now: %2</source>
+        <translation>%1 no se comprueba ahora: %2</translation>
+    </message>
+    <message>
+        <source>this computer does not have the memory for it at the moment.</source>
+        <translation>este equipo no tiene memoria suficiente para ello en este momento.</translation>
     </message>
     <message>
         <source>Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...</source>
@@ -5938,10 +5890,6 @@ Take these too? Take them only if you made the file yourself or trust where it c
     <message>
         <source>The standard model is used again.</source>
         <translation>Se usa de nuevo el modelo estándar.</translation>
-    </message>
-    <message>
-        <source>Speech Transcription writes the text of a recording with one model, Whisper large-v3-turbo (8 bit), which it downloads with the program&apos;s download window. Here you can use a model file of your own instead: a whisper.cpp model (a .bin file) for many languages. It is checked first: the description in the file, and a test transcription of a short recording, which the program runs in a process of its own, so that a damaged file cannot harm it. While this add-on is switched on, the file replaces the standard model; if you remove or switch off the add-on, the standard model is used again.</source>
-        <translation type="vanished">La transcripción de voz escribe el texto de una grabación con un único modelo, Whisper large-v3-turbo (8 bit), que descarga con la ventana de descarga del programa. Aquí puedes usar en su lugar un archivo de modelo propio: un modelo whisper.cpp (un archivo .bin) para muchos idiomas. Primero se comprueba: la descripción del archivo y una transcripción de prueba de una grabación corta, que el programa ejecuta en un proceso aparte, para que un archivo dañado no pueda perjudicarlo. Mientras este complemento esté activado, el archivo sustituye al modelo estándar; si quitas o desactivas el complemento, se vuelve a usar el modelo estándar.</translation>
     </message>
 </context>
 <context>
@@ -6069,8 +6017,8 @@ Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos &gt; Repar
 <context>
     <name>playback</name>
     <message>
-        <source>Playing audio and video inside the program needs the add-on &quot;Media Playback&quot; (Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
-        <translation>Reproducir audio y vídeo dentro del programa requiere el complemento «Media Playback» (Ayuda &gt; Complementos y actualizaciones &gt; Instalar actualización o complemento; Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos).</translation>
+        <source>Playing audio and video inside the program needs the part &quot;Media Playback&quot;, which is switched off or missing (Help &gt; Add-ons and Updates &gt; Add-on Manager).</source>
+        <translation>Reproducir audio y vídeo dentro del programa necesita el componente «Media Playback», que está desactivado o falta (Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos).</translation>
     </message>
     <message>
         <source>Audio and video cannot be played here: %1</source>
@@ -6721,6 +6669,10 @@ Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos &gt; Repar
     <message>
         <source>Remove These Files</source>
         <translation>Quitar estos archivos</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded...</source>
+        <translation>Comprobando lo descargado...</translation>
     </message>
     <message>
         <source>Downloaded</source>
@@ -14593,12 +14545,12 @@ El proyecto en el que trabajas permanece donde está.</translation>
         <translation>Importar página web</translation>
     </message>
     <message>
-        <source>Web pages are imported by the add-on “Web Page Import”, which is not installed or is switched off.</source>
-        <translation>Las páginas web las importa el complemento «Web Page Import», que no está instalado o está desactivado.</translation>
+        <source>Web pages are imported by the part “Web Page Import”, which is switched off or missing.</source>
+        <translation>Las páginas web se importan con el componente «Web Page Import», que está desactivado o falta.</translation>
     </message>
     <message>
-        <source>Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager switches add-ons on and off.</source>
-        <translation>Instálalo con Ayuda &gt; Complementos y actualizaciones &gt; Instalar actualización o complemento; Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos activa y desactiva los complementos.</translation>
+        <source>Help &gt; Add-ons and Updates &gt; Add-on Manager switches it on, and &quot;Repair Parts&quot; there installs it again.</source>
+        <translation>Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos lo activa, y «Reparar componentes» lo instala de nuevo.</translation>
     </message>
     <message>
         <source>Add-on Manager…</source>
@@ -15526,12 +15478,12 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
         <translation>Solo grabar: se conserva el sonido y su texto se puede escribir más tarde</translation>
     </message>
     <message>
-        <source>Record Only is off: the installed Speech Transcription add-on is too old. Update it in the Add-on Manager.</source>
-        <translation>Solo grabar está desactivado: el complemento Speech Transcription instalado es demasiado antiguo. Actualízalo en el Gestor de complementos.</translation>
+        <source>Record Only is off: the installed Speech Transcription is too old. Update the program.</source>
+        <translation>Solo grabar está desactivado: la transcripción de voz instalada es demasiado antigua. Actualiza el programa.</translation>
     </message>
     <message>
-        <source>Record Only is off: it needs the add-on Speech Transcription, which is not installed. The Add-on Manager can add it.</source>
-        <translation>Solo grabar está desactivado: necesita el complemento Speech Transcription, que no está instalado. El Gestor de complementos puede añadirlo.</translation>
+        <source>Record Only is off: it needs Speech Transcription, which is switched off or missing. The Add-on Manager can switch it on or repair it.</source>
+        <translation>Solo grabar está desactivado: necesita la transcripción de voz, que está desactivada o falta. El Gestor de complementos puede activarla o repararla.</translation>
     </message>
     <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
@@ -15623,22 +15575,6 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>El texto del borrador es ahora el texto de «%1»; se conserva una instantánea del texto anterior. El borrador sigue en la lista.</translation>
-    </message>
-    <message>
-        <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages. Install it with Help &gt; Add-ons and Updates &gt; Install Update or Add-on; Help &gt; Add-ons and Updates &gt; Add-on Manager shows the add-ons and switches them on and off.</source>
-        <translation type="vanished">Ofrece sugerencias para traducir entre once idiomas y para la ortografía y la gramática del inglés. Sus traducciones no son precisas: comprueba cada una, lo que requiere un conocimiento práctico de ambos idiomas. Instálalo con Ayuda &gt; Complementos y actualizaciones &gt; Instalar actualización o complemento; Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos muestra los complementos y los activa o desactiva.</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un estudio de escritura para textos largos: carpeta del proyecto, corcho, esquema, texto combinado, instantáneas, mapas mentales, objetos y compilación.&lt;/p&gt;&lt;p&gt;Creado con Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Créditos&lt;/b&gt;&lt;br&gt;Desarrollador principal: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licencia&lt;/b&gt;&lt;br&gt;%1 es software libre bajo la licencia Apache 2.0: cualquiera puede usarlo, copiarlo, cambiarlo y distribuirlo, con o sin cargo, conservando la licencia y el archivo NOTICE, que nombra el proyecto y su fuente. Sin garantía.&lt;/p&gt;&lt;p&gt;El programa usa partes de otros proyectos, cada una con su propia licencia; &lt;b&gt;Licencias de terceros…&lt;/b&gt; más abajo (también en el menú Ayuda) las enumera con sus textos completos:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, la compilación propia de The Qt Company para Windows, bajo la GNU LGPL versión 3. Sus bibliotecas son los archivos Qt6*.dll independientes y las carpetas de plugins junto al programa; cada una puede sustituirse por otra compilación de la misma versión.&lt;/li&gt;&lt;li&gt;Hunspell (ortografía, usado bajo la Mozilla Public License 1.1) y zlib, integrados en el programa.&lt;/li&gt;&lt;li&gt;Los diccionarios ortográficos de inglés y alemán de LibreOffice, sin cambios: los alemanes bajo la GNU GPL versión 2 o 3, el inglés británico bajo la GNU LGPL, el inglés americano bajo la licencia SCOWL.&lt;/li&gt;&lt;li&gt;Los archivos de runtime de Visual C++ de Microsoft, distribuidos sin cambios según las condiciones de Microsoft para el código redistribuible.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Los complementos de audio y vídeo incluyen Qt Multimedia (GNU LGPL versión 3). El complemento «Formatos extra de vídeo y audio» incluye además las bibliotecas FFmpeg tal como las compila The Qt Company para Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), con licencia GNU LGPL 2.1 o posterior y sustituibles como archivos DLL independientes; sus notas indican la versión y cómo se compiló. Si hace falta una licencia de patentes para reproducir algunos de sus formatos depende del país.&lt;/p&gt;&lt;p&gt;El código fuente de estas partes, tal como se usan, está en la versión «Third-party source code» de %4.&lt;/p&gt;&lt;p&gt;Scrivener y Scapple son productos de Literature &amp;amp; Latte. %1 es un programa independiente, no creado por Literature &amp;amp; Latte ni relacionado con ella; lee y escribe sus formatos de archivo para que tus proyectos puedan pasar de un programa a otro.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Android, under the GNU LGPL version 3. Its libraries are separate files inside the APK; each can be replaced by another build of the same version, or the APK built anew from the source.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1), built into the program.&lt;/li&gt;&lt;li&gt;OpenSSL (secure connections for the import of web pages) under the Apache License 2.0.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;The C++ runtime of Android&apos;s NDK (LLVM) and the AndroidX and Kotlin libraries of the app&apos;s Java part, under the Apache License 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un estudio de escritura para textos largos: carpeta del proyecto, corcho, esquema, texto combinado, instantáneas, mapas mentales, objetos y compilación.&lt;/p&gt;&lt;p&gt;Creado con Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Créditos&lt;/b&gt;&lt;br&gt;Desarrollador principal: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licencia&lt;/b&gt;&lt;br&gt;%1 es software libre bajo la licencia Apache 2.0: cualquiera puede usarlo, copiarlo, cambiarlo y distribuirlo, con o sin cargo, conservando la licencia y el archivo NOTICE, que nombra el proyecto y su fuente. Sin garantía.&lt;/p&gt;&lt;p&gt;El programa usa partes de otros proyectos, cada una con su propia licencia; &lt;b&gt;Licencias de terceros…&lt;/b&gt; más abajo (también en el menú Ayuda) las enumera con sus textos completos:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, la compilación propia de The Qt Company para Android, bajo la GNU LGPL versión 3. Sus bibliotecas son archivos independientes dentro del APK; cada una puede sustituirse por otra compilación de la misma versión, o bien el APK puede compilarse de nuevo desde el código fuente.&lt;/li&gt;&lt;li&gt;Hunspell (ortografía, usado bajo la Mozilla Public License 1.1), integrado en el programa.&lt;/li&gt;&lt;li&gt;OpenSSL (conexiones seguras para importar páginas web) bajo la licencia Apache 2.0.&lt;/li&gt;&lt;li&gt;Los diccionarios ortográficos de inglés y alemán de LibreOffice, sin cambios: los alemanes bajo la GNU GPL versión 2 o 3, el inglés británico bajo la GNU LGPL, el inglés americano bajo la licencia SCOWL.&lt;/li&gt;&lt;li&gt;El runtime de C++ del NDK de Android (LLVM) y las bibliotecas AndroidX y Kotlin de la parte Java de la app, bajo la licencia Apache 2.0.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;El código fuente de estas partes, tal como se usan, está en la versión «Third-party source code» de %4.&lt;/p&gt;&lt;p&gt;Scrivener y Scapple son productos de Literature &amp;amp; Latte. %1 es un programa independiente, no creado por Literature &amp;amp; Latte ni relacionado con ella; lee y escribe sus formatos de archivo para que tus proyectos puedan pasar de un programa a otro.&lt;/p&gt;</translation>
-    </message>
-    <message>
-        <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the Apache License 2.0: anyone may use, copy, change and pass it on, with or without fee, keeping the license and the NOTICE file, which names the project and its source. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects (Qt, Hunspell, ICU, the Breeze icons and more), each under its own license. &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts.&lt;/p&gt;&lt;p&gt;The add-ons for audio and video use code of FFmpeg, licensed under the GNU LGPL 2.1 or later; its source code, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
-        <translation type="vanished">&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Un estudio de escritura para textos largos: carpeta del proyecto, corcho, esquema, texto combinado, instantáneas, mapas mentales, objetos y compilación.&lt;/p&gt;&lt;p&gt;Creado con Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Créditos&lt;/b&gt;&lt;br&gt;Desarrollador principal: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licencia&lt;/b&gt;&lt;br&gt;%1 es software libre bajo la licencia Apache 2.0: cualquiera puede usarlo, copiarlo, cambiarlo y distribuirlo, con o sin cargo, conservando la licencia y el archivo NOTICE, que nombra el proyecto y su fuente. Sin garantía.&lt;/p&gt;&lt;p&gt;El programa usa partes de otros proyectos (Qt, Hunspell, ICU, los iconos Breeze y más), cada una con su propia licencia. &lt;b&gt;Licencias de terceros…&lt;/b&gt; más abajo (también en el menú Ayuda) las enumera con sus textos completos.&lt;/p&gt;&lt;p&gt;Los complementos de audio y vídeo usan código de FFmpeg, con licencia GNU LGPL 2.1 o posterior; su código fuente, tal como se usa, está en la versión «Third-party source code» de %4.&lt;/p&gt;&lt;p&gt;Scrivener y Scapple son productos de Literature &amp;amp; Latte. %1 es un programa independiente, no creado por Literature &amp;amp; Latte ni relacionado con ella; lee y escribe sus formatos de archivo para que tus proyectos puedan pasar de un programa a otro.&lt;/p&gt;</translation>
     </message>
 </context>
 <context>
@@ -18319,10 +18255,6 @@ Go on?</source>
         <translation>Bloc de notas rápidas</translation>
     </message>
     <message>
-        <source>The Scratch Pad (Window &gt; Scratch Pad) comes with the add-on &quot;Scratch Pad&quot;; once it is installed (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
-        <translation>El bloc de notas rápidas (Ventana &gt; Bloc de notas rápidas) viene con el complemento «Scratch Pad»; una vez instalado (Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos), aquí se ajustan su carpeta y el tipo de notas nuevas.</translation>
-    </message>
-    <message>
         <source>No folder chosen</source>
         <translation>No se ha elegido ninguna carpeta</translation>
     </message>
@@ -19391,6 +19323,10 @@ Go on?</source>
             <numerusform>El proyecto abierto tiene &lt;a href=&quot;show&quot;&gt;%Ln ajuste&lt;/a&gt; propio, que conserva.</numerusform>
             <numerusform>El proyecto abierto tiene &lt;a href=&quot;show&quot;&gt;%Ln ajustes&lt;/a&gt; propios, que conserva.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The Scratch Pad (Window &gt; Scratch Pad) is a part of the program; once it is switched on (Help &gt; Add-ons and Updates &gt; Add-on Manager), its folder and the kind of new notes are set here.</source>
+        <translation>El bloc de notas (Ventana &gt; Bloc de notas) es un componente del programa; cuando se activa (Ayuda &gt; Complementos y actualizaciones &gt; Gestor de complementos), aquí se definen su carpeta y el tipo de las notas nuevas.</translation>
     </message>
     <message>
         <source>Normal (22 px)</source>
@@ -20712,6 +20648,18 @@ No escritos:
     <message>
         <source>The project file %1 was changed elsewhere (another computer or program), and that version could not be kept in %2, so it was not replaced. Check that the project folder is writable and the disk is not full.</source>
         <translation>El archivo del proyecto %1 se cambió en otro lugar (otro equipo u otro programa) y esa versión no se pudo conservar en %2, por lo que no se reemplazó. Comprueba que se pueda escribir en la carpeta del proyecto y que el disco no esté lleno.</translation>
+    </message>
+    <message>
+        <source>Cannot write %1</source>
+        <translation>No se puede escribir %1</translation>
+    </message>
+    <message>
+        <source>The project file was not written: it is not encrypted.</source>
+        <translation>El archivo del proyecto no se escribió: no está cifrado.</translation>
+    </message>
+    <message>
+        <source>The project file was not written: a save of this project is not finished.</source>
+        <translation>El archivo del proyecto no se escribió: un guardado de este proyecto no está terminado.</translation>
     </message>
     <message>
         <source>Cannot open %1: %2</source>
@@ -25363,10 +25311,6 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>%1 (emparejar de nuevo)</translation>
     </message>
     <message>
-        <source>This device was paired before version 0.100.0. As long as it stays paired this way, this device announces the same name on every network and can be followed. Remove it and pair the two again.</source>
-        <translation type="vanished">Este dispositivo se emparejó antes de la versión 0.100.0. Mientras siga emparejado así, este dispositivo anuncia el mismo nombre en cada red y se le puede seguir el rastro. Quítalo y empareja de nuevo los dos.</translation>
-    </message>
-    <message>
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
         <translation>Este dispositivo se emparejó con una versión anterior a la 0.100.0, con la que Live Sync de esta versión no funciona. Actualízalo a la 0.100.0 o posterior, quítalo aquí y empareja de nuevo los dos.</translation>
     </message>
@@ -26218,14 +26162,6 @@ Estado: %3</translation>
         <source>Read Aloud Settings…</source>
         <translation>Ajustes de lectura en voz alta…</translation>
     </message>
-    <message>
-        <source>Style</source>
-        <translation type="vanished">Estilo</translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation type="vanished">Velocidad</translation>
-    </message>
 </context>
 <context>
     <name>qb::readaloud::ReadAloudPage</name>
@@ -26529,18 +26465,6 @@ Estado: %3</translation>
         <source>Read Aloud reads the marked text (or from the cursor to the end) with a speech model on this computer. Nothing is installed until you install it here. The sound is only played, never saved.</source>
         <translation>Leer en voz alta lee el texto marcado (o desde el cursor hasta el final) con un modelo de voz en este equipo. No se instala nada hasta que lo instales aquí. El sonido solo se reproduce, nunca se guarda.</translation>
     </message>
-    <message>
-        <source>Model:</source>
-        <translation type="vanished">Modelo:</translation>
-    </message>
-    <message>
-        <source>Automatic</source>
-        <translation type="vanished">Automático</translation>
-    </message>
-    <message>
-        <source>The engine is not installed yet: install it below, then a model.</source>
-        <translation type="vanished">El motor aún no está instalado: instálalo abajo y después un modelo.</translation>
-    </message>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
@@ -26559,17 +26483,6 @@ Estado: %3</translation>
     <message>
         <source>There is no text to read.</source>
         <translation>No hay texto que leer.</translation>
-    </message>
-</context>
-<context>
-    <name>qb::readaloud::presets</name>
-    <message>
-        <source>My Voice</source>
-        <translation type="vanished">Mi voz</translation>
-    </message>
-    <message>
-        <source>%1 copy</source>
-        <translation type="vanished">Copia de %1</translation>
     </message>
 </context>
 <context>
@@ -26984,13 +26897,6 @@ Estado: %3</translation>
     </message>
 </context>
 <context>
-    <name>speech</name>
-    <message>
-        <source>The speech model is not downloaded yet. Click to open the download window.</source>
-        <translation type="vanished">El modelo de voz aún no está descargado. Haz clic para abrir la ventana de descarga.</translation>
-    </message>
-</context>
-<context>
     <name>transcriptionmodel::Check</name>
     <message>
         <source>The check was stopped.</source>
@@ -27015,10 +26921,6 @@ Estado: %3</translation>
     <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>No se pudo iniciar el programa para la transcripción de prueba: %1</translation>
-    </message>
-    <message>
-        <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. Quillbinder itself is not affected. The model is not used.</source>
-        <translation type="vanished">La transcripción de prueba terminó sin respuesta: el archivo está dañado, o este equipo no puede ejecutarlo. Quillbinder en sí no se ve afectado. El modelo no se usa.</translation>
     </message>
 </context>
 </TS>
