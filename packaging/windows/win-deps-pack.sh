@@ -78,7 +78,36 @@ recipe() {
         echo "zlib: $(sed -n 's/^#define ZLIB_VERSION "\(.*\)".*/\1/p' "$zi" 2>/dev/null | head -1)"
         echo "msvc: $(msvc)"
         ;;
-    *) echo "win-deps-pack.sh: unknown pack $1 (whisper, hunspell, ffmpeg)" >&2; exit 2 ;;
+    crypto)
+        local zi
+        zi="$(cygpath -u "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this machine}")/installed/$TRIPLET/include/zlib.h"
+        echo "pack: crypto (RNP, Botan, json-c, bzip2; Windows x64, static /MD)"
+        echo "script: packaging/windows/win-crypto.sh $(sha256sum "$ROOT/packaging/windows/win-crypto.sh" | cut -d' ' -f1)"
+        echo "zlib: $(sed -n 's/^#define ZLIB_VERSION "\(.*\)".*/\1/p' "$zi" 2>/dev/null | head -1)"
+        echo "msvc: $(msvc)"
+        ;;
+    aiengine)
+        # (Windows 0.100.0) the pins are tools/get-ai-engine.sh's lines, the Vulkan SDK's version is win-ai-engine.sh's
+        echo "pack: aiengine (ggml, whisper.cpp, qwentts.cpp, Sonic; Windows x64, Vulkan)"
+        echo "script: packaging/windows/win-ai-engine.sh $(sha256sum "$ROOT/packaging/windows/win-ai-engine.sh" | cut -d' ' -f1)"
+        echo "pins: $(grep -E '^(GGML_TAG|GGML_COMMIT|WHISPER_TAG|WHISPER_COMMIT|QWENTTS_COMMIT|SONIC_COMMIT)=' "$ROOT/tools/get-ai-engine.sh" | tr '\n' ' ')"
+        echo "qwentts build file: $(sha256sum "$ROOT/tools/ai-engine/qwentts/CMakeLists.txt" | cut -d' ' -f1)"
+        echo "msvc: $(msvc)"
+        ;;
+    onnxruntime)
+        echo "pack: onnxruntime (Microsoft's build for Windows x64 from Maven Central)"
+        echo "script: packaging/windows/win-onnxruntime.sh $(sha256sum "$ROOT/packaging/windows/win-onnxruntime.sh" | cut -d' ' -f1)"
+        echo "pins: $(grep -E '^(VERSION|SHA256_JAR|SHA256_AAR)=' "$ROOT/tools/get-onnxruntime.sh" | tr '\n' ' ')"
+        ;;
+    espeak)
+        echo "pack: espeak (espeak-ng's library, static, and Linux's compiled English and German data; Windows x64)"
+        echo "script: packaging/windows/win-espeak.sh $(sha256sum "$ROOT/packaging/windows/win-espeak.sh" | cut -d' ' -f1)"
+        echo "build file: $(files_sum "$ROOT/packaging/windows/espeak")"
+        echo "pins: $(grep -E '^(VERSION|SHA_ORIG|SHA_DEBIAN)=' "$ROOT/tools/get-espeak.sh" | tr '\n' ' ')"
+        echo "linux pack: $(awk '$1 == "espeak" { print $3, $4 }' "$ROOT/tools/deps-packs.txt" | tail -1)"
+        echo "msvc: $(msvc)"
+        ;;
+    *) echo "win-deps-pack.sh: unknown pack $1 (whisper, hunspell, ffmpeg, crypto, aiengine, onnxruntime, espeak)" >&2; exit 2 ;;
     esac
 }
 
@@ -116,6 +145,22 @@ about() {
         local texts=""
         for c in share/hunspell/copyright share/zlib/copyright; do [ -f "$2/$c" ] && texts="$texts $c"; done
         if [ -n "$texts" ]; then echo "The license texts are in the pack:$texts."; else echo "The license texts: the sources above (COPYING* and README of Hunspell, zlib.h of zlib)."; fi
+        ;;
+    crypto)
+        echo "Inside: RNP 0.18.1 with sexpp, Botan 3.14.1 (RNP's modules), json-c 0.19 and bzip2 1.0.8 as static libraries, unchanged, built with Microsoft Visual C++ by packaging/windows/win-crypto.sh (its header lists every switch)."
+        echo "Licenses: RNP BSD-2-Clause, Botan BSD-2-Clause, json-c MIT, bzip2 its own BSD-style license, sexpp BSD-style; their texts are in the pack (licenses/)."
+        ;;
+    aiengine)
+        echo "Inside: ggml, whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic, at the commits of tools/get-ai-engine.sh, built with Microsoft Visual C++ and the Vulkan SDK by packaging/windows/win-ai-engine.sh (ggml's GGML_MAX_NAME raised to 128, as on Linux)."
+        echo "Licenses: ggml, whisper.cpp and qwentts.cpp MIT, Sonic Apache-2.0; their texts are in the pack (licenses/)."
+        ;;
+    onnxruntime)
+        echo "Inside: ONNX Runtime's onnxruntime.dll for Windows x64, Microsoft's own build, unchanged, from Maven Central (README.txt names the files and their SHA-256)."
+        echo "License: MIT (licenses/)."
+        ;;
+    espeak)
+        echo "Inside: espeak-ng 1.51 (Ubuntu's source package 1.51+dfsg-12build1 with its patches) as a static library built with Microsoft Visual C++ by packaging/windows/win-espeak.sh, and the English and German data compiled on Linux (tools/get-espeak.sh's pack)."
+        echo "License: GPL-3.0-or-later; the texts are in the pack (licenses/). Source: the Ubuntu archive files named in tools/get-espeak.sh."
         ;;
     ffmpeg)
         echo "Inside: FFmpeg $(sed -n 's/^VERSION=//p' "$ROOT/packaging/windows/win-ffmpeg.sh") as DLLs (avcodec, avformat, avutil, swresample, swscale) with their headers and import libraries, unchanged, built with Microsoft Visual C++ by packaging/windows/win-ffmpeg.sh with the configuration of The Qt Company's FFmpeg for Qt Multimedia (configure.txt in the pack), zlib linked in statically."

@@ -69,26 +69,28 @@ if [ -z "${QB_WIN_PACKS:-}" ] && [ -f packaging/windows/win-packs.txt ]; then
   export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
 fi
 
-# ---- whisper.cpp for the add-on "Speech Transcription" (W4c, 2026-11-12; processor only; cached by the workflow)
-WHISPER="$PWD/.whisper"
-# Windows 0.91.3 (D1): the pinned pack of this recipe first (seconds); without one the cache or a build as before, and
-# a fresh build becomes the pack of its recipe (its pin line goes into the summary, for QB_WIN_PACKS in windows.yml)
-pack=""
-if [ -n "${QB_WIN_PACKS:-}" ]; then
-  rm -rf "$WHISPER.pack"
-  if bash packaging/windows/win-deps-pack.sh get whisper "$WHISPER.pack" > "$OUT/whisper-pack.log" 2>&1; then
-    rm -rf "$WHISPER" && mv "$WHISPER.pack" "$WHISPER" && pack=" (pack)"
-  fi
-  rm -rf "$WHISPER.pack"
-fi
-bash packaging/windows/win-whisper.sh "$WHISPER" > "$OUT/whisper.log" 2>&1
-rc=$?
-if [ $rc -eq 0 ] && grep -q '^whisper.cpp built:' "$OUT/whisper.log" && [ "${GITHUB_REPOSITORY:-}" = Shelin-boop/Quillbinder_Collection ] && [ "$STAGE" != release ]; then
-  bash packaging/windows/win-deps-pack.sh publish whisper "$WHISPER" >> "$OUT/whisper-pack.log" 2>&1 || echo "publish failed" >> "$OUT/whisper-pack.log"
-  grep -E '^pin: |failed' "$OUT/whisper-pack.log" | sed 's/^/whisper.cpp pack: /' >> "$SUM"
-fi
-say "whisper.cpp: rc=$rc, $(cat "$WHISPER/version.txt" 2>/dev/null | cut -d' ' -f1), modules: $(ls "$WHISPER/bin" 2>/dev/null | grep -i '^ggml-cpu-' | sed 's/^ggml-cpu-//; s/\.dll$//' | tr '\n' ' ')($(mins))$pack"
-[ $rc -eq 0 ] && export QB_WHISPER_DIR="$(cygpath -m "$WHISPER")"
+# ---- the engines' and the encryption's packs (Windows 0.100.0): crypto (RNP, Botan; QB_CRYPTO_DIR), aiengine (ggml with
+# Vulkan, whisper.cpp, qwentts.cpp, Sonic; QB_AI_ENGINE_DIR; it also has whisper.cpp's test recording, so QB_WHISPER_DIR
+# points to it: the old processor-only whisper.cpp of win-whisper.sh is no longer used), onnxruntime (QB_ONNXRUNTIME_DIR)
+# and espeak (QB_ESPEAK_DIR). They are built and published only by .github/workflows/windows-packs.yml; a pack that
+# win-packs.txt does not pin is missing here, and a run without all four cannot say "result: ok".
+MISSING_PACKS=""
+getpack() { # <name> <variable>
+    local d="$PWD/.pack-$1"
+    rm -rf "$d"
+    if bash packaging/windows/win-deps-pack.sh get "$1" "$d" > "$OUT/$1-pack.log" 2>&1; then
+        export "$2=$(cygpath -m "$d")"
+        say "$1: $(head -1 "$d/version.txt" 2> /dev/null | cut -c1-160) (pack)"
+    else
+        say "$1: no pack: $(tail -1 "$OUT/$1-pack.log") (pin it in packaging/windows/win-packs.txt; windows-packs.yml builds it)"
+        MISSING_PACKS="$MISSING_PACKS $1"
+    fi
+}
+getpack crypto QB_CRYPTO_DIR
+getpack aiengine QB_AI_ENGINE_DIR
+getpack onnxruntime QB_ONNXRUNTIME_DIR
+getpack espeak QB_ESPEAK_DIR
+[ -n "${QB_AI_ENGINE_DIR:-}" ] && export QB_WHISPER_DIR="$QB_AI_ENGINE_DIR"
 
 # ---- FFmpeg 9.1 for the add-on "Extra Video and Audio Formats" (Windows 0.93.0: built by the project, in place of the
 # FFmpeg 9.0.2 that Qt 6.12.1 brings; packaging/windows/win-ffmpeg.sh), from its pack as whisper.cpp
@@ -270,7 +272,7 @@ if [ "$STAGE" = release ]; then
   # (0.92.0: with the translator, which a release never leaves out)
   tp=0
   [ -f "$OUT/stage/packages/translation-proofreading-windows.qbpkg" ] && tp=1
-  if [ $selftest_ok -eq 1 ] && [ "$npk" -ge 13 ] && [ $tp -eq 1 ] && [ -f "$OUT/stage/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
+  if [ $selftest_ok -eq 1 ] && [ "$npk" -ge 13 ] && [ $tp -eq 1 ] && [ -z "$MISSING_PACKS" ] && [ -f "$OUT/stage/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
     say "result: ok"
   else
     say "result: release build incomplete (selftest $selftest_ok, packages $npk, translator $tp)"
@@ -344,6 +346,8 @@ xnote=""
 [ -n "$xfail" ] && [ "$xfail" != 0 ] && xnote=", explore suites with failures: $xfail"
 if [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ "$ONLY" = suites ]; then
   say "result: partial ok (only: $PICK; not a run before a merge$xnote)"
+elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ -n "$MISSING_PACKS" ]; then
+  say "result: checks passed, packs missing:$MISSING_PACKS"
 elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ]; then
   say "result: ok"
   [ -n "$xnote" ] && say "note: explore suites with failures: $xfail (reported, not counted)"

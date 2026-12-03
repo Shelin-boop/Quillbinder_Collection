@@ -195,12 +195,6 @@ jobs:
 
       # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
       # about 10 to 20 minutes the first time), and whisper.cpp's smallest model for the tests (packaging/windows/win-tests.sh)
-      - name: whisper.cpp cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ github.workspace }}/.whisper
-          key: whisper-v1.9.5-msvc-cpu-${{ hashFiles('packaging/windows/win-whisper.sh') }}
-
       - name: Speech model cache (tests)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
@@ -254,4 +248,10 @@ jobs:
           for f in results/summary.txt $(ls results/* | grep -v '/summary.txt$'); do
             gh release upload win-ci "$f" --clobber || { echo "upload failed: $f"; failed=1; }
           done
+          # Windows 0.100.0: the job's conclusion follows the result line (a failed build, failed checks or missing packs fail
+          # the job; before, the job succeeded whatever the build did)
+          case "$result" in
+            ok|"partial ok"*|"built (build-only run"*) ;;
+            *) echo "::error::result: $result"; failed=1 ;;
+          esac
           exit $failed

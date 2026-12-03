@@ -423,6 +423,8 @@ if(WIN32)
   # W4b: the program icon for Explorer, shortcuts and the Start menu; the Start menu entry, the desktop shortcut and the
   # project file types (src/ui/WinShell.cpp) use Windows' shell (COM) and the registry
   target_sources(${APP_ID} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder.rc)
+  # Windows 0.100.0: UTF-8 as the program's narrow code page (the engines' file names; resources/app/quillbinder-utf8.manifest)
+  target_sources(${APP_ID} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder-utf8.manifest)
   target_link_libraries(qbui PRIVATE ole32 uuid shell32)
 endif()
 if(QB_HUNSPELL_TARGET)
@@ -459,8 +461,9 @@ if(QB_BUILD_TOOL_PLUGINS)
 endif()
 
 # 0.99.0: libqbai, the wrapper inside the AI engine package (addons/ai-engine): built when the engine's libraries are there
-# (tools/get-ai-engine.sh). The program does not link it (it opens it with QLibrary); Linux only in this part.
-if(UNIX AND NOT APPLE AND NOT ANDROID)
+# (tools/get-ai-engine.sh). The program does not link it (it opens it with QLibrary). Windows 0.100.0: also on Windows,
+# against the packs of packaging/windows/win-ai-engine.sh and win-espeak.sh.
+if((UNIX AND NOT APPLE AND NOT ANDROID) OR WIN32)
   add_subdirectory(engines/qbai)
   # 0.100.0: libqbkokoro (Read Aloud's Kokoro for low-end computers): built when espeak-ng is there (tools/get-espeak.sh)
   add_subdirectory(engines/kokoro)
