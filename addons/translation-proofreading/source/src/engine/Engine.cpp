@@ -34,6 +34,7 @@ struct Model {
     sentencepiece::SentencePieceProcessor target;   // marian only
     tp::BpeTokenizer bpe;                            // chat
     std::vector<std::vector<std::string>> bans;      // the dash sequences this vocabulary has
+    QMutex work;                                     // 2.0: one piece of work at a time on this model (not the engine's lock)
     bool chat() const { return generator != nullptr; }
 };
 
@@ -46,18 +47,24 @@ const std::string kEndOfText = "<|endoftext|>";
 class Engine : public tp::EngineInterface
 {
 public:
+    // 2.0 (item 144): the engine's mutex only guards the table of slots; loading a model, which takes seconds, and the
+    // work of a run happen outside it. Up to 1.6 `run` held the mutex for the whole run and called the progress
+    // function inside it, and the tool's progress function asked `loaded()`, which needs the same mutex: the work
+    // thread waited for itself after the first batch, and every later load waited behind it.
     bool load(const QString &slot, const tp::ModelFiles &model, int threads, QString *error) override
     {
-        QMutexLocker lock(&m_mutex);
-        if (const auto it = m_slots.find(slot);
-            it != m_slots.end() && it->second->files.id == model.id && it->second->files.dir == model.dir)
-            return true;
-        m_slots.erase(slot);   // the model loaded there before goes (unless the other slot keeps it)
-        for (const auto &[name, other] : m_slots)
-            if (other->files.id == model.id && other->files.dir == model.dir) {
-                m_slots[slot] = other;
+        {
+            QMutexLocker lock(&m_mutex);
+            if (const auto it = m_slots.find(slot);
+                it != m_slots.end() && it->second->files.id == model.id && it->second->files.dir == model.dir)
                 return true;
-            }
+            m_slots.erase(slot);   // the model loaded there before goes (unless the other slot keeps it)
+            for (const auto &[name, other] : m_slots)
+                if (other->files.id == model.id && other->files.dir == model.dir) {
+                    m_slots[slot] = other;
+                    return true;
+                }
+        }
         auto m = std::make_shared<Model>();
         m->files = model;
         try {
@@ -102,6 +109,7 @@ public:
         } catch (const std::exception &e) {
             return fail(error, QString::fromLocal8Bit(e.what()));
         }
+        QMutexLocker lock(&m_mutex);
         m_slots[slot] = std::move(m);
         return true;
     }
@@ -122,11 +130,14 @@ public:
     QStringList run(const QString &slot, const QStringList &texts, const tp::RunOptions &o,
                     const std::function<bool(int, int)> &progress, QString *error) override
     {
-        QMutexLocker lock(&m_mutex);
-        Model *s = slotFor(slot, error);
+        const std::shared_ptr<Model> model = modelFor(slot, error);
         QStringList out;
-        if (!s)
+        if (!model)
             return out;
+        // the model's own lock (not the table's): `loaded()` and the other calls stay free while the work goes on, and the
+        // progress function may call them
+        QMutexLocker lock(&model->work);
+        Model *s = model.get();
         const int batch = s->chat() ? qBound(1, o.batch, 4) : qMax(1, o.batch);
         try {
             for (int start = 0; start < texts.size(); start += batch) {
@@ -149,10 +160,11 @@ public:
     QList<tp::Alternative> alternatives(const QString &slot, const QString &sourceText, const QString &current,
                                         int wordIndex, const tp::RunOptions &o, int count, QString *error) override
     {
-        QMutexLocker lock(&m_mutex);
-        Model *s = slotFor(slot, error);
-        if (!s || wordIndex < 0)
+        const std::shared_ptr<Model> model = modelFor(slot, error);
+        if (!model || wordIndex < 0)
             return {};
+        QMutexLocker lock(&model->work);
+        Model *s = model.get();
         try {
             return s->chat() ? chatAlternatives(*s, sourceText, current, wordIndex, o, count)
                              : seq2seqAlternatives(*s, sourceText, current, wordIndex, o, count);
@@ -165,11 +177,12 @@ public:
     QStringList variants(const QString &slot, const QString &text, const tp::RunOptions &o, int count,
                          QString *error) override
     {
-        QMutexLocker lock(&m_mutex);
-        Model *s = slotFor(slot, error);
+        const std::shared_ptr<Model> model = modelFor(slot, error);
         QStringList out;
-        if (!s)
+        if (!model)
             return out;
+        QMutexLocker lock(&model->work);
+        Model *s = model.get();
         try {
             if (s->chat())
                 return chatBatch(*s, {text}, o);
@@ -207,14 +220,15 @@ private:
         return false;
     }
 
-    Model *slotFor(const QString &slot, QString *error)
+    std::shared_ptr<Model> modelFor(const QString &slot, QString *error)
     {
+        QMutexLocker lock(&m_mutex);
         const auto it = m_slots.find(slot);
         if (it == m_slots.end()) {
             fail(error, QStringLiteral("no model loaded"));
             return nullptr;
         }
-        return it->second.get();
+        return it->second;
     }
 
     // ---------------------------------------------------------------- seq2seq (CoEdIT, OPUS-MT)
