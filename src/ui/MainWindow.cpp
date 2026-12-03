@@ -3642,8 +3642,9 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     AppSettings::instance().lastProjectDir = QFileInfo(proj->displayFolder()).absolutePath();
     AppSettings::instance().save();
     // for crash reports: which project, and how it is kept
-    crash::setSessionProject(proj->displayFile());
-    crash::note(QStringLiteral("project opened: %1 (%2 items)").arg(proj->title()).arg(proj->allItems().size()));
+    // (0.100.0, AU-05: the note names the project by its ID, not its title; an encrypted project is not named at all)
+    crash::setSessionProject(proj->isEncrypted() ? QString() : proj->displayFile());
+    crash::note(QStringLiteral("project opened: #%1 (%2 items)").arg(backup::projectId(proj)).arg(proj->allItems().size()));
     sysinfo::refresh(proj);
     restoreUiState();
     updateWindowTitle();
