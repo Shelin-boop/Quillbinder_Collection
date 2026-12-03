@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QMenu>
+#include <QPushButton>
 #include <QPluginLoader>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -56,6 +57,22 @@ private slots:
         QVERIFY(tab);
         QCOMPARE(tab->objectName(), QStringLiteral("tpInspectorPanel"));
         QVERIFY(!ext->createInspectorTab(QStringLiteral("other"), &parent));
+        // 2.0.x: in the narrow inspector (about 330 px) the buttons of the settings pane are whole (they were cut in half)
+        {
+            tab->resize(330, 700);
+            tab->show();
+            QCoreApplication::processEvents();
+            const QStringList names = {QStringLiteral("tpBack"), QStringLiteral("tpIntoEditor"), QStringLiteral("tpCopy"), QStringLiteral("tpStop"),
+                                       QStringLiteral("tpWindow")};
+            QWidget *body = tab->findChild<QWidget *>(QStringLiteral("tpSettingsPane"));
+            for (const QString &n : names) {
+                auto *b = tab->findChild<QPushButton *>(n);
+                QVERIFY2(b, qPrintable(n));
+                QVERIFY2(b->width() >= b->minimumSizeHint().width(), qPrintable(n + QStringLiteral(" is cut: ") + QString::number(b->width()) + QStringLiteral(" < ") + QString::number(b->minimumSizeHint().width())));
+                QVERIFY2(!body || b->mapTo(tab, QPoint(b->width(), 0)).x() <= 330, qPrintable(n + QStringLiteral(" reaches over the edge")));
+            }
+            tab->hide();
+        }
 
         const QList<ToolbarButton> buttons = ext->toolbarButtons();
         QCOMPARE(buttons.size(), 1);

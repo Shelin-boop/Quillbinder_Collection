@@ -434,10 +434,19 @@ QWidget *Panel::buildSettingsPane()
     m_window = button(m_place == Place::Window ? tr("Inspector") : tr("Window"), QStringLiteral("tpWindow"),
                       m_place == Place::Window ? tr("Puts the Translation Helper back into the inspector.")
                                                : tr("Opens the Translation Helper in a window of its own."));
-    auto *buttons = new QHBoxLayout;
+    // 2.0.x: in the narrow inspector (about 330 px) the five buttons do not fit in one row (they were cut in half): two rows of
+    // three and two; the wide settings pane keeps one row
+    auto *buttons = new QGridLayout;
     buttons->setContentsMargins(0, 0, 0, 0);
-    for (QPushButton *b : {m_back, m_into, m_copy, m_stop, m_window})
-        buttons->addWidget(b);
+    {
+        int n = 0;
+        for (QPushButton *b : {m_back, m_into, m_copy, m_stop, m_window}) {
+            buttons->addWidget(b, wide ? 0 : n / 3, wide ? n : n % 3);
+            ++n;
+        }
+        for (int c = 0; c < (wide ? 5 : 3); ++c)
+            buttons->setColumnStretch(c, 1);
+    }
     g->addLayout(buttons, wide ? 2 : 3, 0, 1, wide ? 5 : 4);
     g->setRowStretch(wide ? 3 : 4, 1);
 

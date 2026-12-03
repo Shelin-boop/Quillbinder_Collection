@@ -5,6 +5,16 @@ Manual in the program) describes every function.
 
 ## 0.100.0 beta
 
+**Fixes after the first full test**
+
+- **Read Aloud stops when its project or its window is closed.** Before, the reading could go on with no window to show it.
+  At the end of the program a reading that is inside a slow step of the speech model is no longer waited for without limit.
+- **Translation Helper in the inspector:** in the narrow inspector the buttons Translate Back, Into Editor and Copy (and
+  Stop and Window) are in two rows and whole, no longer cut in half.
+- Under File > Options > Keyboard and in the Scratch Pad's settings the long explanation of the shortcut for every
+  program is a tool tip; the line shows only the short sentence.
+- A download whose file is not the one the catalog names leaves nothing of it in the model's folder.
+
 **Less text on the settings pages (item 143)**
 
 - The pages of File > Options keep their controls and at most one short line; the long explanations are now tool tips of the control they explain, or (for the AI functions) are in **Help > About**.
