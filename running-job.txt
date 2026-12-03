@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: windows
+job: Windows 0.100.0 full run
+branch: win/0.100.0
+chat: 2026-12-03 21:26
+started: 2026-12-03 21:29
 paused:
-note: the run 0.100.0 (Linux) ended 2026-12-03 with the release v0.100.0-beta
+note: full Windows run by the plan of 2026-12-03
