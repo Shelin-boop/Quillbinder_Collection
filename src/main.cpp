@@ -210,6 +210,16 @@ int main(int argc, char **argv)
         qb::modelmem::ModelMemory::instance().shutdown();
         qb::ai::Engine::instance().shutdown();
     });
+    // ... and when main() returns without the event loop (the self-test, an early way out): the same, before the
+    // application object and the program's static objects go (the release's check of the full AppImage: a self-test
+    // that returned while the engine was still being loaded in its thread ended with "double free or corruption")
+    struct AiThreadsEnd {
+        ~AiThreadsEnd()
+        {
+            qb::modelmem::ModelMemory::instance().shutdown();
+            qb::ai::Engine::instance().shutdown();
+        }
+    } aiThreadsEnd;
 #ifdef Q_OS_WIN
     // W4b: the program keeps everything in its own folder; one it cannot write to (Program Files, a read-only stick)
     // is refused before anything is written elsewhere
@@ -465,6 +475,9 @@ int main(int argc, char **argv)
             }
         }
         std::printf("selftest ok %s\n", QB_APP_VERSION);
+        std::fflush(stdout);
+        // the tools end as at a normal quit (their own threads), then the AI threads (aiThreadsEnd)
+        qb::toolhost::host().shutdownTools();
         return 0;
     }
     if (qEnvironmentVariableIsSet("QB_DEBUG_SHORTCUTS")) {
