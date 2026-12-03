@@ -25807,6 +25807,10 @@ Zustand: %3</translation>
 <context>
     <name>qb::readaloud::Controller</name>
     <message>
+        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
+        <translation>Qwen3-TTS liest, weil Kokoro nicht geladen werden konnte.</translation>
+    </message>
+    <message>
         <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
         <translation>Kokoro liest, weil Qwen3-TTS nicht geladen werden konnte.</translation>
     </message>
@@ -26585,6 +26589,10 @@ Zustand: %3</translation>
 </context>
 <context>
     <name>readaloud</name>
+    <message>
+        <source>%1 Kokoro could not be loaded either: %2</source>
+        <translation>%1 Kokoro konnte auch nicht geladen werden: %2</translation>
+    </message>
     <message>
         <source>Read Aloud</source>
         <translation>Vorlesen</translation>

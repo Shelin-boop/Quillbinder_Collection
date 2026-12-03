@@ -27,7 +27,12 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
     connect(m_session, &Session::failed, this, [this](const QString &why) { emit message(why); });
     // Qwen3-TTS could not be loaded during the reading (the memory rule, most often): Kokoro took over; the writer is told which engine
     // reads and why
-    connect(m_session, &Session::engineChanged, this, [this](const QString &, const QString &reason) {
+    connect(m_session, &Session::engineChanged, this, [this](const QString &id, const QString &reason) {
+        // (audit KOKORO-6) Automatic chose Kokoro and its load failed: Qwen3-TTS reads
+        if (!isKokoroModel(ai::Catalog::builtIn().model(id))) {
+            emit message(tr("Qwen3-TTS reads because Kokoro could not be loaded."));
+            return;
+        }
         emit message(reason == QLatin1String("memory")
                          ? tr("Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.")
                          : tr("Kokoro reads because Qwen3-TTS could not be loaded."));

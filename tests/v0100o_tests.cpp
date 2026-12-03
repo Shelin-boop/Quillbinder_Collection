@@ -231,6 +231,15 @@ int main(int argc, char **argv)
         cf.write(QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-t"}, {"models", models}}).toJson());
         cf.close();
         qputenv("QB_AI_CATALOG", catalogFile.toUtf8());
+        // a Kokoro engine that counts as usable (files that are only there; the checks never load it): Automatic uses Kokoro only then (KOKORO-6)
+        QDir().mkpath(work + QStringLiteral("/kokoro-engine/data"));
+        for (const char *n : {"libqbkokoro.so.1", "libonnxruntime.so.1"}) {
+            QFile kf(work + QStringLiteral("/kokoro-engine/") + QLatin1String(n));
+            (void)kf.open(QIODevice::WriteOnly);
+        }
+        qputenv("QB_KOKORO_ENGINE_LIB", (work + QStringLiteral("/kokoro-engine/libqbkokoro.so.1")).toUtf8());
+        qputenv("QB_KOKORO_ORT_LIB", (work + QStringLiteral("/kokoro-engine/libonnxruntime.so.1")).toUtf8());
+        qputenv("QB_KOKORO_ESPEAK_DATA", (work + QStringLiteral("/kokoro-engine/data")).toUtf8());
     }
 
     QApplication app(argc, argv);
@@ -608,6 +617,8 @@ int main(int argc, char **argv)
     // ---------------------------------------------------------------- the engine choice on the page (package P9's engine)
     std::printf("---- the page's engine choice\n");
     {
+        // (Automatic counts Kokoro only when the AI engine is installed too, KOKORO-6: the fake engine stands in)
+        qputenv("QB_AI_ENGINE_LIB", (QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1")).toUtf8());
         installByHand(QStringLiteral("qwen3-tts-1.7b-q8"), served);
         installByHand(QStringLiteral("kokoro-en"), served);
         sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});

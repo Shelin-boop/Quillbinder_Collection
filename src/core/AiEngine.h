@@ -160,6 +160,8 @@ public:
     // Loads the model on the device the choice gives ("auto", "cpu", "gpu:<name>"). Automatic falls back to the CPU when the
     // card is refused by the memory rule. Loading again with other files unloads the old model first.
     bool load(const ModelFiles &files, const QString &deviceChoice, QString *error);
+    // true when the last load() was refused by the memory rule (ModelMemory), false when it failed for another reason or worked
+    bool lastLoadRefused() const { return m_refused.load(); }
     // Waits for a job that runs on the model (cancel it first); never call it while that job waits for this thread.
     void unload();
     // These never wait for a running job (the facts are kept when the model loads).
@@ -202,6 +204,7 @@ private:
     qbkokoro_model *m_kokoro = nullptr;   // 0.100.0: a Kokoro model (kind QBAI_TTS_KOKORO) of libqbkokoro instead of m_model
     std::atomic<int> m_busy{0};
     std::atomic<bool> m_loaded{false};
+    std::atomic<bool> m_refused{false};
     mutable QMutex m_infoLock;       // the facts below; held only for a copy
     Device m_device;
     ModelFiles m_files;
