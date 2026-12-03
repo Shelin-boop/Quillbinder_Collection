@@ -93,8 +93,6 @@ Manual in the program) describes every function.
 - Tests: every test program starts with the C locale as its default (`tests/test_locale.cpp`, linked by `tests/CMakeLists.txt` into every program), so that the number formats the checks compare ("11.0 pt", "44,825", "1.5x") do not follow the computer's `LANG`.
 - Tool: `qb_ls8_tests --measure <folder> --docs <n> --pad <bytes> [--encrypted] [--text <bytes>] [--host-time]` also writes the host's time per commit (project file, ledger of 10,000 entries, both together; p50, p95, p99, max) into `results.txt`. A measurement only; the program is not changed by it.
 
-## 0.100.0 (in work)
-
 **Live Sync faults, part a (system test S-F04 to S-F08; audit AU-25, AU-26)**
 
 - Fix (S-F06): **a shared project opened with Live Sync off is read-only in every place that edits**: the text and notes editors take no keys (before, they took keys and the save said "Saved" while nothing was written), the title field, and the commands that change the binder (new document and folder, rename, move, trash, duplicate, split, merge, convert, group, import) are off, and the status bar says why. The same holds for a device with the Reader role, and the editors follow the role when it changes.
