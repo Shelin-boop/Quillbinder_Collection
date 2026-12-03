@@ -40,6 +40,9 @@ struct Outcome {
     bool crashed = false;   // the test process ended without an answer
 };
 
+// The program file that runs the check ($APPIMAGE, else this process's file).
+QString checkProgram();
+
 // Runs the test transcription in a process of the program (`program`: its path; empty: this one) and calls `done` in the thread that
 // called it. One check at a time per object; cancel() stops it.
 class Check : public QObject
@@ -47,7 +50,8 @@ class Check : public QObject
     Q_OBJECT
 public:
     explicit Check(QObject *parent = nullptr);
-    void start(const QString &program, const QString &modelFile, const QString &wavFile, int timeoutSeconds = 1200);
+    // timeoutSeconds: the test clip is 11 seconds long, so a few minutes are plenty even on a slow processor
+    void start(const QString &program, const QString &modelFile, const QString &wavFile, int timeoutSeconds = 300);
     void cancel();
     bool isRunning() const { return m_process != nullptr; }
 signals:
