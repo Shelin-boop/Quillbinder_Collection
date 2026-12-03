@@ -123,7 +123,8 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     m_leftBox->setObjectName(QStringLiteral("aiWindowLeftovers"));
     auto *leftLay = new QVBoxLayout(m_leftBox);
     auto *leftText = new QLabel(tr("Models that this version of Quillbinder no longer offers left these files on the disk. "
-                                   "Nothing uses them."), m_leftBox);
+                                   "Quillbinder no longer uses them. Tick the ones to remove; a file you put there yourself "
+                                   "cannot be downloaded again."), m_leftBox);
     leftText->setWordWrap(true);
     leftLay->addWidget(leftText);
     m_left = new QTreeWidget(m_leftBox);
@@ -134,6 +135,10 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     m_left->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_left->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     m_left->setMaximumHeight(110);
+    connect(m_left, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem *, int column) {
+        if (column == 0 && !m_refreshingLeft)
+            updateLeftoverButton();
+    });
     leftLay->addWidget(m_left);
     m_removeLeft = new QPushButton(tr("Remove These Files"), m_leftBox);
     m_removeLeft->setObjectName(QStringLiteral("aiWindowRemoveLeftovers"));
@@ -152,6 +157,7 @@ AiModelWindow::AiModelWindow(const QStringList &kinds, QWidget *parent) : QDialo
     AiDownloads &d = AiDownloads::instance();
     connect(&d, &AiDownloads::progress, this, &AiModelWindow::onProgress);
     connect(&d, &AiDownloads::finished, this, &AiModelWindow::onFinished);
+    connect(&d, &AiDownloads::changed, this, &AiModelWindow::refresh);   // another window or page removed a model
 
     // a size that fits the small interface as well: never larger than the screen
     QSize want(820, 600);
@@ -242,27 +248,45 @@ void AiModelWindow::refresh()
     if (!m_models->currentItem() && m_models->topLevelItemCount() > 0)
         m_models->setCurrentItem(m_models->topLevelItem(0));
 
+    m_refreshingLeft = true;
     m_left->clear();
     const QList<ai::RemovedFile> left = ai::removedModelFiles();
-    qint64 total = 0;
     for (const ai::RemovedFile &r : left) {
         auto *it = new QTreeWidgetItem(m_left);
         it->setText(0, r.label);
         it->setToolTip(0, QDir::toNativeSeparators(r.path));
         it->setData(0, Qt::UserRole, r.path);
+        it->setData(1, Qt::UserRole, r.size);
         it->setText(1, megabytes(r.size));
-        total += r.size;
+        it->setFlags(it->flags() | Qt::ItemIsUserCheckable);
+        it->setCheckState(0, Qt::Checked);
     }
+    m_refreshingLeft = false;
     m_leftBox->setVisible(!left.isEmpty());
-    m_removeLeft->setText(left.isEmpty() ? tr("Remove These Files") : tr("Remove These Files (%1)").arg(megabytes(total)));
+    updateLeftoverButton();
     showDetail();
+}
+
+void AiModelWindow::updateLeftoverButton()
+{
+    qint64 total = 0;
+    int ticked = 0;
+    for (int i = 0; i < m_left->topLevelItemCount(); ++i) {
+        const QTreeWidgetItem *it = m_left->topLevelItem(i);
+        if (it->checkState(0) == Qt::Checked) {
+            total += it->data(1, Qt::UserRole).toLongLong();
+            ++ticked;
+        }
+    }
+    m_removeLeft->setText(ticked == 0 ? tr("Remove These Files") : tr("Remove These Files (%1)").arg(megabytes(total)));
+    m_removeLeft->setEnabled(ticked > 0 && !isBusy());
 }
 
 void AiModelWindow::showDetail()
 {
     const ai::CatalogModel *m = ai::Catalog::builtIn().model(selectedModel());
     const bool busy = isBusy();
-    m_removeLeft->setEnabled(!busy);
+    m_removeLeft->setEnabled(!busy && !leftoverTicked().isEmpty());
     if (!m) {
         m_detail->setText(tr("The catalog has no models for this function yet."));
         m_download->setEnabled(false);
@@ -336,18 +360,60 @@ void AiModelWindow::removeSelected()
         readaloud::removeVoicePacksIfNoQwen();   // the last Qwen model takes the voice packs with it
         m_message->setText(tr("%1 is removed.").arg(m->title));
         emit changed();
+        AiDownloads::instance().notifyChanged();
     } else {
         m_message->setText(why);
     }
     refresh();
 }
 
+QStringList AiModelWindow::leftoverTicked() const
+{
+    QStringList paths;
+    for (int i = 0; i < m_left->topLevelItemCount(); ++i)
+        if (m_left->topLevelItem(i)->checkState(0) == Qt::Checked)
+            paths << m_left->topLevelItem(i)->data(0, Qt::UserRole).toString();
+    return paths;
+}
+
+void AiModelWindow::setLeftoverTicked(const QString &label, bool on)
+{
+    for (int i = 0; i < m_left->topLevelItemCount(); ++i)
+        if (m_left->topLevelItem(i)->text(0) == label)
+            m_left->topLevelItem(i)->setCheckState(0, on ? Qt::Checked : Qt::Unchecked);
+}
+
 void AiModelWindow::removeLeftovers()
 {
+    const QStringList paths = leftoverTicked();
+    if (paths.isEmpty())
+        return;
+    if (m_confirm) {
+        // the files cannot be downloaded again (a model file the writer copied there, or a folder of their own): ask, name them
+        QStringList names;
+        qint64 total = 0;
+        for (int i = 0; i < m_left->topLevelItemCount(); ++i) {
+            const QTreeWidgetItem *it = m_left->topLevelItem(i);
+            if (it->checkState(0) != Qt::Checked)
+                continue;
+            if (names.size() < 8)
+                names << it->text(0);
+            total += it->data(1, Qt::UserRole).toLongLong();
+        }
+        if (paths.size() > names.size())
+            names << tr("and %1 more").arg(paths.size() - names.size());
+        QMessageBox box(QMessageBox::Question, tr("Remove These Files"),
+                        tr("Remove these files for good (%1)?\n\n%2\n\nThey cannot be downloaded again if you made them yourself.")
+                            .arg(megabytes(total), names.join(QLatin1Char('\n'))),
+                        QMessageBox::Yes | QMessageBox::No, this);
+        box.setDefaultButton(QMessageBox::No);
+        box.setObjectName(QStringLiteral("aiRemoveLeftoversAsk"));
+        if (box.exec() != QMessageBox::Yes)
+            return;
+    }
     QStringList failed;
     int removed = 0;
-    for (int i = 0; i < m_left->topLevelItemCount(); ++i) {
-        const QString path = m_left->topLevelItem(i)->data(0, Qt::UserRole).toString();
+    for (const QString &path : paths) {
         QString why;
         if (ai::removeRemovedFile(path, &why))
             ++removed;
@@ -355,8 +421,10 @@ void AiModelWindow::removeLeftovers()
             failed << why;
     }
     m_message->setText(failed.isEmpty() ? tr("The files of removed models are removed.") : failed.join(QLatin1Char(' ')));
-    if (removed > 0)
+    if (removed > 0) {
         emit changed();
+        AiDownloads::instance().notifyChanged();
+    }
     refresh();
 }
 

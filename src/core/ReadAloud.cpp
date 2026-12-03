@@ -359,6 +359,15 @@ Fit fitOf(const ai::CatalogModel &m, const QString &choice, const QList<ai::Devi
     Fit f;
     f.need = qint64(m.memoryMB) * 1024 * 1024;
     auto size = [](qint64 b) { return QLocale().formattedDataSize(b, 1, QLocale::DataSizeSIFormat); };
+    // audit READALOUD-6: a model this program has loaded already is in the memory it needs: the system's free memory does not
+    // count it, so it would look as if there were no room for the model that is there
+    for (const modelmem::LoadedModel &lm : modelmem::ModelMemory::instance().models())
+        if (lm.id == QStringLiteral("read-aloud:") + m.id) {
+            f.fits = true;
+            f.where = lm.where;
+            f.text = tr("loaded");
+            return f;
+        }
     if (choice == QLatin1String("auto") || choice.startsWith(QLatin1String("gpu:"))) {
         const ai::Device d = ai::pickDevice(devices, choice, f.need);
         if (d.gpu && d.free >= f.need) {
@@ -505,8 +514,8 @@ EngineChoice chooseEngine(const Settings &s, const QList<ai::Device> &devices, b
     if (s.engine == QLatin1String("qwen")) {
         if (!usable(qwen))
             return give(nullptr, QStringLiteral("none"), QString());
-        if (onlyInstalled && !fitOf(*qwen, s.device, devices).fits)
-            return give(nullptr, QStringLiteral("none"), QString());
+        // (audit READALOUD-6: an installed model whose memory is not free right now is still chosen; the load rule says why it
+        // cannot load, and then Kokoro takes over when it is installed)
         return give(qwen, QStringLiteral("setting"), tr("Qwen3-TTS reads because you chose it."));
     }
     // Automatic
@@ -535,8 +544,6 @@ EngineChoice chooseEngine(const Settings &s, const QList<ai::Device> &devices, b
                 continue;
             return give(m, QStringLiteral("default"), tr("Qwen3-TTS reads."));
         }
-    if (onlyInstalled && !fits)
-        return give(nullptr, QStringLiteral("none"), QString());   // as before: a model that does not fit is not used
     return give(qwen, QStringLiteral("default"), tr("Qwen3-TTS reads."));
 }
 
@@ -1345,6 +1352,7 @@ protected:
                 return;
             }
             const double work = double(t.nsecsElapsed()) / 1e9;
+            readaloud::audio::sanitize(pcm);   // a card that overflowed gives NaN: never into the analysis, Sonic or the sound output
             if (probe) {
                 ratio = pcm.isEmpty() ? 0 : work / (double(pcm.size()) / double(rate));
                 break;
@@ -1422,6 +1430,9 @@ void Session::dropWorker()
     m_worker = nullptr;
 }
 
+// a sentence is at most 280 characters; with respellings it may grow, but not past this (then it is split again)
+static const int kMaxSpokenPiece = 600;
+
 bool Session::start(const QString &text, int offset, const Settings &s, QString *error)
 {
     auto fail = [&](const QString &why) {
@@ -1472,10 +1483,28 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
         const Span &sp = spans[i];
         m_spans.append({sp.start + offset, sp.length});
         const QString piece = text.mid(sp.start, sp.length);
-        inner << hasInnerPause(piece);
-        pauses << pauseMs(kinds.value(i, PauseKind::None), m_settings);
+        const int pause = pauseMs(kinds.value(i, PauseKind::None), m_settings);
         // the pronunciation list changes what the engine gets, never the places in the document
-        texts << pronunciation::apply(piece, m_pronunciations);
+        const QString spoken = pronunciation::apply(piece, m_pronunciations);
+        if (spoken.size() <= kMaxSpokenPiece) {
+            inner << hasInnerPause(piece);
+            pauses << pause;
+            texts << spoken;
+            continue;
+        }
+        // the respellings made the sentence far longer than a sentence is allowed to be: it is split again (audit READALOUD-8);
+        // every piece belongs to the same place of the document, and the pause follows the last one
+        QList<Span> parts = splitSentences(spoken);
+        if (parts.isEmpty())
+            parts.append({0, int(spoken.size())});
+        for (int k = 0; k < parts.size(); ++k) {
+            if (k > 0)
+                m_spans.append({sp.start + offset, sp.length});
+            const QString sub = spoken.mid(parts[k].start, parts[k].length);
+            inner << hasInnerPause(sub);
+            pauses << (k == parts.size() - 1 ? pause : 0);
+            texts << sub;
+        }
     }
     m_spoken = texts;
     m_waiting = false;

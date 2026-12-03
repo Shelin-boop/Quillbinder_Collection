@@ -1,5 +1,6 @@
 #include "ui/AiEngineBar.h"
 
+#include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "ui/AiDownloads.h"
 
@@ -8,6 +9,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QVBoxLayout>
 
@@ -37,7 +39,20 @@ AiEngineBar::AiEngineBar(const QString &engineId, QWidget *parent) : QWidget(par
     m_message->setWordWrap(true);
     m_message->setVisible(false);
     lay->addWidget(m_message);
+    auto *progressRow = new QHBoxLayout;
+    m_progress = new QProgressBar(this);
+    m_progress->setObjectName(QStringLiteral("aiEngineProgress"));
+    m_progress->setRange(0, 1000);
+    m_progress->setVisible(false);
+    m_cancel = new QPushButton(tr("Cancel"), this);
+    m_cancel->setObjectName(QStringLiteral("aiEngineCancel"));
+    m_cancel->setVisible(false);
+    progressRow->addWidget(m_progress, 1);
+    progressRow->addWidget(m_cancel);
+    lay->addLayout(progressRow);
 
+    connect(m_cancel, &QPushButton::clicked, this, [] { AiDownloads::instance().cancel(); });
+    connect(&AiDownloads::instance(), &AiDownloads::progress, this, &AiEngineBar::onProgress);
     connect(m_install, &QPushButton::clicked, this, &AiEngineBar::installEngine);
     connect(m_fromFile, &QPushButton::clicked, this, &AiEngineBar::chooseFile);
     connect(&AiDownloads::instance(), &AiDownloads::finished, this, &AiEngineBar::onFinished);
@@ -64,9 +79,37 @@ void AiEngineBar::refresh()
         state += QLatin1Char(' ') + tr("The new engine is used after Quillbinder is started again.");
     m_state->setText(state);
     m_install->setText(p.usable() ? tr("Install Again") : tr("Install the Engine"));
-    const bool busy = AiDownloads::instance().busy();
+    const AiDownloads &d = AiDownloads::instance();
+    const bool busy = d.busy();
     m_install->setEnabled(!busy);
     m_fromFile->setEnabled(!busy);
+    const bool mine = busy && d.busyWith() == m_engine;
+    m_progress->setVisible(mine);
+    m_cancel->setVisible(mine);
+    if (mine) {
+        m_message->setText(tr("Downloading the engine..."));
+        m_message->setVisible(true);
+    } else if (busy) {
+        // the buttons are off because of another job: say which
+        const ai::CatalogModel *m = ai::Catalog::builtIn().model(d.busyWith());
+        m_message->setText(tr("Another download is running (%1). The buttons work again when it is finished.")
+                               .arg(m ? m->title : d.busyWith()));
+        m_message->setVisible(true);
+    }
+}
+
+void AiEngineBar::onProgress(const QString &what, qint64 done, qint64 total)
+{
+    if (what != m_engine)
+        return;
+    if (!m_progress->isVisible())
+        refresh();
+    if (total > 0) {
+        m_progress->setRange(0, 1000);
+        m_progress->setValue(int(qBound<qint64>(0, done * 1000 / total, qint64(1000))));
+    } else {
+        m_progress->setRange(0, 0);   // the size is not known
+    }
 }
 
 void AiEngineBar::installEngine()
@@ -76,12 +119,17 @@ void AiEngineBar::installEngine()
     m_install->setEnabled(false);
     m_fromFile->setEnabled(false);
     AiDownloads::instance().installEngine(m_engine);
+    refresh();   // (the progress and Cancel, when the job started)
 }
 
 void AiEngineBar::onFinished(const QString &what, bool ok, const QString &message)
 {
-    if (what != m_engine)
+    if (what != m_engine) {   // another job ended: the buttons that were off because of it come back
+        refresh();
+        if (!AiDownloads::instance().busy())
+            m_message->setVisible(false);
         return;
+    }
     m_message->setText(message);
     m_message->setVisible(true);
     refresh();

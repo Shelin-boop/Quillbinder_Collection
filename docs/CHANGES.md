@@ -147,6 +147,28 @@ Manual in the program) describes every function.
 - Fix (AU-24): **the service's socket is in the user's runtime folder** (`XDG_RUNTIME_DIR`), not in the shared temporary folder, and only its owner may open it.
 - Suite `v0100b` (no display); `tools/cloud-setup.sh` installs `iproute2`.
 
+**Audit fixes: AI models, downloads and Read Aloud (suite `v0100o`)**
+
+- Fix (MODELS-1): **"Files of removed models" never offers Read Aloud's installed voice and style packs** (`read-aloud-voices`, `read-aloud-styles`, a pack's `.new` folder), also when no list of the core is handed in.
+- Fix (MODELS-2): **a link in the models folder is never followed**: it is not listed, and removing a model or a leftover that is a link removes the link only, never what it points to (`ai::removePathNoFollow`).
+- Fix (MODELS-3): **"Remove These Files" asks first** (it names the files and their size; the answer is No unless you say Yes), the rows can be ticked, and the text no longer says that nothing uses the files.
+- Fix (MODELS-4): **the style packs are downloaded and unpacked**: after the voice pack of the Read Aloud language its style pack follows (`AiDownloads::ensureStylePack`, `ensureReadAloudPacks`), and a downloaded style pack is unpacked into `read-aloud-styles/<lang>` (a failure is told and the pack does not count as installed).
+- Fix (MODELS-5): **an error answer of the server (429, 502, 503 ...) is never written into the kept `.part` file**, a failed continuation keeps what was fetched, a failing part of a file in parts removes only its own bytes, and a kept part is continued only for the file it belongs to (its SHA-256 is kept beside it); a continuation must also name the size the catalog names.
+- Fix (MODELS-6): **the engine package is fetched into a private folder** (random name, only its owner), the file is opened as a new file: another account on the computer cannot lead the download into a file of yours.
+- Fix (MODELS-7): **Whisper large-v3-turbo comes from a fixed version of the file on Hugging Face** (the address names the commit `5359861c`, not `main`), in the catalog and in Speech Transcription; a SHA-256 mismatch says that the file at its source may have been replaced.
+- Fix (MODELS-8): **the window keeps answering while a kept part is read again** (a download that goes on after a stop reads the part for its SHA-256).
+- Fix (MODELS-9): **a removal in the download window or the install panel reaches every model menu and window** that is open (`AiDownloads::notifyChanged`).
+- Fix (MODELS-10): **"Does not fit" names the rule and its figures** ("needs 5.8 GB; Quillbinder uses at most 80 % of the 6.8 GB of this computer (5.4 GB)"), and a graphics card with room counts.
+- Fix (MODELS-11): **the engine line shows progress and a Cancel button** while the engine downloads (also when the dialog is opened again), says why its buttons are off while another download runs, and enables them again when any download ends.
+- Fix (READALOUD-1): **the engine package carries the notices its README names** (`miniaudio.txt`, `llamafile-sgemm-MIT.txt`); `tools/check-engine-package.py` checks that every `*.txt` the README names is in the package.
+- Fix (READALOUD-3): **Read Aloud says "waiting for the next sentence" in the message line** when the model is slower than the voice (the signal was never connected); the manual says so.
+- Fix (READALOUD-4, READALOUD-5): see MODELS-4 and MODELS-1.
+- Fix (READALOUD-6): **the one voice model (5.8 GB) is no longer "not installed" when the memory is short**: an installed model whose memory is not free right now is still chosen, the memory rule says why it cannot load ("Not enough memory ..."), and a model this program has loaded counts as fitting (`readaloud::fitOf`). With Kokoro installed, Automatic reads with Kokoro in that case (package P9).
+- Fix (READALOUD-7): **the engine takes a synthesis call with the version 2 parameter size** again (the interface contract of `src/tools/QbAi.h`).
+- Fix (READALOUD-8): **the pronunciation list is limited** (2,000 entries, a word of 100 characters, a respelling of 200), is applied without copying text per try, and a sentence that its respellings made far too long is split again.
+- Fix (READALOUD-9): **samples that are not numbers (NaN, infinity) are made 0** before the gaps are looked for, Sonic or the sound output see them; the level of a sentence ignores them.
+- **Read Aloud's engine choice on the page** (package P9's engine on the page): the **Engine** menu (Automatic / Qwen3-TTS / Kokoro) is the model form's engine row, with one line that says which engine reads and why; Kokoro's models are listed under that choice only; with Kokoro the voice list holds its two voices and emotion, expression, liveliness and the fixed seed are hidden; the message line tells which engine reads when it is not Qwen3-TTS, and when Qwen3-TTS could not be loaded and Kokoro took over.
+- Not changed: READALOUD-2 (the pronunciation list was applied and edited by package P5 already).
 **The small ones: messages, the mind map, the version, the Low audit findings (items 134, 139, 137, 130)**
 
 - **A message that is cut off opens in full** (item 134): a click on a note in the footer, on its mark when the footer is narrow, on the save state shrunk to a mark, or on a message of the message line under the binder that needs more than three lines opens a small window with the whole text. It scrolls, has **Copy** and **Close**, and is never larger than 90 % of the program's window, so it fits the small interface and a tablet. A short message behaves as before (its click ends it).

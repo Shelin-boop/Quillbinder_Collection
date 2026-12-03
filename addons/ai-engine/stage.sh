@@ -38,6 +38,9 @@ for f in "$E"/licenses/LICENSE-*.txt; do
     [ "$(basename "$f")" = "LICENSE-llama.cpp.txt" ] && continue
     cp "$f" "$LIC/"
 done
+# the notices of the parts that are not a pack of their own: miniaudio (inside libqbai) and llamafile's sgemm (inside the CPU
+# modules); the README below names both files (audit READALOUD-1)
+cp "$ROOT/addons/ai-engine/licenses/miniaudio.txt" "$ROOT/addons/ai-engine/licenses/llamafile-sgemm-MIT.txt" "$LIC/"
 PARTS=$(cat "$E/version.txt")
 VERSION=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" "$STAGE/manifest.json")
 HOME_URL=$(sed -n 's/^set(APP_HOMEPAGE *"\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")

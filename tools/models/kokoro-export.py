@@ -193,7 +193,7 @@ def main(argv):
         return selftest()
     if len(argv) == 7 and argv[1] == "export":
         return export(*argv[2:])
-    if len(argv) == 6 and argv[1] == "check":
+    if len(argv) in (7, 8) and argv[1] == "check":
         return check(*argv[2:])
     print(__doc__)
     return 2
