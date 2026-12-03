@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QThread>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QtEndian>
@@ -114,6 +115,19 @@ Header readHeader(const QString &file)
     return h;
 }
 
+// the child's limits (Linux; the numbers are public so that a check can look at them)
+qint64 addressSpaceLimit(qint64 modelBytes)
+{
+    // the model is mapped once and the engine holds a working copy and its buffers; the libraries (Qt, the graphics drivers'
+    // address ranges) need a few GB of address space without using memory
+    return qMax<qint64>(8LL << 30, 3 * qMax<qint64>(0, modelBytes) + (6LL << 30));
+}
+
+qint64 cpuSecondsLimit(int timeoutSeconds)
+{
+    return qint64(qMax(1, timeoutSeconds)) * qMax(1, QThread::idealThreadCount());
+}
+
 Check::Check(QObject *parent) : QObject(parent)
 {
     qRegisterMetaType<transcriptionmodel::Outcome>();
@@ -130,8 +144,18 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
     m_process->setStandardErrorFile(QProcess::nullDevice());
 #ifdef Q_OS_UNIX
     // low priority, and the first to be stopped when memory runs out: the program and the writer's text come first
-    m_process->setChildProcessModifier([] {
+    // TRANSCRIPTION-13: the limits are worked out here (the modifier runs between fork and exec and may only make plain system
+    // calls): the address space (the model, the engine's buffers and the program's libraries, with room to spare) and the
+    // processor time (all threads together: the wall-clock time of the check times the cores, so a runaway ends by itself)
+    const rlim_t memoryLimit = rlim_t(addressSpaceLimit(QFileInfo(modelFile).size()));
+    const rlim_t cpuLimit = rlim_t(cpuSecondsLimit(timeoutSeconds));
+    m_process->setChildProcessModifier([memoryLimit, cpuLimit] {
         ::setpriority(PRIO_PROCESS, 0, 19);
+        struct rlimit lim;
+        lim.rlim_cur = lim.rlim_max = memoryLimit;
+        ::setrlimit(RLIMIT_AS, &lim);
+        lim.rlim_cur = lim.rlim_max = cpuLimit;
+        ::setrlimit(RLIMIT_CPU, &lim);
         const int fd = ::open("/proc/self/oom_score_adj", O_WRONLY);
         if (fd >= 0) {
             const ssize_t n = ::write(fd, "1000", 4);
@@ -256,6 +280,10 @@ TranscriptionModelWindow::TranscriptionModelWindow(ToolHost *host, QWidget *pare
 
     m_check = new transcriptionmodel::Check(this);
     connect(m_check, &transcriptionmodel::Check::finished, this, [this](const transcriptionmodel::Outcome &o) {
+        if (!m_checkModelId.isEmpty()) {
+            m_host->modelUnloaded(m_checkModelId);
+            m_checkModelId.clear();
+        }
         m_progress->hide();
         m_cancel->hide();
         m_choose->setEnabled(true);
@@ -339,6 +367,20 @@ void TranscriptionModelWindow::chooseFile(const QString &file)
         emit checkFinished(false, msg);
         return;
     }
+    // TRANSCRIPTION-13: the program's memory rule decides first (it may unload an idle model), as for a model that is used
+    const qint64 need = QFileInfo(file).size();
+    m_checkModelId = QStringLiteral("transcription-model:check");
+    const ModelDecision d = m_host->requestModelLoad(m_checkModelId, tr("Transcription Model"), need, QStringLiteral("ram"));
+    if (!d.allowed) {
+        m_checkModelId.clear();
+        const QString msg = tr("%1 is not checked now: %2").arg(QFileInfo(file).fileName(),
+                                                                  d.reason.isEmpty() ? tr("this computer does not have the memory for it at the moment.") : d.reason)
+                            + QLatin1Char(' ') + tr("The model in use stays.");
+        m_message->setText(msg);
+        emit checkFinished(false, msg);
+        return;
+    }
+    m_host->modelLoaded(m_checkModelId);   // the check process holds the model: the registry counts it until the check ends
     m_message->setText(tr("Checking %1 (%2): a test transcription runs in a process of its own. This can take a minute or more ...")
                            .arg(QFileInfo(file).fileName(), h.kind));
     m_progress->show();
