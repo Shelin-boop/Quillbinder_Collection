@@ -87,6 +87,15 @@ else
     NEW=$BUILTIN
     step "the AppImage alone"; cli --versions
     QT_QPA_PLATFORM=offscreen cli --selftest > "$E/work/selftest.log" 2>&1; rc=$?
+    if [ $rc != 0 ]; then
+        # what the failed self-test said, which processes of the program were still there, and one more try
+        echo "self-test rc=$rc; its output:"; tail -n 20 "$E/work/selftest.log" | sed 's/^/    /'
+        ps -eo pid,ppid,etimes,args 2>/dev/null | grep -i '[q]uillbinder\|[a]ppimage' | cut -c1-200 | sed 's/^/    /'
+        ls -la "$APPIMAGE" /tmp/appimage_extracted_* 2>&1 | head -n 5 | sed 's/^/    /'
+        sleep 3
+        QT_QPA_PLATFORM=offscreen cli --selftest > "$E/work/selftest2.log" 2>&1; rc2=$?
+        echo "second try rc=$rc2"; tail -n 5 "$E/work/selftest2.log" | sed 's/^/    /'
+    fi
     expect '[ $rc = 0 ]' "self-test of the built-in program (rc=$rc)"
 fi
 
