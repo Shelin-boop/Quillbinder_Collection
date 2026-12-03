@@ -350,6 +350,10 @@
         <source>Not enough memory for the model &quot;%1&quot; (%2 MB): %3 is %4 % used, and the model would bring it over %5 %.</source>
         <translation>No hay memoria suficiente para el modelo «%1» (%2 MB): %3 está usada al %4 % y el modelo la llevaría por encima del %5 %.</translation>
     </message>
+    <message>
+        <source>The program is closing.</source>
+        <translation>El programa se está cerrando.</translation>
+    </message>
 </context>
 <context>
     <name>NameGeneratorTool</name>
