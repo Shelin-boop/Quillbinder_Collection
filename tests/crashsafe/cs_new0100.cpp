@@ -338,7 +338,7 @@ void caseSJ07()
     bool seen = false, ownTop = false, generalHasIt = true;
     QString ownId, copyId, why;
     int listBefore = -1, listAfterAdd = -1, listAfterRemove = -1;
-    bool fiveSteps = false, builtinLocked = false, ownButtons = false, hidden = false, shownAgain = false, changed = false, copied = false;
+    bool removeAsked = false, keptOnNo = false, fiveSteps = false, builtinLocked = false, ownButtons = false, hidden = false, shownAgain = false, changed = false, copied = false;
     {
         ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
         withModal<OptionsDialog>(400, [&](OptionsDialog *d) {
@@ -408,7 +408,23 @@ void caseSJ07()
             clickButton(copy);
             copyId = page->currentPresetId();
             copied = copyId.startsWith(QLatin1String("own:")) && presets::byId(copyId).voice == QLatin1String("male1");
-            clickButton(remove);
+            // Remove asks first (0.100.0): No keeps the voice, Yes removes it
+            {
+                ScopedWaiter ask(QMessageBox::staticMetaObject.className());
+                withModal<QMessageBox>(300, [&](QMessageBox *b) {
+                    removeAsked = b->text().contains(QLatin1String("Remove the voice"));
+                    b->button(QMessageBox::No)->click();
+                }, 60, ask.alive);
+                clickButton(remove);
+                settle(300);
+            }
+            keptOnNo = presets::byId(copyId).isValid() && list->count() == listAfterAdd + 1;
+            {
+                ScopedWaiter ask(QMessageBox::staticMetaObject.className());
+                withModal<QMessageBox>(300, [](QMessageBox *b) { b->button(QMessageBox::Yes)->click(); }, 60, ask.alive);
+                clickButton(remove);
+                settle(300);
+            }
             listAfterRemove = list->count();
             // hide a built-in one: gone from the list; "Show hidden voices" lists it, Show brings it back
             clickRow(list, rowOf(list, QStringLiteral("builtin:en:female1:action")));
@@ -442,6 +458,7 @@ void caseSJ07()
           QStringLiteral("Add keeps the controls as a voice of one's own (one more in the list; Save Changes and Remove on, Hide off)"),
           QStringLiteral("%1, %2 -> %3").arg(ownId).arg(listBefore).arg(listAfterAdd));
     check(changed, QStringLiteral("Save Changes changes the own voice"));
+    check(removeAsked && keptOnNo, QStringLiteral("Remove asks first; No keeps the voice"));
     check(copied && listAfterRemove == listAfterAdd && !presets::byId(copyId).isValid(), QStringLiteral("Copy of a built-in voice makes an own one; Remove takes it away again"),
           QStringLiteral("%1 %2 %3").arg(copyId).arg(listAfterAdd).arg(listAfterRemove));
     check(hidden && shownAgain, QStringLiteral("Hide takes a built-in voice out of the list, \"Show hidden voices\" and Show bring it back"));

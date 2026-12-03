@@ -33,6 +33,11 @@ quick profile, 80 in the full one).
   Qwen3-TTS 0.6B in the models folder.
 - **S-G05** downloads a model of the case's catalog from a folder (`QB_AI_MODEL_SOURCE` may be a folder) and answers the questions of Remove
   and Remove These Files; the voice and style packs it plants must stay.
+- **Speech cases since 0.100.0 (S-R01, S-R03 to S-R05, U-23, C-26).** A recording is only a WAV file (the cases check its length and that
+  its header matches the file); the text comes from `transcribeRecording` after `speechtest::installCatalogModel()` (`QB_SPEECH_FAKE` writes
+  "Piece n", the fake engine the fake text). The model downloads (C-26, S-R03) go through `AiDownloads` with a catalog of the case
+  (`QB_AI_CATALOG`, set before the first use) and `QB_AI_MODEL_SOURCE` naming the case's local server; a file of one's own that is no model
+  is S-R07's. S-J04 and S-J07 use the drop-down's preset entries (`readAloudPreset:<id>`) and answer the question of Remove Voice.
 - **S-R06, S-R07** load Speech Transcription and Transcription Model from `<build>/tool-plugins` with the fake engine (as U-23; the runner's
   main sets `QB_PLUGIN_PATH`, `QB_SPEECH_DIR`, `QB_SPEECH_FAST`). A failed transcription is a model file with `FAIL` after its header
   (`tests/speech_test_model.h`). S-R07 installs the add-on from a package the case makes (manifest of `addons/transcription-model`, its folder;
