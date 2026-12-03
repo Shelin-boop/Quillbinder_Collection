@@ -174,6 +174,8 @@ int main(int argc, char **argv)
     const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
     qputenv("QB_AI_ENGINE_LIB", (buildDir + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1")).toUtf8());
     qputenv("QB_PLUGIN_PATH", (buildDir + QStringLiteral("/tool-plugins")).toUtf8());
+    // a program in a long folder (the release machine's build is in one): the commands the pages show must stay short
+    qputenv("APPIMAGE", QByteArray("/tmp/") + QByteArray(90, 'x') + QByteArray("/Quillbinder-0.100.0-beta-x86_64.AppImage"));
     qputenv("QB_SPEECH_DIR", (buildDir + QStringLiteral("/tool-plugins/speech")).toUtf8());
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0100lTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0100lTest"));
