@@ -475,6 +475,10 @@ int main(int argc, char **argv)
                   && builtinScript.contains(QLatin1String("--install-builtin-folder")) && builtinScript.contains(QLatin1String("usr/share/$APP_ID/builtin-addons"))
                   && update.contains(QLatin1String("--builtin")),
               QStringLiteral("the AppImage, full AppImage and update scripts carry and install the parts"));
+        // 0.100.0 (the release's AppImage check): a call that only asks or checks (--version, --versions, --selftest, an install
+        // by hand) runs the program as it is; only a real start installs the parts first
+        check(builtinScript.contains(QLatin1String("--version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;")),
+              QStringLiteral("the start script installs the parts only on a real start, not for --version, --versions or --selftest"));
         check(wf.contains(QLatin1String("build-builtin-appimage.sh")) && wf.contains(QLatin1String("packaging/builtin-addons.txt")),
               QStringLiteral("release.yml builds the AppImage with the parts and does not publish their packages"));
         // the program update: make-package.py core --builtin
