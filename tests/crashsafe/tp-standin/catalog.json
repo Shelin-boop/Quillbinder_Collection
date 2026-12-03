@@ -1,0 +1,12 @@
+{
+  "format": 2,
+  "release": "models-2",
+  "models": [
+    {"id": "qwen3-1.7b", "title": "Qwen3 1.7B", "kinds": ["corrector", "translator"], "type": "chat", "license": "x", "licenseUrl": "https://example.invalid",
+     "credit": "A stand-in of the system test", "release": "models-2", "memoryMB": 10, "sizeMB": 1, "tokenizer": {"type": "bpe", "file": "tokenizer.json"},
+     "files": [{"name": "model.bin", "asset": "qwen3-1.7b--model.bin", "size": 4, "sha256": "0"}]},
+    {"id": "qwen3-4b", "title": "Qwen3 4B", "kinds": ["corrector", "translator"], "type": "chat", "license": "x", "licenseUrl": "https://example.invalid",
+     "credit": "A stand-in of the system test", "release": "models-2", "memoryMB": 10, "sizeMB": 1, "tokenizer": {"type": "bpe", "file": "tokenizer.json"},
+     "files": [{"name": "model.bin", "asset": "qwen3-4b--model.bin", "size": 4, "sha256": "0"}]}
+  ]
+}

@@ -196,6 +196,10 @@ Manual in the program) describes every function.
 - Fix (LIVESYNC-15): **a background service of 0.99.0 that is still running after the update is found and ended**, so that the project it hosted opens (the socket's place changed in 0.100.0).
 - Known limits (LIVESYNC-5, LIVESYNC-11, LIVESYNC-12): a device that connects shows its long-lived certificate before it is known to be paired (so a listener on the network can recognize this device by it); a device that was removed keeps the discovery key it was given; a device that was away for more than 400 host changes has to leave the project and join again. See the manual, "Live Sync".
 - Suite `v0100n`.
+**The system test's cases of 0.100.0 (no change for a writer)**
+
+- New cases: Read Aloud's page, its voices (presets) and the toolbar's drop-down (S-J07), without the model and then with it, with the note while it waits (S-J08), the engine choice and the controls Kokoro hides (S-J09), the pronunciation dialog kept in the project and its backup (S-J10), the settings of 0.99.0 (S-J11); the download window (S-G05); Speech Transcription's recording, Transcribe without the model, a failed transcription and Cancel (S-R06), the add-on Transcription Model (S-R07); the mind map with the real mouse (S-I13) and Undo of a note being edited, many times (S-I14); the full text of a cut-off message (U-30); Translation Helper 2.0 (S-A08, with a stand-in of its engine built by `tools/run-crashsafe.sh`); a part of the program switched off and on over three starts (S-A09); a spelling dictionary offered, downloaded and removed (S-A10).
+- Fixed in the harness: the system test's program compiles again (a missing header since the speech audit), and `tools/run-crashsafe.sh` finds the add-ons' build script in `packaging/linux/`.
 
 ## 0.99.0 beta (2026-11-27)
 

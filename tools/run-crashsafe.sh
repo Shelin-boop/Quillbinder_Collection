@@ -61,7 +61,7 @@ PS=$(ls -d /tmp/pulse-*/native 2>/dev/null | head -1)
 if [ ! -f "$B/addons-dist/speech-transcription.qbpkg" ] && [ -d "$B/whisper" ]; then
     echo "building the add-ons (log: $OUT/addons.log)"
     QB_FFMPEG_DIR=${QB_FFMPEG_DIR:-$ROOT/$B/ffmpeg} QB_FFMPEG_FULL_DIR=${QB_FFMPEG_FULL_DIR:-$ROOT/$B/ffmpeg-full} \
-        packaging/build-addons.sh "$B" "$B/addons-dist" > "$OUT/addons.log" 2>&1 || echo "add-ons failed (see the log)"
+        packaging/linux/build-addons.sh "$B" "$B/addons-dist" > "$OUT/addons.log" 2>&1 || echo "add-ons failed (see the log)"
     git checkout -q -- addons/*/payload/templates/ 2>/dev/null
 fi
 
@@ -82,6 +82,15 @@ for line in "${ALL[@]}"; do
     fi
 done
 [ ${#SELECTED[@]} -gt 0 ] || { echo "no case matches: $*"; exit 2; }
+
+# 0.100.0 (S-A08): the Translation Helper's own plug-in and the stand-in of its engine (tests/crashsafe/tp-standin), brought up to
+# date when the case is chosen (configured once; a build with nothing changed takes a moment); the case says SKIP without them
+if printf '%s\n' "${SELECTED[@]}" | grep -q '^S-A08 '; then
+    QT_PREFIX=$(sed -n 's/^Qt6_DIR:PATH=\(.*\)\/lib\/cmake\/Qt6$/\1/p' "$B/CMakeCache.txt")
+    { { [ -f "$B/tp-st/CMakeCache.txt" ] || cmake -S tests/crashsafe/tp-standin -B "$B/tp-st" -G Ninja ${QT_PREFIX:+-DCMAKE_PREFIX_PATH=$QT_PREFIX}; } \
+        && cmake --build "$B/tp-st" --target qb-translation-proofreading qb-tp-standin; } > "$OUT/tp-st.log" 2>&1 \
+        || echo "the Translation Helper's stand-in failed (log: $OUT/tp-st.log; S-A08 is skipped)"
+fi
 
 # FX-3 [N]: the public Scrivener sample (S-P04, S-P08, C-37), fetched once when the network allows it,
 # at the commit the normal suites pin (tests/scrivener_checks.cpp checks a hash over its files)
