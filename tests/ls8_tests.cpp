@@ -819,10 +819,10 @@ static qint64 percentile(QList<qint64> v, double p)
     return v.at(qMin<int>(v.size() - 1, int(std::ceil(p * v.size())) - 1));
 }
 
-// item 132: a commit of texts alone leaves the project file as it is (the counts are written later, the way of the autosave)
-static void testTextCommitLeavesProjectFile(const QString &base)
+// item 132: a commit of texts alone patches the counts into the project file: the bytes are those of a full write
+static void testTextCommitPatchesProjectFile(const QString &base)
 {
-    std::printf("== the host's commit of a text does not rewrite the project file\n");
+    std::printf("== the host's commit of a text patches the project file\n");
     QString err;
     auto proj = Project::create(base + "/hostcost", "Cost", &err);
     QStringList ids;
@@ -838,11 +838,43 @@ static void testTextCommitLeavesProjectFile(const QString &base)
     qb::collab::ProjectHostBackend be(folder);
     check(be.open(&err), QStringLiteral("the host's project opens"), err);
     const QString idx = QDir(folder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files).first().absoluteFilePath();
-    const QByteArray before = readBytes(idx);
+    for (int round = 0; round < 3; ++round) {
+        const QString rel = QStringLiteral("content/") + ids.at(round) + QStringLiteral("/text.md");
+        writeBytes(folder + "/" + rel, QByteArray("a changed text with ") + QByteArray::number(round + 4) + " more words in it\n");
+        check(be.afterCommit({}, {rel}, {}, &err), QStringLiteral("the commit of one text is done"), err);
+        check(readBytes(idx) == be.project()->indexBytes(), QStringLiteral("the project file holds exactly what a full write makes (round %1)").arg(round));
+        check(be.project()->item(ids.at(round))->wordCount == 9, QStringLiteral("the words of the document are counted"));
+    }
     const QString rel = QStringLiteral("content/") + ids.first() + QStringLiteral("/text.md");
-    writeBytes(folder + "/" + rel, "a changed text with more words in it\n");
-    check(be.afterCommit({}, {rel}, {}, &err), QStringLiteral("the commit of one text is done"), err);
-    check(readBytes(idx) == before, QStringLiteral("the project file was not written again for a commit of one text"));
+    check(be.afterCommit({}, {rel}, {}, &err), QStringLiteral("a commit that changes nothing is done"), err);
+    check(readBytes(idx) == be.project()->indexBytes(), QStringLiteral("and the file is still what a full write makes"));
+}
+
+// item 132: the ledger is written from the commits' own bytes; the file is what QJsonDocument makes of it
+static void testLedgerBytes(const QString &base)
+{
+    std::printf("== the ledger of authored commits\n");
+    const QString path = base + "/ledger-bytes/ledger.json";
+    qb::collab::CommitLedger l(path);
+    QJsonArray all;
+    bool same = true;
+    for (int i = 0; i < 5; ++i) {
+        qb::collab::AuthoredCommit c;
+        c.seq = i + 1;
+        c.epoch = 2;
+        c.paths << QStringLiteral("content/x%1/text.md").arg(i) << QStringLiteral("a/\"q\"");
+        c.ops.append(QJsonObject{{QStringLiteral("k"), QStringLiteral("fields")}, {QStringLiteral("id"), QStringLiteral("x")}});
+        all.append(c.toJson());
+        QString err;
+        same = same && l.add(c, &err) && readBytes(path) == QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("commits"), all}}).toJson(QJsonDocument::Compact);
+    }
+    check(same, QStringLiteral("after every commit the file holds the bytes QJsonDocument makes of the list"));
+    qb::collab::CommitLedger again(path);
+    check(again.load() && again.size() == 5 && again.after(3, 99).size() == 2, QStringLiteral("it reads back"));
+    QString err;
+    check(again.forget(3, 99, &err) && again.size() == 3 && again.add(qb::collab::AuthoredCommit{}, &err) && again.size() == 4, QStringLiteral("a forgotten part and a new commit keep the list and the file together"));
+    qb::collab::CommitLedger third(path);
+    check(third.load() && third.size() == 4, QStringLiteral("and the file has them"));
 }
 
 static void testLatencySmoke()
@@ -1435,7 +1467,8 @@ int main(int argc, char **argv)
     testJobRecovery();
     testRestoreNewProject(tmp.path());
     testSecurity(tmp.path());
-    testTextCommitLeavesProjectFile(tmp.path());
+    testTextCommitPatchesProjectFile(tmp.path());
+    testLedgerBytes(tmp.path());
     testLatencySmoke();
     std::printf("\n%d checks\n%d failure(s)\n", total, failures);
     return failures;

@@ -62,6 +62,11 @@ public:
     bool saveIndex(QString *error = nullptr);
     // the project file as it is in memory (binder, titles, labels), as saveIndex writes it (0.93.0)
     QByteArray indexBytes();
+    // 0.100.0 (item 132, Live Sync's host): writes the new counts and modified times of the given documents and today's line of the
+    // writing history into the project file by changing those places of the bytes last read or written (no new build of the file,
+    // no second read; an encrypted file is sealed as every write). False, with nothing written, when that is not safe (the binder
+    // changed in memory, the file was changed elsewhere, ...): the caller saves in full then.
+    bool patchIndexCounts(const QStringList &ids, QString *error = nullptr);
     // Saves when no change came for the autosave delay, but at the latest
     // max(maxSaveWait, delay) after the first unsaved change (0.20: before, changes
     // that kept coming were never saved). 0.64: after max(gapAfter, delay) of changes that
@@ -377,6 +382,9 @@ private:
     QByteArray m_indexSha;  // SHA-256 of the project file as read or last written here (0.65.0, audit F14)
     syncsafe::Stamp m_indexMark; // the project file as read or last written here (0.64)
     bool writeUiState();
+    bool m_indexShaLazy = false; // m_indexSha is of the bytes before the last patchIndexCounts (resolveIndexSha makes it)
+    void resolveIndexSha();
+    QByteArray m_patchBytes, m_patchSha; // the project file's text as last read or written by patchIndexCounts (valid while its SHA-256 is m_indexSha)
     QByteArray m_loadedIndex;   // the project file as it was read (for the spare copy)
     bool m_indexDirty = false;
     bool m_keptFailedTold = false; // an unreadable journal that could not be set aside was told (0.93.0)
