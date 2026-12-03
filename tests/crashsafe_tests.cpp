@@ -62,6 +62,9 @@ int main(int argc, char **argv)
     // gate could not be matched to a save)
     if (caseId == QLatin1String("S-D01") || caseId == QLatin1String("S-D01e"))
         qputenv("QB_TIMING", "1");   // the save times while typing (read before the first save)
+    // 0.100.0 (STF4): S-R02 records the steps of the model's load and the window thread's late moments (QB_TIMING lines)
+    if (caseId == QLatin1String("S-R02"))
+        qputenv("QB_TIMING", "1");
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     qputenv("QB_NO_DIALOGS", "1");

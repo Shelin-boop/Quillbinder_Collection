@@ -34,6 +34,11 @@
 #include <QTest>
 #include <QTextDocument>
 #include <QUuid>
+#include <cstdio>
+#ifndef Q_OS_WIN
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 #include <QtEndian>
 
 #include <cmath>
@@ -676,6 +681,15 @@ void caseSR02()
         check(false, QStringLiteral("(the model file is put in place)"), installed);
         return;
     }
+    // 0.100.0 (STF4): the program's timing lines (QB_TIMING, set by main for this case) go to a file; the speech lines become facts
+    const QString timingFile = ctx().dir + QStringLiteral("/timing.txt");
+#ifdef Q_OS_WIN
+    std::freopen(timingFile.toLocal8Bit().constData(), "w", stderr);
+#else
+    const int timingFd = ::open(timingFile.toLocal8Bit().constData(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (timingFd >= 0)
+        ::dup2(timingFd, 2);
+#endif
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
     if (!w->project())
         return;
@@ -713,6 +727,8 @@ void caseSR02()
             QElapsedTimer t;
             t.start();
             bool going = false;
+            std::fprintf(stderr, "cs: run %d starts (%s)\n", run, qPrintable(name));
+            std::fflush(stderr);
             QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, going), Q_ARG(QString, wav));
             // the typing gate runs while the model works; the time of the transcription itself is taken when its text file appears
             if (TextEditor *e = showDoc(w, textItems(w->project()).value(5)); e && run == 1)
@@ -721,6 +737,23 @@ void caseSR02()
             // at most 5 minutes per run (the whole case has 4 runs within its budget); the text file is looked at afterwards, so a run
             // that writes no text ends with its detail instead of waiting
             const bool ended = waitFor([&] { return !boolOf(tool, "isBusy") && !boolOf(tool, "isTranscribingRecording"); }, 300000);
+            std::fprintf(stderr, "cs: run %d ends\n", run);
+            std::fflush(stderr);
+            // the steps of this run: the start in the window thread, the model's load in the work thread, the registry's calls and
+            // the moments the window thread was held up (STF4)
+            {
+                QStringList lines;
+                bool in = false;
+                for (const QString &line : readText(timingFile).split(QLatin1Char('\n'))) {
+                    if (line.startsWith(QStringLiteral("cs: run %1 starts").arg(run)))
+                        in = true;
+                    else if (line.startsWith(QStringLiteral("cs: run %1 ends").arg(run)))
+                        in = false;
+                    else if (in && line.startsWith(QLatin1String("timing: ")) && !line.contains(QLatin1String("modelUsed")))
+                        lines << line.mid(8);
+                }
+                fact(QStringLiteral("S-R02 %1: timing").arg(name), lines.isEmpty() ? QStringLiteral("(no timing lines)") : lines.join(QLatin1String(" | ")));
+            }
             const QString text = readText(file);
             const QString detail = QStringLiteral("recording %1 bytes, started %2, transcribe %3, ended %4, text '%5', tool error '%6', Qt warnings: %7")
                                        .arg(wavSize).arg(started).arg(going).arg(ended).arg(text.left(200), stringOf(tool, "lastError"), warnings.join(QLatin1String(" | ")));

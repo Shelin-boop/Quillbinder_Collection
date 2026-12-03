@@ -38,6 +38,11 @@ add-on suite; without the add-on the part says it is not installed.
   another window had the focus, keys the X server did not deliver to the window, or keys pressed during the case's own Ctrl+S (round 5). The
   case checks that comparison on the finding's own text first.
 - **S-D01e**: `QB_TIMING` is set for S-D01e as for S-D01 (`crashsafe_tests.cpp`), so its fact "saves while typing" is filled.
+- **S-R02** (STF4): `QB_TIMING` is set for S-R02 too; the case sends the error output to `<case dir>/timing.txt`, marks each run's start and
+  end there ("cs: run <n> starts/ends") and records the run's timing lines (without `modelUsed`) as the fact "S-R02 <run>: timing".
+- **The typing gate** (`typingGate`, STF4): its line and its fact also say when the largest delay began (seconds after the gate's start,
+  `largestAtS`) and the window thread's longest pause while the sender typed (a 10 ms timer that came late: `windowPauseMs`, `windowPauseAtS`).
+  A large delay without a long pause of the window thread lies outside the program's window thread (the display server, the sender, the machine).
 
 ## New system-test cases of 0.100.0 (the harness `tests/crashsafe/`)
 
@@ -497,6 +502,11 @@ hears nothing) refused without a crash. The test program answers `--check-asr-mo
 add-on's test transcription) with the fake engine (`QB_AI_ENGINE_LIB`); `tests/speech_test_model.h` puts the catalog model on the disk as a sparse file;
 the add-on is "installed and enabled" by a folder named `transcription-model` in `QB_TOOL_DATA`. Needs the build's `tool-plugins` (the speech add-on
 and `libqb-transcription-model.so`). `xvfb-run -a build/tests/qb_v0100g_tests /tmp/shots`.
+STF4 (0.100.0): the program sets `QB_TIMING` at its start (the timing lines of the whole run go to its log). With the test switch
+`QB_SPEECH_HEADER_MS` (a model file whose header takes that long to read: a slow drive) Transcribe must return within 0.7 s, and the run must
+complete; the timing lines of that run (written to a file through `dup2` of the error output) must hold the window thread's steps of the start,
+the work thread's steps of the model's load (the device setting is switched to "cpu" so that the model is loaded again), a registry call with
+the window thread's share, the device list with its thread, and the run watch's line for the window thread held up 0.4 s by the test.
 
 ## v0100t (0.100.0: the audit of the rest, REST-1 to 12)
 

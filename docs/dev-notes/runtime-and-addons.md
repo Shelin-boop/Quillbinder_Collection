@@ -2,6 +2,39 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The window's thread at the start of a transcription, and the AI timing lines (0.100.0 beta, STF4)
+
+- **Finding** (system test S-R02 on a worker machine, the real engine and the 874 MB model): the slow writer's typing gate, which starts right
+  after Transcribe, had one pause of about 1.2 s; the fast writer after it had none. The cause is not known yet.
+- **What runs in the window's thread** from Transcribe to the first text: `SpeechTool::transcribeRecording` (the model's place: settings and
+  `stat` of the model file and its `.checked` marker; the engine object, made once; the empty `.txt.part`; `engineSettings()`; `Engine::start`,
+  which only queues the jobs; the list of the panel, a listing of the transcription folder), then the registry's calls of the work thread
+  (`modelMessage`, `requestModelLoad`, `reportDeviceMemory` per card, `modelLoaded`, `modelUsed` per piece: each a short function of
+  `ModelMemory` run through `BlockingQueuedConnection`, the work thread waits, the window thread does not), the feed of the read recording
+  through the `Segmenter` (at most 5 s of audio per timer tick, at most two pieces waiting) and each piece's text appended to the file.
+  The work thread does the rest: the recording's reading (TRANSCRIPTION-6), `ai::Engine::ensureLoaded` (the `dlopen` of libqbai and, in
+  `set_threads`, ggml's compute modules with Vulkan), `model_memory` (a `stat`), `aiPickDevice` (the device list read anew), the load.
+  No step hashes or reads the model file in the window's thread; nothing in the window's thread waits for the work thread.
+- **Moved**: `engineSettings()` read the model file's header (to know whether the model translates) in the window's thread: it is read by
+  `Worker::prepare` now (`EngineSettings::modelTranslates` is set there). Test switch `QB_SPEECH_HEADER_MS` (`readModelHeader`).
+- **Locks the window's thread could meet** while the work thread loads: `ai::Engine`'s mutex is held during the `dlopen` and the compute
+  modules' setup, and libqbai's device list has a lock of its own; a window-thread call of `ensureLoaded`/`apiFor` or `Engine::devices`
+  in that time waits. Callers in the window's thread: Options > Speech (`fillDevices`: `aiEngine`, `aiDeviceChoices`), Read Aloud's first
+  Play (`Session::start`, `Controller::ready`) and its menu (`devices()`, once the engine is loaded). None of them runs while typing.
+- **The registry's own work in the window's thread**: `ModelMemory::requestLoad` and the idle timer (every 30 s, `unloadIdle`) call the
+  unloader of a model that has to go; the unloader frees the model (whisper.cpp, Qwen3-TTS, Translation Helper's engine) in the window's
+  thread. With no model loaded the idle timer walks an empty list. That is the only model-registry work that can run during plain typing;
+  no engine probe and no device list is read while typing.
+- **Timing lines** (`QB_TIMING=1`, `core/Timing.h`: `timing::print`, `timing::threadName`): "speech transcribe start (window thread)" with
+  its steps; "speech model load (work thread)" (model file, unload before, engine library, model memory, devices, registry message, registry
+  request, load, registry loaded); "ai engine load (<thread>)" (package, library, compute modules) and "ai engine lock" when a thread waited
+  for another's load; "ai devices ... read anew|as known, <thread>"; "registry <call> <n> ms: window thread <m>" (ToolHost: ", from a tool";
+  `ai::Model` of Read Aloud without it): n is the calling thread's wait, m the window thread's share; "speech model ready",
+  "speech run ... finished|cancelled|ended early". While a run is busy the engine's watch (a 25 ms timer of the window thread) prints
+  "speech window thread late <ms>: <s> into the run, work thread: <step>" for every delay of 100 ms or more (`Holder::step`).
+- Measured on the cloud machine (2 cores, no graphics card) with the real libqbai and whisper.cpp's small test model: engine load 101 ms in the
+  work thread (library 38, compute modules 62), model load 66 ms, the window thread's longest pause during the slow writer 33 ms.
+
 ## espeak-ng as a ready-made dependency pack (0.100.0 beta)
 
 - `tools/deps-pack.sh` has a seventh pack, `espeak` (recipe: the hash of `tools/get-espeak.sh` and the versions of gcc, make, autoconf, automake, libtool; fetch checks `version.txt`, `lib/libespeak-ng.a`, `include/espeak-ng/espeak_ng.h`, `data-min/phontab`). `tools/get-espeak.sh` asks for the pinned pack first (`QB_DEPS_PACK=0` builds from source) and keeps its stamp check; `deps.yml` builds it in the clean container (its `apt-get` line installs the tools). The recipe hash depends on the tools of the machine that prints it, so it is the workflow's hash that counts; until a line for it stands in `tools/deps-packs.txt`, the script builds from source as before.

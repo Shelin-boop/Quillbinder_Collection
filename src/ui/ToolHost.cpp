@@ -10,6 +10,7 @@
 #include "core/ModelMemory.h"
 #include "core/Paths.h"
 #include "core/Platform.h"
+#include "core/Timing.h"
 #include "text/TextUtil.h"
 #include "ui/AiInstallPanel.h"
 #include "ui/AiModelWindow.h"
@@ -262,18 +263,43 @@ void Host::showMessage(const QString &text, int milliseconds)
 // ------------------------------------------------------------------ 1.3 (0.99.0)
 
 namespace {
-// The registry belongs to the main thread: a call from a worker thread waits for it.
+// The registry belongs to the main thread: a call from a worker thread waits for it. 0.100.0 (STF4): with QB_TIMING, a line
+// per call says how long the calling thread waited and how much of that the window thread spent on the call itself.
 template <typename F>
-auto onMainThread(QObject *context, F fn) -> decltype(fn())
+auto onMainThread(QObject *context, const char *what, F fn) -> decltype(fn())
 {
     using R = decltype(fn());
     if (!QCoreApplication::instance() || QThread::currentThread() == QCoreApplication::instance()->thread())
         return fn();
+    const bool timed = timing::enabled();
+    QElapsedTimer waited;
+    if (timed)
+        waited.start();
+    qint64 ran = 0;
+    auto timedFn = [&fn, &ran, timed]() -> R {
+        QElapsedTimer t;
+        if (timed)
+            t.start();
+        if constexpr (std::is_void_v<R>) {
+            fn();
+            ran = timed ? t.elapsed() : 0;
+        } else {
+            R r = fn();
+            ran = timed ? t.elapsed() : 0;
+            return r;
+        }
+    };
+    auto done = [&] {
+        if (timed)
+            timing::print(QStringLiteral("registry %1 %2 ms: window thread %3, from a tool").arg(QLatin1String(what)).arg(waited.elapsed()).arg(ran));
+    };
     if constexpr (std::is_void_v<R>) {
-        QMetaObject::invokeMethod(context, fn, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(context, timedFn, Qt::BlockingQueuedConnection);
+        done();
     } else {
         R r{};
-        QMetaObject::invokeMethod(context, [&r, &fn] { r = fn(); }, Qt::BlockingQueuedConnection);
+        QMetaObject::invokeMethod(context, [&r, &timedFn] { r = timedFn(); }, Qt::BlockingQueuedConnection);
+        done();
         return r;
     }
 }
@@ -286,7 +312,7 @@ int Host::aiThreads() const
 
 void Host::modelMessage(bool on)
 {
-    onMainThread(this, [on] {
+    onMainThread(this, "modelMessage", [on] {
         auto &mm = modelmem::ModelMemory::instance();
         if (on)
             mm.changeBegin();
@@ -316,7 +342,7 @@ tools::ToolInterface *Host::toolOfModel(const QString &modelId) const
 
 tools::ModelDecision Host::requestModelLoad(const QString &id, const QString &displayName, qint64 bytes, const QString &where)
 {
-    return onMainThread(this, [this, id, displayName, bytes, where] {
+    return onMainThread(this, "requestModelLoad", [this, id, displayName, bytes, where] {
         auto unloader = [this](const QString &modelId) {
             tools::ToolInterface *t = toolOfModel(modelId);
             tools::ToolModels *m = t ? models(t) : nullptr;
@@ -334,7 +360,7 @@ tools::ModelDecision Host::requestModelLoad(const QString &id, const QString &di
 
 void Host::modelLoaded(const QString &id)
 {
-    onMainThread(this, [this, id] {
+    onMainThread(this, "modelLoaded", [this, id] {
         modelmem::ModelMemory::instance().modelLoaded(id, [this](const QString &modelId) {
             tools::ToolInterface *t = toolOfModel(modelId);
             tools::ToolModels *m = t ? models(t) : nullptr;
@@ -345,17 +371,17 @@ void Host::modelLoaded(const QString &id)
 
 void Host::modelUsed(const QString &id)
 {
-    onMainThread(this, [id] { modelmem::ModelMemory::instance().modelUsed(id); });
+    onMainThread(this, "modelUsed", [id] { modelmem::ModelMemory::instance().modelUsed(id); });
 }
 
 void Host::modelUnloaded(const QString &id)
 {
-    onMainThread(this, [id] { modelmem::ModelMemory::instance().modelUnloaded(id); });
+    onMainThread(this, "modelUnloaded", [id] { modelmem::ModelMemory::instance().modelUnloaded(id); });
 }
 
 void Host::reportDeviceMemory(const QString &where, qint64 total, qint64 available)
 {
-    onMainThread(this, [where, total, available] { modelmem::ModelMemory::instance().reportDeviceMemory(where, total, available); });
+    onMainThread(this, "reportDeviceMemory", [where, total, available] { modelmem::ModelMemory::instance().reportDeviceMemory(where, total, available); });
 }
 
 // the AI engine (1.3): one engine in the process for the program and every tool (core/AiEngine.h); from any thread

@@ -39,10 +39,15 @@
 #include <QTcpServer>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 #include <QToolButton>
 #include <QtEndian>
 #include <cmath>
 #include <cstdio>
+#ifndef Q_OS_WIN
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 using namespace qb;
 
@@ -178,6 +183,7 @@ int main(int argc, char **argv)
     qputenv("QB_AI_ENGINE_LIB", (buildDir + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1")).toUtf8());
     qputenv("QB_PLUGIN_PATH", (buildDir + QStringLiteral("/tool-plugins")).toUtf8());
     qputenv("QB_SPEECH_DIR", (buildDir + QStringLiteral("/tool-plugins/speech")).toUtf8());
+    qputenv("QB_TIMING", "1");   // 0.100.0 (STF4): the timing lines of a transcription are checked below (read once, before the first use)
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0100gTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0100gTest"));
     QApplication app(argc, argv);
@@ -462,6 +468,77 @@ int main(int argc, char **argv)
         const bool ended = waitFor([tool] { return !callBool(tool, "isBusy"); }, 30000);
         const QString text3 = wav3.left(wav3.size() - 4) + QStringLiteral(".txt");
         check(started && ended && QFileInfo::exists(text3), QStringLiteral("... and the next run after it completes with its text"));
+        writeWav(audio, 2);
+    }
+
+    // ================================================================ STF4: the model file is read in the work thread; the timing lines
+    {
+        writeWav(audio, 6);
+        const QString wav4 = recordOnce();
+        const QString text4 = wav4.left(wav4.size() - 4) + QStringLiteral(".txt");
+        // another device than the run before: the model is loaded again, so that the load's steps are timed
+        toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("cpu"));
+        qputenv("QB_SPEECH_HEADER_MS", "1500");   // the model file takes 1.5 s to answer (a slow network drive)
+#ifndef Q_OS_WIN
+        // the program's and the add-on's timing lines of this run (QB_TIMING) into a file
+        const QString timingFile = home.path() + QStringLiteral("/timing.txt");
+        std::fflush(stderr);
+        const int savedErr = ::dup(2);
+        const int timingFd = ::open(timingFile.toLocal8Bit().constData(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (timingFd >= 0) {
+            ::dup2(timingFd, 2);
+            ::close(timingFd);
+        }
+#endif
+        QElapsedTimer t;
+        t.start();
+        bool started = false;
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, wav4));
+        const qint64 startMs = t.elapsed();
+        check(started && startMs < 700 && callBool(tool, "isBusy"),
+              QStringLiteral("STF4: starting a transcription does not wait for the model file (the work thread reads its header)"),
+              QString::number(startMs));
+        // the window's thread held up for 0.4 s while the work thread reads the header: the run's watch names it (QB_TIMING)
+        settle(200);
+        QThread::msleep(400);
+        const bool ended = waitFor([tool] { return !callBool(tool, "isBusy"); }, 30000);
+        settle(300);
+        qunsetenv("QB_SPEECH_HEADER_MS");
+        toolhost::host().setSetting(QStringLiteral("speech-transcription"), QStringLiteral("device"), QStringLiteral("auto"));
+        check(started && ended && QFileInfo::exists(text4) && !readAll(text4).trimmed().isEmpty(),
+              QStringLiteral("... the run reads the header in the work thread and completes with its text"), readAll(text4).left(200));
+#ifndef Q_OS_WIN
+        std::fflush(stderr);
+        if (savedErr >= 0) {
+            ::dup2(savedErr, 2);
+            ::close(savedErr);
+        }
+        const QString timing = readAll(timingFile);
+        auto lineWith = [&timing](const QString &start) {
+            for (const QString &l : timing.split(QLatin1Char('\n')))
+                if (l.startsWith(start))
+                    return l;
+            return QString();
+        };
+        const QString startLine = lineWith(QStringLiteral("timing: speech transcribe start (window thread) "));
+        const QString loadLine = lineWith(QStringLiteral("timing: speech model load (work thread) "));
+        check(startLine.contains(QLatin1String("model check ")) && startLine.contains(QLatin1String("settings ")) && startLine.contains(QLatin1String("start "))
+                  && startLine.contains(QLatin1String("list ")) && startLine.contains(QLatin1String("buttons ")),
+              QStringLiteral("QB_TIMING: the start of a transcription prints the time of each step of the window's thread"), startLine);
+        check(loadLine.contains(QLatin1String("engine library ")) && loadLine.contains(QLatin1String("devices ")) && loadLine.contains(QLatin1String("registry request "))
+                  && loadLine.contains(QLatin1String(", load ")) && loadLine.contains(QLatin1String("registry loaded ")),
+              QStringLiteral("... the model's load prints the time of each step of the work thread"), loadLine);
+        check(!lineWith(QStringLiteral("timing: registry requestModelLoad ")).isEmpty() && lineWith(QStringLiteral("timing: registry requestModelLoad ")).contains(QLatin1String("window thread"))
+                  && lineWith(QStringLiteral("timing: ai devices ")).contains(QLatin1String("work thread")),
+              QStringLiteral("... each call of the model registry says how long the window thread worked on it; the device list says its thread"),
+              lineWith(QStringLiteral("timing: registry requestModelLoad ")) + QStringLiteral(" | ") + lineWith(QStringLiteral("timing: ai devices ")));
+        const QString late = lineWith(QStringLiteral("timing: speech window thread late "));
+        const int lateMs = late.section(QLatin1Char(' '), 5, 5).toInt();
+        check(lateMs >= 300 && late.contains(QLatin1String("work thread: reading the model's header")),
+              QStringLiteral("... and the run's watch names a held-up window thread with what the work thread was doing then"), late);
+        check(!lineWith(QStringLiteral("timing: speech run ")).isEmpty() && !lineWith(QStringLiteral("timing: speech model ready ")).isEmpty(),
+              QStringLiteral("... and the run's end and the moment the model was ready"), lineWith(QStringLiteral("timing: speech run ")));
+#endif
         writeWav(audio, 2);
     }
 

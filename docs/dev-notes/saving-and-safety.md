@@ -873,7 +873,7 @@ were this program's:
   not `notifyItemChanged`: the project file is written with the next full save or a minute after its last write
   (`m_lastIndexWrite`); `hasUnsavedChanges()` does not count it.
 - **Timing**: `QB_TIMING=1` prints `timing: ...` lines (`src/core/Timing.h`, `timing::Laps`) for the save steps, the
-  Scrivener sync and write, and the editor's right-click menu.
+  Scrivener sync and write, and the editor's right-click menu (0.100.0: also the AI lines, `runtime-and-addons.md`, STF4).
 - **Menus**: `noUiAnimations()` in `MainWindow.cpp` (constructor, and on `QEvent::ThemeChange` in `InputWatch`) switches
   off Qt's menu, combo, tooltip and tool box effects. `SpellChecker::suggestions` keeps the words looked up
   (`s_suggested`, emptied by `setLanguage`, `addToPersonal`, `setPersonalWords`, and above 500 words).
