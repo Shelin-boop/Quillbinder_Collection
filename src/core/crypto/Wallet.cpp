@@ -47,6 +47,25 @@ Wallet::UnlockHandler &handler()
 
 } // namespace
 
+namespace {
+// 0.100.0 (AU-26): a plain copy of a secret is overwritten when it is no longer needed (volatile: the compiler may not leave it out)
+void wipeBytes(QByteArray &data)
+{
+    if (data.isEmpty())
+        return;
+    volatile char *p = data.data(); // (detaches first: the bytes wiped are this buffer's own)
+    for (qsizetype i = 0; i < data.size(); ++i)
+        p[i] = 0;
+    data.clear();
+}
+void wipeEntries(QHash<QString, QByteArray> &entries)
+{
+    for (auto it = entries.begin(); it != entries.end(); ++it)
+        wipeBytes(it.value());
+    entries.clear();
+}
+} // namespace
+
 struct Wallet::Impl {
     QString file;
     bool unlocked = false;
@@ -93,10 +112,11 @@ Botan::secure_vector<uint8_t> derive(const QString &passphrase, const QByteArray
 {
     const auto family = Botan::PasswordHashFamily::create_or_throw("Argon2id");
     const auto hash = family->from_params(m, t, p);
-    const QByteArray pw = passphrase.normalized(QString::NormalizationForm_C).toUtf8();
+    QByteArray pw = passphrase.normalized(QString::NormalizationForm_C).toUtf8();
     Botan::secure_vector<uint8_t> out(kKeyBytes);
     hash->derive_key(out.data(), out.size(), pw.constData(), size_t(pw.size()),
                      reinterpret_cast<const uint8_t *>(salt.constData()), size_t(salt.size()));
+    wipeBytes(pw); // (AU-26)
     return out;
 }
 
@@ -120,13 +140,14 @@ QByteArray seal(const Wallet::Impl &d, const QHash<QString, QByteArray> &entries
         list[it.key()] = QString::fromLatin1(it.value().toBase64());
     QJsonObject body;
     body[QStringLiteral("entries")] = list;
-    const QByteArray plain = QJsonDocument(body).toJson(QJsonDocument::Compact);
+    QByteArray plain = QJsonDocument(body).toJson(QJsonDocument::Compact);
 
     auto aead = Botan::AEAD_Mode::create_or_throw("AES-256/GCM", Botan::Cipher_Dir::Encryption);
     aead->set_key(d.key);
     aead->set_associated_data(reinterpret_cast<const uint8_t *>(head.constData()), size_t(head.size()));
     aead->start(reinterpret_cast<const uint8_t *>(nonce.constData()), size_t(nonce.size()));
     Botan::secure_vector<uint8_t> buf(plain.begin(), plain.end());
+    wipeBytes(plain); // (AU-26)
     aead->finish(buf);
     QByteArray out = head;
     out.append(reinterpret_cast<const char *>(buf.data()), qsizetype(buf.size()));
@@ -303,11 +324,14 @@ Wallet::Result Wallet::unlock(const QString &passphrase, QString *error)
                 *error = say("The passphrase is wrong.");
             return Result::WrongPassphrase;
         }
-        const QByteArray plain(reinterpret_cast<const char *>(buf.data()), qsizetype(buf.size()));
+        QByteArray plain(reinterpret_cast<const char *>(buf.data()), qsizetype(buf.size()));
         Botan::zap(buf);
-        const QJsonObject body = QJsonDocument::fromJson(plain).object().value(QStringLiteral("entries")).toObject();
-        for (auto it = body.constBegin(); it != body.constEnd(); ++it)
-            d->entries.insert(it.key(), QByteArray::fromBase64(it.value().toString().toLatin1()));
+        {
+            const QJsonObject body = QJsonDocument::fromJson(plain).object().value(QStringLiteral("entries")).toObject();
+            for (auto it = body.constBegin(); it != body.constEnd(); ++it)
+                d->entries.insert(it.key(), QByteArray::fromBase64(it.value().toString().toLatin1()));
+        }
+        wipeBytes(plain); // (AU-26)
         d->key = std::move(key);
         d->salt = salt;
         d->m = quint32(m);
@@ -379,8 +403,14 @@ Wallet::Result Wallet::write(const QString &entry, const QByteArray &secret, QSt
     QHash<QString, QByteArray> next = d->entries;
     next.insert(entry, secret);
     const Result r = save(*d, next, error);
-    if (r == Result::Ok)
+    if (r == Result::Ok) {
+        QHash<QString, QByteArray> old;
+        old.swap(d->entries);
         d->entries = next; // (only after the file is whole: the memory never shows what the file does not hold)
+        // (AU-26) the copy of the entries that was kept for the write is overwritten, and the replaced secret with it
+        wipeEntries(old);
+    }
+    wipeEntries(next);
     return r;
 }
 
@@ -411,8 +441,13 @@ Wallet::Result Wallet::remove(const QString &entry, QString *error)
     QHash<QString, QByteArray> next = d->entries;
     next.remove(entry);
     const Result r = save(*d, next, error);
-    if (r == Result::Ok)
+    if (r == Result::Ok) {
+        QHash<QString, QByteArray> old;
+        old.swap(d->entries);
         d->entries = next;
+        wipeEntries(old); // (AU-26) the removed secret is overwritten
+    }
+    wipeEntries(next);
     return r;
 }
 

@@ -163,20 +163,26 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
         std::unique_ptr<DeviceIdentity> id(new DeviceIdentity());
         bool madeKey = false;
         if (st == Status::Ok) {
-            const QByteArray der = QByteArray::fromBase64(stored);
-            Botan::DataSource_Memory src(reinterpret_cast<const uint8_t *>(der.constData()), size_t(der.size()));
+            QByteArray der = QByteArray::fromBase64(stored);
             std::unique_ptr<Botan::Private_Key> k;
-            try {
-                k = Botan::PKCS8::load_key(src);
-            } catch (const std::exception &) {
+            {
+                Botan::DataSource_Memory src(reinterpret_cast<const uint8_t *>(der.constData()), size_t(der.size()));
+                try {
+                    k = Botan::PKCS8::load_key(src);
+                } catch (const std::exception &) {
+                }
             }
+            // (0.100.0, AU-26) the plain copies of the key are overwritten once it is loaded
+            der.fill('\0');
+            stored.fill('\0');
             if (!k || k->algo_name() != "ECDSA")
                 return fail(say("The device key of Live Sync in the key store is damaged."), Status::Failed);
             id->d->key = std::move(k);
         } else if (st == Status::NotFound) {
             id->d->key = std::make_shared<Botan::ECDSA_PrivateKey>(*sharedRng(), Botan::EC_Group::from_name("secp256r1"));
-            const auto ber = Botan::PKCS8::BER_encode(*id->d->key);
+            auto ber = Botan::PKCS8::BER_encode(*id->d->key);
             QByteArray b64 = QByteArray(reinterpret_cast<const char *>(ber.data()), qsizetype(ber.size())).toBase64();
+            Botan::zap(ber); // (0.100.0, AU-26)
             QString werr;
             const Status ws = keys.write(keyEntry(), b64, &werr);
             b64.fill('\0');
