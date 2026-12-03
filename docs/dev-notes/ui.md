@@ -2,6 +2,14 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.100.0: the full text of a cut-off message, the mind map's wheel and right button, the crash S-I06
+
+- **Cut-off messages** (item 134): `FullMessageDialog` (`ui/FullMessageDialog.*`, `showFull(parent, text)`: non-modal, deleted on close, one at a
+  time, at most 90 % of the program's window) is opened by `FooterStatus::mousePressEvent` and `MessageLine::mousePressEvent`. `FooterStatus`
+  keeps `m_cutText` in `render()`: the full text while the note is elided or a mark, or the save text with its tooltip text while it is a
+  mark (`cutText()`); a mark that has a link still runs the link (the old rule). `MessageLine` shows at most 3 lines (`kMaxLines`; the label has
+  a maximum height) and `isCutOff()` compares the lines the text needs; an uncut message is ended by the click as before.
+
 ## 0.100.0: the AI model menus and the download window (item 135)
 
 - Parts (each header has the API in its first comment): `ui/AiModelForm.*` (drop-down lists engine / language / size from the catalog's kinds), `ui/AiModelWindow.*`

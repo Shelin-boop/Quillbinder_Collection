@@ -40,6 +40,8 @@ public:
     void showFading(const QString &text);
 
     bool isMark() const { return m_mark; }
+    // the full text of what is cut off now ("" = nothing is cut off)
+    QString cutText() const { return m_cutText; }
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -55,6 +57,7 @@ private:
     QString m_noteActionText;
     std::function<void()> m_noteFn;
     QTimer *m_noteTimer;
+    QString m_cutText;   // the full text while the shown one is cut off or a mark (a click opens it)
     QString m_saveText, m_saveTip, m_note, m_linkHtml, m_linkTip;
     Kind m_kind = Saved;
     bool m_linkVisible = false;

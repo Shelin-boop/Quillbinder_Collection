@@ -37,6 +37,10 @@ Manual in the program) describes every function.
   again. A server that answers 200 or 416 gets a fresh start of that file.
 - Checks: suite `v0100f` (49 checks, with a local HTTP server that does ranges, one that does not and one that answers 416); the tablet fit test has the new windows.
 
+**The small ones: messages, the mind map, the version, the Low audit findings (items 134, 139, 137, 130)**
+
+- **A message that is cut off opens in full** (item 134): a click on a note in the footer, on its mark when the footer is narrow, on the save state shrunk to a mark, or on a message of the message line under the binder that needs more than three lines opens a small window with the whole text. It scrolls, has **Copy** and **Close**, and is never larger than 90 % of the program's window, so it fits the small interface and a tablet. A short message behaves as before (its click ends it).
+
 ## 0.99.0 beta (2026-11-27)
 
 New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-qt6.12-r2`).
