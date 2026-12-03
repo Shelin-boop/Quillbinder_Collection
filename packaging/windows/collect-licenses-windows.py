@@ -16,7 +16,7 @@ It is made in a Claude session from these checkouts (the cloud session cannot re
                                       e2b413ea3e2d): license files of PDFium and the parts Qt names in "Qt PDF Licensing"
                                       (doc.qt.io/qt-6/qtpdf-licensing.html). Since Qt 6.12 Qt PDF is a Qt Extensions
                                       release of its own (Qt WebEngine's source), listed apart from Qt (to-do item 48)
-  <lic>/hunspell                      https://github.com/hunspell/hunspell at v1.7.5 (the version vcpkg builds)
+  <lic>/hunspell                      https://github.com/hunspell/hunspell at v1.7.6 (the overlay port, packaging/windows/vcpkg-ports)
   <lic>/zlib                          https://github.com/madler/zlib at v1.4 (vcpkg's port, packaging/windows/win-vcpkg.sh)
   <dict>                              https://github.com/LibreOffice/dictionaries at libreoffice-25.8.7.3 (en/, de/)
 
@@ -141,6 +141,34 @@ def comp(name, version, license, where, text, source="", sourceFile=""):
     components.append(c)
 
 
+WINDOWS_PARTS = ("Botan", "RNP (with sexpp)", "json-c", "bzip2", "QtKeychain", "EFF large word list")
+
+
+def windows_program_parts():
+    """Windows 0.100.0: the encryption's libraries, QtKeychain and the passphrase words, from tools/licenses-extra.json (the
+    Linux list's entries; the same versions), and dirent (header only, Windows)."""
+    with open(os.path.join(ROOT, "tools", "licenses-extra.json"), encoding="utf-8") as f:
+        extra = json.load(f)
+    entries = extra if isinstance(extra, list) else next(v for v in extra.values() if isinstance(v, list))
+    out = []
+    for e in entries:
+        if e.get("name") not in WINDOWS_PARTS:
+            continue
+        srcs = e["source"] if isinstance(e["source"], list) else [e["source"]]
+        body = "\n".join(read(os.path.join(ROOT, x)) for x in srcs)
+        where = e["where"].replace("compiled into the program", "compiled into quillbinder.exe").replace(
+            "linked into the program", "linked into quillbinder.exe (Windows: Credential Manager)").replace(
+            "built by tools/get-crypto.sh", "built by packaging/windows/win-crypto.sh")
+        url = e.get("url", "").replace("built by tools/get-crypto.sh", "built with MSVC by packaging/windows/win-crypto.sh")
+        out.append({"name": e["name"], "version": e["version"], "license": e["license"], "where": where,
+                    "text": add_text(e["file"], body), "source": url})
+    out.append({"name": "dirent for Windows", "version": "1.26", "license": "MIT",
+                "where": "a header with which RNP's file code compiles with Microsoft's compiler (packaging/windows/win-crypto.sh)",
+                "text": add_text("dirent.txt", read(os.path.join(ROOT, "packaging", "windows", "licenses", "crypto-dirent.txt"))),
+                "source": "https://github.com/tronkko/dirent, tag 1.26 (commit 31db6474b5231c180bd4618c8c90e43af50c86d0)"})
+    return out
+
+
 def main():
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
@@ -227,12 +255,12 @@ def main():
 
     # ---- linked into the program (vcpkg, static)
     hs = os.path.join(LIC, "hunspell")
-    comp("Hunspell", "1.7.5", "MPL-1.1 or GPL-2.0-or-later or LGPL-2.1-or-later (used under MPL-1.1)",
+    comp("Hunspell", "1.7.6", "MPL-1.1 or GPL-2.0-or-later or LGPL-2.1-or-later (used under MPL-1.1)",
          "spelling (linked into quillbinder.exe)",
          add_text("hunspell.txt", "".join(read(os.path.join(hs, f)) + "\n" for f in
                                           ("COPYING", "license.hunspell", "license.myspell", "COPYING.MPL"))),
-         f"{SOURCES}, file hunspell-1.7.5.tar.gz (also https://github.com/hunspell/hunspell, tag v1.7.5)",
-         "hunspell-1.7.5.tar.gz")
+         f"{SOURCES}, file hunspell-1.7.6.tar.gz (also https://github.com/hunspell/hunspell, tag v1.7.6)",
+         "hunspell-1.7.6.tar.gz")
     comp("zlib", "1.4", "Zlib", "reading and writing packed files (linked into quillbinder.exe)",
          add_text("zlib.txt", read(os.path.join(LIC, "zlib", "LICENSE"))), "https://github.com/madler/zlib, tag v1.4")
     # 0.65.0: the check of package signatures, compiled in from the Quillbinder source (src/core/third_party)
@@ -241,6 +269,12 @@ def main():
          add_text("monocypher.txt", read(os.path.join(ROOT,
                                                        "src", "core", "third_party", "monocypher", "LICENCE.md"))),
          "src/core/third_party/monocypher of the Quillbinder source; upstream: https://github.com/LoupVaillant/Monocypher, tag 4.0.3")
+
+    # ---- the built-in encryption's parts and the key store (Windows 0.100.0): the entries of tools/licenses-extra.json that
+    # the Windows program has too (the same pins; win-crypto.sh builds them with MSVC), and dirent's header, with which
+    # RNP's file code compiles on Windows
+    for c in windows_program_parts():
+        components.append(c)
 
     # ---- Microsoft's C++ runtime
     comp("Microsoft Visual C++ Runtime", "14.x", "Microsoft Software License Terms (redistributable code of Visual Studio)",
@@ -285,7 +319,7 @@ def main():
 
     index = {
         "note": "Made by packaging/windows/collect-licenses-windows.py from Qt " + QT_VERSION + "'s attribution files, the license files of "
-                "Qt PDF " + QTPDF_VERSION + "'s parts, Hunspell 1.7.5, zlib 1.4 and LibreOffice's dictionaries (sources pinned in the script).",
+                "Qt PDF " + QTPDF_VERSION + "'s parts, Hunspell 1.7.6, the encryption's libraries, zlib 1.4 and LibreOffice's dictionaries (sources pinned in the script).",
         "components": components,
         "commonLicenses": common,
     }

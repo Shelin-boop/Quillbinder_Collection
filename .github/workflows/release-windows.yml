@@ -102,7 +102,7 @@ jobs:
     needs: version
     if: ${{ !inputs.page_only }}
     runs-on: windows-2025
-    timeout-minutes: 180
+    timeout-minutes: 330   # (Windows 0.100.0: the engine packs, the program's parts and about 50 more suites)
     env:
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
@@ -158,13 +158,6 @@ jobs:
             || { tail -60 vcpkg.log; exit 1; }
           tail -5 vcpkg.log
 
-      # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
-      # about 10 to 20 minutes the first time), (the tests' speech model is not needed here)
-      - name: whisper.cpp cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ github.workspace }}/.whisper
-          key: whisper-v1.9.5-msvc-cpu-${{ hashFiles('packaging/windows/win-whisper.sh') }}
 
       # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading" (the same
       # key as in windows.yml, whose run on main after a Windows merge fills it; packaging/windows/win-ci.sh builds
@@ -641,7 +634,7 @@ jobs:
     # layout checks and the test suites of packaging/windows/win-tests.sh). "publish" waits for it.
     needs: [version, test-fonts]
     runs-on: windows-2025
-    timeout-minutes: 180
+    timeout-minutes: 330   # (Windows 0.100.0: the engine packs, the program's parts and about 50 more suites)
     env:
       VCPKG_TRIPLET: x64-windows-static-md
       SCCACHE_GHA_ENABLED: 'true'
@@ -702,13 +695,6 @@ jobs:
             || { tail -60 vcpkg.log; exit 1; }
           tail -5 vcpkg.log
 
-      # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
-      # about 10 to 20 minutes the first time), and whisper.cpp's smallest model for the tests (packaging/windows/win-tests.sh)
-      - name: whisper.cpp cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ github.workspace }}/.whisper
-          key: whisper-v1.9.5-msvc-cpu-${{ hashFiles('packaging/windows/win-whisper.sh') }}
 
       # Windows 0.92.0: oneDNN, CTranslate2 and SentencePiece for the add-on "Translation and Proofreading" (the same
       # key as in windows.yml, whose run on main after a Windows merge fills it; packaging/windows/win-ci.sh builds

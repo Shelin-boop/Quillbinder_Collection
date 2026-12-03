@@ -1,5 +1,5 @@
 {
- "note": "Made by packaging/windows/collect-licenses-windows.py from Qt 6.12.1's attribution files, the license files of Qt PDF 6.140.0's parts, Hunspell 1.7.5, zlib 1.4 and LibreOffice's dictionaries (sources pinned in the script).",
+ "note": "Made by packaging/windows/collect-licenses-windows.py from Qt 6.12.1's attribution files, the license files of Qt PDF 6.140.0's parts, Hunspell 1.7.6, the encryption's libraries, zlib 1.4 and LibreOffice's dictionaries (sources pinned in the script).",
  "components": [
   {
    "name": "Quillbinder",
@@ -559,12 +559,12 @@
   },
   {
    "name": "Hunspell",
-   "version": "1.7.5",
+   "version": "1.7.6",
    "license": "MPL-1.1 or GPL-2.0-or-later or LGPL-2.1-or-later (used under MPL-1.1)",
    "where": "spelling (linked into quillbinder.exe)",
    "text": "hunspell.txt",
-   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file hunspell-1.7.5.tar.gz (also https://github.com/hunspell/hunspell, tag v1.7.5)",
-   "sourceFile": "hunspell-1.7.5.tar.gz"
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file hunspell-1.7.6.tar.gz (also https://github.com/hunspell/hunspell, tag v1.7.6)",
+   "sourceFile": "hunspell-1.7.6.tar.gz"
   },
   {
    "name": "zlib",
@@ -581,6 +581,62 @@
    "where": "the check of package signatures (Ed25519), compiled into quillbinder.exe",
    "text": "monocypher.txt",
    "source": "src/core/third_party/monocypher of the Quillbinder source; upstream: https://github.com/LoupVaillant/Monocypher, tag 4.0.3"
+  },
+  {
+   "name": "Botan",
+   "version": "3.14.1",
+   "license": "BSD-2-Clause",
+   "where": "the cryptography of the built-in encryption (OpenPGP, through RNP), compiled into quillbinder.exe (0.99.0)",
+   "text": "botan.txt",
+   "source": "https://github.com/randombit/botan, tag 3.14.1 (commit 01af88c039fcfaedc418b1af4d6d3a139674e591); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "RNP (with sexpp)",
+   "version": "0.18.1",
+   "license": "BSD-2-Clause, BSD-3-Clause, Apache-2.0 and MIT parts",
+   "where": "the OpenPGP code of the built-in encryption, with its S-expression library sexpp, compiled into quillbinder.exe (0.99.0)",
+   "text": "rnp.txt",
+   "source": "https://github.com/rnpgp/rnp, tag v0.18.1 (commit aad1892e4d8423398a0b973bd0a7e4544c359afc), and https://github.com/rnpgp/sexpp (commit c641a2f36520bab783657a58650d9fda548b9dec); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "json-c",
+   "version": "0.19",
+   "license": "MIT",
+   "where": "reading and writing JSON for RNP, compiled into quillbinder.exe (0.99.0)",
+   "text": "json-c.txt",
+   "source": "https://github.com/json-c/json-c, tag json-c-0.19-20260627 (commit aa716cd8d663c976b99b0f30f102ee1d8ef63146); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "bzip2",
+   "version": "1.0.8",
+   "license": "bzip2 and libbzip2 license (BSD-style)",
+   "where": "reading bzip2-compressed OpenPGP data for RNP, compiled into quillbinder.exe (0.99.0)",
+   "text": "bzip2.txt",
+   "source": "https://sourceware.org/bzip2/ (the sources as the libarchive project mirrors them: https://github.com/libarchive/bzip2, tag bzip2-1.0.8, commit 6a8690fc8d26c815e798c588f796eabe9d684cf0); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "QtKeychain",
+   "version": "0.18.0",
+   "license": "BSD-3-Clause (Modified BSD License)",
+   "where": "keeping the passwords of the built-in encryption in the system's key store, linked into quillbinder.exe (Windows: Credential Manager) (0.99.0)",
+   "text": "qtkeychain.txt",
+   "source": "https://github.com/frankosterfeld/qtkeychain, tag 0.18.0 (commit e86bc3cbb50b172be61ed857803a372412b6ad85); vendored in src/third_party/qtkeychain (README.txt there names its one change)"
+  },
+  {
+   "name": "EFF large word list",
+   "version": "2016",
+   "license": "CC-BY-3.0",
+   "where": "the words of the passphrases the built-in encryption suggests (7,776 English words), inside the program (0.99.0)",
+   "text": "eff-wordlist.txt",
+   "source": "https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt (Electronic Frontier Foundation), unchanged"
+  },
+  {
+   "name": "dirent for Windows",
+   "version": "1.26",
+   "license": "MIT",
+   "where": "a header with which RNP's file code compiles with Microsoft's compiler (packaging/windows/win-crypto.sh)",
+   "text": "dirent.txt",
+   "source": "https://github.com/tronkko/dirent, tag 1.26 (commit 31db6474b5231c180bd4618c8c90e43af50c86d0)"
   },
   {
    "name": "Microsoft Visual C++ Runtime",
