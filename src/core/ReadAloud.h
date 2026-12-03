@@ -43,6 +43,7 @@
 #include <QVector>
 #include <atomic>
 #include <functional>
+#include <memory>
 
 class QThread;
 class QTimer;
@@ -411,6 +412,9 @@ private:
     int m_offset = 0;
     Settings m_settings;
     LookAhead m_look;
+    // 0.100.0: false from the start of the destructor on; a worker that is still busy at the end of the program (it cannot be
+    // waited for without limit) then calls nothing of this session any more
+    std::shared_ptr<std::atomic_bool> m_alive = std::make_shared<std::atomic_bool>(true);
     Worker *m_worker = nullptr;
     Worker *m_probe = nullptr;
     Output *m_out = nullptr;

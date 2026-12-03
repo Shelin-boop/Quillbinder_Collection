@@ -788,6 +788,21 @@ int main(int argc, char **argv)
         check(session.state() == Session::Idle && int(marks.size()) == n && took < 1000,
               QStringLiteral("cancel while a sentence is being made: stops at once, no further sentence is announced"),
               QStringLiteral("state %1, signals %2 then %3, took %4 ms").arg(int(session.state())).arg(n).arg(marks.size()).arg(took));
+        // 0.100.0: a session that ends while the engine is inside a slow synthesis (the end of the program) is not waited for without limit
+        {
+            qputenv("QBAI_FAKE_SLOW_MS", "400");
+            auto *ending = new Session;
+            QString e3;
+            const bool started = ending->start(text, 0, s, &e3);
+            settle(250);
+            QElapsedTimer te;
+            te.start();
+            delete ending;
+            const qint64 gone = te.elapsed();
+            check(started && gone < 4500, QStringLiteral("a session deleted while the engine is slow ends within a few seconds (no endless wait)"),
+                  QStringLiteral("started %1, %2 ms %3").arg(started).arg(gone).arg(e3));
+            qputenv("QBAI_FAKE_SLOW_MS", "150");
+        }
         qunsetenv("QBAI_FAKE_SLOW_MS");
         int loaded = 0, loads = 0, dev = 0, thr = 0;
         stats(&loaded, &loads, &dev, &thr);
