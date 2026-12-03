@@ -659,7 +659,7 @@ static void testSecurity(const QString &tmp)
         // a paired device meeting a host with another certificate
         TlsLink *known = TlsLink::connectTo("127.0.0.1", fake.port(), knownId.get(), TrustPolicy::pinned(hostId->pin()));
         waitFor([&] { return known->state() == Link::State::Closed; }, 5000);
-        check(known->state() == Link::State::Closed && known->closeCode() == "IDENTITY_MISMATCH" && fakeServed == 0, QStringLiteral("a host with another certificate than the pinned one is refused (IDENTITY_MISMATCH)"), known->closeCode());
+        check(known->state() == Link::State::Closed && known->closeCode() == "NOT_PAIRED" && known->peer().pin.isEmpty() && fakeServed == 0, QStringLiteral("a host with another key than the pinned one is refused (0.100.0: it does not know the secret of the knock, so the client shows nothing of itself and sees nothing of it)"), known->closeCode());
         // the right one works
         TlsLink *good = TlsLink::connectTo("127.0.0.1", server.port(), knownId.get(), TrustPolicy::pinned(hostId->pin()));
         check(waitFor([&] { return good->state() == Link::State::Ready; }, 5000), QStringLiteral("the paired device with the pinned certificate does get through"));

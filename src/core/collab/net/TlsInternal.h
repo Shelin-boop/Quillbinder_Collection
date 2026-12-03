@@ -19,6 +19,8 @@ struct DeviceIdentity::Impl {
 
 // the process's random number generator (used from one thread at a time: the program's main thread)
 std::shared_ptr<Botan::RandomNumberGenerator> sharedRng();
+// a self-signed certificate for a key (the envelope TLS needs; TlsLink makes a throwaway key and certificate for each connection)
+std::shared_ptr<Botan::X509_Certificate> makeDeviceCertificate(const Botan::Private_Key &key);
 
 } // namespace net
 } // namespace collab

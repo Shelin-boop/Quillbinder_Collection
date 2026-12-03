@@ -299,8 +299,8 @@ void PairingSession::confirm(bool match)
     mine = match;
     // the key of this device for discovery goes only with a "match": a device that said "differ" learns nothing
     QJsonObject confirm{{QStringLiteral("t"), QStringLiteral("PAIR_CONFIRM")}, {QStringLiteral("ok"), match}};
-    if (match && !self->discoveryKey().isEmpty())
-        confirm.insert(QStringLiteral("dsk"), QString::fromLatin1(self->discoveryKey().toBase64()));
+    if (match)
+        confirm.insert(QStringLiteral("dsk"), QString::fromLatin1(myKey.toBase64()));
     link->sendJson(confirm);
     proceed();
 }
@@ -323,6 +323,7 @@ void PairingSession::proceed()
     r.name = otherName;
     r.instanceId = otherInstance;
     r.discoveryKey = otherKey;
+    r.myKey = myKey;
     QString err;
     if (!peers || !peers->add(r, &err)) {
         end(false, QStringLiteral("STORE"));

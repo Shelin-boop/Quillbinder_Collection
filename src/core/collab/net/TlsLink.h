@@ -1,16 +1,26 @@
 #pragma once
 // The real network link of Live Sync (0.99.0): TLS 1.3 (Botan, linked statically) over a QTcpSocket, with the frames of
-// Frames.h inside. One thread, nothing blocks. Both sides show a certificate (mutual authentication); a certificate is
-// trusted only through its pin (the SHA-256 of its public key), never through a chain, a name or a date.
+// Frames.h inside. One thread, nothing blocks.
 //
-// Trust is decided by a TrustPolicy at the moment the peer's certificate arrives:
+// 0.100.0 (LIVESYNC-5): the TLS handshake shows a throwaway key and certificate made for this one connection on both sides,
+// so what a stranger sees of a device is different every time and says nothing about it. The device's own key is shown
+// only inside the encrypted channel and only to a peer that has shown that it belongs there:
+//   1. the client sends {"t":"KNOCK","m":[...]}: a message authentication code over the channel binding (the TLS exporter,
+//      different for every connection) for each secret it shares with the server it means (the secret of a pairing, or the
+//      one made from the server's pin); or {"t":"KNOCK","pair":true} to ask for pairing. The server answers a knock that no
+//      secret fits (or "pair" while its window is closed) with {"t":"ERROR","code":"NOT_PAIRED"} and closes.
+//   2. the server sends {"t":"ID","k":<public key>,"s":<signature>}: its device key signs the label and the channel binding.
+//   3. the client checks it against its policy, and sends its own ID (its signature covers the server's pin as well).
+//   4. the server checks the signature and its policy; a key that the matched secret does not belong to is refused.
+// Only then both sides send {"t":"HELLO","v":2,"id":<own device id>}; the link is Ready when the peer's HELLO has come
+// within 5 s and its id is that of the key it proved. A HELLO of another "v" (0.99.x sends 1) ends the link with the
+// code PROTOCOL_VERSION (0.100.0: no compatibility with 0.99.x). A signature that does not fit ends it with IDENTITY_MISMATCH.
+//
+// Trust is decided by a TrustPolicy at the moment the peer's proof arrives (a certificate or a name is never trusted):
 //   - paired:  the pin is in the peer store (or the project's membership); a server meets an unknown key with the frame
 //              {"t":"ERROR","code":"NOT_PAIRED"} and closes, saying nothing else; a client refuses a server it does not know
 //   - pairing: any key is taken, but the link is marked Pairing: only the pairing exchange may run on it
 //   - pinned:  a client that expects exactly one key (a project's host)
-// After the handshake both sides send {"t":"HELLO","v":2,"id":<own device id>} first; the link is Ready when the peer's
-// HELLO has come within 5 s and its id is that of the key it authenticated with. A HELLO of another "v" (0.99.x sends 1) ends the
-// link with the code PROTOCOL_VERSION (0.100.0: no compatibility with 0.99.x).
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Link.h"
 #include "core/collab/net/PeerStore.h"
@@ -35,14 +45,29 @@ struct TrustPolicy {
     using Verdict = PeerInfo::Trust;
     static constexpr Verdict Reject = PeerInfo::Trust::None;
     std::function<Verdict(const QByteArray &pin, bool isServer)> decide;
+    // 0.100.0: the secrets of the devices this side knows. A client knocks with all of them; a server accepts a knock made with one of
+    // them. `pin` is the device the secret belongs to (empty when any device that knows the secret may use it: the secret made from
+    // this device's own pin); a link whose proof is of another key than the secret's device is refused.
+    struct KnockKey {
+        QByteArray secret;
+        QByteArray pin;
+    };
+    std::function<QList<KnockKey>()> knockKeys;
+    // a server: does it also take a knock made from its own pin (a device that knows the pin of this one: a project's member that never
+    // paired with it)? Unset: yes when `knockKeys` is not set either (a policy that only decides), else no.
+    std::function<bool()> acceptOwnPin;
+    // a client: asks for pairing instead of knocking with a secret
+    bool asksPairing = false;
+    // a server: may a pairing be asked for now
+    std::function<bool()> pairingOpen;
 
     static TrustPolicy paired(const PeerStore *peers);
     // every key is taken for a pairing exchange (the host's window is open); `open` says whether it is still
     static TrustPolicy pairing(std::function<bool()> open = nullptr);
     // the peers first; where they do not know the key and the window is open: pairing
     static TrustPolicy pairedOrPairing(const PeerStore *peers, std::function<bool()> windowOpen);
-    // only this pin, as Paired
-    static TrustPolicy pinned(const QByteArray &pin);
+    // only this pin, as Paired; the secrets: the pairing with it when `peers` has one, and the one made from the pin
+    static TrustPolicy pinned(const QByteArray &pin, const PeerStore *peers = nullptr);
 };
 
 class TlsLink : public Link {
@@ -79,6 +104,12 @@ public:
     void sendBytesForTest(const QByteArray &bytes);
     // the TLS version the connection ended up with ("TLS v1.3"), empty before the handshake
     QString protocol() const { return proto; }
+    // the certificate the other end showed in the TLS handshake (a throwaway one of that connection; DER), empty before it
+    QByteArray tlsPeerCertificate() const;
+    // a client that plays a forger: its proof of identity carries a damaged signature
+    void setForgedProofForTest(bool on) { forgeProof = on; }
+    // a client that stays where a stranger would: it sends no knock (the server's answer is the test)
+    void setNoKnockForTest(bool on) { noKnock = on; }
 
     struct Impl;
 
@@ -103,6 +134,14 @@ private:
     bool helloSent = false;
     bool helloSeen = false;
     bool closing = false;
+    bool forgeProof = false, noKnock = false;
+    enum class Phase { Tls, AwaitKnock, AwaitServerId, AwaitClientId, Hello };
+    Phase phase = Phase::Tls;
+    QByteArray binding;      // the TLS exporter of this connection
+    QByteArray claimedPin;   // (a server) the device that the secret of the knock belongs to; empty = any
+    void sendIdentity();
+    void sendHello();
+    void onAuthFrame(const Frame &f);
     int handshakeMs = kHandshakeMs, helloMs = kHelloMs;
 };
 

@@ -147,7 +147,8 @@ static void testPairing(const QString &tmp)
 {
     auto hostId = DeviceIdentity::createEphemeral(QStringLiteral("Host machine"));
     auto guestId = DeviceIdentity::createEphemeral(QStringLiteral("Guest machine"));
-    check(hostId->discoveryKey().size() == 16 && hostId->discoveryKey() != guestId->discoveryKey(), QStringLiteral("each device has a discovery key of its own"));
+    const QByteArray k1 = DeviceIdentity::newDiscoveryKey(), k2 = DeviceIdentity::newDiscoveryKey();
+    check(k1.size() == 16 && k2.size() == 16 && k1 != k2, QStringLiteral("a discovery key is 16 random bytes, new every time"));
     PeerStore hp(tmp + QStringLiteral("/p-h")), gp(tmp + QStringLiteral("/p-g"));
     PairingWindow win;
     win.open();
@@ -169,11 +170,12 @@ static void testPairing(const QString &tmp)
     PeerRecord r1, r2;
     check(hp.find(guestId->pin(), &r1) && gp.find(hostId->pin(), &r2) && r1.name == QLatin1String("Laptop") && r2.name == QLatin1String("Desk in the study"),
           QStringLiteral("the stored names are the chosen ones"));
-    check(r1.discoveryKey == guestId->discoveryKey() && r2.discoveryKey == hostId->discoveryKey(),
-          QStringLiteral("each side keeps the other's discovery key"));
+    check(r1.myKey.size() == 16 && r2.myKey.size() == 16 && r1.myKey == r2.discoveryKey && r2.myKey == r1.discoveryKey && r1.myKey != r1.discoveryKey,
+          QStringLiteral("each side keeps the key it made for the other and the key the other made for it (LIVESYNC-11)"));
+    check(!r1.pairSecret().isEmpty() && r1.pairSecret() == r2.pairSecret(), QStringLiteral("both sides come to the same secret of the pairing"));
     PeerStore reread(tmp + QStringLiteral("/p-h"));
     PeerRecord r3;
-    check(reread.find(guestId->pin(), &r3) && r3.discoveryKey == guestId->discoveryKey(), QStringLiteral("the key is kept in the file"));
+    check(reread.find(guestId->pin(), &r3) && r3.discoveryKey == r1.discoveryKey && r3.myKey == r1.myKey && !r3.legacy, QStringLiteral("both keys are kept in the file"));
     delete pr.a;
     delete pr.b;
     // "They Differ" on one side: the key of the one that said "match" is not stored

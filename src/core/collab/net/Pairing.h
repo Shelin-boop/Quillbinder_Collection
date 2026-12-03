@@ -101,7 +101,8 @@ private:
     PairingWindow *window;
     QByteArray nonceMine, nonceTheirs, commitment;
     QString otherName, otherInstance, shownName;
-    QByteArray otherKey; // the other device's discovery key, told with its "match" answer
+    QByteArray otherKey; // the key the other device made for this one, told with its "match" answer
+    QByteArray myKey = DeviceIdentity::newDiscoveryKey(); // the key made here for the other device (this pairing's own)
     QString ownName() const { return shownName.isEmpty() ? self->name() : shownName; }
     QString shownCode;
     bool decided = false, mine = false, theirsKnown = false, theirs = false, done = false, attempting = false;

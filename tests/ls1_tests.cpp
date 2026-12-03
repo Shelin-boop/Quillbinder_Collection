@@ -470,12 +470,15 @@ static void testPeerStore(const QString &tmp)
         r.pin = pinA;
         r.name = QStringLiteral("Laptop");
         r.instanceId = QStringLiteral("0123456789abcdef");
+        PeerRecord other;
+        PeerRecord::makeKeys(r, other);
         check(s.add(r) && s.contains(pinA), QStringLiteral("a peer is added"));
         PeerRecord bad;
         bad.pin = QByteArray(5, 'x');
         check(!s.add(bad), QStringLiteral("a pin of the wrong size is refused"));
         r.pin = pinB;
         r.name = QStringLiteral("Tablet");
+        PeerRecord::makeKeys(r, other);
         s.add(r);
     }
     {
@@ -593,10 +596,11 @@ static void testTls(const QString &tmp)
     PeerRecord rc;
     rc.pin = rig.cli->pin();
     rc.name = QStringLiteral("c");
-    srvPeers.add(rc);
     PeerRecord rs;
     rs.pin = rig.srv->pin();
     rs.name = QStringLiteral("s");
+    PeerRecord::makeKeys(rs, rc);
+    srvPeers.add(rc);
     cliPeers.add(rs);
 
     // ---- paired devices, both ways ----
@@ -648,8 +652,13 @@ static void testTls(const QString &tmp)
         TlsServer server(rig.srv.get(), TrustPolicy::paired(&srvPeers));
         server.listen(QHostAddress::LocalHost, 0);
         auto stranger = DeviceIdentity::createEphemeral(QStringLiteral("x"));
+        // (a client that holds the secret of the pairing but expects another key of the server: it knocks, is let in, and finds the key wrong)
+        PeerStore wrongPeers(tmp + QStringLiteral("/t-wrong"));
+        PeerRecord wr = rs;
+        wr.pin = stranger->pin();
+        wrongPeers.add(wr);
         TlsEnd s, c;
-        std::unique_ptr<TlsLink> cl(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), rig.cli.get(), TrustPolicy::pinned(stranger->pin())));
+        std::unique_ptr<TlsLink> cl(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), rig.cli.get(), TrustPolicy::pinned(stranger->pin(), &wrongPeers)));
         c.watch(cl.get());
         nextServerLink(server, s);
         check(waitFor([&] { return c.closed; }) && c.closedCode == QLatin1String("IDENTITY_MISMATCH") && !c.everReady && c.frames.isEmpty(),
@@ -662,8 +671,9 @@ static void testTls(const QString &tmp)
         std::unique_ptr<TlsLink> cl4(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), rig.cli.get(), TrustPolicy::paired(&empty)));
         TlsEnd c4;
         c4.watch(cl4.get());
-        check(waitFor([&] { return c4.closed; }) && c4.closedCode == QLatin1String("IDENTITY_MISMATCH") && !c4.everReady,
-              QStringLiteral("a client refuses a server it has not paired with"), c4.closedCode);
+        // (0.100.0: a client that knows no secret of the server does not even show its key: the server sends NOT_PAIRED)
+        check(waitFor([&] { return c4.closed; }) && c4.closedCode == QLatin1String("NOT_PAIRED") && !c4.everReady && cl4->peer().pin.isEmpty(),
+              QStringLiteral("a client that has not paired with the server gets NOT_PAIRED and learns nothing of it"), c4.closedCode);
     }
     // ---- an unknown key, window closed and window open ----
     {
@@ -818,10 +828,11 @@ static void testListenerFrees(const QString &tmp)
     PeerRecord rc;
     rc.pin = rig.cli->pin();
     rc.name = QStringLiteral("c");
-    srvPeers.add(rc);
     PeerRecord rs;
     rs.pin = rig.srv->pin();
     rs.name = QStringLiteral("s");
+    PeerRecord::makeKeys(rs, rc);
+    srvPeers.add(rc);
     cliPeers.add(rs);
     TlsServer server(rig.srv.get(), TrustPolicy::paired(&srvPeers));
     qint64 fake = 1000;

@@ -4,6 +4,10 @@
 //   - a pairing made by 0.99.x (file version 1, no discovery key) is not trusted, is shown as "pair again", is never announced by its
 //     instance id, and pairing the two again makes it a normal record; the mark survives a save of the file
 //   - the pairing's confirmation without a discovery key (what 0.99.x sends) ends it with PROTOCOL_VERSION
+//   - LIVESYNC-11: a discovery key for each pairing: an id announced for each paired device, only that device finds it, unpairing one
+//     retires its key alone (the other still finds the device, the removed one does not)
+//   - LIVESYNC-5: a client that is not paired sees only a throwaway certificate (another one each time, none of the device's), learns
+//     no key or id of the device; a forged proof of identity is refused; the pairing still works end to end over TLS
 // (./qb_v0100u_tests; exit code = number of failed checks. The TLS part is skipped without the Botan TLS pack.)
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Mdns.h"
@@ -77,11 +81,10 @@ static void testTls(const QString &tmp)
     PeerRecord rc, rs;
     rc.pin = cli->pin();
     rc.name = QStringLiteral("c");
-    rc.discoveryKey = cli->discoveryKey();
-    srvPeers.add(rc);
     rs.pin = srv->pin();
     rs.name = QStringLiteral("s");
-    rs.discoveryKey = srv->discoveryKey();
+    PeerRecord::makeKeys(rs, rc);
+    srvPeers.add(rc);
     cliPeers.add(rs);
     for (const bool fake : {false, true}) {
         if (fake)
@@ -134,7 +137,8 @@ static void testStore(const QString &tmp)
     PeerRecord n;
     n.pin = third->pin();
     n.name = QStringLiteral("New");
-    n.discoveryKey = third->discoveryKey();
+    PeerRecord nOther;
+    PeerRecord::makeKeys(n, nOther);
     check(st.add(n), QStringLiteral("a new pairing is stored"));
     PeerStore again(dir);
     int legacy = 0;
@@ -144,13 +148,179 @@ static void testStore(const QString &tmp)
     PeerRecord re;
     re.pin = other->pin();
     re.name = QStringLiteral("Old laptop");
-    re.discoveryKey = other->discoveryKey();
+    PeerRecord reOther;
+    PeerRecord::makeKeys(re, reOther);
     check(again.add(re) && again.contains(other->pin()), QStringLiteral("pairing the device again makes it a normal record"));
     PeerStore last(dir);
     legacy = 0;
     for (const PeerRecord &r : last.peers())
         legacy += r.legacy ? 1 : 0;
     check(legacy == 0, QStringLiteral("and no legacy record is left"));
+}
+
+static void testPerPeerKeys(const QString &tmp)
+{
+    // device D has paired with P1 and P2 (a record each side)
+    PeerStore d(tmp + QStringLiteral("/d-store")), p1(tmp + QStringLiteral("/p1-store")), p2(tmp + QStringLiteral("/p2-store"));
+    PeerRecord d1, p1d, d2, p2d; // d1: D's record of P1; p1d: P1's record of D
+    d1.pin = QByteArray(32, '\x01');
+    p1d.pin = QByteArray(32, '\x0d');
+    d2.pin = QByteArray(32, '\x02');
+    p2d.pin = QByteArray(32, '\x0e');
+    PeerRecord::makeKeys(d1, p1d);
+    PeerRecord::makeKeys(d2, p2d);
+    check(d.add(d1) && d.add(d2) && p1.add(p1d) && p2.add(p2d), QStringLiteral("(D has two pairings)"));
+    check(d1.myKey != d2.myKey && d1.discoveryKey != d2.discoveryKey && d1.pairSecret() != d2.pairSecret(),
+          QStringLiteral("each pairing has keys of its own"));
+    const qint64 hour = 123456;
+    const QString id1 = d1.announcedFor(hour), id2 = d2.announcedFor(hour);
+    check(id1.size() == 16 && id2.size() == 16 && id1 != id2, QStringLiteral("D announces one id for each paired device, and they differ"));
+    check(p1d.announces(id1, hour) && !p1d.announces(id2, hour) && p2d.announces(id2, hour) && !p2d.announces(id1, hour),
+          QStringLiteral("a device finds the id made for it and no other"));
+    check(d1.announcedFor(hour + 1) != id1 && p1d.announces(d1.announcedFor(hour + 1), hour), QStringLiteral("the id changes every hour and the peer follows it"));
+    // D unpairs P2: P2's record stays with P2, and D no longer announces anything P2 can know
+    check(d.remove(d2.pin), QStringLiteral("(D unpairs P2)"));
+    bool p2Finds = false, p1Finds = false;
+    for (qint64 h = hour; h < hour + 30; ++h) {
+        QStringList ids;
+        for (const PeerRecord &r : d.peers())
+            ids << r.announcedFor(h);
+        for (const QString &id : ids) {
+            p2Finds = p2Finds || p2d.announces(id, h);
+            p1Finds = p1Finds || p1d.announces(id, h);
+        }
+    }
+    check(!p2Finds, QStringLiteral("the removed device finds none of the ids D announces from now on (a day and more ahead)"));
+    check(p1Finds, QStringLiteral("the other paired device still finds D (its record, offline or not, is untouched)"));
+    PeerStore p1again(tmp + QStringLiteral("/p1-store"));
+    PeerRecord back;
+    check(p1again.find(p1d.pin, &back) && back.discoveryKey == p1d.discoveryKey && back.myKey == p1d.myKey && !back.legacy,
+          QStringLiteral("P1's file did not change by it: no key had to be handed out again"));
+    // a record with one key only (an earlier test build) is not used
+    PeerRecord one;
+    one.pin = QByteArray(32, '\x07');
+    one.discoveryKey = DeviceIdentity::newDiscoveryKey();
+    PeerStore s3(tmp + QStringLiteral("/one-store"));
+    s3.add(one);
+    PeerStore s3b(tmp + QStringLiteral("/one-store"));
+    check(s3b.peers().size() == 1 && s3b.peers().first().legacy && !s3b.contains(one.pin) && s3b.peers().first().announcedFor(5).isEmpty(),
+          QStringLiteral("a pairing with the one key of all devices is read as legacy: pair again"));
+}
+
+namespace {
+struct End {
+    bool ready = false, closed = false;
+    QString code;
+    int frames = 0;
+    void watch(Link *l)
+    {
+        QObject::connect(l, &Link::stateChanged, [this](Link::State s) { ready = ready || s == Link::State::Ready; });
+        QObject::connect(l, &Link::closed, [this](const QString &c) { closed = true; code = c; });
+        QObject::connect(l, &Link::frameReceived, [this](const Frame &) { ++frames; });
+    }
+};
+} // namespace
+
+static void testHiddenIdentity(const QString &tmp)
+{
+    if (!DeviceIdentity::available())
+        return;
+    auto srv = DeviceIdentity::createEphemeral(QStringLiteral("Server device"));
+    auto cli = DeviceIdentity::createEphemeral(QStringLiteral("Client device"));
+    auto stranger = DeviceIdentity::createEphemeral(QStringLiteral("Stranger"));
+    PeerStore srvPeers(tmp + QStringLiteral("/h-srv")), cliPeers(tmp + QStringLiteral("/h-cli")), strPeers(tmp + QStringLiteral("/h-str"));
+    PeerRecord rc, rs;
+    rc.pin = cli->pin();
+    rs.pin = srv->pin();
+    PeerRecord::makeKeys(rs, rc);
+    srvPeers.add(rc);
+    cliPeers.add(rs);
+    bool windowOpen = false;
+    TlsServer server(srv.get(), TrustPolicy::pairedOrPairing(&srvPeers, [&] { return windowOpen; }));
+    server.listen(QHostAddress::LocalHost, 0);
+    End sEnd;
+    QList<QPointer<TlsLink>> serverLinks;
+    QObject::connect(&server, &TlsServer::newLink, [&](TlsLink *l) {
+        serverLinks << l;
+        sEnd = End();
+        sEnd.watch(l);
+    });
+    const auto sees = [&](const QByteArray &cert) {
+        return !cert.isEmpty() && cert != srv->certificateDer() && !cert.contains(srv->publicKeyDer()) && !cert.contains(srv->pin());
+    };
+
+    // a stranger's raw TLS client (it never knocks): it sees a throwaway certificate, another each time, and learns nothing
+    QList<QByteArray> certs;
+    for (int i = 0; i < 2; ++i) {
+        std::unique_ptr<TlsLink> raw(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), stranger.get(), TrustPolicy::paired(&strPeers)));
+        raw->setNoKnockForTest(true);
+        End e;
+        e.watch(raw.get());
+        check(waitFor([&] { return e.closed; }) && e.code == QLatin1String("NOT_PAIRED") && !e.ready && e.frames == 0 && raw->peer().pin.isEmpty() && raw->peer().deviceId.isEmpty() && raw->peer().publicKey.isEmpty(),
+              QStringLiteral("a client that is not paired meets NOT_PAIRED and learns no key, pin or id of the device"), e.code);
+        certs << raw->tlsPeerCertificate();
+        check(sees(certs.last()), QStringLiteral("the certificate it saw is none of the device's, and holds neither its key nor its pin"));
+    }
+    check(certs.size() == 2 && certs[0] != certs[1], QStringLiteral("the certificate is another on each connection (nothing to follow from network to network)"));
+    // a client that knocks with something wrong, and one that asks for pairing while the window is closed
+    {
+        std::unique_ptr<TlsLink> a(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), stranger.get(), TrustPolicy::pinned(srv->pin(), &strPeers)));
+        End ea;
+        ea.watch(a.get());
+        std::unique_ptr<TlsLink> b(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), stranger.get(), TrustPolicy::pairing()));
+        End eb;
+        eb.watch(b.get());
+        check(waitFor([&] { return ea.closed && eb.closed; }) && ea.code == QLatin1String("NOT_PAIRED") && eb.code == QLatin1String("NOT_PAIRED") && a->peer().pin.isEmpty() && b->peer().pin.isEmpty(),
+              QStringLiteral("a wrong secret, and a pairing request with the window closed, get NOT_PAIRED and no key"), ea.code + " / " + eb.code);
+    }
+    // the paired device: the same throwaway certificate rule, and the device key arrives inside
+    {
+        End e;
+        std::unique_ptr<TlsLink> ok(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), cli.get(), TrustPolicy::pinned(srv->pin(), &cliPeers)));
+        e.watch(ok.get());
+        check(waitFor([&] { return e.ready && sEnd.ready; }) && ok->peer().pin == srv->pin() && ok->peer().trust == PeerInfo::Trust::Paired && sEnd.ready,
+              QStringLiteral("the paired device reaches Ready and learns the server's key inside the channel"));
+        check(sees(ok->tlsPeerCertificate()), QStringLiteral("(its TLS handshake showed the throwaway certificate too)"));
+        ok->close();
+        waitFor([&] { return sEnd.closed; });
+    }
+    // a forged proof: the right secret, the right key, a signature that does not fit
+    {
+        std::unique_ptr<TlsLink> bad(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), cli.get(), TrustPolicy::pinned(srv->pin(), &cliPeers)));
+        bad->setForgedProofForTest(true);
+        End e;
+        e.watch(bad.get());
+        check(waitFor([&] { return e.closed && sEnd.closed; }) && sEnd.code == QLatin1String("IDENTITY_MISMATCH") && !e.ready && !sEnd.ready,
+              QStringLiteral("a forged proof of identity is refused (IDENTITY_MISMATCH), the server never reaches Ready"), sEnd.code + " / " + e.code);
+    }
+    // the secret of a pairing used with another key: refused
+    {
+        PeerRecord stolen = rs; // (a thief who got the record's secrets, with its own key)
+        stolen.pin = srv->pin();
+        strPeers.add(stolen);
+        std::unique_ptr<TlsLink> thief(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), stranger.get(), TrustPolicy::pinned(srv->pin(), &strPeers)));
+        End e;
+        e.watch(thief.get());
+        check(waitFor([&] { return e.closed && sEnd.closed; }) && !e.ready && !sEnd.ready && sEnd.code == QLatin1String("NOT_PAIRED"),
+              QStringLiteral("the secret of a pairing does not let another key in"), sEnd.code + " / " + e.code);
+    }
+    // pairing end to end: window open, the stranger asks, both reach Ready as Pairing; the window closed again: refused
+    {
+        windowOpen = true;
+        std::unique_ptr<TlsLink> g(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), stranger.get(), TrustPolicy::pairing()));
+        End e;
+        e.watch(g.get());
+        check(waitFor([&] { return e.ready && sEnd.ready; }) && g->peer().trust == PeerInfo::Trust::Pairing && g->peer().pin == srv->pin() && !serverLinks.isEmpty() &&
+                  serverLinks.last()->peer().pin == stranger->pin() && serverLinks.last()->peer().trust == PeerInfo::Trust::Pairing,
+              QStringLiteral("with the window open a stranger can ask for pairing: both ends learn the other's key (for the codes), marked Pairing"));
+        g->close();
+        waitFor([&] { return sEnd.closed; });
+        windowOpen = false;
+        std::unique_ptr<TlsLink> g2(TlsLink::connectTo(QStringLiteral("127.0.0.1"), server.port(), stranger.get(), TrustPolicy::pairing()));
+        End e2;
+        e2.watch(g2.get());
+        check(waitFor([&] { return e2.closed; }) && e2.code == QLatin1String("NOT_PAIRED") && g2->peer().pin.isEmpty(), QStringLiteral("and with the window closed again it learns nothing"), e2.code);
+    }
 }
 
 int main(int argc, char **argv)
@@ -161,6 +331,8 @@ int main(int argc, char **argv)
     testVersions();
     testStore(tmp.path());
     testTls(tmp.path());
+    testPerPeerKeys(tmp.path());
+    testHiddenIdentity(tmp.path());
     std::printf("%d failure(s)\n", failures);
     return failures;
 }

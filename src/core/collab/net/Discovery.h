@@ -43,7 +43,11 @@ public:
     // Publishes this device: announced twice (now and after announceGapMs), repeated every 60 s, answers queries.
     // `id` must be 16 lower-case hex digits. No effect before start().
     bool publish(const QString &id, quint16 port, bool pairingOpen);
-    void setPairingOpen(bool open);   // announces again when it changed
+    // 0.100.0 (LIVESYNC-11): one id per paired device (and one for the open pairing window): each is announced as an instance of
+    // its own, `pairing` marks the one that invites pairing. An empty list says goodbye and publishes nothing. No effect before start().
+    struct Pub { QString id; bool pairing = false; };
+    bool publishSet(const QList<Pub> &ids, quint16 port);
+    void setPairingOpen(bool open);   // announces again when it changed (of the single id of publish())
     void unpublish();                 // the goodbye
     bool published() const { return m_published; }
 
@@ -79,6 +83,7 @@ private:
     void update(const QString &id);
     void drop(const QString &id);
     void sendAnnouncement(quint32 ttl);
+    void sendGoodbye(const QList<Pub> &pubs);
     void sendQuery();
     bool acceptable(const QHostAddress &a) const;
     qint64 now() const;
@@ -87,7 +92,8 @@ private:
     bool m_running = false;
     bool m_published = false;
     bool m_acceptLoopback = false;
-    QString m_id;
+    QList<Pub> m_pubs;
+    bool ownsId(const QString &id) const;
     quint16 m_port = 0;
     bool m_pairing = false;
     int m_gap = 1000;
