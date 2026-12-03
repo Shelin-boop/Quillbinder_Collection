@@ -59,6 +59,8 @@ int CatalogModel::engineKind() const
         return QBAI_ASR_WHISPER;
     if (engine == QLatin1String("qwen3-tts"))
         return QBAI_TTS_QWEN;
+    if (engine == QLatin1String("kokoro"))
+        return QBAI_TTS_KOKORO;   // (libqbkokoro of the package "kokoro-engine", not libqbai)
     return 0;
 }
 

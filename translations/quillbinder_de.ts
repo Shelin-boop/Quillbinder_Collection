@@ -6183,6 +6183,10 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
 <context>
     <name>qb::AiDownloads</name>
     <message>
+        <source>Kokoro Engine</source>
+        <translation>Kokoro-Engine</translation>
+    </message>
+    <message>
         <source>Handwriting Engine</source>
         <translation>Handschrift-Engine</translation>
     </message>
@@ -6257,6 +6261,85 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
     <message>
         <source>The %1 dictionary</source>
         <translation>Das Wörterbuch %1</translation>
+    </message>
+</context>
+<context>
+    <name>qb::AiEngineBar</name>
+    <message>
+        <source>Install the Engine</source>
+        <translation>Engine installieren</translation>
+    </message>
+    <message>
+        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
+        <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
+    </message>
+    <message>
+        <source>Install from File...</source>
+        <translation>Aus Datei installieren...</translation>
+    </message>
+    <message>
+        <source>Installs the engine from a package file (for a computer without a connection)</source>
+        <translation>Installiert die Engine aus einer Paketdatei (für einen Computer ohne Verbindung)</translation>
+    </message>
+    <message>
+        <source>The handwriting engine is not installed.</source>
+        <translation>Die Handschrift-Engine ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>Die KI-Engine ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
+        <translation>Die installierte Engine %1 wurde für eine andere Version von Quillbinder erstellt: Installieren Sie sie erneut.</translation>
+    </message>
+    <message>
+        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
+        <translation>Die Engine %1 ist ausgeschaltet (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
+    </message>
+    <message>
+        <source>The handwriting engine %1 is installed.</source>
+        <translation>Die Handschrift-Engine %1 ist installiert.</translation>
+    </message>
+    <message>
+        <source>The AI engine %1 is installed.</source>
+        <translation>Die KI-Engine %1 ist installiert.</translation>
+    </message>
+    <message>
+        <source>The new engine is used after Quillbinder is started again.</source>
+        <translation>Die neue Engine wird verwendet, nachdem Quillbinder erneut gestartet wurde.</translation>
+    </message>
+    <message>
+        <source>Install Again</source>
+        <translation>Erneut installieren</translation>
+    </message>
+    <message>
+        <source>Downloading the engine...</source>
+        <translation>Die Engine wird heruntergeladen...</translation>
+    </message>
+    <message>
+        <source>Install the Engine from a File</source>
+        <translation>Engine aus einer Datei installieren</translation>
+    </message>
+    <message>
+        <source>Quillbinder packages (*.qbpkg)</source>
+        <translation>Quillbinder-Pakete (*.qbpkg)</translation>
+    </message>
+    <message>
+        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
+        <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
+    </message>
+    <message>
+        <source>Install Anyway</source>
+        <translation>Trotzdem installieren</translation>
+    </message>
+    <message>
+        <source>The engine was not installed.</source>
+        <translation>Die Engine wurde nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The engine is installed.</source>
+        <translation>Die Engine ist installiert.</translation>
     </message>
 </context>
 <context>
@@ -6407,85 +6490,6 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
     </message>
 </context>
 <context>
-    <name>qb::AiEngineBar</name>
-    <message>
-        <source>Install the Engine</source>
-        <translation>Engine installieren</translation>
-    </message>
-    <message>
-        <source>Downloads the engine of this version from the project&apos;s release page and installs it</source>
-        <translation>Lädt die Engine dieser Version von der Release-Seite des Projekts herunter und installiert sie</translation>
-    </message>
-    <message>
-        <source>Install from File...</source>
-        <translation>Aus Datei installieren...</translation>
-    </message>
-    <message>
-        <source>Installs the engine from a package file (for a computer without a connection)</source>
-        <translation>Installiert die Engine aus einer Paketdatei (für einen Computer ohne Verbindung)</translation>
-    </message>
-    <message>
-        <source>The handwriting engine is not installed.</source>
-        <translation>Die Handschrift-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine is not installed.</source>
-        <translation>Die KI-Engine ist nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The installed engine %1 was made for another version of Quillbinder: install it again.</source>
-        <translation>Die installierte Engine %1 wurde für eine andere Version von Quillbinder erstellt: Installieren Sie sie erneut.</translation>
-    </message>
-    <message>
-        <source>The engine %1 is switched off (Help &gt; Add-ons and Updates &gt; Manage Add-ons).</source>
-        <translation>Die Engine %1 ist ausgeschaltet (Hilfe &gt; Erweiterungen und Updates &gt; Erweiterungsverwaltung).</translation>
-    </message>
-    <message>
-        <source>The handwriting engine %1 is installed.</source>
-        <translation>Die Handschrift-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
-        <source>The AI engine %1 is installed.</source>
-        <translation>Die KI-Engine %1 ist installiert.</translation>
-    </message>
-    <message>
-        <source>The new engine is used after Quillbinder is started again.</source>
-        <translation>Die neue Engine wird verwendet, nachdem Quillbinder erneut gestartet wurde.</translation>
-    </message>
-    <message>
-        <source>Install Again</source>
-        <translation>Erneut installieren</translation>
-    </message>
-    <message>
-        <source>Downloading the engine...</source>
-        <translation>Die Engine wird heruntergeladen...</translation>
-    </message>
-    <message>
-        <source>Install the Engine from a File</source>
-        <translation>Engine aus einer Datei installieren</translation>
-    </message>
-    <message>
-        <source>Quillbinder packages (*.qbpkg)</source>
-        <translation>Quillbinder-Pakete (*.qbpkg)</translation>
-    </message>
-    <message>
-        <source>This package is not signed by the Quillbinder project, so it cannot be told whether it is the project&apos;s own. Install it only when you trust where it comes from.</source>
-        <translation>Dieses Paket ist nicht vom Quillbinder-Projekt signiert, daher lässt sich nicht feststellen, ob es vom Projekt selbst stammt. Installieren Sie es nur, wenn Sie der Herkunft vertrauen.</translation>
-    </message>
-    <message>
-        <source>Install Anyway</source>
-        <translation>Trotzdem installieren</translation>
-    </message>
-    <message>
-        <source>The engine was not installed.</source>
-        <translation>Die Engine wurde nicht installiert.</translation>
-    </message>
-    <message>
-        <source>The engine is installed.</source>
-        <translation>Die Engine ist installiert.</translation>
-    </message>
-</context>
-<context>
     <name>qb::AiModelForm</name>
     <message>
         <source>Whisper</source>
@@ -6498,6 +6502,10 @@ Verschieben Sie den ganzen Quillbinder-Ordner an einen eigenen Ort, zum Beispiel
     <message>
         <source>Qwen3-TTS</source>
         <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Kokoro</source>
+        <translation>Kokoro</translation>
     </message>
     <message>
         <source>Line model (ONNX)</source>
@@ -23580,6 +23588,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Angehalten.</translation>
     </message>
     <message>
+        <source>The installed AI engine cannot change the pitch; install its newest version.</source>
+        <translation>Die installierte KI-Engine kann die Tonhöhe nicht ändern; installieren Sie ihre neueste Version.</translation>
+    </message>
+    <message>
         <source>Needs no memory of its own</source>
         <translation>Braucht keinen eigenen Speicher</translation>
     </message>
@@ -23602,6 +23614,22 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>%1 is not a file of a removed model.</source>
         <translation>%1 gehört nicht zu einem entfernten Modell.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine is not installed.</source>
+        <translation>Die Kokoro-Engine ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
+        <translation>Die Kokoro-Engine ist unvollständig. Installieren Sie sie erneut auf der Einstellungsseite.</translation>
+    </message>
+    <message>
+        <source>The Kokoro engine could not be loaded: %1</source>
+        <translation>Die Kokoro-Engine konnte nicht geladen werden: %1</translation>
+    </message>
+    <message>
+        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
+        <translation>Die installierte Kokoro-Engine ist älter, als diese Version von Quillbinder braucht. Installieren Sie die Engine erneut auf der Einstellungsseite.</translation>
     </message>
 </context>
 <context>
@@ -25496,6 +25524,26 @@ Zustand: %3</translation>
         <translation>Schnell</translation>
     </message>
     <message>
+        <source>Qwen3-TTS</source>
+        <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>Kokoro</source>
+        <translation>Kokoro</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <source>The AI engine is not installed.</source>
+        <translation>Die KI-Engine ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>No Kokoro voice is installed.</source>
+        <translation>Es ist keine Kokoro-Stimme installiert.</translation>
+    </message>
+    <message>
         <source>fits on %1</source>
         <translation>passt auf %1</translation>
     </message>
@@ -25506,6 +25554,42 @@ Zustand: %3</translation>
     <message>
         <source>fits in RAM</source>
         <translation>passt in den Arbeitsspeicher</translation>
+    </message>
+    <message>
+        <source>Kokoro has no voice for this language.</source>
+        <translation>Kokoro hat für diese Sprache keine Stimme.</translation>
+    </message>
+    <message>
+        <source>The Kokoro voice is not installed.</source>
+        <translation>Die Kokoro-Stimme ist nicht installiert.</translation>
+    </message>
+    <message>
+        <source>The model was chosen in the settings.</source>
+        <translation>Das Modell wurde in den Einstellungen gewählt.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because you chose it.</source>
+        <translation>Kokoro liest vor, weil Sie es gewählt haben.</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS reads because you chose it.</source>
+        <translation>Qwen3-TTS liest vor, weil Sie es gewählt haben.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
+        <translation>Kokoro liest vor, weil Qwen3-TTS nicht installiert ist.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>Kokoro liest vor, weil Qwen3-TTS auf diesem Computer langsamer als in Echtzeit ist.</translation>
+    </message>
+    <message>
+        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
+        <translation>Kokoro liest vor, weil Qwen3-TTS nicht in den Speicher dieses Computers passt.</translation>
+    </message>
+    <message>
+        <source>Qwen3-TTS reads.</source>
+        <translation>Qwen3-TTS liest vor.</translation>
     </message>
     <message>
         <source>The language of the voice pack is not valid.</source>
@@ -25534,6 +25618,10 @@ Zustand: %3</translation>
     <message>
         <source>The voice pack has no file.</source>
         <translation>Das Stimmpaket enthält keine Datei.</translation>
+    </message>
+    <message>
+        <source>This Kokoro model has no voice of this kind.</source>
+        <translation>Dieses Kokoro-Modell hat keine Stimme dieser Art.</translation>
     </message>
     <message>
         <source>Voice not installed yet.</source>

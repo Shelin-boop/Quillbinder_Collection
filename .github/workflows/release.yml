@@ -312,6 +312,12 @@ jobs:
           path: build/onnxruntime
           key: deps-linux-onnxruntime-${{ steps.engine-recipe.outputs.onnxruntime }}
 
+      # 0.100.0 (item 141): espeak-ng, static, for libqbkokoro (the package "kokoro-engine"): Ubuntu's source package, checked by SHA-256,
+      # about two minutes (tools/get-espeak.sh). Without it libqbkokoro is not built and the package is left out (the check below stops
+      # a release that lacks it).
+      - name: espeak-ng for the package kokoro-engine
+        run: tools/ci-step.sh espeak tools/get-espeak.sh
+
       - name: The compiled files of the last build (ccache)
         if: needs.version.outputs.fresh != 'true'
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -358,7 +364,7 @@ jobs:
           # 0.99.0: the engine packages are checked (the expected libraries, the licenses, nothing needed outside the
           # package and the base system); a missing one stops the release (audit AU-04: the program fetches only its own
           # version's engine, so Read Aloud, Speech Transcription and Handwriting could not be installed for that version)
-          for e in ai-engine handwriting-engine; do
+          for e in ai-engine handwriting-engine kokoro-engine; do
             [ -f "dist/$e.qbpkg" ] || { echo "::error::the package $e was not built (its libraries are missing)"; exit 1; }
             python3 -I tools/check-engine-package.py "dist/$e.qbpkg"
           done

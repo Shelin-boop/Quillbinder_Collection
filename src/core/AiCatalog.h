@@ -11,7 +11,7 @@
 //      "id": "qwen3-tts-1.7b-q8",              unique; the folder <data>/ai-models/<id>
 //      "title": "Qwen3-TTS 1.7B, Q8_0", "summary": "...",
 //      "kinds": ["tts"],                        "tts", "asr", "handwriting": which settings pages show it
-//      "engine": "qwen3-tts",                   "whisper", "qwen3-tts" (the AI engine) or "onnx" (handwriting); 0.100.0: no more "pocket-tts"
+//      "engine": "qwen3-tts",                   "whisper", "qwen3-tts" (the AI engine), "kokoro" (0.100.0: the Kokoro engine package; model = the ONNX file, extra = the voices .npz) or "onnx" (handwriting); 0.100.0: no more "pocket-tts"
 //      "languages": ["en"],                     ISO 639-1 codes; ["*"]: many
 //      "voices": ["ryan", "vivian"],            optional: the speakers of a CustomVoice model (for the page; the engine lists them too)
 //      "license": "CC-BY-4.0", "licenseUrl": "...", "credit": "...", "source": "<the original, with its commit>",

@@ -20,6 +20,19 @@ Manual in the program) describes every function.
 - **The update from 0.99.0** (by the program update or by a new AppImage) keeps each add-on's on/off state and settings: an installed 0.99.0 add-on of the same id is replaced by the part (the state file is not touched), a part installed in the same or a newer version is not installed again, and nothing is installed twice. The parts' own version numbers stay as they are in their manifests (they are signed with the program: the AppImage's or the update's signature covers them; the add-on key stays for add-ons).
 - **For the other systems** (their own parts): the same code installs the parts on Windows from `builtin-addons\` beside the program and for Android from the APK; `docs/dev-notes/runtime-and-addons.md` lists what their builds must do.
 - Checks: suite `v0100h`.
+**Read Aloud: Kokoro for slower computers (item 141, engine and core; the page follows in another package)**
+
+- **Kokoro-82M (8-bit)** reads English and German on computers that are too slow or have too little memory for Qwen3-TTS: about 100 MB, two voices
+  in English (Female 1 and Male 1) and one each in German (Victoria and Martin). Release `models-7`, made on GitHub by `models-7.yml`: the English
+  files are downloaded and checked by their SHA-256, the German voices are exported to ONNX and quantized, and each voice is checked by a synthesis
+  (sound of 1 to 12 seconds, loud enough, no clipping); a German failure never stops the English files. The catalog lists the three models as not
+  published yet until the release exists.
+- **Automatic choice**: Qwen3-TTS reads unless its speed test says it is slower than real time or it does not fit the memory; then Kokoro reads
+  (when installed). The setting `engine` (Automatic, Qwen3-TTS, Kokoro) overrides. Kokoro has no style, emotion, expression, liveliness or seed;
+  speed, pitch and pauses work as before. The core API for the page: `Settings::engine`, `chooseEngine`, `controlsFor`, `speedTestModel`.
+- **The engine package "Kokoro Engine"** (`libqbkokoro`, ONNX Runtime and espeak-ng's data for English and German, about 20 MB) turns the text to
+  phonemes with espeak-ng (GPL-3.0-or-later, built static) and runs the model; it is installed with the first Kokoro model.
+- The pronunciation list is applied before the text is phonemized. New suites `v0100i` (C++) and `models7` (Python), a system-test case S-J06.
 
 **Read Aloud: one model, more control (engine and core)**
 

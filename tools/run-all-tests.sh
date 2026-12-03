@@ -33,7 +33,7 @@ PYONLY=0
 if [ -n "$QB_SUITES" ] && { [ -z "$QB_SAMPLE" ] || [ "$QB_SAMPLE" = 0 ]; }; then
     PYONLY=1
     for n in $QB_SUITES; do
-        case $n in secwatch|deps|verlines|stshard|models5|models6) ;; *) PYONLY=0 ;; esac
+        case $n in secwatch|deps|verlines|stshard|models5|models6|models7) ;; *) PYONLY=0 ;; esac
     done
 fi
 if [ "$PYONLY" != 1 ] && [ ! -x $B/tests/qb_tests ]; then
@@ -291,6 +291,7 @@ runx v0990n $B/tests/qb_v0990n_tests $B/tests/qb_v0990n_tests "$OUT/shots-v0990n
 runx v0990m $B/tests/qb_v0990m_tests $B/tests/qb_v0990m_tests "$OUT/shots-v0990m"
 runx v0100c $B/tests/qb_v0100c_tests $B/tests/qb_v0100c_tests "$OUT/shots-v0100c"
 runx v0100j $B/tests/qb_v0100j_tests $B/tests/qb_v0100j_tests "$OUT/shots-v0100j"
+runx v0100i $B/tests/qb_v0100i_tests $B/tests/qb_v0100i_tests "$OUT/shots-v0100i"
 runx notesplain $B/tests/qb_notesplain_tests $B/tests/qb_notesplain_tests "$OUT/shots-notesplain"
 runx mmoverview $B/tests/qb_mmoverview_tests $B/tests/qb_mmoverview_tests "$OUT/shots-mmoverview"
 runx mmfmt $B/tests/qb_mmfmt_tests $B/tests/qb_mmfmt_tests "$OUT/shots-mmfmt"
@@ -314,6 +315,8 @@ run stshard python3 -I tests/system_test_tests.py
 run models5 python3 -I tests/models5_tests.py
 # the release models-6 (the style clips of Read Aloud) and its workflow (0.100.0): offline, Python only
 run models6 python3 -I tests/models6_tests.py
+# the release models-7 (Kokoro-82M for Read Aloud) and its workflow (0.100.0, item 141): offline, Python only
+run models7 python3 -I tests/models7_tests.py
 runx ls2 $B/tests/qb_ls2_tests $B/tests/qb_ls2_tests "$OUT/shots-ls2"
 # a suite that was asked for and is not there at all (a name mistyped in QB_SUITES)
 for n in $SELECTED; do

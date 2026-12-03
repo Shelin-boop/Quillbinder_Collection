@@ -683,6 +683,17 @@ add_executable(qb_v0100j_tests v0100j_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0100j_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0100j_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0100j_tests qb-fake-qbai)
+# 0.100.0 (item 141): Read Aloud's Kokoro: the catalog entries, the automatic choice of the engine, the controls Kokoro cannot do, the
+# phonemizer (libqbkokoro with espeak-ng), the model route through ONNX Runtime with a stand-in model (tests/data/fake-kokoro.onnx, made by
+# tests/make-fake-kokoro.py), a reading through the Session and the fall back to Kokoro; parts whose files are not there are skipped with a
+# line; one check with the real models (QB_V0100I_REAL_DIR, QB_V0100I_REAL_DE_DIR) (xvfb-run -a ./qb_v0100i_tests /tmp/shots)
+add_executable(qb_v0100i_tests v0100i_tests.cpp)
+target_link_libraries(qb_v0100i_tests PRIVATE qbcore Qt6::Test)
+target_compile_definitions(qb_v0100i_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+add_dependencies(qb_v0100i_tests qb-fake-qbai)
+if(TARGET qbkokoro)
+  add_dependencies(qb_v0100i_tests qbkokoro)
+endif()
 # 0.99.0, Live Sync work package 2: discovery (the small multicast DNS writer and strict reader, responder, browser, manual
 # address, multicast lock; real multicast on the loopback interface) (./qb_ls2_tests /tmp/shots)
 add_executable(qb_ls2_tests ls2_tests.cpp)

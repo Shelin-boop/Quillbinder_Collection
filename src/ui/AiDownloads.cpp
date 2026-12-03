@@ -5,6 +5,7 @@
 #include "core/AiCatalog.h"
 #include "core/Dictionaries.h"
 #include "core/AiEngine.h"
+#include "core/KokoroEngine.h"
 #include "core/ReadAloud.h"
 
 #include <QCoreApplication>
@@ -28,6 +29,8 @@ QString engineName(const QString &engineId)
 {
     if (const dictionaries::Entry *d = dictionaries::forId(engineId)) // 0.100.0 (item 145): a spelling dictionary
         return QCoreApplication::translate("qb::AiDownloads", "The %1 dictionary").arg(dictionaries::languageName(*d));
+    if (engineId == ai::kokoroEngineId())
+        return QCoreApplication::translate("qb::AiDownloads", "Kokoro Engine");
     return engineId == ai::handwritingEngineId() ? QCoreApplication::translate("qb::AiDownloads", "Handwriting Engine")
                                                  : QCoreApplication::translate("qb::AiDownloads", "AI Engine");
 }
@@ -448,6 +451,8 @@ void AiDownloads::finish(bool ok, const QString &message)
     const QString what = m_job;
     const ai::CatalogModel *done = m_engineJob ? nullptr : ai::Catalog::builtIn().model(what);
     const bool qwen = ok && done && done->engine == QLatin1String("qwen3-tts");
+    // 0.100.0: a Kokoro model needs the package "kokoro-engine" (libqbkokoro, espeak-ng, ONNX Runtime): it follows the model
+    const bool kokoro = ok && done && done->engine == QLatin1String("kokoro") && ai::kokoroLibrary().isEmpty();
     m_job.clear();
     m_pieces.clear();
     m_reply = nullptr;
@@ -461,6 +466,8 @@ void AiDownloads::finish(bool ok, const QString &message)
     // finished() have run)
     if (qwen)
         QTimer::singleShot(0, this, [this] { ensureVoicePack(readaloud::effectiveLanguage(readaloud::Config::instance().get())); });
+    if (kokoro)
+        QTimer::singleShot(0, this, [this] { installEngine(ai::kokoroEngineId()); });
 }
 
 } // namespace qb
