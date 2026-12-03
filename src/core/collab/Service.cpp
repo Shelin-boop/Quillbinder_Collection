@@ -1452,14 +1452,17 @@ void Service::wireClient(Proj *p)
         }
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "committed"}, {"seq", double(seq)}}));
         scheduleState(uuid);
+        emit projectChanged(uuid); // S-F03: the in-process model too (the toolbar button kept "Sending changes..." after the last commit)
     });
     connect(c, &ClientSession::rejected, this, [this, uuid](const QString &opId, const QJsonArray &rejects) {
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "rejected"}, {"rejects", rejects}}));
         scheduleState(uuid);
+        emit projectChanged(uuid); // (the number of changes waiting to be sent went down)
     });
     connect(c, &ClientSession::draftKept, this, [this, uuid](const QString &opId, const QString &reason) {
         tellWindows(uuid, local::msg(local::RESULT, {{"uuid", uuid}, {"opId", opId}, {"kind", "draft"}, {"reason", reason}}));
         scheduleState(uuid);
+        emit projectChanged(uuid); // (the number of changes waiting to be sent went down)
     });
     connect(c, &ClientSession::problem, this, [this, uuid](const QString &opId, const QString &code) {
         // 0.99.0 (AU-18): a host that cannot take changes is a problem the writer sees, with its reason, on every device. "Busy" is
@@ -2526,9 +2529,6 @@ void Service::emitState(const QString &uuid)
     if (!m_projects.contains(uuid))
         return;
     tellWindows(uuid, stateJson(uuid));
-    // S-F03: the in-process model must hear of what changed the state too (the last commit, a draft kept, a lock): without it
-    // the toolbar button kept "Sending changes..." after the host had taken every change
-    emit projectChanged(uuid);
 }
 
 ShareState Service::shareStateOf(const Proj &p) const
