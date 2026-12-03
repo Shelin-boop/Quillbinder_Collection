@@ -9,6 +9,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   keeps `m_cutText` in `render()`: the full text while the note is elided or a mark, or the save text with its tooltip text while it is a
   mark (`cutText()`); a mark that has a link still runs the link (the old rule). `MessageLine` shows at most 3 lines (`kMaxLines`; the label has
   a maximum height) and `isCutOff()` compares the lines the text needs; an uncut message is ended by the click as before.
+- **The mind map's mouse** (item 139, `MindMapView`): `wheelEvent` always zooms (angleDelta.y / 120 steps of 1.15, around the pointer; the
+  steps of a touchpad are small, so the zoom is smooth); the right button: `mousePressEvent` sets `m_rightState = 1` (not inside the note
+  being edited, whose text keeps its own menu), `mouseMoveEvent` turns it into 2 (moving the map) after `startDragDistance()`, and
+  `mouseReleaseEvent` without a move calls `showContextMenu` itself when the platform sends the menu at the press
+  (`QStyleHints::contextMenuTrigger() == Press`, Linux); `contextMenuEvent` ignores a mouse-caused event while the right button is down, and
+  for the rest of the event round after a move (`m_suppressContext`, for platforms that send it at the release); a keyboard-caused one is
+  untouched (the menu key).
 
 ## 0.100.0: the AI model menus and the download window (item 135)
 

@@ -12,6 +12,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QGuiApplication>
+#include <QStyleHints>
 #include <QKeyEvent>
 #include <QMimeData>
 #include <QPainter>
@@ -513,6 +515,17 @@ void MindMapView::mousePressEvent(QMouseEvent *e)
         viewport()->setCursor(Qt::ClosedHandCursor);
         return;
     }
+    // 0.100.0 (item 139): the right button held down and moved moves the map; a right click that does not move opens the
+    // menu when the button is released (not at the press, where Qt sends it on Linux)
+    if (e->button() == Qt::RightButton) {
+        const NoteItem *editing = m_scene->editingNote();
+        if (!(editing && m_scene->liveRect(editing->id()).contains(m_pressScene))) {
+            m_rightState = 1;
+            m_panLast = e->pos();
+            e->accept();
+            return;
+        }
+    }
     if (e->button() != Qt::LeftButton) {
         QGraphicsView::mousePressEvent(e);
         return;
@@ -744,6 +757,19 @@ void MindMapView::mouseMoveEvent(QMouseEvent *e)
         QGraphicsView::mouseMoveEvent(e);
         return;
     }
+    if (m_rightState == 1 && (e->pos() - m_pressView).manhattanLength() >= QApplication::startDragDistance()) {
+        m_rightState = 2;
+        viewport()->setCursor(Qt::ClosedHandCursor);
+    }
+    if (m_rightState == 2) {
+        const QPoint d = e->pos() - m_panLast;
+        m_panLast = e->pos();
+        horizontalScrollBar()->setValue(horizontalScrollBar()->value() - d.x());
+        verticalScrollBar()->setValue(verticalScrollBar()->value() - d.y());
+        return;
+    }
+    if (m_rightState == 1)
+        return;
     const QPointF sp = mapToScene(e->pos());
     switch (m_mode) {
     case Mode::Pan: {
@@ -865,6 +891,23 @@ void MindMapView::mouseReleaseEvent(QMouseEvent *e)
         QGraphicsView::mouseReleaseEvent(e);
         return;
     }
+    if (e->button() == Qt::RightButton && m_rightState != 0) {
+        const bool moved = m_rightState == 2;
+        m_rightState = 0;
+        viewport()->unsetCursor();
+        if (m_spaceDown)
+            viewport()->setCursor(Qt::OpenHandCursor);
+        if (moved) {
+            // Qt may send the menu after the release (Windows): not after a move of the map
+            m_suppressContext = true;
+            QTimer::singleShot(0, this, [this] { m_suppressContext = false; });
+        } else if (QGuiApplication::styleHints()->contextMenuTrigger() == Qt::ContextMenuTrigger::Press) {
+            QContextMenuEvent ce(QContextMenuEvent::Mouse, e->pos(), e->globalPosition().toPoint(), e->modifiers());
+            showContextMenu(&ce);
+        }
+        e->accept();
+        return;
+    }
     m_scrollTimer->stop();
     const Mode mode = m_mode;
     m_mode = Mode::None;
@@ -984,19 +1027,25 @@ void MindMapView::mouseDoubleClickEvent(QMouseEvent *e)
         m_ctl->newNoteAt(sp, e->modifiers());
 }
 
+// 0.100.0 (item 139): the wheel and a touchpad's two-finger swipe zoom around the pointer, with or without Ctrl
 void MindMapView::wheelEvent(QWheelEvent *e)
 {
-    if (e->modifiers() & Qt::ControlModifier) {
-        const double steps = e->angleDelta().y() / 120.0;
-        if (!qFuzzyIsNull(steps))
-            setZoom(zoom() * std::pow(1.15, steps), mapToScene(e->position().toPoint()), true);
-        e->accept();
-        return;
-    }
-    QGraphicsView::wheelEvent(e);
+    const double steps = e->angleDelta().y() / 120.0;
+    if (!qFuzzyIsNull(steps))
+        setZoom(zoom() * std::pow(1.15, steps), mapToScene(e->position().toPoint()), true);
+    e->accept();
 }
 
 void MindMapView::contextMenuEvent(QContextMenuEvent *e)
+{
+    if (e->reason() == QContextMenuEvent::Mouse && (m_rightState != 0 || m_suppressContext)) {
+        e->accept();   // the right button: the menu comes at the release when the button did not move the map
+        return;
+    }
+    showContextMenu(e);
+}
+
+void MindMapView::showContextMenu(QContextMenuEvent *e)
 {
     if (!m_scene)
         return;
