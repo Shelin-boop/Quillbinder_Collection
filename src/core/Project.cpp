@@ -1966,6 +1966,7 @@ QByteArray Project::indexBytes()
 
 bool Project::saveIndex(QString *error)
 {
+    resolveIndexSha();
     // 0.64: the project file was written by someone else since it was read here (another computer
     // through a sync program): that version is kept before this one replaces it
     bool indexElsewhere = syncsafe::changedSince(m_indexMark, m_indexFile) && QFileInfo::exists(m_indexFile);
@@ -2021,6 +2022,7 @@ bool Project::saveIndex(QString *error)
     if (!indexElsewhere && !shaOnDisk.isEmpty() && shaOnDisk == sha) {
         m_indexMark = syncsafe::stampOf(m_indexFile);
         m_indexSha = sha;
+        m_indexShaLazy = false;
         // 0.93.0: when a save runs, the marks go only after the commit's checked sync (a folder whose sync failed before
         // is synced again there); at once when no save runs
         auto clear = [this] {
@@ -2042,6 +2044,7 @@ bool Project::saveIndex(QString *error)
         }, [this, sha] { // in place (also when the folder's sync then fails): what is on disk now
             m_indexMark = syncsafe::stampOf(m_indexFile);
             m_indexSha = sha;
+            m_indexShaLazy = false;
         })) {
         if (error)
             *error = why;
@@ -2050,6 +2053,144 @@ bool Project::saveIndex(QString *error)
     // ui state: this computer's own file (0.64)
     writeUiState();
     return true;
+}
+
+// the tag of the element that starts at `start` ends at the first '>' outside quotes
+static int tagEnd(const QByteArray &b, int start)
+{
+    bool quote = false;
+    for (int i = start; i < b.size(); ++i) {
+        const char c = b.at(i);
+        if (c == '"')
+            quote = !quote;
+        else if (c == '>' && !quote)
+            return i;
+    }
+    return -1;
+}
+
+// the value of attribute `name` in the tag text replaced; false when the tag has no such attribute
+static bool setTagAttribute(QByteArray &tag, const char *name, const QByteArray &value)
+{
+    const QByteArray key = QByteArrayLiteral(" ") + name + QByteArrayLiteral("=\"");
+    const int at = tag.indexOf(key);
+    if (at < 0)
+        return false;
+    const int from = at + key.size();
+    const int to = tag.indexOf('"', from);
+    if (to < 0)
+        return false;
+    tag.replace(from, to - from, value);
+    return true;
+}
+
+void Project::resolveIndexSha()
+{
+    if (!m_indexShaLazy)
+        return;
+    m_indexSha = QCryptographicHash::hash(m_patchBytes, QCryptographicHash::Sha256);
+    m_patchSha = m_indexSha;
+    m_indexShaLazy = false;
+}
+
+bool Project::patchIndexCounts(const QStringList &ids, QString *error)
+{
+    if (m_leaving || m_indexDirty || m_follower || !scrivenerPath.isEmpty() || !m_indexMark.known || m_indexSha.isEmpty()
+        || !QFileInfo::exists(m_indexFile) || syncsafe::changedSince(m_indexMark, m_indexFile))
+        return false;
+    if (!m_indexShaLazy && m_patchSha != m_indexSha) {
+        QByteArray cur;
+        if (!vault::readFile(m_indexFile, &cur) || QCryptographicHash::hash(cur, QCryptographicHash::Sha256) != m_indexSha)
+            return false;
+        m_patchBytes = cur;
+        m_patchSha = m_indexSha;
+    }
+    QByteArray b = m_patchBytes;
+    for (const QString &id : ids) {
+        const BinderItem *it = item(id);
+        if (!it)
+            continue;
+        const QByteArray needle = QByteArrayLiteral(" id=\"") + id.toUtf8() + QByteArrayLiteral("\"");
+        int pos = -1, ts = -1, te = -1;
+        for (int from = 0; (pos = b.indexOf(needle, from)) >= 0; from = pos + 1) {
+            ts = b.lastIndexOf('<', pos);
+            if (ts >= 0 && b.mid(ts, 6) == "<Item ") {
+                te = tagEnd(b, ts);
+                break;
+            }
+        }
+        if (pos < 0 || te < 0)
+            return false;
+        QByteArray tag = b.mid(ts, te - ts + 1);
+        if (!setTagAttribute(tag, "words", QByteArray::number(it->wordCount)) || !setTagAttribute(tag, "chars", QByteArray::number(it->charCount))
+            || !setTagAttribute(tag, "modified", it->modified.toString(Qt::ISODate).toUtf8()))
+            return false;
+        b.replace(ts, te - ts + 1, tag);
+    }
+    // today's line of the writing history: the whole (small) element is made as indexBytes makes it
+    {
+        QDomDocument dom;
+        QDomElement root = dom.createElement(QStringLiteral("R"));
+        dom.appendChild(root);
+        QDomElement hist = dom.createElement(QStringLiteral("History"));
+        for (const WritingDay &d : history) {
+            QDomElement de = dom.createElement(QStringLiteral("Day"));
+            de.setAttribute(QStringLiteral("date"), d.date.toString(Qt::ISODate));
+            de.setAttribute(QStringLiteral("draft"), d.draftWords);
+            de.setAttribute(QStringLiteral("other"), d.otherWords);
+            de.setAttribute(QStringLiteral("draftChars"), d.draftChars);
+            de.setAttribute(QStringLiteral("otherChars"), d.otherChars);
+            hist.appendChild(de);
+        }
+        root.appendChild(hist);
+        QByteArray mine = dom.toByteArray(1);
+        const int a = mine.indexOf("<History");
+        const int z = mine.lastIndexOf("</R>");
+        if (a < 1 || z < a)
+            return false;
+        mine = mine.mid(a - 1, z - (a - 1)); // from the space before <History to the line end before </R>
+        while (mine.endsWith('\n'))
+            mine.chop(1);
+        const int h0 = b.indexOf("\n <History");
+        if (h0 < 0)
+            return false;
+        int h1 = tagEnd(b, h0 + 2);
+        if (h1 < 0)
+            return false;
+        if (b.at(h1 - 1) != '/') { // not an empty element: up to its end tag
+            h1 = b.indexOf("</History>", h1);
+            if (h1 < 0)
+                return false;
+            h1 += int(sizeof("</History>")) - 2;
+        }
+        b.replace(h0 + 1, h1 - h0, mine);
+    }
+    // the one file is written the way every single file is (a temporary file, synced, then put in place: atomic by itself, so
+    // no journal); its SHA-256 is only made when a full save or a check needs it (resolveIndexSha)
+    m_saveTimer.stop();
+    m_gapTimer.stop();
+    m_dirtySince.invalidate();
+    QString why;
+    if (!finishInterruptedSave(&why)) {
+        if (error)
+            *error = why;
+        m_lastSaveFailed = true;
+        return false;
+    }
+    bool ok = safesave::writeFile(m_indexFile, b, &why);
+    if (ok) {
+        m_indexMark = syncsafe::stampOf(m_indexFile);
+        m_patchBytes = b;
+        m_indexShaLazy = true; // m_indexSha is of the bytes before; those of m_patchBytes are the file's now
+        m_countsDirty = false;
+        m_lastIndexWrite.start();
+    } else if (error) {
+        *error = tr("Cannot write %1").arg(why);
+    }
+    m_lastSaveFailed = !ok;
+    if (ok)
+        emit saved();
+    return ok;
 }
 
 bool Project::loadIndex(QString *error)
@@ -2075,6 +2216,7 @@ bool Project::loadIndex(QString *error)
     }
     m_indexMark = syncsafe::stampOf(m_indexFile);
     m_indexSha = QCryptographicHash::hash(m_loadedIndex, QCryptographicHash::Sha256);
+    m_indexShaLazy = false;
     {
         // 0.70.0 (audit A F-08): nesting deeper than kRefusedDepth: refused as damaged
         int depth = 0, deepest = 0;
@@ -2413,6 +2555,7 @@ void Project::setFollower(collab::Follower *follower)
 
 void Project::acknowledgeIndexOnDisk()
 {
+    m_indexShaLazy = false;
     QByteArray cur;
     m_indexMark = syncsafe::stampOf(m_indexFile);
     if (vault::readFile(m_indexFile, &cur))

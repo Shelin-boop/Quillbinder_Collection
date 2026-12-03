@@ -14,16 +14,24 @@ Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 -
   messages (`BLOB_GET`, `BLOB_PUT`, `BLOB_DONE`) and a fast link carried more than the 200 control frames a second that `FrameReader` allows, so the
   receiver closed the link with `RATE_LIMIT` at once and again at each try. The three file messages now have a budget of their own
   (`limits::kMaxBlobControlPerSecond`, 5000 a second); everything else keeps 200. Check: `ls1` (`testFrames`).
-- **Before the fix**: a commit of texts alone cost p50 188 ms / p95 239 ms for the project file (read and hashed twice, built, written: only
-  the word counts had changed) plus the ledger, 229 ms / 279 ms together (plain). That stalls typing, so `ProjectHostBackend::afterCommit`
-  no longer reads the project file when no operation and no index path came with the commit, and saves like the autosave (`Project::autosave`:
-  the counts are written with the next full save or a minute after the last write) when the commit is texts alone. Check: `ls8`
-  (`testTextCommitLeavesProjectFile`, fails without the fix).
-- **After the fix, per commit** (plain): project file part p50 0.35 ms / p95 0.46 ms / max 0.62 ms; the ledger of authored commits, rewritten whole
-  at its full 10,000 entries, p50 38 ms / p95 44 ms / max 45 ms. Encrypted: project file part p50 0.51 ms / p95 0.68 ms; ledger p50 83 ms /
-  p95 96 ms / max 98 ms. Edit to the host's confirmation on the typing device (plain) p95 456 ms, control message p95 4 ms.
-- **Left as it is**: the ledger's rewrite (plain 38 to 45 ms, encrypted 83 to 98 ms) is under the 100 ms line but is the largest part now and
-  grows with the sealing; an append-only ledger would remove it. A structural commit (operations on the binder) still writes the whole project file.
+- **Before the fix**: a commit of texts alone cost p50 188 ms / p95 239 ms for the project file (read and hashed twice, the file built, written:
+  only the counts had changed) plus the ledger, 229 ms / 279 ms together (plain). Leaving the file unwritten (autosave only) is no way: the
+  project file is a replicated file, `HostSession` sends the one the backend wrote at each commit, and the replicas, `ls5` and `treeHash`
+  compare it. So the file is written inside `afterCommit`, but cheaply: `Project::patchIndexCounts` changes the `words`, `chars` and `modified`
+  of the changed documents and today's line of the `<History>` element in the bytes last read or written (kept in `m_patchBytes`), and writes them
+  with `safesave::writeFile` (one file: atomic by itself, no journal); the SHA-256 is made later, only when a full save needs it
+  (`resolveIndexSha`). It refuses (false, nothing written) when the binder changed in memory, the file was changed elsewhere, it is a follower or
+  a Scrivener project; `ProjectHostBackend::afterCommit` then saves in full, as it does for commits with binder operations or an index path (and it
+  reads and hashes the file again only then). Check: `ls8` (`testTextCommitPatchesProjectFile`: the file is byte for byte what `indexBytes()` makes).
+- **The ledger** (`CommitLedger`) is written whole at each commit (up to 10,000 entries); each commit's compact JSON is now made once and kept
+  (`m_json`), so a write joins bytes instead of building 10,000 JSON objects. Same file bytes. Check: `ls8` (`testLedgerBytes`).
+- **After the fix, per commit, plain** (1,000 documents, project file 4 MB; the machine was shared, so the p95 is noisy): project file part p50 15 ms
+  / p95 52 ms / max 69 ms, ledger p50 7 ms / p95 17 ms, both together p50 23 ms / p95 61 ms / max 86 ms.
+- **Encrypted** (same project): project file part p50 181 ms / p95 388 ms, ledger p50 50 ms / p95 82 ms, both p50 235 ms / p95 444 ms. The cost is
+  the sealing of the whole 4 MB file (RNP, about 20 MB a second here: 55 ms per commit at 1.2 MB); it cannot go down while the replicated project
+  file is one sealed file written at every commit. Left open for 0.100.0: the host of an encrypted project of 1,000 documents stalls for about
+  0.2 s per commit (a smaller project costs in proportion: 300 documents about 55 ms).
+- Not done: `HostSession` still reads and hashes the written project file once per commit (`upsert`); about 15 ms plain at 4 MB.
 - Joining: the copy of both 1,000-document projects took 2.8 s (plain) and 3.5 s (encrypted) for the typing device.
 
 ## 0.100.0: the faults of the system test's Live Sync cases (part a)

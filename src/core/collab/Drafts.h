@@ -91,6 +91,7 @@ private:
     bool save(QString *error);
     QString m_path;
     QList<AuthoredCommit> m_list;
+    QList<QByteArray> m_json; // each commit as compact JSON, made once (the whole file is written at every commit: 0.100.0, item 132)
 };
 
 } // namespace collab

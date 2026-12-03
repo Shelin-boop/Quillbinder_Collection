@@ -41,6 +41,9 @@ bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPa
     for (const Op &op : ops)
         structural = structural || op.kind != Op::ItemFields;
     bool reopen = false;
+    bool indexTouched = !ops.isEmpty(); // the project file on disk changed only when operations were applied or it was put
+    for (const QString &p : putPaths + removedPaths)
+        indexTouched = indexTouched || classify(p).kind == PathKind::Index;
     if (!ops.isEmpty() && !applyToProject(m_project.get(), ops, &err))
         reopen = true; // the model could not follow: it is made again from the file the host wrote
     QSet<QString> docIds, noteIds;
@@ -67,11 +70,8 @@ bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPa
         }
         structural = true;
     } else {
-        // the project file on disk changed only when operations were applied to it (or it was put); a commit of texts alone
-        // leaves it as the last save wrote it, and reading and hashing a large file again would cost time per commit (0.100.0, item 132)
-        bool indexTouched = !ops.isEmpty();
-        for (const QString &p : putPaths + removedPaths)
-            indexTouched = indexTouched || classify(p).kind == PathKind::Index;
+        // a commit of texts alone leaves the project file as the last save wrote it: reading and hashing a large file again
+        // would cost time per commit (0.100.0, item 132)
         if (indexTouched)
             m_project->acknowledgeIndexOnDisk();
         DocumentStore *store = m_project->docs();
@@ -87,10 +87,18 @@ bool ProjectHostBackend::afterCommit(const OpList &ops, const QStringList &putPa
             m_project->objects()->load();
     }
     QString saveErr;
-    // a commit of texts alone changes only the word counts of the project file: they are written with the next full save or
-    // a minute after the last write (the way of the autosave), not with every commit; the whole file was read, built, hashed
-    // and written for each commit (about 0.2 s at 1,000 documents)
-    bool ok = structural || !ops.isEmpty() || reopen ? m_project->save(&saveErr) : m_project->autosave(&saveErr);
+    // a commit of texts alone changes only the counts and modified times of the documents (and today's line of the history) in
+    // the project file: those places are patched into the bytes the Project wrote last, not the whole file built, read, hashed
+    // and written again (about 0.2 s at 1,000 documents; 0.100.0, item 132). Binder operations and index paths save in full.
+    bool ok = false;
+    if (!structural && ops.isEmpty() && !reopen && !indexTouched) {
+        QStringList ids;
+        for (const QString &id : docIds)
+            ids << id;
+        ok = m_project->patchIndexCounts(ids, nullptr) && m_project->autosave(&saveErr); // (autosave: what else a save writes)
+    }
+    if (!ok)
+        ok = m_project->save(&saveErr);
     if (!ok && error)
         *error = saveErr;
     // the list of documents follows the binder: it is written whenever the structure changed

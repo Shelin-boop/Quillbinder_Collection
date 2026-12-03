@@ -287,22 +287,43 @@ bool CommitLedger::load()
         return false;
     for (const QJsonValue &v : doc.object().value(QStringLiteral("commits")).toArray())
         m_list << AuthoredCommit::fromJson(v.toObject());
+    m_json.clear();
+    for (const AuthoredCommit &c : m_list)
+        m_json << QJsonDocument(c.toJson()).toJson(QJsonDocument::Compact);
     return true;
 }
 
 bool CommitLedger::save(QString *error)
 {
-    QJsonArray a;
-    for (const AuthoredCommit &c : m_list)
-        a.append(c.toJson());
-    return writeBytes(m_path, QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("commits"), a}}).toJson(QJsonDocument::Compact), error);
+    // the bytes QJsonDocument makes of {"v":1,"commits":[...]} (keys in order), from the commits' own bytes
+    if (m_json.size() != m_list.size()) {
+        m_json.clear();
+        for (const AuthoredCommit &c : m_list)
+            m_json << QJsonDocument(c.toJson()).toJson(QJsonDocument::Compact);
+    }
+    QByteArray out = QByteArrayLiteral("{\"commits\":[");
+    for (int i = 0; i < m_json.size(); ++i) {
+        if (i)
+            out += ',';
+        out += m_json.at(i);
+    }
+    out += QByteArrayLiteral("],\"v\":1}");
+    return writeBytes(m_path, out, error);
 }
 
 bool CommitLedger::add(const AuthoredCommit &c, QString *error)
 {
+    if (m_json.size() != m_list.size()) {
+        m_json.clear();
+        for (const AuthoredCommit &x : m_list)
+            m_json << QJsonDocument(x.toJson()).toJson(QJsonDocument::Compact);
+    }
     m_list << c;
-    while (m_list.size() > kLedgerKeep)
+    m_json << QJsonDocument(c.toJson()).toJson(QJsonDocument::Compact);
+    while (m_list.size() > kLedgerKeep) {
         m_list.removeFirst();
+        m_json.removeFirst();
+    }
     return save(error);
 }
 
@@ -322,6 +343,7 @@ bool CommitLedger::forget(qint64 afterSeq, qint64 beforeEpoch, QString *error)
         if (!(c.seq > afterSeq && c.epoch < beforeEpoch))
             keep << c;
     m_list = keep;
+    m_json.clear();
     return save(error);
 }
 
