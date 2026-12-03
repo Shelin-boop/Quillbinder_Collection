@@ -430,6 +430,11 @@ QString notOnThisPlatform(const QString &caseId)
         {QStringLiteral("X-10"), QStringLiteral("fault injection by LD_PRELOAD")},
         {QStringLiteral("X-11"), QStringLiteral("fault injection by LD_PRELOAD")},
         {QStringLiteral("X-12"), QStringLiteral("fault injection by LD_PRELOAD")},
+        // 0.100.0: the X server's own mouse events (xdotool); a Linux build of an add-on's plug-in or engine stand-in
+        {QStringLiteral("S-I13"), QStringLiteral("the X server's mouse (xdotool)")},
+        {QStringLiteral("U-30"), QStringLiteral("the X server's mouse (xdotool)")},
+        {QStringLiteral("S-A08"), QStringLiteral("the Translation Helper's stand-in engine is built for Linux (tests/crashsafe/tp-standin)")},
+        {QStringLiteral("S-A09"), QStringLiteral("the part's package carries the Linux plug-in of Scratch Pad")},
     };
     // 0.99.0: Live Sync between real programs clicks in them through the driver, a library loaded by LD_PRELOAD
     if (caseId.startsWith(QLatin1String("S-F")))

@@ -261,6 +261,23 @@ void caseSJ03();
 void caseSJ04();
 void caseSJ06();                          // Read Aloud with Kokoro chosen
 void caseSJ05();                          // the .qbx, or the .scriv
+// 0.100.0 (cs_new0100.cpp): Read Aloud's page, presets, pronunciation, engine choice, 0.99.0's settings; the download window
+void caseSJ07();
+void caseSJ08();
+void caseSJ09();
+void caseSJ10();
+void caseSJ11();
+void caseSG05();
+// 0.100.0 (cs_new0100b.cpp): Speech Transcription 1.11, the mind map's mouse, full messages, the parts, the dictionaries
+void caseSR06();
+void caseSR07();
+void caseSI13();
+void caseSI14();
+void caseU30();
+void caseSA09();
+void caseSA10();
+// 0.100.0 (cs_new0100c.cpp): Translation Helper 2.0
+void caseSA08();
 // 0.99.0 (cs_livesync.cpp): Live Sync between real programs; (cs_new099d.cpp) three things of the version through the window
 void caseSF01();
 void caseSF02();

@@ -4,6 +4,8 @@
 #   cases: only these cases or groups (as tools/run-crashsafe.sh takes them: "S-T01 S-T C-1"); empty: all cases
 #   profile: quick | full | smoke (as QB_CS_PROFILE of tools/run-crashsafe.sh)
 #   minutes: the time one machine may spend on its cases; no case is started that would not end in time (at most 330)
+# 0.100.0: with its 14 new cases (S-J07 to S-J11, S-G05, S-R06, S-R07, S-I13, S-I14, U-30, S-A08 to S-A10) the estimates give 12 shards of
+# about 66 minutes (quick) or 83 minutes (full), within the 200 minutes below; S-A08 builds its stand-in (tests/crashsafe/tp-standin) first.
 shards: 12
 cases:
 profile: quick

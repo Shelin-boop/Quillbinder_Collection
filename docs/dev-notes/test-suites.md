@@ -9,6 +9,49 @@ writing tools' sections): no label or choice has a line over 100 characters exce
 name `detailsLink`, property `aboutPart`) opens About on the tab AI models scrolled to its part; the tab lists every catalog model
 with maker and license; the moved texts keep their German translation. Translation Helper's own page is checked by its
 add-on suite; without the add-on the part says it is not installed.
+## New system-test cases of 0.100.0 (the harness `tests/crashsafe/`)
+
+New files: `cs_new0100.cpp` (S-J07 to S-J11 Read Aloud, S-G05 the download window), `cs_new0100b.cpp` (S-R06, S-R07 Speech Transcription
+1.11 and the add-on Transcription Model, S-I13, S-I14 the mind map, U-30 the full text of a message, S-A09 a part of the program switched off,
+S-A10 a spelling dictionary), `cs_new0100c.cpp` (S-A08 Translation Helper 2.0). All are in every profile (short; S-I14 makes 20 notes in the
+quick profile, 80 in the full one).
+
+- **S-J07 to S-J11** run with the fake AI engine and a catalog of the case (as S-J01): File > Options opened by the menu, the section icon
+  clicked, the sliders set by keys, the preset buttons, Add... and Play by mouse; the toolbar's Play and Stop are its buttons. S-J08 slows the
+  fake engine (`QBAI_FAKE_SLOW_MS`) for the waiting note; S-J09 needs the stand-in Kokoro entry only in the catalog (the reading with Kokoro is
+  S-J06's); S-J10 backs up with File > Back Up > Back Up Now and reads the backup's project file; S-J11 writes 0.99.0's keys into the settings
+  before the first use of Read Aloud's settings in the process (a first start after the update) and leaves files of Pocket TTS and of
+  Qwen3-TTS 0.6B in the models folder.
+- **S-G05** downloads a model of the case's catalog from a folder (`QB_AI_MODEL_SOURCE` may be a folder) and answers the questions of Remove
+  and Remove These Files; the voice and style packs it plants must stay.
+- **S-R06, S-R07** load Speech Transcription and Transcription Model from `<build>/tool-plugins` with the fake engine (as U-23; the runner's
+  main sets `QB_PLUGIN_PATH`, `QB_SPEECH_DIR`, `QB_SPEECH_FAST`). A failed transcription is a model file with `FAIL` after its header
+  (`tests/speech_test_model.h`). S-R07 installs the add-on from a package the case makes (manifest of `addons/transcription-model`, its folder;
+  the plug-in itself is the build's) through File > Install Update or Add-on, and switches it in Help > Add-on Manager. The add-on's test
+  transcription starts `<program> --check-asr-model`: the program is `qb_crashsafe_tests`, whose main answers that command as `src/main.cpp`.
+- **S-I13** sends the X server's own mouse events (xdotool: wheel buttons 4 and 5, button 3 held and moved, a click of button 3, the left
+  drag of `realDrag`), so the path of a real right click on Linux (the menu event at the press, held back by the view) is the one tested. A menu
+  that opens is answered by a `QMenu` waiter. **S-I14** double-clicks the board, types, and takes the note back with Ctrl+Z (every round but
+  each third) or Edit > Undo by the menu while the note is still edited (the crash of S-I06).
+- **U-30** clicks the footer with xdotool in a window of 820 px, then the message line under the binder.
+- **S-A09** is three starts in one home (`subCase` with `HOME` set to `<case>/home-shared`): the part's package (the build's Scratch Pad in a
+  package of `addons/tool-scratch-pad`'s manifest) lies in `QB_BUILTIN_ADDONS`, and the runner's main installs the parts before the plug-ins
+  load, as `src/main.cpp` does. Start 1 unticks the part, start 2 finds it off and its commands gone, ticks it, start 3 finds them back.
+  `QB_PLUGIN_PATH` is `<build>/plugins` only, so the commands can only come from the installed part.
+- **S-A10** serves a dictionary package (made by the case with `tools/make-package.py`) from a `QTcpServer` of the case
+  (`QB_AI_ENGINE_SOURCE`); unsigned packages are taken by test builds.
+- **S-A08** needs the Translation Helper's own plug-in and a stand-in of its engine: `tests/crashsafe/tp-standin` builds the plug-in from the
+  add-on's source with `TP_TEST_SWITCHES` and `libqb-tp-engine.so` from the add-on's `tests/LockingEngine.h` (the real engine's locking,
+  answers by what the model is told, a load and a batch as long as the case sets through `qb_tp_standin_set`). `tools/run-crashsafe.sh` builds
+  it into `<build>/tp-st` when S-A08 is chosen (seconds with the compiler cache); without it the case says SKIP. The runner's main sets
+  `QB_PLUGIN_PATH`, `QB_TP_DIR` and `TP_TEST_CATALOG` (`tests/crashsafe/tp-standin/catalog.json`: the two Qwen3 models as files of 4 bytes).
+
+**Windows** (`plat::notOnThisPlatform`): S-I13 and U-30 (the X server's mouse), S-A08 (the stand-in is built for Linux) and S-A09 (the
+part's package carries the Linux plug-in) say SKIP there; the other new cases are left to the Windows run, as S-J01 to S-J06.
+
+**Fixed in the harness**: `tests/crashsafe_tests.cpp` did not compile since the speech audit (it used `QB_APP_VERSION` without `AppInfo.h`);
+`tools/run-crashsafe.sh` called `packaging/build-addons.sh`, which moved to `packaging/linux/` (so the add-ons of [A] and [S] cases were never built
+by it).
 
 ## v0100d (0.100.0: the key store's wait, S-Z01)
 
