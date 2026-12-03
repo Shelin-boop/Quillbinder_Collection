@@ -179,7 +179,7 @@ static void catalogTests()
               QStringLiteral("%1: a speech model of the engine kokoro, kind 4, Apache-2.0, release models-7, an ONNX file, voices and a license text").arg(id));
         check(m && d && m->languages == d->languages && m->voices == d->voices && m->model == d->model && m->extra == d->extra && m->memoryMB == d->memoryMB,
               QStringLiteral("%1: the program's entry and the workflow's definition agree").arg(id));
-        check(m && !m->published() && !ai::isInstalled(*m), QStringLiteral("%1: not published until the lead fills the size and SHA-256 from the release (no download is offered)").arg(id));
+        check(m && m->published() && !ai::isInstalled(*m), QStringLiteral("%1: published (the size and SHA-256 of the release's files are filled in), not installed here").arg(id));
     }
     const ai::CatalogModel *en = cat.model(QStringLiteral("kokoro-en"));
     check(en && en->languages == QStringList{QStringLiteral("en")} && en->voices == QStringList({QStringLiteral("af_heart"), QStringLiteral("am_michael")}),
@@ -600,8 +600,8 @@ static void sessionTests()
         Session::forgetModels();
         mm.reset();
         r = readText(session, QStringLiteral("One short sentence."), s);
-        check(r.ok && session.usedModelId() == QLatin1String("kokoro-en") && session.engineReason() == QLatin1String("memory") && changed.size() == 1,
-              QStringLiteral("Qwen3-TTS cannot be loaded (its load is refused): Kokoro reads in the same reading, and the Session says so"), r.error);
+        check(r.ok && session.usedModelId() == QLatin1String("kokoro-en") && session.engineReason() == QLatin1String("load") && changed.size() == 1,
+              QStringLiteral("Qwen3-TTS cannot be loaded (a damaged model file, not the memory rule): Kokoro reads in the same reading, and the Session says so (reason load, KOKORO-7)"), r.error);
         s.engine = QStringLiteral("qwen");
         r = readText(session, QStringLiteral("One short sentence."), s);
         check(!r.ok && !r.error.isEmpty(), QStringLiteral("... with the setting Qwen3-TTS there is no fallback: the reading fails with the reason"), r.error);

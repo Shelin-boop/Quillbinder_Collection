@@ -518,16 +518,17 @@ EngineChoice chooseEngine(const Settings &s, const QList<ai::Device> &devices, b
         // cannot load, and then Kokoro takes over when it is installed)
         return give(qwen, QStringLiteral("setting"), tr("Qwen3-TTS reads because you chose it."));
     }
-    // Automatic
+    // Automatic: Kokoro counts only when its engine package works too (a reading with Kokoro must not fail when Qwen3-TTS would read)
+    auto kokoroReads = [&] { return usable(kokoro) && (!onlyInstalled || kokoroUsable(lang, s.voice, nullptr, catalog)); };
     if (!usable(qwen)) {
-        if (usable(kokoro))
+        if (kokoroReads())
             return give(kokoro, QStringLiteral("only-kokoro"), tr("Kokoro reads because Qwen3-TTS is not installed."));
         return give(nullptr, QStringLiteral("none"), QString());
     }
     const bool fits = fitOf(*qwen, s.device, devices).fits;
     const bool slow = measuredSpeed(qwen->id, s.device) > 1.0;
     if (!fits || slow) {
-        if (usable(kokoro))
+        if (kokoroReads())
             return give(kokoro, fits ? QStringLiteral("slow") : QStringLiteral("memory"),
                         fits ? tr("Kokoro reads because Qwen3-TTS is slower than real time on this computer.")
                              : tr("Kokoro reads because Qwen3-TTS does not fit this computer's memory."));
@@ -1286,6 +1287,8 @@ public:
         ai::ModelFiles files;
         ai::Voice voice;
         ai::SynthOptions options;
+        bool nativeSpeed = false;   // the fallback is Kokoro
+        QString device;
     } fallback;
     std::function<void(const QString &, const QString &)> switched;     // (model id, reason); called on the worker thread
     std::atomic_bool cancel{false};
@@ -1313,19 +1316,21 @@ protected:
                 }
                 // Qwen3-TTS cannot be loaded (most often the memory rule says no): Kokoro takes over
                 const QString first = err;
+                const bool refused = model->lastLoadRefused();
                 model = fallback.model;
                 files = fallback.files;
                 voice = fallback.voice;
                 options = fallback.options;
-                nativeSpeed = true;
-                device = QStringLiteral("cpu");
+                nativeSpeed = fallback.nativeSpeed;
+                device = fallback.device;
                 fallback.model = nullptr;
                 if (!model->isLoaded() && !model->load(files, device, &err)) {
-                    done(false, first, 0);
+                    // both loads failed: the writer and a support log see both reasons
+                    done(false, readaloud::tr("%1 Kokoro could not be loaded either: %2").arg(first, err), 0);
                     return;
                 }
                 if (switched)
-                    switched(fallback.id, QStringLiteral("memory"));
+                    switched(fallback.id, refused ? QStringLiteral("memory") : QStringLiteral("load"));
             }
         }
         if (cancel.load()) {
@@ -1463,6 +1468,13 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
         if (fb && !makeVoice(*fb, lang, s, &fbVoice, nullptr))
             fb = nullptr;
     }
+    // (audit KOKORO-6) Automatic chose Kokoro and Qwen3-TTS is installed and fits: it waits as the fallback of a failed Kokoro load
+    if (!fb && s.engine == QLatin1String("auto") && isKokoroModel(cm)) {
+        const ai::CatalogModel *q = ai::Catalog::builtIn().model(modelId());
+        if (q && !isKokoroModel(q) && (q->languages.contains(lang) || q->languages.contains(QStringLiteral("*"))) && ai::isInstalled(*q) &&
+            fitOf(*q, s.device, devices).fits && makeVoice(*q, lang, s, &fbVoice, nullptr))
+            fb = q;
+    }
     const QList<Span> spans = splitSentences(text);
     if (spans.isEmpty())
         return fail(tr("There is no text to read."));
@@ -1544,7 +1556,14 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
         w->fallback.id = fb->id;
         w->fallback.files = ai::modelFiles(*fb);
         w->fallback.voice = fbVoice;
-        w->fallback.options.speed = w->speed;
+        w->fallback.nativeSpeed = isKokoroModel(fb);
+        w->fallback.device = isKokoroModel(fb) ? QStringLiteral("cpu") : s.device;
+        if (w->fallback.nativeSpeed) {
+            w->fallback.options.speed = w->speed;
+        } else {
+            w->fallback.options.temperature = m_settings.temperature;
+            w->fallback.options.seed = m_settings.seed;
+        }
     }
     w->innerFactor = m_settings.innerPauseFactor;
     w->texts = texts;

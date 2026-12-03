@@ -430,6 +430,7 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
             *error = why;
         return false;
     };
+    m_refused.store(false);
     if (files.kind == QBAI_TTS_KOKORO)
         return loadKokoro(files, error);
     Engine &engine = Engine::instance();
@@ -463,8 +464,10 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
         device = cpu;   // the card is refused by the memory rule: the computer's memory and the processor
         decision = request(device);
     }
-    if (!decision.allowed)
+    if (!decision.allowed) {
+        m_refused.store(true);
         return failed(decision.reason);
+    }
     auto tryLoad = [&](const Device &d) -> qbai_model * {
         qbai_load_params p{};
         p.size = int(sizeof p);
@@ -487,8 +490,10 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     }
     m_busy.fetch_sub(1);
     if (!loaded) {
-        if (!decision.allowed)
+        if (!decision.allowed) {
+            m_refused.store(true);
             return failed(decision.reason);
+        }
         const QString text = QString::fromUtf8(api->last_error());   // the engine's error of this thread
         onThreadOf(mm, [mm, id] { mm->cancelLoad(id); });
         return failed(QCoreApplication::translate("qb::ai", "The model \"%1\" could not be loaded: %2").arg(name, text));
@@ -549,8 +554,10 @@ bool Model::loadKokoro(const ModelFiles &files, QString *error)
     cpu.id = QStringLiteral("CPU");
     cpu.name = QCoreApplication::translate("qb::ai", "Processor (CPU)");
     modelmem::Decision decision = onThreadOf(mm, [mm, id, name, bytes, cpu, unloader] { return mm->requestLoad(id, name, bytes, cpu.where(), unloader); });
-    if (!decision.allowed)
+    if (!decision.allowed) {
+        m_refused.store(true);
         return failed(decision.reason);
+    }
     const QByteArray model = QFile::encodeName(files.model), voices = QFile::encodeName(files.extra), data = QFile::encodeName(kokoroEspeakData()),
                      ort = QFile::encodeName(kokoroOnnxRuntime());
     qbkokoro_load_params p{};

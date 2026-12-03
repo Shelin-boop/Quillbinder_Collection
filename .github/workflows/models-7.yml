@@ -91,8 +91,9 @@ jobs:
         run: |
           set -o pipefail
           python3 -m venv /tmp/venv
-          /tmp/venv/bin/pip install --quiet "onnxruntime==1.32.0" "numpy<3"
-          /tmp/venv/bin/pip list 2>/dev/null | grep -iE '^(onnxruntime|numpy) ' | tee pip-versions.txt
+          /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple "pip==26.3"
+          /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple "onnxruntime==1.32.0" "numpy==2.5.5"
+          /tmp/venv/bin/pip freeze 2>/dev/null | tee pip-versions.txt
           fail=0
           for v in af_heart am_michael; do
             /tmp/venv/bin/python tools/models/kokoro-export.py check out/kokoro-v1.0.int8.onnx out/voices-v1.0.bin "$v" en "out/check-en-$v.json" | tee -a check-en.log || fail=1
@@ -131,10 +132,14 @@ jobs:
       - name: Python packages (CPU build of torch; the versions are written to the summary)
         run: |
           python3 -m venv /tmp/venv
-          /tmp/venv/bin/pip install --quiet --upgrade pip
-          /tmp/venv/bin/pip install --quiet --extra-index-url https://download.pytorch.org/whl/cpu \
-            "torch>=2.9,<2.12" "kokoro==0.9.4" "onnx" "onnxruntime==1.32.0" "numpy<3"
-          /tmp/venv/bin/pip list 2>/dev/null | grep -iE '^(torch|kokoro|onnx|onnxruntime|numpy|transformers|misaki) ' | tee pip-versions.txt
+          # Exact versions (the Python packages' hashes are not in the repository, so --require-hashes is not used: the list below is
+          # what the finding asks for as far as it can be done offline). torch comes from PyTorch's CPU index ALONE (--index-url), every
+          # other name from PyPI ALONE: with --extra-index-url pip takes the highest version of a name from either index (dependency confusion).
+          /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple "pip==26.3"
+          /tmp/venv/bin/pip install --quiet --index-url https://download.pytorch.org/whl/cpu "torch==2.11.0"
+          /tmp/venv/bin/pip install --quiet --index-url https://pypi.org/simple \
+            "torch==2.11.0" "kokoro==0.9.4" "onnx==1.23.2" "onnxruntime==1.32.0" "numpy==2.5.5"
+          /tmp/venv/bin/pip freeze 2>/dev/null | tee pip-versions.txt
       - name: Export, quantize, convert the voice, check
         run: |
           mkdir -p out

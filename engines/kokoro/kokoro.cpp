@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <exception>
 #include <fstream>
 #include <memory>
 #include <mutex>
@@ -172,7 +173,8 @@ const char *c_engine_version()
 }
 const char *c_last_error() { return g_error.c_str(); }
 
-int c_phonemize(const char *data, const char *language, const char *text, char **out)
+// No exception leaves this library (the program calls it from a worker thread: an exception there ends the whole program).
+int c_phonemize_impl(const char *data, const char *language, const char *text, char **out)
 {
     g_error.clear();
     if (!data || !language || !text || !out)
@@ -188,9 +190,20 @@ int c_phonemize(const char *data, const char *language, const char *text, char *
     std::memcpy(*out, ph.c_str(), ph.size() + 1);
     return QBKOKORO_OK;
 }
+int c_phonemize(const char *data, const char *language, const char *text, char **out)
+{
+    try {
+        return c_phonemize_impl(data, language, text, out);
+    } catch (const std::exception &e) {
+        setError(std::string("phonemizing failed: ") + e.what());
+    } catch (...) {
+        setError("phonemizing failed");
+    }
+    return QBKOKORO_ERROR;
+}
 void c_free_text(char *t) { std::free(t); }
 
-qbkokoro_model *c_load(const qbkokoro_load_params *p)
+qbkokoro_model *c_load_impl(const qbkokoro_load_params *p)
 {
     g_error.clear();
     if (!p || p->size < int(offsetof(qbkokoro_load_params, threads)) || !p->model_path || !p->voices_path || !p->espeak_data || !p->ort_library) {
@@ -269,15 +282,71 @@ qbkokoro_model *c_load(const qbkokoro_load_params *p)
         setError("the model's inputs are not tokens, style and speed");
         return nullptr;
     }
+    // the output by its name ("waveform": this project's export and the ONNX Community's file; "audio": kokoro-onnx's), or the only one;
+    // it must be float32
     OrtAllocator *alloc = nullptr;
-    char *outName = nullptr;
-    if (!m->check(a->GetAllocatorWithDefaultOptions(&alloc)) || !m->check(a->SessionGetOutputName(m->session, 0, alloc, &outName))) {
+    size_t nOut = 0;
+    if (!m->check(a->GetAllocatorWithDefaultOptions(&alloc)) || !m->check(a->SessionGetOutputCount(m->session, &nOut))) {
         setError(m->error);
         return nullptr;
     }
-    m->outputName = outName;
-    alloc->Free(alloc, outName);
+    size_t outIndex = nOut;
+    for (size_t i = 0; i < nOut && i < 16; ++i) {
+        char *outName = nullptr;
+        if (!m->check(a->SessionGetOutputName(m->session, i, alloc, &outName))) {
+            setError(m->error);
+            return nullptr;
+        }
+        const std::string n = outName;
+        alloc->Free(alloc, outName);
+        if (n == "waveform" || n == "audio") {
+            outIndex = i;
+            m->outputName = n;
+            break;
+        }
+    }
+    if (outIndex == nOut && nOut == 1) {
+        char *outName = nullptr;
+        if (!m->check(a->SessionGetOutputName(m->session, 0, alloc, &outName))) {
+            setError(m->error);
+            return nullptr;
+        }
+        m->outputName = outName;
+        alloc->Free(alloc, outName);
+        outIndex = 0;
+    }
+    if (outIndex >= nOut) {
+        setError("the model has no output named waveform or audio");
+        return nullptr;
+    }
+    OrtTypeInfo *ti = nullptr;
+    const OrtTensorTypeAndShapeInfo *tsi = nullptr;
+    ONNXTensorElementDataType outType = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
+    const bool typeOk = m->check(a->SessionGetOutputTypeInfo(m->session, outIndex, &ti)) &&
+                        m->check(a->CastTypeInfoToTensorInfo(ti, &tsi)) && tsi && m->check(a->GetTensorElementType(tsi, &outType));
+    if (ti)
+        a->ReleaseTypeInfo(ti);
+    if (!typeOk) {
+        setError(m->error.empty() ? "the model's output is not a tensor" : m->error);
+        return nullptr;
+    }
+    if (outType != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
+        setError("the model's audio output is not float32");
+        return nullptr;
+    }
     return m.release();
+}
+
+qbkokoro_model *c_load(const qbkokoro_load_params *p)
+{
+    try {
+        return c_load_impl(p);
+    } catch (const std::exception &e) {
+        setError(std::string("the model cannot be loaded: ") + e.what());
+    } catch (...) {
+        setError("the model cannot be loaded");
+    }
+    return nullptr;
 }
 
 void c_unload(qbkokoro_model *m) { delete m; }
@@ -294,6 +363,9 @@ int c_model_info(qbkokoro_model *m, qbkokoro_model_info *out)
 }
 
 const char *c_voice_name(qbkokoro_model *m, int i) { return m && i >= 0 && i < int(m->voices.size()) ? m->voices[size_t(i)].name.c_str() : nullptr; }
+
+// no piece of at most kMaxTokens tokens makes more than 60 s of sound
+constexpr size_t kMaxPieceSamples = size_t(60) * 24000;
 
 // one piece of at most kMaxTokens tokens: the model's PCM appended to *pcm
 bool runPiece(qbkokoro_model *m, const std::vector<int> &tokens, const qbkokoro::Voice &voice, float speed, std::vector<float> *pcm)
@@ -339,10 +411,19 @@ bool runPiece(qbkokoro_model *m, const std::vector<int> &tokens, const qbkokoro:
     OrtTensorTypeAndShapeInfo *info = nullptr;
     size_t count = 0;
     float *data = nullptr;
+    ONNXTensorElementDataType type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
     ok = m->check(a->GetTensorTypeAndShape(output, &info));
     if (ok) {
-        ok = m->check(a->GetTensorShapeElementCount(info, &count));
+        ok = m->check(a->GetTensorShapeElementCount(info, &count)) && m->check(a->GetTensorElementType(info, &type));
         a->ReleaseTensorTypeAndShapeInfo(info);
+    }
+    if (ok && type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT) {
+        m->error = "the model's audio output is not float32";
+        ok = false;
+    }
+    if (ok && count > kMaxPieceSamples) {
+        m->error = "the model's audio output is too long";
+        ok = false;
     }
     if (ok)
         ok = m->check(a->GetTensorMutableData(output, reinterpret_cast<void **>(&data)));
@@ -352,7 +433,7 @@ bool runPiece(qbkokoro_model *m, const std::vector<int> &tokens, const qbkokoro:
     return ok;
 }
 
-int c_synthesize(qbkokoro_model *m, const qbkokoro_synth_params *p, qbkokoro_pcm *out)
+int c_synthesize_impl(qbkokoro_model *m, const qbkokoro_synth_params *p, qbkokoro_pcm *out)
 {
     g_error.clear();
     if (!m || !p || !out || !p->text || !p->voice || p->size < int(offsetof(qbkokoro_synth_params, user)))
@@ -417,6 +498,22 @@ int c_synthesize(qbkokoro_model *m, const qbkokoro_synth_params *p, qbkokoro_pcm
     std::memcpy(out->samples, pcm.data(), pcm.size() * sizeof(float));
     out->count = int64_t(pcm.size());
     return QBKOKORO_OK;
+}
+
+int c_synthesize(qbkokoro_model *m, const qbkokoro_synth_params *p, qbkokoro_pcm *out)
+{
+    try {
+        return c_synthesize_impl(m, p, out);
+    } catch (const std::exception &e) {
+        setError(std::string("synthesis failed: ") + e.what());
+    } catch (...) {
+        setError("synthesis failed");
+    }
+    if (out) {
+        out->samples = nullptr;
+        out->count = 0;
+    }
+    return QBKOKORO_ERROR;
 }
 
 void c_free_pcm(qbkokoro_pcm *p)
