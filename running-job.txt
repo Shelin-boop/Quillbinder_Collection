@@ -1,8 +1,8 @@
-state: running
-system: linux
-job: the run 0.100.0, Linux part (new function)
-branch: linux/0.100.0
-chat: 2026-12-02 23:01 Berlin
-started: 2026-12-02 23:08 Berlin
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: worker VMs in use (8); release planned when all tests pass
+note: the run 0.100.0 (Linux) ended 2026-12-03 with the release v0.100.0-beta
