@@ -53,7 +53,9 @@ public:
 
     void downloadSelected();
     void removeSelected();
-    void removeLeftovers();
+    void removeLeftovers();                    // the ticked ones, after a question (default No) unless setConfirmRemove(false)
+    QStringList leftoverTicked() const;        // the paths of the ticked rows
+    void setLeftoverTicked(const QString &label, bool on);
 
 public slots:
     void refresh();
@@ -63,6 +65,7 @@ signals:
 
 private:
     void showDetail();
+    void updateLeftoverButton();
     void onProgress(const QString &what, qint64 done, qint64 total);
     void onFinished(const QString &what, bool ok, const QString &message);
     void setBusy(bool on, const QString &what = QString());
@@ -75,6 +78,7 @@ private:
     QGroupBox *m_leftBox = nullptr;
     QTreeWidget *m_left = nullptr;
     bool m_confirm = true;
+    bool m_refreshingLeft = false;
 };
 
 } // namespace qb

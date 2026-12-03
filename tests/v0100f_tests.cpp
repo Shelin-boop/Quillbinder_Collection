@@ -465,6 +465,7 @@ int main(int argc, char **argv)
               QStringLiteral("folders of models that are not in the catalog are offered with their size; a catalog model's folder is not"),
               names.join(QLatin1Char(',')) + QLatin1Char(' ') + QString::number(oldSize));
         AiModelWindow win({QStringLiteral("handwriting")});
+        win.setConfirmRemove(false);   // (the question before removing leftovers is checked by qb_v0100o_tests)
         win.show();
         QTest::qWait(30);
         check(win.leftoverCount() == 2, QStringLiteral("the window lists them"), QString::number(win.leftoverCount()));
@@ -494,6 +495,7 @@ int main(int argc, char **argv)
             return QList<ai::RemovedFile>{r};
         });
         AiModelWindow win2({});
+        win2.setConfirmRemove(false);
         win2.show();
         check(win2.leftoverCount() == 1 && win2.findChild<QTreeWidget *>(QStringLiteral("aiWindowLeftoverList"))->topLevelItem(0)->text(1) == QLatin1String("1 MB"),
               QStringLiteral("a list handed in through the interface (path and size) is what the window offers"));
