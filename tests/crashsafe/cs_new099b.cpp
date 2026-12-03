@@ -1,6 +1,7 @@
 // The system test, 0.99.0 (item 124): the usability cases U-21 to U-26: toolbar sizes, Compile's Cancel, recording to text in
 // three steps, the focus line, the contrast of links in every theme, the walk through every menu.
 #include "cs.h"
+#include "../speech_test_model.h"
 
 #include "compile/Compiler.h"
 #include "compile/PluginManager.h"
@@ -151,12 +152,7 @@ void caseU23()
     check(tool != nullptr, QStringLiteral("(the speech tool is loaded from the build's tool plugins)"), compile::PluginManager::instance().messages().join(QLatin1String("; ")));
     if (!tool)
         return;
-    auto set = [](const QString &k, const QVariant &v) { toolhost::host().setSetting(QStringLiteral("speech-transcription"), k, v); };
-    const QString model = ctx().work + QStringLiteral("/ggml-test.bin");
-    writeText(model, QByteArray(20000, 'x'));
-    set(QStringLiteral("modelFile"), model);
-    set(QStringLiteral("model"), QStringLiteral("small"));
-    set(QStringLiteral("mode"), QStringLiteral("live"));
+    speechtest::installCatalogModel();   // 0.100.0: the one model of the program's catalog (the fake engine reads it)
     const QString wav = ctx().buildDir + QStringLiteral("/tool-plugins/speech/samples/jfk.wav");
     check(QFile::exists(wav), QStringLiteral("(the test recording is there)"), wav);
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1500, 900);
@@ -178,10 +174,22 @@ void caseU23()
     settle(300);
     QString file;
     QMetaObject::invokeMethod(tool, "recordingFile", Qt::DirectConnection, Q_RETURN_ARG(QString, file));
+    // 0.100.0: recording writes the sound (a WAV file); the text comes with Transcribe afterwards
+    const QString recorded = file.left(file.size() - 4) + QStringLiteral(".wav");
+    check(started && QFileInfo(recorded).size() > 44 && !QFileInfo::exists(file), QStringLiteral("step 1 records the sound; no text yet"), recorded);
+    step(QStringLiteral("step 1b: Transcribe"));
+    bool going = false;
+    QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, going), Q_ARG(QString, recorded));
+    waitFor([&] {
+        bool busy = true;
+        QMetaObject::invokeMethod(tool, "isBusy", Qt::DirectConnection, Q_RETURN_ARG(bool, busy));
+        return going && !busy;
+    }, 60000);
+    settle(300);
     const QString text = readText(file);
     QString lastError;
     QMetaObject::invokeMethod(tool, "lastError", Qt::DirectConnection, Q_RETURN_ARG(QString, lastError));
-    check(started && text.contains(QLatin1String("quick brown fox")), QStringLiteral("the recording is written as text (the fake engine's words)"),
+    check(going && text.contains(QLatin1String("quick brown fox")), QStringLiteral("the recording is written as text (the fake engine's words)"),
           QStringLiteral("started %1, file '%2', text '%3', error '%4'").arg(started).arg(file, text.left(100), lastError));
     step(QStringLiteral("step 2: the text is in the Transcriptions tab"));
     QMetaObject::invokeMethod(panel, "setText", Qt::DirectConnection, Q_ARG(QString, text));

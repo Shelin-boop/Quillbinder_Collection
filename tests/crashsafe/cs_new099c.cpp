@@ -6,6 +6,7 @@
 #include "core/AiEngine.h"
 #include "core/ModelMemory.h"
 #include "core/ReadAloud.h"
+#include "core/ReadAloudPresets.h"
 #include "core/SystemMemory.h"
 #include "core/Zip.h"
 #include "ui/MainWindow.h"
@@ -260,15 +261,21 @@ void caseSJ04()   // a voice whose clips are not installed is greyed
     Ra r;
     if (!raUp(r, kBody))
         return;
+    // 0.100.0: the drop-down lists the voices as presets ("readAloudPreset:<id>"; the six neutral voices are ticked at first); a voice whose
+    // clips are not installed is greyed with the reason
     r.ctl->fillMenu();
     QMenu *m = r.ctl->voiceMenu();
-    check(findAct(m, QStringLiteral("readAloud:female1")) && findAct(m, QStringLiteral("readAloud:female1"))->isEnabled(), QStringLiteral("Female 1 is on (its clips are installed)"));
-    QAction *male2 = findAct(m, QStringLiteral("readAloud:male2"));
+    auto presetAct = [&](const QString &voice, const QString &style) { return findAct(m, QStringLiteral("readAloudPreset:") + presets::builtInId(QStringLiteral("en"), voice, style)); };
+    check(presetAct(QStringLiteral("female1"), QStringLiteral("neutral")) && presetAct(QStringLiteral("female1"), QStringLiteral("neutral"))->isEnabled(), QStringLiteral("Female 1 is on (its clips are installed)"));
+    QAction *male2 = presetAct(QStringLiteral("male2"), QStringLiteral("neutral"));
     check(male2 && !male2->isEnabled() && male2->toolTip().contains(QLatin1String("Voice not installed yet")), QStringLiteral("a voice whose clips are not installed is greyed with the reason"),
           male2 ? male2->toolTip() : QString());
-    bool stylesOn = true;
+    // the three styles of a voice are the points of the grid (calm, neutral, action): with Qwen3-TTS (it has style control) each is available
+    const ai::CatalogModel *qwen = ai::Catalog::builtIn().model(QStringLiteral("qwen3-tts-1.7b-q8"));
+    bool stylesOn = qwen != nullptr;
     for (const QString &st : styleIds())
-        stylesOn = stylesOn && findAct(m, QStringLiteral("readAloud:") + st) && findAct(m, QStringLiteral("readAloud:") + st)->isEnabled();
+        stylesOn = stylesOn && styleAvailability(qwen, QStringLiteral("en"), QStringLiteral("female1"), st).ok
+                   && pointAvailability(qwen, QStringLiteral("en"), QStringLiteral("female1"), stylePoint(st)).ok;
     check(stylesOn, QStringLiteral("the three styles of the voice pack are on (Qwen3-TTS has style control)"));
     m->popup(r.ctl->voiceButton()->mapToGlobal(QPoint(0, r.ctl->voiceButton()->height())));
     settle(250);
