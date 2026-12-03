@@ -957,7 +957,7 @@
    "source": "github.com/thewh1teagle/kokoro-onnx, release model-files-v1.1: kokoro-v1.0.int8.onnx and voices-v1.0.bin, copied unchanged",
    "release": "models-7",
    "nonCommercial": false,
-   "sizeMB": 143,
+   "sizeMB": 136,
    "memoryMB": 500,
    "model": "kokoro-v1.0.int8.onnx",
    "extra": "voices-v1.0.bin",
@@ -965,20 +965,20 @@
     {
      "name": "kokoro-v1.0.int8.onnx",
      "asset": "kokoro-v1.0.int8.onnx",
-     "size": 0,
-     "sha256": ""
+     "size": 114119327,
+     "sha256": "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c"
     },
     {
      "name": "voices-v1.0.bin",
      "asset": "voices-v1.0.bin",
-     "size": 0,
-     "sha256": ""
+     "size": 28214398,
+     "sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
     },
     {
      "name": "LICENSES.txt",
      "asset": "kokoro-LICENSES.txt",
-     "size": 0,
-     "sha256": ""
+     "size": 2691,
+     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
     }
    ]
   },
@@ -1002,7 +1002,7 @@
    "source": "kikiri-tts/kikiri-german-victoria at commit ce81e200ff9203e1a3b042cd678c48e3ffb85cef (kikiri_german_victoria_ep10.pth, voices/victoria.pt), exported by tools/models/kokoro-export.py (job german of models-7.yml)",
    "release": "models-7",
    "nonCommercial": false,
-   "sizeMB": 100,
+   "sizeMB": 89,
    "memoryMB": 500,
    "model": "kokoro-de-victoria.int8.onnx",
    "extra": "voices-de-victoria.npz",
@@ -1010,20 +1010,20 @@
     {
      "name": "kokoro-de-victoria.int8.onnx",
      "asset": "kokoro-de-victoria.int8.onnx",
-     "size": 0,
-     "sha256": ""
+     "size": 91815486,
+     "sha256": "6d419fa32d0f2c5329b2dc0ad994f422fa170748f782794014573e563c6b2d40"
     },
     {
      "name": "voices-de-victoria.npz",
      "asset": "voices-de-victoria.npz",
-     "size": 0,
-     "sha256": ""
+     "size": 522490,
+     "sha256": "74b00eeaf5bb89b3850f8dbe072f2e6f3fae62a644c3770d1b8c885be45fc2a0"
     },
     {
      "name": "LICENSES.txt",
      "asset": "kokoro-LICENSES.txt",
-     "size": 0,
-     "sha256": ""
+     "size": 2691,
+     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
     }
    ]
   },
@@ -1047,7 +1047,7 @@
    "source": "kikiri-tts/kikiri-german-martin at commit 1e9dcd16ed48fda0a7a1f62e5e37130a5fdf10d9 (kikiri_german_martin_ep10.pth, voices/martin.pt), exported by tools/models/kokoro-export.py (job german of models-7.yml)",
    "release": "models-7",
    "nonCommercial": false,
-   "sizeMB": 100,
+   "sizeMB": 89,
    "memoryMB": 500,
    "model": "kokoro-de-martin.int8.onnx",
    "extra": "voices-de-martin.npz",
@@ -1055,20 +1055,20 @@
     {
      "name": "kokoro-de-martin.int8.onnx",
      "asset": "kokoro-de-martin.int8.onnx",
-     "size": 0,
-     "sha256": ""
+     "size": 91815486,
+     "sha256": "38aa65ef9526da11ec9c6daa649c6c49211a672cabf978639814db34fd42300d"
     },
     {
      "name": "voices-de-martin.npz",
      "asset": "voices-de-martin.npz",
-     "size": 0,
-     "sha256": ""
+     "size": 522486,
+     "sha256": "d87cbdd5dc1cccbc1de569a5904bcb3199f6a9e21e48239d0747f97c4a750255"
     },
     {
      "name": "LICENSES.txt",
      "asset": "kokoro-LICENSES.txt",
-     "size": 0,
-     "sha256": ""
+     "size": 2691,
+     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
     }
    ]
   }

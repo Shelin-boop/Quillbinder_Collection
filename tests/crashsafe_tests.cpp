@@ -135,8 +135,6 @@ int main(int argc, char **argv)
     if (k->needs.contains(QLatin1Char('S'))) {
         // the add-on Speech Transcription, installed as the writer installs it
         const QString pkg = ctx().buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg");
-        if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
-            qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
         QStringList log;
         QString err;
         bool restart = false;
