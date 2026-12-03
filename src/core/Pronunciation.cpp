@@ -17,7 +17,7 @@ bool matchesAt(const QString &text, int pos, const QString &word)
         return false;
     if (pos > 0 && wordChar(text[pos - 1]) && wordChar(word[0]))
         return false;
-    if (text.mid(pos, word.size()).compare(word, Qt::CaseInsensitive) != 0)
+    if (QStringView(text).mid(pos, word.size()).compare(word, Qt::CaseInsensitive) != 0)   // in place: no copy per try
         return false;
     const int end = pos + word.size();
     if (end < text.size() && wordChar(text[end]) && wordChar(word[word.size() - 1]))
@@ -32,7 +32,7 @@ List normalized(const List &entries)
     QHash<QString, Entry> byWord;
     for (const Entry &e : entries) {
         const QString w = e.word.trimmed(), s = e.spoken.trimmed();
-        if (w.isEmpty() || s.isEmpty())
+        if (w.isEmpty() || s.isEmpty() || w.size() > kMaxWord || s.size() > kMaxSpoken)
             continue;
         const QString key = w.toCaseFolded();
         byWord.insert(key, {w, s});
@@ -42,6 +42,8 @@ List normalized(const List &entries)
         const int c = a.word.compare(b.word, Qt::CaseInsensitive);
         return c != 0 ? c < 0 : a.word < b.word;
     });
+    if (out.size() > kMaxEntries)
+        out.erase(out.begin() + kMaxEntries, out.end());
     return out;
 }
 
@@ -57,18 +59,27 @@ QString apply(const QString &text, const List &entries)
     if (sorted.isEmpty())
         return text;
     std::stable_sort(sorted.begin(), sorted.end(), [](const Entry &a, const Entry &b) { return a.word.size() > b.word.size(); });
+    // the entries by their first letter (case-folded), longest first inside: a place in the text looks at the few entries that can
+    // begin there, not at all of them (a list of thousands of entries must not freeze the window)
+    QHash<uint, QList<int>> byFirst;
+    for (int k = 0; k < sorted.size(); ++k)
+        byFirst[uint(QChar::toCaseFolded(char32_t(sorted[k].word[0].unicode())))].append(k);
     QString out;
     out.reserve(text.size() + 16);
     int i = 0;
     bool changed = false;
     while (i < text.size()) {
         bool done = false;
-        for (const Entry &e : std::as_const(sorted)) {
-            if (matchesAt(text, i, e.word)) {
-                out += e.spoken;
-                i += e.word.size();
-                changed = done = true;
-                break;
+        const auto cand = byFirst.constFind(uint(QChar::toCaseFolded(char32_t(text[i].unicode()))));
+        if (cand != byFirst.constEnd()) {
+            for (int k : std::as_const(cand.value())) {
+                const Entry &e = sorted[k];
+                if (matchesAt(text, i, e.word)) {
+                    out += e.spoken;
+                    i += e.word.size();
+                    changed = done = true;
+                    break;
+                }
             }
         }
         if (!done) {

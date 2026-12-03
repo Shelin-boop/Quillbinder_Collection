@@ -542,6 +542,32 @@ int main(int argc, char **argv)
         ai::removeModel(*m);
     }
 
+    // ---------------------------------------------------------------- READALOUD-8
+    std::printf("---- the pronunciation list's limits\n");
+    {
+        pronunciation::List list;
+        for (int i = 0; i < 3000; ++i)
+            list.append({QStringLiteral("w%1x").arg(i), QStringLiteral("spoken")});
+        list.append({QString(101, QLatin1Char('a')), QStringLiteral("x")});
+        list.append({QStringLiteral("shortword"), QString(201, QLatin1Char('b'))});
+        const pronunciation::List n = pronunciation::normalized(list);
+        bool dropped = true;
+        for (const pronunciation::Entry &e : n)
+            dropped = dropped && e.word.size() <= pronunciation::kMaxWord && e.spoken.size() <= pronunciation::kMaxSpoken;
+        check(n.size() == pronunciation::kMaxEntries && dropped, QStringLiteral("at most 2,000 entries, a word of 100 and a respelling of 200 characters (READALOUD-8)"),
+              QString::number(n.size()));
+        QString text;
+        for (int i = 0; i < 20000; ++i)
+            text += QStringLiteral("w%1x and Hello, ").arg(i % 100);
+        QElapsedTimer t;
+        t.start();
+        const QString out = pronunciation::apply(text, n);
+        check(t.elapsed() < 4000 && out.startsWith(QLatin1String("spoken and Hello, ")),
+              QStringLiteral("a list of 2,000 entries is applied to a long text in a moment, not in minutes"), QString::number(t.elapsed()));
+        pronunciation::List one{{QStringLiteral("Ann"), QStringLiteral("Anne")}, {QStringLiteral("New York"), QStringLiteral("Noo York")}};
+        check(pronunciation::apply(QStringLiteral("Anna and ann met in new york."), one) == QLatin1String("Anna and Anne met in Noo York."),
+              QStringLiteral("(whole words, any case, a longer entry first: as before)"));
+    }
 
     // ---------------------------------------------------------------- READALOUD-9
     std::printf("---- samples that are not numbers\n");

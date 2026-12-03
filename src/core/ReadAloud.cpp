@@ -1226,6 +1226,9 @@ void Session::dropWorker()
     m_worker = nullptr;
 }
 
+// a sentence is at most 280 characters; with respellings it may grow, but not past this (then it is split again)
+static const int kMaxSpokenPiece = 600;
+
 bool Session::start(const QString &text, int offset, const Settings &s, QString *error)
 {
     auto fail = [&](const QString &why) {
@@ -1267,10 +1270,28 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
         const Span &sp = spans[i];
         m_spans.append({sp.start + offset, sp.length});
         const QString piece = text.mid(sp.start, sp.length);
-        inner << hasInnerPause(piece);
-        pauses << pauseMs(kinds.value(i, PauseKind::None), m_settings);
+        const int pause = pauseMs(kinds.value(i, PauseKind::None), m_settings);
         // the pronunciation list changes what the engine gets, never the places in the document
-        texts << pronunciation::apply(piece, m_pronunciations);
+        const QString spoken = pronunciation::apply(piece, m_pronunciations);
+        if (spoken.size() <= kMaxSpokenPiece) {
+            inner << hasInnerPause(piece);
+            pauses << pause;
+            texts << spoken;
+            continue;
+        }
+        // the respellings made the sentence far longer than a sentence is allowed to be: it is split again (audit READALOUD-8);
+        // every piece belongs to the same place of the document, and the pause follows the last one
+        QList<Span> parts = splitSentences(spoken);
+        if (parts.isEmpty())
+            parts.append({0, int(spoken.size())});
+        for (int k = 0; k < parts.size(); ++k) {
+            if (k > 0)
+                m_spans.append({sp.start + offset, sp.length});
+            const QString sub = spoken.mid(parts[k].start, parts[k].length);
+            inner << hasInnerPause(sub);
+            pauses << (k == parts.size() - 1 ? pause : 0);
+            texts << sub;
+        }
     }
     m_spoken = texts;
     m_waiting = false;
