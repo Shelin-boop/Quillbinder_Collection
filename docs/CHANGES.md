@@ -33,6 +33,13 @@ Manual in the program) describes every function.
 - **The engine package "Kokoro Engine"** (`libqbkokoro`, ONNX Runtime and espeak-ng's data for English and German, about 20 MB) turns the text to
   phonemes with espeak-ng (GPL-3.0-or-later, built static) and runs the model; it is installed with the first Kokoro model.
 - The pronunciation list is applied before the text is phonemized. New suites `v0100i` (C++) and `models7` (Python), a system-test case S-J06.
+**Translation Helper 2.0 (item 148; add-on `addons/translation-proofreading`)**
+
+- **The fault of item 144.** After a few words or short sentences the status stayed at "Stopping..." or "Loading...": the engine held its one lock for a whole run and called the progress report inside it, and the registry wrapper's report asked the engine what was loaded, which takes the same lock. The engine now locks only its table of models (each model has its own lock for its runs), and the wrapper keeps its own table. A check with the engine's old locking stands still before the fix and passes after it.
+- **Rebuilt around one job queue**: one model in use at a time, one job at a time, every job cancellable; a new input or setting replaces the one that runs; a model that is loading can be stopped (the load itself ends first, its job is dropped). Nothing is carried over (no cache, no Reset).
+- **Four panes** (input, settings, output, explanation; sizes adjustable; Ctrl + wheel zooms the pane under the pointer), the tab in the inspector and a window of its own with the settings across the top. New settings: the language of the text or Automatic, the language of the result, style Correct / By meaning, tone Formal / Informal / Novel, task Proofreading / Translation / Automatic. Buttons: Translate Back, Into Editor, Copy, Stop, Window. Gone: the model list in the panel, Swap, From Editor, Live, Check, More Formal, the model's other words, Reset.
+- **A single word** while typing: meanings by word class, Similar words by class and Related words (WordNet's related forms, broader and narrower words; other languages: their Wiktionary dictionaries). Double click: the dictionary description in the explanation; a click that rests on a word of the input: similar words; a click on a colored word of the output: Use this word.
+- **Qwen3 1.7B (default) and 4B do everything**: translation between any two of eleven languages and proofreading in all eleven; OPUS-MT and CoEdIT are removed from the catalog. The settings of 1.6 are moved; the files of the removed models are listed with a button that removes them.
 
 **Read Aloud: one model, more control (engine and core)**
 

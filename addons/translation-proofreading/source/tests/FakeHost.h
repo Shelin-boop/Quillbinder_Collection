@@ -72,9 +72,16 @@ public:
     bool canInsertText() const override { return true; }
     bool insertText(const QString &text) override
     {
-        editor->textCursor().insertText(text);
+        // as the program does it (MainWindow::toolInsertText): one edit, a selection is replaced
+        QTextCursor c = editor->textCursor();
+        c.beginEditBlock();
+        c.insertText(text);
+        c.endEditBlock();
+        editor->setTextCursor(c);
+        ++inserts;
         return true;
     }
+    int inserts = 0;
     QString selectedText() const override
     {
         return editor->textCursor().selectedText().replace(QChar(0x2029), QLatin1Char('\n'));
