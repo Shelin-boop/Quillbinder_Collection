@@ -82,7 +82,7 @@ A project in **Scrivener format** is a *YourTitle.scriv* folder instead; open it
 
 - **File > Import > Web Page…** fetches the page you name and its pictures from that site. Like a browser, it sends the name of a common browser (Firefox on Linux), the languages of your system (for the page's language) and, like every connection, your computer's internet address.
 - **Downloading a language model** for the add-on Translation Helper (section 10) fetches it from the releases of {{APP}}'s repository on GitHub. It sends the add-on's name ("Quillbinder-Translation-Addon") and, like every connection, your internet address.
-- **Downloading a speech model** (the add-on Speech Transcription, section 10) fetches the model from Hugging Face (huggingface.co, a company in the USA) or from the address you set in its options. It sends "{{APP}}/<version>" as the program's name and, like every connection, your internet address. A model is installed only when its checksum is the known one; a file from another address or one you downloaded yourself is used only after you agree.
+- **Downloading a speech model** (Speech Transcription, section 10) fetches the model from Hugging Face (huggingface.co, a company in the USA). It sends "{{APP}}/<version>" as the program's name and, like every connection, your internet address. A model is installed only when its checksum is the known one. A model file of your own is possible only with the add-on Transcription Model (section 10).
 
 What others can see of your work:
 
@@ -207,7 +207,7 @@ For a small screen, or for writing without a keyboard, the **small interface** g
 The buttons, from the first: **Menu** (every menu of the menu bar, and **Switch to the Full Interface**), **New Text** (a new document), **Bold**, **Italic**, **Style** (the paragraph styles of the project), **Binder**, **Labels and Icons** (the label and the icon of the selected documents), **Record Only** and **Notes**. The buttons are round, use the colors of your theme, take the size of your toolbar setting (View > Toolbars > Toolbar Size, Large on Android) and are never less than 9 mm wide and high on your screen. The keyboard still works: the buttons can be reached with the Tab key, the shortcuts of the commands work as before, and the line around the part that has the keyboard is shown.
 
 - **Binder and Notes** open as panels that slide in over the text: in a wide window from the left (the binder) and from the right (the notes), taking a good part of the width; in an upright window as a sheet over the whole text area. One panel is open at a time. The binder panel is the binder itself (collections, search, the buttons below it), the notes panel is the inspector with its tabs, opened at the document notes. **Close**, **Esc**, or the button again closes a panel; in an upright window, choosing a document in the binder sheet closes it, so that the text shows.
-- **Record Only** starts and stops a recording without writing its text (the text can be written later with **Transcribe** in the transcriptions list). It needs the add-on **Speech Transcription**; without it, or with an older version of it, the button is grayed and its tool tip says why.
+- **Record Only** starts and stops a recording without writing its text (the text can be written later with **Transcribe** in the transcriptions list). It needs **Speech Transcription**; while that part is switched off or missing, the button is grayed and its tool tip says why.
 - There is no button for snapshots, the toolbars are hidden, and so is the menu bar while the small interface runs. **Show Binder**, **Show Inspector**, **Layout** and **Toolbars** in the View menu are grayed meanwhile.
 
 Switching the small interface off gives back the full interface as it was: the toolbars and their places, the menu bar, the widths and heights of the binder, the editor and the inspector, and whether the binder and the inspector were shown.
@@ -1055,7 +1055,7 @@ The notes are ordinary files in a folder, normally *Documents/{{APP}} Scratch Pa
 
 ### Speech Transcription
 
-Speak instead of typing: the add-on **Speech Transcription** (version 0.61 or later) writes down what you say. Everything happens on this computer; nothing is sent anywhere while you speak.
+Speak instead of typing: **Speech Transcription** (a built-in part since 0.100.0) writes down what you say. Everything happens on this computer; nothing is sent anywhere while you speak.
 
 **Version 1.10 (with {{APP}} 0.99.0)** does its recognition in the **AI Engine** that {{APP}} shares between its AI functions. The add-on needs {{APP}} 0.99.0 or later (an older program keeps version 1.9, which has its own whisper.cpp); the options page begins with the same panel as Read Aloud and Handwriting, where you install the engine once and, later, the models of the program's list. The model downloads of the add-on itself (below) still work. The cores and the time after which an unused model is freed are not set here any more but for all AI functions together under **File > Options > General > AI Models**.
 
@@ -1453,7 +1453,7 @@ Since 0.70 the window opens for **All projects** (the program's settings); choos
 - **Backup**: when to back up (on opening, on closing, with each File > Save), how many backups to keep (a new installation starts with the newest 25; the field holds only the number, the words stand around it: "Keep the newest [25] backups of each project"), and where.
 - **Read Aloud** (since 0.100.0 a top point of its own; before, a page under General), with the pages **Voice** and **Pronunciation**: see *Read Aloud* below. The row of icons at the top of File > Options has twelve points; its icons and cells are a little smaller than before and the row scrolls sideways when the window is narrower than the row (small screens, the small interface, tablets).
 - **Extras**, for {{APP}}'s own additions: **Mind Map** (the options of the boards, the shape and look of new notes, the background of boards without a color of their own in light and in dark themes, the size of icons on notes and lines), **Objects** (whether new projects get your own object templates or the standard ones), **Add-ons and Plugins** (the compile formats and writing tools installed, the plugin folders), **Crash Reports** (after how many seconds without an answer a freeze report is written, how many reports are kept).
-- **Speech** (with the add-on Speech Transcription): the model, the device, languages, microphone and pauses (see section 10, *Speech Transcription*). Writing tools of later add-ons may bring a section of their own as well.
+- **Speech** (Speech Transcription): the model, the device, languages, microphone and pauses (see section 10, *Speech Transcription*). Writing tools of later add-ons may bring a section of their own as well.
 
 Other windows of the program can open the options at a page, for example the Playback page from the media player.
 

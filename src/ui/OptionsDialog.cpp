@@ -927,8 +927,8 @@ QWidget *OptionsDialog::generalSection()
     }
     if (!scratch) {
         QWidget *sp = page(&f);
-        f->addRow(hint(tr("The Scratch Pad (Window > Scratch Pad) comes with the add-on \"Scratch Pad\"; once it is "
-                          "installed (Help > Add-ons and Updates > Add-on Manager), its folder and the kind of new notes are set here."),
+        f->addRow(hint(tr("The Scratch Pad (Window > Scratch Pad) is a part of the program; once it is "
+                          "switched on (Help > Add-ons and Updates > Add-on Manager), its folder and the kind of new notes are set here."),
                        sp));
         pages.append({tr("Scratch Pad"), sp});
     }

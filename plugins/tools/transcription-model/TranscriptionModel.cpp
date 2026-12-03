@@ -361,7 +361,7 @@ void TranscriptionModelWindow::chooseFile(const QString &file)
     }
     const QString sample = samplePath(m_host);
     if (sample.isEmpty()) {
-        const QString msg = tr("The test recording of Speech Transcription is not there: install the add-on Speech Transcription first. "
+        const QString msg = tr("The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). "
                                "The model in use stays.");
         m_message->setText(msg);
         emit checkFinished(false, msg);

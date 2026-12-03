@@ -41,8 +41,8 @@ bool start(QString *error)
     if (!e) {
         if (error)
             *error = QApplication::translate("playback",
-                                             "Playing audio and video inside the program needs the add-on \"Media Playback\" "
-                                             "(Help > Add-ons and Updates > Install Update or Add-on; Help > Add-ons and Updates > Add-on Manager).");
+                                             "Playing audio and video inside the program needs the part \"Media Playback\", which is switched off or missing "
+                                             "(Help > Add-ons and Updates > Add-on Manager).");
         return false;
     }
     if (!s_tried) {
