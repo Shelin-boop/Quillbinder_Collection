@@ -880,7 +880,7 @@ void caseSK01()
             // 0.64.2: the style Code Span, as a writer keeps a font through compile (a compile format's own
             // font replaces fonts set by hand; a style's font stays: the program's design)
             e->setTextCursor(m);
-            chooseByMenu(w, QStringLiteral("style:Code Span"));
+            check(chooseByMenu(w, QStringLiteral("style:Code Span")), QStringLiteral("Format > Style > Code Span"));
             toEnd(e);
         }
     }
@@ -929,7 +929,8 @@ void caseSK02()
         toEnd(e);
         if (!e->toPlainText().isEmpty())
             QTest::keyClick(e, Qt::Key_Return);
-        chooseByMenu(w, QStringLiteral("style:") + style);
+        check(chooseByMenu(w, QStringLiteral("style:") + style),
+              QStringLiteral("Format > Style > %1").arg(style.isEmpty() ? QStringLiteral("No Style") : style));
         typeInto(e, text);
     };
     para(QStringLiteral("Title"), QStringLiteral("On the Drying of Fields"));
