@@ -211,6 +211,22 @@ Manual in the program) describes every function.
 - Known limits (LIVESYNC-5, LIVESYNC-11, LIVESYNC-12): a device that connects shows its long-lived certificate before it is known to be paired (so a listener on the network can recognize this device by it); a device that was removed keeps the discovery key it was given; a device that was away for more than 400 host changes has to leave the project and join again. See the manual, "Live Sync".
 - Suite `v0100n`.
 
+**Fixes of the audit of the rest (REST-1 to REST-12)**
+
+- Fix (REST-1): **one long word, or words written together, are no strong passphrase any more** ("Schmetterlinge", "sunflowerbutterfly", "Hausaufgaben2024", a Chinese phrase): a run of letters that has the shape of a word (the case of a word, vowels in a usual share, no long stretch of consonants, or a script written without spaces) costs what a word costs, also when it stands alone. Random letters keep their value.
+- Fix (REST-2): **three words of the program's own suggestion are refused again**: a word of the list the suggestion is drawn from costs 12.9 bits again (the list is public).
+- Fix (REST-3): **the key store's wait no longer ends the key store for the whole session**: after a timeout only the program's own reads (when a project opens) wait out five minutes, or until the store answers late; Remember and Forget, which you ask for, always try. The window shows a wait cursor while it waits.
+- Fix (REST-4): **a passphrase that the key store takes after the wait was over is removed again**, and the message says that it could not be confirmed (not "not kept").
+- Fix (REST-5): **the lock of the device's keys is not held while the key store answers**, and a second key store request that starts while one waits (autosave, the idle lock) is refused at once instead of queuing behind it.
+- Fix (REST-6): **crash reports name no encrypted project**: the lines "Things to look at" say "the drive of the project" without a path, the recent projects in the menu are recorded as "(a recent project)", and once an encrypted project has been open, the recent actions hold no menu, button or window texts, only their names in the program. The report says which parts are left out.
+- Fix (REST-7): **the mind map's right button**: a release that never comes (a message box, Alt+Tab) no longer makes the map follow the pointer or swallows the mouse moves; a right press during a left drag (a marquee, moving notes, a palm on a touchpad) is ignored.
+- Change (REST-8): **a sideways swipe and Shift + mouse wheel move the mind map sideways**; the wheel and the up-and-down swipe still zoom.
+- Fix (REST-9): **File > Options > Read Aloud > Voice fits a narrow window**: the names of the slider's ends are under the slider, the voice buttons are in two rows, and a sub page wider than the window has a scroll bar.
+- Fix (REST-10): **Read Aloud voices**: sliders moved away from a voice's own values no longer leave the voice ticked in the toolbar, and Remove asks first.
+- Fix (REST-11): **changing the program's language no longer changes the language your texts are checked in** without asking: after the dictionary download a question of its own ("Check the spelling of your texts in French from now on?", default No) decides, and the open editors are told.
+- Fix (REST-12): **the pronunciation list is prepared once** and not for every sentence (the comparison itself was already done without copies).
+- Suite `v0100t`.
+
 ## 0.99.0 beta (2026-11-27)
 
 New functions and fixes (Linux first; the AppImage stays on the runtime `u2404-qt6.12-r2`).

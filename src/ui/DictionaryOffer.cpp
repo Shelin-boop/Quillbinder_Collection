@@ -87,5 +87,14 @@ bool offerForSpell(QWidget *parent, const QString &spell)
     return !e || offer(parent, *e);
 }
 
+bool offerSwitchSpelling(QWidget *parent, const dictionaries::Entry &e, const QString &currentSpell)
+{
+    return ask::question(parent, dtr("Spelling Dictionary"),
+                         dtr("Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.")
+                             .arg(dictionaries::languageName(e), currentSpell),
+                         QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        == QMessageBox::Yes;
+}
+
 } // namespace dictoffer
 } // namespace qb

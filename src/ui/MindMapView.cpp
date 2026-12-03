@@ -440,7 +440,18 @@ void MindMapView::keyReleaseEvent(QKeyEvent *e)
 void MindMapView::focusOutEvent(QFocusEvent *e)
 {
     m_spaceDown = false;
+    resetRightState(); // a message box or another window may have taken the right button's release (REST-7)
     QGraphicsView::focusOutEvent(e);
+}
+
+void MindMapView::resetRightState()
+{
+    if (m_rightState == 0)
+        return;
+    m_rightState = 0;
+    viewport()->unsetCursor();
+    if (m_spaceDown)
+        viewport()->setCursor(Qt::OpenHandCursor);
 }
 
 void MindMapView::selectInDirection(int dx, int dy, bool add)
@@ -503,6 +514,12 @@ void MindMapView::mousePressEvent(QMouseEvent *e)
 {
     if (!m_scene) {
         QGraphicsView::mousePressEvent(e);
+        return;
+    }
+    // REST-7: a right press while a left action runs (a drag, the marquee, a resize) or the map is panned is ignored: it
+    // must not move the starting point of that action or stop its moves (a palm on a touchpad's corner)
+    if (e->button() == Qt::RightButton && m_mode != Mode::None) {
+        e->accept();
         return;
     }
     setFocus(Qt::MouseFocusReason);
@@ -757,6 +774,8 @@ void MindMapView::mouseMoveEvent(QMouseEvent *e)
         QGraphicsView::mouseMoveEvent(e);
         return;
     }
+    if (m_rightState != 0 && !(e->buttons() & Qt::RightButton))
+        resetRightState(); // the release never came (REST-7)
     if (m_rightState == 1 && (e->pos() - m_pressView).manhattanLength() >= QApplication::startDragDistance()) {
         m_rightState = 2;
         viewport()->setCursor(Qt::ClosedHandCursor);
@@ -1027,9 +1046,19 @@ void MindMapView::mouseDoubleClickEvent(QMouseEvent *e)
         m_ctl->newNoteAt(sp, e->modifiers());
 }
 
-// 0.100.0 (item 139): the wheel and a touchpad's two-finger swipe zoom around the pointer, with or without Ctrl
+// 0.100.0 (item 139): the wheel and a touchpad's two-finger swipe zoom around the pointer, with or without Ctrl.
+// REST-8: a sideways swipe, and the wheel with Shift, move the map sideways (up and down stays the zoom)
 void MindMapView::wheelEvent(QWheelEvent *e)
 {
+    const QPoint ad = e->angleDelta(), pd = e->pixelDelta();
+    const bool shift = e->modifiers() & Qt::ShiftModifier;
+    if (shift || qAbs(ad.x()) > qAbs(ad.y())) {
+        const int amount = !pd.isNull() ? (qAbs(pd.x()) >= qAbs(pd.y()) ? pd.x() : pd.y())
+                                        : (qAbs(ad.x()) >= qAbs(ad.y()) ? ad.x() : ad.y()) * horizontalScrollBar()->singleStep() * 3 / 120;
+        horizontalScrollBar()->setValue(horizontalScrollBar()->value() - amount);
+        e->accept();
+        return;
+    }
     const double steps = e->angleDelta().y() / 120.0;
     if (!qFuzzyIsNull(steps))
         setZoom(zoom() * std::pow(1.15, steps), mapToScene(e->position().toPoint()), true);

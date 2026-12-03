@@ -56,6 +56,8 @@
 #include <QTextBrowser>
 #include <cmath>
 #include <QTimer>
+#include <QMessageBox>
+#include <QAbstractButton>
 #include <cstdio>
 #include <functional>
 #include <memory>
@@ -562,6 +564,11 @@ int main(int argc, char **argv)
         copy->click();
         const QString copyId = page->currentPresetId();
         check(presets::byId(copyId).name == QString::fromUtf8("Female 1 · Calm copy") && !presets::byId(copyId).builtIn && list->count() == 20, QStringLiteral("Copy of a built-in preset makes an own one"));
+        QTimer::singleShot(150, [] { // Remove asks first (REST-10)
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+                if (QAbstractButton *b = box->button(QMessageBox::Yes))
+                    b->click();
+        });
         remove->click();
         check(!presets::byId(copyId).isValid() && list->count() == 19, QStringLiteral("Remove takes an own preset away (19 left)"), QString::number(list->count()));
         // hide / show

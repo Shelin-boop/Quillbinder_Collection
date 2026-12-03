@@ -116,9 +116,13 @@ int main(int argc, char **argv)
         t.restart();
         QByteArray secret;
         const auto st2 = store.read(qc::KeyStore::passphraseEntry(QStringLiteral("ABCD")), &secret, &err);
+        check(st2 == qc::KeyStore::Status::Failed && t.elapsed() < 500,
+              QStringLiteral("the key store is not asked again on its own for a while (a read fails at once, %1 ms)").arg(t.elapsed()));
+        // REST-3 (0.100.0): what the writer asks for by hand (Forget) tries again, and is not refused for the rest of the session
+        t.restart();
         const auto st3 = store.remove(qc::KeyStore::passphraseEntry(QStringLiteral("ABCD")), &err);
-        check(st2 == qc::KeyStore::Status::Failed && st3 == qc::KeyStore::Status::Failed && t.elapsed() < 500,
-              QStringLiteral("the key store is not asked again in this session (read and remove fail at once, %1 ms)").arg(t.elapsed()));
+        check(st3 == qc::KeyStore::Status::Failed && t.elapsed() >= 1000,
+              QStringLiteral("... but a call the writer asked for (Forget) tries again (%1 ms)").arg(t.elapsed()));
     }
     wallet.kill();
     wallet.waitForFinished(3000);

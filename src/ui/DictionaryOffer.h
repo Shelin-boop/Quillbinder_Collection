@@ -19,5 +19,9 @@ bool offer(QWidget *parent, const dictionaries::Entry &e);
 // The same for a spelling language such as "fr_FR": true also when there is nothing to offer (English, German ...).
 bool offerForSpell(QWidget *parent, const QString &spell);
 
+// After a change of the program's language (REST-11): asks whether the texts are checked in the dictionary's language from now on;
+// the answer No is the default, and the language the texts are checked in is not changed by the download alone.
+bool offerSwitchSpelling(QWidget *parent, const dictionaries::Entry &e, const QString &currentSpell);
+
 } // namespace dictoffer
 } // namespace qb

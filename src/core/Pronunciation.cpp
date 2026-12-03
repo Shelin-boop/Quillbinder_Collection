@@ -47,23 +47,45 @@ List normalized(const List &entries)
     return out;
 }
 
+namespace {
+// the list prepared for apply(): the entries longest first and by their first letter. Read Aloud calls apply() for every sentence
+// with the same list: the preparation is kept while the list stays the same (REST-12)
+struct Prepared {
+    List key;
+    List sorted;
+    QHash<uint, QList<int>> byFirst;
+};
+
+const Prepared &prepared(const List &entries)
+{
+    thread_local Prepared cache;
+    if (!cache.key.isEmpty() && cache.key == entries)
+        return cache;
+    cache.key = entries;
+    cache.sorted.clear();
+    cache.byFirst.clear();
+    // the longest word first, so that "New York" wins over "New"
+    for (const Entry &e : entries)
+        if (!e.word.trimmed().isEmpty() && !e.spoken.isEmpty())
+            cache.sorted.append({e.word.trimmed(), e.spoken});
+    std::stable_sort(cache.sorted.begin(), cache.sorted.end(), [](const Entry &a, const Entry &b) { return a.word.size() > b.word.size(); });
+    // the entries by their first letter (case-folded), longest first inside: a place in the text looks at the few entries that can
+    // begin there, not at all of them (a list of thousands of entries must not freeze the window)
+    for (int k = 0; k < cache.sorted.size(); ++k)
+        cache.byFirst[uint(QChar::toCaseFolded(char32_t(cache.sorted[k].word[0].unicode())))].append(k);
+    return cache;
+}
+} // namespace
+
 QString apply(const QString &text, const List &entries)
 {
     if (text.isEmpty() || entries.isEmpty())
         return text;
-    // the longest word first, so that "New York" wins over "New"
-    List sorted;
-    for (const Entry &e : entries)
-        if (!e.word.trimmed().isEmpty() && !e.spoken.isEmpty())
-            sorted.append({e.word.trimmed(), e.spoken});
+    const Prepared &prep = prepared(entries);
+    const List &sorted = prep.sorted;
+    const QHash<uint, QList<int>> &byFirst = prep.byFirst;
     if (sorted.isEmpty())
         return text;
-    std::stable_sort(sorted.begin(), sorted.end(), [](const Entry &a, const Entry &b) { return a.word.size() > b.word.size(); });
-    // the entries by their first letter (case-folded), longest first inside: a place in the text looks at the few entries that can
-    // begin there, not at all of them (a list of thousands of entries must not freeze the window)
-    QHash<uint, QList<int>> byFirst;
-    for (int k = 0; k < sorted.size(); ++k)
-        byFirst[uint(QChar::toCaseFolded(char32_t(sorted[k].word[0].unicode())))].append(k);
     QString out;
     out.reserve(text.size() + 16);
     int i = 0;

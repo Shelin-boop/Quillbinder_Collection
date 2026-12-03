@@ -12,8 +12,8 @@
         <translation>Der Schlüsselspeicher des Systems hat es abgelehnt, die Passphrase zu behalten, daher wird sie einmal pro Sitzung abgefragt.</translation>
     </message>
     <message>
-        <source>The passphrase could not be kept in the system&apos;s key store, so it is asked for once in each session.</source>
-        <translation>Die Passphrase konnte nicht im Schlüsselspeicher des Systems abgelegt werden, daher wird sie einmal pro Sitzung abgefragt.</translation>
+        <source>The passphrase could not be confirmed as kept in the system&apos;s key store, so it is asked for once in each session.</source>
+        <translation>Es konnte nicht bestätigt werden, dass die Passphrase im Schlüsselspeicher des Systems abgelegt wurde, daher wird sie einmal pro Sitzung abgefragt.</translation>
     </message>
     <message>
         <source>Remember the passphrase on this device</source>
@@ -24146,6 +24146,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 <context>
     <name>qb::crypto</name>
     <message>
+        <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
+        <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet, daher ist nicht sicher, ob die Passphrase abgelegt wurde. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store is busy.</source>
+        <translation>Der Schlüsselspeicher des Systems ist beschäftigt.</translation>
+    </message>
+    <message>
         <source>The system&apos;s key store did not answer in time.</source>
         <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet.</translation>
     </message>
@@ -25946,6 +25954,14 @@ Zustand: %3</translation>
 <context>
     <name>qb::readaloud::ReadAloudPage</name>
     <message>
+        <source>Remove Voice</source>
+        <translation>Stimme entfernen</translation>
+    </message>
+    <message>
+        <source>Remove the voice &quot;%1&quot;? This cannot be undone.</source>
+        <translation>Die Stimme „%1“ entfernen? Das kann nicht rückgängig gemacht werden.</translation>
+    </message>
+    <message>
         <source>no model for this language yet</source>
         <translation>noch kein Modell für diese Sprache</translation>
     </message>
@@ -26979,6 +26995,10 @@ Zustand: %3</translation>
 </context>
 <context>
     <name>qb::dictoffer</name>
+    <message>
+        <source>Check the spelling of your texts in %1 from now on? If not, they are still checked in %2.</source>
+        <translation>Die Rechtschreibung Ihrer Texte ab jetzt auf %1 prüfen? Sonst werden sie weiter auf %2 geprüft.</translation>
+    </message>
     <message>
         <source>Spelling Dictionary</source>
         <translation>Rechtschreibwörterbuch</translation>

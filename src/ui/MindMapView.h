@@ -120,6 +120,7 @@ private:
     QList<int> m_marqueeBase;
     // panning
     bool m_spaceDown = false;
+    void resetRightState();
     int m_rightState = 0;            // the right button: 1 down, 2 moving the map (0.100.0)
     bool m_suppressContext = false;
     QPoint m_panLast;
