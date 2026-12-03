@@ -24,3 +24,6 @@ hunspell 68c44d49170ad3b9e059d387cfca0e61e2173adc91a35e85075c2e46288ee611 hunspe
 # - run 47202205796 of win-packs/0.100.0 (2026-12-03): the AI engine (ggml v1.1.1 with Vulkan SDK 1.4.363.1, whisper.cpp v1.9.6,
 #   qwentts.cpp 2edb35f, Sonic), MSVC 14.52
 aiengine 6cf4471742e71c1a18795c315437333c0845ca227862230ccce3f184bd5d3e76 aiengine-windows-6cf4471742e71c1a.tar.xz 016993efa988740cf645219e94c3aa30f3a66965291cb2cf7cdad39a0c4d0aeb
+# - run 47204446020 of win-packs/0.100.0 (2026-12-03): espeak-ng 1.51+dfsg-12build1 (MSVC, static) with Linux's English and
+#   German data, MSVC 14.52
+espeak 1732e2dbf7a05c454784ebb96fca5926310468281cdf24df542afb47dd937b01 espeak-windows-1732e2dbf7a05c45.tar.xz 05ef1e5ba89522d4555128b441a2b8e7e7641e509be05e4c08ec450330a5f15c
