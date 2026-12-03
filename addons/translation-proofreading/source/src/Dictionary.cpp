@@ -8,7 +8,10 @@
 #include <QMutexLocker>
 #include <QSet>
 
+#include <QtEndian>
+
 #include <algorithm>
+#include <memory>
 #include <tuple>
 #include <vector>
 
@@ -120,19 +123,35 @@ struct GermanDict {
     bool loaded = false;
 };
 // 1.5: one dictionary per language ("de", "es" ...), each read from its own file; German is "de"
-QHash<QString, GermanDict> g_dicts;
+// (TRANSLATION-4) A dictionary is read and sorted outside the lock; the lock only swaps the finished one in, and a lookup takes a
+// share of it, so a long lookup of one thread never makes another thread wait for the lock.
+QHash<QString, std::shared_ptr<const GermanDict>> g_dicts;
 QHash<QString, QString> g_dictFiles;
 QMutex g_deMutex;
-const GermanDict &dictOf(const QString &lang)
+// the dictionary of a language (under g_deMutex's protection while the pointer is copied); null: none
+std::shared_ptr<const GermanDict> dictOf(const QString &lang)
 {
-    static const GermanDict none;
-    const auto it = g_dicts.constFind(lang);
-    return it == g_dicts.constEnd() ? none : it.value();
+    QMutexLocker lock(&g_deMutex);
+    return g_dicts.value(lang);
 }
 
+// (TRANSLATION-9) the key of a line: up to the first tab; a line without a tab is its own key
 QByteArray keyOf(const QByteArray &line)
 {
-    return line.left(line.indexOf('\t'));
+    const int tab = line.indexOf('\t');
+    return tab < 0 ? line : line.left(tab);
+}
+
+// the key of the line that starts at `start` of the data, never beyond the line's end
+QByteArray keyAt(const QByteArray &data, int start)
+{
+    int end = data.indexOf('\n', start);
+    if (end < 0)
+        end = data.size();
+    int tab = data.indexOf('\t', start);
+    if (tab < 0 || tab > end)
+        tab = end;
+    return QByteArray::fromRawData(data.constData() + start, tab - start);
 }
 
 QByteArray lineAt(const GermanDict &d, size_t i)
@@ -148,16 +167,15 @@ QList<QByteArray> linesFor(const GermanDict &d, const QByteArray &key)
     size_t lo = 0, hi = d.lines.size();
     while (lo < hi) {
         const size_t mid = (lo + hi) / 2;
-        if (keyOf(lineAt(d, mid)) < key)
+        if (keyAt(d.data, d.lines[mid]) < key)
             lo = mid + 1;
         else
             hi = mid;
     }
     for (size_t i = lo; i < d.lines.size(); ++i) {
-        const QByteArray l = lineAt(d, i);
-        if (keyOf(l) != key)
+        if (keyAt(d.data, d.lines[i]) != key)
             break;
-        out << l;
+        out << lineAt(d, i);
     }
     return out;
 }
@@ -169,12 +187,20 @@ QString text(const QByteArray &b)
 
 } // namespace
 
+namespace {
+// the largest text a dictionary file may unpack to (the German one is about 40 MB); a file that says more is damaged
+constexpr quint32 kMaxDictionaryBytes = 256u * 1024 * 1024;
+} // namespace
+
 bool loadDictionary(const QString &lang, const QString &file, QString *error)
 {
-    QMutexLocker lock(&g_deMutex);
-    g_dicts.remove(lang);
-    g_dictFiles.remove(lang);
-    GermanDict d;
+    // the file is read, unpacked and sorted without the lock; the lock only takes the old one out and the new one in
+    {
+        QMutexLocker lock(&g_deMutex);
+        g_dicts.remove(lang);
+        g_dictFiles.remove(lang);
+    }
+    auto d = std::make_shared<GermanDict>();
     QFile f(file);
     if (!f.open(QIODevice::ReadOnly)) {
         if (error)
@@ -183,7 +209,13 @@ bool loadDictionary(const QString &lang, const QString &file, QString *error)
     }
     QByteArray raw = f.readAll();
     if (!raw.startsWith('#')) {
-        raw = qUncompress(raw);   // qCompress: 4 length bytes and a zlib stream
+        // qCompress: 4 length bytes (big endian) and a zlib stream; a size above the limit is a damaged file (TRANSLATION-9)
+        if (raw.size() < 5 || qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(raw.constData())) > kMaxDictionaryBytes) {
+            if (error)
+                *error = QStringLiteral("the dictionary file is damaged");
+            return false;
+        }
+        raw = qUncompress(raw);
         if (raw.isEmpty()) {
             if (error)
                 *error = QStringLiteral("the dictionary file is damaged");
@@ -195,25 +227,31 @@ bool loadDictionary(const QString &lang, const QString &file, QString *error)
             *error = QStringLiteral("not a dictionary file of this version");
         return false;
     }
-    d.data = raw;
+    d->data = raw;
     int pos = 0;
     while (pos < raw.size()) {
         const int end = raw.indexOf('\n', pos);
-        if (raw.at(pos) != '#' && end != pos)
-            d.lines.push_back(pos);
+        const int stop = end < 0 ? int(raw.size()) : end;
+        if (raw.at(pos) != '#' && end != pos) {
+            // a line has at least four fields (key, kind, headword, class); a shorter one (a cut last line) is left out
+            int tabs = 0;
+            for (int i = pos; i < stop && tabs < 3; ++i)
+                if (raw.at(i) == '\t')
+                    ++tabs;
+            if (tabs >= 3)
+                d->lines.push_back(pos);
+        }
         if (end < 0)
             break;
         pos = end + 1;
     }
     // sorted by key (the file is made so; a file that is not is sorted here)
-    const QByteArray &data = d.data;
-    auto less = [&data](int a, int b) {
-        return QByteArray::fromRawData(data.constData() + a, data.indexOf('\t', a) - a)
-               < QByteArray::fromRawData(data.constData() + b, data.indexOf('\t', b) - b);
-    };
-    if (!std::is_sorted(d.lines.begin(), d.lines.end(), less))
-        std::stable_sort(d.lines.begin(), d.lines.end(), less);
-    d.loaded = true;
+    const QByteArray &data = d->data;
+    auto less = [&data](int a, int b) { return keyAt(data, a) < keyAt(data, b); };
+    if (!std::is_sorted(d->lines.begin(), d->lines.end(), less))
+        std::stable_sort(d->lines.begin(), d->lines.end(), less);
+    d->loaded = true;
+    QMutexLocker lock(&g_deMutex);
     g_dicts.insert(lang, d);
     g_dictFiles.insert(lang, file);
     return true;
@@ -239,7 +277,8 @@ void unloadGermanDictionary()
 bool dictionaryLoaded(const QString &lang)
 {
     QMutexLocker lock(&g_deMutex);
-    return g_dicts.value(lang).loaded;
+    const auto d = g_dicts.value(lang);
+    return d && d->loaded;
 }
 
 bool germanDictionaryLoaded()
@@ -254,11 +293,11 @@ QList<GermanEntry> lookupGerman(const QString &word)
 
 QList<GermanEntry> lookupWord(const QString &lang, const QString &word)
 {
-    QMutexLocker lock(&g_deMutex);
     QList<GermanEntry> out;
-    const GermanDict &dict = dictOf(lang);
-    if (!dict.loaded)
+    const std::shared_ptr<const GermanDict> held = dictOf(lang);
+    if (!held || !held->loaded)
         return out;
+    const GermanDict &dict = *held;
     const QString w = word.trimmed();
     auto addLemma = [&](const QByteArray &line, bool viaForm) {
         const QList<QByteArray> f = line.split('\t');
@@ -314,11 +353,22 @@ QList<GermanEntry> lookupWord(const QString &lang, const QString &word)
 
 bool ensureDictionary(const QString &lang, const QString &file, QString *error)
 {
-    static QMutex m;
-    QMutexLocker lock(&m);
+    // one lock per language: reading one dictionary does not make a lookup in another one wait (TRANSLATION-4)
+    static QMutex mapLock;
+    static QHash<QString, QMutex *> perLanguage;
+    QMutex *m;
+    {
+        QMutexLocker l(&mapLock);
+        QMutex *&slot = perLanguage[lang];
+        if (!slot)
+            slot = new QMutex;
+        m = slot;
+    }
+    QMutexLocker lock(m);
     {
         QMutexLocker inner(&g_deMutex);
-        if (g_dicts.value(lang).loaded && g_dictFiles.value(lang) == file)
+        const auto d = g_dicts.value(lang);
+        if (d && d->loaded && g_dictFiles.value(lang) == file)
             return true;
     }
     return loadDictionary(lang, file, error);
@@ -341,10 +391,10 @@ QList<GermanReverse> reverseLookup(const QString &lang, const QStringList &engli
         int rank, sense;
     };
     QList<Hit> hits;
-    QMutexLocker lock(&g_deMutex);
-    const GermanDict &dict = dictOf(lang);
-    if (!dict.loaded || english.isEmpty())
+    const std::shared_ptr<const GermanDict> held = dictOf(lang);
+    if (!held || !held->loaded || english.isEmpty())
         return {};
+    const GermanDict &dict = *held;
     QHash<QByteArray, int> rankOf;   // the bare lower-case word, its rank
     for (int i = 0; i < english.size(); ++i) {
         QString w = english.at(i).trimmed().toLower();

@@ -38,6 +38,10 @@ struct RunOptions {
     int beam = 2;
     bool banDashes = true;  // the model may not write a dash between words
     int batch = 8;          // texts worked together (faster, more memory)
+    // chat models: the model state after the system message and the examples is kept for the next run with the same ones. The
+    // caller says false for a prompt that is used once (a single word, other words for a word): every kept state takes memory
+    // until the model is unloaded (TRANSLATION-14).
+    bool cacheSystem = true;
     // chat models: set by the caller to stop a text in the middle (live work: the writer typed on); may be null
     const std::atomic_bool *cancel = nullptr;
 };

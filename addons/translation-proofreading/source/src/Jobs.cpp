@@ -53,8 +53,12 @@ JobQueue::JobQueue(QObject *parent)
                 st->hasRunning = true;
             }
             auto post = [st](std::function<void(JobQueue *)> f) {
+                // (TRANSLATION-1) the application object may be gone when a step ends late: then nothing is posted
+                QCoreApplication *app = QCoreApplication::instance();
+                if (!app)
+                    return;
                 ++st->pendingSignals;
-                QMetaObject::invokeMethod(QCoreApplication::instance(), [st, f] {
+                QMetaObject::invokeMethod(app, [st, f] {
                     --st->pendingSignals;
                     if (st->owner)
                         f(st->owner);
@@ -175,7 +179,7 @@ bool JobQueue::waitIdle(int ms)
     return true;
 }
 
-void JobQueue::shutdown(int ms)
+bool JobQueue::shutdown(int ms)
 {
     {
         QMutexLocker l(&m_state->mutex);
@@ -187,13 +191,28 @@ void JobQueue::shutdown(int ms)
             m_state->running.cancel->store(true);
         m_state->wake.wakeAll();
     }
-    if (ms > 0) {
-        QMutexLocker l(&m_state->mutex);
-        QElapsedTimer t;
-        t.start();
-        while (!m_state->threadEnded && t.elapsed() < ms)
-            m_state->wake.wait(&m_state->mutex, 20);
+    // (TRANSLATION-1) the worker may be in a call that the main thread has to answer (a blocking call into the program): the event
+    // loop runs while this waits, so that the wait is never the reason why the step does not end
+    QElapsedTimer t;
+    t.start();
+    for (;;) {
+        {
+            QMutexLocker l(&m_state->mutex);
+            if (m_state->threadEnded)
+                return true;
+        }
+        if (t.elapsed() >= ms)
+            return false;
+        if (QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread())
+            QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents, 10);
+        QThread::msleep(2);
     }
+}
+
+bool JobQueue::ended() const
+{
+    QMutexLocker l(&m_state->mutex);
+    return m_state->threadEnded;
 }
 
 } // namespace tp

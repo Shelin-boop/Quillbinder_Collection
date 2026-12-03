@@ -818,3 +818,19 @@ removed-files provider, `ai::setRemovedFilesProvider`, is meant to call it) and 
 one text, `TranslateTool::licenseText()`, for Help > About. `resources/en-related.tsv` (made by `tools/make-related.py` from WordNet
 3.0) gives the related words of an English word.
 
+
+## Translation Helper 2.0, the audit's fixes (0.100.0)
+
+- Closing (TRANSLATION-1): `JobQueue::shutdown` runs the event loop while it waits (the worker's host calls are blocking calls into the program's
+  thread); `RegisteredEngine::close()` stops every call into the program first; `~TranslateTool` waits for the worker (up to 60 s, a load cannot be
+  interrupted) and keeps the engine wrapper alive when the worker has not ended. Jobs capture a `QPointer` of the application object.
+- Memory (TRANSLATION-2): `RegisteredEngine::load` unloads the slot's old model and tells the program before it asks for room;
+  `unloadModel` refuses only while an engine call that uses the model runs (`inUse`), not while any job runs.
+- The panel (TRANSLATION-3, 5, 6): `resultOutdated()` (a run, a pause or another text than the result was made for) switches off Copy, Into Editor,
+  Translate Back and the word menu; menu choices carry `m_resultSerial`; `takeOver` takes a run or a pause along.
+- Lookups (TRANSLATION-4): `TranslateTool::lookups()` is a second `JobQueue`; dictionaries are read outside `g_deMutex` and handed out as
+  `shared_ptr`; `ensureDictionary` locks per language. Not done: a reverse index for `reverseLookup` (it still scans the lines, now in the lookup thread).
+- Engine (TRANSLATION-7, 11, 14): `userTokens`/`systemTokens` encode the texts with `encodePlain`; a batch that was stopped comes back empty;
+  `RunOptions::cacheSystem` is false for one-off prompts and at most two prompt states are kept per model (whether CTranslate2 bounds its own cache
+  was not confirmed: its source is not in the session).
+- Translation files: new texts get a German entry and an unfinished entry in the other nine `tp_*.ts` by hand; `tests/v0100q_tests.py` compares them.

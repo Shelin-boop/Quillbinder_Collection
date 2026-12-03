@@ -10,6 +10,7 @@
 #pragma pop_macro("TP_VERSION")
 #endif
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -210,6 +211,16 @@ ModelFiles ModelStore::files(const QString &id) const
     return out;
 }
 
+bool ModelStore::removeFolder(const QString &path)
+{
+    const QFileInfo info(path);
+    if (info.isSymLink() || info.isJunction()) {
+        // a link to a folder (a folder on another drive, linked into the models folder): the link goes, not the target
+        return QFile::remove(path) || QDir().rmdir(path);
+    }
+    return QDir(path).removeRecursively();
+}
+
 bool ModelStore::remove(const QString &id, QString *error)
 {
     if (m_job == id) {
@@ -218,7 +229,7 @@ bool ModelStore::remove(const QString &id, QString *error)
         return false;
     }
     QDir d(modelsDir() + QLatin1Char('/') + id);
-    if (d.exists() && !d.removeRecursively()) {
+    if ((d.exists() || QFileInfo(d.path()).isSymLink()) && !removeFolder(d.path())) {
         if (error)
             *error = tr("The folder %1 could not be removed.").arg(d.path());
         return false;

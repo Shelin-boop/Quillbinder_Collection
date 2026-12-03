@@ -33,7 +33,7 @@ PYONLY=0
 if [ -n "$QB_SUITES" ] && { [ -z "$QB_SAMPLE" ] || [ "$QB_SAMPLE" = 0 ]; }; then
     PYONLY=1
     for n in $QB_SUITES; do
-        case $n in secwatch|deps|verlines|stshard|models5|models6|models7) ;; *) PYONLY=0 ;; esac
+        case $n in secwatch|deps|verlines|stshard|models5|models6|models7|v0100q) ;; *) PYONLY=0 ;; esac
     done
 fi
 if [ "$PYONLY" != 1 ] && [ ! -x $B/tests/qb_tests ]; then
@@ -321,6 +321,8 @@ run models5 python3 -I tests/models5_tests.py
 run models6 python3 -I tests/models6_tests.py
 # the release models-7 (Kokoro-82M for Read Aloud) and its workflow (0.100.0, item 141): offline, Python only
 run models7 python3 -I tests/models7_tests.py
+# the Translation Helper audit (0.100.0): message sets of the translation files, manifest texts, engine source: offline, Python only
+run v0100q python3 -I tests/v0100q_tests.py
 runx ls2 $B/tests/qb_ls2_tests $B/tests/qb_ls2_tests "$OUT/shots-ls2"
 # a suite that was asked for and is not there at all (a name mistyped in QB_SUITES)
 for n in $SELECTED; do

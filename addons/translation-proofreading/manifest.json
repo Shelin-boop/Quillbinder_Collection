@@ -6,8 +6,9 @@
   "author": "Quillbinder",
   "minApp": "0.93.0",
   "whatsNew": [
-    "Rebuilt: four panes (input, settings, output, explanation), one job queue, every job can be stopped, and a model that is loading can be stopped too",
+    "Rebuilt: four panes (input, settings, output, explanation), one job queue, and every job can be stopped (a model that is loading finishes loading first; it stays loaded for the next job)",
     "Fixes the status that stuck at \"Stopping...\" or \"Loading...\" after a few words or short sentences",
+    "The input language starts at Automatic and the output language at English, as Automatic worked in 1.6; the language lists of 1.6 are not carried over, so that English text is proofread and not translated from German",
     "Qwen3 1.7B (default) and 4B do translation between any two of eleven languages and proofreading in all eleven; OPUS-MT and CoEdIT are gone (their files can be removed from the options; the settings of 1.6 are moved)",
     "A single word shows meanings by word class, similar words and related words while you type; a double click shows the dictionary description",
     "Translate Back, Into Editor and Copy as buttons; style (Correct / By meaning) and tone (Formal / Informal / Novel); the window button puts the panel into a window of its own and back"

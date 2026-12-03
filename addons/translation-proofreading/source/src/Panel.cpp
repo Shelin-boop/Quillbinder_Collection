@@ -747,7 +747,8 @@ void Panel::setBusy(bool busy)
 
 void Panel::updateButtons()
 {
-    const bool has = m_hasResult && !resultText().isEmpty();
+    // (TRANSLATION-6) Copy and Into Editor give the result of the text that is in the input: not while another one is on its way
+    const bool has = m_hasResult && !resultText().isEmpty() && !resultOutdated();
     m_stop->setEnabled(m_busy);
     m_back->setEnabled(has && !m_busy);
     m_copy->setEnabled(has);
@@ -758,6 +759,7 @@ void Panel::userTyped()
 {
     // the next input resets the languages of Translate back, and replaces the work that runs
     resetTransient();
+    closeWordMenu();
     if (m_busy) {
         m_tool->jobs()->cancel(m_job);
         ++m_gen;
@@ -770,6 +772,7 @@ void Panel::userTyped()
         m_hasResult = false;
         m_out = Outcome();
         render();
+        ++m_resultSerial;
         setStatus(tr("Ready."));
         updateButtons();
         emit finished();
@@ -778,6 +781,7 @@ void Panel::userTyped()
     setStatus(tr("Waiting for you to stop typing..."));
     m_pause.setInterval(typingPause());
     m_pause.start();
+    updateButtons();
 }
 
 void Panel::runNow()
@@ -850,6 +854,7 @@ bool Panel::buildRequest(Request *r, QString *problem)
 void Panel::startWork()
 {
     m_pause.stop();
+    closeWordMenu();
     const QString text = inputText();
     if (text.trimmed().isEmpty()) {
         m_tool->jobs()->cancel(m_job);
@@ -857,6 +862,7 @@ void Panel::startWork()
         setBusy(false);
         m_hasResult = false;
         m_out = Outcome();
+        ++m_resultSerial;
         render();
         setStatus(tr("Ready."));
         updateButtons();
@@ -882,9 +888,13 @@ void Panel::startWork()
                   ? tr("Loading %1...").arg(r.modelTitle.isEmpty() ? r.model.id : r.modelTitle)
                   : tr("Working..."));
     QPointer<Panel> self(this);
-    QObject *context = QCoreApplication::instance();
+    // (TRANSLATION-1) the application object may be gone when the work ends late: a pointer that knows it
+    QPointer<QObject> context(QCoreApplication::instance());
     auto report = [self, gen, context](const QString &text, int done, int total) {
-        QMetaObject::invokeMethod(context, [self, gen, text, done, total] {
+        QObject *c = context.data();
+        if (!c)
+            return;
+        QMetaObject::invokeMethod(c, [self, gen, text, done, total] {
             if (!self || self->m_gen != gen || !self->m_busy)
                 return;
             self->setStatus(text);
@@ -900,10 +910,11 @@ void Panel::startWork()
         [self, gen, context, r, report](const CancelFlag &cancel) {
             TranslateTool::lowerPriority();
             const Outcome o = runRequest(r, cancel, report);
-            QMetaObject::invokeMethod(context, [self, gen, o] {
-                if (self)
-                    self->deliver(gen, o);
-            }, Qt::QueuedConnection);
+            if (QObject *c = context.data())
+                QMetaObject::invokeMethod(c, [self, gen, o] {
+                    if (self)
+                        self->deliver(gen, o);
+                }, Qt::QueuedConnection);
         },
         QStringLiteral("run"));
 }
@@ -932,6 +943,8 @@ void Panel::applyOutcome(const Outcome &o)
         return;
     }
     m_out = o;
+    ++m_resultSerial;
+    closeWordMenu();
     m_hasResult = true;
     render();
     const QString done = tr("Done in %1 s").arg(o.seconds, 0, 'f', 1);
@@ -1187,15 +1200,29 @@ void Panel::useWord(const QString &word)
     updateButtons();
 }
 
+void Panel::closeWordMenu()
+{
+    if (m_wordMenu)
+        m_wordMenu->close();
+}
+
+// (TRANSLATION-3, 6) the result on show is not the result of what is in the input now: a run is on its way (a pause in typing, a
+// job), or the text is another one than the run was made for
+bool Panel::resultOutdated() const
+{
+    return m_hasResult && (m_busy || m_pause.isActive() || inputText() != m_out.request.text);
+}
+
 void Panel::outputClicked(int position, const QPoint &globalPos)
 {
-    if (m_busy || !m_hasResult || m_out.single)
+    // (TRANSLATION-3) no menu on a result that is going to be replaced (the writer typed, a run is on its way)
+    if (m_busy || resultOutdated() || !m_hasResult || m_out.single)
         return;
     const WordPlace w = wordAt(position);
     if (w.unit < 0)
         return;
-    if (m_wordMenu)
-        m_wordMenu->close();
+    closeWordMenu();
+    const quint64 serial = m_resultSerial;   // the menu's choices belong to this result and to no other
     auto *menu = new QMenu(this);
     menu->setObjectName(QStringLiteral("tpWordMenu"));
     menu->setAttribute(Qt::WA_DeleteOnClose);
@@ -1204,7 +1231,10 @@ void Panel::outputClicked(int position, const QPoint &globalPos)
     if (w.segment >= 0 && w.segment < unit.segments.size() && unit.segments.at(w.segment).changed) {
         const Segment &s = unit.segments.at(w.segment);
         const int u = w.unit, seg = w.segment;
-        menu->addAction(s.accepted ? tr("Keep my words") : tr("Use the correction"), this, [this, u, seg] { toggleSegment(u, seg); });
+        menu->addAction(s.accepted ? tr("Keep my words") : tr("Use the correction"), this, [this, u, seg, serial] {
+            if (serial == m_resultSerial)
+                toggleSegment(u, seg);
+        });
         menu->addSeparator();
     }
     if (w.word < 0) {
@@ -1220,27 +1250,31 @@ void Panel::outputClicked(int position, const QPoint &globalPos)
     const int request = ++m_altRequest;
     QPointer<Panel> self(this);
     QPointer<QMenu> pm(menu);
-    QObject *context = QCoreApplication::instance();
+    QPointer<QObject> context(QCoreApplication::instance());
     const int unitIndex = w.unit, wordIndex = w.word;
     if (r.engine && !r.model.id.isEmpty()) {
         const quint64 id = m_tool->jobs()->submit(
             [=](const CancelFlag &cancel) {
                 TranslateTool::lowerPriority();
                 const AltOutcome o = runAlternatives(r, source, current, wordIndex, cancel, nullptr);
-                QMetaObject::invokeMethod(context, [=] {
-                    if (!self || self->m_altRequest != request || !pm)
+                QObject *c = context.data();
+                if (!c)
+                    return;
+                QMetaObject::invokeMethod(c, [=] {
+                    // a stopped job, or one for a result that is gone, shows nothing
+                    if (!self || self->m_altRequest != request || !pm || o.cancelled || serial != self->m_resultSerial)
                         return;
                     QMenu *m = pm;
                     m->removeAction(waiting);
                     QSet<QString> seen;
                     seen.insert(words(current).value(wordIndex).toLower());
                     int shown = 0;
-                    for (const Alternative &a : o.alternatives) {
+                    for (const Alternative &a : (o.ok ? o.alternatives : QList<Alternative>())) {
                         if (seen.contains(a.word.toLower()) || a.word.isEmpty())
                             continue;
                         seen.insert(a.word.toLower());
-                        m->addAction(tr("Use: %1").arg(a.word), self.data(), [self, unitIndex, a] {
-                            if (self)
+                        m->addAction(tr("Use: %1").arg(a.word), self.data(), [self, unitIndex, a, serial] {
+                            if (self && serial == self->m_resultSerial)
                                 self->applyAlternative(unitIndex, a);
                         });
                         if (++shown >= 6)
@@ -1311,8 +1345,27 @@ QString Panel::htmlFor(const WordInfo &info) const
 
 void Panel::describe(const QString &lang, const QString &word)
 {
-    const WordInfo info = describeWord(lang, word, m_tool->dictionaries());
-    m_explain->setHtml(htmlFor(info));
+    // (TRANSLATION-4) the lookup is work: reading a dictionary and searching it takes long, so it runs in the lookup queue (a thread of
+    // its own, the translation work is not stopped by it) and the answer is shown when it comes; a newer lookup replaces an older one
+    const quint64 serial = ++m_describeSerial;
+    const QHash<QString, QString> dictionaries = m_tool->dictionaries();
+    QPointer<Panel> self(this);
+    QPointer<QObject> context(QCoreApplication::instance());
+    m_tool->lookups()->submit(
+        [self, context, serial, lang, word, dictionaries](const CancelFlag &cancel) {
+            TranslateTool::lowerPriority();
+            if (cancel && cancel->load())
+                return;
+            const WordInfo info = describeWord(lang, word, dictionaries);
+            if (QObject *c = context.data())
+                QMetaObject::invokeMethod(c, [self, serial, info] {
+                    if (self && self->m_describeSerial == serial) {
+                        self->m_explain->setHtml(self->htmlFor(info));
+                        emit self->explanationShown();
+                    }
+                }, Qt::QueuedConnection);
+        },
+        QStringLiteral("describe"));
 }
 
 void Panel::describeInput(int position)
@@ -1353,7 +1406,8 @@ void Panel::describeOutput(int position)
     describe(lang, word);
 }
 
-QList<WordClass> Panel::similarAt(int position, QString *wordOut, QString *langOut) const
+// the word of the input at a position and its language (main thread; no lookup)
+QString Panel::inputWordAt(int position, QString *langOut) const
 {
     QTextCursor c(m_input->document());
     c.setPosition(qBound(0, position, qMax(0, m_input->document()->characterCount() - 1)));
@@ -1363,7 +1417,15 @@ QList<WordClass> Panel::similarAt(int position, QString *wordOut, QString *langO
         w.remove(0, 1);
     while (!w.isEmpty() && !w.at(w.size() - 1).isLetter())
         w.chop(1);
-    const QString lang = languageOfInput();
+    if (langOut)
+        *langOut = w.isEmpty() ? QString() : languageOfInput();
+    return w;
+}
+
+QList<WordClass> Panel::similarAt(int position, QString *wordOut, QString *langOut) const
+{
+    QString lang;
+    const QString w = inputWordAt(position, &lang);
     if (wordOut)
         *wordOut = w;
     if (langOut)
@@ -1375,10 +1437,33 @@ QList<WordClass> Panel::similarAt(int position, QString *wordOut, QString *langO
 
 void Panel::inputRested(int position, const QPoint &globalPos)
 {
-    QString word, lang;
-    const QList<WordClass> classes = similarAt(position, &word, &lang);
+    QString lang;
+    const QString word = inputWordAt(position, &lang);
     if (word.isEmpty())
         return;
+    // (TRANSLATION-4) the words are looked up in the lookup queue; the menu opens when they are there (when the text is still the same)
+    const quint64 serial = ++m_similarSerial;
+    const QString textNow = inputText();
+    const QHash<QString, QString> dictionaries = m_tool->dictionaries();
+    QPointer<Panel> self(this);
+    QPointer<QObject> context(QCoreApplication::instance());
+    m_tool->lookups()->submit(
+        [self, context, serial, textNow, position, globalPos, word, lang, dictionaries](const CancelFlag &cancel) {
+            TranslateTool::lowerPriority();
+            if (cancel && cancel->load())
+                return;
+            const QList<WordClass> classes = similarFor(lang, word, dictionaries);
+            if (QObject *c = context.data())
+                QMetaObject::invokeMethod(c, [self, serial, textNow, position, globalPos, word, classes] {
+                    if (self && self->m_similarSerial == serial && self->inputText() == textNow)
+                        self->showSimilarMenu(position, globalPos, word, classes);
+                }, Qt::QueuedConnection);
+        },
+        QStringLiteral("similar"));
+}
+
+void Panel::showSimilarMenu(int position, const QPoint &globalPos, const QString &word, const QList<WordClass> &classes)
+{
     auto *menu = new QMenu(this);
     menu->setObjectName(QStringLiteral("tpSimilarMenu"));
     menu->setAttribute(Qt::WA_DeleteOnClose);
@@ -1406,7 +1491,7 @@ void Panel::inputRested(int position, const QPoint &globalPos)
 
 void Panel::translateBack()
 {
-    if (!m_hasResult || m_busy)
+    if (!m_hasResult || m_busy || resultOutdated())
         return;
     const QString top = resultText();
     if (top.isEmpty())
@@ -1429,7 +1514,7 @@ void Panel::putIntoEditor()
 {
     const QString text = resultText();
     ToolHost *h = m_tool->host();
-    if (text.isEmpty() || !h || !h->canInsertText())
+    if (text.isEmpty() || resultOutdated() || !h || !h->canInsertText())
         return;
     if (h->insertText(text))   // the program puts it in as one edit: a selection is replaced, Undo takes it out in one step
         setStatus(tr("Put into the editor."));
@@ -1438,7 +1523,7 @@ void Panel::putIntoEditor()
 void Panel::copyResult()
 {
     const QString text = resultText();
-    if (text.isEmpty())
+    if (text.isEmpty() || resultOutdated())
         return;
     QGuiApplication::clipboard()->setText(text);
     setStatus(tr("Copied."));
@@ -1446,10 +1531,26 @@ void Panel::copyResult()
 
 // ---------------------------------------------------------------- window and inspector
 
-void Panel::takeOver(const Panel *other)
+void Panel::takeOver(Panel *other)
 {
     if (!other || other == this)
         return;
+    // (TRANSLATION-5) work that is on its way in the other panel (a run, or a pause in typing) goes on here: the other panel lets
+    // go of it, so that its answer is not delivered into a panel nobody sees
+    const bool pending = other->m_busy || other->m_pause.isActive();
+    if (pending) {
+        other->m_pause.stop();
+        if (other->m_busy) {
+            m_tool->jobs()->cancel(other->m_job);
+            ++other->m_gen;
+            other->m_busy = false;
+            other->m_progress->setRange(0, 1);
+            other->m_progress->setValue(0);
+            other->updateButtons();
+        }
+    }
+    other->closeWordMenu();
+    closeWordMenu();
     m_transient = other->m_transient;
     m_transientIn = other->m_transientIn;
     m_transientOut = other->m_transientOut;
@@ -1458,6 +1559,7 @@ void Panel::takeOver(const Panel *other)
     m_input->setPlainText(other->m_input->toPlainText());
     m_programmatic = false;
     m_out = other->m_out;
+    ++m_resultSerial;
     m_hasResult = other->m_hasResult;
     render();
     setStatus(other->m_status->text());
@@ -1466,6 +1568,8 @@ void Panel::takeOver(const Panel *other)
     applyZoom();
     m_explain->setHtml(other->m_explain->toHtml());
     updateButtons();
+    if (pending && !inputText().trimmed().isEmpty())
+        startWork();
 }
 
 void Panel::moveToWindow()

@@ -58,6 +58,9 @@ class ModelStore : public QObject
 public:
     explicit ModelStore(QObject *parent = nullptr);
 
+    // (TRANSLATION-10) Removes a folder; a link or junction to a folder is only unlinked: what it points to stays. True: gone.
+    static bool removeFolder(const QString &path);
+
     // dataDir: the tool's own folder; the models go into <dataDir>/models/<id>
     void setDataDir(const QString &dir) { m_dataDir = dir; }
     QString modelsDir() const;

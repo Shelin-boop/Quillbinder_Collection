@@ -83,12 +83,16 @@ public:
     QString dictionaryFile(const QString &lang) const;   // or empty when it is not downloaded
     // the one queue every job goes through (Jobs.h): one job at a time, every job can be stopped
     JobQueue *jobs() { return &m_jobs; }
+    // 2.0 (TRANSLATION-4): the lookups of a clicked word (dictionaries, WordNet, spelling) run in a queue of their own: they never
+    // wait for the model's work and never stop it, and the window's thread never does them
+    JobQueue *lookups() { return &m_lookups; }
     // reads the English data in the queue's thread (the first panel does this when it is made)
     void warmUp();
     // 2.0: models of the earlier versions (CoEdIT, OPUS-MT) that are still on the disk, to offer for removal
     struct RemovedModel {
         QString id, title, dir;
         qint64 bytes = 0;
+        bool isLink = false;    // a link to a folder somewhere else: removing it removes the link only
     };
     QList<RemovedModel> removedModels() const;
     bool removeRemovedModels(QString *error = nullptr);   // all of them
@@ -145,6 +149,7 @@ private:
     QString m_language = QStringLiteral("en");
     QTranslator *m_translator = nullptr;
     JobQueue m_jobs;
+    JobQueue m_lookups;
     bool m_migrated = false;
     bool m_warmed = false;
 };

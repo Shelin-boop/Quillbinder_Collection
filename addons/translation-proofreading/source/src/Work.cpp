@@ -170,8 +170,12 @@ QString resolveLanguage(const QString &setting, const QString &text, const QHash
     for (const QString &code : languageCodes()) {
         if (code == QLatin1String("en") || !dictionaries.contains(code))
             continue;
+        // a dictionary that was read only to look for this word is let go again when it does not know it (TRANSLATION-4)
+        const bool wasLoaded = dictionaryLoaded(code);
         if (ensureDictionary(code, dictionaries.value(code)) && !lookupWord(code, word).isEmpty())
             return code;
+        if (!wasLoaded)
+            unloadDictionary(code);
     }
     return QStringLiteral("en");
 }
@@ -426,6 +430,7 @@ Outcome singleWord(const Request &r, const QString &word, const CancelFlag &canc
                            .arg(targetName(r.from));
             o.batch = 1;
             o.banDashes = true;
+            o.cacheSystem = false;   // used once: its state is not kept (TRANSLATION-14)
             o.cancel = cancel.get();
             if (report)
                 report(tr("Working..."), 0, 1);
@@ -458,6 +463,7 @@ Outcome singleWord(const Request &r, const QString &word, const CancelFlag &canc
             o.examples = {house.value(r.from), house.value(r.to)};
         o.batch = 1;
         o.banDashes = true;
+        o.cacheSystem = false;   // (TRANSLATION-14)
         o.cancel = cancel.get();
         if (report)
             report(tr("Working..."), 0, 1);
@@ -610,6 +616,7 @@ AltOutcome runAlternatives(const Request &r, const QString &source, const QStrin
     if (report)
         report(tr("Looking for other words..."), 0, 0);
     RunOptions o = optionsFor(r);
+    o.cacheSystem = false;   // used once for this word (TRANSLATION-14)
     o.cancel = cancel.get();
     out.alternatives = r.engine->alternatives(r.slot, source, current, word, o, 7, &error);
     out.cancelled = cancel && cancel->load();

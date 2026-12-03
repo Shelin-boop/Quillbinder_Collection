@@ -4,7 +4,7 @@
 //  - one worker thread, one job at a time, so one model is in use at a time and no two loads race;
 //  - every job has a cancel flag; a new job replaces the one that waits (it is dropped) and asks the running one to stop;
 //  - cancelling a job never waits for it: the panel shows "Stopped" at once; the worker finishes the step it is in (a model
-//    that is loading cannot be interrupted, it is dropped when it is loaded) and goes on with the next job.
+//    that is loading cannot be interrupted, it finishes loading and stays loaded for the next job) and goes on with the next job.
 // Qt Core only; the checks compile it alone.
 #include <QObject>
 #include <QString>
@@ -38,8 +38,11 @@ public:
     QString runningKind() const;
     // Waits (the event loop runs) until nothing runs or waits, at most `ms`; for shutdown and the checks.
     bool waitIdle(int ms);
-    // Stops everything and waits for the worker's current step for at most `ms`; the queue takes no more jobs.
-    void shutdown(int ms);
+    // Stops everything and waits for the worker's current step for at most `ms` (the event loop runs meanwhile, so that a step
+    // that waits for an answer of the main thread can end); the queue takes no more jobs. True: the worker has ended.
+    bool shutdown(int ms);
+    // The worker thread has ended (after shutdown).
+    bool ended() const;
 
 signals:
     // main thread: the worker took the job / ended it (cancelled: it was asked to stop, its work may have ended early)

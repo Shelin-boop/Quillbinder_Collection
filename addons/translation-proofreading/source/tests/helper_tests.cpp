@@ -21,6 +21,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
@@ -98,21 +99,23 @@ private:
     TranslateTool *m_tool = nullptr;
     LockingEngine m_engine;
 
-    void install(const QString &id)
+    void install(const QString &id, TranslateTool *tool = nullptr)
     {
-        const CatalogModel *m = m_tool->store()->model(id);
+        if (!tool)
+            tool = m_tool;
+        const CatalogModel *m = tool->store()->model(id);
         QVERIFY(m);
         for (const CatalogFile &f : m->files) {
             if (f.name.endsWith(QLatin1String("-dictionary.qz"))) {
-                QVERIFY(write(m_tool->store()->filePath(id, f.name), compressed(kGermanDictionary)));
+                QVERIFY(write(tool->store()->filePath(id, f.name), compressed(kGermanDictionary)));
             } else {
-                QFile file(m_tool->store()->filePath(id, f.name));
+                QFile file(tool->store()->filePath(id, f.name));
                 QDir().mkpath(QFileInfo(file).absolutePath());
                 QVERIFY(file.open(QIODevice::WriteOnly));
                 QVERIFY(file.resize(f.size));
             }
         }
-        QVERIFY(write(m_tool->store()->filePath(id, QStringLiteral("checked.txt")), "checked\n"));
+        QVERIFY(write(tool->store()->filePath(id, QStringLiteral("checked.txt")), "checked\n"));
     }
     void uninstall(const QString &id) { QDir(m_tool->store()->modelsDir() + QLatin1Char('/') + id).removeRecursively(); }
     void clearModels()
@@ -960,7 +963,7 @@ private slots:
         // in the output (the translation's word, in the output language)
         p->explanation()->clear();
         p->describeOutput(p->output()->toPlainText().indexOf(QStringLiteral("walks")) + 1);
-        QVERIFY2(p->explanation()->toPlainText().contains(QStringLiteral("walk")), qPrintable(p->explanation()->toPlainText()));
+        QTRY_VERIFY2(p->explanation()->toPlainText().contains(QStringLiteral("walk")), qPrintable(p->explanation()->toPlainText()));
         QVERIFY(p->explanation()->toPlainText().contains(QStringLiteral("Verb")));
         shot(p.get(), QStringLiteral("helper-explanation"));
         // a double click in the output
@@ -969,8 +972,11 @@ private slots:
         QTRY_VERIFY(p->explanation()->toPlainText().contains(QStringLiteral("domesticated")));
         // a word of another language: its dictionary
         install(QStringLiteral("wiktionary-de"));
+        p->explanation()->clear();
         p->describe(QStringLiteral("de"), QStringLiteral("Fluch"));
-        QVERIFY(p->explanation()->toPlainText().contains(QStringLiteral("a profane word")));
+        // (TRANSLATION-4) the lookup is work of a thread of its own: the call returns before the answer is there
+        QVERIFY(p->explanation()->toPlainText().isEmpty());
+        QTRY_VERIFY(p->explanation()->toPlainText().contains(QStringLiteral("a profane word")));
         QVERIFY(p->explanation()->toPlainText().contains(QStringLiteral("Noun (m)")));
     }
 
@@ -1127,6 +1133,173 @@ private slots:
 
     // ------------------------------------------------------------------ the window
 
+    // ------------------------------------------------------------------ the audit of 0.100.0 (TRANSLATION-1 to 6)
+
+    // TRANSLATION-1: the wait for the worker lets the program's thread answer a call the worker makes into it (a blocking call);
+    // before the fix the close waited the whole time and the worker never came out
+    void shutdownLetsTheWorkersCallIntoTheProgramThrough()
+    {
+        JobQueue q;
+        std::atomic_bool inCall{false}, passed{false};
+        q.submit([&](const CancelFlag &) {
+            inCall = true;
+            QMetaObject::invokeMethod(QCoreApplication::instance(), [] {}, Qt::BlockingQueuedConnection);
+            passed = true;
+        });
+        QTRY_VERIFY(inCall.load());
+        QElapsedTimer t;
+        t.start();
+        QVERIFY(q.shutdown(3000));
+        QVERIFY2(t.elapsed() < 1500, qPrintable(QString::number(t.elapsed())));
+        QVERIFY(passed.load());
+        QVERIFY(q.ended());
+    }
+
+    // TRANSLATION-1: closing the tool while a model loads: nothing is asked of the program any more after the close begins, the close
+    // is as long as the load and not longer, and the tool's objects outlive the job
+    void closingTheToolWhileAModelLoadsAsksNothingOfTheProgram()
+    {
+        QTemporaryDir data;
+        FakeHost host(QStringLiteral(TP_BUILD_DIR "/addon/translation-proofreading"), data.path());
+        host.version = 130;
+        host.marshal = true;
+        LockingEngine raw;
+        raw.loadMs = 500;
+        auto tool = std::make_unique<TranslateTool>();
+        tool->setHost(&host);
+        tool->setEngineForTest(&raw);
+        install(QStringLiteral("qwen3-1.7b"), tool.get());
+        {
+            Panel p(tool.get(), Panel::Place::Inspector, nullptr);
+            p.setInput(QStringLiteral("Their was no answer."));
+            p.runNow();
+            QTRY_VERIFY(raw.waitingInLoad.load() == 1);
+            const int before = host.marshalled.load();
+            QElapsedTimer t;
+            t.start();
+            tool->shutdown();
+            QVERIFY2(t.elapsed() < 2500, qPrintable(QString::number(t.elapsed())));
+            QCOMPARE(host.marshalled.load(), before);                  // no call into the program's thread after the close began
+            QVERIFY(!host.log.contains(QStringLiteral("loaded:translation-proofreading:qwen3-1.7b")));
+            QVERIFY(tool->jobs()->ended());
+        }
+        tool.reset();   // the worker is gone: nothing runs into deleted objects
+    }
+
+    // TRANSLATION-2: a model that goes for another one is freed before the program is asked for room, and the program may unload a
+    // model while a job that uses no model runs (not while a run uses it)
+    void switchingModelsFreesTheOldOneBeforeAskingForTheNewOne()
+    {
+        std::unique_ptr<Panel> p(inspector());
+        m_host->log.clear();
+        run(*p, QStringLiteral("Their was no answer."));
+        install(QStringLiteral("qwen3-4b"));
+        m_tool->setSetting(QStringLiteral("model"), QStringLiteral("qwen3-4b"));
+        p->reloadSettings();
+        QTRY_VERIFY_WITH_TIMEOUT(m_engine.loaded(QStringLiteral("main")) == QLatin1String("qwen3-4b") && !p->isBusy(), 10000);
+        const QString one = QStringLiteral("translation-proofreading:qwen3-1.7b"), four = QStringLiteral("translation-proofreading:qwen3-4b");
+        const int freed = m_host->log.indexOf(QStringLiteral("unloaded:") + one);
+        const int asked = m_host->log.indexOf(QStringLiteral("request:") + four);
+        QVERIFY2(freed >= 0 && asked >= 0 && freed < asked, qPrintable(m_host->log.join(QLatin1Char(' '))));
+        QVERIFY(m_tool->jobs()->waitIdle(5000));
+    }
+
+    void theProgramMayUnloadAModelWhileOnlyAJobWithoutOneRuns()
+    {
+        std::unique_ptr<Panel> p(inspector());
+        run(*p, QStringLiteral("Their was no answer."));
+        const QString id = QStringLiteral("translation-proofreading:qwen3-1.7b");
+        QVERIFY(m_host->registry.contains(id));
+        // a job that uses no model (the warm-up, a lookup): the model can go
+        std::atomic_bool release{false};
+        m_tool->jobs()->submit([&](const CancelFlag &) {
+            while (!release)
+                QThread::msleep(5);
+        }, QStringLiteral("warm-up"));
+        QTRY_VERIFY(m_tool->jobs()->busy());
+        QVERIFY(m_tool->unloadModel(id));
+        release = true;
+        QVERIFY(m_tool->jobs()->waitIdle(5000));
+        QVERIFY(m_engine.loaded(QStringLiteral("main")).isEmpty());
+        // a run that uses the model: it stays
+        m_host->registry.clear();
+        m_engine.batchMs = 500;
+        p->setInput(QStringLiteral("Their was no answer. He didnt look back."));
+        p->runNow();
+        QTRY_VERIFY(m_engine.waitingInBatch.load() == 1);
+        QVERIFY(!m_tool->unloadModel(id));
+        QCOMPARE(m_engine.loaded(QStringLiteral("main")), QStringLiteral("qwen3-1.7b"));
+        waitResult(*p);
+    }
+
+    // TRANSLATION-3 and 6: a click on the old result while the new one is on its way opens nothing; an open menu is closed when the
+    // text changes; Copy and Into Editor wait for the result of the text that is in the input
+    void anOldResultOffersNoMenuAndGivesNothingWhileTheNewOneIsOnItsWay()
+    {
+        std::unique_ptr<Panel> p(inspector());
+        run(*p, QStringLiteral("Das Haus ist alt."));
+        QVERIFY(p->copyButton()->isEnabled());
+        QVERIFY(p->intoEditorButton()->isEnabled());
+        // the writer types: the pause has not run out yet
+        p->input()->setPlainText(QStringLiteral("Their was no answer."));
+        QVERIFY(p->runPending());
+        QVERIFY(!p->copyButton()->isEnabled());
+        QVERIFY(!p->intoEditorButton()->isEnabled());
+        QVERIFY(!p->backButton()->isEnabled());
+        p->putIntoEditor();
+        p->copyResult();
+        QCOMPARE(m_host->inserts, 0);
+        QTest::mouseClick(p->output()->viewport(), Qt::LeftButton, {}, wordCenter(p->output(), QStringLiteral("house")));
+        QTest::qWait(250);
+        QVERIFY(!p->findChild<QMenu *>(QStringLiteral("tpWordMenu")));
+        // the new result is there: the buttons give it
+        QTRY_VERIFY_WITH_TIMEOUT(p->hasResult() && !p->isBusy() && !p->runPending() && out(*p).contains(QStringLiteral("answer")), 10000);
+        QVERIFY(p->copyButton()->isEnabled());
+        QVERIFY(p->intoEditorButton()->isEnabled());
+        p->putIntoEditor();
+        QCOMPARE(m_host->inserts, 1);
+        QVERIFY(m_host->editor->toPlainText().contains(QStringLiteral("answer")));
+        // an open menu goes when the text changes
+        run(*p, QStringLiteral("Das Haus ist alt."));
+        QTest::mouseClick(p->output()->viewport(), Qt::LeftButton, {}, wordCenter(p->output(), QStringLiteral("house")));
+        QTRY_VERIFY_WITH_TIMEOUT(p->findChild<QMenu *>(QStringLiteral("tpWordMenu")) != nullptr, 3000);
+        p->input()->setPlainText(QStringLiteral("Their was no answer."));
+        QTRY_VERIFY_WITH_TIMEOUT(!p->findChild<QMenu *>(QStringLiteral("tpWordMenu")), 3000);
+        QTRY_VERIFY_WITH_TIMEOUT(p->hasResult() && !p->isBusy() && !p->runPending(), 10000);
+        QVERIFY(m_tool->jobs()->waitIdle(5000));
+    }
+
+    // TRANSLATION-5: the work that is on its way goes with the panel into the window and back
+    void movingThePanelTakesTheRunAlong()
+    {
+        m_engine.batchMs = 250;
+        std::unique_ptr<QWidget> parent(new QWidget);
+        auto *p = qobject_cast<Panel *>(m_tool->createInspectorTab(TranslateTool::kTab, parent.get()));
+        QVERIFY(p);
+        parent->resize(480, 900);
+        parent->show();
+        // during a run
+        p->setInput(QStringLiteral("Their was no answer. He didnt look back. One. Two. Three."));
+        p->runNow();
+        QTRY_VERIFY(m_engine.waitingInBatch.load() == 1);
+        p->windowButton()->click();
+        Panel *w = m_tool->windowPanel();
+        QVERIFY(w);
+        QVERIFY(w->isBusy());
+        QVERIFY(!p->isBusy());
+        QTRY_VERIFY_WITH_TIMEOUT(!w->isBusy() && w->hasResult(), 10000);
+        QVERIFY(out(*w).contains(QStringLiteral("There was no answer.")));
+        // during a pause in typing, and back into the inspector
+        w->input()->setPlainText(QStringLiteral("He didnt look back."));
+        QVERIFY(w->runPending());
+        w->windowButton()->click();
+        QVERIFY(!w->runPending());
+        QVERIFY(p->isBusy() || p->runPending());
+        QTRY_VERIFY_WITH_TIMEOUT(!p->isBusy() && !p->runPending() && p->hasResult(), 10000);
+        QVERIFY(out(*p).contains(QStringLiteral("didn")));
+        QVERIFY(m_tool->jobs()->waitIdle(5000));
+    }
+
     void theSeparateWindowRoundTrip()
     {
         std::unique_ptr<QWidget> parent(new QWidget);
@@ -1258,12 +1431,17 @@ private slots:
         QVERIFY(write(models + QStringLiteral("/opus-mt-en-de/model.bin"), QByteArray(3000, 'x')));
         QVERIFY(write(models + QStringLiteral("/opus-mt-big-de-en/model.bin"), QByteArray(1000, 'x')));
         QVERIFY(write(models + QStringLiteral("/qwen3-4b/model.bin"), QByteArray(10, 'x')));   // not removed
+        // (TRANSLATION-10) a folder of an old model that is a link to a folder elsewhere: the link goes, the target stays
+        QTemporaryDir elsewhere;
+        QVERIFY(write(elsewhere.path() + QStringLiteral("/shared.bin"), QByteArray(500, 'y')));
+        QVERIFY(QFile::link(elsewhere.path(), models + QStringLiteral("/opus-mt-de-en")));
         TranslateTool tool;
         tool.setHost(&host);
         QVERIFY(tool.migrated());
         QCOMPARE(tool.setting(QStringLiteral("model")).toString(), QStringLiteral("qwen3-4b"));
-        QCOMPARE(tool.setting(QStringLiteral("inLang")).toString(), QStringLiteral("es"));
-        QCOMPARE(tool.setting(QStringLiteral("outLang")).toString(), QStringLiteral("fr"));
+        // (TRANSLATION-13) the language lists of 1.6 are not carried over: a fixed input language would turn Automatic off
+        QVERIFY(!tool.setting(QStringLiteral("inLang")).isValid());
+        QVERIFY(!tool.setting(QStringLiteral("outLang")).isValid());
         QCOMPARE(tool.setting(QStringLiteral("settingsVersion")).toInt(), 2);
         QVERIFY(!tool.rules().noEmDash);                                  // the rules keep their keys
         QCOMPARE(tool.rules().replacements.size(), 1);
@@ -1284,8 +1462,8 @@ private slots:
             bytes += r.bytes;
         }
         ids.sort();
-        QCOMPARE(ids, (QStringList{"coedit-large", "opus-mt-big-de-en", "opus-mt-en-de"}));
-        QCOMPARE(bytes, qint64(6000));
+        QCOMPARE(ids, (QStringList{"coedit-large", "opus-mt-big-de-en", "opus-mt-de-en", "opus-mt-en-de"}));
+        QCOMPARE(bytes, qint64(6000));   // what is behind a link is not counted
         // the options page shows them
         QWidget parent;
         OptionsPage page(&tool, &parent);
@@ -1293,14 +1471,33 @@ private slots:
         QWidget *box = page.widget()->findChild<QWidget *>(QStringLiteral("tpRemovedModels"));
         QVERIFY(box);
         QVERIFY(box->isVisible());
+        // the page asks first; "Cancel" removes nothing
+        auto answer = [](const QString &buttonText) {
+            QTimer::singleShot(200, [buttonText] {
+                auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!box)
+                    return;
+                QVERIFY(box->informativeText().contains(QStringLiteral("coedit-large")));
+                QVERIFY(box->informativeText().contains(QStringLiteral("opus-mt-de-en")));
+                for (QAbstractButton *b : box->buttons())
+                    if (buttonText.isEmpty() ? box->standardButton(b) == QMessageBox::Cancel : b->text() == buttonText)
+                        b->click();
+            });
+        };
+        answer(QString());
+        page.widget()->findChild<QPushButton *>(QStringLiteral("tpRemoveOld"))->click();
+        QCOMPARE(tool.removedModels().size(), 4);
+        answer(QStringLiteral("Remove These Files"));
         page.widget()->findChild<QPushButton *>(QStringLiteral("tpRemoveOld"))->click();
         QVERIFY(tool.removedModels().isEmpty());
+        QVERIFY(!QFileInfo(models + QStringLiteral("/opus-mt-de-en")).isSymLink() && !QFileInfo::exists(models + QStringLiteral("/opus-mt-de-en")));
+        QVERIFY(QFileInfo::exists(elsewhere.path() + QStringLiteral("/shared.bin")));
         QVERIFY(QFileInfo::exists(models + QStringLiteral("/qwen3-4b/model.bin")));
         QVERIFY(!QFileInfo::exists(models + QStringLiteral("/coedit-large")));
         // a panel of the new version shows the moved languages
         Panel p(&tool, Panel::Place::Inspector, nullptr);
-        QCOMPARE(p.inLanguageBox()->currentData().toString(), QStringLiteral("es"));
-        QCOMPARE(p.outLanguageBox()->currentData().toString(), QStringLiteral("fr"));
+        QCOMPARE(p.inLanguageBox()->currentData().toString(), QStringLiteral("auto"));
+        QCOMPARE(p.outLanguageBox()->currentData().toString(), QStringLiteral("en"));
         tool.jobs()->shutdown(1000);
         again.jobs()->shutdown(1000);
     }
