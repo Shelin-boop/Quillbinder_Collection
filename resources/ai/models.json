@@ -712,15 +712,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 66,
    "memoryMB": 0,
    "model": "read-aloud-styles-en.zip",
    "files": [
     {
      "name": "read-aloud-styles-en.zip",
      "asset": "read-aloud-styles-en.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 68752957,
+     "sha256": "322b85483a5731d33b5f633a7db944057a47498ba608df93a88bd5f2bb7c510c"
     }
    ]
   },
@@ -741,15 +741,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 77,
    "memoryMB": 0,
    "model": "read-aloud-styles-de.zip",
    "files": [
     {
      "name": "read-aloud-styles-de.zip",
      "asset": "read-aloud-styles-de.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 80717967,
+     "sha256": "b40ffa1db96b5cdacbb84b337f2ea758c2311a44f26fcb0ea1197fa4c8c64739"
     }
    ]
   },
@@ -770,15 +770,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 72,
    "memoryMB": 0,
    "model": "read-aloud-styles-es.zip",
    "files": [
     {
      "name": "read-aloud-styles-es.zip",
      "asset": "read-aloud-styles-es.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 74984042,
+     "sha256": "910af157f6851235741f6440e2d32b3f5a6ad4a0bbb39487d10f25a7afb654ee"
     }
    ]
   },
@@ -799,15 +799,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 69,
    "memoryMB": 0,
    "model": "read-aloud-styles-fr.zip",
    "files": [
     {
      "name": "read-aloud-styles-fr.zip",
      "asset": "read-aloud-styles-fr.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 72282143,
+     "sha256": "a0d5146329404f64fc5bff9933dc29709f3e47c5d97859c7d23f0dd8477b0dcb"
     }
    ]
   },
@@ -828,15 +828,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 82,
    "memoryMB": 0,
    "model": "read-aloud-styles-pt.zip",
    "files": [
     {
      "name": "read-aloud-styles-pt.zip",
      "asset": "read-aloud-styles-pt.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 85246220,
+     "sha256": "c58acccb9d2f719c4ee5bb36a40be93d1a936836c2f9d5e7c7857f0eb13d4eff"
     }
    ]
   },
@@ -857,15 +857,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 76,
    "memoryMB": 0,
    "model": "read-aloud-styles-it.zip",
    "files": [
     {
      "name": "read-aloud-styles-it.zip",
      "asset": "read-aloud-styles-it.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 78704597,
+     "sha256": "9de8c9c2e54bc6e9e1a00b5f13fc4b42c3870c3c46990e6358465af85ca30098"
     }
    ]
   },
@@ -886,15 +886,15 @@
    "source": "made by tools/models/style-clips.py (job clips of models-6.yml) from Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, qwen-talker-1.7b-voicedesign-Q8_0.gguf",
    "release": "models-6",
    "nonCommercial": false,
-   "sizeMB": 1,
+   "sizeMB": 72,
    "memoryMB": 0,
    "model": "read-aloud-styles-ru.zip",
    "files": [
     {
      "name": "read-aloud-styles-ru.zip",
      "asset": "read-aloud-styles-ru.zip",
-     "size": 0,
-     "sha256": ""
+     "size": 74956775,
+     "sha256": "cdf77ec2ef2e33782264d57b008598deec144ec888ddd8caa87f4dd026186faf"
     }
    ]
   },
@@ -907,7 +907,17 @@
    ],
    "engine": "whisper",
    "languages": [
-    "en", "de", "es", "fr", "pt", "it", "ru", "id", "tr", "pl", "nl"
+    "en",
+    "de",
+    "es",
+    "fr",
+    "pt",
+    "it",
+    "ru",
+    "id",
+    "tr",
+    "pl",
+    "nl"
    ],
    "license": "MIT",
    "licenseUrl": "https://github.com/openai/whisper/blob/main/LICENSE",
