@@ -53,12 +53,18 @@ cat > "$APPDIR/AppRun" <<SCRIPT
 HERE=\$(dirname "\$(readlink -f "\$0")")
 BIN="\$HERE/usr/bin/$APP_ID"
 MARK="\${XDG_DATA_HOME:-\$HOME/.local/share}/$APP_NAME/builtin-addons-installed-$VERSION"
-if [ ! -e "\$MARK" ]; then
-    # the program writes the marker itself when the parts are installed (a failure is told in the window, tried once more
-    # at the next start, then left to "Repair Parts"). QB_NO_UPDATES: this run is the AppImage's own program, also when a
-    # program update is active (the update installs its own set at its start), and it is no start of that update
-    QB_NO_UPDATES=1 "\$BIN" --install-builtin-folder "\$HERE/usr/share/$APP_ID/builtin-addons" > /dev/null 2>&1
-fi
+# a call that only asks or checks something (the version, the versions, the self-test, an install by hand) is no start:
+# it runs the program as it is, and the parts come with the next real start
+case "\$1" in
+    --version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;
+    *)
+        if [ ! -e "\$MARK" ]; then
+            # the program writes the marker itself when the parts are installed (a failure is told in the window, tried once
+            # more at the next start, then left to "Repair Parts"). QB_NO_UPDATES: this run is the AppImage's own program, also
+            # when a program update is active (the update installs its own set at its start), and it is no start of that update
+            QB_NO_UPDATES=1 "\$BIN" --install-builtin-folder "\$HERE/usr/share/$APP_ID/builtin-addons" > /dev/null 2>&1
+        fi ;;
+esac
 exec "\$BIN" "\$@"
 SCRIPT
 chmod +x "$APPDIR/AppRun"
