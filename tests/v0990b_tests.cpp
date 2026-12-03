@@ -31,6 +31,7 @@
 #include <QElapsedTimer>
 #include <QImage>
 #include <QLabel>
+#include <QPointer>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStyleFactory>
@@ -419,6 +420,57 @@ int main(int argc, char **argv)
         sysmem::clearFakeRam();
     }
 
+    // ================================================================ STF4c: loads under way count, a used model stays
+    std::printf("== loads under way count; a model used again stays (STF4c)\n");
+    {
+        // two loads from work threads wait behind one unload; together they would bring the memory over 80 %
+        ModelMemory mm;
+        fakeRam(0);
+        mm.requestLoad(QStringLiteral("old"), QStringLiteral("Old"), 400 * MB, QStringLiteral("ram"), [](const QString &) {
+            fakeRam(300);   // its memory went back to the system
+            return true;
+        });
+        mm.modelLoaded(QStringLiteral("old"));
+        fakeRam(700);
+        mm.setUnloadDelayMs(800);
+        modelmem::Decision d1, d2;
+        QThread *t1 = QThread::create([&] { d1 = ModelMemory::requestLoadFromWorker(&mm, QStringLiteral("n1"), QStringLiteral("N1"), 300 * MB, QStringLiteral("ram"), nullptr); });
+        QThread *t2 = QThread::create([&] { d2 = ModelMemory::requestLoadFromWorker(&mm, QStringLiteral("n2"), QStringLiteral("N2"), 300 * MB, QStringLiteral("ram"), nullptr); });
+        t1->start();
+        t2->start();
+        longestPause(8000, [t1, t2] { return t1->isFinished() && t2->isFinished(); });
+        t1->wait();
+        t2->wait();
+        delete t1;
+        delete t2;
+        check(int(d1.allowed) + int(d2.allowed) == 1 && !mm.isLoaded(QStringLiteral("old")),
+              QStringLiteral("STF4c: two loads behind one unload: the first allowed counts as used, the second (over 80 % together) is refused"),
+              QStringLiteral("allowed %1 and %2: %3%4").arg(d1.allowed).arg(d2.allowed).arg(d1.reason, d2.reason));
+        mm.cancelLoad(d1.allowed ? QStringLiteral("n1") : QStringLiteral("n2"));
+    }
+    {
+        // an unload that waits in the registry's thread while its owner uses the model again: the model stays
+        ModelMemory mm;
+        fakeRam(0);
+        std::atomic<int> asked{0};
+        mm.requestLoad(QStringLiteral("k"), QStringLiteral("K"), 100 * MB, QStringLiteral("ram"), [&asked](const QString &) {
+            ++asked;
+            return true;
+        });
+        mm.modelLoaded(QStringLiteral("k"));
+        mm.setUnloadDelayMs(600);
+        mm.unloadInBackground(QStringLiteral("k"));
+        mm.modelUsed(QStringLiteral("k"));   // the owner uses it before its unload began
+        longestPause(3000, [&mm] { return !mm.isUnloading(QStringLiteral("k")); });
+        settle(50);
+        check(mm.isLoaded(QStringLiteral("k")) && asked == 0 && !mm.changeActive(),
+              QStringLiteral("STF4c: a model used while its unload waits stays (the owner is not asked)"), QStringLiteral("asked %1").arg(asked.load()));
+        mm.unloadInBackground(QStringLiteral("k"));   // a later unload is not kept by that use
+        longestPause(3000, [&mm] { return !mm.isLoaded(QStringLiteral("k")); });
+        check(!mm.isLoaded(QStringLiteral("k")) && asked == 1, QStringLiteral("... and a later unload frees it"));
+        sysmem::clearFakeRam();
+    }
+
     // ================================================================ the program: message line and tools
     QTemporaryDir work;
     templates::Info novel;
@@ -597,6 +649,29 @@ int main(int argc, char **argv)
               QStringLiteral("a tool's load from its work thread: its old model is unloaded (ToolModels) in the program's work thread, then the new one loads"),
               QStringLiteral("allowed %1, in the window's thread %2").arg(fromWorker).arg(inWindow));
         mm.reset();
+
+        // STF4c: at quit (the window's close shuts the tools down) the registry's work thread ends, also during a slow unload
+        {
+            fakeRam(0);
+            mm.requestLoad(QStringLiteral("quit:slow"), QStringLiteral("Slow"), 10 * MB, QStringLiteral("ram"), [](const QString &) { return true; });
+            mm.modelLoaded(QStringLiteral("quit:slow"));
+            mm.setUnloadDelayMs(2000);
+            mm.unloadInBackground(QStringLiteral("quit:slow"));
+            QPointer<QThread> ut = mm.unloadThread();
+            bool ended = false;
+            if (ut)
+                QObject::connect(ut, &QThread::finished, ut, [&ended] { ended = true; }, Qt::DirectConnection);
+            settle(100);
+            QElapsedTimer qt;
+            qt.start();
+            toolhost::host().shutdownTools();
+            const qint64 quitMs = qt.elapsed();
+            check(ut.isNull() || ended || ut->isFinished(), QStringLiteral("STF4c: at quit the registry's work thread ends before the program does (a 2 s unload under way)"),
+                  QStringLiteral("%1 ms").arg(quitMs));
+            check(!mm.isLoaded(QStringLiteral("quit:slow")) && quitMs < 6000, QStringLiteral("... the unload under way finishes, within 5 s"));
+            mm.setUnloadDelayMs(0);
+            sysmem::clearFakeRam();
+        }
 
         // keepRunning does nothing on Linux, but the reasons are kept
         QMetaObject::invokeMethod(t13, "keep", Qt::DirectConnection, Q_ARG(bool, true));

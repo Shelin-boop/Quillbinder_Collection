@@ -388,6 +388,7 @@ void Engine::prepare()
             devices(true);
     });
     t->setObjectName(QStringLiteral("ai-engine-prepare"));
+    m_prepareThread = t;
     connect(t, &QThread::finished, this, [this, t] {
         t->deleteLater();
         m_preparing = false;
@@ -396,6 +397,22 @@ void Engine::prepare()
         emit stateChanged();
     });
     t->start();
+}
+
+// 0.100.0 (STF4c): at quit
+void Engine::shutdown(int timeoutMs)
+{
+    if (!m_prepareThread)
+        return;
+    QElapsedTimer t;
+    t.start();
+    while (m_prepareThread && !m_prepareThread->wait(10)) {
+        if (QCoreApplication::instance())
+            QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+        if (t.elapsed() > timeoutMs)
+            return;   // given up: it ends with the process
+    }
+    QCoreApplication::sendPostedEvents(this);   // its end: prepared()
 }
 
 bool Engine::isPrepared() const
@@ -435,12 +452,19 @@ void Engine::unloadForTests()
 // ------------------------------------------------------------------ a model
 
 Model::Model(const QString &id, modelmem::ModelMemory *memory, QObject *parent)
-    : QObject(parent), m_id(id), m_memory(memory ? memory : &modelmem::ModelMemory::instance())
+    : QObject(parent), m_id(id), m_memory(memory ? memory : &modelmem::ModelMemory::instance()),
+      m_guard(std::make_shared<modelmem::UnloadGuard<Model>>())
 {
+    m_guard->object = this;
 }
 
 Model::~Model()
 {
+    {
+        // (STF4c) an unload of the registry's work thread that runs now ends first; a later one does not reach this object
+        QMutexLocker g(&m_guard->lock);
+        m_guard->object = nullptr;
+    }
     unload();
 }
 
@@ -503,6 +527,8 @@ void Model::freeModel()
 
 bool Model::unloadIfIdle()
 {
+    if (const int ms = QB_TEST_ENV("QB_AI_UNLOAD_MS").toInt())   // tests (STF4c): a model that takes long to free
+        QThread::msleep(ms);
     if (m_busy.load() > 0 || !m_lock.tryLock())
         return false;
     const bool had = m_model != nullptr || m_kokoro != nullptr;
@@ -554,8 +580,10 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     if (bytes <= 0)
         bytes = api->model_memory(files.kind, model.constData(), extra.isEmpty() ? nullptr : extra.constData(), 0);
     Device device = pickDevice(devices, deviceChoice, bytes, &why);
-    QPointer<Model> self(this);
-    auto unloader = [self](const QString &) { return self ? self->unloadIfIdle() : true; };
+    auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
+        QMutexLocker g(&guard->lock);
+        return guard->object ? guard->object->unloadIfIdle() : true;
+    };
     auto *mm = m_memory;
     const QString id = m_id, name = files.name.isEmpty() ? QFileInfo(files.model).completeBaseName() : files.name;
     // 0.100.0 (STF4b): from a work thread the models that must go are unloaded in the registry's work thread, and this thread
@@ -654,8 +682,10 @@ bool Model::loadKokoro(const ModelFiles &files, QString *error)
     }
     const qbkokoro_api *api = ke.api();
     const qint64 bytes = files.memoryBytes > 0 ? files.memoryBytes : qint64(600) * 1024 * 1024;
-    QPointer<Model> self(this);
-    auto unloader = [self](const QString &) { return self ? self->unloadIfIdle() : true; };
+    auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
+        QMutexLocker g(&guard->lock);
+        return guard->object ? guard->object->unloadIfIdle() : true;
+    };
     auto *mm = m_memory;
     const QString id = m_id, name = files.name.isEmpty() ? QFileInfo(files.model).completeBaseName() : files.name;
     Device cpu;

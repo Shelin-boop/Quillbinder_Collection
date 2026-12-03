@@ -90,6 +90,10 @@ bool Host::runCommand(const QString &key)
 
 void Host::shutdownTools()
 {
+    // 0.100.0 (STF4c): the model registry's work thread and the engine's load end first: an unload under way may still ask a
+    // tool (its ToolModels), and the program must not end while a thread is inside the AI engine
+    modelmem::ModelMemory::instance().shutdown();
+    ai::Engine::instance().shutdown();
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         t->shutdown();
 }

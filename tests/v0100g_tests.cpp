@@ -35,6 +35,7 @@
 #include <QListWidget>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QStyleFactory>
 #include <QTcpServer>
 #include <QTemporaryDir>
@@ -528,10 +529,32 @@ int main(int argc, char **argv)
         check(loadLine.contains(QLatin1String("engine library ")) && loadLine.contains(QLatin1String("devices ")) && loadLine.contains(QLatin1String("registry request "))
                   && loadLine.contains(QLatin1String(", load ")) && loadLine.contains(QLatin1String("registry loaded ")),
               QStringLiteral("... the model's load prints the time of each step of the work thread"), loadLine);
-        check(!lineWith(QStringLiteral("timing: registry requestModelLoad ")).isEmpty() && lineWith(QStringLiteral("timing: registry requestModelLoad ")).contains(QLatin1String("window thread"))
-                  && lineWith(QStringLiteral("timing: ai devices ")).contains(QLatin1String("work thread")),
+        // (STF4c: whichever registry calls this machine's load makes, and however many devices its engine lists: every registry line
+        // names the window thread's share, and the device list read for the load names the work thread)
+        QStringList registryLines, deviceLines;
+        for (const QString &l : timing.split(QLatin1Char('\n'))) {
+            if (l.startsWith(QLatin1String("timing: registry ")))
+                registryLines << l;
+            else if (l.startsWith(QLatin1String("timing: ai devices ")))
+                deviceLines << l;
+        }
+        // a call: "registry <call> <n> ms: ..." (not the lines of the registry's own unloads and of a load's wait for them)
+        const QRegularExpression call(QStringLiteral("^timing: registry (\\S+) \\d+ ms: (.*)$"));
+        int calls = 0;
+        bool sharesNamed = true, workThreadDevices = false;
+        for (const QString &l : registryLines) {
+            const QRegularExpressionMatch m = call.match(l);
+            if (!m.hasMatch() || m.captured(1) == QLatin1String("unload"))
+                continue;
+            ++calls;
+            sharesNamed = sharesNamed && QRegularExpression(QStringLiteral("window thread \\d+")).match(m.captured(2)).hasMatch();
+        }
+        sharesNamed = sharesNamed && calls > 0;
+        for (const QString &l : deviceLines)
+            workThreadDevices = workThreadDevices || (l.contains(QLatin1String("read anew")) && l.contains(QLatin1String("work thread")));
+        check(sharesNamed && workThreadDevices,
               QStringLiteral("... each call of the model registry says how long the window thread worked on it; the device list says its thread"),
-              lineWith(QStringLiteral("timing: registry requestModelLoad ")) + QStringLiteral(" | ") + lineWith(QStringLiteral("timing: ai devices ")));
+              registryLines.join(QStringLiteral(" | ")) + QStringLiteral(" || ") + deviceLines.join(QStringLiteral(" | ")));
         const QString late = lineWith(QStringLiteral("timing: speech window thread late "));
         const int lateMs = late.section(QLatin1Char(' '), 5, 5).toInt();
         check(lateMs >= 300 && late.contains(QLatin1String("work thread: reading the model's header")),

@@ -206,10 +206,16 @@ OnnxRecognizer::OnnxRecognizer(QObject *parent, modelmem::ModelMemory *memory, S
       m_provider(provider ? provider : SourceProvider(&OnnxRecognizer::installedSources))
 {
     m_pool.setMaxThreadCount(1);
+    m_guard->object = this;
 }
 
 OnnxRecognizer::~OnnxRecognizer()
 {
+    {
+        // (STF4c) an unload of the registry's work thread that runs now ends first; a later one does not reach this object
+        QMutexLocker g(&m_guard->lock);
+        m_guard->object = nullptr;
+    }
     m_closing = true;
     m_pool.clear();
     m_pool.waitForDone();
@@ -401,7 +407,10 @@ void OnnxRecognizer::recognize(const Request &request, const std::function<void(
     const Sources s = m_provider(langs);
     qint64 bytes = s.memoryBytes > 0 ? s.memoryBytes : kModelBytes + kListBytes * s.wordLists.size();
     QPointer<OnnxRecognizer> self(this);
-    auto unloader = [self](const QString &) { return self ? self->unloadIfIdle() : true; };
+    auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
+        QMutexLocker g(&guard->lock);
+        return guard->object ? guard->object->unloadIfIdle() : true;
+    };
     // 0.100.0 (STF4b): the models that must go are unloaded in the registry's work thread, not here; the request is made again
     // when an unload is done (nothing waits in this thread)
     const modelmem::Decision d = m_memory->requestLoad(memoryId(), tr("Handwriting"), bytes, QStringLiteral("ram"), unloader,

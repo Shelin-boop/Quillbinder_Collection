@@ -54,6 +54,15 @@ struct Decision {
     QStringList waitFor;
 };
 
+// 0.100.0 (STF4c): what an unloader reaches from the registry's work thread while the object may end in its own thread: the
+// object clears `object` under `lock` first thing in its destructor (waiting for an unload under way); the unloader calls it
+// only while it is set, under the same lock.
+template <typename T>
+struct UnloadGuard {
+    QMutex lock;
+    T *object = nullptr;
+};
+
 struct LoadedModel {
     QString id;                // unique, "<tool id>:<name>" for a tool's model
     QString name;              // what the writer sees
@@ -153,6 +162,10 @@ public:
     void reset();                                                                   // forgets models, cards, counts
     // every unload in the registry's work thread waits this long first (a model that takes long to free)
     void setUnloadDelayMs(int ms) { m_unloadDelayMs = ms; }
+    // 0.100.0 (STF4c): at quit (before the tools shut down, and on aboutToQuit): stops the idle timer and the low-memory signal,
+    // ends the waits of loads in work threads (their answer: not loaded), and ends the registry's work thread, waiting at most
+    // `timeoutMs` while the window's events go on (an unloader may wait for the window's thread). Undone by the next use.
+    void shutdown(int timeoutMs = 5000);
     // the registry's work thread (the tests look at where an unloader ran)
     QThread *unloadThread() const { return m_unloadThread; }
     ~ModelMemory() override;
@@ -189,6 +202,7 @@ private:
     qint64 idleMs() const;
     bool unloadOne(const QString &id);
     QList<QString> byAge(const QString &where) const;   // longest unused first
+    qint64 pendingBytes(const QString &where, const QString &except) const;   // allowed loads not yet loaded (STF4c)
     void unloadDone(const QString &id, bool ok, quint64 generation);
     QObject *unloadWorker();
 
@@ -210,6 +224,8 @@ private:
     mutable QMutex m_unloadLock;
     QWaitCondition m_unloadDone;
     QSet<QString> m_unloadingIds;
+    QSet<QString> m_keepIds;          // (STF4c) used again while its unload waited: the unload answers "stays"
+    int m_closeGeneration = 0;        // (STF4c) shutdown() ends the waits begun before it (guarded by m_unloadLock)
     int m_unloadDelayMs = 0;
     quint64 m_generation = 0;
 };
