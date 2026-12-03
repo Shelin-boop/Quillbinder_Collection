@@ -32,11 +32,23 @@ Manual in the program) describes every function.
   Recording works without the model.
 - **From 0.99.0 on** the old model settings switch over to the one model at the first start; the old model files are listed for removal in the download
   window.
-- **New official add-on "Transcription Model"** (`addons/transcription-model`, `official-addons/transcription-model.json`; all three systems, Qt only): the
+- **New official add-on "Transcription Model"** (`addons/transcription-model`, `official-addons/transcription-model.json`; Linux and Windows, Qt only): the
   writer picks a whisper.cpp model file; it is checked for its format and by a test transcription of a short clip in a separate process of the program
   (`--check-asr-model`, `core/AsrCheck.*`), so a bad file cannot crash the program. While the add-on is on its model replaces large-v3-turbo; without it
   large-v3-turbo applies again (downloaded if missing). The Speech plugin finds a model of an enabled add-on through `contentDirs`.
 - Checks: suite `v0100g`; the speech suites v061, v0990m, w4c and the interface checks follow the changes.
+- **Audit fixes of the area (suite `v0100p`)**: the model check starts through the AppImage and `--check-asr-model` is handled before the program loader,
+  so a check can never switch a program update off; the check runs at low priority, first in line for the out-of-memory killer, with its error output
+  dropped and a 5-minute limit; the dialog and the manual say that the check finds broken files, not hostile ones. A transcription that fails (the model
+  does not load, a piece fails, the text file cannot be written) is treated like Cancel: no text that looks complete, the recording is kept, the queue
+  stops, the error is shown; a recording is deleted after its text only when the run had no fault and the text is not empty, and never for good when the
+  trash cannot take it (Delete and the option ask or keep). Record is refused visibly while a text is being written (button disabled, message). Write
+  errors while recording (full disk, drive gone) and a microphone that disappears end the recording with a message and keep what was recorded. WAV files
+  are read by one checked reader (`core/WavRead.h`: chunk lengths unsigned and inside the file, formats named, 64-bit float read, blocks, no division by
+  zero). Cancel stops the model's call and skips the waiting pieces. A waiting recording that cannot start no longer stops the queue; renamed or deleted
+  ones leave it. A model file of your own counts only while its size and modification time are those it was checked with. The panel looks at the model
+  only while it is shown. Both add-ons need Quillbinder 0.100.0; Speech Transcription 1.11 refuses to run (and keeps the settings of 1.10) on an older
+  program; Transcription Model is not offered for Android (it needs a second process). The model's address names the pinned commit of whisper.cpp's files.
 **Read Aloud: the settings page, voices (presets) and the pronunciation dialog (items 136 and 138)**
 
 - **Read Aloud has its own top point in File > Options** (it was a page of General), with the pages **Voice** and **Pronunciation**. The row of icons has twelve points; its icons and

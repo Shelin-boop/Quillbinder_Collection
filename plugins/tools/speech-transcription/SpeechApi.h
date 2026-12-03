@@ -80,6 +80,9 @@ public:
     virtual bool start(const EngineSettings &settings, QString *error, const QString &wavFile = QString()) = 0;
     // Stops the microphone; the pieces waiting are still written, then onState("finished").
     virtual void stop() = 0;
+    // 0.100.0 (TRANSCRIPTION-12): stops at once and throws away what is not written yet: nothing more is read or sent to the
+    // model, the piece the model works on is stopped, and onState("finished") comes as soon as the model has let go.
+    virtual void cancel() = 0;
     virtual bool isRecording() const = 0;
     virtual bool isBusy() const = 0;     // recording or still transcribing
     virtual int waiting() const = 0;     // pieces not transcribed yet

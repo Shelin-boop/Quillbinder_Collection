@@ -205,6 +205,8 @@ int main(int argc, char **argv)
         qputenv("QB_TOOL_DATA", content.path().toUtf8());
         toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("file"), realModel);
         toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("size"), QFileInfo(realModel).size());
+        toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("mtime"),
+                                    QFileInfo(realModel).lastModified().toMSecsSinceEpoch());
         toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("checked"), true);
         setSpeech(QStringLiteral("device"), QStringLiteral("cpu"));
         setSpeech(QStringLiteral("main"), QStringLiteral("en"));
@@ -224,8 +226,8 @@ int main(int argc, char **argv)
     // ---- minApp: the package, and what the update file does with it
     {
         QFile mf(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/speech-transcription/manifest.json"));
-        check(mf.open(QIODevice::ReadOnly) && mf.readAll().contains("\"minApp\": \"0.99.0\""),
-              QStringLiteral("the add-on's manifest needs Quillbinder 0.99.0 until the program's version is raised (1.11: the tool interface 1.4, the one model)"));
+        check(mf.open(QIODevice::ReadOnly) && mf.readAll().contains("\"minApp\": \"0.100.0\""),
+              QStringLiteral("the add-on's manifest needs Quillbinder 0.100.0 (1.11: the tool interface 1.4, the one model; the program's version is raised by another package)"));
         using namespace updates;
         auto fileEntry = [](const QString &name) {
             return QJsonObject{{"url", QStringLiteral("https://example.org/") + name}, {"name", name}, {"sha256", QString(64, QLatin1Char('a'))},

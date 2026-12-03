@@ -129,6 +129,8 @@ int main(int argc, char **argv)
     const QString pkg = qEnvironmentVariable("QB_TEST_SPEECH_PACKAGE",
                                              buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg"));
 #endif
+    if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
+        qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
     const addons::PackageInfo info = addons::inspect(pkg);
     QStringList log;
     QString err;
@@ -203,6 +205,8 @@ int main(int argc, char **argv)
         qputenv("QB_TOOL_DATA", (odd + QStringLiteral("/Inhalt")).toUtf8());
         toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("file"), copy);
         toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("size"), QFileInfo(copy).size());
+        toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("mtime"),
+                                    QFileInfo(copy).lastModified().toMSecsSinceEpoch());
         toolhost::host().setSetting(QStringLiteral("transcription-model"), QStringLiteral("checked"), true);
         QElapsedTimer t;
         t.start();

@@ -342,6 +342,15 @@ a tag points elsewhere), none changed except where said here.
   `catalog.json` is uploaded last: a stopped upload is finished by the next run, which skips what is there.
 ## 0.100.0: Speech Transcription 1.11, the one model and the add-on "Transcription Model"
 
+- **Audit fixes (TRANSCRIPTION-1 to 15).** `main()` handles `--check-asr-model` before `maybeRunInstalledCore` (a check is no start of a program update:
+  it would count as one and switch the update off); the add-on starts it through `$APPIMAGE`, at low priority, with `oom_score_adj` 1000 and no stderr.
+  A run is only complete when nothing failed: `Worker::failed` -> `onError` -> `SpeechTool::m_runFailed`; `finishRecordingText` then drops the `.part`,
+  keeps the recording and the queue is cleared; deletion after the text only with a text and never past a failed `moveToTrash`. `EngineInterface::cancel()`
+  sets `Holder::cancel` (the model's `tp.cancel`) and skips waiting pieces; `WavWriter::write` returns false on a failed write and the engine ends the
+  recording with a message (also for a microphone that stops, `QAudioSource` state and an 8 s watchdog). One WAV reader: `core/WavRead.h`. A model file
+  of the add-on counts while size and modification time (`mtime` setting) equal the checked ones. Open: the WAV file is still read in the window's
+  thread (in blocks, no whole-file copy), and the panel's file look-ups stay in the window's thread (only while the panel is shown).
+
 - **No live mode.** `SpeechTool` records only (`startRecording` = record to a WAV); the text is written by `transcribeRecording` / `transcribeAll`,
   cancelled by `cancelTranscription`. `migrateSettings()` (settingsVersion 2) drops `mode`, `writeIntoText`, `source`, `otherAddress`, `modelFile` and
   sets `model` to the one id. `SpeechLogic`'s catalog has one entry; the plugin links no Qt Network.

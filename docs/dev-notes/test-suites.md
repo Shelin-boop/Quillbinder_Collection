@@ -366,6 +366,17 @@ add-on's test transcription) with the fake engine (`QB_AI_ENGINE_LIB`); `tests/s
 the add-on is "installed and enabled" by a folder named `transcription-model` in `QB_TOOL_DATA`. Needs the build's `tool-plugins` (the speech add-on
 and `libqb-transcription-model.so`). `xvfb-run -a build/tests/qb_v0100g_tests /tmp/shots`.
 
+## v0100p (0.100.0: the audit of Speech Transcription and Transcription Model, TRANSCRIPTION-1 to 15)
+
+`qb_v0100p_tests`: the real `quillbinder` answers `--check-asr-model` with an installed program update on record and leaves the loader's `state.json`
+untouched; the checked WAV reader (`core/WavRead.h`: 0 bits, a chunk length beyond the file, a cut-off description, 64 bit float, 24 bit stereo 48 kHz,
+40 channels); the WAV writer on `/dev/full`; the manifests (`minApp` 0.100.0, no Android), the pinned address, the interface guard; at work with the
+fake engine: a model that does not load leaves no text and keeps the recording (also with "delete the recording" on), a queue goes on past a recording that
+cannot start, a model file replaced by another of the same size is not used, Record while a text is written says why, Cancel stops a piece of 4 seconds
+at once. Needs the build's `tool-plugins`, `tests/fake-ai-engine` and the `quillbinder` program. `xvfb-run -a build/tests/qb_v0100p_tests /tmp/shots`.
+Suites that install the Speech Transcription package before the program's version is 0.100.0 set `QB_TEST_APP_VERSION=0.100.0` (read by
+`addons::inspect`, test builds only).
+
 ## v0990o (0.99.0: handwriting, part 2)
 
 `qb_v0990o_tests`: the model's input (96 high, width a multiple of 8, padding, planes, see-through pictures), the codec JSON, the

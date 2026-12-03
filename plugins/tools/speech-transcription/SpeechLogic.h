@@ -31,7 +31,7 @@ QList<CatalogEntry> catalog();
 const CatalogEntry *catalogEntry(const QString &id);
 QString recommendedModel();               // "large-v3-turbo-q8"
 // The only original source: whisper.cpp's model files on Hugging Face.
-QString officialBase();                   // https://huggingface.co/ggerganov/whisper.cpp/resolve/main
+QString officialBase();                   // https://huggingface.co/ggerganov/whisper.cpp/resolve/<commit>
 // Where the model comes from: officialBase() and the file's name (https, Qt Network, on every system).
 QString downloadUrl(const CatalogEntry &e);
 
@@ -160,19 +160,24 @@ class WavWriter
 public:
     ~WavWriter();
     bool open(const QString &file, QString *error);
-    void write(const float *samples, int n);   // 16 kHz mono, -1..1
+    // 16 kHz mono, -1..1. false: this or an earlier write, seek or flush failed (the disk is full, the drive is gone): errorString()
+    // says why; what was written before stays in the file (TRANSCRIPTION-5)
+    bool write(const float *samples, int n);
     void close();
+    bool failed() const { return !m_error.isEmpty(); }
+    QString errorString() const { return m_error; }
     bool isOpen() const;
     qint64 samples() const { return m_samples; }
     QString file() const { return m_path; }
 
 private:
-    void updateHeader();
+    bool updateHeader();
     struct Impl;
     Impl *d = nullptr;
     QString m_path;
     qint64 m_samples = 0;
     qint64 m_sinceHeader = 0;
+    QString m_error;
 };
 
 } // namespace speech

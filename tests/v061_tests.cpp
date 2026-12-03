@@ -245,7 +245,7 @@ int main(int argc, char **argv)
                   && !cat[0].translates && !cat[0].impact.isEmpty() && !catalogEntry(QStringLiteral("medium")),
               QStringLiteral("0.100.0: one model, Large v3 Turbo (8 bit), with its file, size, SHA-256 and a note on its impact; "
                              "it cannot translate"));
-        check(downloadUrl(cat[0]) == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin"),
+        check(downloadUrl(cat[0]) == QLatin1String("https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin"),
               QStringLiteral("download address: whisper.cpp's file on Hugging Face (no other address)"));
     }
     // whisper.cpp's empty test models: in the folder tools/get-whisper.sh made (test-models/, since 2026-11-15, also when
@@ -368,13 +368,16 @@ int main(int argc, char **argv)
     // ================================================================ the add-on package
     const QString pkg = buildDir + QStringLiteral("/addons-dist/speech-transcription.qbpkg");
     {
+    if (addons::compareVersions(QStringLiteral(QB_APP_VERSION), QStringLiteral("0.100.0")) < 0)
+        qputenv("QB_TEST_APP_VERSION", "0.100.0");   // the add-on needs 0.100.0 (TRANSCRIPTION-8): before the version is raised
+
         const addons::PackageInfo info = addons::inspect(pkg);
         QStringList log;
         QString err;
         bool restart = false;
         const bool ok = info.isValid() && addons::install(pkg, &log, &err, &restart);
-        check(ok && info.manifest.minApp == QLatin1String("0.99.0") && info.manifest.version == QLatin1String("1.11"),
-              QStringLiteral("the add-on package installs as 1.11 and needs 0.99.0 (the tool interface 1.4, the one model)"),
+        check(ok && info.manifest.minApp == QLatin1String("0.100.0") && info.manifest.version == QLatin1String("1.11"),
+              QStringLiteral("the add-on package installs as 1.11 and needs 0.100.0 (the tool interface 1.4, the one model, the model check)"),
               info.error + err + QLatin1String(" minApp ") + info.manifest.minApp);
         const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
         QStringList missing;
