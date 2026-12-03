@@ -611,7 +611,13 @@ extern "C" const qbai_api *qbai_get_api(int version)
 
 // the last synthesize call: the parameter struct's size, the temperature it carried (-1: not in the struct), the seed, the
 // text, the language; the number of calls
-extern "C" __attribute__((visibility("default"))) void qbai_fake_last_synth(int *size, double *temperature, long long *seed, int *calls)
+// (Windows 0.100.0) the test hooks exported from the DLL as from the shared library on Linux
+#if defined(_WIN32)
+#define QB_FAKE_EXPORT __declspec(dllexport)
+#else
+#define QB_FAKE_EXPORT __attribute__((visibility("default")))
+#endif
+extern "C" QB_FAKE_EXPORT void qbai_fake_last_synth(int *size, double *temperature, long long *seed, int *calls)
 {
     std::lock_guard<std::mutex> g(g_lastLock);
     if (size) *size = g_lastSize;
@@ -620,17 +626,17 @@ extern "C" __attribute__((visibility("default"))) void qbai_fake_last_synth(int 
     if (calls) *calls = g_synths.load();
 }
 // the last call's voice: the samples of the reference clip (-1: none) and its text, and the text that was spoken
-extern "C" __attribute__((visibility("default"))) long long qbai_fake_last_voice(char *clipText, int clipTextSize, char *text, int textSize)
+extern "C" QB_FAKE_EXPORT long long qbai_fake_last_voice(char *clipText, int clipTextSize, char *text, int textSize)
 {
     std::lock_guard<std::mutex> g(g_lastLock);
     if (clipText && clipTextSize > 0) std::snprintf(clipText, size_t(clipTextSize), "%s", g_lastClipText.c_str());
     if (text && textSize > 0) std::snprintf(text, size_t(textSize), "%s", g_lastText.c_str());
     return g_lastClipSamples;
 }
-extern "C" __attribute__((visibility("default"))) double qbai_fake_last_pitch() { return g_lastPitch.load(); }
-extern "C" __attribute__((visibility("default"))) int qbai_fake_detects() { return g_detects.load(); }
+extern "C" QB_FAKE_EXPORT double qbai_fake_last_pitch() { return g_lastPitch.load(); }
+extern "C" QB_FAKE_EXPORT int qbai_fake_detects() { return g_detects.load(); }
 
-extern "C" __attribute__((visibility("default"))) void qbai_fake_stats(int *loaded, int *loads, int *lastDevice, int *lastThreads)
+extern "C" QB_FAKE_EXPORT void qbai_fake_stats(int *loaded, int *loads, int *lastDevice, int *lastThreads)
 {
     if (loaded)
         *loaded = g_loaded.load();
@@ -644,7 +650,7 @@ extern "C" __attribute__((visibility("default"))) void qbai_fake_stats(int *load
 
 // what the checks look at: the number of opens, frames written since the last open, 1 while paused, 1 after a stop, the rate,
 // the outputs still open; and the speed of the clock
-extern "C" __attribute__((visibility("default"))) void qbai_fake_out_stats(int *opens, long long *written, int *paused, int *stopped, int *rate, int *live)
+extern "C" QB_FAKE_EXPORT void qbai_fake_out_stats(int *opens, long long *written, int *paused, int *stopped, int *rate, int *live)
 {
     if (opens) *opens = g_outOpens.load();
     if (written) *written = g_outWritten.load();
@@ -653,4 +659,4 @@ extern "C" __attribute__((visibility("default"))) void qbai_fake_out_stats(int *
     if (rate) *rate = g_outRate.load();
     if (live) *live = g_outLive.load();
 }
-extern "C" __attribute__((visibility("default"))) void qbai_fake_out_set_scale(double scale) { g_outScale = scale; }
+extern "C" QB_FAKE_EXPORT void qbai_fake_out_set_scale(double scale) { g_outScale = scale; }

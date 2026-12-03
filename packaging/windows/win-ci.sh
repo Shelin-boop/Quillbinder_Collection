@@ -153,6 +153,13 @@ if [ $rc -ne 0 ]; then
   exit 0
 fi
 
+# (Windows 0.100.0) the suites look for ONNX Runtime and espeak-ng's data where the Linux build keeps them
+if [ -n "${QB_ONNXRUNTIME_DIR:-}" ] && [ -f "$QB_ONNXRUNTIME_DIR/bin/onnxruntime.dll" ]; then
+  mkdir -p build/onnxruntime/lib && cp "$QB_ONNXRUNTIME_DIR/bin/onnxruntime.dll" build/onnxruntime/lib/
+fi
+if [ -n "${QB_ESPEAK_DIR:-}" ] && [ -d "$QB_ESPEAK_DIR/data-min" ]; then
+  mkdir -p build/espeak-ng && rm -rf build/espeak-ng/data-min && cp -r "$QB_ESPEAK_DIR/data-min" build/espeak-ng/
+fi
 # ---- build (-k 0: go on after errors, so one run shows all of them)
 cmake --build build -- -k 0 > "$OUT/build.log" 2>&1
 rc=$?
