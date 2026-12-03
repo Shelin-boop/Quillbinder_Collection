@@ -11291,6 +11291,10 @@ Tastenkürzel, die Sie selbst festgelegt haben, bleiben unverändert.</translati
 <context>
     <name>qb::MainWindow</name>
     <message>
+        <source>The project could not be saved.</source>
+        <translation>Das Projekt konnte nicht gespeichert werden.</translation>
+    </message>
+    <message>
         <source>Other</source>
         <translation>Sonstige</translation>
     </message>
@@ -23897,6 +23901,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
 </context>
 <context>
     <name>qb::crypto</name>
+    <message>
+        <source>The system's key store did not answer in time.</source>
+        <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet.</translation>
+    </message>
     <message>
         <source>The Quillbinder wallet</source>
         <translation>Die Quillbinder-Wallet</translation>

@@ -75,6 +75,16 @@ Manual in the program) describes every function.
   Range), the bytes already there go into the SHA-256, and the whole file is checked at the end; finished parts of a file in parts are checked again and not fetched
   again. A server that answers 200 or 416 gets a fresh start of that file.
 - Checks: suite `v0100f` (49 checks, with a local HTTP server that does ranges, one that does not and one that answers 416); the tablet fit test has the new windows.
+**The system test's harness and its investigations (item 129), the tests' locale (item 131), a measurement tool (item 132)**
+
+- Fix (S-Z01): **the program never hangs at the system's key store**. When no Secret Service or KWallet answers (a desktop where the call to start one hangs), the wait ends after 20 seconds: the passphrase is then not remembered and the window says so ("could not be kept in the system's key store, so it is asked for once in each session"); the key store is not asked again in that session. A writer who needs longer than that to answer the key store's own question (for example a wallet's passphrase) gets the same note, and types the passphrase once per session.
+- Fix (S-I11): **Delete Old Snapshots checks the save that follows it** and tells a failed save in the same window as a failed deletion (before, the result was dropped).
+- System test (no change for a writer): the style rows of the scrolling Format > Style list are clicked by their name and the callers check that (S-W04, S-K01, S-K02); X-04's folder of another user is skipped without root ("skipped: needs root"); S-W17 compares the combinations of a dead key and a vowel as facts (the compose table of the machine decides them), every other key as before; S-I11 names the unsaved documents when it fails.
+- Tests: every test program starts with the C locale as its default (`tests/test_locale.cpp`, linked by `tests/CMakeLists.txt` into every program), so that the number formats the checks compare ("11.0 pt", "44,825", "1.5x") do not follow the computer's `LANG`.
+- Tool: `qb_ls8_tests --measure <folder> --docs <n> --pad <bytes> [--encrypted] [--text <bytes>] [--host-time]` also writes the host's time per commit (project file, ledger of 10,000 entries, both together; p50, p95, p99, max) into `results.txt`. A measurement only; the program is not changed by it.
+
+## 0.100.0 (in work)
+
 **Live Sync faults, part a (system test S-F04 to S-F08; audit AU-25, AU-26)**
 
 - Fix (S-F06): **a shared project opened with Live Sync off is read-only in every place that edits**: the text and notes editors take no keys (before, they took keys and the save said "Saved" while nothing was written), the title field, and the commands that change the binder (new document and folder, rename, move, trash, duplicate, split, merge, convert, group, import) are off, and the status bar says why. The same holds for a device with the Reader role, and the editors follow the role when it changes.

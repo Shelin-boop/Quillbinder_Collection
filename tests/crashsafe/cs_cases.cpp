@@ -991,7 +991,9 @@ void caseSI11()
     check(question.contains(QString::number(before.snapshots)) && question.contains(QRegularExpression(QStringLiteral("\\d+(\\.\\d+)? ?(kB|MB|GB|bytes)"))),
           QStringLiteral("the question names the number (%1) and the size of the snapshots").arg(before.snapshots), question);
     check(afterEsc == before.snapshots && afterEnter == before.snapshots, QStringLiteral("Esc and Enter keep them (Cancel is the default)"));
+    const QStringList unsavedBefore = p->unsavedTitles(20);
     deleteOld(w, QStringLiteral("ok"), nullptr);
+    const QStringList unsavedRightAfter = p->unsavedTitles(20);
     const snapshots::Totals after = snapshots::totals(p);
     QStringList changed;
     for (auto it = texts.begin(); it != texts.end(); ++it)
@@ -1000,7 +1002,16 @@ void caseSI11()
     check(after.snapshots == 0, QStringLiteral("after OK no snapshot is left (also of the Trash and of a document no longer there)"),
           QString::number(after.snapshots));
     check(changed.isEmpty(), QStringLiteral("the texts stay as they are"), changed.join(QLatin1String(", ")));
-    check(!p->hasUnsavedChanges(), QStringLiteral("the project was saved in full at once"));
+    check(!p->hasUnsavedChanges(), QStringLiteral("the project was saved in full at once"),
+          p->unsavedTitles(8).join(QLatin1String(" | ")));
+    if (p->hasUnsavedChanges()) {
+        QString again;
+        const QString nowUnsaved = p->unsavedTitles(20).join(QLatin1String(" | "));
+        const bool savedAgain = p->save(&again);
+        note(QStringLiteral("S-I11 unsaved before Delete Old Snapshots: [%1]; right after it: [%6], when checked: [%2]; a save by hand then: %3 (%4), unsaved [%5]")
+                 .arg(unsavedBefore.join(QLatin1String(" | ")), nowUnsaved, savedAgain ? QStringLiteral("ok") : QStringLiteral("failed"), again,
+                      p->unsavedTitles(20).join(QLatin1String(" | ")), unsavedRightAfter.join(QLatin1String(" | "))));
+    }
     // a new snapshot afterwards
     if (BinderItem *it = itemByTitle(p, QStringLiteral("Scene 1"))) {
         snapshots::take(p, it->id, QStringLiteral("A new one"), &err);

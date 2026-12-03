@@ -264,6 +264,7 @@ runx v0100e $B/tests/qb_v0100e_tests $B/tests/qb_v0100e_tests "$OUT/shots-v0100e
 runx ls3 $B/tests/qb_ls3_tests $B/tests/qb_ls3_tests "$OUT/shots-ls3"
 runx lsroute $B/tests/qb_lsroute_tests $B/tests/qb_lsroute_tests "$OUT/shots-lsroute"
 runx v0100a $B/tests/qb_v0100a_tests $B/tests/qb_v0100a_tests "$OUT/shots-v0100a"
+runx v0100d $B/tests/qb_v0100d_tests $B/tests/qb_v0100d_tests "$OUT/shots-v0100d"
 runx ls4 $B/tests/qb_ls4_tests $B/tests/qb_ls4_tests "$OUT/shots-ls4"
 runx ls5 $B/tests/qb_ls5_tests $B/tests/qb_ls5_tests "$OUT/shots-ls5"
 runx ls6 $B/tests/qb_ls6_tests $B/tests/qb_ls6_tests "$OUT/shots-ls6"

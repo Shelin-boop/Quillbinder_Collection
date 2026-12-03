@@ -3,6 +3,7 @@
 //
 //   QB_SAMPLE=0 QB_SUITES=ls8 tools/run-all-tests.sh build/test-results-x11 x11       (or ./qb_ls8_tests /tmp/shots)
 //   ./qb_ls8_tests --measure /tmp/ls8-measure                    three programs over TLS on localhost; writes results.txt
+//   ./qb_ls8_tests --measure <folder> --docs 1000 --pad 4000 [--encrypted] [--text 3000]   also the host's time per commit (p50/p95)
 // Exit code = number of failed checks.
 #include "core/Backup.h"
 #include "core/BinderItem.h"
@@ -18,13 +19,17 @@
 #include "core/collab/Gate.h"
 #include "core/collab/HostBackup.h"
 #include "core/collab/HostSession.h"
+#include "core/collab/Drafts.h"
 #include "core/collab/Manifest.h"
 #include "core/collab/PathClass.h"
+#include "core/collab/ProjectHostBackend.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Frames.h"
 #include "core/collab/net/MemLink.h"
 #include "core/collab/net/TlsLink.h"
 #include "core/collab/proto/Messages.h"
+#include "core/crypto/KeyFolder.h"
+#include "core/crypto/ProjectCrypto.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -846,7 +851,72 @@ static void testLatencySmoke()
 // ---------------------------------------------------------------- the measurement: three programs over TLS on localhost
 
 static const int kProjects = 2;
-static const int kDocsPerProject = 100;
+static int kDocsPerProject = 100; // --docs <n>
+// Options of the measurement (item 132): --docs <n> documents per project, --encrypted (the hosted folders are encrypted),
+// --pad <bytes> (a synopsis of that size for every document: the project file grows with it), --text <bytes> (every text
+// that size instead of the mixed sizes), --host-time (the host keeps the real project as a host does and times each
+// commit; --docs, --encrypted and --pad switch it on).
+static bool g_encrypted = false, g_hostTime = false;
+static int g_pad = 0, g_textBytes = 0;
+static QList<qint64> g_backendUs, g_ledgerUs; // the host's time per commit, in microseconds
+
+// The host's commit work as a host keeps it: the project's own backend (project file read, parsed, written, hashed), timed,
+// and then the ledger of the commits this device authored (a host's own commit rewrites all of it, up to 10,000 entries).
+class TimedBackend : public qb::collab::HostBackend {
+public:
+    TimedBackend(const QString &folder, const QString &ledgerPath) : m_ledgerFile(ledgerPath), m_real(folder), m_ledger(ledgerPath) {}
+    bool open(QString *error)
+    {
+        if (!m_real.open(error))
+            return false;
+        // a ledger as full as it gets (10,000 commits of one text file and one operation each)
+        QJsonArray list;
+        for (int i = 0; i < qb::collab::kKeepCommits; ++i) {
+            qb::collab::AuthoredCommit c;
+            c.seq = i + 1;
+            c.epoch = 1;
+            c.paths << QStringLiteral("content/00000000-0000-4000-8000-%1/text.md").arg(i, 12, 10, QLatin1Char('0'));
+            c.ops.append(QJsonObject{{QStringLiteral("k"), QStringLiteral("fields")}, {QStringLiteral("id"), QStringLiteral("x")}});
+            list.append(c.toJson());
+        }
+        QDir().mkpath(QFileInfo(m_ledgerFile).absolutePath());
+        // through safesave, as the ledger itself writes (an encrypted project's file is sealed by it)
+        QString why;
+        if (!qb::safesave::writeFile(m_ledgerFile, QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("commits"), list}}).toJson(QJsonDocument::Compact), &why)) {
+            if (error)
+                *error = why;
+            return false;
+        }
+        if (!m_ledger.load()) {
+            if (error)
+                *error = QStringLiteral("the ledger of the measurement could not be read back");
+            return false;
+        }
+        return true;
+    }
+    QStringList derivedPaths() const override { return m_real.derivedPaths(); }
+    bool afterCommit(const qb::collab::OpList &ops, const QStringList &put, const QStringList &removed, QString *error) override
+    {
+        QElapsedTimer t;
+        t.start();
+        const bool ok = m_real.afterCommit(ops, put, removed, error);
+        g_backendUs << t.nsecsElapsed() / 1000;
+        qb::collab::AuthoredCommit c;
+        c.seq = ++m_seq + qb::collab::kKeepCommits;
+        c.epoch = 1;
+        c.paths = put;
+        t.restart();
+        m_ledger.add(c);
+        g_ledgerUs << t.nsecsElapsed() / 1000;
+        return ok;
+    }
+
+private:
+    QString m_ledgerFile;
+    qb::collab::ProjectHostBackend m_real;
+    qb::collab::CommitLedger m_ledger;
+    qint64 m_seq = 0;
+};
 
 static void writeLine(const QString &path, const QString &line)
 {
@@ -1073,7 +1143,7 @@ static int runTyper(const QString &dir)
     // control messages: the state of the host's backup (a small question and answer) and fresh locks of other documents
     for (int k = 0; k < 20; ++k) {
         const int p = k % kProjects;
-        Doc &d = prepare(p, docIds.at(p).at(1 + k % 20));
+        Doc &d = prepare(p, docIds.at(p).at(docIds.at(p).size() > 1 ? 1 + k % qMin(20, int(docIds.at(p).size()) - 1) : 0)); // (--docs may be small)
         QElapsedTimer t;
         t.start();
         const QString res = "doc:" + d.id;
@@ -1120,7 +1190,24 @@ static int runMeasure(const QString &dir)
         std::unique_ptr<Project> proj;
         std::unique_ptr<HostSession> host;
         std::unique_ptr<TlsServer> server;
+        std::unique_ptr<TimedBackend> backend;
     };
+    QString writerKey, recoveryKey;
+    if (g_encrypted) {
+        namespace cr = qb::crypto;
+        if (!cr::available()) {
+            std::printf("this build has no encryption (tools/get-crypto.sh before configure): nothing measured\n");
+            return 1;
+        }
+        cr::KeyRing &ring = cr::KeyRing::device();
+        const QByteArray wp = "correct horse battery staple again", rp = "the recovery words are kept on paper";
+        writerKey = ring.createKey(QStringLiteral("Measure Writer"), wp);
+        recoveryKey = ring.createKey(QStringLiteral("Measure Recovery"), rp);
+        ring.removeKey(recoveryKey, true);
+        ring.unlock(writerKey, wp);
+        ring.save(cr::KeyRing::deviceDir());
+        cr::keyfolder::setRoles(cr::keyfolder::Roles{writerKey, recoveryKey});
+    }
     SystemClock clock;
     auto hostId = DeviceIdentity::createEphemeral("host");
     writeBytes(dir + "/host.pin", hostId->pin().toHex());
@@ -1145,7 +1232,13 @@ static int runMeasure(const QString &dir)
         static const int sizes[] = {1000, 5000, 20000, 100000, 400000, 1000000};
         for (int i = 0; i < kDocsPerProject; ++i) {
             BinderItem *it = h->proj->model()->createItem(h->proj->draft(), -1, ItemType::Text, QStringLiteral("Doc %1").arg(i));
-            const int size = sizes[rng.bounded(6)];
+            const int size = g_textBytes > 0 ? g_textBytes : sizes[rng.bounded(6)];
+            if (g_pad > 0) {
+                QString pad;
+                while (pad.size() < g_pad)
+                    pad += QStringLiteral("synopsis%1 ").arg(rng.bounded(100000));
+                it->synopsis = pad;
+            }
             QByteArray words;
             while (words.size() < size)
                 words += "word" + QByteArray::number(rng.bounded(100000)) + " ";
@@ -1155,8 +1248,29 @@ static int runMeasure(const QString &dir)
         }
         h->proj->save(&err);
         h->proj->docs()->saveDirty(&err);
+        const QString folder = h->proj->folderPath();
+        if (g_encrypted) {
+            h->proj.reset();
+            if (!qb::crypto::encryptFolder(folder, qb::crypto::Recipients{writerKey, recoveryKey}, {}, &err)) {
+                std::printf("encrypting the folder: %s\n", qPrintable(err));
+                return 2;
+            }
+        }
+        {
+            QFileInfoList idx = QDir(folder).entryInfoList({QStringLiteral("*.qbx")}, QDir::Files);
+            if (!idx.isEmpty())
+                std::printf("project %d: project file %.2f MiB%s\n", p, idx.first().size() / 1048576.0, g_encrypted ? " (encrypted)" : "");
+        }
+        if (g_hostTime) {
+            h->proj.reset(); // the backend keeps the host's own Project
+            h->backend = std::make_unique<TimedBackend>(folder, folder + QStringLiteral("/livesync-local/ledger.json"));
+            if (!h->backend->open(&err)) {
+                std::printf("host project: %s\n", qPrintable(err));
+                return 2;
+            }
+        }
         HostSession::Options o;
-        o.folder = h->proj->folderPath();
+        o.folder = folder;
         o.uuid = measureUuid(p);
         o.hostName = "Host";
         o.clock = &clock;
@@ -1167,6 +1281,8 @@ static int runMeasure(const QString &dir)
         }
         h->server = std::make_unique<TlsServer>(hostId.get(), trust);
         h->server->listen(QHostAddress::LocalHost, 0);
+        if (h->backend)
+            h->host->setBackend(h->backend.get());
         HostSession *hs = h->host.get();
         QObject::connect(h->server.get(), &TlsServer::newLink, h->server.get(), [hs](TlsLink *l) {
             QObject::connect(l, &Link::stateChanged, l, [hs, l](Link::State st) {
@@ -1230,11 +1346,24 @@ static int runMeasure(const QString &dir)
     out += "   continuous typing (10 changes a second, 2 projects): " + describe(latContinuous, "ms") + "\n";
     out += "edit to the host's confirmation on the typing device  : " + describe(confirms, "ms") + "\n";
     out += "control message: lock asked to lock granted           : " + describe(locks, "ms") + "\n";
+    if (g_hostTime) {
+        QList<qint64> both;
+        for (int i = 0; i < qMin(g_backendUs.size(), g_ledgerUs.size()); ++i)
+            both << g_backendUs.at(i) + g_ledgerUs.at(i);
+        out += QString("host: time per commit, project file and derived files (read, parsed, written, hashed): ") + describe(g_backendUs, "us") + "\n";
+        out += QString("host: time per commit, the ledger of authored commits rewritten (%1 entries)       : ").arg(qb::collab::kKeepCommits) + describe(g_ledgerUs, "us") + "\n";
+        out += QString("host: time per commit, both together                                              : ") + describe(both, "us") + "\n";
+        out += QString("host: %1 project, %2 documents each, synopsis %3 bytes, texts %4\n")
+                   .arg(g_encrypted ? "encrypted" : "plain").arg(kDocsPerProject).arg(g_pad).arg(g_textBytes > 0 ? QString::number(g_textBytes) + " bytes" : QString("mixed sizes"));
+    }
     out += QString("projects: %1 of %2 documents (%3 MiB of text), 3 programs, TLS 1.3, localhost, %4 cores\n")
                .arg(kProjects).arg(kDocsPerProject).arg(totalBytes / 1048576.0, 0, 'f', 1).arg(QThread::idealThreadCount());
-    out += QString("target: p95 of edit to copy <= 10000 ms, control p95 < 1000 ms: %1, %2\n")
-               .arg(percentile(latencies, 0.95) >= 0 && percentile(latencies, 0.95) <= 10000 ? "met" : "NOT met")
-               .arg(percentile(locks, 0.95) >= 0 && percentile(locks, 0.95) < 1000 ? "met" : "NOT met");
+    if (g_encrypted)
+        out += "note: with --encrypted the other device's copy holds sealed files, its program cannot see the marks in them: the lines of the edit to the other device are empty; the host's lines are the measurement\n";
+    else
+        out += QString("target: p95 of edit to copy <= 10000 ms, control p95 < 1000 ms: %1, %2\n")
+                   .arg(percentile(latencies, 0.95) >= 0 && percentile(latencies, 0.95) <= 10000 ? "met" : "NOT met")
+                   .arg(percentile(locks, 0.95) >= 0 && percentile(locks, 0.95) < 1000 ? "met" : "NOT met");
     std::printf("%s", qPrintable(out));
     writeBytes(dir + "/results.txt", out.toUtf8());
     return 0;
@@ -1251,8 +1380,26 @@ int main(int argc, char **argv)
         return runWatcher(QString::fromLocal8Bit(argv[2]));
     if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--ls8-typer"))
         return runTyper(QString::fromLocal8Bit(argv[2]));
-    if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--measure"))
+    if (argc >= 3 && QString::fromLocal8Bit(argv[1]) == QLatin1String("--measure")) {
+        for (int i = 3; i < argc; ++i) {
+            const QString a = QString::fromLocal8Bit(argv[i]);
+            if (a == QLatin1String("--encrypted"))
+                g_encrypted = g_hostTime = true;
+            else if (a == QLatin1String("--host-time"))
+                g_hostTime = true;
+            else if (i + 1 < argc && a == QLatin1String("--docs"))
+                kDocsPerProject = qMax(2, QString::fromLocal8Bit(argv[++i]).toInt()), g_hostTime = true;
+            else if (i + 1 < argc && a == QLatin1String("--pad"))
+                g_pad = qMax(0, QString::fromLocal8Bit(argv[++i]).toInt()), g_hostTime = true;
+            else if (i + 1 < argc && a == QLatin1String("--text"))
+                g_textBytes = qMax(0, QString::fromLocal8Bit(argv[++i]).toInt());
+            else {
+                std::printf("unknown option %s (--docs <n> --encrypted --pad <bytes> --text <bytes> --host-time)\n", argv[i]);
+                return 64;
+            }
+        }
         return runMeasure(QString::fromLocal8Bit(argv[2]));
+    }
     QTemporaryDir tmp;
     qputenv("QB_DATA_DIR", tmp.path().toUtf8() + "/data");
     testBackupDuringCommits();

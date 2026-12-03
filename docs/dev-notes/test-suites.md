@@ -2,6 +2,12 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0100d (0.100.0: the key store's wait, S-Z01)
+
+`qb_v0100d_tests` (no windows, about 5 s; needs `dbus-daemon`, else it is skipped). It starts a private session bus and a second copy of itself (`--silent-wallet`) that owns
+`org.kde.kwalletd5` and `org.kde.kwalletd6` and never answers a call; with `QB_TEST_KEYSTORE_TIMEOUT_MS=1500` it checks that `KeyStore::system().write` ends with `Failed` and a
+sentence after the wait, that the event loop keeps running meanwhile, and that read and remove then fail at once (the key store is not asked again in the session).
+
 ## v0100a (0.100.0: Live Sync faults, part a)
 
 `qb_v0100a_tests` (under xvfb, a few seconds; the wallet part is skipped without the encryption pack's Argon2). The editors of a project whose
@@ -91,6 +97,12 @@ stopped while running) are never "done" and keep the older backups; snapshot job
 snapshot before a takeover, LOCK_HELD, LOCK_NEEDED, READ_ONLY, the program's own `snapshots::take` of a follower going to the host);
 a job cut off between its files and its commit; restore as a new project; the security sweep (unpaired device, wrong certificate,
 oversize and unknown frames, rate limit, traversal in jobs, a replayed message, a hostile event, manifest and blob).
+Measurement (0.100.0, item 132): `--measure <folder> --docs <n> [--pad <bytes>] [--text <bytes>] [--encrypted] [--host-time]` keeps the real project in the host
+(`ProjectHostBackend`, wrapped in a timer) and writes "host: time per commit" lines (the project file's work, the ledger of 10,000 authored commits, both
+together; p50, p95, p99, max in microseconds) into `results.txt`; `--pad` gives every document a synopsis of that size (the project file grows), `--text` fixes the
+size of every text. Without these options the measurement is as before.
+The tests' locale (0.100.0, item 131): `tests/test_locale.cpp` is added to every test program by the last lines of `tests/CMakeLists.txt` and sets the default locale to C
+before `main`; a check that needs another locale sets it itself.
 Measurement: `qb_ls8_tests --measure <folder>` starts the host and two children (`--ls8-typer`, `--ls8-watcher`) and writes
 `results.txt`; it is not part of the runner (it takes a few minutes and its numbers depend on the machine).
 
