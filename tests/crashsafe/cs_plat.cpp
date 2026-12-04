@@ -235,6 +235,23 @@ bool isRoot()
 #endif
 }
 
+bool focusWindowTitled(qint64 pid, const QString &part)
+{
+#ifdef Q_OS_WIN
+    for (HWND h : windowsOf(pid))
+        if (titleOf(h).contains(part)) {
+            focusWindow(QString::number(reinterpret_cast<quintptr>(h)));
+            settle(300);
+            return true;
+        }
+    return false;
+#else
+    Q_UNUSED(pid);
+    Q_UNUSED(part);
+    return false;
+#endif
+}
+
 QStringList windowNames(qint64 pid)
 {
 #ifdef Q_OS_WIN

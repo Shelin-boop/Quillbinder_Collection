@@ -1043,10 +1043,25 @@ void caseX07()
         if (start == 2)
             check(!firstWindow, QStringLiteral("... and never again"), names.join(QLatin1String(" | ")));
         if (firstWindow) {
+#ifdef Q_OS_WIN
+            // (Windows 0.100.0) keys go to the foreground window there: the first-start window is brought to the front
+            for (const QString &n : names)
+                if (n.contains(QLatin1String("Welcome")) || n.contains(QLatin1String("First")) || n.contains(QLatin1String("Backup"))) {
+                    plat::focusWindowTitled(proc->processId(), n);
+                    break;
+                }
+#endif
             plat::pressKey(QStringLiteral("Return"));
             settle(2000);
         }
         // the desktop question, if it comes, is answered No (Escape)
+#ifdef Q_OS_WIN
+        for (const QString &n : windowNames(proc))
+            if (!n.contains(QLatin1String("Quillbinder")) || n.contains(QLatin1String("?"))) {
+                plat::focusWindowTitled(proc->processId(), n);
+                break;
+            }
+#endif
         plat::pressKey(QStringLiteral("Escape"));
         settle(1500);
         check(proc->state() == QProcess::Running || start == 3, QStringLiteral("start %1: the program runs").arg(start));

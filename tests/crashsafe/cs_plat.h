@@ -46,6 +46,9 @@ bool isRoot();   // Linux: the user is root; Windows: false
 
 // the titles of the visible windows of a program (xdotool search / getwindowname; EnumWindows)
 QStringList windowNames(qint64 pid);
+// (Windows 0.100.0) brings the process's window whose title contains part to the front (keys go to the foreground window
+// there); false when there is none. Linux: false (its keys go to the window under xdotool's own choice)
+bool focusWindowTitled(qint64 pid, const QString &part);
 // the id of the program's visible window whose title matches the regular expression (the first), "" for none
 QString findWindow(qint64 pid, const QString &titleRegex);
 void focusWindow(const QString &id);
