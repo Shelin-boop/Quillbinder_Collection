@@ -166,6 +166,22 @@ jobs:
                   -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      # zlib and Hunspell, which the program's CMake list needs (find_package(ZLIB)): the pinned pack of
+      # packaging/windows/win-packs.txt, as release-windows.yml takes it, found through the environment's CMAKE_PREFIX_PATH
+      # (Windows 0.100.0: the Transcription Model's second Windows build stopped at "Could NOT find ZLIB"). Its own step,
+      # before the add-on's commands, which get no token
+      - name: zlib and Hunspell (the pinned pack)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VCPKG_TRIPLET: x64-windows-static-md
+        run: |
+          : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
+          bash packaging/windows/win-vcpkg.sh
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
+          bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack
+          test -f hunspell-pack/include/zlib.h
+          echo "CMAKE_PREFIX_PATH=$(cygpath -w "$PWD/hunspell-pack")" >> "$GITHUB_ENV"
+
       - name: The folders kept between runs (their names)
         id: cache
         run: python -I tools/addon-entry.py cache "$ENTRY" "$SRC" --windows | tee -a "$GITHUB_OUTPUT"
