@@ -1115,8 +1115,8 @@ in). What is Windows' own:
   Windows' Credential Manager for this computer only. Hunspell 1.7.6 (before: 1.7.5). Live Sync refuses a junction
   on the way to a file as it refuses a symbolic link.
 - **Live Sync: a connection between two devices failed now and then** (both ends gave up after 10 seconds): the first
-  bytes of the other device could come before the encrypted channel was ready and were lost. They wait now. (Shared code:
-  Linux takes the fix with its next version.) File > Options > This Computer: the file types' line is one short
+  bytes of the other device could come before the encrypted channel was ready and were lost. They wait now. (Linux has
+  not shown it; it takes the same change with its next version.) File > Options > This Computer: the file types' line is one short
   line, the whole text its tool tip.
 
 For developers (nothing changes in the program): the engines, the encryption's libraries, ONNX Runtime and espeak-ng are

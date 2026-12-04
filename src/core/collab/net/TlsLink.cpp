@@ -332,12 +332,14 @@ void TlsLink::onConnected()
 
 void TlsLink::onReadyRead()
 {
-    // (2026-12-04, found by the Windows run) a server's link starts its channel in a queued call (onConnected): bytes that come
-    // before it stay in the socket, which onConnected reads then. Read here, they were lost: the client's first handshake
-    // message never reached the channel, and both ends ended with HANDSHAKE_TIMEOUT (Windows delivers the first bytes
-    // before the queued call now and then)
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) a server's link starts its channel in a queued call (onConnected): bytes that come before it stay in
+    // the socket, which onConnected reads then. Read here, they were lost: the client's first handshake message never reached
+    // the channel, and both ends ended with HANDSHAKE_TIMEOUT (Windows delivers the first bytes before the queued call now and
+    // then). Linux has not shown it (its loop runs the queued call first); it takes this with its next version (to-do list)
     if (st != State::Closed && !d->chan)
         return;
+#endif
     const QByteArray bytes = sock->readAll();
     if (st == State::Closed || !d->chan || bytes.isEmpty())
         return;
