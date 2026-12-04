@@ -126,7 +126,9 @@ def main():
             wait_until(held[1])
             press(held[0], True)
             held = None
-        rollover = nxt is not None and nxt != ch and rnd.random() < roll
+        # (Windows 0.100.0) no rollover: every Unicode key event is VK_PACKET, and Qt took a press during a held one for a repeat
+        # of the held key (the first system test on Windows: "everyWWiie aakee"); each key is released before the next
+        rollover = False
         if rollover:
             overlap = min(0.100, max(0.005, rnd.gauss(ov_mean, ov_sd)))
             held = (ch, t + gap + overlap)

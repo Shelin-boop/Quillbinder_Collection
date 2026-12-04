@@ -15,7 +15,7 @@ DIST=$(cd "$3" && pwd)
 OUT=$4
 mkdir -p "$OUT/tests"
 # the suites for Windows; more join as they are made to work here
-SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests qb_w4c_tests qb_v0602_tests qb_v0601_tests qb_v0650_tests qb_v0604_tests qb_v0700_tests qb_fuzz_tests qb_v0811_tests qb_v064_tests qb_v0611_tests qb_v0603_tests qb_v0812_tests qb_v0813_tests qb_v0900_tests qb_v0901_tests qb_v0902_tests qb_v0903_tests qb_v0904_tests qb_m7_tests qb_m8_tests qb_m9_tests qb_v018_tests qb_v0212_tests qb_v0402_tests qb_v0403_tests qb_v0605_tests qb_v0642_tests qb_v0910_tests qb_v0911_tests qb_v0913_tests qb_v0920_tests qb_m10_tests qb_v0930_tests qb_v0930b_tests qb_v0930c_tests qb_v0930d_tests qb_v0930e_tests qb_v0930f_tests qb_saveas_tests qb_notesplain_tests qb_mmoverview_tests qb_v0931_tests qb_v017_tests qb_v0940a_tests qb_v0940b_tests qb_v0940c_tests qb_v0940d_tests qb_v0940e_tests qb_v0950a_tests qb_v0950b_tests qb_v0950c_tests qb_v0950d_tests qb_v0950f_tests qb_v0950g_tests"
+SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests qb_w4c_tests qb_v0602_tests qb_v0601_tests qb_v0650_tests qb_v0604_tests qb_v0700_tests qb_fuzz_tests qb_v0811_tests qb_v064_tests qb_v0611_tests qb_v0603_tests qb_v0812_tests qb_v0813_tests qb_v0900_tests qb_v0901_tests qb_v0902_tests qb_v0903_tests qb_v0904_tests qb_m7_tests qb_m8_tests qb_m9_tests qb_v018_tests qb_v0212_tests qb_v0402_tests qb_v0403_tests qb_v0605_tests qb_v0642_tests qb_v0910_tests qb_v0911_tests qb_v0913_tests qb_v0920_tests qb_m10_tests qb_v0930_tests qb_v0930b_tests qb_v0930c_tests qb_v0930d_tests qb_v0930e_tests qb_v0930f_tests qb_saveas_tests qb_notesplain_tests qb_mmoverview_tests qb_v0931_tests qb_v017_tests qb_v0940a_tests qb_v0940b_tests qb_v0940c_tests qb_v0940d_tests qb_v0940e_tests qb_v0950a_tests qb_v0950b_tests qb_v0950c_tests qb_v0950d_tests qb_v0950f_tests qb_v0950g_tests qb_v060_tests qb_v0990b_tests qb_v0990c_tests qb_v0990d_tests qb_v0990e_tests qb_v0990f_tests qb_v0990g_tests qb_v0990h_tests qb_v0990j_tests qb_v0990k_tests qb_v0990l_tests qb_v0990m_tests qb_v0990n_tests qb_v0990o_tests qb_v0100a_tests qb_v0100b_tests qb_v0100c_tests qb_v0100e_tests qb_v0100f_tests qb_v0100g_tests qb_v0100h_tests qb_v0100i_tests qb_v0100j_tests qb_v0100k_tests qb_v0100l_tests qb_v0100n_tests qb_v0100o_tests qb_v0100p_tests qb_v0100r_tests qb_v0100s_tests qb_v0100t_tests qb_v0100u_tests qb_v0100x_tests qb_mmfmt_tests qb_welcdark_tests qb_ls1_tests qb_ls2_tests qb_ls3_tests qb_ls4_tests qb_ls5_tests qb_ls6_tests qb_ls7_tests qb_ls8_tests qb_ls9_tests qb_ls10_tests qb_lsroute_tests"
 # W4a (2026-11-11): suites written for Linux after W3, run to see where they stand on Windows; their failures are
 # reported ("explore") but do not count for the result until they are made to work here and move up to SUITES
 # (v0810 is left out: it needs the Linux fault shim, tests/faultshim.cpp, an LD_PRELOAD library)
@@ -46,6 +46,11 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 #   v062   the first start's backup page (Windows has no standard backup folder) and a PDF read with poppler's tools
 #   v0641  all 25 checks it reached passed; typing in the 1,000-row table ran into the 5 minute limit
 #   v0810, audit1  not tried: they start child runs with the Linux fault library (tests/faultshim.cpp, LD_PRELOAD)
+# Windows 0.100.0: not on Windows, and why:
+#   secwatch, deps, verlines, addonentry, stshard, models5, models6, models7, v0100q  Python checks of the repository's
+#          tools, pins and workflow files, not of the program: the same files on every system, checked by Linux's full test
+#   v0100d not built: the key store's wait on the session bus (KWallet, the Secret Service); Windows' Credential Manager
+#          answers inside the program and has no such wait
 # 0.91.0 (2026-11-13): v0910 (backups straight in the backup folder, the seven toolbars and the icon bar) passed its
 # first run here (run of 1614366, 32 checks) and is counted above.
 # 0.91.1 (2026-11-14): v0911 (toolbars rearranged freely) passed here (run of 447b9cd, 42 checks; its first run had one
@@ -71,6 +76,14 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 # AppImage's move and the application menu of the Linux desktop: Windows has neither).
 # Windows 0.95.0: the suites of Linux 0.95.0 counted from their first run here: v0950a to v0950d, v0950f, v0950g (v0950b
 # leaves out the AppImage's move and menu entry; v0950g stages and installs the nine dictionary add-ons here too).
+# Windows 0.100.0 (first full run): the suites of 0.99.0 and 0.100.0, tried here once; those that pass, or pass after a
+# Windows fix, move up to SUITES, the rest get their reason in the list above. After the second full run all of them are
+# counted. Their checks that are Linux's own and have a Windows form here: v0990e (the key ring's POSIX modes: on Windows
+# the data folder's access list; readelf and nm: dumpbin), v0990h (the engines' release v<version>-windows-<label> and
+# <id>-windows.qbpkg; the Linux package recipes addons/<id>/stage.sh: Windows makes them with win-addons.sh), v0990d (the
+# outside converter is a shell script: its Cancel check stays Unix's), v0990l (the upright window as tall as the
+# screen allows), v0930e and v060 (the README's links of each system; CR LF in the checkout), ls3 and ls4 (links made with
+# mklink: a symbolic link to a folder, or a junction, which Live Sync refuses as well).
 EXPLORE=""
 # D2 (Windows 0.91.3): QB_WIN_SUITES (packaging/windows/win-ci.sh, from "[suites: ...]" in a commit message) runs only
 # the suites it names, as the runner prints them (qb_tests, ui, v0913 ...); a name of no suite fails the run
@@ -140,36 +153,8 @@ fi
 rm -rf "$fonts"
 
 # the runner's screen is 1024 x 768, smaller than the windows of many checks (1400 x 950): an
-# attempt at 1920 x 1080 (ChangeDisplaySettings); the line says what the screen is afterwards
-cat > "$OUT/screen.ps1" <<'PS'
-Add-Type -TypeDefinition @'
-using System; using System.Runtime.InteropServices;
-public static class D {
-  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-  public struct DEVMODE {
-    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
-    public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra; public int dmFields;
-    public int dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
-    public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
-    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
-    public short dmLogPixels; public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
-    public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
-  }
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool EnumDisplaySettings(string d, int m, ref DEVMODE dm);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int ChangeDisplaySettings(ref DEVMODE dm, int f);
-}
-'@
-$dm = New-Object D+DEVMODE
-$dm.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($dm)
-[void][D]::EnumDisplaySettings($null, -1, [ref]$dm)
-$before = "$($dm.dmPelsWidth) x $($dm.dmPelsHeight)"
-$dm.dmPelsWidth = 1920; $dm.dmPelsHeight = 1080; $dm.dmFields = 0x180000
-$rc = [D]::ChangeDisplaySettings([ref]$dm, 0)
-[void][D]::EnumDisplaySettings($null, -1, [ref]$dm)
-"screen: $before -> $($dm.dmPelsWidth) x $($dm.dmPelsHeight) (ChangeDisplaySettings $rc)"
-PS
-powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$OUT/screen.ps1")" 2>&1 | tr -d '\r' | tail -3
-rm -f "$OUT/screen.ps1"
+# attempt at 1920 x 1080 (packaging/windows/win-screen.sh); the line says what the screen is afterwards
+bash "$ROOT/packaging/windows/win-screen.sh"
 
 # the dictionaries beside the test programs (the program finds them beside itself)
 rm -rf "$BUILD/tests/dictionaries" && cp -r "$DIST/dictionaries" "$BUILD/tests/dictionaries"
@@ -229,10 +214,16 @@ for s in $SUITES $EXPLORE; do
     # program it starts, build\data); the child processes get it too
     rm -rf "$BUILD/tests/data-$name"
     export QB_DATA_DIR="$(cygpath -m "$(cd "$BUILD/tests" && pwd)/data-$name")" # absolute: the suites run in build\tests
+    unset QB_AI_ENGINE_LIB QB_LS_TRACE
+    # (Windows 0.100.0) Live Sync's suites with several services in one process: the services' trace in the suite's text
+    case "$name" in ls1|ls5|ls9|ls10|v0100u) export QB_LS_TRACE=1 ;; esac
     # W4c: the speech add-on's suite in a data folder named with letters outside ASCII (as C:\Users\Jürgen\...)
     if [ "$name" = w4c ]; then
-        rm -rf "$BUILD/tests/data-$name Prüfung Ä ß"
-        export QB_DATA_DIR="$QB_DATA_DIR Prüfung Ä ß"
+        rm -rf "$BUILD/tests/data-$name Prüfung Ä ß Проверка"
+        export QB_DATA_DIR="$QB_DATA_DIR Prüfung Ä ß Проверка"   # (Windows 0.100.0: Cyrillic, outside code page 1252)
+        # (Windows 0.100.0) recognition through the AI engine built with the program (qbai.dll and the engine pack's DLLs)
+        # (absolute: the suite runs in build\tests; run 4 gave a relative path, which did not lead to the engine from there)
+        [ -f "$BUILD/qbai/qbai.dll" ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$(cd "$BUILD" && pwd)/qbai/qbai.dll")"
     fi
     start=$(date +%s)
     limit=900
@@ -240,13 +231,30 @@ for s in $SUITES $EXPLORE; do
     ( cd "$BUILD/tests" && timeout $limit "./$s.exe" "$(cygpath -w "$shots")" > "$OUT/tests/$name.txt" 2>&1 )
     rc=$?
     t=$(( $(date +%s) - start ))
+    # (Windows 0.100.0) a program that does not start at all (127: a DLL it needs is not found): name the missing DLLs
+    if [ $rc -eq 127 ] && [ ! -s "$OUT/tests/$name.txt" ] && command -v dumpbin.exe > /dev/null; then
+        for dll in $(dumpbin.exe -nologo -dependents "$(cygpath -w "$exe")" | tr -d '\r' | grep -iE '^ +[^ ]+\.dll$' | grep -viE '^ *api-ms-'); do
+            [ -f "$BUILD/tests/$dll" ] || [ -f "$(cygpath -u "$QT")/bin/$dll" ] || [ -f "/c/Windows/System32/$dll" ] \
+                || echo "missing DLL: $dll" >> "$OUT/tests/$name.txt"
+        done
+        # (Windows 0.100.0, run 3: no DLL was missing) Windows' own reason, and what Defender found lately
+        # (run 4: cmd said nothing) the exit status in hex: C0000135 a DLL not found, C0000139 an entry point missing in a DLL,
+        # C000007B a DLL of the wrong kind
+        ( cd "$BUILD/tests" && timeout 120 powershell -NoProfile -Command "\$p = Start-Process -FilePath '.\\$s.exe' -ArgumentList '$(cygpath -w "$shots")' -NoNewWindow -PassThru -Wait; 'exit status: 0x{0:X8}' -f \$p.ExitCode" 2>&1 | head -5 | sed 's/^/start: /' ) >> "$OUT/tests/$name.txt"
+        powershell -NoProfile -Command "Get-MpThreatDetection | Sort-Object InitialDetectionTime | Select-Object -Last 3 | ForEach-Object { \$_.InitialDetectionTime.ToString('s') + ' ' + (\$_.Resources -join ',') }" 2>&1 \
+            | head -5 | sed 's/^/defender: /' >> "$OUT/tests/$name.txt"
+        ls -la "$exe" | sed 's/^/file: /' >> "$OUT/tests/$name.txt"
+    fi
     out=$(tr -d '\r' < "$OUT/tests/$name.txt")
     pass=$(grep -c '^PASS' <<< "$out")
     fail=$(grep -c '^FAIL' <<< "$out")
     last=$(grep -E '[0-9]+ failure\(s\)' <<< "$out" | tail -1)
     echo "$name rc=$rc pass=$pass fail=$fail time=${t}s ${last:-no end line}$([ $explore -eq 1 ] && echo ' (explore)')"
     grep '^FAIL' <<< "$out" | head -40 | sed "s/^/  $name /"
-    if [ $rc -ne 0 ]; then
+    # (Windows 0.100.0, audit WINwintest-4) a suite counts as passed only with exit status 0, its end line "0 failure(s)" and
+    # at least one check; ending early with status 0 is a failure too
+    if [ $rc -ne 0 ] || ! grep -qE "(^|[^0-9])0 failure\\(s\\)" <<< "$last" || [ "$pass" -eq 0 ]; then
+        [ $rc -eq 0 ] && echo "  $name: counted as failed (end line: ${last:-none}, checks passed: $pass)"
         if [ $explore -eq 1 ]; then xbad=$((xbad + 1)); else bad=$((bad + 1)); fi
     fi
     # screenshots stay small: only the first 30 of a suite

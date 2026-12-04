@@ -31,6 +31,7 @@
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/ProjectCrypto.h"
 
+#include <chrono>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -104,9 +105,14 @@ static bool writeBytes(const QString &path, const QByteArray &b)
 }
 static qint64 monoNs()
 {
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) the same clock through the C++ library (MSVC has no clock_gettime)
+    return qint64(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+#else
     timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return qint64(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+#endif
 }
 
 static Project *g_project = nullptr; // the host's project of the world under test: where its snapshots are
@@ -284,8 +290,15 @@ static void testBackupDuringCommits()
     // the copy itself: whole at one commit, made by links
     {
         const FreezeResult f = HostBackup::freeze(w.host.get(), w.hostFolder + "/livesync", false, nullptr);
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) copies, not hard links: a file of the copy that the backup holds open would keep the host from
+        // replacing the original (a name of a file opened without delete sharing cannot be removed there)
+        check(f.ok && f.seq == w.host->seq() && f.linked == 0 && f.copied > 0, QStringLiteral("the copy is made by copies and holds the commit the host is at"),
+              QString::number(f.linked) + "/" + QString::number(f.copied) + " " + f.why);
+#else
         check(f.ok && f.seq == w.host->seq() && f.linked > 0 && f.copied == 0, QStringLiteral("the copy is made by hard links and holds the commit the host is at"),
               QString::number(f.linked) + "/" + QString::number(f.copied) + " " + f.why);
+#endif
         const bool same = [&] {
             QMap<QString, QString> got = filesOf(f.folder), want = w.states.value(f.seq);
             return got == want;

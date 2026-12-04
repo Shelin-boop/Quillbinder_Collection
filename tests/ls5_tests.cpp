@@ -456,16 +456,19 @@ static std::unique_ptr<Dev> makeDev(const QString &tmp, const QString &name, boo
 static bool pair(Dev &host, Dev &guest, QString *codeA = nullptr, QString *codeB = nullptr)
 {
     QString ca, cb;
+    QObject ctx;   // (the connections end with this call: a later pairing must not write into this one's variables)
     bool fh = false, fg = false, okh = false, okg = false;
-    QObject::connect(host.svc.get(), &Service::pairingCodeReady, host.svc.get(), [&](const QString &c, const QString &, bool) { ca = c; });
-    QObject::connect(guest.svc.get(), &Service::pairingCodeReady, guest.svc.get(), [&](const QString &c, const QString &, bool) { cb = c; });
-    QObject::connect(host.svc.get(), &Service::pairingFinished, host.svc.get(), [&](bool ok, const QString &) { fh = true; okh = ok; });
-    QObject::connect(guest.svc.get(), &Service::pairingFinished, guest.svc.get(), [&](bool ok, const QString &) { fg = true; okg = ok; });
+    QObject::connect(host.svc.get(), &Service::pairingCodeReady, &ctx, [&](const QString &c, const QString &, bool) { ca = c; });
+    QObject::connect(guest.svc.get(), &Service::pairingCodeReady, &ctx, [&](const QString &c, const QString &, bool) { cb = c; });
+    QObject::connect(host.svc.get(), &Service::pairingFinished, &ctx, [&](bool ok, const QString &) { fh = true; okh = ok; });
+    QObject::connect(guest.svc.get(), &Service::pairingFinished, &ctx, [&](bool ok, const QString &) { fg = true; okg = ok; });
     if (!host.svc->openPairing())
         return false;
     guest.svc->pairWith("127.0.0.1", host.svc->port());
-    if (!waitFor([&] { return !ca.isEmpty() && !cb.isEmpty(); }))
+    if (!waitFor([&] { return !ca.isEmpty() && !cb.isEmpty(); })) {
+        std::printf("      no codes: '%s' '%s'\n", qPrintable(ca), qPrintable(cb));
         return false;
+    }
     if (codeA)
         *codeA = ca;
     if (codeB)
@@ -1147,8 +1150,12 @@ static void testScreens(const QString &tmp)
     QString codeB;
     QObject::connect(&cb, &livesync::LiveSyncControl::pairingCode, [&](const QString &, const QString &c) { codeB = c; });
     bool pairedA = false, pairedB = false;
-    QObject::connect(&ca, &livesync::LiveSyncControl::pairingFinished, [&](bool ok, const QString &) { pairedA = ok; });
-    QObject::connect(&cb, &livesync::LiveSyncControl::pairingFinished, [&](bool ok, const QString &) { pairedB = ok; });
+    QString whyA, whyB;   // (the reasons, for the failure's detail)
+    QObject::connect(&ca, &livesync::LiveSyncControl::pairingFinished, [&](bool ok, const QString &r) { pairedA = ok; whyA = r; });
+    QObject::connect(&cb, &livesync::LiveSyncControl::pairingFinished, [&](bool ok, const QString &r) { pairedB = ok; whyB = r; });
+    QStringList noticesA, noticesB;
+    QObject::connect(A->svc.get(), &Service::notice, A->svc.get(), [&](const QString &n) { noticesA << n; });
+    QObject::connect(B->svc.get(), &Service::notice, B->svc.get(), [&](const QString &n) { noticesB << n; });
     useA();
     livesync::PairingDialog *pd = livesync::showPairingDialog(&wa);
     auto *open = pd->findChild<QPushButton *>("pairOpenWindow");
@@ -1159,7 +1166,12 @@ static void testScreens(const QString &tmp)
     check(A->svc->pairingOpen(), QStringLiteral("Open the Pairing Window opens it on the first device"));
     cb.pairWithAddress("127.0.0.1:" + QString::number(A->svc->port()));
     auto *codeLabel = pd->findChild<QLabel *>("pairCode");
-    check(waitFor([&] { return !codeB.isEmpty() && codeLabel && !codeLabel->text().trimmed().isEmpty(); }, 15000), QStringLiteral("both programs show a code"));
+    check(waitFor([&] { return !codeB.isEmpty() && codeLabel && !codeLabel->text().trimmed().isEmpty(); }, 15000), QStringLiteral("both programs show a code"),
+          QStringLiteral("code B '%1', shown '%2', A open %3, port %4, finished A '%5' B '%6', notices A [%7] B [%8]")
+              .arg(codeB, codeLabel ? codeLabel->text() : QStringLiteral("-"))
+              .arg(int(A->svc->pairingOpen()))
+              .arg(A->svc->port())
+              .arg(whyA, whyB, noticesA.join(QLatin1String("; ")), noticesB.join(QLatin1String("; "))));
     QString shown = codeLabel ? codeLabel->text() : QString();
     shown.remove(QRegularExpression(QStringLiteral("[^0-9]")));
     codeB.remove(QRegularExpression(QStringLiteral("[^0-9]")));

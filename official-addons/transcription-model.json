@@ -20,8 +20,8 @@
     ]
   },
   "windows": {
-    "commit": "ccd10bc07269eb5189cacd24b1de1b1f8ab52acd",
-    "reviewed": "2026-12-02",
+    "commit": "6acd69d343f4d19405a5f7c37bd6d72178173aa0",
+    "reviewed": "2026-12-04",
     "build": {
       "steps": [
         "cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=\"$QT_DIR\" -DQB_BUILD_TESTS=OFF",

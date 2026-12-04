@@ -190,10 +190,17 @@ void caseC12()
     check(!QFileInfo::exists(QFileInfo(addonsRoot).absolutePath() + QStringLiteral("/escaped.txt")), QStringLiteral("... nothing was written outside the add-on folder"));
     // another system's libraries
     addons::Manifest win = m;
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) on Windows the other system is Linux: a package with a Linux library and no platform (as Linux's are)
+    win.id = QStringLiteral("cs-linux");
+    refused(QStringLiteral("an add-on for another system"),
+            makePackage(ctx().work + QStringLiteral("/linux.qbpkg"), win, {{QStringLiteral("plugins/libqb-thing.so"), QByteArray("\x7f" "ELF")}}));
+#else
     win.id = QStringLiteral("cs-windows");
     win.platform = QStringLiteral("windows-x64");
     refused(QStringLiteral("an add-on for another system"),
             makePackage(ctx().work + QStringLiteral("/windows.qbpkg"), win, {{QStringLiteral("tool/thing.dll"), QByteArray("MZ")}}));
+#endif
     // a program update for another runtime, and one of a lower version
     addons::Manifest core = m;
     core.id = QStringLiteral("core");

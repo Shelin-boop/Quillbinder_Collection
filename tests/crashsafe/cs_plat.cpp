@@ -2,10 +2,14 @@
 // unchanged; the Windows half (Q_OS_WIN) is compiled by the Windows run only and uses no POSIX header.
 #include "cs_plat.h"
 
+#include <atomic>
+#include <thread>
+
 #include "cs.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
@@ -231,6 +235,41 @@ bool isRoot()
 #endif
 }
 
+bool focusWindowTitled(qint64 pid, const QString &part)
+{
+#ifdef Q_OS_WIN
+    for (HWND h : windowsOf(pid))
+        if (titleOf(h).contains(part)) {
+            focusWindow(QString::number(reinterpret_cast<quintptr>(h)));
+            settle(300);
+            return true;
+        }
+    return false;
+#else
+    Q_UNUSED(pid);
+    Q_UNUSED(part);
+    return false;
+#endif
+}
+
+bool returnToWindowTitled(qint64 pid, const QString &part)
+{
+#ifdef Q_OS_WIN
+    for (HWND h : windowsOf(pid))
+        if (titleOf(h).contains(part)) {
+            const UINT scan = MapVirtualKeyW(VK_RETURN, MAPVK_VK_TO_VSC);
+            PostMessageW(h, WM_KEYDOWN, VK_RETURN, LPARAM(1 | (scan << 16)));
+            PostMessageW(h, WM_KEYUP, VK_RETURN, LPARAM(1 | (scan << 16) | (1u << 30) | (1u << 31)));
+            return true;
+        }
+    return false;
+#else
+    Q_UNUSED(pid);
+    Q_UNUSED(part);
+    return false;
+#endif
+}
+
 QStringList windowNames(qint64 pid)
 {
 #ifdef Q_OS_WIN
@@ -270,9 +309,11 @@ void focusWindow(const QString &id)
     HWND h = reinterpret_cast<HWND>(quintptr(id.toULongLong()));
     if (!h)
         return;
-    // Windows lets a program take the foreground only after a key press of its own: a tap on Alt allows it
-    keybd_event(VK_MENU, 0, 0, 0);
-    keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0);
+    // Windows lets a program take the foreground only after an input event of its own. (Windows 0.100.0) A key that nothing
+    // reads (VK_NONAME): a tap on Alt, used before, put a window that was in front already into its menu bar, and the typing
+    // that followed went to the menus (the first system test on Windows: "handled 0")
+    keybd_event(VK_NONAME, 0, 0, 0);
+    keybd_event(VK_NONAME, 0, KEYEVENTF_KEYUP, 0);
     if (IsIconic(h))
         ShowWindow(h, SW_RESTORE);
     BringWindowToTop(h);
@@ -384,20 +425,31 @@ void screenshot(const QString &file)
 bool dragMouse(const QPoint &a, const QPoint &b)
 {
 #ifdef Q_OS_WIN
-    // the same movements as the xdotool call of the Linux harness, with the event loop running between them (the
-    // program that is dragged in is this process)
+    // the same movements as the xdotool call of the Linux harness. (Windows 0.100.0) They come from a thread of their own, as
+    // xdotool is a program of its own: a drag's own loop (OLE's DoDragDrop, started by the press and the first move) holds
+    // the window's thread until the button is up, so moves sent from that thread never came (S-B02 hung for 540 s)
     const QPoint mid = (a + b) / 2;
-    SetCursorPos(a.x(), a.y());
-    settle(200);
-    sendMouse(MOUSEEVENTF_LEFTDOWN);
-    settle(200);
-    SetCursorPos(a.x() + 12, a.y() + 12);
-    settle(300);
-    SetCursorPos(mid.x(), mid.y());
-    settle(300);
-    SetCursorPos(b.x(), b.y());
-    settle(400);
-    sendMouse(MOUSEEVENTF_LEFTUP);
+    std::atomic<bool> moved{false};
+    std::thread mover([a, b, mid, &moved] {
+        SetCursorPos(a.x(), a.y());
+        ::Sleep(200);
+        sendMouse(MOUSEEVENTF_LEFTDOWN);
+        ::Sleep(200);
+        SetCursorPos(a.x() + 12, a.y() + 12);
+        ::Sleep(300);
+        SetCursorPos(mid.x(), mid.y());
+        ::Sleep(300);
+        SetCursorPos(b.x(), b.y());
+        ::Sleep(400);
+        sendMouse(MOUSEEVENTF_LEFTUP);
+        ::Sleep(200);
+        moved = true;
+    });
+    QElapsedTimer t;
+    t.start();
+    while (!moved && t.elapsed() < 20000)
+        settle(50);
+    mover.join();
     settle(400);
     return true;
 #else
@@ -441,7 +493,9 @@ QString notOnThisPlatform(const QString &caseId)
         return QStringLiteral("the driver of real programs (LD_PRELOAD)");
     return list.value(caseId);
 #else
-    Q_UNUSED(caseId);
+    // Windows 0.100.0: the cases of Windows' own (cs_win0100.cpp)
+    if (caseId.startsWith(QLatin1String("W-")))
+        return QStringLiteral("a case of Windows' own");
     return QString();
 #endif
 }

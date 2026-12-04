@@ -2,6 +2,8 @@
 // S-K05), section 6.2. S-W15 and S-W18 are in stage 1 (cs_cases.cpp).
 #include "cs.h"
 
+#include <QFontInfo>
+
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
 #include "compile/DocxWriter.h"
@@ -916,8 +918,17 @@ void caseSK01()
     check(pt.contains(QLatin1String("#")) && pt.contains(QLatin1String("this cannot be")), QStringLiteral("the PDF holds the separator and the thoughts"));
     const QString xml = QString::fromUtf8(zipFile(docx, QStringLiteral("word/document.xml")));
     check(xml.contains(QLatin1String("<w:i/>")) || xml.contains(QLatin1String("<w:i ")), QStringLiteral("the Word file has the italics"));
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) "monospace" is Windows' own fixed-width family there (Courier New), not DejaVu Sans Mono
+    const QString mono = QFontInfo(QFont(QStringLiteral("monospace"))).family();
+    const QString both = xml + QString::fromUtf8(zipFile(docx, QStringLiteral("word/styles.xml")));
+    check(both.contains(mono) || both.contains(QLatin1String("Courier")) || both.contains(QLatin1String("Consolas"))
+              || both.contains(QLatin1String("monospace")),
+          QStringLiteral("the Word file keeps the monospace font of the text message"), mono);
+#else
     check(xml.contains(QLatin1String("DejaVu Sans Mono")) || QString::fromUtf8(zipFile(docx, QStringLiteral("word/styles.xml"))).contains(QLatin1String("Mono")),
           QStringLiteral("the Word file keeps the monospace font of the text message"));
+#endif
     check(epubText(epub).contains(QLatin1String("this cannot be")), QStringLiteral("the e-book holds the chapter"));
     for (BinderItem *it : p->allItems())
         it->includeInCompile = true;
@@ -1179,9 +1190,18 @@ void caseSK04()
             const QString pdf = compileDraft(p, QStringLiteral("pdf"), ctx().dir + QStringLiteral("/pictures-%1.pdf").arg(fx));
             const QString docx = compileDraft(p, QStringLiteral("docx"), ctx().dir + QStringLiteral("/pictures-%1.docx").arg(fx));
             const QString epub = compileDraft(p, QStringLiteral("epub"), ctx().dir + QStringLiteral("/pictures-%1.epub").arg(fx));
+#ifdef Q_OS_WIN
+            // (Windows 0.100.0) no poppler there: the PDF's image objects counted in its bytes (Qt's PDF writer names each one)
+            const QByteArray pdfBytes = [&] {
+                QFile f(pdf);
+                return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+            }();
+            const int inPdf = int(pdfBytes.count("/Subtype /Image") + pdfBytes.count("/Subtype/Image"));
+#else
             int rc = -1;
             const QString list = runTool(QStringLiteral("pdfimages"), {QStringLiteral("-list"), pdf}, &rc, 30000);
             const int inPdf = qMax(0, int(list.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size()) - 2);
+#endif
             ZipReader z(docx);
             int inDocx = 0;
             for (const QString &n : z.fileNames())

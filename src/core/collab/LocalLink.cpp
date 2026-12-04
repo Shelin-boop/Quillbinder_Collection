@@ -5,6 +5,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <vector>
+#endif
 
 #if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
 #include <sys/socket.h>
@@ -32,6 +36,38 @@ static bool peerIsSelf(QLocalSocket *s)
     if (::getsockopt(static_cast<int>(fd), SOL_SOCKET, SO_PEERCRED, &cr, &len) != 0)
         return false;
     return cr.uid == ::geteuid();
+#elif defined(Q_OS_WIN)
+    // Windows 0.100.0 (audit WINwincode-3): named pipes are one namespace for every user of the computer, and another account
+    // could create this pipe first: the process at the other end must run as this process's user (its token's SID)
+    const HANDLE pipe = reinterpret_cast<HANDLE>(s->socketDescriptor());
+    if (!pipe || pipe == INVALID_HANDLE_VALUE)
+        return false;
+    ULONG pid = 0;
+    if (!::GetNamedPipeServerProcessId(pipe, &pid))
+        return false;
+    if (pid == ::GetCurrentProcessId() && !::GetNamedPipeClientProcessId(pipe, &pid))   // this end is the server
+        return false;
+    auto userSid = [](HANDLE process, std::vector<char> *buf) {
+        HANDLE token = nullptr;
+        if (!::OpenProcessToken(process, TOKEN_QUERY, &token))
+            return false;
+        DWORD need = 0;
+        ::GetTokenInformation(token, TokenUser, nullptr, 0, &need);
+        buf->resize(need ? need : 1);
+        const bool ok = need && ::GetTokenInformation(token, TokenUser, buf->data(), need, &need);
+        ::CloseHandle(token);
+        return ok;
+    };
+    std::vector<char> own, other;
+    if (!userSid(::GetCurrentProcess(), &own))
+        return false;
+    const HANDLE proc = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!proc)
+        return false;
+    const bool got = userSid(proc, &other);
+    ::CloseHandle(proc);
+    return got && ::EqualSid(reinterpret_cast<TOKEN_USER *>(own.data())->User.Sid,
+                             reinterpret_cast<TOKEN_USER *>(other.data())->User.Sid);
 #else
     Q_UNUSED(s);
     return true;

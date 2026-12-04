@@ -208,6 +208,9 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-Z03"), QStringLiteral("Encryption: an encrypted project synced, conflict copies"), 60, 60, QString(), caseSZ03, false},
         {QStringLiteral("S-Z04"), QStringLiteral("Encryption: the recovery key alone opens the project"), 45, 45, QString(), caseSZ04, false},
         {QStringLiteral("S-Z05"), QStringLiteral("Encryption: a wrong passphrase, a wrong key, keys of the wrong kind"), 60, 60, QString(), caseSZ05, false},
+        // Windows 0.100.0: Windows' own (SKIP on Linux)
+        {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
+        {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
         {QStringLiteral("S-Z07"), QStringLiteral("Encryption: a Scrivener project with encrypted backups"), 45, 45, QString(), caseSZ07, false},
         {QStringLiteral("S-Z08"), QStringLiteral("Encryption: the passphrase from the key store"), 45, 45, QString(), caseSZ08, false},

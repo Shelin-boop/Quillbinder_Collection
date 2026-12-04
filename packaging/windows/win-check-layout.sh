@@ -22,9 +22,14 @@ run() { # <folder> <seconds> <output file> <args...>
     ( cd "$dir" && QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout "$secs" ./quillbinder.exe "$@" > "$out" 2>&1 )
 }
 count_addons() { ls -d "$ADDONS"/*/ 2>/dev/null | wc -l; }
-expected=$(ls "$FULL/full-addons"/*.qbpkg | wc -l)
 # (Windows 0.95.0) the update bundle carries every add-on but the spelling dictionaries (packaging/windows/win-ci.sh)
-bundled=$(ls "$FULL/full-addons"/*.qbpkg | grep -vc '/dictionary-')
+# (Windows 0.100.0) the program's parts in builtin-addons\ are installed at every first start of a version as well; the bundle's
+# add-on count comes from win-ci.sh (QB_BUNDLE_N), since the full version no longer holds the same set
+parts=$(ls "$MAIN/builtin-addons"/*.qbpkg 2>/dev/null | wc -l)
+expected=$(( $(ls "$FULL/full-addons"/*.qbpkg | wc -l) + parts ))
+# (the parts come at the first real start: an install by hand, as here, runs the program as it is, as Linux 0.100.0 does)
+bundled=${QB_BUNDLE_N:-0}
+[ "$parts" -ge 12 ] && pass main-parts || fail main-parts "$parts packages in builtin-addons"
 
 # ---- main: dictionaries, nothing that is not needed, no add-ons
 dics=$(ls "$MAIN/dictionaries"/*.dic 2>/dev/null | wc -l)

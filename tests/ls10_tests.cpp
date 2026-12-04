@@ -403,13 +403,35 @@ static void testMesh(const QString &tmp)
         // the higher one): the forged message is sent that way, so that it is read and not dropped as a duplicate
         Dev &to = t.B->deviceId() > t.C->deviceId() ? *t.B : *t.C;
         Dev &as = &to == t.B.get() ? *t.C : *t.B;
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) the mesh first settles there: a direct link that the checks above closed is dialled again, and a
+        // forged link that met that dial was closed as DUPLICATE before its message was read (Linux's timing is the other
+        // way round: there the wait made the forged link the duplicate)
+        waitFor([] { return false; }, 2000);
+        waitFor([&] { return to.svc->directLinks(t.uuid).contains(as.deviceId()) && as.svc->directLinks(t.uuid).contains(to.deviceId()); }, 8000);
+#endif
         const auto before = to.svc->addressesOf(as.deviceId());
         QJsonObject rec{{"device", as.deviceId()}, {"name", as.name}, {"port", 9}, {"addrs", QJsonArray{"10.9.9.9"}}, {"at", double(QDateTime::currentSecsSinceEpoch() + 5000)}, {"sig", "AAAA"}};
-        TlsLink *l = TlsLink::connectTo("127.0.0.1", to.svc->port(), as.id.get(), net::TrustPolicy::pinned(to.id->pin()));
-        waitFor([&] { return l->state() == net::Link::State::Ready; }, 5000);
-        l->send(net::Frame::json(proto::make(proto::T::PRESENCE, t.uuid, {{"rec", rec}})));
-        waitFor([] { return false; }, 1000);
-        const bool read = l->state() == net::Link::State::Ready; // (taken as the direct link: its first message was read)
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0, full run 8) even after the settling a re-dial could still meet the forged link there: a forged
+        // link closed as DUPLICATE before its message was read is sent again (its message was not read, so it proves nothing)
+        const int tries = 4;
+#else
+        const int tries = 1;
+#endif
+        TlsLink *l = nullptr;
+        bool read = false;
+        for (int attempt = 0; attempt < tries && !read; ++attempt) {
+            if (l) {
+                delete l;
+                waitFor([] { return false; }, 1500);
+            }
+            l = TlsLink::connectTo("127.0.0.1", to.svc->port(), as.id.get(), net::TrustPolicy::pinned(to.id->pin()));
+            waitFor([&] { return l->state() == net::Link::State::Ready; }, 5000);
+            l->send(net::Frame::json(proto::make(proto::T::PRESENCE, t.uuid, {{"rec", rec}})));
+            waitFor([] { return false; }, 1000);
+            read = l->state() == net::Link::State::Ready; // (taken as the direct link: its first message was read)
+        }
         const auto after = to.svc->addressesOf(as.deviceId());
         bool bogus = false;
         for (const auto &a : after)
@@ -506,7 +528,8 @@ static void testLocks(const QString &tmp)
         return;
     }
     check(waitFor([&] { return t.B->svc->directLinks(t.uuid).contains(t.C->deviceId()) && t.C->svc->directLinks(t.uuid).contains(t.B->deviceId()); }, 20000),
-          QStringLiteral("the clients have found each other"));
+          QStringLiteral("the clients have found each other"),
+          QStringLiteral("B links [%1], C links [%2]").arg(t.B->svc->directLinks(t.uuid).join(QLatin1Char(' ')), t.C->svc->directLinks(t.uuid).join(QLatin1Char(' '))));
     ClientSession *cb = t.B->svc->clientSession(t.uuid), *cc = t.C->svc->clientSession(t.uuid), *ch = t.H->svc->clientSession(t.uuid);
     cb->lock({"doc:" + t.m.ch1});
     cc->lock({"doc:" + t.m.ch2});
@@ -781,8 +804,15 @@ static void testStopShare(const QString &tmp)
         Registry reg(d.dir);
         return !d.svc->clientSession(t.uuid) && !d.svc->isHosting(t.uuid) && reg.find(t.uuid, &e) && e.stopped;
     };
+    auto stateOf = [&](Dev &d) {
+        RegistryEntry e;
+        Registry reg(d.dir);
+        const bool found = reg.find(t.uuid, &e);
+        return QStringLiteral("session %1 hosting %2 entry %3 stopped %4").arg(int(d.svc->clientSession(t.uuid) != nullptr)).arg(int(d.svc->isHosting(t.uuid))).arg(int(found)).arg(int(found && e.stopped));
+    };
     check(waitFor([&] { return endedAt(*t.B) && endedAt(*t.C); }, 8000),
-          QStringLiteral("both other devices end their part at once: no session, the registry marks the project as stopped"));
+          QStringLiteral("both other devices end their part at once: no session, the registry marks the project as stopped"),
+          QStringLiteral("B: %1; C: %2; B's notices [%3]").arg(stateOf(*t.B), stateOf(*t.C), notesB.join(QLatin1String("; "))));
     check(!Project::resolveProjectFile(t.replicaB).isEmpty() && !Project::resolveProjectFile(t.replicaC).isEmpty(),
           QStringLiteral("... and keep their copies as projects of their own"));
     {

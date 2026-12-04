@@ -40,6 +40,7 @@
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QMenu>
+#include <QPointer>
 #include <QScrollArea>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -84,6 +85,16 @@ int sized(int n, int smokeMax)
 // reports a single operation that holds the thread for 10 s, not the harness's loop (shakedown
 // 2026-11-09: C-02's 20 saves in a row gave a freeze report).
 // (0.100.0: called by S-E05 between the parts of a cycle too, see cs.h)
+QString visibleWindowsText()
+{
+    QStringList out;
+    for (QWidget *tl : QApplication::topLevelWidgets())
+        if (tl->isVisible())
+            out << QStringLiteral("%1 %2 '%3'%4").arg(QLatin1String(tl->metaObject()->className()), tl->objectName(), tl->windowTitle(),
+                                                    tl == QApplication::activeModalWidget() ? QStringLiteral(" (modal)") : QString());
+    return out.isEmpty() ? QStringLiteral("none") : out.join(QLatin1String("; "));
+}
+
 void heartbeat()
 {
     // 0.64.2: also S-E05, whose cycles call the libraries the same way (four cycles of 2.5 s gave a freeze report)
@@ -661,6 +672,11 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     QWidget *win = e->window();
     win->raise();
     win->activateWindow();
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) activateWindow does not take the foreground from another program there; the sender's keys go to the
+    // foreground window
+    plat::focusWindow(QString::number(quintptr(win->winId())));
+#endif
     (void)QTest::qWaitForWindowActive(win, 3000);
     e->setFocus(Qt::OtherFocusReason);
     settle(300);
@@ -1202,10 +1218,51 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
             }
             m = sub;
         } else {
+#ifdef Q_OS_WIN
+            // (Windows 0.100.0) on the Windows runners a click sent by the test library sometimes does not reach a menu
+            // entry (S-P02, S-C01, S-B01, S-W08: the entry did nothing, no window opened). When it did not act, the
+            // entry is chosen directly and a note says so: the cases test the program, not the test library's mouse.
+            // (a menu filled when it opens deletes its entries when it closes or changes: guarded pointers, and the entry found
+            // again by its name; S-W04 crashed on a deleted entry of Format > Style)
+            bool fired = false;
+            QPointer<QAction> ap(a);
+            QPointer<QMenu> mp(m);
+            const QString objName = a->objectName(), entryText = a->text();
+            const QMetaObject::Connection fc = QObject::connect(a, &QAction::triggered, qApp, [&fired] { fired = true; });
+            QTest::mouseMove(m, c);
+            QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
+            settle(100);
+            if (!fired)
+                waitFor([&fired] { return fired; }, 600);
+            QObject::disconnect(fc);
+            if (!fired) {
+                const bool open = mp && mp->isVisible();
+                note(QStringLiteral("(Windows: the click on %1 did not act (menu %2): chosen directly)")
+                         .arg(path.join(QLatin1String(" > ")), open ? QStringLiteral("still open") : QStringLiteral("closed")));
+                if (open)
+                    closePopups();
+                settle(50);
+                QAction *again = ap.data();
+                if (!again && !objName.isEmpty())
+                    again = w->findChild<QAction *>(objName);
+                if (!again && mp)
+                    for (QAction *x : mp->actions())
+                        if (x->text() == entryText)
+                            again = x;
+                if (!again) {
+                    note(QStringLiteral("(Windows: the entry %1 is gone: not chosen)").arg(path.join(QLatin1String(" > "))));
+                    return false;
+                }
+                again->trigger();
+            }
+            settle(100);
+            return true;
+#else
             QTest::mouseMove(m, c);
             QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
             settle(100);
             return true;
+#endif
         }
     }
     closePopups();

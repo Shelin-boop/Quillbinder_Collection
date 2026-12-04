@@ -2,6 +2,8 @@
 #include "core/collab/net/TlsLink.h"
 
 #include "core/TestSwitches.h"
+
+#include <cstdio>
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCoreApplication>
@@ -330,6 +332,14 @@ void TlsLink::onConnected()
 
 void TlsLink::onReadyRead()
 {
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) a server's link starts its channel in a queued call (onConnected): bytes that come before it stay in
+    // the socket, which onConnected reads then. Read here, they were lost: the client's first handshake message never reached
+    // the channel, and both ends ended with HANDSHAKE_TIMEOUT (Windows delivers the first bytes before the queued call now and
+    // then). Linux has not shown it (its loop runs the queued call first); it takes this with its next version (to-do list)
+    if (st != State::Closed && !d->chan)
+        return;
+#endif
     const QByteArray bytes = sock->readAll();
     if (st == State::Closed || !d->chan || bytes.isEmpty())
         return;
@@ -613,6 +623,9 @@ void TlsLink::failWith(const QString &c)
 {
     if (st == State::Closed)
         return;
+    if (QB_TEST_ENV_SET("QB_LS_TRACE") && !c.isEmpty()) // (a test build's trace of the multi-process checks)
+        std::fprintf(stderr, "[tls %s %u->%u] closes in state %d, phase %d: %s\n", role == Role::Server ? "server" : "client",
+                     sock ? unsigned(sock->localPort()) : 0u, sock ? unsigned(sock->peerPort()) : 0u, int(st), int(phase), qPrintable(c));
     code = c;
     closing = true;
     d->timer.stop();
@@ -710,6 +723,8 @@ void TlsServer::onNew()
         else if (unauth >= kMaxUnauthenticated)
             refusal = QStringLiteral("TOO_MANY_UNAUTH");
         if (!refusal.isEmpty()) {
+            if (QB_TEST_ENV_SET("QB_LS_TRACE")) // (a test build's trace of the multi-process checks)
+                std::fprintf(stderr, "[tls %u] refuses %s: %s\n", unsigned(server.serverPort()), qPrintable(addr), qPrintable(refusal));
             s->abort();
             s->deleteLater();
             emit refused(addr, refusal);

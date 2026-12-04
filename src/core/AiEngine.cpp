@@ -11,6 +11,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLibrary>
+#if defined(Q_OS_WIN)
+#include "core/WinDll.h"
+#endif
 #include <QMutexLocker>
 #include <QPointer>
 #include <QSet>
@@ -272,6 +275,9 @@ bool Engine::ensureLoaded(QString *error)
                           .arg(foreign.join(QLatin1String(", "))));
     if (const int ms = QB_TEST_ENV("QB_AI_ENGINE_LOAD_MS").toInt())   // tests (STF4b): an engine that takes long to load
         QThread::msleep(ms);
+#if defined(Q_OS_WIN)
+    qb::win::loadWithOwnFolder(path);   // Windows 0.100.0: ggml, whisper.cpp and qwentts.cpp lie beside qbai.dll (core/WinDll.h)
+#endif
     auto *lib = new QLibrary(path);
     const bool libraryLoaded = lib->load();
     laps.lap("library");

@@ -6,7 +6,11 @@
 #include <espeak-ng/speak_lib.h>
 
 #include <algorithm>
+#include <cctype>
 #include <mutex>
+#if defined(_WIN32)
+#include <windows.h>
+#endif
 #include <unordered_map>
 
 namespace qbkokoro {
@@ -185,7 +189,35 @@ bool ensureInit(const std::string &data, std::string *error)
     if (g_ready) {   // a second data folder is not supported in one process: the first one stays
         return true;
     }
+#if defined(_WIN32)
+    // (Windows 0.100.0, audit WINwinpack-6) espeak-ng keeps its data folder in a buffer of 230 bytes on Windows and, when the
+    // folder it is given cannot be used, takes the one of an eSpeak installed on the computer (the registry): a long folder
+    // is given by its short (8.3) name, and the folder espeak-ng really uses must be the one given
+    std::string use = data;
+    if (use.size() >= 200) {
+        const int n = MultiByteToWideChar(CP_UTF8, 0, data.c_str(), -1, nullptr, 0);
+        std::wstring w(size_t(n > 0 ? n : 1), L'\0');
+        if (n > 0)
+            MultiByteToWideChar(CP_UTF8, 0, data.c_str(), -1, &w[0], n);
+        std::wstring shortName(32768, L'\0');
+        const DWORD k = GetShortPathNameW(w.c_str(), &shortName[0], DWORD(shortName.size()));
+        if (k > 0 && k < shortName.size()) {
+            shortName.resize(k);
+            const int m = WideCharToMultiByte(CP_UTF8, 0, shortName.c_str(), int(shortName.size()), nullptr, 0, nullptr, nullptr);
+            use.assign(size_t(m > 0 ? m : 0), '\0');
+            if (m > 0)
+                WideCharToMultiByte(CP_UTF8, 0, shortName.c_str(), int(shortName.size()), &use[0], m, nullptr, nullptr);
+        }
+        if (use.size() >= 200) {
+            if (error)
+                *error = "espeak-ng's data folder has too long a name for espeak-ng on Windows: " + data;
+            return false;
+        }
+    }
+    espeak_ng_InitializePath(use.c_str());
+#else
     espeak_ng_InitializePath(data.c_str());
+#endif
     espeak_ng_ERROR_CONTEXT ctx = nullptr;
     const espeak_ng_STATUS st = espeak_ng_Initialize(&ctx);
     if (st != ENS_OK) {
@@ -195,6 +227,24 @@ bool ensureInit(const std::string &data, std::string *error)
             *error = std::string("espeak-ng could not start (") + msg + ") with the data folder " + data;
         return false;
     }
+#if defined(_WIN32)
+    {
+        const char *where = nullptr;
+        espeak_Info(&where);
+        auto norm = [](std::string x) {
+            for (char &c : x)
+                c = c == '\\' ? '/' : char(std::tolower(static_cast<unsigned char>(c)));
+            while (!x.empty() && x.back() == '/')
+                x.pop_back();
+            return x;
+        };
+        if (!where || norm(where) != norm(use)) {
+            if (error)
+                *error = "espeak-ng took another data folder (" + std::string(where ? where : "none") + ") than " + data;
+            return false;
+        }
+    }
+#endif
     espeak_ng_InitializeOutput(ENOUTPUT_MODE_SYNCHRONOUS, 0, nullptr);
     g_data = data;
     g_ready = true;

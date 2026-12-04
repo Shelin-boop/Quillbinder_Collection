@@ -754,7 +754,9 @@ static void testTls(const QString &tmp)
             cl->setSilent(true);
             c.watch(cl.get());
             nextServerLink(server, s);
-            waitFor([&] { return cl->protocol() == QLatin1String("TLS v1.3"); });
+            // (2026-12-04) the client has taken the server's ID and sent its own (it knows its peer then): a HELLO sent before that
+            // reached the server inside the identity exchange and was BAD_FRAME, which some machines saw (a race of the check)
+            waitFor([&] { return cl->protocol() == QLatin1String("TLS v1.3") && !cl->peer().deviceId.isEmpty(); });
             cl->sendBytesForTest(encodeFrame(Frame::json({{QStringLiteral("t"), QStringLiteral("HELLO")}, {QStringLiteral("v"), kHelloVersion}, {QStringLiteral("id"), QStringLiteral("00000000000000000000000000000000")}})));
             check(waitFor([&] { return s.closed; }) && s.closedCode == QLatin1String("IDENTITY_MISMATCH") && !s.everReady,
                   QStringLiteral("a HELLO with another device id than the key's is refused"), s.closedCode);
@@ -1138,12 +1140,22 @@ static void testPairing(const QString &tmp)
         PairingSession guest(PairingSession::Role::Guest, cl.get(), guestId.get(), &gp);
         bool gf = false, gok = false;
         QObject::connect(&guest, &PairingSession::finished, [&](bool ok, const QString &) { gf = true; gok = ok; });
-        check(waitFor([&] { return host && !host->code().isEmpty() && !guest.code().isEmpty(); }) && host->code() == guest.code(), QStringLiteral("over TLS: both show the same code"));
+        QElapsedTimer pairTime;   // (Windows 0.100.0) for a failure: how far the pairing came, and when
+        pairTime.start();
+        check(waitFor([&] { return host && !host->code().isEmpty() && !guest.code().isEmpty(); }) && host->code() == guest.code(), QStringLiteral("over TLS: both show the same code"),
+              QStringLiteral("after %1 ms: host session %2, codes '%3' / '%4', guest link state %5 closed with '%6', finished %7")
+                  .arg(pairTime.elapsed())
+                  .arg(int(bool(host)))
+                  .arg(host ? host->code() : QString(), guest.code())
+                  .arg(int(cl->state()))
+                  .arg(cl->closeCode())
+                  .arg(int(gf)));
         if (host && !host->code().isEmpty()) {
             host->confirm(true);
             guest.confirm(true);
         }
-        check(waitFor([&] { return gf; }) && gok && hp.contains(guestId->pin()) && gp.contains(hostId->pin()), QStringLiteral("over TLS: both pinned each other"));
+        // (2026-12-04) both ends' pins: the host may finish a moment after the guest (a race of the check on Windows)
+        check(waitFor([&] { return gf && hp.contains(guestId->pin()) && gp.contains(hostId->pin()); }) && gok, QStringLiteral("over TLS: both pinned each other"));
         pause(100);
         QObject::disconnect(hookConn);
         // from now on the pins are enough

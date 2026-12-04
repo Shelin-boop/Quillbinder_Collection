@@ -409,7 +409,7 @@ void caseC05()
         ctl += QChar(i);
     inputs << qMakePair(QStringLiteral("control characters"), QStringLiteral("before") + ctl + QStringLiteral("after"));
     inputs << qMakePair(QStringLiteral("invalid UTF-8 (decoded with replacements)"), QString::fromUtf8(QByteArray("ok \xff\xfe\xc3 bad \xe2\x82 end")));
-    inputs << qMakePair(QStringLiteral("byte order mark"), QStringLiteral("\xFEFF") + QStringLiteral("Text after a BOM"));
+    inputs << qMakePair(QStringLiteral("byte order mark"), QString(QChar(0xFEFF)) + QStringLiteral("Text after a BOM"));
     inputs << qMakePair(QStringLiteral("CRLF and CR line ends"), QStringLiteral("one\r\ntwo\rthree\r\n\r\nfour"));
     inputs << qMakePair(QStringLiteral("a table without its end"), QStringLiteral(":::table {\"rows\":2}\n| a | b |\n"));
     inputs << qMakePair(QStringLiteral("a figure without its end"), QStringLiteral(":::figure {\"width\":\n"));

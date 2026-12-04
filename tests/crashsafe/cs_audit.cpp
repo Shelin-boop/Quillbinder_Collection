@@ -889,8 +889,14 @@ void caseSA07()
         bool code;
     };
     const QList<Pkg> pkgs = {{QStringLiteral("themes only"), {QStringLiteral("themes/cs-plain.json")}, false},
+#ifdef Q_OS_WIN
+                             // (Windows 0.100.0) this system's libraries: a .so is Linux's, and its package is refused there
+                             {QStringLiteral("a library"), {QStringLiteral("lib/cs.dll")}, true},
+                             {QStringLiteral("a versioned library"), {QStringLiteral("lib/cs-60.dll")}, true},
+#else
                              {QStringLiteral("a library"), {QStringLiteral("lib/libcs.so")}, true},
                              {QStringLiteral("a versioned library"), {QStringLiteral("lib/libcs.so.60")}, true},
+#endif
                              {QStringLiteral("plugins"), {QStringLiteral("plugins/cs-plugin.txt")}, true},
                              {QStringLiteral("templates"), {QStringLiteral("templates/cs-template.txt")}, true}};
     QMap<QString, QString> made;

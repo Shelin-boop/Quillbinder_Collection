@@ -14,7 +14,7 @@ set(APP_VERSION "0.100.0")
 # Linux keeps reading it); the Windows and the Android builds use their own line below: the build takes it as
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
 # APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
-set(APP_VERSION_WINDOWS "0.99.0")
+set(APP_VERSION_WINDOWS "0.100.0")
 set(APP_VERSION_ANDROID "0.99.0")
 if(WIN32)
   set(APP_VERSION "${APP_VERSION_WINDOWS}")
@@ -423,6 +423,13 @@ if(WIN32)
   # W4b: the program icon for Explorer, shortcuts and the Start menu; the Start menu entry, the desktop shortcut and the
   # project file types (src/ui/WinShell.cpp) use Windows' shell (COM) and the registry
   target_sources(${APP_ID} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder.rc)
+  # Windows 0.100.0: UTF-8 as the program's narrow code page (the engines' file names; resources/app/quillbinder-utf8.manifest)
+  target_sources(${APP_ID} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder-utf8.manifest)
+  # Windows 0.100.0: 8 MB of stack for each thread, as Linux gives (Windows' 1 MB ended the program on a .scriv whose binder
+  # is 200 levels deep: the system test's C-06); threads made without a size of their own take the program's
+  if(MSVC)
+    target_link_options(${APP_ID} PRIVATE /STACK:8388608)
+  endif()
   target_link_libraries(qbui PRIVATE ole32 uuid shell32)
 endif()
 if(QB_HUNSPELL_TARGET)
@@ -459,8 +466,9 @@ if(QB_BUILD_TOOL_PLUGINS)
 endif()
 
 # 0.99.0: libqbai, the wrapper inside the AI engine package (addons/ai-engine): built when the engine's libraries are there
-# (tools/get-ai-engine.sh). The program does not link it (it opens it with QLibrary); Linux only in this part.
-if(UNIX AND NOT APPLE AND NOT ANDROID)
+# (tools/get-ai-engine.sh). The program does not link it (it opens it with QLibrary). Windows 0.100.0: also on Windows,
+# against the packs of packaging/windows/win-ai-engine.sh and win-espeak.sh.
+if((UNIX AND NOT APPLE AND NOT ANDROID) OR WIN32)
   add_subdirectory(engines/qbai)
   # 0.100.0: libqbkokoro (Read Aloud's Kokoro for low-end computers): built when espeak-ng is there (tools/get-espeak.sh)
   add_subdirectory(engines/kokoro)

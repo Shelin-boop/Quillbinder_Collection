@@ -55,7 +55,8 @@ recipe() {
         local vr
         vr=$(cygpath -u "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this machine}")
         echo "pack: hunspell and zlib (vcpkg, Windows x64)"
-        for p in hunspell zlib; do
+        echo "overlay ports: $(files_sum "$ROOT/packaging/windows/vcpkg-ports")"   # (Windows 0.100.0: Hunspell 1.7.6)
+        for p in zlib; do
             [ -d "$vr/ports/$p" ] || { echo "win-deps-pack.sh: no vcpkg port $p" >&2; exit 2; }
             echo "port: $p $(sed -n 's/.*"version[a-z-]*": *"\([^"]*\)".*/\1/p' "$vr/ports/$p/vcpkg.json" | head -1)#$(sed -n 's/.*"port-version": *\([0-9]*\).*/\1/p' "$vr/ports/$p/vcpkg.json" | head -1) $(files_sum "$vr/ports/$p")"
         done
@@ -78,7 +79,36 @@ recipe() {
         echo "zlib: $(sed -n 's/^#define ZLIB_VERSION "\(.*\)".*/\1/p' "$zi" 2>/dev/null | head -1)"
         echo "msvc: $(msvc)"
         ;;
-    *) echo "win-deps-pack.sh: unknown pack $1 (whisper, hunspell, ffmpeg)" >&2; exit 2 ;;
+    crypto)
+        local zi
+        zi="$(cygpath -u "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this machine}")/installed/$TRIPLET/include/zlib.h"
+        echo "pack: crypto (RNP, Botan, json-c, bzip2; Windows x64, static /MD)"
+        echo "script: packaging/windows/win-crypto.sh $(sha256sum "$ROOT/packaging/windows/win-crypto.sh" | cut -d' ' -f1)"
+        echo "zlib: $(sed -n 's/^#define ZLIB_VERSION "\(.*\)".*/\1/p' "$zi" 2>/dev/null | head -1)"
+        echo "msvc: $(msvc)"
+        ;;
+    aiengine)
+        # (Windows 0.100.0) the pins are tools/get-ai-engine.sh's lines, the Vulkan SDK's version is win-ai-engine.sh's
+        echo "pack: aiengine (ggml, whisper.cpp, qwentts.cpp, Sonic; Windows x64, Vulkan)"
+        echo "script: packaging/windows/win-ai-engine.sh $(sha256sum "$ROOT/packaging/windows/win-ai-engine.sh" | cut -d' ' -f1)"
+        echo "pins: $(grep -E '^(GGML_TAG|GGML_COMMIT|WHISPER_TAG|WHISPER_COMMIT|QWENTTS_COMMIT|SONIC_COMMIT)=' "$ROOT/tools/get-ai-engine.sh" | tr '\n' ' ')"
+        echo "qwentts build file: $(sha256sum "$ROOT/tools/ai-engine/qwentts/CMakeLists.txt" | cut -d' ' -f1)"
+        echo "msvc: $(msvc)"
+        ;;
+    onnxruntime)
+        echo "pack: onnxruntime (Microsoft's build for Windows x64 from Maven Central)"
+        echo "script: packaging/windows/win-onnxruntime.sh $(sha256sum "$ROOT/packaging/windows/win-onnxruntime.sh" | cut -d' ' -f1)"
+        echo "pins: $(grep -E '^(VERSION|SHA256_JAR|SHA256_AAR)=' "$ROOT/tools/get-onnxruntime.sh" | tr '\n' ' ')"
+        ;;
+    espeak)
+        echo "pack: espeak (espeak-ng's library, static, and Linux's compiled English and German data; Windows x64)"
+        echo "script: packaging/windows/win-espeak.sh $(sha256sum "$ROOT/packaging/windows/win-espeak.sh" | cut -d' ' -f1)"
+        echo "build file: $(files_sum "$ROOT/packaging/windows/espeak")"
+        echo "pins: $(grep -E '^(VERSION|SHA_ORIG|SHA_DEBIAN)=' "$ROOT/tools/get-espeak.sh" | tr '\n' ' ')"
+        echo "linux pack: $(awk '$1 == "espeak" { print $3, $4 }' "$ROOT/tools/deps-packs.txt" | tail -1)"
+        echo "msvc: $(msvc)"
+        ;;
+    *) echo "win-deps-pack.sh: unknown pack $1 (whisper, hunspell, ffmpeg, crypto, aiengine, onnxruntime, espeak)" >&2; exit 2 ;;
     esac
 }
 
@@ -116,6 +146,22 @@ about() {
         local texts=""
         for c in share/hunspell/copyright share/zlib/copyright; do [ -f "$2/$c" ] && texts="$texts $c"; done
         if [ -n "$texts" ]; then echo "The license texts are in the pack:$texts."; else echo "The license texts: the sources above (COPYING* and README of Hunspell, zlib.h of zlib)."; fi
+        ;;
+    crypto)
+        echo "Inside: RNP 0.18.1 with sexpp, Botan 3.14.1 (RNP's modules), json-c 0.19 and bzip2 1.0.8 as static libraries, unchanged, built with Microsoft Visual C++ by packaging/windows/win-crypto.sh (its header lists every switch)."
+        echo "Licenses: RNP BSD-2-Clause, Botan BSD-2-Clause, json-c MIT, bzip2 its own BSD-style license, sexpp BSD-style; their texts are in the pack (licenses/)."
+        ;;
+    aiengine)
+        echo "Inside: ggml, whisper.cpp, qwentts.cpp (Qwen3-TTS) and Sonic, at the commits of tools/get-ai-engine.sh, built with Microsoft Visual C++ and the Vulkan SDK by packaging/windows/win-ai-engine.sh (ggml's GGML_MAX_NAME raised to 128, as on Linux)."
+        echo "Licenses: ggml, whisper.cpp and qwentts.cpp MIT, Sonic Apache-2.0; their texts are in the pack (licenses/)."
+        ;;
+    onnxruntime)
+        echo "Inside: ONNX Runtime's onnxruntime.dll for Windows x64, Microsoft's own build, unchanged, from Maven Central (README.txt names the files and their SHA-256)."
+        echo "License: MIT (licenses/)."
+        ;;
+    espeak)
+        echo "Inside: espeak-ng 1.51 (Ubuntu's source package 1.51+dfsg-12build1 with its patches) as a static library built with Microsoft Visual C++ by packaging/windows/win-espeak.sh, and the English and German data compiled on Linux (tools/get-espeak.sh's pack)."
+        echo "License: GPL-3.0-or-later; the texts are in the pack (licenses/). Source: the Ubuntu archive files named in tools/get-espeak.sh."
         ;;
     ffmpeg)
         echo "Inside: FFmpeg $(sed -n 's/^VERSION=//p' "$ROOT/packaging/windows/win-ffmpeg.sh") as DLLs (avcodec, avformat, avutil, swresample, swscale) with their headers and import libraries, unchanged, built with Microsoft Visual C++ by packaging/windows/win-ffmpeg.sh with the configuration of The Qt Company's FFmpeg for Qt Multimedia (configure.txt in the pack), zlib linked in statically."
@@ -160,22 +206,24 @@ get)
     rm -rf "$tmp"
     echo "from the pack $file (pre-release $(tag_of "$name"))"
     ;;
-publish)
+pack)
+    # (Windows 0.100.0, audits WINwinflow-4/-5, WINwinpack-7) the files of a pack, without any upload: <outdir> gets the
+    # .tar.xz, its .sha256, the recipe, notes.txt (the pre-release's text), tag.txt and pin.txt; the pin is the SHA-256 of
+    # the file made here. windows-packs.yml uploads them in a job of its own.
     dir=$3
+    out=$4
+    mkdir -p "$out"
     tag=$(tag_of "$name")
     file=$(file_of "$name")
-    if gh api "repos/$REPO/releases/tags/$tag" --jq '.assets[].name' 2> /dev/null | grep -qxF "$file"; then
-        echo "pack there already: $file"
-        exit 0
-    fi
-    out=$(mktemp -d)
     recipe "$name" | tr -d '\r' > "$out/recipe-$name.txt"
     tar_create "$dir" "$out/$file"
     sum=$(sha256sum "$out/$file" | cut -d' ' -f1)
     echo "$sum  $file" > "$out/$file.sha256"
     pin="$name $(hash_of "$name") $file $sum"
+    echo "$tag" > "$out/tag.txt"
+    echo "$pin" > "$out/pin.txt"
     {
-        echo "Built by .github/workflows/windows.yml (run ${GITHUB_RUN_ID:-local}, commit ${GITHUB_SHA:-local}) for packaging/windows/win-deps-pack.sh."
+        echo "Built by .github/workflows/windows-packs.yml (run ${GITHUB_RUN_ID:-local}, commit ${GITHUB_SHA:-local}) for packaging/windows/win-deps-pack.sh."
         echo "Not for downloading: working storage of the Windows build."
         echo
         about "$name" "$dir"
@@ -186,13 +234,30 @@ publish)
         cat "$out/recipe-$name.txt"
         echo '```'
     } > "$out/notes.txt"
-    gh release view "$tag" --repo "$REPO" > /dev/null 2>&1 \
-        || gh release create "$tag" --repo "$REPO" --prerelease --latest=false --target "${GITHUB_SHA:-main}" \
-               --title "$name for the Windows build, not for downloading" --notes-file "$out/notes.txt" > /dev/null
-    gh release upload "$tag" --repo "$REPO" "$out/$file" "$out/$file.sha256" "$out/recipe-$name.txt" --clobber > /dev/null
     echo "pin: $pin"
-    echo "pack published: $file ($(du -k "$out/$file" | cut -f1) KiB, pre-release $tag)"
-    rm -rf "$out"
+    echo "pack made: $file ($(du -k "$out/$file" | cut -f1) KiB)"
+    ;;
+upload)
+    # <outdir> of "pack": create the pre-release if needed and add the files; an existing file is never replaced (a pack of
+    # the same name with another SHA-256 is an error), and an API failure is an error, not "not published"
+    out=$3
+    tag=$(cat "$out/tag.txt")
+    file=$(ls "$out"/*.tar.xz | head -1); file=$(basename "$file")
+    have=$(gh api "repos/$REPO/releases/tags/$tag" --jq '.assets[] | "\(.name) \(.digest)"' 2> "$out/api.err") || {
+        grep -q 'Not Found' "$out/api.err" || { cat "$out/api.err" >&2; exit 1; }
+        gh release create "$tag" --repo "$REPO" --prerelease --latest=false --target "${GITHUB_SHA:-main}" \
+            --title "$name for the Windows build, not for downloading" --notes-file "$out/notes.txt" > /dev/null
+        have=""
+    }
+    old=$(printf '%s\n' "$have" | awk -v f="$file" '$1 == f { print $2 }')
+    new="sha256:$(cut -d' ' -f1 "$out/$file.sha256")"
+    if [ -n "$old" ]; then
+        [ "$old" = "$new" ] || { echo "win-deps-pack.sh: $file is published already with another SHA-256 ($old): not replaced" >&2; exit 1; }
+        echo "pack there already, the same file: $file"
+        exit 0
+    fi
+    gh release upload "$tag" --repo "$REPO" "$out/$file" "$out/$file.sha256" "$out/recipe-$name.txt"
+    echo "pack published: $file (pre-release $tag)"
     ;;
 *)
     sed -n '2,25p' "$0"

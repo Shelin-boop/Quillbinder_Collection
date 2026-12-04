@@ -3,6 +3,8 @@
 // step cannot be done at all. Reports go into the case folder as tab-separated tables.
 #include "cs.h"
 
+#include <QPointer>
+
 #include "core/SettingsLayer.h"
 #include "core/Snapshots.h"
 #include "core/SyncSafety.h"
@@ -336,6 +338,9 @@ void caseU04()
         QStringList order;
         ScopedWaiter waiter(QDialog::staticMetaObject.className());
         withModal<QDialog>(400, [&order](QDialog *d) {
+            // (Windows 0.100.0) a window that closes itself on Esc can be gone after the settle below (U-04 read a
+            // deleted dialog on Windows)
+            QPointer<QDialog> alive(d);
             for (int i = 0; i < 12; ++i) {
                 QTest::keyClick(QApplication::focusWidget() ? QApplication::focusWidget() : d, Qt::Key_Tab);
                 if (QWidget *f = QApplication::focusWidget())
@@ -343,9 +348,9 @@ void caseU04()
             }
             QTest::keyClick(QApplication::focusWidget() ? QApplication::focusWidget() : d, Qt::Key_Escape);
             settle(200);
-            if (d->isVisible()) {
+            if (alive && alive->isVisible()) {
                 order << QStringLiteral("(Esc did not close it)");
-                d->reject();
+                alive->reject();
             }
         }, 100, waiter.alive);
         if (act && !act->shortcut().isEmpty() && e)
@@ -380,6 +385,14 @@ void caseU05()
             continue;
         if (e.name == QLatin1String("newProject") || e.name == QLatin1String("openProject") || e.name == QLatin1String("installPackage") || e.name.startsWith(QLatin1String("import")))
             continue;
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) File > Print opens Windows' own print window after the program's (Qt's print dialog on Windows is
+        // always the system's): the case cannot close it, and it waited there (round 5)
+        if (e.name == QLatin1String("print")) {
+            note(QStringLiteral("[platform] File > Print: Windows' own print window, not read"));
+            continue;
+        }
+#endif
         QString row;
         ScopedWaiter waiter(QDialog::staticMetaObject.className());
         withModal<QDialog>(500, [&row, screen, e](QDialog *d) {

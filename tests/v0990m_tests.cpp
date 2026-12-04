@@ -6,6 +6,7 @@
 // Saves screenshots into the folder given as first argument. Exit code = number of failed checks.
 //
 //   xvfb-run -a ./qb_v0990m_tests /tmp/shots
+#include "engine_names.h"
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
@@ -155,12 +156,12 @@ int main(int argc, char **argv)
     qputenv("QB_NO_DIALOGS", "1");
     qputenv("QB_SPEECH_FAST", "1");
     const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
-    const QString fakeLib = buildDir + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    const QString fakeLib = buildDir + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "");
     // (the model check of the add-on refuses English-only models, so the tiny English model is used for a live recording only)
     // QB_V0990M_REAL=<whisper ggml model>: one real transcription through the real engine (<build>/qbai/libqbai.so.1) instead
     // of the fake one (the tiny English model is enough; never committed)
     const QString realModel = qEnvironmentVariable("QB_V0990M_REAL");
-    const QString realLib = buildDir + QStringLiteral("/qbai/libqbai.so.1");
+    const QString realLib = buildDir + QStringLiteral("/qbai/" QB_TEST_QBAI "");
     qputenv("QB_AI_ENGINE_LIB", (realModel.isEmpty() ? fakeLib : realLib).toUtf8());
     qputenv("QBAI_FAKE_CARDS", "Card A,8192,6000;Card B,2048,1500");
     qputenv("QB_PLUGIN_PATH", (buildDir + QStringLiteral("/tool-plugins")).toUtf8());

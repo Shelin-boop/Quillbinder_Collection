@@ -38,7 +38,12 @@
 #include "ui/ProjectCryptoUi.h"
 #include "text/TextUtil.h"
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <psapi.h>
+#else
 #include <sys/resource.h>
+#endif
 
 #include <QAction>
 #include <QApplication>
@@ -72,6 +77,20 @@
 
 using namespace qb;
 using namespace qb::crypto;
+
+// the process's peak memory in KB (Linux: getrusage's ru_maxrss; Windows 0.100.0: the peak working set)
+static qint64 peakKB()
+{
+#ifdef Q_OS_WIN
+    PROCESS_MEMORY_COUNTERS pmc{};
+    pmc.cb = sizeof pmc;
+    return ::GetProcessMemoryInfo(::GetCurrentProcess(), &pmc, sizeof pmc) ? qint64(pmc.PeakWorkingSetSize / 1024) : 0;
+#else
+    struct rusage r;
+    getrusage(RUSAGE_SELF, &r);
+    return qint64(r.ru_maxrss);
+#endif
+}
 
 static int failures = 0;
 static QString outDir;
@@ -375,11 +394,10 @@ static void vaultBasics(const QString &W)
         check(!vault::sealFile(big, W + QStringLiteral("/outside/x.bin"), W + QStringLiteral("/big-out.bin"), &sealErr, &handled) && !handled
                   && !QFile::exists(W + QStringLiteral("/big-out.bin")),
               QStringLiteral("sealFile for a place outside the vault does nothing (the caller copies the file as it is)"));
-        struct rusage before, after;
-        getrusage(RUSAGE_SELF, &before);
+        qint64 before = peakKB(), after = 0;
         const bool sealed = vault::sealFile(big, dir + QStringLiteral("/media/big.bin"), dir + QStringLiteral("/big.bin"), &sealErr, &handled);
-        getrusage(RUSAGE_SELF, &after);
-        const qint64 grewMB = (after.ru_maxrss - before.ru_maxrss) / 1024;   // (KB on Linux)
+        after = peakKB();
+        const qint64 grewMB = (after - before) / 1024;
         check(sealed && handled && vault::isSealedData(readHead(dir + QStringLiteral("/big.bin"))), QStringLiteral("sealFile writes an OpenPGP file"), sealErr);
         check(grewMB < 100, QStringLiteral("... the 160 MB file never sat whole in memory (the peak grew by %1 MB)").arg(grewMB));
         QString dec = W + QStringLiteral("/big-dec.bin");
@@ -391,12 +409,12 @@ static void vaultBasics(const QString &W)
         const QString target = dir + QStringLiteral("/media/received.bin");
         QDir().mkpath(dir + QStringLiteral("/media"));
         savebatch::Batch batch(dir, dir + QStringLiteral("/settings/test-journal.json"));
-        getrusage(RUSAGE_SELF, &before);
+        before = peakKB();
         const bool staged = batch.stageFile(target, big, QStringLiteral("big"), QStringLiteral("test"), &sealErr);
         const bool committed = staged && batch.commit(&sealErr);
-        getrusage(RUSAGE_SELF, &after);
+        after = peakKB();
         check(committed && vault::isSealedData(readHead(target)), QStringLiteral("stageFile puts a plain file into an encrypted place encrypted"), sealErr);
-        check((after.ru_maxrss - before.ru_maxrss) / 1024 < 100, QStringLiteral("... without holding it whole in memory"));
+        check((after - before) / 1024 < 100, QStringLiteral("... without holding it whole in memory"));
         check(vault::copy(target, dec, &sealErr, &copyHandled) && fileSha(dec) == fileSha(big), QStringLiteral("... and it decrypts to the same bytes"), sealErr);
         qputenv("QB_TEST_SEAL_FAILS", "refused-big.bin");
         check(!vault::sealFile(big, dir + QStringLiteral("/refused-big.bin"), dir + QStringLiteral("/refused-out.bin"), &sealErr, &handled)
@@ -418,9 +436,15 @@ static void vaultBasics(const QString &W)
           QStringLiteral("plainPath gives a decrypted copy under the same name"), copy);
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     check(copy.startsWith(runtime + QStringLiteral("/quillbinder-plain-")), QStringLiteral("... in the private folder of $XDG_RUNTIME_DIR"), copy);
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) no POSIX modes there: the folder lies in the writer's own profile, whose access list Windows keeps for
+    // that user (Qt reports group and other bits from the read-only flag alone)
+    info(QStringLiteral("Windows: the folder of the decrypted copies takes the access list of the writer's profile"));
+#else
     check((QFileInfo(QFileInfo(copy).absolutePath()).absolutePath() != QString())
               && (QFile::permissions(QFileInfo(QFileInfo(copy).absolutePath()).absolutePath()) & (QFileDevice::ReadGroup | QFileDevice::ReadOther)) == 0,
           QStringLiteral("... whose folder only its owner can read"));
+#endif
     // tests' switch: a failed encryption writes nothing
     qputenv("QB_TEST_SEAL_FAILS", "refused.md");
     check(!safesave::writeFile(dir + QStringLiteral("/refused.md"), "x", &why) && !QFile::exists(dir + QStringLiteral("/refused.md")),
@@ -1096,6 +1120,16 @@ static QString gpgProgram()
     return QStandardPaths::findExecutable(QStringLiteral("gpg"));
 }
 
+#ifdef Q_OS_WIN
+// (Windows 0.100.0) a folder for Git's gpg, an MSYS program: "C:/x" is "/c/x" for it; a gpg built for Windows takes "C:/x"
+static QString msysPath(const QString &gpg, const QString &path)
+{
+    if (!QDir::fromNativeSeparators(gpg).contains(QLatin1String("/usr/bin/"), Qt::CaseInsensitive) || path.size() < 2 || path.at(1) != QLatin1Char(':'))
+        return path;
+    return QLatin1Char('/') + path.at(0).toLower() + QDir::fromNativeSeparators(path).mid(2);
+}
+#endif
+
 static QByteArray gpgDecrypt(const QString &gpg, const QString &home, const QString &file, QString *why)
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -1104,9 +1138,16 @@ static QByteArray gpgDecrypt(const QString &gpg, const QString &home, const QStr
     auto run = [&](const QStringList &args, QByteArray *out) {
         QProcess pr;
         pr.setProcessEnvironment(env);
-        pr.start(gpg, QStringList{QStringLiteral("--batch"), QStringLiteral("--no-tty"), QStringLiteral("--yes"),
-                                  QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
-                                  QString::fromUtf8(kWriterPass)} + args);
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) Git's gpg (an MSYS program) reads "C:/..." in GNUPGHOME or --homedir as a relative path: its home
+        // folder is given in its own form, /c/...
+        const QStringList home2{QStringLiteral("--homedir"), msysPath(gpg, home)};
+#else
+        const QStringList home2;
+#endif
+        pr.start(gpg, home2 + QStringList{QStringLiteral("--batch"), QStringLiteral("--no-tty"), QStringLiteral("--yes"),
+                                          QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
+                                          QString::fromUtf8(kWriterPass)} + args);
         pr.waitForFinished(60000);
         if (out)
             *out = pr.readAllStandardOutput();
@@ -1205,7 +1246,13 @@ static void backups(const QString &W)
     if (gpg.isEmpty()) {
         info(QStringLiteral("(no gpg on this system: the check with GnuPG is skipped)"));
     } else {
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) "/tmp" is the root of the current drive there, which need not have it (the folder was not made, and
+        // the key went to the drive's root): the temporary folder of the user
+        QTemporaryDir home(QDir::tempPath() + QStringLiteral("/qbgpgf-XXXXXX"));
+#else
         QTemporaryDir home(QStringLiteral("/tmp/qbgpgf-XXXXXX"));
+#endif
         QFile::setPermissions(home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
         writeAll(home.path() + QStringLiteral("/secret.asc"), KeyRing::device().exportSecretKey(g_writer));
         QString why;
@@ -1214,14 +1261,23 @@ static void backups(const QString &W)
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert(QStringLiteral("GNUPGHOME"), home.path());
         imp.setProcessEnvironment(env);
-        imp.start(gpg, {QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
-                        QString::fromUtf8(kWriterPass), QStringLiteral("--import"), home.path() + QStringLiteral("/secret.asc")});
+        imp.start(gpg,
+#ifdef Q_OS_WIN
+                  QStringList{QStringLiteral("--homedir"), msysPath(gpg, home.path())} +   // (as in gpgDecrypt)
+#endif
+                      QStringList{QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
+                                  QString::fromUtf8(kWriterPass), QStringLiteral("--import"), home.path() + QStringLiteral("/secret.asc")});
         imp.waitForFinished(60000);
+        // (Windows 0.100.0) for a failure: what the import said, and the size of the exported key
+        const QString imported = QStringLiteral("import: exit %1, key file %2 bytes, %3")
+                                     .arg(imp.exitCode())
+                                     .arg(QFileInfo(home.path() + QStringLiteral("/secret.asc")).size())
+                                     .arg(QString::fromUtf8(imp.readAllStandardError()).simplified().right(300));
         const QByteArray zip = gpgDecrypt(gpg, home.path(), made3, &why);
         writeAll(home.path() + QStringLiteral("/backup.zip"), zip);
         ZipReader zr(home.path() + QStringLiteral("/backup.zip"));
         check(zr.isValid() && zr.fileNames().size() > 5, QStringLiteral("GnuPG (%1) opens an encrypted backup with the exported secret key: a ZIP file of %2 files")
-                                                            .arg(gpg).arg(zr.fileNames().size()), why);
+                                                            .arg(gpg).arg(zr.fileNames().size()), why + QLatin1Char('\n') + imported);
         // and a text of an encrypted project
         const Rich e = makeRich(W, QStringLiteral("For GnuPG"));
         encryptFolder(e.folder, recipients(), {}, &err);

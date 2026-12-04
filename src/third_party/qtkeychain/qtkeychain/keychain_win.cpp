@@ -218,7 +218,7 @@ void WritePasswordJobPrivate::scheduledStart()
     cred.Comment = const_cast<wchar_t *>(PRODUCT_NAME.data());
     cred.Type = CRED_TYPE_GENERIC;
     cred.TargetName = const_cast<wchar_t *>(reinterpret_cast<const wchar_t *>(target.utf16()));
-    cred.Persist = CRED_PERSIST_ENTERPRISE;
+    cred.Persist = CRED_PERSIST_LOCAL_MACHINE;   // Quillbinder (audit WINwincode-8): per device, never roaming with the profile
 
     QByteArray buffer;
     std::vector<CREDENTIAL_ATTRIBUTEW> attributes;

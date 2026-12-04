@@ -15,6 +15,7 @@
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
+#include "core/AiEngine.h"
 #include "core/Paths.h"
 #include "tools/ToolApi.h"
 #include "ui/ToolHost.h"
@@ -146,11 +147,9 @@ int main(int argc, char **argv)
     const QString dir = addons::contentDirs(QStringLiteral("speech")).value(0);
     QStringList missing;
 #ifdef Q_OS_WIN
-    const char *const files[] = {"../plugins/qb-speech.dll", "qb-speech-impl.dll", "Qt6Multimedia.dll", "lib/whisper.dll",
-                                 "lib/ggml.dll", "lib/ggml-base.dll", "lib/ggml-cpu-x64.dll", "lib/ggml-cpu-sse42.dll",
-                                 "lib/ggml-cpu-haswell.dll", "lib/ggml-cpu-alderlake.dll", "samples/jfk.wav",
-                                 "licenses/README.txt", "licenses/whisper.cpp-MIT.txt", "licenses/Qt-LGPL-3.0.txt",
-                                 "licenses/GPL-3.0.txt"};
+    // (Windows 0.100.0) as on Linux since 1.10: recognition is in the AI Engine package, not inside this add-on
+    const char *const files[] = {"../plugins/qb-speech.dll", "qb-speech-impl.dll", "Qt6Multimedia.dll", "samples/jfk.wav",
+                                 "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt", "licenses/GPL-3.0.txt"};
 #else
     const char *const files[] = {"../plugins/libqb-speech.so", "libqb-speech-impl.so", "lib/libQt6Multimedia.so.6",
                                  "samples/jfk.wav", "licenses/README.txt", "licenses/Qt-LGPL-3.0.txt"};
@@ -163,22 +162,9 @@ int main(int argc, char **argv)
           dir + QLatin1String(" missing: ") + missing.join(QLatin1String(", ")));
     const QString readme = readText(dir + QStringLiteral("/licenses/README.txt"));
     const QStringList modules = QDir(dir + QStringLiteral("/lib")).entryList({QStringLiteral("*ggml-cpu-*")}, QDir::Files);
-#ifdef Q_OS_WIN
-    check(readme.contains(QLatin1String("whisper.cpp v1.9.5")) && readme.contains(QLatin1String("MIT"))
-              && readme.contains(QLatin1String("Qt6Multimedia.dll")) && !readme.contains(QLatin1String("Vulkan"))
-              && !QFileInfo::exists(dir + QStringLiteral("/lib/ggml-vulkan.dll")) && modules.size() >= 5,
-          QStringLiteral("Windows: the processor only (no graphics-card module), and the license notes name whisper.cpp and "
-                         "Qt Multimedia"),
-          modules.join(QLatin1Char(' ')));
-    check(info.manifest.description.contains(QLatin1String("processor")) && !info.manifest.description.contains(QLatin1String("6.4.2"))
-              && !info.manifest.description.contains(QLatin1String("Vulkan")),
-          QStringLiteral("Windows: the add-on's description says the processor and names no graphics cards"),
-          info.manifest.description);
-#else
     check(readme.contains(QLatin1String("AI Engine")) && readme.contains(QLatin1String("Qt Multimedia")) && modules.isEmpty(),
           QStringLiteral("1.10: the license notes say the recognition is in the AI Engine add-on; no compute modules in this add-on"),
           modules.join(QLatin1Char(' ')));
-#endif
     note(QStringLiteral("compute modules: %1").arg(modules.join(QLatin1Char(' '))));
 
     // ================================================================ the tool
@@ -224,13 +210,27 @@ int main(int argc, char **argv)
         const QString file = callString(tool, "recordingFile");
         waitFor([tool] { return !callBool(tool, "isBusy"); }, 600000);
         bool transcribing = false;
-        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, transcribing), Q_ARG(QString, wav));
+        // (Windows 0.100.0) since Speech Transcription 1.11 a recording is "<date time>.wav" in the transcription folder, and its
+        // text goes beside the recording that is transcribed: that copy, not the file it was recorded from
+        const QString recorded = QFileInfo(file).absolutePath() + QLatin1Char('/') + QFileInfo(file).completeBaseName() + QStringLiteral(".wav");
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, transcribing), Q_ARG(QString, recorded));
         waitFor([tool] { return !callBool(tool, "isBusy"); }, 600000);
+        // (Windows 0.100.0) the text may reach the file a moment after the tool is no longer busy
+        waitFor([&] { return !readText(file).trimmed().isEmpty(); }, 20000);
         const QString text = readText(file);
+        QStringList inFolder;   // (for a failure: what the transcription folder holds)
+        for (const QFileInfo &fi : QDir(texts).entryInfoList(QDir::Files))
+            inFolder << QStringLiteral("%1 (%2)").arg(fi.fileName()).arg(fi.size());
+        // (Windows 0.100.0) for a failure: the engine's own reason and the devices it found
+        QString engineErr;
+        const bool engineOk = ai::Engine::instance().ensureLoaded(&engineErr);
         check(started && file.startsWith(texts) && text.contains(QLatin1String("country"), Qt::CaseInsensitive),
               QStringLiteral("a recording is written as text into the transcription folder named with \"\u00fc\""),
-              QStringLiteral("started %1, file %2, last error %3: %4")
-                  .arg(started).arg(file, callString(tool, "lastError"), text));
+              QStringLiteral("started %1, file %2, last error %3: %4; engine %5 from %6 (%7), %8 device(s)")
+                  .arg(int(started)).arg(file, callString(tool, "lastError"), text)
+                  .arg(int(engineOk)).arg(ai::Engine::instance().libraryPath(), engineErr)
+                  .arg(ai::Engine::instance().knownDevices().size())
+                  + QStringLiteral("; the folder holds: ") + inFolder.join(QLatin1String(", ")));
         note(QStringLiteral("recording (%1 s): %2").arg(t.elapsed() / 1000).arg(text.simplified()));
     } else {
         note(QStringLiteral("model checks not run (QB_SPEECH_MODEL_FILE not set or not there)"));

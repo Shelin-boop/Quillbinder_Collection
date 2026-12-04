@@ -1,5 +1,8 @@
 #include "ui/LiveSyncServiceControl.h"
 
+#ifdef Q_OS_WIN
+#include "core/Launcher.h"
+#endif
 #include "core/TestSwitches.h"
 #include "core/collab/Authority.h"
 #include "core/collab/net/PeerStore.h"
@@ -19,6 +22,19 @@
 
 namespace qb {
 namespace livesync {
+
+// Windows 0.100.0 (audit WINwincode-4): the program ends because a setup program replaces it. A background service would keep
+// quillbinder.exe open, so the setup could not replace it: none is started at the end, and one that runs is asked to end.
+static bool g_endingForSetup = false;
+static bool stopServiceOn(const QString &name, int timeoutMs);
+
+void prepareForSetup(bool on)
+{
+    g_endingForSetup = on;
+    if (on)
+        stopServiceOn(collab::LocalLink::serverName(collab::net::DeviceIdentity::standardDir()), 10000);
+}
+
 
 using collab::Role;
 using collab::Service;
@@ -80,6 +96,8 @@ ServiceControl::ServiceControl(Service *external, QObject *parent) : LiveSyncCon
     wire();
     if (m_owned) // the last window is closed and the program ends: hosting may go on in a service process
         connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
+            if (g_endingForSetup)   // Windows 0.100.0 (audit WINwincode-4): the setup program replaces the program now
+                return;
             QString problem;
             if (!handOffHosting(QString(), &problem) && !problem.isEmpty() && !qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
                 QMessageBox::warning(nullptr, tr("Live Sync"), problem);
@@ -90,7 +108,13 @@ bool ServiceControl::handOffHosting(const QString &program, QString *problem)
 {
     if (!m_svc || !m_svc->isRunning() || !m_svc->keepHosting() || m_svc->hostedCount() == 0)
         return false;
+#ifdef Q_OS_WIN
+    // Windows 0.100.0 (audit WINwincode-1): through the program folder's program, which starts an installed update itself
+    // with what it needs (an update's own folder has no Qt DLLs)
+    const QString app = program.isEmpty() ? launcher::startProgram() : program;
+#else
     const QString app = program.isEmpty() ? QCoreApplication::applicationFilePath() : program;
+#endif
     if (ui::inProcessLiveSyncService() == m_svc)
         ui::setInProcessLiveSyncService(nullptr);
     const QString name = collab::LocalLink::serverName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());

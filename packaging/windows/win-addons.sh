@@ -221,70 +221,141 @@ pack "$id" "$stage"
     --whats-new "Both media add-ons in one package (Windows)" \
     "$OUT/media-playback-windows.qbpkg" "$OUT/media-extra-formats-windows.qbpkg" "$OUT/media-all-formats-windows.qbpkg"
 
-# ---- Speech Transcription (W4c, 2026-11-12): the tool, its engine, whisper.cpp of packaging/windows/win-whisper.sh
-# (QB_WHISPER_DIR; the processor only), Qt Multimedia for the microphone; Qt's TLS plugin for the model download
-# comes with the program (Schannel). Left out, with a line in the log, when whisper.cpp or the engine was not built.
+# ---- Speech Transcription (W4c, 2026-11-12; Windows 0.100.0 as on Linux since 1.10): the tool, its engine and Qt
+# Multimedia for the microphone; recognition runs in the AI engine package (whisper.cpp is no longer inside this add-on).
+# The test recording comes from the engine pack (QB_WHISPER_DIR = QB_AI_ENGINE_DIR in win-ci.sh).
 id=speech-transcription
 W=${QB_WHISPER_DIR:-}
-if [ -n "$W" ] && [ -f "$W/bin/whisper.dll" ] && [ -f "$BUILD/tool-plugins/speech/qb-speech-impl.dll" ]; then
+if [ -n "$W" ] && [ -f "$W/samples/jfk.wav" ] && [ -f "$BUILD/tool-plugins/speech/qb-speech-impl.dll" ]; then
     stage="$STAGES/$id"
     stage_copy "$ROOT/addons/$id" "$stage"
     P="$stage/payload"
-    mkdir -p "$P/plugins" "$P/speech/lib" "$P/speech/samples" "$P/speech/licenses"
+    mkdir -p "$P/plugins" "$P/speech/samples" "$P/speech/licenses"
     cp "$BUILD/tool-plugins/qb-speech.dll" "$P/plugins/"
     cp "$BUILD/tool-plugins/speech/qb-speech-impl.dll" "$P/speech/"
     cp "$QT/bin/Qt6Multimedia.dll" "$P/speech/"
-    cp "$W/bin/whisper.dll" "$W/bin/ggml.dll" "$W/bin/ggml-base.dll" "$W"/bin/ggml-cpu-*.dll "$P/speech/lib/"
+    [ -f "$QT/bin/Qt6Concurrent.dll" ] && cp "$QT/bin/Qt6Concurrent.dll" "$P/speech/"
     cp "$W/samples/jfk.wav" "$P/speech/samples/"
-    cp "$W/LICENSE-whisper.cpp.txt" "$P/speech/licenses/whisper.cpp-MIT.txt"
+    cp "$ROOT/addons/media-playback/payload/media/licenses/Qt-LGPL-3.0.txt" \
+       "$ROOT/addons/media-playback/payload/media/licenses/GPL-3.0.txt" "$P/speech/licenses/"
     QTVER=$(basename "$(dirname "$QT")")
-    WVER=$(cut -d' ' -f1-2 "$W/version.txt")
     cat > "$P/speech/licenses/README.txt" <<TEXT
 Libraries in this add-on ("Speech Transcription", Windows)
 =========================================================
 
 The add-on's own code (plugins/qb-speech.dll, speech/qb-speech-impl.dll) is part of Quillbinder.
-The other libraries are separate DLLs under their own licences; each can be replaced by another
-build of the same version (same file name).
-
-speech/lib/whisper.dll, ggml.dll, ggml-base.dll, ggml-cpu-*.dll
-    whisper.cpp $WVER (github.com/ggml-org/whisper.cpp), speech recognition with OpenAI's
-    Whisper models, built with Microsoft Visual C++ by packaging/windows/win-whisper.sh of the
-    Quillbinder source: one compute module per processor generation, the best one is chosen
-    when the program starts. Licence: MIT (whisper.cpp-MIT.txt).
+Speech recognition itself (whisper.cpp with ggml) is not part of this add-on since 1.10: it is in
+the package "AI Engine", which Quillbinder shares between its AI functions.
 
 speech/samples/jfk.wav
     The test recording of the model check: from President John F. Kennedy's inaugural address
     (1961), a work of the United States government (public domain), as whisper.cpp ships it.
 
-speech/Qt6Multimedia.dll
+speech/Qt6Multimedia.dll (and Qt6Concurrent.dll where Qt has it)
     Qt Multimedia $QTVER (the microphone), as published by The Qt Company for Windows (MSVC,
     64 bit), unchanged; the same Qt as the program. Licence: GNU LGPL 3.0 (Qt-LGPL-3.0.txt, which
     refers to GPL-3.0.txt). The source code is published by the Qt Project
     (https://download.qt.io/official_releases/qt/).
 
-The models are not part of the add-on: the program downloads the one the writer chooses from
-whisper.cpp's model files (huggingface.co/ggerganov/whisper.cpp), OpenAI's Whisper models
-converted for whisper.cpp. Licence of the models: MIT.
+The model is not part of the add-on: the program downloads it from the settings page.
 TEXT
-    "$PY" - "$ROOT/addons/$id/manifest.json" "$stage/manifest.json" <<'PY'
-import json, sys
-m = json.load(open(sys.argv[1], encoding="utf-8"))
-m["description"] = ("Speech becomes text, on this computer only: a microphone button in the main toolbar starts and stops "
-                    "a recording (the arrow beside it chooses the microphone), and what is said is written into a new "
-                    "transcription file, listed in the inspector's tab \"Transcriptions\", where it can be edited and "
-                    "copied. Or record only, using little power, and let the text be written later with Transcribe. "
-                    "Recognition by whisper.cpp on the processor; the model (Small, Medium, Large v3 or Large v3 Turbo) "
-                    "is chosen and downloaded once under File > Options > Speech, checked, and then used without any "
-                    "connection. A main language for the text and a fallback language that is also spoken: with English "
-                    "as the main language, what is said in the other language is written in English. Brings Qt "
-                    "Multimedia for the microphone.")
-m["whatsNew"] = ["First version for Windows: recognition on the processor (graphics cards later)"]
-json.dump(m, open(sys.argv[2], "w", encoding="utf-8"), indent=2, ensure_ascii=False)
-PY
     pack "$id" "$stage"
 else
-    echo "speech-transcription: left out (whisper.cpp in QB_WHISPER_DIR or the speech engine is missing)"
+    echo "speech-transcription: left out (the engine pack's test recording in QB_WHISPER_DIR or the speech engine is missing)"
+fi
+
+# ---- the engine packages (Windows 0.100.0): ai-engine (qbai.dll with ggml, whisper.cpp, qwentts.cpp; Vulkan),
+# kokoro-engine (qbkokoro.dll with espeak-ng's data and ONNX Runtime) and handwriting-engine (ONNX Runtime), as on Linux
+# (addons/<id>/stage.sh); the program downloads them from Windows' own release (ai::engineAsset: <id>-windows.qbpkg).
+E=${QB_AI_ENGINE_DIR:-}
+O=${QB_ONNXRUNTIME_DIR:-}
+ES=${QB_ESPEAK_DIR:-}
+id=ai-engine
+if [ -n "$E" ] && [ -f "$BUILD/qbai/qbai.dll" ] && [ -f "$E/version.txt" ]; then
+    stage="$STAGES/$id"
+    stage_copy "$ROOT/addons/$id" "$stage"
+    L="$stage/payload/engine/lib"
+    LIC="$stage/payload/engine/licenses"
+    mkdir -p "$L" "$LIC"
+    cp "$BUILD/qbai/qbai.dll" "$L/"
+    cp "$E"/bin/*.dll "$L/"
+    rm -f "$LIC/llamafile-sgemm-MIT.txt.orig"
+    cp "$E"/licenses/LICENSE-*.txt "$LIC/"
+    VK="without the Vulkan module"
+    [ -f "$L/ggml-vulkan.dll" ] && VK="with the Vulkan module ggml-vulkan.dll (it needs the graphics driver's vulkan-1.dll and is loaded only where that is there)"
+    cat > "$LIC/README.txt" <<TEXT
+Libraries in the package "AI Engine" (Windows)
+=============================================
+Built from their sources at fixed versions with Microsoft Visual C++ by
+packaging/windows/win-ai-engine.sh of the Quillbinder source ($(cat "$E/version.txt")).
+
+engine/lib/qbai.dll
+    Quillbinder's own wrapper (engines/qbai), part of Quillbinder (GPL-3.0-or-later).
+    It holds miniaudio (public domain or MIT-0, miniaudio.txt) and Sonic (Apache-2.0, LICENSE-sonic.txt).
+engine/lib/ggml.dll, ggml-base.dll, ggml-cpu-*.dll, ggml-vulkan.dll
+    ggml (github.com/ggml-org/ggml), MIT (LICENSE-ggml.txt): one compute module per processor generation,
+    $VK. Its CPU code holds llamafile's sgemm (MIT, llamafile-sgemm-MIT.txt).
+engine/lib/whisper.dll
+    whisper.cpp (github.com/ggml-org/whisper.cpp), MIT (LICENSE-whisper.cpp.txt).
+engine/lib/qwentts.dll
+    qwentts.cpp (github.com/ServeurpersoCom/qwentts.cpp), MIT (LICENSE-qwentts.cpp.txt).
+The models are not part of the package: the settings pages download them.
+TEXT
+    pack "$id" "$stage"
+else
+    echo "ai-engine: left out (the engine pack in QB_AI_ENGINE_DIR or qbai.dll is missing)"
+fi
+id=handwriting-engine
+if [ -n "$O" ] && [ -f "$O/bin/onnxruntime.dll" ]; then
+    stage="$STAGES/$id"
+    stage_copy "$ROOT/addons/$id" "$stage"
+    L="$stage/payload/engine/lib"
+    LIC="$stage/payload/engine/licenses"
+    mkdir -p "$L" "$LIC"
+    cp "$O/bin/onnxruntime.dll" "$L/"
+    cp "$O"/licenses/* "$LIC/" 2>/dev/null || true
+    cp "$O/README.txt" "$LIC/SOURCE-onnxruntime.txt"
+    cat > "$LIC/README.txt" <<TEXT
+Libraries in the package "Handwriting Engine" (Windows)
+======================================================
+engine/lib/onnxruntime.dll
+    ONNX Runtime ($(cat "$O/version.txt")) by Microsoft (github.com/microsoft/onnxruntime), Microsoft's own
+    build for Windows x64, unchanged, from the Maven Central package com.microsoft.onnxruntime:onnxruntime
+    (SOURCE-onnxruntime.txt names the file and its SHA-256), fetched by packaging/windows/win-onnxruntime.sh.
+    Licence: MIT (LICENSE-onnxruntime.txt); the notices of the parts it holds are in this folder.
+The models are not part of the package: the settings page of Handwriting downloads them.
+TEXT
+    pack "$id" "$stage"
+else
+    echo "handwriting-engine: left out (ONNX Runtime in QB_ONNXRUNTIME_DIR is missing)"
+fi
+id=kokoro-engine
+if [ -n "$O" ] && [ -f "$O/bin/onnxruntime.dll" ] && [ -n "$ES" ] && [ -f "$ES/data-min/phontab" ] && [ -f "$BUILD/qbkokoro/qbkokoro.dll" ]; then
+    stage="$STAGES/$id"
+    stage_copy "$ROOT/addons/$id" "$stage"
+    L="$stage/payload/engine/lib"
+    LIC="$stage/payload/engine/licenses"
+    mkdir -p "$L" "$LIC"
+    cp "$BUILD/qbkokoro/qbkokoro.dll" "$O/bin/onnxruntime.dll" "$L/"
+    cp -r "$ES/data-min" "$stage/payload/engine/espeak-ng-data"
+    cp "$O"/licenses/* "$LIC/" 2>/dev/null || true
+    cp "$O/README.txt" "$LIC/SOURCE-onnxruntime.txt"
+    cp "$ES"/licenses/* "$LIC/"
+    cat > "$LIC/README.txt" <<TEXT
+Libraries in the package "Kokoro Engine" (Windows)
+=================================================
+engine/lib/qbkokoro.dll
+    Quillbinder's own engine for Kokoro (engines/kokoro), part of Quillbinder (GPL-3.0-or-later), with
+    espeak-ng ($(cat "$ES/version.txt"); GPL-3.0-or-later, COPYING-espeak-ng.txt) linked in, built with
+    Microsoft Visual C++ by packaging/windows/win-espeak.sh. engine/espeak-ng-data holds espeak-ng's English
+    and German data, compiled from the same source.
+engine/lib/onnxruntime.dll
+    ONNX Runtime ($(cat "$O/version.txt")) by Microsoft, unchanged (SOURCE-onnxruntime.txt). Licence: MIT.
+The models are not part of the package: the settings page of Read Aloud downloads them.
+TEXT
+    pack "$id" "$stage"
+else
+    echo "kokoro-engine: left out (ONNX Runtime, espeak-ng's data or qbkokoro.dll is missing)"
 fi
 
 # ---- Translation and Proofreading (Windows 0.92.0): a project of its own (addons/translation-proofreading/source,

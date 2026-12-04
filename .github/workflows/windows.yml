@@ -29,11 +29,14 @@ on:
     branches: ['win/**', 'main']
   workflow_dispatch:
 
+# (Windows 0.100.0, audit WINwinflow-4) read-only by default: only the small jobs "announce" and "results", which run no build
+# code, write the pre-release win-ci and the commit status
 permissions:
-  contents: write
+  contents: read
 
+# (audit WINwinflow-8) one queue for every work branch: they share the pre-release win-ci
 concurrency:
-  group: windows-${{ github.ref }}
+  group: windows-${{ github.ref == 'refs/heads/main' && 'main' || 'ci' }}
   cancel-in-progress: true
 
 jobs:
@@ -85,14 +88,31 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  build:
-    needs: test-fonts
+  announce:
     if: >-
+      github.repository == 'Shelin-boop/Quillbinder_Collection' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Announce the run on the pre-release win-ci
+        run: |
+          gh release delete win-ci --repo "$GITHUB_REPOSITORY" --cleanup-tag -y || true
+          gh release create win-ci --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+            --title "Windows build machine: raw output, not for downloading (running)" \
+            --notes "sha=$GITHUB_SHA status=running run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+  build:
+    needs: [test-fonts, announce]
+    if: >-
+      always() && needs.test-fonts.result == 'success' && needs.announce.result != 'failure' &&
       github.repository == 'Shelin-boop/Quillbinder_Collection' && (github.ref != 'refs/heads/main' ||
       github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '/win/'))
     runs-on: windows-2025
     # (180 since 0.92.0: a run with empty caches also builds the translator's engine libraries)
-    timeout-minutes: 180
+    timeout-minutes: 330   # (Windows 0.100.0: about 50 more suites; a job may run 6 h)
     env:
       GH_TOKEN: ${{ github.token }}
       VCPKG_TRIPLET: x64-windows-static-md
@@ -107,13 +127,6 @@ jobs:
           name: test-fonts
           path: test-fonts
 
-      - name: Announce the run on the pre-release win-ci
-        if: github.ref != 'refs/heads/main'
-        shell: bash
-        run: |
-          gh release delete win-ci --cleanup-tag -y || true
-          gh release create win-ci --prerelease --target "$GITHUB_SHA" --title "Windows build machine: raw output, not for downloading (running)" \
-            --notes "sha=$GITHUB_SHA status=running run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
 
       # pinned (W2): program updates for Windows must run on the Qt of the installed program (runtime id in
       # CMakeLists.txt). How Qt is installed (aqtinstall 3.3.0, its patch for Qt's folders per compiler, Qt PDF of
@@ -185,22 +198,13 @@ jobs:
           bash packaging/windows/win-vcpkg.sh tool >> vcpkg.log 2>&1 || { tail -30 vcpkg.log; exit 1; }
           mkdir -p .vcpkg-cache
           export VCPKG_DEFAULT_BINARY_CACHE="$(cygpath -w "$PWD/.vcpkg-cache")"
-          "$VR/vcpkg.exe" install hunspell zlib --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
+          "$VR/vcpkg.exe" install hunspell zlib --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" >> vcpkg.log 2>&1 \
             || { tail -60 vcpkg.log; exit 1; }
           tail -5 vcpkg.log
-          if [ "$GITHUB_REPOSITORY" = Shelin-boop/Quillbinder_Collection ]; then
-            bash packaging/windows/win-deps-pack.sh publish hunspell "$VR/installed/$VCPKG_TRIPLET" 2>&1 | tee -a vcpkg.log \
-              || echo "::warning::the Hunspell pack was not published"
-          fi
+          # (Windows 0.100.0, audit WINwinflow-5) packs are published only by windows-packs.yml
 
       # W4c (2026-11-12): whisper.cpp built with MSVC for the add-on "Speech Transcription" (packaging/windows/win-whisper.sh,
       # about 10 to 20 minutes the first time), and whisper.cpp's smallest model for the tests (packaging/windows/win-tests.sh)
-      - name: whisper.cpp cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ${{ github.workspace }}/.whisper
-          key: whisper-v1.9.5-msvc-cpu-${{ hashFiles('packaging/windows/win-whisper.sh') }}
-
       - name: Speech model cache (tests)
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
@@ -229,29 +233,66 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           "C:\Program Files\Git\bin\bash.exe" packaging/windows/win-ci.sh results
 
-      - name: Put the results on the pre-release win-ci
+      - name: Prepare the results
         if: always() && github.ref != 'refs/heads/main'
         shell: bash
         run: |
           mkdir -p results
           [ -f vcpkg.log ] && tail -200 vcpkg.log > results/vcpkg-tail.log
-          grep -h '^pin: ' vcpkg.log 2> /dev/null | sed 's/^/hunspell pack: /' >> results/summary.txt || true
           [ -f results/summary.txt ] || echo "result: stopped before the build (see the step that failed)" > results/summary.txt
           echo "steps: qt=${{ steps.qt.outcome }} sccache=${{ steps.sccache.outcome }} vs=${{ steps.vs.outcome }} vcpkg-cache-hit=${{ steps.vcpkgcache.outputs.cache-hit }} vcpkg=${{ steps.vcpkg.outcome }} hunspell-pack=${{ steps.vcpkg.outputs.pack }} build=${{ steps.build.outcome }}" >> results/summary.txt
           echo "job: ${{ job.status }}" >> results/summary.txt
-          result=$(grep '^result:' results/summary.txt | tail -1 | sed 's/^result: //')
           for f in results/build.log results/configure.log; do [ -f "$f" ] && tail -c 3000000 "$f" > "$f.tmp" && mv "$f.tmp" "$f"; done
-          # the checks' small output files in one archive (W2)
           if ls results/c-*.txt > /dev/null 2>&1; then
             7z a -tzip results/check-files.zip results/c-*.txt results/c-*.clean > /dev/null && rm -f results/c-*.txt results/c-*.clean
           fi
-          gh release edit win-ci --title "Windows build machine: raw output, not for downloading ($result)" \
-            --notes "sha=$GITHUB_SHA status=done result=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
-          # one file at a time, the summary first; an empty file (errors.txt after a good build) is
-          # refused by GitHub and stopped the whole upload in run 3
           find results -type f -empty -delete
+      # (Windows 0.100.0, audit WINwinflow-4) the results go to the job "results" as an artifact: this job's token only reads
+      - name: Hand the results on
+        if: always() && github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-ci-results
+          path: results
+          retention-days: 3
+          compression-level: 1
+  results:
+    needs: build
+    if: always() && github.ref != 'refs/heads/main' && github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-ci-results
+          path: results
+      - name: Put the results on the pre-release win-ci; the status "windows/full"
+        run: |
+          [ -f results/summary.txt ] || { mkdir -p results; echo "result: no results (the build job stopped early)" > results/summary.txt; }
+          result=$(grep '^result:' results/summary.txt | tail -1 | sed 's/^result: //')
+          gh release edit win-ci --repo "$GITHUB_REPOSITORY" --title "Windows build machine: raw output, not for downloading ($result)" \
+            --notes "sha=$GITHUB_SHA status=done result=$result run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           failed=0
           for f in results/summary.txt $(ls results/* | grep -v '/summary.txt$'); do
-            gh release upload win-ci "$f" --clobber || { echo "upload failed: $f"; failed=1; }
+            gh release upload win-ci --repo "$GITHUB_REPOSITORY" "$f" --clobber || { echo "upload failed: $f"; failed=1; }
           done
+          # (audit WINwinflow-7) only a full run that ends "result: ok" marks the commit "windows/full" as passed; a shortened
+          # run ([build-only], [suites: ...]) is green as a job but leaves this status pending
+          case "$result" in
+            ok) state=success; text="full run passed" ;;
+            "partial ok"*|"built (build-only run"*) state=pending; text="shortened run: not a run before a merge" ;;
+            *) state=failure; text="$result" ;;
+          esac
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="windows/full" \
+            -f description="$(echo "$text" | cut -c1-130)" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null || true
+          # the job's conclusion follows the result line (a failed build, failed checks or missing packs fail the job)
+          case "$result" in
+            ok|"partial ok"*|"built (build-only run"*) ;;
+            *) echo "::error::result: $result"; failed=1 ;;
+          esac
           exit $failed

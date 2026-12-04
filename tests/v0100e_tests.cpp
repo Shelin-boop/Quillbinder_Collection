@@ -45,6 +45,7 @@
 #include <QImage>
 #include <QPlainTextEdit>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStyleFactory>
@@ -128,6 +129,11 @@ static void fullMessages(MainWindow &w)
     // the footer's note, in a narrow footer
     {
         FooterStatus fs;
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) a window with a title bar is kept at Windows' smallest width (about 120 px there): the footer is shown
+        // without a frame, as it is in the program (a part of the window, never a window of its own)
+        fs.setWindowFlag(Qt::FramelessWindowHint);
+#endif
         fs.resize(160, 20);
         fs.show();
         settle(100);
@@ -535,7 +541,15 @@ static void versions()
               out);
     // sort -V (the workflows and e2e scripts)
     QProcess sv;
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) the workflows' scripts run in Git Bash, whose sort is GNU's; "sort" alone is Windows' own sort.exe
+    QString gnuSort = QStandardPaths::findExecutable(QStringLiteral("sort"), {qEnvironmentVariable("ProgramFiles") + QStringLiteral("/Git/usr/bin")});
+    if (gnuSort.isEmpty())
+        gnuSort = QStringLiteral("sort");
+    sv.start(gnuSort, {QStringLiteral("-V")});
+#else
     sv.start(QStringLiteral("sort"), {QStringLiteral("-V")});
+#endif
     sv.write("0.100.0\n1.0.0\n0.99.9\n0.9.3\n0.99.0\n");
     sv.closeWriteChannel();
     sv.waitForFinished(5000);
@@ -741,7 +755,13 @@ static void lowFindings(MainWindow &w, Project *p)
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) MSVC's C library takes _IOLBF as full buffering with a size of 2 or more: a size of 0 ended the program at
+    // its first line (invalid parameter, 0xC0000409); unbuffered lines come out as they are written
+    setvbuf(stdout, nullptr, _IONBF, 0);
+#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
+#endif
     QTemporaryDir home;
     qputenv("HOME", (home.path() + QLatin1String("/h")).toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());

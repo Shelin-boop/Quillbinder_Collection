@@ -181,7 +181,9 @@ int main(int argc, char **argv)
     check(names.size() > 10 && missing.isEmpty(), QStringLiteral("every license text the list names is in the program (%1 parts)").arg(names.size()),
           missing.join(QLatin1String(", ")));
 #ifdef Q_OS_WIN
-    const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("Hunspell 1.7.5"), QStringLiteral("Microsoft Visual C++ Runtime"),
+    // (Windows 0.100.0: Hunspell 1.7.6, the encryption's libraries and QtKeychain)
+    const QStringList want = {QStringLiteral("Qt " QT_VERSION_STR), QStringLiteral("Hunspell 1.7.6"), QStringLiteral("Microsoft Visual C++ Runtime"),
+                              QStringLiteral("Botan 3."), QStringLiteral("RNP (with sexpp)"), QStringLiteral("QtKeychain"),
                               QStringLiteral("German (Germany, Austria, Switzerland) spelling dictionaries"), QStringLiteral("PDFium (in Qt PDF)"),
                               // (Windows 0.93.1: Qt PDF is a part of its own, the Qt Extensions release of Qt WebEngine's source)
                               QStringLiteral("Qt PDF 6.")};

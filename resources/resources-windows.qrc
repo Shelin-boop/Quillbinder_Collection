@@ -1909,7 +1909,9 @@
     <file alias="welcome/i18n/tr/docs/10-safety.md">welcome/i18n/tr/docs/10-safety.md</file>
     <file alias="welcome/i18n/tr/docs/11-where-next.md">welcome/i18n/tr/docs/11-where-next.md</file>
     <file alias="licenses/index.json">licenses-windows/index.json</file>
+    <file alias="licenses/texts/botan.txt">licenses-windows/texts/botan.txt</file>
     <file alias="licenses/texts/breeze-icons.txt">licenses-windows/texts/breeze-icons.txt</file>
+    <file alias="licenses/texts/bzip2.txt">licenses-windows/texts/bzip2.txt</file>
     <file alias="licenses/texts/common-Apache-2.0.txt">licenses-windows/texts/common-Apache-2.0.txt</file>
     <file alias="licenses/texts/common-GPL-2.0.txt">licenses-windows/texts/common-GPL-2.0.txt</file>
     <file alias="licenses/texts/common-GPL-3.0.txt">licenses-windows/texts/common-GPL-3.0.txt</file>
@@ -1922,7 +1924,10 @@
     <file alias="licenses/texts/dict-de-frami.txt">licenses-windows/texts/dict-de-frami.txt</file>
     <file alias="licenses/texts/dict-en_GB.txt">licenses-windows/texts/dict-en_GB.txt</file>
     <file alias="licenses/texts/dict-en_US.txt">licenses-windows/texts/dict-en_US.txt</file>
+    <file alias="licenses/texts/dirent.txt">licenses-windows/texts/dirent.txt</file>
+    <file alias="licenses/texts/eff-wordlist.txt">licenses-windows/texts/eff-wordlist.txt</file>
     <file alias="licenses/texts/hunspell.txt">licenses-windows/texts/hunspell.txt</file>
+    <file alias="licenses/texts/json-c.txt">licenses-windows/texts/json-c.txt</file>
     <file alias="licenses/texts/monocypher.txt">licenses-windows/texts/monocypher.txt</file>
     <file alias="licenses/texts/msvc-runtime.txt">licenses-windows/texts/msvc-runtime.txt</file>
     <file alias="licenses/texts/qt-aglfn.txt">licenses-windows/texts/qt-aglfn.txt</file>
@@ -1971,6 +1976,7 @@
     <file alias="licenses/texts/qt-xsvg.txt">licenses-windows/texts/qt-xsvg.txt</file>
     <file alias="licenses/texts/qt-zlib.txt">licenses-windows/texts/qt-zlib.txt</file>
     <file alias="licenses/texts/qt.txt">licenses-windows/texts/qt.txt</file>
+    <file alias="licenses/texts/qtkeychain.txt">licenses-windows/texts/qtkeychain.txt</file>
     <file alias="licenses/texts/qtpdf-abseil.txt">licenses-windows/texts/qtpdf-abseil.txt</file>
     <file alias="licenses/texts/qtpdf-anti-grain-geometry.txt">licenses-windows/texts/qtpdf-anti-grain-geometry.txt</file>
     <file alias="licenses/texts/qtpdf-bigint.txt">licenses-windows/texts/qtpdf-bigint.txt</file>
@@ -1986,6 +1992,7 @@
     <file alias="licenses/texts/qtpdf-the-chromium-project.txt">licenses-windows/texts/qtpdf-the-chromium-project.txt</file>
     <file alias="licenses/texts/qtpdf-zlib.txt">licenses-windows/texts/qtpdf-zlib.txt</file>
     <file alias="licenses/texts/quillbinder-GPL-3.0.txt">licenses-windows/texts/quillbinder-GPL-3.0.txt</file>
+    <file alias="licenses/texts/rnp.txt">licenses-windows/texts/rnp.txt</file>
     <file alias="licenses/texts/zlib.txt">licenses-windows/texts/zlib.txt</file>
   </qresource>
 </RCC>

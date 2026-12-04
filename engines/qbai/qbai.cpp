@@ -28,6 +28,8 @@
 
 #if !defined(_WIN32)
 #include <dlfcn.h>
+#else
+#include <windows.h>
 #endif
 
 namespace {
@@ -84,7 +86,26 @@ std::atomic<int> g_threads{0};
 std::string ownFolder()
 {
 #if defined(_WIN32)
-    return std::string();
+    // Windows 0.100.0: the folder of qbai.dll (UTF-8), where the compute modules lie; ggml's default search would look
+    // beside quillbinder.exe instead
+    HMODULE self = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&ownFolder), &self))
+        return std::string();
+    std::wstring w(32768, L'\0');
+    const DWORD n = GetModuleFileNameW(self, &w[0], DWORD(w.size()));
+    if (n == 0 || n >= w.size())
+        return std::string();
+    w.resize(n);
+    const size_t slash = w.find_last_of(L"\\/");
+    if (slash == std::wstring::npos)
+        return std::string();
+    w.resize(slash);
+    const int len = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), int(w.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(size_t(len > 0 ? len : 0), '\0');
+    if (len > 0)
+        WideCharToMultiByte(CP_UTF8, 0, w.c_str(), int(w.size()), &out[0], len, nullptr, nullptr);
+    return out;
 #else
     Dl_info info{};
     if (dladdr(reinterpret_cast<void *>(&ggml_backend_load_all_from_path), &info) && info.dli_fname) {
@@ -221,9 +242,15 @@ int64_t fileSize(const char *path)
 {
     if (!path || !*path)
         return 0;
+#if defined(_WIN32)
+    struct _stat64 st{};   // (Windows 0.100.0, audit WINwincode-10) MSVC's stat has a 32-bit size: a model over 2 GiB is 0
+    if (_stat64(path, &st) != 0)
+        return -1;
+#else
     struct stat st{};
     if (stat(path, &st) != 0)
         return -1;
+#endif
     return int64_t(st.st_size);
 }
 

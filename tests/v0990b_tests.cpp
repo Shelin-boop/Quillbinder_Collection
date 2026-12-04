@@ -166,7 +166,8 @@ int main(int argc, char **argv)
     qputenv("XDG_DATA_HOME", (home.path() + QLatin1String("/data")).toUtf8());
     qputenv("QB_NO_DIALOGS", "1");
     const QString buildDir = QStringLiteral(QB_TEST_BUILD_DIR);
-    qputenv("QB_PLUGIN_PATH", (buildDir + QStringLiteral("/tests/tool12-plugins:") + buildDir + QStringLiteral("/tests/tool13-plugins")).toUtf8());
+    qputenv("QB_PLUGIN_PATH", (buildDir + QStringLiteral("/tests/tool12-plugins") + QDir::listSeparator() + buildDir
+                               + QStringLiteral("/tests/tool13-plugins")).toUtf8());   // (Windows 0.100.0: ";" there)
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV0990bTest"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV0990bTest"));
     QApplication app(argc, argv);

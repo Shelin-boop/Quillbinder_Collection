@@ -41,6 +41,7 @@
 #include <QFileInfo>
 #include <QIcon>
 #include <QJsonObject>
+#include <QJsonDocument>
 #include <QLocalServer>
 #include <QMessageBox>
 #include <QSet>
@@ -56,8 +57,28 @@ static bool isKde()
     return d.contains("KDE") || !qgetenv("KDE_FULL_SESSION").isEmpty();
 }
 
+#if defined(Q_OS_WIN)
+#include <qt_windows.h>
+#endif
+
 int main(int argc, char **argv)
 {
+#if defined(Q_OS_WIN)
+    // Windows 0.100.0 (audit WINwinpack-9): a library that is loaded by name (ggml's compute modules load vulkan-1.dll) is
+    // looked for in the program's folder and System32 only, never in the current folder (a project folder) or the PATH;
+    // the program's own loads name their folder (LoadLibraryExW with LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR)
+    SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+#endif
+    // (Windows 0.100.0: the instance link's check, a second start that did not end) how far the end of a run comes
+    if (qEnvironmentVariableIsSet("QB_DEBUG_LINK"))
+        std::atexit([] { std::fprintf(stderr, "exit: the static objects of the program are gone\n"); });
+    struct ExitTrace {
+        ~ExitTrace()
+        {
+            if (qEnvironmentVariableIsSet("QB_DEBUG_LINK"))
+                std::fprintf(stderr, "exit: the application object is gone\n");
+        }
+    } exitTrace;
     // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
     // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
     // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.
@@ -216,8 +237,13 @@ int main(int argc, char **argv)
     struct AiThreadsEnd {
         ~AiThreadsEnd()
         {
+            const bool trace = qEnvironmentVariableIsSet("QB_DEBUG_LINK");
+            if (trace)
+                std::fprintf(stderr, "exit: the AI's threads end\n");
             qb::modelmem::ModelMemory::instance().shutdown();
             qb::ai::Engine::instance().shutdown();
+            if (trace)
+                std::fprintf(stderr, "exit: the AI's threads have ended\n");
         }
     } aiThreadsEnd;
 #ifdef Q_OS_WIN
@@ -315,8 +341,10 @@ int main(int argc, char **argv)
     if (!selftest) {
         QStringList log;
         QString error;
-        const QString full = qb::launcher::appDir() + QStringLiteral("/full-addons");
-        if (!qb::addons::installBundled(full, &log, &error))
+        // Windows 0.100.0 (audit WINwincode-5): full-addons\ holds the add-ons of the version the program folder was installed
+        // with; an installed program update (which brings its own add-ons) does not install those older ones again
+        const QString full = qb::launcher::isOverlay() ? QString() : qb::launcher::appDir() + QStringLiteral("/full-addons");
+        if (!full.isEmpty() && !qb::addons::installBundled(full, &log, &error))
             qWarning("full version: not every add-on could be installed: %s", qPrintable(error));
         for (const QString &l : log)
             qb::crash::note(QStringLiteral("full version: ") + l);
@@ -387,12 +415,27 @@ int main(int argc, char **argv)
     if (!toolKey.isEmpty()) {
         qb::launcher::confirmStart(); // a tool window counts as a successful start
         qb::toolhost::Host &host = qb::toolhost::host();
+        // (Windows 0.100.0) a start that ends here without the event loop shuts its tools down first. On Windows the tools'
+        // objects are destroyed only when the process unloads their libraries, after Windows has ended their threads: a tool
+        // that waits for its worker thread then (Translation Helper, up to 60 s) kept the process alive (the instance link's
+        // check: the second scratch pad did not end). Linux takes it with its next version (to-do list)
+        auto endTools = [&host] {
+#ifdef Q_OS_WIN
+            host.shutdownTools();
+#else
+            Q_UNUSED(host);
+#endif
+        };
         host.setStandaloneCommand(toolKey);
         // one standalone window per command: an open one comes to the front
         for (const QString &peer : host.peers()) {
             const QJsonObject info = qb::toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("info")}}, 1500);
             if (info.value(QStringLiteral("standalone")).toString() == toolKey) {
-                qb::toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("run")}, {QStringLiteral("key"), toolKey}});
+                const QJsonObject r = qb::toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("run")}, {QStringLiteral("key"), toolKey}});
+                if (qEnvironmentVariableIsSet("QB_DEBUG_LINK")) // (Windows 0.100.0: the instance link's check, a start that did not end)
+                    std::fprintf(stderr, "link: the open window of %s answered %s; this start ends\n", qPrintable(toolKey),
+                                 QJsonDocument(r).toJson(QJsonDocument::Compact).constData());
+                endTools();
                 return 0;
             }
         }
@@ -407,6 +450,7 @@ int main(int argc, char **argv)
             std::fprintf(stderr, "%s\n", qPrintable(msg));
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::warning(nullptr, QStringLiteral(QB_APP_NAME), msg);
+            endTools();
             return 2;
         }
         host.startLink();
@@ -418,8 +462,10 @@ int main(int argc, char **argv)
             QLocalServer::removeServer(qb::toolhost::host().linkPath());
         });
         host.runCommand(toolKey);
-        if (host.openToolWindows() == 0)
+        if (host.openToolWindows() == 0) {
+            endTools();
             return 0;
+        }
         return app.exec();
     }
 
@@ -435,6 +481,9 @@ int main(int argc, char **argv)
                     std::fprintf(stderr, "%s is open in a running window of %s; that window was brought to the front.\n",
                                  qPrintable(arg), QB_APP_NAME);
                     qb::launcher::confirmStart();
+#ifdef Q_OS_WIN
+                    qb::toolhost::host().shutdownTools();   // (Windows 0.100.0: as for a tool's start that ends early, above)
+#endif
                     return 0;
                 }
             }

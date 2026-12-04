@@ -7,6 +7,7 @@
 // once seen with Play after opening the page (item 134).
 //
 //   xvfb-run -a ./qb_v0100j_tests /tmp/shots
+#include "engine_names.h"
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/AiModelInfo.h"
@@ -189,7 +190,7 @@ int main(int argc, char **argv)
                                  {"model", "read-aloud-styles-en.zip"}, {"files", QJsonArray{QJsonObject{{"name", "read-aloud-styles-en.zip"}, {"asset", "s"}, {"size", 10}, {"sha256", zero}}}}};
         writeFile(catalogFile, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-6"}, {"models", QJsonArray{model, styles}}}).toJson());
     }
-    const QString fakeLib = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    const QString fakeLib = QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "");
     QLibrary fake(fakeLib);
     g_outStats = reinterpret_cast<OutStats>(fake.resolve("qbai_fake_out_stats"));
     g_outScale = reinterpret_cast<OutScale>(fake.resolve("qbai_fake_out_set_scale"));

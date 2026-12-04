@@ -5,6 +5,7 @@
 // the authority's extra batch files; the source audit; and that Live Sync off changes nothing.
 //
 //   xvfb-run -a ./qb_ls3_tests /tmp/shots
+#include "test_links.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/PathSafety.h"
@@ -207,11 +208,17 @@ static void testPathClasses()
           QStringLiteral("two paths equal but for the case are found; the same path twice is no collision"));
     QTemporaryDir t;
     QDir(t.path()).mkpath(QStringLiteral("real"));
-    check(QFile::link(t.path() + QLatin1String("/real"), t.path() + QLatin1String("/link")), QStringLiteral("a symbolic link made"));
+    check(qbtest::makeFolderLink(t.path() + QLatin1String("/real"), t.path() + QLatin1String("/link")), QStringLiteral("a symbolic link made"));
     writeAll(t.path() + QLatin1String("/real/f.txt"), "x");
     check(symlinkOnTheWay(t.path(), QStringLiteral("link/f.txt")) && !symlinkOnTheWay(t.path(), QStringLiteral("real/f.txt"))
               && !symlinkOnTheWay(t.path(), QStringLiteral("real/new/f.txt")),
           QStringLiteral("a symbolic link on the way is found; none on a plain way or a way that does not exist yet"));
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) a junction leads elsewhere too
+    check(qbtest::makeJunction(t.path() + QLatin1String("/real"), t.path() + QLatin1String("/junction"))
+              && symlinkOnTheWay(t.path(), QStringLiteral("junction/f.txt")),
+          QStringLiteral("a junction on the way is found as well"));
+#endif
 }
 
 // ---------------------------------------------------------------- 2. Live Sync off

@@ -1,4 +1,5 @@
 #include "ui/UpdateChecker.h"
+#include "ui/LiveSyncServiceControl.h"
 #include "ui/MainWindow.h"
 
 #include "core/Addons.h"
@@ -722,7 +723,13 @@ void UpdateChecker::finishInstall()
         if (QB_TEST_ENV_SET("QB_TEST_NO_RESTART"))
             started = startSetup(setup, folder, &err);
         else   // the project is closed as for a restart; the program ends only when the setup program started
-            m_window->closeThenExit([&] { return started = startSetup(setup, folder, &err); });
+            m_window->closeThenExit([&] {
+                livesync::prepareForSetup(true);   // Windows 0.100.0 (audit WINwincode-4)
+                started = startSetup(setup, folder, &err);
+                if (!started)
+                    livesync::prepareForSetup(false);
+                return started;
+            });
         if (!started && !err.isEmpty())
             QMessageBox::warning(m_window, tr("Updates"),
                                  tr("The setup program could not be started (%1). Windows may block it because it carries no "

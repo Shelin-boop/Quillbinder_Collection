@@ -1,0 +1,149 @@
+# The Windows dependency packs of the engines and the encryption (Windows 0.100.0): crypto (packaging/windows/win-crypto.sh),
+# aiengine (win-ai-engine.sh, with the Vulkan SDK), onnxruntime (win-onnxruntime.sh), espeak (win-espeak.sh) and hunspell
+# (vcpkg's port). Started by a push to a branch win-packs/... (a workflow that is not on main yet cannot be dispatched by
+# hand), the packs named in the commit message's line "[packs: ...]" (all five without one), or by hand on main; each
+# pack is a job of its own, built only when no pack of
+# its recipe is published yet (packaging/windows/win-deps-pack.sh), and published as a pre-release "not for downloading".
+# The pin line of each ("pin: <name> <recipe hash> <file> <SHA-256>") is in the job's summary: add it to
+# packaging/windows/win-packs.txt, from where windows.yml and release-windows.yml take the pack.
+name: Windows packs
+on:
+  push:
+    branches: ['win-packs/**']
+  workflow_dispatch:
+    inputs:
+      packs:
+        description: 'The packs, space separated (crypto aiengine onnxruntime espeak hunspell)'
+        required: true
+        default: 'crypto aiengine onnxruntime espeak hunspell'
+# (Windows 0.100.0, audit WINwinflow-4) read-only by default: only the job "publish", which runs no build code, writes
+permissions:
+  contents: read
+concurrency:
+  group: windows-packs-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  list:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    outputs:
+      packs: ${{ steps.l.outputs.packs }}
+    steps:
+      - id: l
+        env:
+          PACKS: ${{ inputs.packs }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PACKS" ]; then
+            PACKS=$(printf '%s\n' "$MSG" | sed -n 's/^\[packs: *\(.*\)\]$/\1/p' | head -1)
+            [ -n "$PACKS" ] || PACKS="crypto aiengine onnxruntime espeak hunspell"
+          fi
+          json=$(printf '%s\n' $PACKS | grep -xE 'crypto|aiengine|onnxruntime|espeak|hunspell' | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          echo "packs=$json" >> "$GITHUB_OUTPUT"
+          echo "$json"
+  pack:
+    needs: list
+    runs-on: windows-2025
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: ${{ fromJSON(needs.list.outputs.packs) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VCPKG_TRIPLET: x64-windows-static-md
+      # LunarG's installer of the SDK named in packaging/windows/win-ai-engine.sh (VULKAN_SDK_VERSION); empty: the first
+      # run prints the SHA-256 to pin here
+      VULKAN_SDK_SHA256: 'c02932bd9a968b22d404536108adaacac908c081cd6b0113f5bfefc523dd0a6a'   # 1.4.363.1, first download 2026-12-03
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Find Visual Studio
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: vcpkg (zlib; Hunspell for its pack)
+        if: matrix.pack == 'crypto' || matrix.pack == 'hunspell'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
+          bash packaging/windows/win-vcpkg.sh
+          bash packaging/windows/win-vcpkg.sh tool
+          ports=zlib
+          [ "${{ matrix.pack }}" = hunspell ] && ports="hunspell zlib"
+          "$VR/vcpkg.exe" install $ports --overlay-ports="$(cygpath -w "$PWD/packaging/windows/vcpkg-ports")" --triplet "$VCPKG_TRIPLET" > vcpkg.log 2>&1 || { tail -60 vcpkg.log; exit 1; }
+          tail -3 vcpkg.log
+      - name: Vulkan SDK
+        if: matrix.pack == 'aiengine'
+        shell: bash
+        run: |
+          set -euo pipefail
+          V=$(sed -n 's/^VULKAN_SDK_VERSION=//p' packaging/windows/win-ai-engine.sh)
+          echo "latest for Windows: $(curl -fsSL https://vulkan.lunarg.com/sdk/latest/windows.txt || echo unknown); pinned: $V"
+          f="$RUNNER_TEMP/vulkansdk.exe"
+          curl -fsSL --retry 3 -o "$f" "https://sdk.lunarg.com/sdk/download/$V/windows/vulkansdk-windows-X64-$V.exe" \
+            || curl -fsSL --retry 3 -o "$f" "https://sdk.lunarg.com/sdk/download/$V/windows/VulkanSDK-$V-Installer.exe"
+          got=$(sha256sum < "$f" | cut -d' ' -f1)
+          echo "Vulkan SDK $V installer SHA-256: $got"
+          if [ -n "$VULKAN_SDK_SHA256" ]; then
+            [ "$got" = "$VULKAN_SDK_SHA256" ] || { echo "::error::the Vulkan SDK installer does not match its pinned SHA-256"; exit 1; }
+          else
+            echo "::warning::no SHA-256 pinned for the Vulkan SDK installer yet: pin $got in windows-packs.yml"
+            echo "vulkan sdk installer: $V $got (pin it)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          "$f" --accept-licenses --default-answer --confirm-command install > "$RUNNER_TEMP/vk.log" 2>&1 || { tail -30 "$RUNNER_TEMP/vk.log"; exit 1; }
+          test -x "/c/VulkanSDK/$V/Bin/glslc.exe" || { ls /c/VulkanSDK/* | head; exit 1; }
+          echo "VULKAN_SDK=C:\\VulkanSDK\\$V" >> "$GITHUB_ENV"
+          echo "C:\\VulkanSDK\\$V\\Bin" >> "$GITHUB_PATH"
+      - name: Build
+        shell: cmd
+        env:
+          PACK: ${{ matrix.pack }}
+          QB_REQUIRE_VULKAN: '1'
+        run: |
+          call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          "C:\Program Files\Git\bin\bash.exe" -c "bash packaging/windows/win-pack-build.sh %PACK% packout 2>&1 | tee pack.log; exit ${PIPESTATUS[0]}"
+      - name: Pin line
+        if: always()
+        shell: bash
+        run: |
+          grep -h '^pin: \|^pack there already\|^pack made' pack.log 2> /dev/null | tee -a "$GITHUB_STEP_SUMMARY" || echo "no pin line" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Hand the pack to the job "publish"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pack-${{ matrix.pack }}
+          path: packout
+          retention-days: 2
+          compression-level: 0
+  publish:
+    needs: [list, pack]
+    if: always() && needs.list.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: ${{ fromJSON(needs.list.outputs.packs) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: pack-${{ matrix.pack }}
+          path: packout
+      - name: Publish (an existing file is never replaced)
+        run: |
+          [ -d packout ] || { echo "no pack was made (see the job pack)"; exit 1; }
+          if [ -f packout/nothing-to-publish ]; then echo "nothing to publish: the pack was there already"; exit 0; fi
+          bash packaging/windows/win-deps-pack.sh upload "${{ matrix.pack }}" packout
+          echo "pin: $(cat packout/pin.txt)" | tee -a "$GITHUB_STEP_SUMMARY"

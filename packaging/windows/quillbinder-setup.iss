@@ -72,7 +72,8 @@ AllowUNCPath=no
 ShowLanguageDialog=auto
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0.17763
+; (Windows 0.100.0, audit WINwinpack-12) Windows 10 1903 or newer: the program needs the UTF-8 code page of its manifest
+MinVersion=10.0.18362
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
@@ -106,6 +107,21 @@ english.StartNow=Start Quillbinder now
 german.StartNow=Quillbinder jetzt starten
 english.StillRunning=Quillbinder is still running in this folder:%n%n%1%n%nNothing was changed. Close Quillbinder and start the update again (Help > Check for Updates Now).
 german.StillRunning=Quillbinder läuft noch in diesem Ordner:%n%n%1%n%nEs wurde nichts geändert. Schließen Sie Quillbinder und starten Sie das Update erneut (Hilfe > Jetzt nach Updates suchen).
+
+[InstallDelete]
+; (Windows 0.100.0, audit WINwinpack-3) what the program's folder owns is replaced whole: no package or library of an older
+; version is left to be installed or loaded again; "data" (the writer's settings, add-ons, fonts) is not touched
+Type: files; Name: "{app}\full-addons\*.qbpkg"
+Type: files; Name: "{app}\builtin-addons\*.qbpkg"
+Type: files; Name: "{app}\plugins\*.dll"
+Type: filesandordirs; Name: "{app}\platforms"
+Type: filesandordirs; Name: "{app}\imageformats"
+Type: filesandordirs; Name: "{app}\styles"
+Type: filesandordirs; Name: "{app}\tls"
+Type: filesandordirs; Name: "{app}\iconengines"
+Type: filesandordirs; Name: "{app}\generic"
+Type: filesandordirs; Name: "{app}\networkinformation"
+Type: filesandordirs; Name: "{app}\multimedia"
 
 [Files]
 ; the program folder as it is in the zip; "data" (settings, add-ons, fonts of the writer) is never part of it

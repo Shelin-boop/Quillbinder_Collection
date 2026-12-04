@@ -36,6 +36,14 @@ rm -rf "$DATA"
 taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 
 # ---- the version
+# (Windows 0.100.0, audit WINwintest-5) the program's manifest names UTF-8 as its code page (resources/app/quillbinder-utf8.manifest)
+if command -v mt.exe > /dev/null; then
+    MSYS_NO_PATHCONV=1 mt.exe -nologo "-inputresource:$(win "$EXE");#1" "-out:$(win "$OUT/c-manifest.xml")" > /dev/null 2>&1
+    grep -qE '<activeCodePage[^>]*>UTF-8</activeCodePage>' "$OUT/c-manifest.xml" 2>/dev/null && pass utf8-code-page \
+        || fail utf8-code-page "no activeCodePage UTF-8 in quillbinder.exe's manifest"
+else
+    fail utf8-code-page "mt.exe (Windows SDK) not found"
+fi
 run 60 "$OUT/c-version.txt" --version
 grep -q "^Quillbinder " "$OUT/c-version.txt" && pass version || fail version "$(head -c 200 "$OUT/c-version.txt")"
 ver=$(sed -n 's/^Quillbinder \([0-9.]*\).*/\1/p' "$OUT/c-version.txt" | tr -d '\r')
@@ -149,12 +157,37 @@ grep -q "^media: started" "$OUT/c-media.txt" && pass media-start \
     || fail media-start "$(tr '\r\n' '  ' < "$OUT/c-media.txt" | head -c 400)"
 
 # ---- the instance link (named pipes): a second scratch pad finds the first one
-( cd "$DIST" && QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 90 "$EXE" --tool scratch-pad.show > "$OUT/c-pad1.txt" 2>&1 & )
+( cd "$DIST" && QB_DEBUG_LINK=1 QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 120 "$EXE" --tool scratch-pad.show > "$OUT/c-pad1.txt" 2>&1 & )
 sleep 10
 markers=$(ls "$(cygpath -u "$TEMP")"/quillbinder/*.sock 2>/dev/null | wc -l)
-run 40 "$OUT/c-pad2.txt" --tool scratch-pad.show
-rc=$?
-[ $rc -eq 0 ] && [ "$markers" -ge 1 ] && pass instance-link || fail instance-link "rc=$rc markers=$markers"
+( cd "$DIST" && QB_DEBUG_LINK=1 QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 40 "$EXE" --tool scratch-pad.show > "$OUT/c-pad2.txt" 2>&1; echo $? > "$OUT/c-pad2.rc" ) &
+pad2=$!
+sleep 15   # (Windows 0.100.0) the processes while the second start should long have ended
+during=$(tasklist //FO CSV //NH 2>/dev/null | grep -iE 'quill|qb|livesync|crash' | tr '\r\n' '  ')
+# (run 5) the second start still there: the libraries it holds and the module each of its threads began in
+cat > "$OUT/c-threads.ps1" <<'PS'
+foreach ($p in Get-Process quillbinder -ErrorAction SilentlyContinue) {
+    $mods = $p.Modules
+    $where = foreach ($t in $p.Threads) {
+        $a = [int64]$t.StartAddress
+        $m = $mods | Where-Object { $a -ge [int64]$_.BaseAddress -and $a -lt ([int64]$_.BaseAddress + $_.ModuleMemorySize) } | Select-Object -First 1
+        "{0}:{1}:{2}" -f $t.Id, $t.WaitReason, $(if ($m) { $m.ModuleName } else { '?' })
+    }
+    "pid $($p.Id) started $($p.StartTime.ToString('HH:mm:ss')): threads " + ($where -join ' ')
+    "pid $($p.Id) modules: " + (($mods | ForEach-Object { $_.ModuleName }) -join ' ')
+}
+PS
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$OUT/c-threads.ps1")" > "$OUT/c-threads.txt" 2>&1
+wait $pad2
+rc=$(cat "$OUT/c-pad2.rc" 2>/dev/null || echo 99)
+# (Windows 0.100.0) what a failure needs: the markers and their pipe names, the pipes of the program, the processes
+linkinfo() {
+    for m in "$(cygpath -u "$TEMP")"/quillbinder/*.sock; do [ -f "$m" ] && printf '%s: %s; ' "$(basename "$m")" "$(tr -d '\r\n' < "$m")"; done
+    powershell -NoProfile -Command "[System.IO.Directory]::GetFiles('\\\\.\\pipe\\') | Where-Object { \$_ -match 'quillbinder' }" 2>/dev/null | tr '\r\n' '  '
+    tasklist //FO CSV //NH 2>/dev/null | grep -iE 'quill|qb|livesync|crash' | tr '\r\n' '  '
+    printf 'pad1: %s pad2: %s' "$(tr '\r\n' '  ' < "$OUT/c-pad1.txt" | head -c 300)" "$(tr '\r\n' '  ' < "$OUT/c-pad2.txt" | head -c 300)"
+}
+[ "$rc" = 0 ] && [ "$markers" -ge 1 ] && pass instance-link || fail instance-link "rc=$rc markers=$markers $(linkinfo) after 15 s: $during; threads in c-threads.txt: $(head -c 1500 "$OUT/c-threads.txt" | tr '\r\n' '  ')"
 taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 
 # ---- W4b, the portable program: its settings beside it, nothing in Windows' own folders or the registry

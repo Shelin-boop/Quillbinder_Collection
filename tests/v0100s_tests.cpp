@@ -6,6 +6,7 @@
 // checks need <build>/qbkokoro/libqbkokoro.so.1, ONNX Runtime (<build>/onnxruntime) and espeak-ng's data and print a SKIP line without.
 //
 //   xvfb-run -a ./qb_v0100s_tests /tmp/shots
+#include "engine_names.h"
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
 #include "core/KokoroEngine.h"
@@ -356,7 +357,7 @@ static void sessionTests(const QString &fakeOnnx, const QString &voicesOk)
             const EngineChoice c = chooseEngine(s, none, true);
             check(c.model && c.kokoro && c.reason == QLatin1String("slow"), QStringLiteral("(with the Kokoro engine in place, a slow Qwen3-TTS: Kokoro reads)"), c.reason);
         }
-        qputenv("QB_KOKORO_ENGINE_LIB", QByteArray("/nonexistent/libqbkokoro.so.1"));   // the package removed, switched off or built for other libraries
+        qputenv("QB_KOKORO_ENGINE_LIB", QByteArray("/nonexistent/" QB_TEST_QBKOKORO ""));   // the package removed, switched off or built for other libraries
         const EngineChoice c = chooseEngine(s, none, true);
         check(c.model && !c.kokoro && c.model->id == modelId(), QStringLiteral("KOKORO-6: Kokoro's voice is installed but its engine package is not usable: Automatic keeps Qwen3-TTS (slow) and does not fail"), c.reason);
         const EngineChoice p = chooseEngine(s, none, false);
@@ -455,10 +456,10 @@ int main(int argc, char **argv)
     g_build = QStringLiteral(QB_TEST_BUILD_DIR);
     g_work = home.path() + QStringLiteral("/work");
     QDir().mkpath(g_work);
-    g_kokoroLib = firstExisting({g_build + QStringLiteral("/qbkokoro/libqbkokoro.so.1")});
+    g_kokoroLib = firstExisting({g_build + QStringLiteral("/qbkokoro/" QB_TEST_QBKOKORO "")});
     g_data = firstExisting({g_build + QStringLiteral("/espeak-ng/data-min"), QStringLiteral("/usr/lib/x86_64-linux-gnu/espeak-ng-data"), QStringLiteral("/usr/share/espeak-ng-data")}, true);
-    g_ort = firstExisting({g_build + QStringLiteral("/onnxruntime/lib/libonnxruntime.so.1")});
-    g_fakeLib = g_build + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    g_ort = firstExisting({g_build + QStringLiteral("/onnxruntime/lib/" QB_TEST_ORT "")});
+    g_fakeLib = g_build + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "");
     if (!g_kokoroLib.isEmpty())
         qputenv("QB_KOKORO_ENGINE_LIB", g_kokoroLib.toUtf8());
     if (!g_data.isEmpty())

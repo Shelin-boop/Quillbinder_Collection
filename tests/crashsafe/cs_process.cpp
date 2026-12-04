@@ -47,6 +47,19 @@
 
 namespace cs {
 
+// (Windows 0.100.0) a program's end awaited with the event loop running: a blocking wait of more than 10 s was this process's own
+// freeze for the watchdog of G2 (the programs end more slowly on Windows' build machines: X-01, X-09, S-Y04)
+static bool waitEnd(QProcess *p, int ms)
+{
+    QElapsedTimer t;
+    t.start();
+    while (p->state() != QProcess::NotRunning && t.elapsed() < ms) {
+        p->waitForFinished(100);
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    }
+    return p->state() == QProcess::NotRunning;
+}
+
 namespace {
 
 QProcess *startProgram(const QStringList &args)
@@ -525,7 +538,7 @@ void caseX02()
         settle(1500);
         const bool markerGone = !QFile::exists(marker);
         plat::terminate(again->processId());
-        again->waitForFinished(30000);
+        waitEnd(again, 30000);
         delete again;
         const QHash<QString, QString> after = texts(path, &err);
         QString where;
@@ -672,7 +685,7 @@ void caseX03()
         delete snd;
         settle(1000);   // every key handled
         plat::terminate(proc->processId());
-        const bool ended = proc->waitForFinished(30000);
+        const bool ended = waitEnd(proc, 30000);
         const bool normal = ended && proc->exitStatus() == QProcess::NormalExit;
         delete proc;
         const Sent sent = readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
@@ -681,7 +694,7 @@ void caseX03()
         const QString ins = added(before, after, &where);
         check(normal, QStringLiteral("%1: SIGTERM ends the program normally").arg(fx.first));
         check(ins == plainOf(sent.text), QStringLiteral("%1: every typed character is saved (%2 of %3)").arg(fx.first).arg(ins.size()).arg(sent.text.size()),
-              QStringLiteral("in \"%1\": %2").arg(where, ins.left(120)));
+              QStringLiteral("in \"%1\": %2").arg(where, firstDifference(plainOf(sent.text), ins, 40)));
     }
 }
 
@@ -721,7 +734,7 @@ void endProgram(QProcess *proc, bool term = true)
     if (proc->state() != QProcess::NotRunning) {
         if (term)
             plat::terminate(proc->processId());
-        if (!proc->waitForFinished(30000)) {
+        if (!waitEnd(proc, 30000)) {
             proc->kill();
             proc->waitForFinished(5000);
         }
@@ -825,7 +838,7 @@ void caseX01()
         plat::pressKey(QStringLiteral("ctrl+s"));
         settle(1500);
         plat::pressKey(QStringLiteral("ctrl+q"));
-        proc->waitForFinished(30000);
+        waitEnd(proc, 30000);
         endProgram(proc);
         const QHash<QString, QString> after = texts(path, &err);
         QString where;
@@ -979,7 +992,8 @@ void caseX06()
     // 0.64.2: QB_TEST_CRASH acts only in the Windows program; on Linux the crash is a real SIGSEGV sent
     // to the running program, and the wait keeps this process's event loop running (a blocking wait
     // made this process's own watchdog write a freeze report)
-    QProcess *proc = startWith({path}, {});
+    // (Windows 0.100.0) on Windows the program crashes itself 4 s after its start: the switch has to be given
+    QProcess *proc = startWith({path}, plat::crashEnv());
     waitUp(proc);
     settle(1500);
     plat::crashProcess(proc->processId());
@@ -991,7 +1005,14 @@ void caseX06()
         if (!before.contains(f) && f.startsWith(QLatin1String("crash-")))
             fresh << f;
     check(!fresh.isEmpty(), QStringLiteral("a crash report is written"), fresh.join(QLatin1String(", ")));
-    const QString report = fresh.isEmpty() ? QString() : readText(crash::reportDir() + QLatin1Char('/') + fresh.first());
+    // (Windows 0.100.0) Windows writes a memory dump (.dmp) beside the report: the text is the .txt
+    QString reportName = fresh.isEmpty() ? QString() : fresh.first();
+    for (const QString &f : fresh)
+        if (f.endsWith(QLatin1String(".txt"))) {
+            reportName = f;
+            break;
+        }
+    const QString report = reportName.isEmpty() ? QString() : readText(crash::reportDir() + QLatin1Char('/') + reportName);
     check(report.contains(QLatin1String("acktrace")) || report.contains(QLatin1String("#0")) || report.contains(QLatin1String("frame")), QStringLiteral("... with a backtrace"), report.left(300));
     // 0.64.2: the report this case made on purpose goes into the case's folder, so that G1 of the verify step
     // (no crash report in this home) looks only for crashes that were not planned
@@ -1029,10 +1050,36 @@ void caseX07()
         if (start == 2)
             check(!firstWindow, QStringLiteral("... and never again"), names.join(QLatin1String(" | ")));
         if (firstWindow) {
+#ifdef Q_OS_WIN
+            // (Windows 0.100.0) keys go to the foreground window there: the first-start window is brought to the front
+            for (const QString &n : names)
+                if (n.contains(QLatin1String("Welcome")) || n.contains(QLatin1String("First")) || n.contains(QLatin1String("Backup"))) {
+                    plat::focusWindowTitled(proc->processId(), n);
+                    break;
+                }
+#endif
             plat::pressKey(QStringLiteral("Return"));
             settle(2000);
+#ifdef Q_OS_WIN
+            // the window is still there: Return posted to it straight (it did not get the foreground)
+            for (const QString &n : windowNames(proc))
+                if (n.contains(QLatin1String("First Start")) || n.contains(QLatin1String("Welcome"))) {
+                    note(QStringLiteral("(Windows: the first-start window did not take the key from the foreground: Return posted to it)"));
+                    plat::returnToWindowTitled(proc->processId(), n);
+                    settle(2000);
+                    break;
+                }
+            fact(QStringLiteral("X-07 start %1: windows after Return").arg(start), windowNames(proc).join(QLatin1String(" | ")));
+#endif
         }
         // the desktop question, if it comes, is answered No (Escape)
+#ifdef Q_OS_WIN
+        for (const QString &n : windowNames(proc))
+            if (!n.contains(QLatin1String("Quillbinder")) || n.contains(QLatin1String("?"))) {
+                plat::focusWindowTitled(proc->processId(), n);
+                break;
+            }
+#endif
         plat::pressKey(QStringLiteral("Escape"));
         settle(1500);
         check(proc->state() == QProcess::Running || start == 3, QStringLiteral("start %1: the program runs").arg(start));
@@ -1133,7 +1180,7 @@ void caseX09()
         plat::pressKey(QStringLiteral("ctrl+s"));
         settle(1500);
         plat::pressKey(QStringLiteral("ctrl+q"));
-        proc->waitForFinished(30000);
+        waitEnd(proc, 30000);
         endProgram(proc);
         const QHash<QString, QString> after = texts(path, &err);
         QString where;
@@ -1328,7 +1375,7 @@ void quitProgram(QProcess *proc)
         return;
     focusProgram(proc);
     plat::pressKey(QStringLiteral("ctrl+q"));
-    proc->waitForFinished(30000);
+    waitEnd(proc, 30000);
 }
 
 // where a typed piece ended up: in the project, in a version the program kept, only in a copy of the
@@ -1616,7 +1663,7 @@ void caseSY04()
             if (p) {
                 focusProgram(p);
                 plat::pressKey(QStringLiteral("ctrl+q"));
-                p->waitForFinished(30000);
+                waitEnd(p, 30000);
             }
         endProgram(proc);
         endProgram(other);

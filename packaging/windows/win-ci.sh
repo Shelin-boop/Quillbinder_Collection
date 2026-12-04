@@ -29,7 +29,8 @@ STAGE=${QB_WIN_STAGE:-test}
 if [ "$STAGE" = release ]; then
   SWITCHES="-DQB_BUILD_TESTS=OFF -DQB_TEST_SWITCHES=OFF"
 else
-  SWITCHES="-DQB_BUILD_TESTS=ON -DQB_TEST_SWITCHES=ON"
+  # (Windows 0.100.0) with the system test's program (built on its own below; outside the default target on Windows)
+  SWITCHES="-DQB_BUILD_TESTS=ON -DQB_TEST_SWITCHES=ON -DQB_SYSTEM_TEST_WINDOWS=ON"
 fi
 
 # Windows 0.91.3 (2026-11-15, working rules section 10, decision D2): while a Windows job is still fixing, the commit
@@ -69,26 +70,28 @@ if [ -z "${QB_WIN_PACKS:-}" ] && [ -f packaging/windows/win-packs.txt ]; then
   export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
 fi
 
-# ---- whisper.cpp for the add-on "Speech Transcription" (W4c, 2026-11-12; processor only; cached by the workflow)
-WHISPER="$PWD/.whisper"
-# Windows 0.91.3 (D1): the pinned pack of this recipe first (seconds); without one the cache or a build as before, and
-# a fresh build becomes the pack of its recipe (its pin line goes into the summary, for QB_WIN_PACKS in windows.yml)
-pack=""
-if [ -n "${QB_WIN_PACKS:-}" ]; then
-  rm -rf "$WHISPER.pack"
-  if bash packaging/windows/win-deps-pack.sh get whisper "$WHISPER.pack" > "$OUT/whisper-pack.log" 2>&1; then
-    rm -rf "$WHISPER" && mv "$WHISPER.pack" "$WHISPER" && pack=" (pack)"
-  fi
-  rm -rf "$WHISPER.pack"
-fi
-bash packaging/windows/win-whisper.sh "$WHISPER" > "$OUT/whisper.log" 2>&1
-rc=$?
-if [ $rc -eq 0 ] && grep -q '^whisper.cpp built:' "$OUT/whisper.log" && [ "${GITHUB_REPOSITORY:-}" = Shelin-boop/Quillbinder_Collection ] && [ "$STAGE" != release ]; then
-  bash packaging/windows/win-deps-pack.sh publish whisper "$WHISPER" >> "$OUT/whisper-pack.log" 2>&1 || echo "publish failed" >> "$OUT/whisper-pack.log"
-  grep -E '^pin: |failed' "$OUT/whisper-pack.log" | sed 's/^/whisper.cpp pack: /' >> "$SUM"
-fi
-say "whisper.cpp: rc=$rc, $(cat "$WHISPER/version.txt" 2>/dev/null | cut -d' ' -f1), modules: $(ls "$WHISPER/bin" 2>/dev/null | grep -i '^ggml-cpu-' | sed 's/^ggml-cpu-//; s/\.dll$//' | tr '\n' ' ')($(mins))$pack"
-[ $rc -eq 0 ] && export QB_WHISPER_DIR="$(cygpath -m "$WHISPER")"
+# ---- the engines' and the encryption's packs (Windows 0.100.0): crypto (RNP, Botan; QB_CRYPTO_DIR), aiengine (ggml with
+# Vulkan, whisper.cpp, qwentts.cpp, Sonic; QB_AI_ENGINE_DIR; it also has whisper.cpp's test recording, so QB_WHISPER_DIR
+# points to it: the old processor-only whisper.cpp of win-whisper.sh is no longer used), onnxruntime (QB_ONNXRUNTIME_DIR)
+# and espeak (QB_ESPEAK_DIR). They are built and published only by .github/workflows/windows-packs.yml; a pack that
+# win-packs.txt does not pin is missing here, and a run without all four cannot say "result: ok".
+MISSING_PACKS=""
+getpack() { # <name> <variable>
+    local d="$PWD/.pack-$1"
+    rm -rf "$d"
+    if bash packaging/windows/win-deps-pack.sh get "$1" "$d" > "$OUT/$1-pack.log" 2>&1; then
+        export "$2=$(cygpath -m "$d")"
+        say "$1: $(head -1 "$d/version.txt" 2> /dev/null | cut -c1-160) (pack)"
+    else
+        say "$1: no pack: $(tail -1 "$OUT/$1-pack.log") (pin it in packaging/windows/win-packs.txt; windows-packs.yml builds it)"
+        MISSING_PACKS="$MISSING_PACKS $1"
+    fi
+}
+getpack crypto QB_CRYPTO_DIR
+getpack aiengine QB_AI_ENGINE_DIR
+getpack onnxruntime QB_ONNXRUNTIME_DIR
+getpack espeak QB_ESPEAK_DIR
+[ -n "${QB_AI_ENGINE_DIR:-}" ] && export QB_WHISPER_DIR="$QB_AI_ENGINE_DIR"
 
 # ---- FFmpeg 9.1 for the add-on "Extra Video and Audio Formats" (Windows 0.93.0: built by the project, in place of the
 # FFmpeg 9.0.2 that Qt 6.12.1 brings; packaging/windows/win-ffmpeg.sh), from its pack as whisper.cpp
@@ -103,10 +106,7 @@ if [ -n "${QB_WIN_PACKS:-}" ]; then
 fi
 bash packaging/windows/win-ffmpeg.sh "$FFW" > "$OUT/ffmpeg.log" 2>&1
 rc=$?
-if [ $rc -eq 0 ] && grep -q '^FFmpeg built:' "$OUT/ffmpeg.log" && [ "${GITHUB_REPOSITORY:-}" = Shelin-boop/Quillbinder_Collection ] && [ "$STAGE" != release ]; then
-  bash packaging/windows/win-deps-pack.sh publish ffmpeg "$FFW" >> "$OUT/ffmpeg-pack.log" 2>&1 || echo "publish failed" >> "$OUT/ffmpeg-pack.log"
-  grep -E '^pin: |failed' "$OUT/ffmpeg-pack.log" | sed 's/^/ffmpeg pack: /' >> "$SUM"
-fi
+# (Windows 0.100.0, audit WINwinflow-5) a pack is published only by windows-packs.yml, never by a build run
 [ $rc -eq 0 ] || tail -30 "$OUT/ffmpeg.log" | sed 's/^/  ffmpeg: /' >> "$SUM"
 say "ffmpeg: rc=$rc, $(cut -d' ' -f1 "$FFW/version.txt" 2>/dev/null), $(ls "$FFW/bin" 2>/dev/null | grep -iE '\.dll$' | tr '\n' ' ')($(mins))$pack"
 [ $rc -eq 0 ] && export QB_FFMPEG_WIN_DIR="$(cygpath -m "$FFW")"
@@ -131,10 +131,13 @@ fi
 say "translator libraries: rc=$rc, $how, $(ls "$TPDEPS/install/lib" 2>/dev/null | grep -c '\.lib$') libraries ($(mins))"
 [ $rc -eq 0 ] && export QB_TRANSLATOR_DEPS="$TPDEPS"
 # ---- configure
+# (Windows 0.100.0) the compiler cache only where the workflow set it up (the release workflow uses none)
+LAUNCHER=""
+command -v sccache > /dev/null && LAUNCHER=sccache
 cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe \
-  -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
+  ${LAUNCHER:+-DCMAKE_CXX_COMPILER_LAUNCHER=$LAUNCHER} \
   -DCMAKE_PREFIX_PATH="$QT" \
   -DCMAKE_TOOLCHAIN_FILE="$VCPKG/scripts/buildsystems/vcpkg.cmake" \
   -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" \
@@ -150,12 +153,58 @@ if [ $rc -ne 0 ]; then
   exit 0
 fi
 
+# (Windows 0.100.0) the suites look for ONNX Runtime and espeak-ng's data where the Linux build keeps them
+if [ -n "${QB_ONNXRUNTIME_DIR:-}" ] && [ -f "$QB_ONNXRUNTIME_DIR/bin/onnxruntime.dll" ]; then
+  mkdir -p build/onnxruntime/lib && cp "$QB_ONNXRUNTIME_DIR/bin/onnxruntime.dll" build/onnxruntime/lib/
+fi
+if [ -n "${QB_ESPEAK_DIR:-}" ] && [ -d "$QB_ESPEAK_DIR/data-min" ]; then
+  mkdir -p build/espeak-ng && rm -rf build/espeak-ng/data-min && cp -r "$QB_ESPEAK_DIR/data-min" build/espeak-ng/
+fi
 # ---- build (-k 0: go on after errors, so one run shows all of them)
 cmake --build build -- -k 0 > "$OUT/build.log" 2>&1
 rc=$?
 grep -E ': (fatal )?error [A-Z]+[0-9]+|error LNK|: error:|FAILED:' "$OUT/build.log" | sort -u > "$OUT/errors.txt"
 say "build: rc=$rc, error lines $(grep -c 'error' "$OUT/errors.txt"), failed files $(grep -c '^FAILED:' "$OUT/errors.txt") ($(mins))"
 grep -c ': warning C' "$OUT/build.log" | sed 's/^/compiler warnings: /' >> "$SUM"
+# ---- the system test's program (Windows 0.100.0): built on its own, so that its faults do not stop the rest; the stage
+# "systemtest" (windows-system-test.yml) needs it and ends here
+if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
+  cmake --build build --target qb_crashsafe_tests -- -k 0 > "$OUT/systemtest-build.log" 2>&1
+  strc=$?
+  grep -E ': (fatal )?error [A-Z]+[0-9]+|error LNK|FAILED:' "$OUT/systemtest-build.log" | sort -u > "$OUT/systemtest-errors.txt"
+  say "system test program: rc=$strc, error lines $(grep -c 'error' "$OUT/systemtest-errors.txt") ($(mins))"
+  if [ "$STAGE" = systemtest ]; then
+    # (Windows 0.100.0) the spelling dictionaries beside the programs the system test starts (the program in build\ and the
+    # test program in build\tests\: each looks in its own folder), as the release has them beside quillbinder.exe
+    bash packaging/windows/win-dictionaries.sh build/tests > "$OUT/dictionaries.log" 2>&1 && cp -r build/tests/dictionaries build/ \
+      && say "system test dictionaries: $(ls build/tests/dictionaries | grep -c '\.dic$')" || say "system test dictionaries: failed"
+    # (Windows 0.100.0) the add-ons in build\addons-dist under Linux's names (<id>.qbpkg), as tools/run-crashsafe.sh makes
+    # them: Speech Transcription for the cases that need it ([S]), the rest for the add-on cases; the engine packages stay
+    # out (the cases take the engines from the packs beside the build)
+    # (an absolute folder: the templates are made from inside the build folder)
+    if [ $strc -eq 0 ]; then
+      bash packaging/windows/win-addons.sh build "$QT" "$(pwd)/build/addons-win" > "$OUT/addons.log" 2>&1
+      arc=$?
+      mkdir -p build/addons-dist
+      for f in build/addons-win/*.qbpkg; do
+        [ -f "$f" ] || continue
+        n=$(basename "$f"); n=${n%-windows.qbpkg}; n=${n%.qbpkg}
+        case "$n" in ai-engine|kokoro-engine|handwriting-engine) continue ;; esac
+        cp "$f" "build/addons-dist/$n.qbpkg"
+      done
+      rm -rf build/addons-win
+      say "system test add-ons: rc=$arc, $(ls build/addons-dist | grep -c '\.qbpkg$') packages, speech: $([ -f build/addons-dist/speech-transcription.qbpkg ] && echo yes || echo no)"
+      [ $arc -eq 0 ] || tail -n 8 "$OUT/addons.log" | sed 's/^/  addons.log: /' >> "$SUM"
+    fi
+    if [ $strc -eq 0 ] && [ -f build/tests/qb_crashsafe_tests.exe ] && [ -f build/quillbinder.exe ]; then
+      say "result: built for the system test"
+    else
+      say "result: the system test program was not built"
+    fi
+    say "time: $(mins)"
+    exit 0
+  fi
+fi
 sccache --show-stats > "$OUT/sccache.txt" 2>&1
 if [ $rc -ne 0 ] || [ ! -f build/quillbinder.exe ]; then
   say "result: build failed"
@@ -192,7 +241,11 @@ say "styles: $(ls "$DIST/styles" 2>/dev/null | tr '\n' ' ')"
 say "icu or other unicode dlls: $(ls "$DIST" | grep -iE '^icu' | tr '\n' ' ')"
 # W3: spelling dictionaries (English and German, LibreOffice's), checked against their SHA-256 sums
 bash packaging/windows/win-dictionaries.sh "$DIST" > "$OUT/dictionaries.log" 2>&1
-say "dictionaries: rc=$? $(ls "$DIST/dictionaries" 2>/dev/null | grep -c '\.dic$') languages"
+drc=$?
+ndic=$(ls "$DIST/dictionaries" 2>/dev/null | grep -c '\.dic$')
+say "dictionaries: rc=$drc $ndic languages"
+# (audit WINwinpack-4) without the five English and German dictionaries no run can say "result: ok"
+[ $drc -eq 0 ] && [ "$ndic" -eq 5 ] || MISSING_PACKS="$MISSING_PACKS dictionaries"
 ls "$DIST" > "$OUT/files.txt"
 say "files: $(find "$DIST" -type f | wc -l), $(du -sm "$DIST" | cut -f1) MiB"
 
@@ -226,14 +279,7 @@ if [ "$ONLY" = build ] && [ "$STAGE" != release ]; then
   exit 0
 fi
 
-# ---- a program update package of this build (W2)
 PY=$(command -v python3 || command -v python)
-# (0.91.3: the Windows id only; since Android A0 a second indented APP_RUNTIME line, Android's, follows it)
-runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | head -1)
-"$PY" tools/make-package.py core --binary "$(cygpath -w "$PWD/build/quillbinder.exe")" --version "$ver" \
-  --runtime "$runtime" --name "Quillbinder program update (Windows)" --description "Program update to version $ver." \
-  "$(cygpath -w "$OUT/core.qbpkg")" > /dev/null 2>&1
-say "program update: runtime $runtime, $(du -k "$OUT/core.qbpkg" 2>/dev/null | cut -f1) KiB"
 
 # ---- what Qt brings for audio and video (decides the media add-on's backends)
 say "qt multimedia plugins: $(ls "$QT/plugins/multimedia" 2>/dev/null | tr '\n' ' ')"
@@ -245,6 +291,49 @@ mkdir -p "$OUT/addons"
 bash packaging/windows/win-addons.sh build "$QT" "$OUT/addons" > "$OUT/addons.log" 2>&1
 say "addons: rc=$? $(ls "$OUT/addons" | grep -c '\.qbpkg$') packages ($(mins))"
 grep -E '^translation-proofreading: ' "$OUT/addons.log" >> "$SUM"
+
+# ---- the program's own parts (Windows 0.100.0, item 145; packaging/builtin-addons.txt): the former official add-ons are
+# built in, as on Linux. Their packages go into builtin-addons\ beside the program (the zip and the setup; the program installs
+# them once per version at its start, core/Addons.cpp builtinFolders) and into the program update (make-package.py core
+# --builtin); they are no release files of their own, and the bundle and the full version leave them out.
+PARTS_DIR="$DIST/builtin-addons"
+rm -rf "$PARTS_DIR" && mkdir -p "$PARTS_DIR"
+BUILTIN_ARGS=()
+MISSING_PARTS=""
+is_part() { # <package file>: 0 when it is one of the program's parts
+    local id
+    id=$(basename "$1" .qbpkg); id=${id%-windows}
+    grep -qxF "$id" <(tr -d '\r' < packaging/builtin-addons.txt)
+}
+while read -r id; do
+    case "$id" in ''|'#'*) continue ;; esac
+    pkg=""
+    for c in "$OUT/addons/$id-windows.qbpkg" "$OUT/addons/$id.qbpkg"; do [ -f "$c" ] && { pkg=$c; break; }; done
+    if [ -n "$pkg" ]; then
+        # (audit WINwinpack-1) a part is stored as <id>.qbpkg: the program takes a part only under that name (core/Addons.cpp)
+        cp "$pkg" "$PARTS_DIR/$id.qbpkg"
+        BUILTIN_ARGS+=(--builtin "$(cygpath -w "$PARTS_DIR/$id.qbpkg")")
+    else
+        MISSING_PARTS="$MISSING_PARTS $id"
+    fi
+done < <(tr -d '\r' < packaging/builtin-addons.txt)
+say "program parts: $(ls "$PARTS_DIR" | grep -c '\.qbpkg$') of $(grep -cvE '^(#|$)' packaging/builtin-addons.txt)${MISSING_PARTS:+, missing:$MISSING_PARTS}"
+# the main zip again, now with the parts
+rm -f "$ZIP" && ( cd dist && 7z a -tzip -mx=7 "$ZIP" Quillbinder > /dev/null )
+say "zip with the parts: $(du -k "$ZIP" | cut -f1) KiB"
+
+# ---- a program update package of this build (W2; Windows 0.100.0: with the program's parts)
+# (0.91.3: the Windows id only; since Android A0 a second indented APP_RUNTIME line, Android's, follows it)
+runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | head -1)
+"$PY" tools/make-package.py core --binary "$(cygpath -w "$PWD/build/quillbinder.exe")" --version "$ver" \
+  --runtime "$runtime" --name "Quillbinder program update (Windows)" --description "Program update to version $ver." \
+  --plugins "$(cygpath -w "$PWD/$DIST/plugins")" "${BUILTIN_ARGS[@]}" "$(cygpath -w "$OUT/core.qbpkg")" > "$OUT/core-package.log" 2>&1
+say "program update: runtime $runtime, $(du -k "$OUT/core.qbpkg" 2>/dev/null | cut -f1) KiB"
+# the add-ons that stay files of their own: everything but the parts and the media-all-formats package
+others() { for p in "$OUT"/addons/*.qbpkg; do case "$p" in *media-all-formats*) continue ;; esac; is_part "$p" || echo "$p"; done; }
+# the full version's extra add-ons (as the full AppImage): the extra formats and the engines, no dictionaries, no
+# Transcription Model (an official add-on of its own)
+fullset() { for p in $singles; do case "$(basename "$p")" in dictionary-*|transcription-model*) continue ;; esac; echo "$p"; done; }
 
 # the program update and every add-on in one bundle (needs $singles)
 # (Windows 0.95.0) the nine spelling dictionaries stay out of the bundle: a writer installs the one of their language
@@ -258,7 +347,7 @@ make_bundle() {
 
 # ---- the release stage ends here: everything the signing job and packaging/windows/win-release.sh need, in <results>/stage
 if [ "$STAGE" = release ]; then
-  singles=$(ls "$OUT"/addons/*.qbpkg | grep -v 'media-all-formats')
+  singles=$(others)
   make_bundle
   mkdir -p "$OUT/stage/packages"
   cp "$OUT/core.qbpkg" "$OUT"/addons/*.qbpkg "$OUT/quillbinder-$ver-windows-update.qbpkg" "$OUT/stage/packages/"
@@ -270,7 +359,8 @@ if [ "$STAGE" = release ]; then
   # (0.92.0: with the translator, which a release never leaves out)
   tp=0
   [ -f "$OUT/stage/packages/translation-proofreading-windows.qbpkg" ] && tp=1
-  if [ $selftest_ok -eq 1 ] && [ "$npk" -ge 13 ] && [ $tp -eq 1 ] && [ -f "$OUT/stage/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
+  [ -f "$PARTS_DIR/translation-proofreading.qbpkg" ] && tp=1   # (Windows 0.100.0: a part of the program)
+  if [ $selftest_ok -eq 1 ] && [ "$npk" -ge 13 ] && [ $tp -eq 1 ] && [ -z "$MISSING_PACKS" ] && [ -z "$MISSING_PARTS" ] && [ -f "$OUT/stage/Quillbinder-$ver-windows-x64-symbols.zip" ]; then
     say "result: ok"
   else
     say "result: release build incomplete (selftest $selftest_ok, packages $npk, translator $tp)"
@@ -292,10 +382,10 @@ say "$(grep -E '^checks: ' "$OUT/checks-run.log" || echo 'checks: did not finish
 #  update: quillbinder-<v>-windows-update.qbpkg, the program update and every add-on in one bundle
 #  full:   Quillbinder-<v>-full-windows-x64.zip, the program with every add-on in full-addons\, which
 #          it installs at its first start
-singles=$(ls "$OUT"/addons/*.qbpkg | grep -v 'media-all-formats')
+singles=$(others)
 make_bundle
 say "update bundle: $(echo $singles | tr " " "\n" | grep -vc "/dictionary-") add-ons, $(du -k "$OUT/quillbinder-$ver-windows-update.qbpkg" 2>/dev/null | cut -f1) KiB"
-rm -rf full && mkdir -p full && cp -r "$DIST" full/ && mkdir -p full/Quillbinder/full-addons && cp $singles full/Quillbinder/full-addons/
+rm -rf full && mkdir -p full && cp -r "$DIST" full/ && mkdir -p full/Quillbinder/full-addons && cp $(fullset) full/Quillbinder/full-addons/
 ( cd full && 7z a -tzip -mx=7 "$OUT/Quillbinder-$ver-full-windows-x64.zip" Quillbinder > /dev/null )
 say "full: $(du -k "$OUT/Quillbinder-$ver-full-windows-x64.zip" | cut -f1) KiB"
 
@@ -316,6 +406,7 @@ fi
 lrc=0
 if [ "$ONLY" != suites ] || picked layout; then
 rm -rf check-main && mkdir -p check-main && cp -r "$DIST" check-main/
+export QB_BUNDLE_N=$(echo $singles | tr ' ' '\n' | grep -vc '/dictionary-')
 bash packaging/windows/win-check-layout.sh check-main/Quillbinder full/Quillbinder "$OUT/quillbinder-$ver-windows-update.qbpkg" "$OUT" > "$OUT/layout-run.log" 2>&1
 lrc=$?
 rm -rf check-main
@@ -344,9 +435,13 @@ xnote=""
 [ -n "$xfail" ] && [ "$xfail" != 0 ] && xnote=", explore suites with failures: $xfail"
 if [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ "$ONLY" = suites ]; then
   say "result: partial ok (only: $PICK; not a run before a merge$xnote)"
+elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ -n "$MISSING_PACKS" ]; then
+  say "result: checks passed, packs missing:$MISSING_PACKS"
+elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ] && [ -n "$xnote" ]; then
+  # (Windows 0.100.0, audit WINwinpack-5) a run before a merge or a release has no explore suite left with failures
+  say "result: checks passed, explore suites with failures: $xfail (not a run before a merge)"
 elif [ $selftest_ok -eq 1 ] && [ $crc -eq 0 ] && [ $lrc -eq 0 ] && [ $src -eq 0 ] && [ $trc -eq 0 ]; then
   say "result: ok"
-  [ -n "$xnote" ] && say "note: explore suites with failures: $xfail (reported, not counted)"
 elif [ $selftest_ok -eq 1 ]; then
   say "result: built, checks failed (program $crc, layout $lrc, setup $src, tests $trc)"
 else

@@ -13,6 +13,10 @@
 namespace qb {
 namespace livesync {
 
+// Windows 0.100.0 (audit WINwincode-4): before the program ends for a setup program that replaces it (true), or after the
+// setup did not start (false)
+void prepareForSetup(bool on);
+
 class ServiceControl : public LiveSyncControl
 {
     Q_OBJECT

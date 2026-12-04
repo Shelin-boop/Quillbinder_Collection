@@ -48,6 +48,28 @@
 #ifndef Q_OS_WIN
 #include <signal.h>
 #include <unistd.h>
+#else
+#include <qt_windows.h>
+#include <tlhelp32.h>
+#undef small   // (rpcndr.h makes "small" a type; a variable below is called so)
+// (Windows 0.100.0) the parent process's id, a running process other than this one (getppid on Linux)
+static unsigned long getppid()
+{
+    const DWORD self = ::GetCurrentProcessId();
+    DWORD parent = 0;
+    const HANDLE snap = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W e{};
+        e.dwSize = sizeof e;
+        for (BOOL ok = ::Process32FirstW(snap, &e); ok; ok = ::Process32NextW(snap, &e))
+            if (e.th32ProcessID == self) {
+                parent = e.th32ParentProcessID;
+                break;
+            }
+        ::CloseHandle(snap);
+    }
+    return parent;
+}
 #endif
 
 namespace cs {
@@ -1002,9 +1024,18 @@ void caseC26()
     // the model folder read-only (not for root)
     if (!plat::isRoot()) {
         server.files.insert(assetPath(QStringLiteral("asr-c")), release + QStringLiteral("/asr-c--m"));
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) a folder's read-only flag means nothing there: writing in it is denied by its access list
+        runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(root), QStringLiteral("/deny"), QStringLiteral("*S-1-1-0:(OI)(CI)(W)")});
+#else
         runTool(QStringLiteral("chmod"), {QStringLiteral("a-w"), root});
+#endif
         const bool e2 = downloadJob(QStringLiteral("asr-c"), 60000, &ok, &msg);
+#ifdef Q_OS_WIN
+        runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(root), QStringLiteral("/remove:d"), QStringLiteral("*S-1-1-0")});
+#else
         runTool(QStringLiteral("chmod"), {QStringLiteral("u+w"), root});
+#endif
         check(e2 && !ok && !msg.isEmpty(), QStringLiteral("the model folder read-only: the job ends with a message"), msg);
     } else {
         note(QStringLiteral("[A] root: the read-only model folder is left out"));

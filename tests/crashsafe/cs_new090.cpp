@@ -359,10 +359,19 @@ void caseSN04()
         settle(300);
         shot(w, QStringLiteral("SN04-web-page"));
     }
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) on Windows the copy for the browser lies in the run's temporary folder and goes when the program ends
+    // (since 0.90.4, the manual's "On Windows")
+    const bool savedCopy = std::any_of(opened.cbegin(), opened.cend(), [](const QString &u) {
+        return u.startsWith(QLatin1String("file:")) && u.contains(QLatin1String("/quillbinder/run-")) && u.contains(QLatin1String("saved web pages"));
+    });
+    check(savedCopy, QStringLiteral("Open Saved Page in Browser opens a copy in the run's temporary folder"), opened.join(QLatin1String(" | ")));
+#else
     const bool savedCopy = std::any_of(opened.cbegin(), opened.cend(), [](const QString &u) {
         return u.startsWith(QLatin1String("file:")) && u.contains(QLatin1String("Quillbinder web pages"));
     });
     check(savedCopy, QStringLiteral("Open Saved Page in Browser opens a copy in the Downloads folder"), opened.join(QLatin1String(" | ")));
+#endif
     check(opened.contains(QStringLiteral("https://example.org/harbor")), QStringLiteral("Open Original Address opens the address"),
           opened.join(QLatin1String(" | ")));
     links::setOpenerForTests(nullptr);

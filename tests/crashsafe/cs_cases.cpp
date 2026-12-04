@@ -153,6 +153,7 @@ void caseC27()
         return prog.value(k);
     };
     for (int i = 0; i < 1000; ++i) {
+        heartbeat();   // (Windows 0.100.0: a thousand settings writes take longer than the watchdog's 10 s there)
         const unsigned op = r() % 20;
         if (op == 0) {
             active = int(r() % 3);

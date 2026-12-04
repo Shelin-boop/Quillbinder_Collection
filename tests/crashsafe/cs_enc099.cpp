@@ -629,7 +629,8 @@ void caseSZ06()
     lst.start(plat::pythonProgram(), {QStringLiteral("-I"), QStringLiteral("-c"), QStringLiteral("import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);print(len(z.namelist()));print(z.testzip())"),
                                           ctx().work + QStringLiteral("/z06.zip")});
     lst.waitForFinished(30000);
-    const QStringList out = QString::fromUtf8(lst.readAllStandardOutput()).split(QLatin1Char('\n'));
+    // (Windows 0.100.0) Python writes CR LF there: the lines without their CR
+    const QStringList out = QString::fromUtf8(lst.readAllStandardOutput()).remove(QLatin1Char('\r')).split(QLatin1Char('\n'));
     check(out.value(0).toInt() > 10 && out.value(1) == QLatin1String("None"), QStringLiteral("the ZIP file is whole and holds the project's files"), out.join(QLatin1Char(' ')));
 }
 

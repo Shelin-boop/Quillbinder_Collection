@@ -16,3 +16,18 @@ hunspell d70c6b0db47fb804af6841c41536d3f777f8d6b5eb995a9878f979e212efed72 hunspe
 hunspell c96439952dca6860005e4b59181f08599778456e0c2aaf3965185ed691bc80ef hunspell-windows-c96439952dca6860.tar.xz a62cdac0491843d8cf5da7b0e03b86e7dc76f5a274b4498bccb8f95691347c9a
 ffmpeg 4725f434faee2d8ce90c61489e5a73e65a0d58d1361e8cec996f2204af6f6d97 ffmpeg-windows-4725f434faee2d8c.tar.xz e9554c810c492677cf2221a9d97730759597fae58bb3bf14c00044da174f6ebd
 ffmpeg 53616e77f11c7cac57f666541a058e1ead24ca2d769deabc67cede6ee4b0ab4b ffmpeg-windows-53616e77f11c7cac.tar.xz 5d1d81e4c49bd491806922327f5f810af5dffc682260de8a2d1b405d0dc66cfd
+# - run 47200742790 of win-packs/0.100.0 (2026-12-03, Windows 0.100.0, windows-packs.yml): crypto (RNP 0.18.1, Botan 3.14.1,
+#   json-c 0.19, bzip2 1.0.8), ONNX Runtime 1.32.0 (Maven Central), Hunspell 1.7.6 (overlay port) with zlib 1.4, MSVC 14.52
+crypto 68fa933b5dafff1339820c8a74a633d669ac74460aa21dbdcf49577fec747f9d crypto-windows-68fa933b5dafff13.tar.xz 590ee458443edb1a1ffc4659fd56f8128220bba99a9b3ef46e0fa2b2391d3c09
+onnxruntime 70b0e8ec5f6e2a114cdcdd1beffffcafeb338dac91a2adb697e65d4ea70e7fce onnxruntime-windows-70b0e8ec5f6e2a11.tar.xz add3948735f32e258fbf346024017c883263fe1aa250627c128ded700218423b
+hunspell 68c44d49170ad3b9e059d387cfca0e61e2173adc91a35e85075c2e46288ee611 hunspell-windows-68c44d49170ad3b9.tar.xz add948d9f98ce969b293e8a3882f157c10ffeed27dc2dd2a0ed7a1b35fee20f2
+# - run 47202205796 of win-packs/0.100.0 (2026-12-03): the AI engine (ggml v1.1.1 with Vulkan SDK 1.4.363.1, whisper.cpp v1.9.6,
+#   qwentts.cpp 2edb35f, Sonic), MSVC 14.52
+aiengine 6cf4471742e71c1a18795c315437333c0845ca227862230ccce3f184bd5d3e76 aiengine-windows-6cf4471742e71c1a.tar.xz 016993efa988740cf645219e94c3aa30f3a66965291cb2cf7cdad39a0c4d0aeb
+# - run 47204446020 of win-packs/0.100.0 (2026-12-03): espeak-ng 1.51+dfsg-12build1 (MSVC, static) with Linux's English and
+#   German data, MSVC 14.52
+espeak 1732e2dbf7a05c454784ebb96fca5926310468281cdf24df542afb47dd937b01 espeak-windows-1732e2dbf7a05c45.tar.xz 05ef1e5ba89522d4555128b441a2b8e7e7641e509be05e4c08ec450330a5f15c
+# - run 47207755032 of win-packs/0.100.0 (2026-12-03): espeak-ng again, its shim header force-included (strerror_r)
+espeak dff1ed47ebb5f311819ea5958775ba431eeaba9ec5f20f73bf2b09803b7245c8 espeak-windows-dff1ed47ebb5f311.tar.xz 8d0d706af6c836b8fa4ca2169fb4a598adf0e41c37c5cfa4d091adb0d5ff650e
+# - run 47253755105 of win-packs/0.100.0 (2026-12-04): Hunspell 1.7.6 again (win-deps-pack.sh changed by the audit's fixes)
+hunspell 8e77fd3f6b6830b584af61d7233874e817f4deb39bfa2ef3315a34d93a2ad14e hunspell-windows-8e77fd3f6b6830b5.tar.xz 5c30985b32d950efe74371a59b573703bdbcf6565da8495f159f7efaa5e39bdc

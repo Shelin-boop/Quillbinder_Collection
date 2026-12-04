@@ -4,6 +4,9 @@
 // events; the program itself is the real main window with a real project.
 #include "cs.h"
 
+#include <QGuiApplication>
+#include <QScreen>
+
 #include "compile/Compiler.h"
 #include "compile/Progress.h"
 #include "core/ModelMemory.h"
@@ -727,7 +730,18 @@ void caseSS01()   // switching on and off restores the window
         return;
     for (bool upright : {false, true}) {
         const QString what = upright ? QStringLiteral("upright") : QStringLiteral("wide");
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) Windows keeps a window within the screen's height (1080 px on the build machines): the upright
+        // window is as tall as the screen allows and narrower than it is tall (as in v0990l)
+        QSize tall(1080, 1920);
+        if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().height() < 1920 + 80) {
+            const int h = sc->availableGeometry().height() - 80;
+            tall = QSize(h * 9 / 16, h);
+        }
+        w->resize(upright ? tall : QSize(1280, 800));
+#else
         w->resize(upright ? QSize(1080, 1920) : QSize(1280, 800));
+#endif
         settle(500);
         const QList<int> split = w->paneSplitter()->sizes(), side = w->sideSplitter()->sizes();
         const auto bars = barsShown(w);
@@ -817,7 +831,17 @@ void caseSS02()   // the round buttons
 
 void caseSS03()   // upright
 {
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) Windows keeps a window within the screen's height: an upright window that fits the screen (S-S01)
+    QSize tall(1080, 1920);
+    if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().height() < 1920 + 80) {
+        const int h = sc->availableGeometry().height() - 80;
+        tall = QSize(h * 9 / 16, h);
+    }
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), tall.width(), tall.height());
+#else
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1080, 1920);
+#endif
     if (!w || !w->project())
         return;
     settle(500);
@@ -947,6 +971,10 @@ void caseX15()   // killed while a handwriting insert is saved: the text has the
         note(QStringLiteral("the save ended without the kill"));
         return;
     }
+#ifdef Q_OS_WIN
+    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));   // (Windows 0.100.0)
+    return;
+#endif
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;

@@ -38,6 +38,7 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -387,9 +388,18 @@ void caseSR07()
     check(msg.contains(QLatin1String("not used")) && callString(tool, "installedModelFile") == standard,
           QStringLiteral("a model file that ends the checking process is refused, and the program goes on"), msg);
     const QString good = ctx().work + QStringLiteral("/my-model.bin");
+    // (Windows 0.100.0) the same file can be written with another drive letter case or other separators there
+    auto isGood = [&good](const QString &f) {
+#ifdef Q_OS_WIN
+        return QDir::cleanPath(QDir::fromNativeSeparators(f)).compare(QDir::cleanPath(QDir::fromNativeSeparators(good)), Qt::CaseInsensitive) == 0;
+#else
+        return f == good;
+#endif
+    };
     writeText(good, speechtest::turboHeader() + "GOOD" + QByteArray(4096, 'x'));
     msg = choose(good);
-    check(msg.contains(QLatin1String("passed")) && callString(tool, "installedModelFile") == good, QStringLiteral("a good model passes its test transcription and replaces the standard one"), msg);
+    check(msg.contains(QLatin1String("passed")) && isGood(callString(tool, "installedModelFile")), QStringLiteral("a good model passes its test transcription and replaces the standard one"),
+          msg + QStringLiteral(" | ") + callString(tool, "installedModelFile") + QStringLiteral(" | ") + good);
     check(callString(win, "inUse").contains(QLatin1String("my-model.bin")), QStringLiteral("... the window says which one is in use"), callString(win, "inUse"));
     shot(win, QStringLiteral("r07-window"));
     win->close();
@@ -420,7 +430,7 @@ void caseSR07()
     check(callString(tool, "installedModelFile") == standard && !callBool(tool, "modelMissing"), QStringLiteral("switched off: the standard model is used again"),
           callString(tool, "installedModelFile"));
     toggle(true);
-    check(callString(tool, "installedModelFile") == good, QStringLiteral("switched on again: the own model, no new check"), callString(tool, "installedModelFile"));
+    check(isGood(callString(tool, "installedModelFile")), QStringLiteral("switched on again: the own model, no new check"), callString(tool, "installedModelFile"));
     step(QStringLiteral("a recording with the own model"));
     bool started = false;
     QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, audio));

@@ -44,7 +44,13 @@ struct Runtime {
 void *OpenLib(const char *path, std::string *why)
 {
 #if defined(_WIN32)
-    void *h = reinterpret_cast<void *>(LoadLibraryA(path));
+    // (Windows 0.100.0: the path is UTF-8; LoadLibraryA would read it in the system's code page)
+    std::wstring w;
+    const int n = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
+    w.resize(size_t(n > 0 ? n - 1 : 0));
+    if (n > 0)
+        MultiByteToWideChar(CP_UTF8, 0, path, -1, &w[0], n);
+    void *h = reinterpret_cast<void *>(LoadLibraryExW(w.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS));
     if (!h && why)
         *why = "LoadLibrary failed";
     return h;

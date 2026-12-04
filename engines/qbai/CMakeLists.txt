@@ -9,6 +9,33 @@ else()
   set(QB_AI_ENGINE_DIR "${CMAKE_SOURCE_DIR}/build/ai-engine")
 endif()
 set(D "${QB_AI_ENGINE_DIR}")
+# Windows 0.100.0: qbai.dll against the pack of packaging/windows/win-ai-engine.sh (import libraries in lib/, the DLLs in
+# bin/, Sonic static); in the build folder it lies in <build>/qbai with the pack's DLLs beside it, as in the package
+if(WIN32)
+  if(NOT (EXISTS "${D}/include/qwen.h" AND EXISTS "${D}/lib/ggml.lib" AND EXISTS "${D}/lib/sonic.lib"
+          AND EXISTS "${D}/version.txt"))
+    message(STATUS "AI engine: not built (packaging/windows/win-ai-engine.sh's pack, QB_AI_ENGINE_DIR, then configure again)")
+    return()
+  endif()
+  file(READ "${D}/version.txt" QB_AI_PARTS)
+  string(STRIP "${QB_AI_PARTS}" QB_AI_PARTS)
+  string(REPLACE "\"" "'" QB_AI_PARTS_TEXT "${QB_AI_PARTS}")
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/qbai_parts.h" "#define QBAI_PARTS \"${QB_AI_PARTS_TEXT}\"\n")
+  add_library(qbai SHARED qbai.cpp output.cpp output.h ${CMAKE_SOURCE_DIR}/src/tools/QbAi.h)
+  target_include_directories(qbai PRIVATE ${CMAKE_SOURCE_DIR}/src "${CMAKE_CURRENT_BINARY_DIR}/generated")
+  target_include_directories(qbai SYSTEM PRIVATE "${D}/include")
+  target_compile_definitions(qbai PRIVATE _USE_MATH_DEFINES NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+  target_link_libraries(qbai PRIVATE "${D}/lib/whisper.lib" "${D}/lib/qwentts.lib" "${D}/lib/sonic.lib"
+    "${D}/lib/ggml.lib" "${D}/lib/ggml-base.lib")
+  set_target_properties(qbai PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF OUTPUT_NAME qbai
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qbai LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qbai)
+  add_custom_command(TARGET qbai POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -DFROM=${D}/bin -DTO=${CMAKE_BINARY_DIR}/qbai -P ${CMAKE_CURRENT_SOURCE_DIR}/copy-dlls.cmake
+    VERBATIM)
+  set_source_files_properties(output.cpp PROPERTIES COMPILE_OPTIONS "/w")
+  message(STATUS "AI engine: qbai.dll with ${D} (${QB_AI_PARTS})")
+  return()
+endif()
 if(NOT (EXISTS "${D}/include/qwen.h" AND EXISTS "${D}/lib/libggml.so"
         AND EXISTS "${D}/lib/libsonic.so" AND EXISTS "${D}/version.txt"))
   message(STATUS "AI engine: not built (tools/get-ai-engine.sh, then configure again)")

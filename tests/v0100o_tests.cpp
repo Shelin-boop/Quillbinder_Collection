@@ -1,6 +1,7 @@
 // 0.100.0, audit fixes of the AI models and downloads and of Read Aloud (findings MODELS-1 to MODELS-11, READALOUD-1 to READALOUD-9).
 // Each block names the finding it checks; the checks fail without the fix.
 //   xvfb-run -a ./qb_v0100o_tests /tmp/shots
+#include "engine_names.h"
 #include "core/AiCatalog.h"
 #include "core/AiModelInfo.h"
 #include "core/ModelMemory.h"
@@ -233,12 +234,12 @@ int main(int argc, char **argv)
         qputenv("QB_AI_CATALOG", catalogFile.toUtf8());
         // a Kokoro engine that counts as usable (files that are only there; the checks never load it): Automatic uses Kokoro only then (KOKORO-6)
         QDir().mkpath(work + QStringLiteral("/kokoro-engine/data"));
-        for (const char *n : {"libqbkokoro.so.1", "libonnxruntime.so.1"}) {
+        for (const char *n : {"" QB_TEST_QBKOKORO "", "" QB_TEST_ORT ""}) {
             QFile kf(work + QStringLiteral("/kokoro-engine/") + QLatin1String(n));
             (void)kf.open(QIODevice::WriteOnly);
         }
-        qputenv("QB_KOKORO_ENGINE_LIB", (work + QStringLiteral("/kokoro-engine/libqbkokoro.so.1")).toUtf8());
-        qputenv("QB_KOKORO_ORT_LIB", (work + QStringLiteral("/kokoro-engine/libonnxruntime.so.1")).toUtf8());
+        qputenv("QB_KOKORO_ENGINE_LIB", (work + QStringLiteral("/kokoro-engine/" QB_TEST_QBKOKORO "")).toUtf8());
+        qputenv("QB_KOKORO_ORT_LIB", (work + QStringLiteral("/kokoro-engine/" QB_TEST_ORT "")).toUtf8());
         qputenv("QB_KOKORO_ESPEAK_DATA", (work + QStringLiteral("/kokoro-engine/data")).toUtf8());
     }
 
@@ -620,7 +621,7 @@ int main(int argc, char **argv)
     std::printf("---- the page's engine choice\n");
     {
         // (Automatic counts Kokoro only when the AI engine is installed too, KOKORO-6: the fake engine stands in)
-        qputenv("QB_AI_ENGINE_LIB", (QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1")).toUtf8());
+        qputenv("QB_AI_ENGINE_LIB", (QStringLiteral(QB_TEST_BUILD_DIR) + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI "")).toUtf8());
         installByHand(QStringLiteral("qwen3-tts-1.7b-q8"), served);
         installByHand(QStringLiteral("kokoro-en"), served);
         sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});
