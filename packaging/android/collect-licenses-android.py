@@ -16,7 +16,7 @@ the Android build needs:
   <extra>/libtiff/qt_attribution.json, COPYRIGHT   qtimageformats v6.12.1, src/3rdparty/libtiff
   <extra>/libcxx/LICENSE.TXT                       llvm-project llvmorg-21.1.0, libcxx (NDK r30's C++ runtime is LLVM 21;
                                                    the text is the same as 18.1.8's of NDK r27c)
-  <extra>/openssl/LICENSE.txt                      openssl openssl-3.5.9
+  <extra>/openssl/LICENSE.txt                      openssl openssl-3.5.10
   (all from raw.githubusercontent.com/<project>/<repository>/<tag>/<path>)
 
 Which of Qt's third-party parts the Android build carries is Qt's own statement: the SBOM that comes with the build
@@ -143,14 +143,14 @@ def main():
         sys.exit("parts listed here that Qt's list of its Android build does not name: " + ", ".join(extra))
 
     # ---- OpenSSL, the NDK's C++ runtime, the Java libraries
-    comp("hunspell.txt", "OpenSSL", "3.5.9", "Apache-2.0 (Apache License 2.0)",
+    comp("hunspell.txt", "OpenSSL", "3.5.10", "Apache-2.0 (Apache License 2.0)",
          "libcrypto_3.so, libssl_3.so inside the APK (secure connections: File > Import > Web Page). Built from "
          "OpenSSL's source without changes (packaging/android/android-openssl.sh).",
-         add_text("openssl.txt", "OpenSSL 3.5.9\nCopyright (c) 1998-2026 The OpenSSL Project Authors\n"
+         add_text("openssl.txt", "OpenSSL 3.5.10\nCopyright (c) 1998-2026 The OpenSSL Project Authors\n"
                   "Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson\nhttps://www.openssl-library.org\n\n"
                   + read(os.path.join(EXTRA, "openssl", "LICENSE.txt"))),
-         f"{SOURCES}, file openssl-3.5.9.tar.gz (also https://github.com/openssl/openssl, tag openssl-3.5.9)",
-         "openssl-3.5.9.tar.gz")
+         f"{SOURCES}, file openssl-3.5.10.tar.gz (also https://github.com/openssl/openssl, tag openssl-3.5.10)",
+         "openssl-3.5.10.tar.gz")
     comp("openssl.txt", "LLVM libc++ (the C++ runtime of Android's NDK)", "NDK r30 (LLVM 21)",
          "Apache-2.0 WITH LLVM-exception (older parts: University of Illinois/NCSA Open Source License, MIT License)",
          "libc++_shared.so inside the APK, unchanged from the NDK",
@@ -194,7 +194,7 @@ def main():
         common.append({"name": c["name"], "text": win_text(c["text"])})
     index = {
         "note": "Made by packaging/android/collect-licenses-android.py from the Windows list (the same Qt " + QT_VERSION
-                + "), Qt's own list of the parts of its Android build (its SBOM), OpenSSL 3.5.9, the NDK's C++ runtime "
+                + "), Qt's own list of the parts of its Android build (its SBOM), OpenSSL 3.5.10, the NDK's C++ runtime "
                 "and the Java libraries Gradle put into the APK (sources pinned in the script).",
         "components": components,
         "commonLicenses": common,

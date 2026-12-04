@@ -110,6 +110,28 @@ else
   tail -15 "$OUT/openssl.log" >> "$SUM"
 fi
 
+# ---- the encryption libraries for this ABI (Android 0.100.0): RNP with Botan, json-c, bzip2, zlib, static, at Linux's
+# pins (packaging/android/android-crypto.sh); with them the program gets the built-in encryption and Live Sync (Botan's
+# TLS 1.3), as on Linux and Windows. From its pack when one is pinned; else built (about 15 minutes) and its pack published.
+CRY="$PWD/.crypto/$ABI"
+if bash packaging/android/android-deps-pack.sh get "crypto-$ABI" "$NDK" "$CRY" > "$OUT/crypto-pack.log" 2>&1; then
+  rc=0
+else
+  bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$CRY" > "$OUT/crypto.log" 2>&1
+  rc=$?
+  if [ $rc -eq 0 ] && [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
+    bash packaging/android/android-deps-pack.sh publish "crypto-$ABI" "$NDK" "$CRY" >> "$OUT/crypto-pack.log" 2>&1 || echo "publish failed" >> "$OUT/crypto-pack.log"
+  fi
+fi
+say "crypto pack: $(grep -E '^(from the pack|no pack|pin:|pack there|publish failed|the pack)' "$OUT/crypto-pack.log" | tr '\n' ' ')"
+say "crypto: rc=$rc, $(cut -c1-60 "$CRY/version.txt" 2>/dev/null) ($(mins))"
+CRYARGS=""
+if [ $rc -eq 0 ] && [ -f "$CRY/lib/librnp.a" ]; then
+  CRYARGS="-DQB_CRYPTO_DIR=$CRY"
+else
+  tail -15 "$OUT/crypto.log" >> "$SUM"
+fi
+
 # ---- the spelling dictionaries (English and German, the ones of the Windows program: LibreOffice's, at a fixed tag
 # and checked against their sums) become assets of the APK; the program copies them into its data folder
 ASSETS="$PWD/.apk-assets"
@@ -181,7 +203,7 @@ cmake -S . -B "$B" -G Ninja \
   -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
   -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -DCMAKE_MODULE_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
   -DQB_ANDROID_BUILD="$build" \
-  $LAUNCH $HUNARGS $SSLARGS \
+  $LAUNCH $HUNARGS $SSLARGS $CRYARGS \
   -DQB_ANDROID_ASSETS="$ASSETS" \
   -DQB_BUILD_TESTS=OFF -DQB_TEST_SWITCHES=OFF -DQB_BUILD_TOOLS=OFF -DQB_BUILD_TOOL_PLUGINS=ON \
   -DQB_BUILD_IMPORTER_PLUGINS=ON -DQB_BUILD_MEDIA_PLUGIN=OFF -DQB_BUILD_EXAMPLE_PLUGIN=ON \

@@ -38,7 +38,14 @@ recipe() { # <name> <ndk>
         echo "script: packaging/android/android-$what.sh $(sha256sum "$ROOT/packaging/android/android-$what.sh" | cut -d' ' -f1)"
         echo "ndk: $v"
         ;;
-    *) echo "android-deps-pack.sh: unknown pack $name (hunspell-<abi>, openssl-<abi>)" >&2; exit 2 ;;
+    crypto)
+        # (Android 0.100.0) RNP, Botan, json-c, bzip2 and zlib: the script reads its pins from Linux's recipe
+        echo "pack: $what for Android ($abi)"
+        echo "script: packaging/android/android-crypto.sh $(sha256sum "$ROOT/packaging/android/android-crypto.sh" | cut -d' ' -f1)"
+        echo "pins: tools/get-crypto.sh $(grep -E '^(BOTAN|JSONC|BZIP2|ZLIB|RNP)_(TAG|COMMIT)=|^SEXPP_COMMIT=|^BOTAN_MODULES=' "$ROOT/tools/get-crypto.sh" | sha256sum | cut -d' ' -f1)"
+        echo "ndk: $v"
+        ;;
+    *) echo "android-deps-pack.sh: unknown pack $name (hunspell-<abi>, openssl-<abi>, crypto-<abi>)" >&2; exit 2 ;;
     esac
 }
 
@@ -59,6 +66,10 @@ about() { # <name> <dir>
         v=$(sed -n 's/^VERSION=//p' "$ROOT/packaging/android/android-openssl.sh")
         echo "Inside: OpenSSL $v as the shared libraries libcrypto_3.so and libssl_3.so for Android ($abi), unchanged, built with the Android NDK by packaging/android/android-openssl.sh (the source archive is pinned there by its SHA-256)."
         echo "License: Apache-2.0. Source: https://github.com/openssl/openssl/releases/tag/openssl-$v (also on this repository's release third-party-sources)."
+        ;;
+    crypto)
+        echo "Inside: RNP with its S-expression library sexpp, Botan 3 (a minimized build), json-c, bzip2 and zlib as static libraries for Android ($abi), unchanged, built with the Android NDK by packaging/android/android-crypto.sh at the tags and commits that tools/get-crypto.sh pins for Linux."
+        echo "Licenses: Botan BSD-2-Clause; RNP BSD-2-Clause, BSD-3-Clause, Apache-2.0 and MIT parts; sexpp MIT; json-c MIT; bzip2 bzip2-1.0.6; zlib Zlib. Sources: https://github.com/randombit/botan, https://github.com/rnpgp/rnp, https://github.com/rnpgp/sexpp, https://github.com/json-c/json-c, https://github.com/libarchive/bzip2 and https://github.com/madler/zlib at those tags and commits."
         ;;
     esac
     local texts
