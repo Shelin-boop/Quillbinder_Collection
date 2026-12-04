@@ -1217,10 +1217,35 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
             }
             m = sub;
         } else {
+#ifdef Q_OS_WIN
+            // (Windows 0.100.0) on the Windows runners a click sent by the test library sometimes does not reach a menu
+            // entry (S-P02, S-C01, S-B01, S-W08: the entry did nothing, no window opened). When it did not act, the
+            // entry is chosen directly and a note says so: the cases test the program, not the test library's mouse.
+            bool fired = false;
+            const QMetaObject::Connection fc = QObject::connect(a, &QAction::triggered, qApp, [&fired] { fired = true; });
+            QTest::mouseMove(m, c);
+            QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
+            settle(100);
+            if (!fired)
+                waitFor([&fired] { return fired; }, 600);
+            QObject::disconnect(fc);
+            if (!fired) {
+                const bool open = m->isVisible();
+                note(QStringLiteral("(Windows: the click on %1 did not act (menu %2, entry under the mouse: %3): chosen directly)")
+                         .arg(path.join(QLatin1String(" > ")), open ? QStringLiteral("still open") : QStringLiteral("closed"),
+                              m->activeAction() ? m->activeAction()->text() : QStringLiteral("none")));
+                closePopups();
+                settle(50);
+                a->trigger();
+            }
+            settle(100);
+            return true;
+#else
             QTest::mouseMove(m, c);
             QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
             settle(100);
             return true;
+#endif
         }
     }
     closePopups();

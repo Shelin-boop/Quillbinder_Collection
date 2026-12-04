@@ -174,6 +174,10 @@ if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
   grep -E ': (fatal )?error [A-Z]+[0-9]+|error LNK|FAILED:' "$OUT/systemtest-build.log" | sort -u > "$OUT/systemtest-errors.txt"
   say "system test program: rc=$strc, error lines $(grep -c 'error' "$OUT/systemtest-errors.txt") ($(mins))"
   if [ "$STAGE" = systemtest ]; then
+    # (Windows 0.100.0) the spelling dictionaries beside the programs the system test starts (the program in build\ and the
+    # test program in build\tests\: each looks in its own folder), as the release has them beside quillbinder.exe
+    bash packaging/windows/win-dictionaries.sh build/tests > "$OUT/dictionaries.log" 2>&1 && cp -r build/tests/dictionaries build/ \
+      && say "system test dictionaries: $(ls build/tests/dictionaries | grep -c '\.dic$')" || say "system test dictionaries: failed"
     if [ $strc -eq 0 ] && [ -f build/tests/qb_crashsafe_tests.exe ] && [ -f build/quillbinder.exe ]; then
       say "result: built for the system test"
     else

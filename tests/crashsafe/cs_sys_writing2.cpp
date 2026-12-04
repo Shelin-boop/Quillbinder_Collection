@@ -2,6 +2,8 @@
 // S-K05), section 6.2. S-W15 and S-W18 are in stage 1 (cs_cases.cpp).
 #include "cs.h"
 
+#include <QFontInfo>
+
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
 #include "compile/DocxWriter.h"
@@ -916,8 +918,17 @@ void caseSK01()
     check(pt.contains(QLatin1String("#")) && pt.contains(QLatin1String("this cannot be")), QStringLiteral("the PDF holds the separator and the thoughts"));
     const QString xml = QString::fromUtf8(zipFile(docx, QStringLiteral("word/document.xml")));
     check(xml.contains(QLatin1String("<w:i/>")) || xml.contains(QLatin1String("<w:i ")), QStringLiteral("the Word file has the italics"));
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) "monospace" is Windows' own fixed-width family there (Courier New), not DejaVu Sans Mono
+    const QString mono = QFontInfo(QFont(QStringLiteral("monospace"))).family();
+    const QString both = xml + QString::fromUtf8(zipFile(docx, QStringLiteral("word/styles.xml")));
+    check(both.contains(mono) || both.contains(QLatin1String("Courier")) || both.contains(QLatin1String("Consolas"))
+              || both.contains(QLatin1String("monospace")),
+          QStringLiteral("the Word file keeps the monospace font of the text message"), mono);
+#else
     check(xml.contains(QLatin1String("DejaVu Sans Mono")) || QString::fromUtf8(zipFile(docx, QStringLiteral("word/styles.xml"))).contains(QLatin1String("Mono")),
           QStringLiteral("the Word file keeps the monospace font of the text message"));
+#endif
     check(epubText(epub).contains(QLatin1String("this cannot be")), QStringLiteral("the e-book holds the chapter"));
     for (BinderItem *it : p->allItems())
         it->includeInCompile = true;

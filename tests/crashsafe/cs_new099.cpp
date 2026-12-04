@@ -4,6 +4,9 @@
 // events; the program itself is the real main window with a real project.
 #include "cs.h"
 
+#include <QGuiApplication>
+#include <QScreen>
+
 #include "compile/Compiler.h"
 #include "compile/Progress.h"
 #include "core/ModelMemory.h"
@@ -727,7 +730,18 @@ void caseSS01()   // switching on and off restores the window
         return;
     for (bool upright : {false, true}) {
         const QString what = upright ? QStringLiteral("upright") : QStringLiteral("wide");
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) Windows keeps a window within the screen's height (the build machines have 1024 x 768): the upright
+        // window is as tall as the screen allows and narrower than it is tall (as in v0990l)
+        QSize tall(1080, 1920);
+        if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().height() < 1920 + 80) {
+            const int h = sc->availableGeometry().height() - 80;
+            tall = QSize(h * 9 / 16, h);
+        }
+        w->resize(upright ? tall : QSize(1280, 800));
+#else
         w->resize(upright ? QSize(1080, 1920) : QSize(1280, 800));
+#endif
         settle(500);
         const QList<int> split = w->paneSplitter()->sizes(), side = w->sideSplitter()->sizes();
         const auto bars = barsShown(w);

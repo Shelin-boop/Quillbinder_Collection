@@ -694,7 +694,7 @@ void caseX03()
         const QString ins = added(before, after, &where);
         check(normal, QStringLiteral("%1: SIGTERM ends the program normally").arg(fx.first));
         check(ins == plainOf(sent.text), QStringLiteral("%1: every typed character is saved (%2 of %3)").arg(fx.first).arg(ins.size()).arg(sent.text.size()),
-              QStringLiteral("in \"%1\": %2").arg(where, ins.left(120)));
+              QStringLiteral("in \"%1\": %2").arg(where, firstDifference(plainOf(sent.text), ins, 40)));
     }
 }
 
@@ -992,7 +992,8 @@ void caseX06()
     // 0.64.2: QB_TEST_CRASH acts only in the Windows program; on Linux the crash is a real SIGSEGV sent
     // to the running program, and the wait keeps this process's event loop running (a blocking wait
     // made this process's own watchdog write a freeze report)
-    QProcess *proc = startWith({path}, {});
+    // (Windows 0.100.0) on Windows the program crashes itself 4 s after its start: the switch has to be given
+    QProcess *proc = startWith({path}, plat::crashEnv());
     waitUp(proc);
     settle(1500);
     plat::crashProcess(proc->processId());
