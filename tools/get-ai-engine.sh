@@ -2,7 +2,6 @@
 # Builds the engine libraries of the AI add-ons (0.99.0) from pinned sources, in one prefix, on ONE ggml:
 #   ggml (1.x)        the compute library, compute modules as separate loadable libraries
 #   whisper.cpp       speech recognition (against that ggml)
-#   llama.cpp         language models and, with its libmtmd, speech synthesis with Pocket TTS and Qwen3-TTS (libraries only)
 #   qwentts.cpp       speech synthesis with Qwen3-TTS (its own library, against that ggml)
 #   Sonic             changing the speed of speech without changing its pitch
 #   tools/get-ai-engine.sh [prefix]          (default build/ai-engine, or QB_AI_ENGINE_DIR)
@@ -26,12 +25,10 @@ GGML_TAG=v1.1.1
 GGML_COMMIT=bb877c0c51f38c52ee2d5e41d58e3d0c20f3fed4
 WHISPER_TAG=v1.9.6
 WHISPER_COMMIT=96ec4d9823e9d0211944172da35f9f29134af990
-LLAMA_TAG=b12808
-LLAMA_COMMIT=ed2153e708de813c35559102aed43b3085179c27
 # qwentts.cpp and Sonic have no usable release tags: a commit
 QWENTTS_COMMIT=2edb35f87b709a070b2d5379f77e5c52a1daa585
 SONIC_COMMIT=b93885dcb70aae50c6f76b0fe4e0868f029a077e
-STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; llama.cpp $LLAMA_TAG $LLAMA_COMMIT; qwentts.cpp $QWENTTS_COMMIT; sonic $SONIC_COMMIT"
+STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT; sonic $SONIC_COMMIT"
 
 VULKAN=${QB_AI_ENGINE_VULKAN:-ON}
 if [ "$VULKAN" = ON ] && { ! command -v glslc >/dev/null || ! [ -f /usr/include/vulkan/vulkan.h ] || ! [ -d /usr/share/cmake/SPIRV-Headers ]; }; then
@@ -68,7 +65,6 @@ fetch_commit() {  # <dir> <url> <commit>
 mkdir -p "$WORK"
 clone ggml https://github.com/ggml-org/ggml "$GGML_TAG" "$GGML_COMMIT"
 clone whisper.cpp https://github.com/ggml-org/whisper.cpp "$WHISPER_TAG" "$WHISPER_COMMIT"
-clone llama.cpp https://github.com/ggml-org/llama.cpp "$LLAMA_TAG" "$LLAMA_COMMIT"
 fetch_commit qwentts.cpp https://github.com/ServeurpersoCom/qwentts.cpp "$QWENTTS_COMMIT"
 fetch_commit sonic https://github.com/waywardgeek/sonic "$SONIC_COMMIT"
 
@@ -112,21 +108,6 @@ cmake --install "$WORK/b-whisper" >/dev/null
 touch "$PREFIX/.done-whisper"
 fi
 
-if ! part_done llama; then
-# llama.cpp, on that ggml: the libraries only (libllama and, for the speech models, libmtmd); no tools, examples, server,
-# tests, RPC or web access (no OpenSSL, no curl)
-cmake -S "$WORK/llama.cpp" -B "$WORK/b-llama" "${COMMON[@]}" -DLLAMA_USE_SYSTEM_GGML=ON -DLLAMA_BUILD_MTMD=ON \
-    -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF \
-    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_APP=OFF >/dev/null
-cmake --build "$WORK/b-llama" -j"$JOBS"
-cmake --install "$WORK/b-llama" >/dev/null
-# libmtmd's header is not installed by llama.cpp's own install rules of this build: copy it if missing
-for h in mtmd.h mtmd-helper.h; do
-    [ -f "$PREFIX/include/$h" ] || cp "$WORK/llama.cpp/tools/mtmd/$h" "$PREFIX/include/"
-done
-touch "$PREFIX/.done-llama"
-fi
-
 # qwentts.cpp: its own build file (tools/ai-engine/qwentts/CMakeLists.txt) instead of its CMakeLists.txt
 if ! part_done qwentts; then
 cmake -S "$ROOT/tools/ai-engine/qwentts" -B "$WORK/b-qwentts" "${COMMON[@]}" -DQWENTTS_SRC="$WORK/qwentts.cpp" \
@@ -145,7 +126,6 @@ cp "$WORK/sonic/sonic.h" "$PREFIX/include/"
 # the license texts of every part (the pack carries them)
 cp "$WORK/ggml/LICENSE" "$PREFIX/licenses/LICENSE-ggml.txt"
 cp "$WORK/whisper.cpp/LICENSE" "$PREFIX/licenses/LICENSE-whisper.cpp.txt"
-cp "$WORK/llama.cpp/LICENSE" "$PREFIX/licenses/LICENSE-llama.cpp.txt"
 cp "$WORK/qwentts.cpp/LICENSE" "$PREFIX/licenses/LICENSE-qwentts.cpp.txt"
 cp "$WORK/sonic/LICENSE" "$PREFIX/licenses/LICENSE-sonic.txt"
 rm -f "$PREFIX"/.done-*

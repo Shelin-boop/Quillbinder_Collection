@@ -237,7 +237,7 @@ jobs:
           path: build/translator-deps
           key: deps-linux-translator-${{ steps.translator-recipe.outputs.hash }}
 
-      # 0.99.0: the libraries of the engine packages "AI Engine" (ggml with Vulkan, whisper.cpp, llama.cpp, qwentts.cpp and Sonic;
+      # 0.99.0: the libraries of the engine packages "AI Engine" (ggml with Vulkan, whisper.cpp, qwentts.cpp and Sonic;
       # about an hour when they are built) and "Handwriting Engine" (ONNX Runtime, Microsoft's build), from their pinned sources
       # (D3), kept under the hash of their recipe. Before the AppImage: libqbai (engines/qbai) is built with the program when the
       # AI engine's libraries are there. Without them a package is left out of the release, with a warning.

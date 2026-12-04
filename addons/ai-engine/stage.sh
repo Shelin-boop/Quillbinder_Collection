@@ -34,7 +34,7 @@ fi
 strip --strip-unneeded "$L"/*.so* 2>/dev/null || true
 LIC=$STAGE/payload/engine/licenses
 for f in "$E"/licenses/LICENSE-*.txt; do
-    # llama.cpp is in the pack but not in the package since 0.100.0 (Pocket TTS is gone): its license is not carried
+    # (an older pack that still built llama.cpp: its license is not carried, the package has none of it since 0.100.0)
     [ "$(basename "$f")" = "LICENSE-llama.cpp.txt" ] && continue
     cp "$f" "$LIC/"
 done

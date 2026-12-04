@@ -64,8 +64,8 @@ for n, words in (("ffmpeg", ("FFmpeg 9.1", "LGPL-2.1-or-later", "https://ffmpeg.
                                  "https://github.com/OpenNMT/CTranslate2")),
                  ("crypto", ("Botan 3.14.1", "RNP v0.18.1", "json-c", "bzip2", "BSD-2-Clause", "https://github.com/rnpgp/rnp")),
                  ("onnxruntime", ("ONNX Runtime 1.32.0", "MIT", "Maven Central", "com.microsoft.onnxruntime:onnxruntime")),
-                 ("aiengine", ("ggml v1.1.1", "whisper.cpp v1.9.6", "llama.cpp b12808", "qwentts.cpp", "Sonic", "MIT", "Apache-2.0",
-                               "https://github.com/ggml-org/llama.cpp")),
+                 ("aiengine", ("ggml v1.1.1", "whisper.cpp v1.9.6", "qwentts.cpp", "Sonic", "MIT", "Apache-2.0",
+                               "https://github.com/ServeurpersoCom/qwentts.cpp")),
                  ("espeak", ("espeak-ng 1.51+dfsg-12build1", "GPL-3.0-or-later", "static library", "text-to-phonemes", "English and German",
                              "SHA-256", "CVE-2023-49990", "archive.ubuntu.com"))):
     a = pack("about", n)
