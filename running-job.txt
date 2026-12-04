@@ -1,8 +1,8 @@
-state: running
-system: windows
-job: Windows 0.100.0 full run
-branch: win/0.100.0
-chat: 2026-12-03 21:26
-started: 2026-12-03 21:29
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: full Windows run by the plan of 2026-12-03
+note: last job: Windows 0.100.0 full run (2026-12-03 21:29 to 2026-12-04 21:00), Windows 0.100.0 experimental released
