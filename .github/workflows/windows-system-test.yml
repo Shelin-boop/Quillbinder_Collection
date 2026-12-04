@@ -185,7 +185,7 @@ jobs:
           # (Windows 0.100.0) a commit message line "[st-no-scan]": Defender does not scan the work folders on this machine, to
           # tell its scanning from the disk when a save waits (freeze reports in G2); the line says what was set
           if git log -1 --format=%B | grep -qF '[st-no-scan]'; then
-            powershell -NoProfile -Command "Add-MpPreference -ExclusionPath '$GITHUB_WORKSPACE','$RUNNER_TEMP','C:\Users\runneradmin\AppData\Local\Temp'; 'defender: excluded ' + ((Get-MpPreference).ExclusionPath -join ', ')" 2>&1 | tr -d '\r'
+            powershell -NoProfile -Command "Add-MpPreference -ExclusionPath '$GITHUB_WORKSPACE','$RUNNER_TEMP','$(cygpath -w /tmp)'; 'defender: excluded ' + ((Get-MpPreference).ExclusionPath -join ', ')" 2>&1 | tr -d '\r'
           fi
           # W-G01 and the cases with GnuPG (S-Z02, S-Z04 to S-Z06): Gpg4win's GnuPG (the one Kleopatra uses), only on a machine
           # that runs one of them; its folder first on the PATH (Git's gpg, an MSYS program, does not take Windows paths in
