@@ -403,10 +403,13 @@ static void testMesh(const QString &tmp)
         // the higher one): the forged message is sent that way, so that it is read and not dropped as a duplicate
         Dev &to = t.B->deviceId() > t.C->deviceId() ? *t.B : *t.C;
         Dev &as = &to == t.B.get() ? *t.C : *t.B;
-        // (2026-12-04, Windows run) the mesh first settles: a direct link that the checks above closed is dialled again, and a
-        // forged link that met that dial was closed as DUPLICATE before its message was read
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) the mesh first settles there: a direct link that the checks above closed is dialled again, and a
+        // forged link that met that dial was closed as DUPLICATE before its message was read (Linux's timing is the other
+        // way round: there the wait made the forged link the duplicate)
         waitFor([] { return false; }, 2000);
         waitFor([&] { return to.svc->directLinks(t.uuid).contains(as.deviceId()) && as.svc->directLinks(t.uuid).contains(to.deviceId()); }, 8000);
+#endif
         const auto before = to.svc->addressesOf(as.deviceId());
         QJsonObject rec{{"device", as.deviceId()}, {"name", as.name}, {"port", 9}, {"addrs", QJsonArray{"10.9.9.9"}}, {"at", double(QDateTime::currentSecsSinceEpoch() + 5000)}, {"sig", "AAAA"}};
         TlsLink *l = TlsLink::connectTo("127.0.0.1", to.svc->port(), as.id.get(), net::TrustPolicy::pinned(to.id->pin()));
