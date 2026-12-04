@@ -69,6 +69,16 @@ int main(int argc, char **argv)
     // the program's own loads name their folder (LoadLibraryExW with LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR)
     SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 #endif
+    // (Windows 0.100.0: the instance link's check, a second start that did not end) how far the end of a run comes
+    if (qEnvironmentVariableIsSet("QB_DEBUG_LINK"))
+        std::atexit([] { std::fprintf(stderr, "exit: the static objects of the program are gone\n"); });
+    struct ExitTrace {
+        ~ExitTrace()
+        {
+            if (qEnvironmentVariableIsSet("QB_DEBUG_LINK"))
+                std::fprintf(stderr, "exit: the application object is gone\n");
+        }
+    } exitTrace;
     // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
     // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
     // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.

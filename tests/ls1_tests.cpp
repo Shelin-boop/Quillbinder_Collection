@@ -754,7 +754,9 @@ static void testTls(const QString &tmp)
             cl->setSilent(true);
             c.watch(cl.get());
             nextServerLink(server, s);
-            waitFor([&] { return cl->protocol() == QLatin1String("TLS v1.3"); });
+            // (2026-12-04) the client has taken the server's ID and sent its own (it knows its peer then): a HELLO sent before that
+            // reached the server inside the identity exchange and was BAD_FRAME, which some machines saw (a race of the check)
+            waitFor([&] { return cl->protocol() == QLatin1String("TLS v1.3") && !cl->peer().deviceId.isEmpty(); });
             cl->sendBytesForTest(encodeFrame(Frame::json({{QStringLiteral("t"), QStringLiteral("HELLO")}, {QStringLiteral("v"), kHelloVersion}, {QStringLiteral("id"), QStringLiteral("00000000000000000000000000000000")}})));
             check(waitFor([&] { return s.closed; }) && s.closedCode == QLatin1String("IDENTITY_MISMATCH") && !s.everReady,
                   QStringLiteral("a HELLO with another device id than the key's is refused"), s.closedCode);
@@ -1152,7 +1154,8 @@ static void testPairing(const QString &tmp)
             host->confirm(true);
             guest.confirm(true);
         }
-        check(waitFor([&] { return gf; }) && gok && hp.contains(guestId->pin()) && gp.contains(hostId->pin()), QStringLiteral("over TLS: both pinned each other"));
+        // (2026-12-04) both ends' pins: the host may finish a moment after the guest (a race of the check on Windows)
+        check(waitFor([&] { return gf && hp.contains(guestId->pin()) && gp.contains(hostId->pin()); }) && gok, QStringLiteral("over TLS: both pinned each other"));
         pause(100);
         QObject::disconnect(hookConn);
         // from now on the pins are enough

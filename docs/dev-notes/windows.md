@@ -2,6 +2,49 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Windows 0.100.0 (2026-12-04): the engines, the encryption and Live Sync on Windows, every suite counted
+
+- **Packs** (`windows-packs.yml`, started by a push to a branch `win-packs/...` with a line `[packs: <names>]`, since a
+  workflow that is not on `main` cannot be dispatched): `crypto` (RNP, Botan, json-c, bzip2: `win-crypto.sh`), `aiengine`
+  (ggml with `GGML_BACKEND_DL`, `GGML_CPU_ALL_VARIANTS` and Vulkan, whisper.cpp on the system ggml, qwentts.cpp, Sonic
+  static: `win-ai-engine.sh`; the Vulkan SDK's installer is pinned by version and SHA-256), `onnxruntime` (the DLL of the
+  pinned Maven package: `win-onnxruntime.sh`), `espeak` (Ubuntu's espeak-ng source with its patches, built static by
+  `packaging/windows/espeak/CMakeLists.txt` with the shims in `espeak/compat/`, force-included with `/FI`; the data is
+  Linux's pack's). The build job builds and packs (`win-deps-pack.sh pack`), the job `publish`, which runs no build code,
+  uploads (`win-deps-pack.sh upload`); `win-pack-build.sh` names the out folder absolutely (the pack is made from inside
+  the pack's folder). **The Hunspell recipe hashes `win-deps-pack.sh` itself** (as the Windows checkout has it): any
+  change of that script needs a new Hunspell pack and pin (run 47253755105).
+- **MSVC under Git Bash**: a switch written `/X` is turned into a path; write `-X` (`-DWIN32`, `-EHsc`, `-utf-8`).
+  `<windows.h>` defines `small` (rpcndr.h), `min`/`max` and more: include it only where needed and `#undef small` after it
+  in a file that has a variable of that name (`tests/crashsafe/cs_component3.cpp`).
+- **The program's parts** are named `<id>.qbpkg` in `builtin-addons\` (the program compares the file name with the id);
+  the engines `<id>-windows.qbpkg`, the dictionaries `dictionary-<code>.qbpkg` (`ai::engineAsset`), and the engines'
+  release is `v<version>-windows-<label>` (`ai::releaseTag`). ggml's DLLs keep their own names: ggml finds its compute
+  modules by name (audit WINwinpack-11). Windows add-ons name no runtime (WINwinpack-2, to-do C).
+- **Libraries**: `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)` at the very start of `main`; the engines are
+  loaded with `qb::win::loadWithOwnFolder` (`src/core/WinDll.h`: `LoadLibraryExW` with the DLL's own folder) before
+  QLibrary takes them. The program and the test programs carry `resources/app/quillbinder-utf8.manifest` (UTF-8 as the
+  code page, Windows 10 1903 or later: the setup's `MinVersion`); espeak-ng gets a data path of 200 characters or more by
+  its 8.3 name, and the Kokoro engine checks through `espeak_Info` that the data folder it uses is the one given.
+- **Live Sync on Windows**: the local link (named pipes) accepts only a peer of the same Windows user (token SID,
+  `LocalLink.cpp`); the background service starts through `launcher::startProgram()`; an update's setup program starts
+  only after the service has stopped (`livesync::prepareForSetup`). A junction on the way to a file is refused like a
+  symbolic link (`PathClass.cpp`). The host's copy for a backup stays made of copies on Windows, not hard links: a file
+  that the backup holds open would keep the host from replacing the original (ls8 checks copies there).
+- **The suites**: every suite of a function Windows has is counted (`win-tests.sh`, its header lists the Linux-only
+  checks and their Windows form). Pitfalls found: `QFile::link` makes a shortcut (.lnk) on Windows, so the suites make
+  links with `tests/test_links.h` (`mklink /D`, else `/J`); the checkout has CR LF and Python writes CR LF; no execute bit;
+  Qt reports POSIX modes from the read-only flag alone; a window is kept within the screen's height (the runners have
+  1920 x 1080: v0990l's upright window); the data folder is `QB_DATA_DIR`, not `HOME`. A suite counts as passed only with
+  exit status 0, the end line "0 failure(s)" and at least one check; a suite that does not start gets the DLLs it lacks,
+  Windows' own message and Defender's last findings in its text.
+- **The workflows** (audit of the Windows run): `windows.yml` reads only, its jobs `announce` and `results` write the
+  pre-release `win-ci` and the commit status `windows/full`; `release-windows.yml` keeps no caches a work branch could
+  write (Qt from `win-qt.sh`, Hunspell from the pinned pack, the translator's libraries built), checks the update file,
+  the source pins and the Linux block; the signing jobs run in the environment `release`. The system test runs on Windows
+  in `windows-system-test.yml` (a push to `win-st/...`, `[st: <cases>]`), with a job for the real models
+  (`tools/real-model-checks.sh` in Git Bash).
+
 ## Windows 0.95.0 (2026-11-26): the dictionary add-ons, the suites of 0.95.0, Translation Helper 1.5
 
 - **The nine dictionary add-ons** (`addons/dictionary-<code>`, Linux 0.95.0) are built by `packaging/windows/win-addons.sh`

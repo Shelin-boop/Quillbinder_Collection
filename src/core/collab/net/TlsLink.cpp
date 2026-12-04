@@ -615,6 +615,9 @@ void TlsLink::failWith(const QString &c)
 {
     if (st == State::Closed)
         return;
+    if (QB_TEST_ENV_SET("QB_LS_TRACE") && !c.isEmpty()) // (a test build's trace of the multi-process checks)
+        std::fprintf(stderr, "[tls %s %u->%u] closes in state %d, phase %d: %s\n", role == Role::Server ? "server" : "client",
+                     sock ? unsigned(sock->localPort()) : 0u, sock ? unsigned(sock->peerPort()) : 0u, int(st), int(phase), qPrintable(c));
     code = c;
     closing = true;
     d->timer.stop();
