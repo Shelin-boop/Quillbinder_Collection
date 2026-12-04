@@ -270,9 +270,11 @@ void focusWindow(const QString &id)
     HWND h = reinterpret_cast<HWND>(quintptr(id.toULongLong()));
     if (!h)
         return;
-    // Windows lets a program take the foreground only after a key press of its own: a tap on Alt allows it
-    keybd_event(VK_MENU, 0, 0, 0);
-    keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0);
+    // Windows lets a program take the foreground only after an input event of its own. (Windows 0.100.0) A key that nothing
+    // reads (VK_NONAME): a tap on Alt, used before, put a window that was in front already into its menu bar, and the typing
+    // that followed went to the menus (the first system test on Windows: "handled 0")
+    keybd_event(VK_NONAME, 0, 0, 0);
+    keybd_event(VK_NONAME, 0, KEYEVENTF_KEYUP, 0);
     if (IsIconic(h))
         ShowWindow(h, SW_RESTORE);
     BringWindowToTop(h);

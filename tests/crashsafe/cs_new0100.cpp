@@ -13,6 +13,7 @@
 //   S-G05  the download window: All Models..., a model that does not fit, Download, Remove with its question, the files of removed models
 //          (never the voice and style packs)
 #include "cs.h"
+#include "../engine_names.h"   // (Windows 0.100.0: the engines' file names per system)
 
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
@@ -189,7 +190,7 @@ bool raStart(Ra &r, const QJsonArray &catalog, bool qwenInstalled, const QString
     writeCatalog(catalog);
     installModel(kQwen, qwenInstalled);
     writeVoicePack(QStringLiteral("en"));
-    const QString fakeLib = ctx().buildDir + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    const QString fakeLib = ctx().buildDir + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI);
     g_stats = reinterpret_cast<OutStats>(QLibrary(fakeLib).resolve("qbai_fake_out_stats"));
     g_scale = reinterpret_cast<OutScale>(QLibrary(fakeLib).resolve("qbai_fake_out_set_scale"));
     g_synth = reinterpret_cast<LastSynth>(QLibrary(fakeLib).resolve("qbai_fake_last_synth"));

@@ -1,6 +1,7 @@
 // The system test, 0.99.0 (item 124): Read Aloud (S-J01 to S-J05). The speech is the fake AI engine's (QB_AI_ENGINE_LIB, set by the
 // runner's main for these cases) and its sound output counts frames and plays nothing; the catalog of models is a file of the case.
 #include "cs.h"
+#include "../engine_names.h"   // (Windows 0.100.0: the engines' file names per system)
 
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
@@ -122,7 +123,7 @@ bool raUp(Ra &r, const QString &body)
     for (const QString &v : {QStringLiteral("female1"), QStringLiteral("female2"), QStringLiteral("female3"), QStringLiteral("male1")})
         for (const QString &st : styleIds())
             writeText(voicesDir(QStringLiteral("en")) + QLatin1Char('/') + v + QLatin1Char('-') + st + QStringLiteral(".wav"), wavOf(24000, 24000));
-    const QString fakeLib = ctx().buildDir + QStringLiteral("/tests/fake-ai-engine/libqbai.so.1");
+    const QString fakeLib = ctx().buildDir + QStringLiteral("/tests/fake-ai-engine/" QB_TEST_QBAI);
     g_outStats = reinterpret_cast<OutStats>(QLibrary(fakeLib).resolve("qbai_fake_out_stats"));
     g_outScale = reinterpret_cast<OutScale>(QLibrary(fakeLib).resolve("qbai_fake_out_set_scale"));
     check(g_outStats && g_outScale, QStringLiteral("(the fake engine's sound functions)"));
@@ -342,7 +343,7 @@ void caseSJ05()   // a model that does not fit is refused with its reason
 // ONNX Runtime; the sound is the fake engine's. Skipped with a line when libqbkokoro, ONNX Runtime or espeak-ng's data is not built.
 void caseSJ06()
 {
-    const QString lib = ctx().buildDir + QStringLiteral("/qbkokoro/libqbkokoro.so.1"), ort = ctx().buildDir + QStringLiteral("/onnxruntime/lib/libonnxruntime.so.1");
+    const QString lib = ctx().buildDir + QStringLiteral("/qbkokoro/" QB_TEST_QBKOKORO), ort = ctx().buildDir + QStringLiteral("/onnxruntime/lib/" QB_TEST_ORT);
     QString data;
     for (const QString &d : {ctx().buildDir + QStringLiteral("/espeak-ng/data-min"), QStringLiteral("/usr/lib/x86_64-linux-gnu/espeak-ng-data"), QStringLiteral("/usr/share/espeak-ng-data")})
         if (data.isEmpty() && QFileInfo(d).isDir())

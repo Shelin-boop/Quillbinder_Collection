@@ -661,6 +661,11 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     QWidget *win = e->window();
     win->raise();
     win->activateWindow();
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) activateWindow does not take the foreground from another program there; the sender's keys go to the
+    // foreground window
+    plat::focusWindow(QString::number(quintptr(win->winId())));
+#endif
     (void)QTest::qWaitForWindowActive(win, 3000);
     e->setFocus(Qt::OtherFocusReason);
     settle(300);

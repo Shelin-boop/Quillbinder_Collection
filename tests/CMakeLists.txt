@@ -890,6 +890,10 @@ if(WIN32)
       # (audit WINwintest-5) the program's code page, UTF-8, for the suites too: paths from the environment and the command
       # line keep every letter
       target_sources(${t} PRIVATE ${CMAKE_SOURCE_DIR}/resources/app/quillbinder-utf8.manifest)
+      # (Windows 0.100.0) the program's 8 MB of stack (CMakeLists.txt), for the parts the suites run in their own process
+      if(MSVC)
+        target_link_options(${t} PRIVATE /STACK:8388608)
+      endif()
     endif()
   endforeach()
 endif()

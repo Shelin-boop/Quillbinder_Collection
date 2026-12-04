@@ -176,8 +176,14 @@ jobs:
           echo "shard $ST_SHARD of $ST_SHARDS, profile $ST_PROFILE: $(echo $ids | wc -w) case(s)"
           echo "$ids" | tr '\n' ' '; echo
           export QB_CS_PROFILE=$ST_PROFILE QB_CS_BUDGET_MIN=$ST_MINUTES
-          # W-G01: Gpg4win's GnuPG (the one Kleopatra uses), the newest of Chocolatey's packages, only on the machine that runs it
-          case " $(echo $ids) " in *" W-G01 "*) choco install gpg4win -y --no-progress > gpg4win.log 2>&1; echo "gpg4win: rc=$? $(tail -n 1 gpg4win.log)" ;; esac
+          # W-G01 and the cases with GnuPG (S-Z02, S-Z04 to S-Z06): Gpg4win's GnuPG (the one Kleopatra uses), the newest of
+          # Chocolatey's packages, only on a machine that runs one of them; its folder first on the PATH (Git's gpg, an MSYS
+          # program, does not take Windows paths in GNUPGHOME)
+          case " $(echo $ids) " in *" W-G01 "*|*" S-Z02 "*|*" S-Z04 "*|*" S-Z05 "*|*" S-Z06 "*)
+            choco install gpg4win -y --no-progress > gpg4win.log 2>&1; echo "gpg4win: rc=$? $(tail -n 1 gpg4win.log)"
+            for d in "/c/Program Files/GnuPG/bin" "/c/Program Files (x86)/GnuPG/bin"; do [ -f "$d/gpg.exe" ] && export PATH="$d:$PATH"; done
+            echo "gpg: $(command -v gpg) $(gpg --version | head -n 1)" ;;
+          esac
           [ -n "$ids" ] && bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
           echo "runner rc=$?"
           grep -E ' rc=.* time=|^system test' shard.log | tail -n 200

@@ -98,6 +98,11 @@ bool runUnderFaults()
 {
     if (faultsLoaded())
         return false;
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) the faults are injected by a library loaded with LD_PRELOAD: Linux's; the case's other parts run
+    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));
+    return true;
+#endif
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built: %1)").arg(faultLibrary()));
         return true;
@@ -590,6 +595,10 @@ void caseC36()
         note(QStringLiteral("the save ended without the kill (the rule did not hit)"));
         return;
     }
+#ifdef Q_OS_WIN
+    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));   // (Windows 0.100.0)
+    return;
+#endif
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;
@@ -1065,6 +1074,10 @@ void caseX13()
         note(QStringLiteral("the save ended without the kill (the rule did not hit)"));
         return;
     }
+#ifdef Q_OS_WIN
+    note(QStringLiteral("SKIP  the part with injected faults (a library loaded with LD_PRELOAD: Linux only)"));   // (Windows 0.100.0)
+    return;
+#endif
     if (!QFileInfo::exists(faultLibrary())) {
         check(false, QStringLiteral("(the fault library is built)"));
         return;
