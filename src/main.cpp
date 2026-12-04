@@ -41,6 +41,7 @@
 #include <QFileInfo>
 #include <QIcon>
 #include <QJsonObject>
+#include <QJsonDocument>
 #include <QLocalServer>
 #include <QMessageBox>
 #include <QSet>
@@ -226,8 +227,13 @@ int main(int argc, char **argv)
     struct AiThreadsEnd {
         ~AiThreadsEnd()
         {
+            const bool trace = qEnvironmentVariableIsSet("QB_DEBUG_LINK");
+            if (trace)
+                std::fprintf(stderr, "exit: the AI's threads end\n");
             qb::modelmem::ModelMemory::instance().shutdown();
             qb::ai::Engine::instance().shutdown();
+            if (trace)
+                std::fprintf(stderr, "exit: the AI's threads have ended\n");
         }
     } aiThreadsEnd;
 #ifdef Q_OS_WIN
@@ -404,7 +410,10 @@ int main(int argc, char **argv)
         for (const QString &peer : host.peers()) {
             const QJsonObject info = qb::toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("info")}}, 1500);
             if (info.value(QStringLiteral("standalone")).toString() == toolKey) {
-                qb::toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("run")}, {QStringLiteral("key"), toolKey}});
+                const QJsonObject r = qb::toolhost::Host::query(peer, QJsonObject{{QStringLiteral("cmd"), QStringLiteral("run")}, {QStringLiteral("key"), toolKey}});
+                if (qEnvironmentVariableIsSet("QB_DEBUG_LINK")) // (Windows 0.100.0: the instance link's check, a start that did not end)
+                    std::fprintf(stderr, "link: the open window of %s answered %s; this start ends\n", qPrintable(toolKey),
+                                 QJsonDocument(r).toJson(QJsonDocument::Compact).constData());
                 return 0;
             }
         }

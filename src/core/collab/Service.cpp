@@ -2633,7 +2633,10 @@ void Service::pairWith(const QString &host, quint16 port)
         return;
     TlsLink *link = TlsLink::connectTo(host, port, m_id, TrustPolicy::pairing(), this);
     m_pairLink = link;
-    connect(link, &Link::stateChanged, this, [this, link](Link::State st) {
+    connect(link, &Link::stateChanged, this, [this, link, host, port](Link::State st) {
+        if (QB_TEST_ENV_SET("QB_LS_TRACE")) // (a test build's trace of the multi-process checks)
+            std::fprintf(stderr, "[%s] pairing link to %s:%u: state %d %s\n", qPrintable(m_id->deviceId().left(4)), qPrintable(host), unsigned(port), int(st),
+                         qPrintable(link->closeCode()));
         if (st == Link::State::Ready && !m_pairing) {
             m_pairing = new net::PairingSession(net::PairingSession::Role::Guest, link, m_id, m_peers.get(), nullptr, link, m_cfg.deviceName);
             endPairingWith(link);

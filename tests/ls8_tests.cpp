@@ -290,8 +290,15 @@ static void testBackupDuringCommits()
     // the copy itself: whole at one commit, made by links
     {
         const FreezeResult f = HostBackup::freeze(w.host.get(), w.hostFolder + "/livesync", false, nullptr);
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) copies, not hard links: a file of the copy that the backup holds open would keep the host from
+        // replacing the original (a name of a file opened without delete sharing cannot be removed there)
+        check(f.ok && f.seq == w.host->seq() && f.linked == 0 && f.copied > 0, QStringLiteral("the copy is made by copies and holds the commit the host is at"),
+              QString::number(f.linked) + "/" + QString::number(f.copied) + " " + f.why);
+#else
         check(f.ok && f.seq == w.host->seq() && f.linked > 0 && f.copied == 0, QStringLiteral("the copy is made by hard links and holds the commit the host is at"),
               QString::number(f.linked) + "/" + QString::number(f.copied) + " " + f.why);
+#endif
         const bool same = [&] {
             QMap<QString, QString> got = filesOf(f.folder), want = w.states.value(f.seq);
             return got == want;

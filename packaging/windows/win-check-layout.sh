@@ -27,7 +27,8 @@ count_addons() { ls -d "$ADDONS"/*/ 2>/dev/null | wc -l; }
 # add-on count comes from win-ci.sh (QB_BUNDLE_N), since the full version no longer holds the same set
 parts=$(ls "$MAIN/builtin-addons"/*.qbpkg 2>/dev/null | wc -l)
 expected=$(( $(ls "$FULL/full-addons"/*.qbpkg | wc -l) + parts ))
-bundled=$(( ${QB_BUNDLE_N:-0} + parts ))
+# (the parts come at the first real start: an install by hand, as here, runs the program as it is, as Linux 0.100.0 does)
+bundled=${QB_BUNDLE_N:-0}
 [ "$parts" -ge 12 ] && pass main-parts || fail main-parts "$parts packages in builtin-addons"
 
 # ---- main: dictionaries, nothing that is not needed, no add-ons

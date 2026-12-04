@@ -160,16 +160,20 @@ grep -q "^media: started" "$OUT/c-media.txt" && pass media-start \
 ( cd "$DIST" && QB_DEBUG_LINK=1 QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 90 "$EXE" --tool scratch-pad.show > "$OUT/c-pad1.txt" 2>&1 & )
 sleep 10
 markers=$(ls "$(cygpath -u "$TEMP")"/quillbinder/*.sock 2>/dev/null | wc -l)
-QB_DEBUG_LINK=1 run 40 "$OUT/c-pad2.txt" --tool scratch-pad.show
-rc=$?
+( cd "$DIST" && QB_DEBUG_LINK=1 QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 40 "$EXE" --tool scratch-pad.show > "$OUT/c-pad2.txt" 2>&1; echo $? > "$OUT/c-pad2.rc" ) &
+pad2=$!
+sleep 15   # (Windows 0.100.0) the processes while the second start should long have ended
+during=$(tasklist //FO CSV //NH 2>/dev/null | grep -iE 'quill|qb|livesync|crash' | tr '\r\n' '  ')
+wait $pad2
+rc=$(cat "$OUT/c-pad2.rc" 2>/dev/null || echo 99)
 # (Windows 0.100.0) what a failure needs: the markers and their pipe names, the pipes of the program, the processes
 linkinfo() {
     for m in "$(cygpath -u "$TEMP")"/quillbinder/*.sock; do [ -f "$m" ] && printf '%s: %s; ' "$(basename "$m")" "$(tr -d '\r\n' < "$m")"; done
     powershell -NoProfile -Command "[System.IO.Directory]::GetFiles('\\\\.\\pipe\\') | Where-Object { \$_ -match 'quillbinder' }" 2>/dev/null | tr '\r\n' '  '
-    tasklist //FI "IMAGENAME eq quillbinder.exe" //FO CSV //NH 2>/dev/null | tr '\r\n' '  '
+    tasklist //FO CSV //NH 2>/dev/null | grep -iE 'quill|qb|livesync|crash' | tr '\r\n' '  '
     printf 'pad1: %s pad2: %s' "$(tr '\r\n' '  ' < "$OUT/c-pad1.txt" | head -c 300)" "$(tr '\r\n' '  ' < "$OUT/c-pad2.txt" | head -c 300)"
 }
-[ $rc -eq 0 ] && [ "$markers" -ge 1 ] && pass instance-link || fail instance-link "rc=$rc markers=$markers $(linkinfo)"
+[ "$rc" = 0 ] && [ "$markers" -ge 1 ] && pass instance-link || fail instance-link "rc=$rc markers=$markers $(linkinfo) after 15 s: $during"
 taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 
 # ---- W4b, the portable program: its settings beside it, nothing in Windows' own folders or the registry

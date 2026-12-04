@@ -2,6 +2,8 @@
 #include "core/collab/net/TlsLink.h"
 
 #include "core/TestSwitches.h"
+
+#include <cstdio>
 #include "core/collab/net/TlsInternal.h"
 
 #include <QCoreApplication>
@@ -710,6 +712,8 @@ void TlsServer::onNew()
         else if (unauth >= kMaxUnauthenticated)
             refusal = QStringLiteral("TOO_MANY_UNAUTH");
         if (!refusal.isEmpty()) {
+            if (QB_TEST_ENV_SET("QB_LS_TRACE")) // (a test build's trace of the multi-process checks)
+                std::fprintf(stderr, "[tls %u] refuses %s: %s\n", unsigned(server.serverPort()), qPrintable(addr), qPrintable(refusal));
             s->abort();
             s->deleteLater();
             emit refused(addr, refusal);

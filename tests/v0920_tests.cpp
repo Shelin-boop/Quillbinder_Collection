@@ -1866,7 +1866,9 @@ int main(int argc, char **argv)
         const QByteArray winRelease = readAll(src + QStringLiteral("/.github/workflows/release-windows.yml"));
         check(winAddons.contains("left out (its engine libraries are missing") && winAddons.contains("make-addon-windows.sh")
                   && winCi.contains("build-deps-windows.sh") && winCi.contains("stage/packages/translation-proofreading-windows.qbpkg")
-                  && winRelease.contains("translator-deps-windows-msvc-")
+                  // (Windows 0.100.0, audit WINwinflow) a release builds the translator's libraries afresh: no cache that a work
+                  // branch could have written
+                  && winCi.contains("translation-proofreading.qbpkg") && !winRelease.contains("translator-deps-windows-msvc-")
                   && readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("releases/tags/$tag") && !readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("Quillbinder_Translation_Addon"),
               QStringLiteral("Windows: the Windows build stages the add-on with its own scripts and leaves it out when its engine "
                              "libraries are not built; a release build fails without the add-on; a workflow checks the model files here"));

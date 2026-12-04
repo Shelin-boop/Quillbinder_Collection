@@ -436,9 +436,15 @@ static void vaultBasics(const QString &W)
           QStringLiteral("plainPath gives a decrypted copy under the same name"), copy);
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     check(copy.startsWith(runtime + QStringLiteral("/quillbinder-plain-")), QStringLiteral("... in the private folder of $XDG_RUNTIME_DIR"), copy);
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) no POSIX modes there: the folder lies in the writer's own profile, whose access list Windows keeps for
+    // that user (Qt reports group and other bits from the read-only flag alone)
+    info(QStringLiteral("Windows: the folder of the decrypted copies takes the access list of the writer's profile"));
+#else
     check((QFileInfo(QFileInfo(copy).absolutePath()).absolutePath() != QString())
               && (QFile::permissions(QFileInfo(QFileInfo(copy).absolutePath()).absolutePath()) & (QFileDevice::ReadGroup | QFileDevice::ReadOther)) == 0,
           QStringLiteral("... whose folder only its owner can read"));
+#endif
     // tests' switch: a failed encryption writes nothing
     qputenv("QB_TEST_SEAL_FAILS", "refused.md");
     check(!safesave::writeFile(dir + QStringLiteral("/refused.md"), "x", &why) && !QFile::exists(dir + QStringLiteral("/refused.md")),
@@ -1235,11 +1241,16 @@ static void backups(const QString &W)
         imp.start(gpg, {QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
                         QString::fromUtf8(kWriterPass), QStringLiteral("--import"), home.path() + QStringLiteral("/secret.asc")});
         imp.waitForFinished(60000);
+        // (Windows 0.100.0) for a failure: what the import said, and the size of the exported key
+        const QString imported = QStringLiteral("import: exit %1, key file %2 bytes, %3")
+                                     .arg(imp.exitCode())
+                                     .arg(QFileInfo(home.path() + QStringLiteral("/secret.asc")).size())
+                                     .arg(QString::fromUtf8(imp.readAllStandardError()).simplified().right(300));
         const QByteArray zip = gpgDecrypt(gpg, home.path(), made3, &why);
         writeAll(home.path() + QStringLiteral("/backup.zip"), zip);
         ZipReader zr(home.path() + QStringLiteral("/backup.zip"));
         check(zr.isValid() && zr.fileNames().size() > 5, QStringLiteral("GnuPG (%1) opens an encrypted backup with the exported secret key: a ZIP file of %2 files")
-                                                            .arg(gpg).arg(zr.fileNames().size()), why);
+                                                            .arg(gpg).arg(zr.fileNames().size()), why + QLatin1Char('\n') + imported);
         // and a text of an encrypted project
         const Rich e = makeRich(W, QStringLiteral("For GnuPG"));
         encryptFolder(e.folder, recipients(), {}, &err);

@@ -244,7 +244,7 @@ for s in $SUITES $EXPLORE; do
     export QB_DATA_DIR="$(cygpath -m "$(cd "$BUILD/tests" && pwd)/data-$name")" # absolute: the suites run in build\tests
     unset QB_AI_ENGINE_LIB QB_LS_TRACE
     # (Windows 0.100.0) Live Sync's suites with several services in one process: the services' trace in the suite's text
-    case "$name" in ls5|ls10) export QB_LS_TRACE=1 ;; esac
+    case "$name" in ls1|ls5|ls9|ls10|v0100u) export QB_LS_TRACE=1 ;; esac
     # W4c: the speech add-on's suite in a data folder named with letters outside ASCII (as C:\Users\Jürgen\...)
     if [ "$name" = w4c ]; then
         rm -rf "$BUILD/tests/data-$name Prüfung Ä ß Проверка"
@@ -260,10 +260,15 @@ for s in $SUITES $EXPLORE; do
     t=$(( $(date +%s) - start ))
     # (Windows 0.100.0) a program that does not start at all (127: a DLL it needs is not found): name the missing DLLs
     if [ $rc -eq 127 ] && [ ! -s "$OUT/tests/$name.txt" ] && command -v dumpbin.exe > /dev/null; then
-        for dll in $(dumpbin.exe -nologo -dependents "$(cygpath -w "$exe")" | tr -d '\r' | grep -iE '^ +[^ ]+\.dll$'); do
+        for dll in $(dumpbin.exe -nologo -dependents "$(cygpath -w "$exe")" | tr -d '\r' | grep -iE '^ +[^ ]+\.dll$' | grep -viE '^ *api-ms-'); do
             [ -f "$BUILD/tests/$dll" ] || [ -f "$(cygpath -u "$QT")/bin/$dll" ] || [ -f "/c/Windows/System32/$dll" ] \
                 || echo "missing DLL: $dll" >> "$OUT/tests/$name.txt"
         done
+        # (Windows 0.100.0, run 3: no DLL was missing) Windows' own reason, and what Defender found lately
+        ( cd "$BUILD/tests" && MSYS_NO_PATHCONV=1 timeout 120 cmd.exe /c "$s.exe" "$(cygpath -w "$shots")" < /dev/null 2>&1 | head -5 | sed 's/^/cmd: /' ) >> "$OUT/tests/$name.txt"
+        powershell -NoProfile -Command "Get-MpThreatDetection | Sort-Object InitialDetectionTime | Select-Object -Last 3 | ForEach-Object { \$_.InitialDetectionTime.ToString('s') + ' ' + (\$_.Resources -join ',') }" 2>&1 \
+            | head -5 | sed 's/^/defender: /' >> "$OUT/tests/$name.txt"
+        ls -la "$exe" | sed 's/^/file: /' >> "$OUT/tests/$name.txt"
     fi
     out=$(tr -d '\r' < "$OUT/tests/$name.txt")
     pass=$(grep -c '^PASS' <<< "$out")

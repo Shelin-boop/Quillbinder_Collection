@@ -51,6 +51,7 @@
 #else
 #include <qt_windows.h>
 #include <tlhelp32.h>
+#undef small   // (rpcndr.h makes "small" a type; a variable below is called so)
 // (Windows 0.100.0) the parent process's id, a running process other than this one (getppid on Linux)
 static unsigned long getppid()
 {

@@ -15,6 +15,7 @@
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
 #include "core/Addons.h"
+#include "core/AiEngine.h"
 #include "core/Paths.h"
 #include "tools/ToolApi.h"
 #include "ui/ToolHost.h"
@@ -212,10 +213,15 @@ int main(int argc, char **argv)
         QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, transcribing), Q_ARG(QString, wav));
         waitFor([tool] { return !callBool(tool, "isBusy"); }, 600000);
         const QString text = readText(file);
+        // (Windows 0.100.0) for a failure: the engine's own reason and the devices it found
+        QString engineErr;
+        const bool engineOk = ai::Engine::instance().ensureLoaded(&engineErr);
         check(started && file.startsWith(texts) && text.contains(QLatin1String("country"), Qt::CaseInsensitive),
               QStringLiteral("a recording is written as text into the transcription folder named with \"\u00fc\""),
-              QStringLiteral("started %1, file %2, last error %3: %4")
-                  .arg(started).arg(file, callString(tool, "lastError"), text));
+              QStringLiteral("started %1, file %2, last error %3: %4; engine %5 from %6 (%7), %8 device(s)")
+                  .arg(int(started)).arg(file, callString(tool, "lastError"), text)
+                  .arg(int(engineOk)).arg(ai::Engine::instance().libraryPath(), engineErr)
+                  .arg(ai::Engine::instance().knownDevices().size()));
         note(QStringLiteral("recording (%1 s): %2").arg(t.elapsed() / 1000).arg(text.simplified()));
     } else {
         note(QStringLiteral("model checks not run (QB_SPEECH_MODEL_FILE not set or not there)"));

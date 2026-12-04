@@ -1138,7 +1138,16 @@ static void testPairing(const QString &tmp)
         PairingSession guest(PairingSession::Role::Guest, cl.get(), guestId.get(), &gp);
         bool gf = false, gok = false;
         QObject::connect(&guest, &PairingSession::finished, [&](bool ok, const QString &) { gf = true; gok = ok; });
-        check(waitFor([&] { return host && !host->code().isEmpty() && !guest.code().isEmpty(); }) && host->code() == guest.code(), QStringLiteral("over TLS: both show the same code"));
+        QElapsedTimer pairTime;   // (Windows 0.100.0) for a failure: how far the pairing came, and when
+        pairTime.start();
+        check(waitFor([&] { return host && !host->code().isEmpty() && !guest.code().isEmpty(); }) && host->code() == guest.code(), QStringLiteral("over TLS: both show the same code"),
+              QStringLiteral("after %1 ms: host session %2, codes '%3' / '%4', guest link state %5 closed with '%6', finished %7")
+                  .arg(pairTime.elapsed())
+                  .arg(int(bool(host)))
+                  .arg(host ? host->code() : QString(), guest.code())
+                  .arg(int(cl->state()))
+                  .arg(cl->closeCode())
+                  .arg(int(gf)));
         if (host && !host->code().isEmpty()) {
             host->confirm(true);
             guest.confirm(true);
