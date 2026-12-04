@@ -1092,6 +1092,36 @@ and need 0.93.0 (the check for updates and **File > Install Update or Add-on** t
   they cannot say "alpha" again; `docs/design-decisions.md` gives the reasons behind choices that can look like faults
   (README, SECURITY.md and the manual's introduction link to it).
 
+## Windows 0.100.0 experimental (2026-12-04)
+
+The functions of 0.99.0 and 0.100.0 for Windows (Windows goes from 0.95.0 to 0.100.0), and a security update. Everything
+in 0.99.0 and 0.100.0 above is in it: Read Aloud, Handwriting, the encrypted projects and backups, Live Sync, the model
+menus and the download window, and the program's parts (Translation Helper and the former official add-ons are built
+in). What is Windows' own:
+
+- **A security update for Windows** (`packaging/update-feed/security.json`): besides the fixes of 0.100.0, the libraries
+  the program loads while it runs (plugins, engines) come only from its own folders and Windows' system folder, not from
+  the working folder or PATH; Live Sync's link between the program and its background service accepts only a program
+  of the same Windows user; an update's setup program starts only after the background service has stopped.
+- **The engines as Windows packages**: `ai-engine-windows.qbpkg` (Speech Transcription and the Qwen3-TTS voices),
+  `kokoro-engine-windows.qbpkg` (the Kokoro voices) and `handwriting-engine-windows.qbpkg`. **Install the Engine**
+  downloads the one of this version from the Windows release; the full version brings them along. The AI engine can
+  use a graphics card through Vulkan, as on Linux (not tried with a real graphics card yet: the build machines have none).
+- **Folders named with any letters**: the program uses UTF-8 as its code page (Windows 10 version 1903 or later; the
+  setup program checks it), so a folder named with letters outside the system's code page (Cyrillic on a German
+  Windows, for example) works for the engines too.
+- The parts of the program are installed at the first start of the version, as on Linux; the spelling dictionaries of
+  the nine other languages are the same files as Linux's (`dictionary-<code>.qbpkg`). The encryption's keys are kept by
+  Windows' Credential Manager for this computer only. Hunspell 1.7.6 (before: 1.7.5). Live Sync refuses a junction
+  on the way to a file as it refuses a symbolic link. File > Options > This Computer: the file types' line is one short
+  line, the whole text its tool tip.
+
+For developers (nothing changes in the program): the engines, the encryption's libraries, ONNX Runtime and espeak-ng are
+ready-made Windows packs (`windows-packs.yml`, pinned in `packaging/windows/win-packs.txt`); every suite of a function
+Windows has is counted on Windows (their Linux-only checks have a Windows form, see `packaging/windows/win-tests.sh`);
+the system test runs on Windows (`windows-system-test.yml`, with the real models); a full run posts the commit status
+`windows/full`; the signing jobs run in the environment `release`.
+
 ## Windows 0.95.0 experimental (2026-11-26)
 
 The functions of 0.95.0 for Windows (a program update for Windows 0.94.x; the libraries stay those of 0.93.0).

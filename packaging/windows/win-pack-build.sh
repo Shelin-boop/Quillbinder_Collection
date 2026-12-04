@@ -10,10 +10,10 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 P=$1
-OUT=$2
+# (absolute: win-deps-pack.sh packs from inside the pack's folder)
+OUT=$(mkdir -p "$2" && cd "$2" && pwd)
 W="$ROOT/packaging/windows"
 REPO=Shelin-boop/Quillbinder_Collection
-mkdir -p "$OUT"
 bash "$W/win-deps-pack.sh" recipe "$P"
 tag=$(bash "$W/win-deps-pack.sh" tag "$P")
 file=$(bash "$W/win-deps-pack.sh" file "$P")
