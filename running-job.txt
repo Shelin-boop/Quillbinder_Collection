@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: linux
+job: Linux 0.100.1 (Android run)
+branch: linux/0.100.1
+chat: 2026-12-05 00:07
+started: 2026-12-05 00:08
 paused:
-note: last job: Windows 0.100.0 full run (2026-12-03 21:29 to 2026-12-04 21:00), Windows 0.100.0 experimental released
+note: full Android run: Linux 0.100.1 first, then Android 0.100.0
