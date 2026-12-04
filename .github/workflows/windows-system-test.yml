@@ -185,9 +185,22 @@ jobs:
           # W-G01 and the cases with GnuPG (S-Z02, S-Z04 to S-Z06): Gpg4win's GnuPG (the one Kleopatra uses), the newest of
           # Chocolatey's packages, only on a machine that runs one of them; its folder first on the PATH (Git's gpg, an MSYS
           # program, does not take Windows paths in GNUPGHOME)
+          # (round 5: Chocolatey's package took 45 minutes and failed) Gpg4win's own installer from files.gpg4win.org, taken only
+          # with a valid Authenticode signature of g10 Code (its SHA-256 is printed), installed silently
           case " $(echo $ids) " in *" W-G01 "*|*" S-Z02 "*|*" S-Z04 "*|*" S-Z05 "*|*" S-Z06 "*)
-            choco install gpg4win -y --no-progress > gpg4win.log 2>&1; echo "gpg4win: rc=$? $(tail -n 1 gpg4win.log)"
-            for d in "/c/Program Files/GnuPG/bin" "/c/Program Files (x86)/GnuPG/bin"; do [ -f "$d/gpg.exe" ] && export PATH="$d:$PATH"; done
+            powershell -NoProfile -Command '
+              $ErrorActionPreference = "Stop"
+              try {
+                $f = Join-Path $env:RUNNER_TEMP "gpg4win-5.1.0.exe"
+                Invoke-WebRequest -Uri "https://files.gpg4win.org/gpg4win-5.1.0.exe" -OutFile $f -TimeoutSec 600 -UseBasicParsing
+                "gpg4win: sha256 " + (Get-FileHash $f -Algorithm SHA256).Hash
+                $sig = Get-AuthenticodeSignature $f
+                "gpg4win: signature " + $sig.Status + ", " + $sig.SignerCertificate.Subject
+                if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "g10 Code") { "gpg4win: not installed (signature)"; exit 0 }
+                $p = Start-Process -FilePath $f -ArgumentList "/S" -Wait -PassThru
+                "gpg4win: installed, rc " + $p.ExitCode
+              } catch { "gpg4win: failed: " + $_ }' 2>&1 | tr -d '\r'
+            for d in "/c/Program Files/GnuPG/bin" "/c/Program Files (x86)/GnuPG/bin" "/c/Program Files (x86)/Gpg4win/../GnuPG/bin"; do [ -f "$d/gpg.exe" ] && export PATH="$d:$PATH"; done
             echo "gpg: $(command -v gpg) $(gpg --version | head -n 1)" ;;
           esac
           [ -n "$ids" ] && bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
