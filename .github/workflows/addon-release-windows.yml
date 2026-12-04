@@ -167,7 +167,7 @@ jobs:
           "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # zlib and Hunspell, which the program's CMake list needs (find_package(ZLIB)): the pinned pack of
-      # packaging/windows/win-packs.txt, as release-windows.yml takes it, found through vcpkg's toolchain
+      # packaging/windows/win-packs.txt, as release-windows.yml takes it, found through the environment's CMAKE_PREFIX_PATH
       # (Windows 0.100.0: the Transcription Model's second Windows build stopped at "Could NOT find ZLIB"). Its own step,
       # before the add-on's commands, which get no token
       - name: zlib and Hunspell (the pinned pack)
@@ -180,13 +180,13 @@ jobs:
           export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
           bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack
           test -f hunspell-pack/include/zlib.h
-          # into vcpkg's tree, and vcpkg's toolchain through the environment (CMake 3.21 and later read CMAKE_TOOLCHAIN_FILE
-          # there; vcpkg's toolchain reads VCPKG_DEFAULT_TRIPLET), as win-ci.sh configures the program: vcpkg's zlib names
-          # its library in a way CMake's own FindZLIB does not know (the dry run: "missing: ZLIB_LIBRARY")
-          VR=$(cygpath -u "$VCPKG_INSTALLATION_ROOT")
-          mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET" && cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET"
-          echo "CMAKE_TOOLCHAIN_FILE=$(cygpath -m "$VCPKG_INSTALLATION_ROOT")/scripts/buildsystems/vcpkg.cmake" >> "$GITHUB_ENV"
-          echo "VCPKG_DEFAULT_TRIPLET=$VCPKG_TRIPLET" >> "$GITHUB_ENV"
+          # found through the environment's CMAKE_PREFIX_PATH; vcpkg names its static zlib libzs.lib, a name CMake's FindZLIB
+          # does not look for (the dry runs: "missing: ZLIB_LIBRARY"; vcpkg's toolchain through the environment did not help):
+          # a copy under the name zlib.lib
+          for z in libzs.lib zs.lib zlibstatic.lib z.lib; do
+            [ -f hunspell-pack/lib/zlib.lib ] || { [ -f "hunspell-pack/lib/$z" ] && cp "hunspell-pack/lib/$z" hunspell-pack/lib/zlib.lib; }
+          done
+          echo "CMAKE_PREFIX_PATH=$(cygpath -w "$PWD/hunspell-pack")" >> "$GITHUB_ENV"
           echo "zlib and Hunspell: $(ls hunspell-pack/lib | tr '\n' ' ')"
 
       - name: The folders kept between runs (their names)
