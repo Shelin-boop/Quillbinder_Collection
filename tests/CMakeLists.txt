@@ -600,6 +600,11 @@ add_executable(qb_v0990h_tests v0990h_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0990h_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0990h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0990h_tests qb-fake-qbai)
+# (Windows 0.100.0) the system test loads the fake engine too (S-J, S-G05, U-23, S-R06, S-R07); its build there makes only its
+# own target, not every library
+if(TARGET qb_crashsafe_tests)
+  add_dependencies(qb_crashsafe_tests qb-fake-qbai)
+endif()
 if(TARGET qbai)
   add_dependencies(qb_v0990h_tests qbai)
 endif()

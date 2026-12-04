@@ -69,6 +69,11 @@ int main(int argc, char **argv)
     QCoreApplication::setOrganizationName(QStringLiteral("Quillbinder"));
     QCoreApplication::setApplicationName(QStringLiteral("Quillbinder"));
     qputenv("QB_NO_DIALOGS", "1");
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) Qt's own file dialogs, as the Linux runs have them: Windows' own are no Qt windows, so the cases could not
+    // answer them (the first Windows system test: S-C01, S-P02 "the expected window did not open")
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+#endif
     CsApp app(argc, argv);
 
     if (mode == QLatin1String("--fixtures") && argc > 2) {

@@ -1179,9 +1179,18 @@ void caseSK04()
             const QString pdf = compileDraft(p, QStringLiteral("pdf"), ctx().dir + QStringLiteral("/pictures-%1.pdf").arg(fx));
             const QString docx = compileDraft(p, QStringLiteral("docx"), ctx().dir + QStringLiteral("/pictures-%1.docx").arg(fx));
             const QString epub = compileDraft(p, QStringLiteral("epub"), ctx().dir + QStringLiteral("/pictures-%1.epub").arg(fx));
+#ifdef Q_OS_WIN
+            // (Windows 0.100.0) no poppler there: the PDF's image objects counted in its bytes (Qt's PDF writer names each one)
+            const QByteArray pdfBytes = [&] {
+                QFile f(pdf);
+                return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+            }();
+            const int inPdf = int(pdfBytes.count("/Subtype /Image") + pdfBytes.count("/Subtype/Image"));
+#else
             int rc = -1;
             const QString list = runTool(QStringLiteral("pdfimages"), {QStringLiteral("-list"), pdf}, &rc, 30000);
             const int inPdf = qMax(0, int(list.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size()) - 2);
+#endif
             ZipReader z(docx);
             int inDocx = 0;
             for (const QString &n : z.fileNames())

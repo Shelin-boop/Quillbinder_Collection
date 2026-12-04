@@ -118,6 +118,12 @@ jobs:
             7z a -t7z -mx=1 st-build.7z build -xr'!*.obj' -xr'!*.lib' -xr'!*.pdb' -xr'!*.ilk' -xr'!CMakeFiles' -xr'!*_autogen' -xr'!.ninja_*' > /dev/null
             [ -d .pack-aiengine ] && 7z a -t7z -mx=1 st-build.7z .pack-aiengine .pack-onnxruntime .pack-espeak > /dev/null
             ls -l st-build.7z
+            # (Windows 0.100.0) the system test's program with its symbols: the crash and freeze reports' offsets become names
+            # (llvm-symbolizer --obj=qb_crashsafe_tests.exe <offset>)
+            if [ -f build/tests/qb_crashsafe_tests.pdb ]; then
+              7z a -t7z -mx=5 st-symbols.7z build/tests/qb_crashsafe_tests.exe build/tests/qb_crashsafe_tests.pdb > /dev/null \
+                && gh release upload win-st st-symbols.7z --clobber || echo "symbols not uploaded"
+            fi
           fi
           echo "built=$built" >> "$GITHUB_OUTPUT"
           cp results/summary.txt results/st-build-summary.txt 2>/dev/null || echo "result: stopped before the build" > results/st-build-summary.txt
