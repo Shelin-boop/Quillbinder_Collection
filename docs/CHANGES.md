@@ -7,7 +7,7 @@ Manual in the program) describes every function.
 
 A small update for Linux: fixes and build changes, no new functions.
 
-- Live Sync: a connection whose first bytes arrive before this device has set up its encrypted channel no longer loses
+- **Live Sync**: a connection whose first bytes arrive before this device has set up its encrypted channel no longer loses
   them (both devices waited until the handshake timed out). Windows 0.100.0 had this fix; it is now the same on every system.
 - The full AppImage installs the program's own parts only on a real start, as the small AppImage does: a call that only
   asks or checks something (`--version`, `--versions`, `--selftest`, an install by hand) runs the program as it is, and
