@@ -181,17 +181,20 @@ if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
     # (Windows 0.100.0) the add-ons in build\addons-dist under Linux's names (<id>.qbpkg), as tools/run-crashsafe.sh makes
     # them: Speech Transcription for the cases that need it ([S]), the rest for the add-on cases; the engine packages stay
     # out (the cases take the engines from the packs beside the build)
-    if [ $strc -eq 0 ] && bash packaging/windows/win-addons.sh build "$QT" build/addons-win > "$OUT/addons.log" 2>&1; then
+    # (an absolute folder: the templates are made from inside the build folder)
+    if [ $strc -eq 0 ]; then
+      bash packaging/windows/win-addons.sh build "$QT" "$(pwd)/build/addons-win" > "$OUT/addons.log" 2>&1
+      arc=$?
       mkdir -p build/addons-dist
       for f in build/addons-win/*.qbpkg; do
+        [ -f "$f" ] || continue
         n=$(basename "$f"); n=${n%-windows.qbpkg}; n=${n%.qbpkg}
         case "$n" in ai-engine|kokoro-engine|handwriting-engine) continue ;; esac
         cp "$f" "build/addons-dist/$n.qbpkg"
       done
       rm -rf build/addons-win
-      say "system test add-ons: $(ls build/addons-dist | grep -c '\.qbpkg$'), speech: $([ -f build/addons-dist/speech-transcription.qbpkg ] && echo yes || echo no)"
-    else
-      say "system test add-ons: failed (addons.log)"
+      say "system test add-ons: rc=$arc, $(ls build/addons-dist | grep -c '\.qbpkg$') packages, speech: $([ -f build/addons-dist/speech-transcription.qbpkg ] && echo yes || echo no)"
+      [ $arc -eq 0 ] || tail -n 8 "$OUT/addons.log" | sed 's/^/  addons.log: /' >> "$SUM"
     fi
     if [ $strc -eq 0 ] && [ -f build/tests/qb_crashsafe_tests.exe ] && [ -f build/quillbinder.exe ]; then
       say "result: built for the system test"
