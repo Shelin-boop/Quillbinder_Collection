@@ -84,6 +84,16 @@ int sized(int n, int smokeMax)
 // reports a single operation that holds the thread for 10 s, not the harness's loop (shakedown
 // 2026-11-09: C-02's 20 saves in a row gave a freeze report).
 // (0.100.0: called by S-E05 between the parts of a cycle too, see cs.h)
+QString visibleWindowsText()
+{
+    QStringList out;
+    for (QWidget *tl : QApplication::topLevelWidgets())
+        if (tl->isVisible())
+            out << QStringLiteral("%1 %2 '%3'%4").arg(QLatin1String(tl->metaObject()->className()), tl->objectName(), tl->windowTitle(),
+                                                    tl == QApplication::activeModalWidget() ? QStringLiteral(" (modal)") : QString());
+    return out.isEmpty() ? QStringLiteral("none") : out.join(QLatin1String("; "));
+}
+
 void heartbeat()
 {
     // 0.64.2: also S-E05, whose cycles call the libraries the same way (four cycles of 2.5 s gave a freeze report)

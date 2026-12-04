@@ -47,6 +47,19 @@
 
 namespace cs {
 
+// (Windows 0.100.0) a program's end awaited with the event loop running: a blocking wait of more than 10 s was this process's own
+// freeze for the watchdog of G2 (the programs end more slowly on Windows' build machines: X-01, X-09, S-Y04)
+static bool waitEnd(QProcess *p, int ms)
+{
+    QElapsedTimer t;
+    t.start();
+    while (p->state() != QProcess::NotRunning && t.elapsed() < ms) {
+        p->waitForFinished(100);
+        QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    }
+    return p->state() == QProcess::NotRunning;
+}
+
 namespace {
 
 QProcess *startProgram(const QStringList &args)
@@ -525,7 +538,7 @@ void caseX02()
         settle(1500);
         const bool markerGone = !QFile::exists(marker);
         plat::terminate(again->processId());
-        again->waitForFinished(30000);
+        waitEnd(again, 30000);
         delete again;
         const QHash<QString, QString> after = texts(path, &err);
         QString where;
@@ -672,7 +685,7 @@ void caseX03()
         delete snd;
         settle(1000);   // every key handled
         plat::terminate(proc->processId());
-        const bool ended = proc->waitForFinished(30000);
+        const bool ended = waitEnd(proc, 30000);
         const bool normal = ended && proc->exitStatus() == QProcess::NormalExit;
         delete proc;
         const Sent sent = readSent(base + QStringLiteral(".txt"), base + QStringLiteral(".log"));
@@ -721,7 +734,7 @@ void endProgram(QProcess *proc, bool term = true)
     if (proc->state() != QProcess::NotRunning) {
         if (term)
             plat::terminate(proc->processId());
-        if (!proc->waitForFinished(30000)) {
+        if (!waitEnd(proc, 30000)) {
             proc->kill();
             proc->waitForFinished(5000);
         }
@@ -825,7 +838,7 @@ void caseX01()
         plat::pressKey(QStringLiteral("ctrl+s"));
         settle(1500);
         plat::pressKey(QStringLiteral("ctrl+q"));
-        proc->waitForFinished(30000);
+        waitEnd(proc, 30000);
         endProgram(proc);
         const QHash<QString, QString> after = texts(path, &err);
         QString where;
@@ -1133,7 +1146,7 @@ void caseX09()
         plat::pressKey(QStringLiteral("ctrl+s"));
         settle(1500);
         plat::pressKey(QStringLiteral("ctrl+q"));
-        proc->waitForFinished(30000);
+        waitEnd(proc, 30000);
         endProgram(proc);
         const QHash<QString, QString> after = texts(path, &err);
         QString where;
@@ -1328,7 +1341,7 @@ void quitProgram(QProcess *proc)
         return;
     focusProgram(proc);
     plat::pressKey(QStringLiteral("ctrl+q"));
-    proc->waitForFinished(30000);
+    waitEnd(proc, 30000);
 }
 
 // where a typed piece ended up: in the project, in a version the program kept, only in a copy of the
@@ -1616,7 +1629,7 @@ void caseSY04()
             if (p) {
                 focusProgram(p);
                 plat::pressKey(QStringLiteral("ctrl+q"));
-                p->waitForFinished(30000);
+                waitEnd(p, 30000);
             }
         endProgram(proc);
         endProgram(other);

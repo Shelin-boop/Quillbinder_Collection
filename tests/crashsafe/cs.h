@@ -82,6 +82,7 @@ QString runTool(const QString &program, const QStringList &args, int *rc = nullp
 // waiters that have already looked for their window in vain (those of an earlier action), not those armed just before.
 std::shared_ptr<bool> newWaiter(const char *kind);
 bool waiterMayAct(const char *kind, const std::shared_ptr<bool> &alive); // the oldest pending waiter of its kind
+QString visibleWindowsText();   // (Windows 0.100.0) the visible top-level windows: class, object name and title
 void waiterLooked(const std::shared_ptr<bool> &alive);                   // it looked once and found nothing
 void waiterDone(const char *kind, const std::shared_ptr<bool> &alive);
 void endWaiters();
@@ -107,7 +108,8 @@ void withModalTry(int delayMs, std::function<void(T *)> fn, int tries, std::shar
             return;
         }
         waiterDone(kind, alive);
-        note(QStringLiteral("(the expected window did not open)"));
+        // (Windows 0.100.0) which window was awaited, and which ones were there instead
+        note(QStringLiteral("(the expected window did not open: %1; on the screen: %2)").arg(QLatin1String(kind), visibleWindowsText()));
     });
 }
 template <typename T>
