@@ -55,8 +55,15 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the test library on a menu entry sometimes did nothing on the runners; `chooseMenu` then chooses the entry directly and
   notes "(Windows: the click on ... did not act ...)": count these notes before calling a case's failure the program's.
   The stage `systemtest` of `win-ci.sh` puts the English and German dictionaries beside both programs (each looks in its
-  own folder). Freeze reports and slow typing gates there came from the runner's disk (a save's `_commit` and
-  `MOVEFILE_WRITE_THROUGH` waited up to 10 s), not from the program's logic.
+  own folder) and the add-ons into `build\addons-dist` under Linux's names (`win-addons.sh` wants an absolute output
+  folder: the templates are made from inside the build folder). The test program keeps its settings where the program
+  does (`portable::useProgramFolder()`, `<data folder>\settings`): before, the cases wrote `%APPDATA%` while the programs
+  they started read the data folder (their corrections stayed on). A variant's fresh home is a fresh `QB_DATA_DIR`.
+  File > Print opens Windows' own print window (Qt's print dialog is always the system's on Windows): S-C05 and U-05
+  leave it out. Gpg4win comes from its own installer, taken only with g10 Code's valid Authenticode signature
+  (Chocolatey's package took 45 minutes and failed). Freeze reports (G2) and slow typing gates there came from saves
+  that waited in `_commit` or `MoveFileExW(MOVEFILE_WRITE_THROUGH)` for up to 10 s; a commit line `[st-no-scan]` leaves
+  the work folders out of Defender's scanning to tell its scanning from the disk.
 
 ## Windows 0.95.0 (2026-11-26): the dictionary add-ons, the suites of 0.95.0, Translation Helper 1.5
 
