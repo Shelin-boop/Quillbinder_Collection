@@ -385,6 +385,14 @@ void caseU05()
             continue;
         if (e.name == QLatin1String("newProject") || e.name == QLatin1String("openProject") || e.name == QLatin1String("installPackage") || e.name.startsWith(QLatin1String("import")))
             continue;
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) File > Print opens Windows' own print window after the program's (Qt's print dialog on Windows is
+        // always the system's): the case cannot close it, and it waited there (round 5)
+        if (e.name == QLatin1String("print")) {
+            note(QStringLiteral("[platform] File > Print: Windows' own print window, not read"));
+            continue;
+        }
+#endif
         QString row;
         ScopedWaiter waiter(QDialog::staticMetaObject.className());
         withModal<QDialog>(500, [&row, screen, e](QDialog *d) {
