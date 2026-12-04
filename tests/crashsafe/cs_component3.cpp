@@ -1024,9 +1024,18 @@ void caseC26()
     // the model folder read-only (not for root)
     if (!plat::isRoot()) {
         server.files.insert(assetPath(QStringLiteral("asr-c")), release + QStringLiteral("/asr-c--m"));
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) a folder's read-only flag means nothing there: writing in it is denied by its access list
+        runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(root), QStringLiteral("/deny"), QStringLiteral("*S-1-1-0:(OI)(CI)(W)")});
+#else
         runTool(QStringLiteral("chmod"), {QStringLiteral("a-w"), root});
+#endif
         const bool e2 = downloadJob(QStringLiteral("asr-c"), 60000, &ok, &msg);
+#ifdef Q_OS_WIN
+        runTool(QStringLiteral("icacls"), {QDir::toNativeSeparators(root), QStringLiteral("/remove:d"), QStringLiteral("*S-1-1-0")});
+#else
         runTool(QStringLiteral("chmod"), {QStringLiteral("u+w"), root});
+#endif
         check(e2 && !ok && !msg.isEmpty(), QStringLiteral("the model folder read-only: the job ends with a message"), msg);
     } else {
         note(QStringLiteral("[A] root: the read-only model folder is left out"));

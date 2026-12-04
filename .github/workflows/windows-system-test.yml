@@ -203,8 +203,20 @@ jobs:
                 $sig = Get-AuthenticodeSignature $f
                 "gpg4win: signature " + $sig.Status + ", " + $sig.SignerCertificate.Subject
                 if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "g10 Code") { "gpg4win: not installed (signature)"; exit 0 }
-                $p = Start-Process -FilePath $f -ArgumentList "/S" -PassThru
-                if ($p.WaitForExit(300000)) { "gpg4win: installed, rc " + $p.ExitCode } else { $p.Kill(); "gpg4win: the installer did not end in 5 minutes" }' 2>&1 | tr -d '\r'
+                "gpg4win: signature ok"' 2>&1 | tr -d '\r' | tee gpg4win-sig.txt
+              # (round 7: the installer with /S did not end in 5 minutes) its files unpacked with 7-Zip instead (an NSIS
+              # installer), GnuPG's folder (the one with bin\gpg.exe) put where the installer puts it
+              xt="$(cygpath -u "$RUNNER_TEMP")/gpg4win-x"
+              if grep -q 'gpg4win: signature ok' gpg4win-sig.txt && 7z x -y -o"$(cygpath -w "$xt")" "$(cygpath -w "$gi")" > /dev/null; then
+                g=$(find "$xt" -iname gpg.exe -path '*bin*' | head -1)
+                if [ -n "$g" ]; then
+                  groot=$(dirname "$(dirname "$g")")
+                  mkdir -p "/c/Program Files/GnuPG" && cp -r "$groot"/. "/c/Program Files/GnuPG/"
+                  echo "gpg4win: unpacked, GnuPG from ${groot#$xt}"
+                else
+                  echo "gpg4win: no gpg.exe in the unpacked installer ($(find "$xt" -maxdepth 2 | head -8 | tr '\n' ' '))"
+                fi
+              fi
             else
               echo "gpg4win: not downloaded within 5 minutes (curl rc=$?)"
             fi
