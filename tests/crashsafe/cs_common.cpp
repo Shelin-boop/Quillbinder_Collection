@@ -40,6 +40,7 @@
 #include <QKeyEvent>
 #include <QListWidget>
 #include <QMenu>
+#include <QPointer>
 #include <QScrollArea>
 #include <QMenuBar>
 #include <QMessageBox>
@@ -1221,7 +1222,12 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
             // (Windows 0.100.0) on the Windows runners a click sent by the test library sometimes does not reach a menu
             // entry (S-P02, S-C01, S-B01, S-W08: the entry did nothing, no window opened). When it did not act, the
             // entry is chosen directly and a note says so: the cases test the program, not the test library's mouse.
+            // (a menu filled when it opens deletes its entries when it closes or changes: guarded pointers, and the entry found
+            // again by its name; S-W04 crashed on a deleted entry of Format > Style)
             bool fired = false;
+            QPointer<QAction> ap(a);
+            QPointer<QMenu> mp(m);
+            const QString objName = a->objectName(), entryText = a->text();
             const QMetaObject::Connection fc = QObject::connect(a, &QAction::triggered, qApp, [&fired] { fired = true; });
             QTest::mouseMove(m, c);
             QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, c);
@@ -1230,13 +1236,24 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
                 waitFor([&fired] { return fired; }, 600);
             QObject::disconnect(fc);
             if (!fired) {
-                const bool open = m->isVisible();
-                note(QStringLiteral("(Windows: the click on %1 did not act (menu %2, entry under the mouse: %3): chosen directly)")
-                         .arg(path.join(QLatin1String(" > ")), open ? QStringLiteral("still open") : QStringLiteral("closed"),
-                              m->activeAction() ? m->activeAction()->text() : QStringLiteral("none")));
-                closePopups();
+                const bool open = mp && mp->isVisible();
+                note(QStringLiteral("(Windows: the click on %1 did not act (menu %2): chosen directly)")
+                         .arg(path.join(QLatin1String(" > ")), open ? QStringLiteral("still open") : QStringLiteral("closed")));
+                if (open)
+                    closePopups();
                 settle(50);
-                a->trigger();
+                QAction *again = ap.data();
+                if (!again && !objName.isEmpty())
+                    again = w->findChild<QAction *>(objName);
+                if (!again && mp)
+                    for (QAction *x : mp->actions())
+                        if (x->text() == entryText)
+                            again = x;
+                if (!again) {
+                    note(QStringLiteral("(Windows: the entry %1 is gone: not chosen)").arg(path.join(QLatin1String(" > "))));
+                    return false;
+                }
+                again->trigger();
             }
             settle(100);
             return true;
