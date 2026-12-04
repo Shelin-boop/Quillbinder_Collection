@@ -412,11 +412,26 @@ static void testMesh(const QString &tmp)
 #endif
         const auto before = to.svc->addressesOf(as.deviceId());
         QJsonObject rec{{"device", as.deviceId()}, {"name", as.name}, {"port", 9}, {"addrs", QJsonArray{"10.9.9.9"}}, {"at", double(QDateTime::currentSecsSinceEpoch() + 5000)}, {"sig", "AAAA"}};
-        TlsLink *l = TlsLink::connectTo("127.0.0.1", to.svc->port(), as.id.get(), net::TrustPolicy::pinned(to.id->pin()));
-        waitFor([&] { return l->state() == net::Link::State::Ready; }, 5000);
-        l->send(net::Frame::json(proto::make(proto::T::PRESENCE, t.uuid, {{"rec", rec}})));
-        waitFor([] { return false; }, 1000);
-        const bool read = l->state() == net::Link::State::Ready; // (taken as the direct link: its first message was read)
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0, full run 8) even after the settling a re-dial could still meet the forged link there: a forged
+        // link closed as DUPLICATE before its message was read is sent again (its message was not read, so it proves nothing)
+        const int tries = 4;
+#else
+        const int tries = 1;
+#endif
+        TlsLink *l = nullptr;
+        bool read = false;
+        for (int attempt = 0; attempt < tries && !read; ++attempt) {
+            if (l) {
+                delete l;
+                waitFor([] { return false; }, 1500);
+            }
+            l = TlsLink::connectTo("127.0.0.1", to.svc->port(), as.id.get(), net::TrustPolicy::pinned(to.id->pin()));
+            waitFor([&] { return l->state() == net::Link::State::Ready; }, 5000);
+            l->send(net::Frame::json(proto::make(proto::T::PRESENCE, t.uuid, {{"rec", rec}})));
+            waitFor([] { return false; }, 1000);
+            read = l->state() == net::Link::State::Ready; // (taken as the direct link: its first message was read)
+        }
         const auto after = to.svc->addressesOf(as.deviceId());
         bool bogus = false;
         for (const auto &a : after)
