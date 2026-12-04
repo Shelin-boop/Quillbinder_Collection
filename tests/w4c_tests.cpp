@@ -210,7 +210,10 @@ int main(int argc, char **argv)
         const QString file = callString(tool, "recordingFile");
         waitFor([tool] { return !callBool(tool, "isBusy"); }, 600000);
         bool transcribing = false;
-        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, transcribing), Q_ARG(QString, wav));
+        // (Windows 0.100.0) since Speech Transcription 1.11 a recording is "<date time>.wav" in the transcription folder, and its
+        // text goes beside the recording that is transcribed: that copy, not the file it was recorded from
+        const QString recorded = QFileInfo(file).absolutePath() + QLatin1Char('/') + QFileInfo(file).completeBaseName() + QStringLiteral(".wav");
+        QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, transcribing), Q_ARG(QString, recorded));
         waitFor([tool] { return !callBool(tool, "isBusy"); }, 600000);
         // (Windows 0.100.0) the text may reach the file a moment after the tool is no longer busy
         waitFor([&] { return !readText(file).trimmed().isEmpty(); }, 20000);

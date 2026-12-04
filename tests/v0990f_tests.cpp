@@ -1120,6 +1120,16 @@ static QString gpgProgram()
     return QStandardPaths::findExecutable(QStringLiteral("gpg"));
 }
 
+#ifdef Q_OS_WIN
+// (Windows 0.100.0) a folder for Git's gpg, an MSYS program: "C:/x" is "/c/x" for it; a gpg built for Windows takes "C:/x"
+static QString msysPath(const QString &gpg, const QString &path)
+{
+    if (!QDir::fromNativeSeparators(gpg).contains(QLatin1String("/usr/bin/"), Qt::CaseInsensitive) || path.size() < 2 || path.at(1) != QLatin1Char(':'))
+        return path;
+    return QLatin1Char('/') + path.at(0).toLower() + QDir::fromNativeSeparators(path).mid(2);
+}
+#endif
+
 static QByteArray gpgDecrypt(const QString &gpg, const QString &home, const QString &file, QString *why)
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -1129,8 +1139,9 @@ static QByteArray gpgDecrypt(const QString &gpg, const QString &home, const QStr
         QProcess pr;
         pr.setProcessEnvironment(env);
 #ifdef Q_OS_WIN
-        // (Windows 0.100.0) Git's gpg reads a Windows path in GNUPGHOME as a relative one; on its command line it takes it
-        const QStringList home2{QStringLiteral("--homedir"), home};
+        // (Windows 0.100.0) Git's gpg (an MSYS program) reads "C:/..." in GNUPGHOME or --homedir as a relative path: its home
+        // folder is given in its own form, /c/...
+        const QStringList home2{QStringLiteral("--homedir"), msysPath(gpg, home)};
 #else
         const QStringList home2;
 #endif
@@ -1252,7 +1263,7 @@ static void backups(const QString &W)
         imp.setProcessEnvironment(env);
         imp.start(gpg,
 #ifdef Q_OS_WIN
-                  QStringList{QStringLiteral("--homedir"), home.path()} +   // (as in gpgDecrypt)
+                  QStringList{QStringLiteral("--homedir"), msysPath(gpg, home.path())} +   // (as in gpgDecrypt)
 #endif
                       QStringList{QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
                                   QString::fromUtf8(kWriterPass), QStringLiteral("--import"), home.path() + QStringLiteral("/secret.asc")});
