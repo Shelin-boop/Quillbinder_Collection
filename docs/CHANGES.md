@@ -1118,6 +1118,9 @@ in). What is Windows' own:
   bytes of the other device could come before the encrypted channel was ready and were lost. They wait now. (Linux has
   not shown it; it takes the same change with its next version.) File > Options > This Computer: the file types' line is one short
   line, the whole text its tool tip.
+- **A second start that hands its project to the running program ends at once** (it could stay in the background for a
+  minute before), and **a file with very deeply nested parts no longer ends the program**: the program's stack is 8 MB,
+  as on Linux (Windows' standard is 1 MB).
 
 For developers (nothing changes in the program): the engines, the encryption's libraries, ONNX Runtime and espeak-ng are
 ready-made Windows packs (`windows-packs.yml`, pinned in `packaging/windows/win-packs.txt`); every suite of a function

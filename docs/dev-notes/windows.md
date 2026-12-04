@@ -34,8 +34,8 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The suites**: every suite of a function Windows has is counted (`win-tests.sh`, its header lists the Linux-only
   checks and their Windows form). Pitfalls found: `QFile::link` makes a shortcut (.lnk) on Windows, so the suites make
   links with `tests/test_links.h` (`mklink /D`, else `/J`); the checkout has CR LF and Python writes CR LF; no execute bit;
-  Qt reports POSIX modes from the read-only flag alone; a window is kept within the screen's height (the runners have
-  1920 x 1080: v0990l's upright window); the data folder is `QB_DATA_DIR`, not `HOME`. A suite counts as passed only with
+  Qt reports POSIX modes from the read-only flag alone; a window is kept within the screen's height (v0990l's upright
+  window; the runners' 1024 x 768 is set to 1920 x 1080 by `win-screen.sh` for the suites and the system test); the data folder is `QB_DATA_DIR`, not `HOME`. A suite counts as passed only with
   exit status 0, the end line "0 failure(s)" and at least one check; a suite that does not start gets the DLLs it lacks,
   Windows' own message and Defender's last findings in its text.
 - **The workflows** (audit of the Windows run): `windows.yml` reads only, its jobs `announce` and `results` write the
@@ -44,6 +44,19 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   the source pins and the Linux block; the signing jobs run in the environment `release`. The system test runs on Windows
   in `windows-system-test.yml` (a push to `win-st/...`, `[st: <cases>]`), with a job for the real models
   (`tools/real-model-checks.sh` in Git Bash).
+- **The program's ends and its stack**: a second start that hands its project to the running program, and the other early
+  ends of `main` (tool windows, `--help`), call `toolhost::host().shutdownTools()` first on Windows: a part's worker thread
+  (Translation Helper's wait) otherwise kept the process alive after `atexit`, because Windows ends the other threads
+  before the DLLs' destructors run and a destructor that waits for a worker then waits forever. The program and the test
+  programs link with `/STACK:8388608` (8 MB, Linux's size): Qt XML read a deeply nested file recursively and overflowed
+  the 1 MB default (system test C-06).
+- **The system test on Windows** (`windows-system-test.yml`): the harness's own Windows forms are in `tests/crashsafe/
+  cs_plat.cpp` (SendInput, the foreground window, Windows' crash switch `QB_TEST_CRASH`) and `cs_common.cpp`. A click of
+  the test library on a menu entry sometimes did nothing on the runners; `chooseMenu` then chooses the entry directly and
+  notes "(Windows: the click on ... did not act ...)": count these notes before calling a case's failure the program's.
+  The stage `systemtest` of `win-ci.sh` puts the English and German dictionaries beside both programs (each looks in its
+  own folder). Freeze reports and slow typing gates there came from the runner's disk (a save's `_commit` and
+  `MOVEFILE_WRITE_THROUGH` waited up to 10 s), not from the program's logic.
 
 ## Windows 0.95.0 (2026-11-26): the dictionary add-ons, the suites of 0.95.0, Translation Helper 1.5
 

@@ -20,6 +20,9 @@ export QB_CS_PROFILE=${QB_CS_PROFILE:-quick}
 export QB_SKIP_FIRST_START=1 QB_NO_UPDATE_CHECK=1
 export QB_CS_PROGRAM="$(cygpath -w "$B/quillbinder.exe")"
 export QB_CS_FIXTURES="$(cygpath -w "$OUT/fixtures")"
+# (Windows 0.100.0) the screen as the suites have it: 1920 x 1080 instead of the runner's 1024 x 768, so that the cases'
+# windows (1400 x 950 and more) fit as on Linux's screens
+bash "$(dirname "$0")/win-screen.sh"
 BUDGET=$(( ${QB_CS_BUDGET_MIN:-100} * 60 ))
 CALL_START=$(date +%s)
 mapfile -t ALL < <("$BIN" --list | tr -d '\r')
