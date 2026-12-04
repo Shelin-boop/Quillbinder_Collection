@@ -18,6 +18,7 @@
 #include "core/Addons.h"
 #include "core/AsrCheck.h"
 #include "core/CrashGuard.h"
+#include "core/Portable.h"
 #include "ui/MainWindow.h"
 
 #include <QDir>
@@ -25,6 +26,7 @@
 #include <QMenuBar>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QSettings>
 
 #include <cstdio>
 
@@ -73,6 +75,11 @@ int main(int argc, char **argv)
     // (Windows 0.100.0) Qt's own file dialogs, as the Linux runs have them: Windows' own are no Qt windows, so the cases could not
     // answer them (the first Windows system test: S-C01, S-P02 "the expected window did not open")
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    // (Windows 0.100.0) the settings where the program keeps them, <data folder>\settings (src/main.cpp: portable): the
+    // cases' settings (corrections off, first start done ...) reach the programs they start, and the programs' settings
+    // reach the cases (system test round 5: the started programs had smart quotes on, X-07 read another file)
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    qb::portable::useProgramFolder();
 #endif
     CsApp app(argc, argv);
 

@@ -731,7 +731,7 @@ void caseSS01()   // switching on and off restores the window
     for (bool upright : {false, true}) {
         const QString what = upright ? QStringLiteral("upright") : QStringLiteral("wide");
 #ifdef Q_OS_WIN
-        // (Windows 0.100.0) Windows keeps a window within the screen's height (the build machines have 1024 x 768): the upright
+        // (Windows 0.100.0) Windows keeps a window within the screen's height (1080 px on the build machines): the upright
         // window is as tall as the screen allows and narrower than it is tall (as in v0990l)
         QSize tall(1080, 1920);
         if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().height() < 1920 + 80) {
@@ -831,7 +831,17 @@ void caseSS02()   // the round buttons
 
 void caseSS03()   // upright
 {
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) Windows keeps a window within the screen's height: an upright window that fits the screen (S-S01)
+    QSize tall(1080, 1920);
+    if (QScreen *sc = QGuiApplication::primaryScreen(); sc && sc->availableGeometry().height() < 1920 + 80) {
+        const int h = sc->availableGeometry().height() - 80;
+        tall = QSize(h * 9 / 16, h);
+    }
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), tall.width(), tall.height());
+#else
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1080, 1920);
+#endif
     if (!w || !w->project())
         return;
     settle(500);

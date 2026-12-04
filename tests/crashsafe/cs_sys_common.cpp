@@ -186,6 +186,12 @@ int subCase(const QString &variantName, const QMap<QString, QString> &env, QStri
     pe.remove(QStringLiteral("XDG_CONFIG_HOME"));
     pe.remove(QStringLiteral("XDG_DATA_HOME"));
     pe.insert(QStringLiteral("QB_CS_VARIANT"), variantName);
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) the program's data and settings are in QB_DATA_DIR there, not in HOME: a fresh home is a fresh data
+    // folder (S-P01 found the first start already done)
+    QDir().mkpath(home + QStringLiteral("/data"));
+    pe.insert(QStringLiteral("QB_DATA_DIR"), QDir::toNativeSeparators(home + QStringLiteral("/data")));
+#endif
     for (auto i = env.begin(); i != env.end(); ++i)
         if (i.value().isNull())
             pe.remove(i.key());
