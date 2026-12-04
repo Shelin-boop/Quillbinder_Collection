@@ -111,14 +111,18 @@ unsigned=$(for p in $(ls "$STAGE/packages"/*.qbpkg | grep -v -e '/media-all-form
 run "$CM" 180 "$OUT/c-unsigned.txt" --install "$(cygpath -w "$unsigned")"
 rc=$?
 # (Windows 0.100.0, audit WINwintest-7) refused for the right reason: a package was tried and the program says it is not signed
-[ -n "$unsigned" ] && [ $rc -ne 0 ] && [ "$(count_addons "$CM")" -eq "$parts" ] && grep -qi 'not signed' "$OUT/c-unsigned.txt" && pass unsigned-refused \
+# (trial release: an install from the command line does not install the program's own parts first; they come at the first
+# start of the window) nothing at all, or only the program's parts
+na=$(count_addons "$CM")
+[ -n "$unsigned" ] && [ $rc -ne 0 ] && { [ "$na" -eq 0 ] || [ "$na" -eq "$parts" ]; } && grep -qi 'not signed' "$OUT/c-unsigned.txt" && pass unsigned-refused \
     || fail unsigned-refused "rc=$rc add-ons $(count_addons "$CM"); $(tr '\r\n' '  ' < "$OUT/c-unsigned.txt" | head -c 300)"
 
 # the signed bundle goes in without --allow-unsigned: every add-on, and no program update of the same version
 rm -rf "$CM/data"
 run "$CM" 300 "$OUT/c-bundle.txt" --install "$(cygpath -w "$bundle")"
 rc=$?
-[ $rc -eq 0 ] && [ "$(count_addons "$CM")" -eq $((nbundle + parts)) ] && pass signed-bundle \
+na=$(count_addons "$CM")
+[ $rc -eq 0 ] && { [ "$na" -eq "$nbundle" ] || [ "$na" -eq $((nbundle + parts)) ]; } && pass signed-bundle \
     || fail signed-bundle "rc=$rc add-ons $(count_addons "$CM") of $nbundle; $(tr '\r\n' '  ' < "$OUT/c-bundle.txt" | head -c 400)"
 run "$CM" 180 "$OUT/c-selftest2.txt" --selftest
 rc=$?
