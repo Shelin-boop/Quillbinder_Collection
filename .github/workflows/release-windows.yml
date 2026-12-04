@@ -127,6 +127,17 @@ jobs:
 
 
 
+      # (Windows 0.100.0, trial release) before the Hunspell pack: win-deps-pack.sh names the pack by the compiler's
+      # version (VSDIR), as windows.yml does
+      - name: Find Visual Studio
+        id: vs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Hunspell and zlib (the pinned pack)
         id: vcpkg
         shell: bash
@@ -143,15 +154,6 @@ jobs:
           mkdir -p "$VR/installed" && rm -rf "$VR/installed/$VCPKG_TRIPLET" && cp -r hunspell-pack "$VR/installed/$VCPKG_TRIPLET"
 
 
-
-      - name: Find Visual Studio
-        id: vs
-        shell: pwsh
-        run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
-                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          Write-Output "Visual Studio: $vs"
-          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # MSVC's environment only inside this step (see windows.yml)
       - name: Build and pack (release stage, no test switches)
@@ -655,6 +657,17 @@ jobs:
 
 
 
+      # (Windows 0.100.0, trial release) before the Hunspell pack: win-deps-pack.sh names the pack by the compiler's
+      # version (VSDIR), as windows.yml does
+      - name: Find Visual Studio
+        id: vs
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
+                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          Write-Output "Visual Studio: $vs"
+          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Hunspell and zlib (the pinned pack)
         id: vcpkg
         shell: bash
@@ -677,15 +690,6 @@ jobs:
         with:
           path: ${{ github.workspace }}/.models
           key: speech-models-ggml-tiny-v1
-
-      - name: Find Visual Studio
-        id: vs
-        shell: pwsh
-        run: |
-          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * `
-                  -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          Write-Output "Visual Studio: $vs"
-          "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # MSVC's environment only inside this step (see windows.yml)
       - name: Build with the test suites, checks and tests
