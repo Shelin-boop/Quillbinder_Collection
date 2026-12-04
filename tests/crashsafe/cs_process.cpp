@@ -1060,6 +1060,17 @@ void caseX07()
 #endif
             plat::pressKey(QStringLiteral("Return"));
             settle(2000);
+#ifdef Q_OS_WIN
+            // the window is still there: Return posted to it straight (it did not get the foreground)
+            for (const QString &n : windowNames(proc))
+                if (n.contains(QLatin1String("First Start")) || n.contains(QLatin1String("Welcome"))) {
+                    note(QStringLiteral("(Windows: the first-start window did not take the key from the foreground: Return posted to it)"));
+                    plat::returnToWindowTitled(proc->processId(), n);
+                    settle(2000);
+                    break;
+                }
+            fact(QStringLiteral("X-07 start %1: windows after Return").arg(start), windowNames(proc).join(QLatin1String(" | ")));
+#endif
         }
         // the desktop question, if it comes, is answered No (Escape)
 #ifdef Q_OS_WIN

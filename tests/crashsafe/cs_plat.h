@@ -49,6 +49,9 @@ QStringList windowNames(qint64 pid);
 // (Windows 0.100.0) brings the process's window whose title contains part to the front (keys go to the foreground window
 // there); false when there is none. Linux: false (its keys go to the window under xdotool's own choice)
 bool focusWindowTitled(qint64 pid, const QString &part);
+// (Windows 0.100.0) posts Return (WM_KEYDOWN/WM_KEYUP) straight to the process's window whose title contains part, for a
+// window that did not get the foreground; false when there is none. Linux: false
+bool returnToWindowTitled(qint64 pid, const QString &part);
 // the id of the program's visible window whose title matches the regular expression (the first), "" for none
 QString findWindow(qint64 pid, const QString &titleRegex);
 void focusWindow(const QString &id);

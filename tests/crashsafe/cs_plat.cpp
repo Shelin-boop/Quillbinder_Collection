@@ -252,6 +252,24 @@ bool focusWindowTitled(qint64 pid, const QString &part)
 #endif
 }
 
+bool returnToWindowTitled(qint64 pid, const QString &part)
+{
+#ifdef Q_OS_WIN
+    for (HWND h : windowsOf(pid))
+        if (titleOf(h).contains(part)) {
+            const UINT scan = MapVirtualKeyW(VK_RETURN, MAPVK_VK_TO_VSC);
+            PostMessageW(h, WM_KEYDOWN, VK_RETURN, LPARAM(1 | (scan << 16)));
+            PostMessageW(h, WM_KEYUP, VK_RETURN, LPARAM(1 | (scan << 16) | (1u << 30) | (1u << 31)));
+            return true;
+        }
+    return false;
+#else
+    Q_UNUSED(pid);
+    Q_UNUSED(part);
+    return false;
+#endif
+}
+
 QStringList windowNames(qint64 pid)
 {
 #ifdef Q_OS_WIN
