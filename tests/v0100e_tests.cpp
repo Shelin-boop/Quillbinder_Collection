@@ -741,7 +741,13 @@ static void lowFindings(MainWindow &w, Project *p)
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) MSVC's C library takes _IOLBF as full buffering with a size of 2 or more: a size of 0 ended the program at
+    // its first line (invalid parameter, 0xC0000409); unbuffered lines come out as they are written
+    setvbuf(stdout, nullptr, _IONBF, 0);
+#else
     setvbuf(stdout, nullptr, _IOLBF, 0);
+#endif
     QTemporaryDir home;
     qputenv("HOME", (home.path() + QLatin1String("/h")).toUtf8());
     qputenv("XDG_CONFIG_HOME", (home.path() + QLatin1String("/config")).toUtf8());

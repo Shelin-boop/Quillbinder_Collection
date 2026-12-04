@@ -415,6 +415,17 @@ int main(int argc, char **argv)
     if (!toolKey.isEmpty()) {
         qb::launcher::confirmStart(); // a tool window counts as a successful start
         qb::toolhost::Host &host = qb::toolhost::host();
+        // (Windows 0.100.0) a start that ends here without the event loop shuts its tools down first. On Windows the tools'
+        // objects are destroyed only when the process unloads their libraries, after Windows has ended their threads: a tool
+        // that waits for its worker thread then (Translation Helper, up to 60 s) kept the process alive (the instance link's
+        // check: the second scratch pad did not end). Linux takes it with its next version (to-do list)
+        auto endTools = [&host] {
+#ifdef Q_OS_WIN
+            host.shutdownTools();
+#else
+            Q_UNUSED(host);
+#endif
+        };
         host.setStandaloneCommand(toolKey);
         // one standalone window per command: an open one comes to the front
         for (const QString &peer : host.peers()) {
@@ -424,6 +435,7 @@ int main(int argc, char **argv)
                 if (qEnvironmentVariableIsSet("QB_DEBUG_LINK")) // (Windows 0.100.0: the instance link's check, a start that did not end)
                     std::fprintf(stderr, "link: the open window of %s answered %s; this start ends\n", qPrintable(toolKey),
                                  QJsonDocument(r).toJson(QJsonDocument::Compact).constData());
+                endTools();
                 return 0;
             }
         }
@@ -438,6 +450,7 @@ int main(int argc, char **argv)
             std::fprintf(stderr, "%s\n", qPrintable(msg));
             if (!QB_TEST_ENV_SET("QB_NO_DIALOGS"))
                 QMessageBox::warning(nullptr, QStringLiteral(QB_APP_NAME), msg);
+            endTools();
             return 2;
         }
         host.startLink();
@@ -449,8 +462,10 @@ int main(int argc, char **argv)
             QLocalServer::removeServer(qb::toolhost::host().linkPath());
         });
         host.runCommand(toolKey);
-        if (host.openToolWindows() == 0)
+        if (host.openToolWindows() == 0) {
+            endTools();
             return 0;
+        }
         return app.exec();
     }
 
@@ -466,6 +481,9 @@ int main(int argc, char **argv)
                     std::fprintf(stderr, "%s is open in a running window of %s; that window was brought to the front.\n",
                                  qPrintable(arg), QB_APP_NAME);
                     qb::launcher::confirmStart();
+#ifdef Q_OS_WIN
+                    qb::toolhost::host().shutdownTools();   // (Windows 0.100.0: as for a tool's start that ends early, above)
+#endif
                     return 0;
                 }
             }

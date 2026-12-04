@@ -1128,9 +1128,15 @@ static QByteArray gpgDecrypt(const QString &gpg, const QString &home, const QStr
     auto run = [&](const QStringList &args, QByteArray *out) {
         QProcess pr;
         pr.setProcessEnvironment(env);
-        pr.start(gpg, QStringList{QStringLiteral("--batch"), QStringLiteral("--no-tty"), QStringLiteral("--yes"),
-                                  QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
-                                  QString::fromUtf8(kWriterPass)} + args);
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) Git's gpg reads a Windows path in GNUPGHOME as a relative one; on its command line it takes it
+        const QStringList home2{QStringLiteral("--homedir"), home};
+#else
+        const QStringList home2;
+#endif
+        pr.start(gpg, home2 + QStringList{QStringLiteral("--batch"), QStringLiteral("--no-tty"), QStringLiteral("--yes"),
+                                          QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
+                                          QString::fromUtf8(kWriterPass)} + args);
         pr.waitForFinished(60000);
         if (out)
             *out = pr.readAllStandardOutput();
@@ -1244,8 +1250,12 @@ static void backups(const QString &W)
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         env.insert(QStringLiteral("GNUPGHOME"), home.path());
         imp.setProcessEnvironment(env);
-        imp.start(gpg, {QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
-                        QString::fromUtf8(kWriterPass), QStringLiteral("--import"), home.path() + QStringLiteral("/secret.asc")});
+        imp.start(gpg,
+#ifdef Q_OS_WIN
+                  QStringList{QStringLiteral("--homedir"), home.path()} +   // (as in gpgDecrypt)
+#endif
+                      QStringList{QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"), QStringLiteral("loopback"), QStringLiteral("--passphrase"),
+                                  QString::fromUtf8(kWriterPass), QStringLiteral("--import"), home.path() + QStringLiteral("/secret.asc")});
         imp.waitForFinished(60000);
         // (Windows 0.100.0) for a failure: what the import said, and the size of the exported key
         const QString imported = QStringLiteral("import: exit %1, key file %2 bytes, %3")

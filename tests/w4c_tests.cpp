@@ -212,7 +212,12 @@ int main(int argc, char **argv)
         bool transcribing = false;
         QMetaObject::invokeMethod(tool, "transcribeRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, transcribing), Q_ARG(QString, wav));
         waitFor([tool] { return !callBool(tool, "isBusy"); }, 600000);
+        // (Windows 0.100.0) the text may reach the file a moment after the tool is no longer busy
+        waitFor([&] { return !readText(file).trimmed().isEmpty(); }, 20000);
         const QString text = readText(file);
+        QStringList inFolder;   // (for a failure: what the transcription folder holds)
+        for (const QFileInfo &fi : QDir(texts).entryInfoList(QDir::Files))
+            inFolder << QStringLiteral("%1 (%2)").arg(fi.fileName()).arg(fi.size());
         // (Windows 0.100.0) for a failure: the engine's own reason and the devices it found
         QString engineErr;
         const bool engineOk = ai::Engine::instance().ensureLoaded(&engineErr);
@@ -221,7 +226,8 @@ int main(int argc, char **argv)
               QStringLiteral("started %1, file %2, last error %3: %4; engine %5 from %6 (%7), %8 device(s)")
                   .arg(int(started)).arg(file, callString(tool, "lastError"), text)
                   .arg(int(engineOk)).arg(ai::Engine::instance().libraryPath(), engineErr)
-                  .arg(ai::Engine::instance().knownDevices().size()));
+                  .arg(ai::Engine::instance().knownDevices().size())
+                  + QStringLiteral("; the folder holds: ") + inFolder.join(QLatin1String(", ")));
         note(QStringLiteral("recording (%1 s): %2").arg(t.elapsed() / 1000).arg(text.simplified()));
     } else {
         note(QStringLiteral("model checks not run (QB_SPEECH_MODEL_FILE not set or not there)"));
