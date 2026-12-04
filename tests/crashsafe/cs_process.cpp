@@ -1005,7 +1005,14 @@ void caseX06()
         if (!before.contains(f) && f.startsWith(QLatin1String("crash-")))
             fresh << f;
     check(!fresh.isEmpty(), QStringLiteral("a crash report is written"), fresh.join(QLatin1String(", ")));
-    const QString report = fresh.isEmpty() ? QString() : readText(crash::reportDir() + QLatin1Char('/') + fresh.first());
+    // (Windows 0.100.0) Windows writes a memory dump (.dmp) beside the report: the text is the .txt
+    QString reportName = fresh.isEmpty() ? QString() : fresh.first();
+    for (const QString &f : fresh)
+        if (f.endsWith(QLatin1String(".txt"))) {
+            reportName = f;
+            break;
+        }
+    const QString report = reportName.isEmpty() ? QString() : readText(crash::reportDir() + QLatin1Char('/') + reportName);
     check(report.contains(QLatin1String("acktrace")) || report.contains(QLatin1String("#0")) || report.contains(QLatin1String("frame")), QStringLiteral("... with a backtrace"), report.left(300));
     // 0.64.2: the report this case made on purpose goes into the case's folder, so that G1 of the verify step
     // (no crash report in this home) looks only for crashes that were not planned
