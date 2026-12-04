@@ -166,6 +166,29 @@ jobs:
                   -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           "VSDIR=$vs" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      # zlib and Hunspell, which the program's CMake list needs (find_package(ZLIB)): the pinned pack of
+      # packaging/windows/win-packs.txt, as release-windows.yml takes it, found through the environment's CMAKE_PREFIX_PATH
+      # (Windows 0.100.0: the Transcription Model's second Windows build stopped at "Could NOT find ZLIB"). Its own step,
+      # before the add-on's commands, which get no token
+      - name: zlib and Hunspell (the pinned pack)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VCPKG_TRIPLET: x64-windows-static-md
+        run: |
+          : "${VCPKG_INSTALLATION_ROOT:?vcpkg is not on this runner image}"
+          bash packaging/windows/win-vcpkg.sh
+          export QB_WIN_PACKS="$(grep -v '^[[:space:]]*#' packaging/windows/win-packs.txt)"
+          bash packaging/windows/win-deps-pack.sh get hunspell hunspell-pack
+          test -f hunspell-pack/include/zlib.h
+          # found through the environment's CMAKE_PREFIX_PATH; vcpkg names its static zlib libzs.lib, a name CMake's FindZLIB
+          # does not look for (the dry runs: "missing: ZLIB_LIBRARY"; vcpkg's toolchain through the environment did not help):
+          # a copy under the name zlib.lib
+          for z in libzs.lib zs.lib zlibstatic.lib z.lib; do
+            [ -f hunspell-pack/lib/zlib.lib ] || { [ -f "hunspell-pack/lib/$z" ] && cp "hunspell-pack/lib/$z" hunspell-pack/lib/zlib.lib; }
+          done
+          echo "CMAKE_PREFIX_PATH=$(cygpath -w "$PWD/hunspell-pack")" >> "$GITHUB_ENV"
+          echo "zlib and Hunspell: $(ls hunspell-pack/lib | tr '\n' ' ')"
+
       - name: The folders kept between runs (their names)
         id: cache
         run: python -I tools/addon-entry.py cache "$ENTRY" "$SRC" --windows | tee -a "$GITHUB_OUTPUT"
