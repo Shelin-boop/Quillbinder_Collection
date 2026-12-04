@@ -577,6 +577,14 @@ void caseSC05()
     settle(1500);
     BinderItem *it = textItems(p).value(4);
     showDoc(w, it);
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) File > Print opens Windows' own print window there (Qt's print dialog on Windows is always the
+    // system's, whatever AA_DontUseNativeDialogs says): not a Qt window a case can answer, so it is not driven
+    note(QStringLiteral("[platform] File > Print opens Windows' own print window: not driven on Windows"));
+    finishProject(w);
+    delete w;
+    return;
+#endif
     const QString pdf = ctx().dir + QStringLiteral("/printed.pdf");
     withModal<QDialog>(500, [pdf](QDialog *d) {
         for (QComboBox *cb : d->findChildren<QComboBox *>())
