@@ -441,7 +441,9 @@ QString notOnThisPlatform(const QString &caseId)
         return QStringLiteral("the driver of real programs (LD_PRELOAD)");
     return list.value(caseId);
 #else
-    Q_UNUSED(caseId);
+    // Windows 0.100.0: the cases of Windows' own (cs_win0100.cpp)
+    if (caseId.startsWith(QLatin1String("W-")))
+        return QStringLiteral("a case of Windows' own");
     return QString();
 #endif
 }

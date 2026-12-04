@@ -235,6 +235,8 @@ void caseSZ05();
 void caseSZ06();
 void caseSZ07();
 void caseSZ08();
+void caseWE01();   // Windows 0.100.0 (cs_win0100.cpp)
+void caseWG01();
 void caseSH01();
 void caseSH02();
 void caseSH03();

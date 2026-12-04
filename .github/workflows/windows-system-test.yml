@@ -176,6 +176,8 @@ jobs:
           echo "shard $ST_SHARD of $ST_SHARDS, profile $ST_PROFILE: $(echo $ids | wc -w) case(s)"
           echo "$ids" | tr '\n' ' '; echo
           export QB_CS_PROFILE=$ST_PROFILE QB_CS_BUDGET_MIN=$ST_MINUTES
+          # W-G01: Gpg4win's GnuPG (the one Kleopatra uses), the newest of Chocolatey's packages, only on the machine that runs it
+          case " $(echo $ids) " in *" W-G01 "*) choco install gpg4win -y --no-progress > gpg4win.log 2>&1; echo "gpg4win: rc=$? $(tail -n 1 gpg4win.log)" ;; esac
           [ -n "$ids" ] && bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
           echo "runner rc=$?"
           grep -E ' rc=.* time=|^system test' shard.log | tail -n 200
