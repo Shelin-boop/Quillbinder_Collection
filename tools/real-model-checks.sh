@@ -30,10 +30,12 @@ EOF
 }
 fetch() {  # <url> <file> <sha256>
     local url=$1 file=$M/$2 sha=$3
-    if [ -f "$file" ] && [ "$(sha256sum "$file" | cut -d' ' -f1)" = "$sha" ]; then return 0; fi
+    # (Windows 0.100.0) the file on standard input: GNU sha256sum marks a name with backslashes (a Windows path) with a
+    # leading "\" in front of the checksum
+    if [ -f "$file" ] && [ "$(sha256sum < "$file" | cut -d' ' -f1)" = "$sha" ]; then return 0; fi
     rm -f "$file.part"
     curl -fsSL --retry 3 -o "$file.part" "$url" || { echo "DOWNLOAD FAILED $2 ($url)"; rm -f "$file.part"; exit 2; }
-    [ "$(sha256sum "$file.part" | cut -d' ' -f1)" = "$sha" ] || { echo "CHECKSUM FAILED $2"; rm -f "$file.part"; exit 2; }
+    [ "$(sha256sum < "$file.part" | cut -d' ' -f1)" = "$sha" ] || { echo "CHECKSUM FAILED $2"; rm -f "$file.part"; exit 2; }
     mv "$file.part" "$file"
 }
 for spec in "kokoro-en kokoro-en" "kokoro-de-victoria kokoro-de" "kokoro-de-martin kokoro-de" "qwen3-tts-1.7b-q8 qwen" \
