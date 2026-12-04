@@ -208,10 +208,24 @@ jobs:
               # installer), GnuPG's folder (the one with bin\gpg.exe) put where the installer puts it
               xt="$(cygpath -u "$RUNNER_TEMP")/gpg4win-x"
               if grep -q 'gpg4win: signature ok' gpg4win-sig.txt && 7z x -y -o"$(cygpath -w "$xt")" "$(cygpath -w "$gi")" > /dev/null; then
-                g=$(find "$xt" -iname gpg.exe -path '*bin*' | head -1)
+                # (round 8: no gpg.exe at the first level) installers or packages inside it are unpacked too, two levels deep
+                for lvl in 1 2; do
+                  [ -n "$(find "$xt" -iname gpg.exe | head -1)" ] && break
+                  find "$xt" -type f \( -iname '*.exe' -o -iname '*.msi' -o -iname '*.7z' -o -iname '*.zip' \) ! -path '*PLUGINSDIR*' ! -path '*.x/*' \
+                    | while read -r inner; do 7z x -y -o"$(cygpath -w "$inner.x")" "$(cygpath -w "$inner")" > /dev/null 2>&1; done
+                done
+                echo "gpg4win: inside: $(find "$xt" -maxdepth 3 ! -path '*PLUGINSDIR*' | sed "s|$xt||" | head -20 | tr '\n' ' ')"
+                g=$(find "$xt" -iname gpg.exe | grep -i 'bin' | head -1)
+                [ -n "$g" ] || g=$(find "$xt" -iname gpg.exe | head -1)
                 if [ -n "$g" ]; then
-                  groot=$(dirname "$(dirname "$g")")
-                  mkdir -p "/c/Program Files/GnuPG" && cp -r "$groot"/. "/c/Program Files/GnuPG/"
+                  gdir=$(dirname "$g")
+                  if [ "$(basename "$gdir" | tr 'A-Z' 'a-z')" = bin ]; then
+                    groot=$(dirname "$gdir")
+                    mkdir -p "/c/Program Files/GnuPG" && cp -r "$groot"/. "/c/Program Files/GnuPG/"
+                  else
+                    groot=$gdir
+                    mkdir -p "/c/Program Files/GnuPG/bin" && cp -r "$gdir"/. "/c/Program Files/GnuPG/bin/"
+                  fi
                   echo "gpg4win: unpacked, GnuPG from ${groot#$xt}"
                 else
                   echo "gpg4win: no gpg.exe in the unpacked installer ($(find "$xt" -maxdepth 2 | head -8 | tr '\n' ' '))"
