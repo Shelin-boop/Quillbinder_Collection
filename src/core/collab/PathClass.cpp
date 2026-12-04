@@ -168,6 +168,11 @@ bool symlinkOnTheWay(const QString &folder, const QString &rel)
         cur += QLatin1Char('/') + part;
         if (QFileInfo(cur).isSymLink())
             return true;
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) a junction leads to another folder as a symbolic link does
+        if (QFileInfo(cur).isJunction())
+            return true;
+#endif
         if (!QFileInfo::exists(cur))
             return false;
     }

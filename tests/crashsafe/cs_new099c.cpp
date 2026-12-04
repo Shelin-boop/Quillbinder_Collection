@@ -210,7 +210,7 @@ void caseSJ02()   // from the cursor
     check(waitFor([&] { return r.ctl->session().state() != Session::Idle || !fin.isEmpty(); }, 10000),
           QStringLiteral("Play with nothing marked starts reading"));
     check(waitFor([&] { return !fin.isEmpty(); }, 10000), QStringLiteral("(the reading ends)"));
-    check(starts == QList<int>({kBody.indexOf(QLatin1String("Beta")), kBody.indexOf(QLatin1String("Gamma"))}), QStringLiteral("from the cursor to the end: Beta, then Gamma"), QString::number(starts.size()));
+    check(starts == QList<int>({int(kBody.indexOf(QLatin1String("Beta"))), int(kBody.indexOf(QLatin1String("Gamma")))}), QStringLiteral("from the cursor to the end: Beta, then Gamma"), QString::number(starts.size()));
     // the mark follows the sentences in the editor
     setScale(2);
     cur.setPosition(0);

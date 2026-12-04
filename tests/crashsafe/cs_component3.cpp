@@ -48,6 +48,27 @@
 #ifndef Q_OS_WIN
 #include <signal.h>
 #include <unistd.h>
+#else
+#include <qt_windows.h>
+#include <tlhelp32.h>
+// (Windows 0.100.0) the parent process's id, a running process other than this one (getppid on Linux)
+static unsigned long getppid()
+{
+    const DWORD self = ::GetCurrentProcessId();
+    DWORD parent = 0;
+    const HANDLE snap = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap != INVALID_HANDLE_VALUE) {
+        PROCESSENTRY32W e{};
+        e.dwSize = sizeof e;
+        for (BOOL ok = ::Process32FirstW(snap, &e); ok; ok = ::Process32NextW(snap, &e))
+            if (e.th32ProcessID == self) {
+                parent = e.th32ParentProcessID;
+                break;
+            }
+        ::CloseHandle(snap);
+    }
+    return parent;
+}
 #endif
 
 namespace cs {

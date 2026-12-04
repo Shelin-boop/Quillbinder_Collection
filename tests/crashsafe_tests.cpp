@@ -144,7 +144,7 @@ int main(int argc, char **argv)
     }
     if (caseId == QLatin1String("S-A08")) {   // 0.100.0: the Translation Helper's plug-in and its stand-in engine (tests/crashsafe/tp-standin)
         const QString b = QStringLiteral(QB_TEST_BUILD_DIR);
-        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/plugins:") + b + QStringLiteral("/tp-st/addon/plugins")).toUtf8());
+        qputenv("QB_PLUGIN_PATH", (b + QStringLiteral("/plugins") + QDir::listSeparator() + b + QStringLiteral("/tp-st/addon/plugins")).toUtf8());
         qputenv("QB_TP_DIR", (b + QStringLiteral("/tp-st/engine")).toUtf8());
         qputenv("TP_TEST_CATALOG", QStringLiteral(QB_TEST_SOURCE_DIR "/tests/crashsafe/tp-standin/catalog.json").toUtf8());
     }

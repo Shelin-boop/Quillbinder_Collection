@@ -77,7 +77,11 @@ static QString run(const QString &program, const QStringList &args, int *rc = nu
     p.waitForFinished(600000);
     if (rc)
         *rc = p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
+#ifdef Q_OS_WIN
+    return QString::fromUtf8(p.readAll()).remove(QLatin1Char('\r'));   // (Windows 0.100.0: Python writes CR LF there)
+#else
     return QString::fromUtf8(p.readAll());
+#endif
 }
 
 static QString runIn(const QString &program, const QStringList &args, const QProcessEnvironment &env, int *rc)
@@ -309,6 +313,12 @@ int main(int argc, char **argv)
         const QString tag = QStringLiteral("v%1%2").arg(QStringLiteral(QB_APP_VERSION), dashLabel);
         const QString dl = QStringLiteral("https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/") + tag + QLatin1Char('/');
         const int download = readme.indexOf(QLatin1String("## Download"));
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) the links at the top are Linux's version and label; Windows' download part is v0930e's check
+        Q_UNUSED(dl);
+        Q_UNUSED(download);
+        if (false)
+#endif
         check(download > 0 && download < 1500
                   && readme.contains(QStringLiteral("(%1Quillbinder-%2-x86_64.AppImage)").arg(dl, tag.mid(1)))
                   && readme.contains(QStringLiteral("(%1media-all-formats.qbpkg)").arg(dl))
@@ -380,7 +390,10 @@ int main(int argc, char **argv)
                   && addonsPage.contains(QLatin1String("blob/main/official-addons/translation-proofreading.json")),
               QStringLiteral("the add-ons page lists the official add-ons: name, one line, the systems, the license note for data, a link to the entry"),
               addonsPage.mid(addonsPage.indexOf(QLatin1String("official-addons")), 800));
-        const QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
+        QString wf = QString::fromUtf8(readAll(kSource + QStringLiteral("/.github/workflows/release.yml")));
+#ifdef Q_OS_WIN
+        wf.remove(QLatin1Char('\r'));   // (Windows 0.100.0: the checkout there has CR LF)
+#endif
         const qsizetype job = wf.indexOf(QLatin1String("\n  download-page:\n"));
         const QString pageJob = job > 0 ? wf.mid(job) : QString();
         check(pageJob.contains(QLatin1String("needs: [version, publish]")) && pageJob.contains(QLatin1String("pages: write"))
@@ -388,7 +401,11 @@ int main(int argc, char **argv)
                   && !pageJob.contains(QLatin1String("contents: write")) && !pageJob.contains(QLatin1String("QB_SIGNING_KEY")),
               QStringLiteral("the release workflow puts the download page on GitHub Pages after publishing, without write access to the release"));
         check(QFileInfo::exists(kSource + QStringLiteral("/.github/workflows/test-release.yml"))
+#ifdef Q_OS_WIN
+                  && QFileInfo::exists(kSource + QStringLiteral("/tools/test-release.sh")),   // (Windows 0.100.0: no execute bit there)
+#else
                   && QFileInfo(kSource + QStringLiteral("/tools/test-release.sh")).isExecutable(),
+#endif
               QStringLiteral("test releases: the workflow and its script are there"));
         // the build scripts sorted by system (2026-11-12)
         check(QFileInfo::exists(kSource + QStringLiteral("/packaging/linux/build-appimage.sh")) && QFileInfo::exists(kSource + QStringLiteral("/packaging/windows/win-ci.sh"))

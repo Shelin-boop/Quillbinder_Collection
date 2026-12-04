@@ -273,10 +273,24 @@ static void defaults(MainWindow &w)
         check(button(w, n) != nullptr, QStringLiteral("the button \"%1\" exists").arg(n));
 }
 
+// the upright window: 1080 x 1920
+static QSize uprightSize()
+{
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) Windows keeps a window within the screen's height (the build machines have 1920 x 1080): there the
+    // upright window is as tall as the screen allows and narrower than it is tall
+    if (QScreen *s = QGuiApplication::primaryScreen(); s && s->availableGeometry().height() < 1920 + 80) {
+        const int h = s->availableGeometry().height() - 80;
+        return QSize(h * 9 / 16, h);
+    }
+#endif
+    return QSize(1080, 1920);
+}
+
 static void cycle(MainWindow &w, bool upright, const QString &what, bool hideInspector)
 {
     std::printf("== the mode on and off: %s\n", qPrintable(what));
-    w.resize(upright ? QSize(1080, 1920) : QSize(1280, 800));
+    w.resize(upright ? uprightSize() : QSize(1280, 800));
     settle(500);
     check(w.isUpright() == upright, QStringLiteral("(the window is %1)").arg(upright ? QStringLiteral("upright") : QStringLiteral("wide")));
     QAction *inspectorSwitch = w.findChild<QAction *>(QStringLiteral("showInspector"));
@@ -326,7 +340,7 @@ static void buttons(MainWindow &w, Project *p, bool upright)
 {
     const QString mode = upright ? QStringLiteral("portrait") : QStringLiteral("landscape");
     std::printf("== the round buttons, %s\n", qPrintable(mode));
-    w.resize(upright ? QSize(1080, 1920) : QSize(1280, 800));
+    w.resize(upright ? uprightSize() : QSize(1280, 800));
     settle(500);
     w.setSmallInterface(true);
     settle(600);

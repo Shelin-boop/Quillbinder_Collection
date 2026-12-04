@@ -114,7 +114,7 @@ int main(int argc, char **argv)
           QStringLiteral("the changes name Translation Helper 2.0"));
     check(read(QStringLiteral("docs/dev-notes/test-suites.md")).contains(QStringLiteral("## v0100k")), QStringLiteral("the test note names v0100k"));
     check(read(QStringLiteral("tools/run-all-tests.sh")).contains(QStringLiteral("runx v0100k ")), QStringLiteral("run-all-tests.sh runs v0100k"));
-    check(read(QStringLiteral("tests/check-counts.txt")).contains(QRegularExpression(QStringLiteral("^v0100k \\d+$"), QRegularExpression::MultilineOption)),
+    check(read(QStringLiteral("tests/check-counts.txt")).contains(QRegularExpression(QStringLiteral("^v0100k \\d+\r?$"), QRegularExpression::MultilineOption)),
           QStringLiteral("check-counts.txt has v0100k"));
 
     // nothing of a person in the sources of the add-on

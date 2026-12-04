@@ -31,6 +31,7 @@
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/ProjectCrypto.h"
 
+#include <chrono>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -104,9 +105,14 @@ static bool writeBytes(const QString &path, const QByteArray &b)
 }
 static qint64 monoNs()
 {
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) the same clock through the C++ library (MSVC has no clock_gettime)
+    return qint64(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+#else
     timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return qint64(ts.tv_sec) * 1000000000LL + ts.tv_nsec;
+#endif
 }
 
 static Project *g_project = nullptr; // the host's project of the world under test: where its snapshots are

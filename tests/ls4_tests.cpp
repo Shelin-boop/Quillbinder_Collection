@@ -5,6 +5,7 @@
 //
 //   QB_SAMPLE=0 QB_SUITES=ls4 tools/run-all-tests.sh build/test-results-x11 x11      (or ./qb_ls4_tests /tmp/shots)
 // Exit code = number of failed checks.
+#include "test_links.h"
 #include "core/collab/Blobs.h"
 #include "core/collab/ClientSession.h"
 #include "core/collab/Clock.h"
@@ -1324,7 +1325,7 @@ static void testSecurity(const QString &tmp)
     // a symbolic link on the way
     const QString outside = tmp + "/outside";
     QDir().mkpath(outside);
-    const bool linked = QFile::link(outside, w.hostFolder + "/content/docL");
+    const bool linked = qbtest::makeFolderLink(outside, w.hostFolder + "/content/docL");
     if (linked) {
         tryPath("content/docL/text.md", QStringLiteral("a symbolic link on the way is refused, nothing is written outside"));
         check(!QFileInfo::exists(outside + "/text.md"), QStringLiteral("and nothing reached the place the link leads to"));

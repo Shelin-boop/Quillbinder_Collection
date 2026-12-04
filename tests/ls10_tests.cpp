@@ -506,7 +506,8 @@ static void testLocks(const QString &tmp)
         return;
     }
     check(waitFor([&] { return t.B->svc->directLinks(t.uuid).contains(t.C->deviceId()) && t.C->svc->directLinks(t.uuid).contains(t.B->deviceId()); }, 20000),
-          QStringLiteral("the clients have found each other"));
+          QStringLiteral("the clients have found each other"),
+          QStringLiteral("B links [%1], C links [%2]").arg(t.B->svc->directLinks(t.uuid).join(QLatin1Char(' ')), t.C->svc->directLinks(t.uuid).join(QLatin1Char(' '))));
     ClientSession *cb = t.B->svc->clientSession(t.uuid), *cc = t.C->svc->clientSession(t.uuid), *ch = t.H->svc->clientSession(t.uuid);
     cb->lock({"doc:" + t.m.ch1});
     cc->lock({"doc:" + t.m.ch2});
@@ -781,8 +782,15 @@ static void testStopShare(const QString &tmp)
         Registry reg(d.dir);
         return !d.svc->clientSession(t.uuid) && !d.svc->isHosting(t.uuid) && reg.find(t.uuid, &e) && e.stopped;
     };
+    auto stateOf = [&](Dev &d) {
+        RegistryEntry e;
+        Registry reg(d.dir);
+        const bool found = reg.find(t.uuid, &e);
+        return QStringLiteral("session %1 hosting %2 entry %3 stopped %4").arg(int(d.svc->clientSession(t.uuid) != nullptr)).arg(int(d.svc->isHosting(t.uuid))).arg(int(found)).arg(int(found && e.stopped));
+    };
     check(waitFor([&] { return endedAt(*t.B) && endedAt(*t.C); }, 8000),
-          QStringLiteral("both other devices end their part at once: no session, the registry marks the project as stopped"));
+          QStringLiteral("both other devices end their part at once: no session, the registry marks the project as stopped"),
+          QStringLiteral("B: %1; C: %2; B's notices [%3]").arg(stateOf(*t.B), stateOf(*t.C), notesB.join(QLatin1String("; "))));
     check(!Project::resolveProjectFile(t.replicaB).isEmpty() && !Project::resolveProjectFile(t.replicaC).isEmpty(),
           QStringLiteral("... and keep their copies as projects of their own"));
     {

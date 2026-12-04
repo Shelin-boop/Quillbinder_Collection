@@ -755,9 +755,17 @@ int main(int argc, char **argv)
         qputenv("QB_AI_MODEL_SOURCE", source.toUtf8());
         check(address == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/models-5/fake-tts--voice.gguf"),
               QStringLiteral("a file's address: built from the release's tag and the asset's name"), address);
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) Windows' files are in the release v<version>-windows-<label>, the engines named <id>-windows.qbpkg
+        check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION "-windows") + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL))
+                  && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine-windows.qbpkg")
+                  && ai::engineAsset(ai::handwritingEngineId()) == QLatin1String("handwriting-engine-windows.qbpkg")
+                  && ai::engineAsset(QStringLiteral("dictionary-fr")) == QLatin1String("dictionary-fr.qbpkg"),
+#else
         check(ai::releaseTag() == QStringLiteral("v" QB_APP_VERSION) + (QStringLiteral(QB_APP_VERSION_LABEL).isEmpty() ? QString() : QStringLiteral("-" QB_APP_VERSION_LABEL))
                   && ai::engineAddress(ai::aiEngineId()) == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + ai::releaseTag() + QStringLiteral("/ai-engine.qbpkg")
                   && ai::engineAsset(ai::handwritingEngineId()) == QLatin1String("handwriting-engine.qbpkg"),
+#endif
               QStringLiteral("the engine's address: this version's release, ai-engine.qbpkg"), ai::engineAddress(ai::aiEngineId()));
     }
 
@@ -780,7 +788,12 @@ int main(int argc, char **argv)
         const QString extra = ai::modelFile(t, QStringLiteral("extra"));
         check(ai::modelFile(t, QStringLiteral("model")) == ai::modelDir(QStringLiteral("fake-tts")) + QStringLiteral("/voice.gguf")
                   && sha(readAll(extra)) == sha(mm1 + mm2) && QFileInfo::exists(ai::modelDir(QStringLiteral("fake-tts")) + QStringLiteral("/.checked"))
+#ifdef Q_OS_WIN
+                  // (Windows 0.100.0) the data folder is the suite's QB_DATA_DIR there
+                  && ai::modelDir(QStringLiteral("fake-tts")).startsWith(QDir::fromNativeSeparators(qEnvironmentVariable("QB_DATA_DIR")) + QLatin1Char('/')),
+#else
                   && ai::modelDir(QStringLiteral("fake-tts")).startsWith(home.path() + QStringLiteral("/data/")),
+#endif
               QStringLiteral("... kept in the data folder (ai-models/<id>), the two parts joined and checked, marked as checked"), extra);
         const Done bad = waitFinished(d, [&] { d.download(QStringLiteral("fake-bad")); });
         check(!bad.ok && bad.message.contains(QLatin1String("SHA-256")) && !ai::isInstalled(*c.model(QStringLiteral("fake-bad")))
@@ -935,7 +948,7 @@ int main(int argc, char **argv)
         addons::removeAddon(ai::aiEngineId(), &err);
         const QString rel = work + QStringLiteral("/engine-release");
         QDir().mkpath(rel);
-        QFile::copy(pkg, rel + QStringLiteral("/ai-engine.qbpkg"));
+        QFile::copy(pkg, rel + QLatin1Char('/') + ai::engineAsset(ai::aiEngineId()));   // (Windows 0.100.0: <id>-windows.qbpkg there)
         qputenv("QB_AI_ENGINE_SOURCE", rel.toUtf8());
         AiDownloads d;
         const Done refused = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
@@ -946,7 +959,7 @@ int main(int argc, char **argv)
         check(got.ok && ai::package(ai::aiEngineId()).usable() && d.requests() == 2
                   && !QFileInfo::exists(QDir::tempPath() + QStringLiteral("/quillbinder-engine-%1").arg(QCoreApplication::applicationPid())),
               QStringLiteral("... (test builds take an unsigned one): downloaded, checked and installed; the download is removed"), got.message);
-        QFile::remove(rel + QStringLiteral("/ai-engine.qbpkg"));
+        QFile::remove(rel + QLatin1Char('/') + ai::engineAsset(ai::aiEngineId()));
         const Done missing = waitFinished(d, [&] { d.installEngine(ai::aiEngineId()); });
         check(!missing.ok && missing.message.contains(QLatin1String("failed")), QStringLiteral("no package at the address: the download fails and says so"),
               missing.message);
@@ -972,10 +985,20 @@ int main(int argc, char **argv)
         for (const QString id : {QStringLiteral("ai-engine"), QStringLiteral("handwriting-engine")}) {
             const QJsonObject m = QJsonDocument::fromJson(readAll(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/manifest.json"))).object();
             check(m.value(QStringLiteral("id")).toString() == id && m.value(QStringLiteral("minApp")).toString() == (id == QLatin1String("ai-engine") ? QLatin1String("0.100.0") : QLatin1String("0.99.0"))
+#ifdef Q_OS_WIN
+                      && QFileInfo::exists(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh"))   // (no execute bit there)
+#else
                       && QFileInfo(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/stage.sh")).isExecutable()
+#endif
                       && QFileInfo::exists(kSource + QStringLiteral("/addons/") + id + QStringLiteral("/may-be-missing")),
                   QStringLiteral("addons/%1: its manifest (for 0.99.0 and later, the AI engine for 0.100.0), its stage script, left out of a build without its libraries").arg(id));
         }
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) these are Linux's package recipes (addons/<id>/stage.sh, .so files, ldd); Windows makes its engine packages
+        // with packaging/windows/win-addons.sh, and its layout checks open them
+        info(QStringLiteral("(the Linux recipes of the engine packages are Linux's checks)"));
+        (void)qbai;
+#else
         if (!QFileInfo::exists(pack + QStringLiteral("/lib/libggml.so.1")) || !QFileInfo::exists(qbai)) {
             info(QStringLiteral("(the AI engine's package not built: needs the pack in %1 (tools/get-ai-engine.sh) and %2)").arg(pack, qbai));
         } else {
@@ -1024,6 +1047,7 @@ int main(int argc, char **argv)
             check(rc == 0 && o2.contains(QLatin1String("0 failure(s)")) && o2.contains(QLatin1String("needs nothing outside")),
                   QStringLiteral("addons/handwriting-engine: the package of ONNX Runtime, checked by tools/check-engine-package.py"), o2.right(1500));
         }
+#endif
     }
 
     // ================================================================ the real engine (a child process)

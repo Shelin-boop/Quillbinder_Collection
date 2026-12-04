@@ -281,9 +281,15 @@ static void labelChecks(MainWindow &w)
     const QRegularExpression stale(QStringLiteral("\\b(alpha|beta)\\b(?= software)|-full-(alpha|beta)-"));
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
     const QString dashLabel = label.isEmpty() ? QString() : QLatin1Char('-') + label;
+#ifdef Q_OS_WIN
+    // (Windows 0.100.0) Windows' own version and label: the README's Windows download names them; its Linux links are Linux's check
+    check(readme.contains(QStringLiteral("Quillbinder-%1-full-%2-windows-x64").arg(QLatin1String(QB_APP_VERSION), label)),
+          QStringLiteral("the README names Windows' version and label in its Windows download"));
+#else
     check((label.isEmpty() || readme.contains(QStringLiteral("Quillbinder is %1 software").arg(label)))
               && readme.contains(QStringLiteral("-%1-full%2-x86_64.AppImage").arg(QLatin1String(QB_APP_VERSION), dashLabel)),
           QStringLiteral("the README names the same label (it cannot use the placeholder)"));
+#endif
     for (const char *name : {"manual", "quickStart"}) {
         QAction *a = act(w, name);
         if (a)

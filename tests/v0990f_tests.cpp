@@ -38,7 +38,12 @@
 #include "ui/ProjectCryptoUi.h"
 #include "text/TextUtil.h"
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <psapi.h>
+#else
 #include <sys/resource.h>
+#endif
 
 #include <QAction>
 #include <QApplication>
@@ -72,6 +77,20 @@
 
 using namespace qb;
 using namespace qb::crypto;
+
+// the process's peak memory in KB (Linux: getrusage's ru_maxrss; Windows 0.100.0: the peak working set)
+static qint64 peakKB()
+{
+#ifdef Q_OS_WIN
+    PROCESS_MEMORY_COUNTERS pmc{};
+    pmc.cb = sizeof pmc;
+    return ::GetProcessMemoryInfo(::GetCurrentProcess(), &pmc, sizeof pmc) ? qint64(pmc.PeakWorkingSetSize / 1024) : 0;
+#else
+    struct rusage r;
+    getrusage(RUSAGE_SELF, &r);
+    return qint64(r.ru_maxrss);
+#endif
+}
 
 static int failures = 0;
 static QString outDir;
@@ -375,11 +394,10 @@ static void vaultBasics(const QString &W)
         check(!vault::sealFile(big, W + QStringLiteral("/outside/x.bin"), W + QStringLiteral("/big-out.bin"), &sealErr, &handled) && !handled
                   && !QFile::exists(W + QStringLiteral("/big-out.bin")),
               QStringLiteral("sealFile for a place outside the vault does nothing (the caller copies the file as it is)"));
-        struct rusage before, after;
-        getrusage(RUSAGE_SELF, &before);
+        qint64 before = peakKB(), after = 0;
         const bool sealed = vault::sealFile(big, dir + QStringLiteral("/media/big.bin"), dir + QStringLiteral("/big.bin"), &sealErr, &handled);
-        getrusage(RUSAGE_SELF, &after);
-        const qint64 grewMB = (after.ru_maxrss - before.ru_maxrss) / 1024;   // (KB on Linux)
+        after = peakKB();
+        const qint64 grewMB = (after - before) / 1024;
         check(sealed && handled && vault::isSealedData(readHead(dir + QStringLiteral("/big.bin"))), QStringLiteral("sealFile writes an OpenPGP file"), sealErr);
         check(grewMB < 100, QStringLiteral("... the 160 MB file never sat whole in memory (the peak grew by %1 MB)").arg(grewMB));
         QString dec = W + QStringLiteral("/big-dec.bin");
@@ -391,12 +409,12 @@ static void vaultBasics(const QString &W)
         const QString target = dir + QStringLiteral("/media/received.bin");
         QDir().mkpath(dir + QStringLiteral("/media"));
         savebatch::Batch batch(dir, dir + QStringLiteral("/settings/test-journal.json"));
-        getrusage(RUSAGE_SELF, &before);
+        before = peakKB();
         const bool staged = batch.stageFile(target, big, QStringLiteral("big"), QStringLiteral("test"), &sealErr);
         const bool committed = staged && batch.commit(&sealErr);
-        getrusage(RUSAGE_SELF, &after);
+        after = peakKB();
         check(committed && vault::isSealedData(readHead(target)), QStringLiteral("stageFile puts a plain file into an encrypted place encrypted"), sealErr);
-        check((after.ru_maxrss - before.ru_maxrss) / 1024 < 100, QStringLiteral("... without holding it whole in memory"));
+        check((after - before) / 1024 < 100, QStringLiteral("... without holding it whole in memory"));
         check(vault::copy(target, dec, &sealErr, &copyHandled) && fileSha(dec) == fileSha(big), QStringLiteral("... and it decrypts to the same bytes"), sealErr);
         qputenv("QB_TEST_SEAL_FAILS", "refused-big.bin");
         check(!vault::sealFile(big, dir + QStringLiteral("/refused-big.bin"), dir + QStringLiteral("/refused-out.bin"), &sealErr, &handled)

@@ -1,6 +1,7 @@
 // The shared choices of the portable program (W4b); see PortableSetup.h.
 #include "ui/PortableSetup.h"
 #include "core/Portable.h"
+#include "ui/AboutDialog.h"
 #include "ui/HintLabel.h"
 #include "ui/WinShell.h"
 
@@ -129,7 +130,10 @@ PortableSetup::PortableSetup(QWidget *parent) : QWidget(parent)
                                                "for Scrivener's .scrivx files")}};
     int r = 0;
     for (const auto &it : rows) {
-        auto *label = new QLabel(it.label, shell);
+        // (Windows 0.100.0) one short line on the page, as the Options window's rule is; the whole text is the tool tip
+        auto *label = new QLabel(aboutdialog::oneLine(it.label), shell);
+        if (label->text() != it.label.simplified())
+            label->setToolTip(it.label);
         label->setWordWrap(true);
         auto *state = new QLabel(shell);
         state->setObjectName(QStringLiteral("portShellState_") + key(it.item));
