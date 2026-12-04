@@ -250,7 +250,8 @@ for s in $SUITES $EXPLORE; do
         rm -rf "$BUILD/tests/data-$name Prüfung Ä ß Проверка"
         export QB_DATA_DIR="$QB_DATA_DIR Prüfung Ä ß Проверка"   # (Windows 0.100.0: Cyrillic, outside code page 1252)
         # (Windows 0.100.0) recognition through the AI engine built with the program (qbai.dll and the engine pack's DLLs)
-        [ -f "$BUILD/qbai/qbai.dll" ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$BUILD/qbai/qbai.dll")"
+        # (absolute: the suite runs in build\tests; run 4 gave a relative path, which did not lead to the engine from there)
+        [ -f "$BUILD/qbai/qbai.dll" ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$(cd "$BUILD" && pwd)/qbai/qbai.dll")"
     fi
     start=$(date +%s)
     limit=900
@@ -265,7 +266,9 @@ for s in $SUITES $EXPLORE; do
                 || echo "missing DLL: $dll" >> "$OUT/tests/$name.txt"
         done
         # (Windows 0.100.0, run 3: no DLL was missing) Windows' own reason, and what Defender found lately
-        ( cd "$BUILD/tests" && MSYS_NO_PATHCONV=1 timeout 120 cmd.exe /c "$s.exe" "$(cygpath -w "$shots")" < /dev/null 2>&1 | head -5 | sed 's/^/cmd: /' ) >> "$OUT/tests/$name.txt"
+        # (run 4: cmd said nothing) the exit status in hex: C0000135 a DLL not found, C0000139 an entry point missing in a DLL,
+        # C000007B a DLL of the wrong kind
+        ( cd "$BUILD/tests" && timeout 120 powershell -NoProfile -Command "\$p = Start-Process -FilePath '.\\$s.exe' -ArgumentList '$(cygpath -w "$shots")' -NoNewWindow -PassThru -Wait; 'exit status: 0x{0:X8}' -f \$p.ExitCode" 2>&1 | head -5 | sed 's/^/start: /' ) >> "$OUT/tests/$name.txt"
         powershell -NoProfile -Command "Get-MpThreatDetection | Sort-Object InitialDetectionTime | Select-Object -Last 3 | ForEach-Object { \$_.InitialDetectionTime.ToString('s') + ' ' + (\$_.Resources -join ',') }" 2>&1 \
             | head -5 | sed 's/^/defender: /' >> "$OUT/tests/$name.txt"
         ls -la "$exe" | sed 's/^/file: /' >> "$OUT/tests/$name.txt"

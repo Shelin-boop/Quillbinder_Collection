@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The suites on Windows (Windows 0.100.0)
+
+Every suite of a function Windows has runs and counts on Windows (`packaging/windows/win-tests.sh`, `SUITES`; the list
+of explore suites is empty). Not on Windows: the Python suites of the repository's files (secwatch, deps, verlines,
+addonentry, stshard, models5, models6, models7, v0100q: the same files on every system, checked by Linux's full test)
+and v0100d (the key store's wait on the session bus). The Linux-only checks inside the suites have a Windows form under
+`Q_OS_WIN` (the list is in `win-tests.sh`'s header); `tests/test_links.h` makes a link to a folder on both systems.
+Races found on Windows and fixed for every system: ls1's HELLO with a wrong id (sent before the client had answered the
+server's ID: BAD_FRAME instead of IDENTITY_MISMATCH, also seen on Linux machines) and its pins (awaited on both ends);
+the pairing helpers of ls5 and ls9 end their connections with the call (a later pairing wrote into an earlier call's
+variables). With `QB_LS_TRACE=1` (test builds) the services print the pairing link's states, the TLS server's refusals
+and every TLS link that closes with a code; `win-tests.sh` sets it for ls1, ls5, ls9, ls10 and v0100u.
+
 ## v0100x (0.100.0: the findings that were fixed only in part, finished)
 
 `qb_v0100x_tests` (offscreen; seconds; compiles `plugins/tools/transcription-model/TranscriptionModel.cpp` into the test). The checked WAV reader's cancel flag (TRANSCRIPTION-6) and

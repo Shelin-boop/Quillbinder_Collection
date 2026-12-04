@@ -1229,7 +1229,13 @@ static void backups(const QString &W)
     if (gpg.isEmpty()) {
         info(QStringLiteral("(no gpg on this system: the check with GnuPG is skipped)"));
     } else {
+#ifdef Q_OS_WIN
+        // (Windows 0.100.0) "/tmp" is the root of the current drive there, which need not have it (the folder was not made, and
+        // the key went to the drive's root): the temporary folder of the user
+        QTemporaryDir home(QDir::tempPath() + QStringLiteral("/qbgpgf-XXXXXX"));
+#else
         QTemporaryDir home(QStringLiteral("/tmp/qbgpgf-XXXXXX"));
+#endif
         QFile::setPermissions(home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
         writeAll(home.path() + QStringLiteral("/secret.asc"), KeyRing::device().exportSecretKey(g_writer));
         QString why;
