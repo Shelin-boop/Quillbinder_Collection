@@ -157,13 +157,27 @@ grep -q "^media: started" "$OUT/c-media.txt" && pass media-start \
     || fail media-start "$(tr '\r\n' '  ' < "$OUT/c-media.txt" | head -c 400)"
 
 # ---- the instance link (named pipes): a second scratch pad finds the first one
-( cd "$DIST" && QB_DEBUG_LINK=1 QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 90 "$EXE" --tool scratch-pad.show > "$OUT/c-pad1.txt" 2>&1 & )
+( cd "$DIST" && QB_DEBUG_LINK=1 QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 120 "$EXE" --tool scratch-pad.show > "$OUT/c-pad1.txt" 2>&1 & )
 sleep 10
 markers=$(ls "$(cygpath -u "$TEMP")"/quillbinder/*.sock 2>/dev/null | wc -l)
 ( cd "$DIST" && QB_DEBUG_LINK=1 QT_QPA_PLATFORM=offscreen QB_NO_DIALOGS=1 timeout 40 "$EXE" --tool scratch-pad.show > "$OUT/c-pad2.txt" 2>&1; echo $? > "$OUT/c-pad2.rc" ) &
 pad2=$!
 sleep 15   # (Windows 0.100.0) the processes while the second start should long have ended
 during=$(tasklist //FO CSV //NH 2>/dev/null | grep -iE 'quill|qb|livesync|crash' | tr '\r\n' '  ')
+# (run 5) the second start still there: the libraries it holds and the module each of its threads began in
+cat > "$OUT/c-threads.ps1" <<'PS'
+foreach ($p in Get-Process quillbinder -ErrorAction SilentlyContinue) {
+    $mods = $p.Modules
+    $where = foreach ($t in $p.Threads) {
+        $a = [int64]$t.StartAddress
+        $m = $mods | Where-Object { $a -ge [int64]$_.BaseAddress -and $a -lt ([int64]$_.BaseAddress + $_.ModuleMemorySize) } | Select-Object -First 1
+        "{0}:{1}:{2}" -f $t.Id, $t.WaitReason, $(if ($m) { $m.ModuleName } else { '?' })
+    }
+    "pid $($p.Id) started $($p.StartTime.ToString('HH:mm:ss')): threads " + ($where -join ' ')
+    "pid $($p.Id) modules: " + (($mods | ForEach-Object { $_.ModuleName }) -join ' ')
+}
+PS
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$OUT/c-threads.ps1")" > "$OUT/c-threads.txt" 2>&1
 wait $pad2
 rc=$(cat "$OUT/c-pad2.rc" 2>/dev/null || echo 99)
 # (Windows 0.100.0) what a failure needs: the markers and their pipe names, the pipes of the program, the processes
@@ -173,7 +187,7 @@ linkinfo() {
     tasklist //FO CSV //NH 2>/dev/null | grep -iE 'quill|qb|livesync|crash' | tr '\r\n' '  '
     printf 'pad1: %s pad2: %s' "$(tr '\r\n' '  ' < "$OUT/c-pad1.txt" | head -c 300)" "$(tr '\r\n' '  ' < "$OUT/c-pad2.txt" | head -c 300)"
 }
-[ "$rc" = 0 ] && [ "$markers" -ge 1 ] && pass instance-link || fail instance-link "rc=$rc markers=$markers $(linkinfo) after 15 s: $during"
+[ "$rc" = 0 ] && [ "$markers" -ge 1 ] && pass instance-link || fail instance-link "rc=$rc markers=$markers $(linkinfo) after 15 s: $during; threads in c-threads.txt: $(head -c 1500 "$OUT/c-threads.txt" | tr '\r\n' '  ')"
 taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 
 # ---- W4b, the portable program: its settings beside it, nothing in Windows' own folders or the registry

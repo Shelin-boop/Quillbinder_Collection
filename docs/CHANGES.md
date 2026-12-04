@@ -1113,7 +1113,10 @@ in). What is Windows' own:
 - The parts of the program are installed at the first start of the version, as on Linux; the spelling dictionaries of
   the nine other languages are the same files as Linux's (`dictionary-<code>.qbpkg`). The encryption's keys are kept by
   Windows' Credential Manager for this computer only. Hunspell 1.7.6 (before: 1.7.5). Live Sync refuses a junction
-  on the way to a file as it refuses a symbolic link. File > Options > This Computer: the file types' line is one short
+  on the way to a file as it refuses a symbolic link.
+- **Live Sync: a connection between two devices failed now and then** (both ends gave up after 10 seconds): the first
+  bytes of the other device could come before the encrypted channel was ready and were lost. They wait now. (Shared code:
+  Linux takes the fix with its next version.) File > Options > This Computer: the file types' line is one short
   line, the whole text its tool tip.
 
 For developers (nothing changes in the program): the engines, the encryption's libraries, ONNX Runtime and espeak-ng are
