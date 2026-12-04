@@ -16,7 +16,8 @@ REL=https://github.com/Shelin-boop/Quillbinder_Collection/releases/download
 
 # <id> <folder>: every file of a catalog entry, as "<url> <folder>/<name> <sha256>"
 list() {
-    python3 -I - "$ROOT/resources/ai/models.json" "$1" "$2" "$REL" <<'EOF'
+    # (Windows 0.100.0) Python writes CR LF on Windows: the lines without their CR, or the SHA-256 never matches
+    python3 -I - "$ROOT/resources/ai/models.json" "$1" "$2" "$REL" <<'EOF' | tr -d '\r'
 import json, sys
 path, mid, folder, rel = sys.argv[1:5]
 d = json.load(open(path, encoding="utf-8"))
