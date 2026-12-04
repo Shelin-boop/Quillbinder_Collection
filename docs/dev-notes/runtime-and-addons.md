@@ -2,6 +2,15 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## The full AppImage's start script (0.100.1, to-do 151)
+
+- `build-full-appimage.sh` writes its own `AppRun`. It installs the program's parts (`--install-builtin-folder`) as the
+  small AppImage's script does: only on a real start (not for `--version`, `--versions`, `--selftest`, `--help` or an install
+  by hand) and with `QB_NO_UPDATES=1`, so that the AppImage's own program installs them also when a program update is
+  active. Its own packages (`full-addons`) are installed at the first call of a version as before (v060 starts it with
+  `--version` and expects exactly those). Before, the parts came with a `--version` call too, and v060's check failed on a
+  machine whose build folder held the AppImage with the parts (the VMs after an AppImage build). v0100h checks the script.
+
 ## The review's fixes of the background model work (0.100.0 beta, STF4c)
 
 - **Quit**: `ModelMemory::shutdown()` (start of `ToolHost::shutdownTools`, which the window's close calls before the tools shut down, and

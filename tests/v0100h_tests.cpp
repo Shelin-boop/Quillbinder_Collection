@@ -479,6 +479,10 @@ int main(int argc, char **argv)
         // by hand) runs the program as it is; only a real start installs the parts first
         check(builtinScript.contains(QLatin1String("--version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;")),
               QStringLiteral("the start script installs the parts only on a real start, not for --version, --versions or --selftest"));
+        // 0.100.1 (to-do 151): the full AppImage's start script the same, and as the AppImage's own program
+        check(build.contains(QLatin1String("--version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;"))
+                  && build.contains(QLatin1String("QB_NO_UPDATES=1 \"\\$BIN\" --install-builtin-folder")),
+              QStringLiteral("the full AppImage's start script installs the parts only on a real start, as the AppImage's own program"));
         check(wf.contains(QLatin1String("build-builtin-appimage.sh")) && wf.contains(QLatin1String("packaging/builtin-addons.txt")),
               QStringLiteral("release.yml builds the AppImage with the parts and does not publish their packages"));
         // the program update: make-package.py core --builtin

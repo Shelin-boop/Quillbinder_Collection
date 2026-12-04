@@ -3,6 +3,19 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.100.1 beta
+
+A small update for Linux: fixes and build changes, no new functions.
+
+- Live Sync: a connection whose first bytes arrive before this device has set up its encrypted channel no longer loses
+  them (both devices waited until the handshake timed out). Windows 0.100.0 had this fix; it is now the same on every system.
+- The full AppImage installs the program's own parts only on a real start, as the small AppImage does: a call that only
+  asks or checks something (`--version`, `--versions`, `--selftest`, an install by hand) runs the program as it is, and
+  the parts are installed by the AppImage's own program also when a program update is active.
+- Build side, no change for writers: the AI engine's dependency pack no longer builds llama.cpp, which no function has
+  used since 0.100.0 (the engine package has not carried it since then), and the security watch no longer follows it.
+- Build side: the test counts (`tests/check-counts.txt`) are written anew by this version's full test.
+
 ## 0.100.0 beta
 
 **A security update for Linux** (`packaging/update-feed/security.json`): it closes the holes the audit of this version found in Live Sync (the peers' identity and the discovery keys, LIVESYNC-5, -11), in the encrypted project's password checks (REST-1, -2) and in the model downloads (the pinned checksums); the update window says "recommended (security)" to everyone with an older version.

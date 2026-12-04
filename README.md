@@ -26,12 +26,12 @@ own, the audio and video add-ons and the official add-ons are on
 
 ### Linux
 
-**Quillbinder 0.100.0 beta for Linux (x86_64):**
+**Quillbinder 0.100.1 beta for Linux (x86_64):**
 
-- **[Quillbinder-0.100.0-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/Quillbinder-0.100.0-beta-x86_64.AppImage)**: the program, with its add-ons built in
-- **[quillbinder-0.100.0-update.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/quillbinder-0.100.0-update.qbpkg)**: the program update, for a Quillbinder you already have (0.80.0 or later; **Help > Add-ons and Updates > Install Update or Add-on**)
-- **[media-all-formats.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/media-all-formats.qbpkg)**: the commonly used audio and video formats (an add-on; optional)
-- **[Quillbinder-0.100.0-full-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-beta/Quillbinder-0.100.0-full-beta-x86_64.AppImage)**:
+- **[Quillbinder-0.100.1-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.1-beta/Quillbinder-0.100.1-beta-x86_64.AppImage)**: the program, with its add-ons built in
+- **[quillbinder-0.100.1-update.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.1-beta/quillbinder-0.100.1-update.qbpkg)**: the program update, for a Quillbinder you already have (0.80.0 or later; **Help > Add-ons and Updates > Install Update or Add-on**)
+- **[media-all-formats.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.1-beta/media-all-formats.qbpkg)**: the commonly used audio and video formats (an add-on; optional)
+- **[Quillbinder-0.100.1-full-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.1-beta/Quillbinder-0.100.1-full-beta-x86_64.AppImage)**:
   **the full version**: the program with its built-in add-ons and, in addition, the extra video and audio formats (also
   those licensed under patents) and the engine packages of the AI functions and of handwriting recognition. They are
   installed at the first start: one download, nothing else to install.
