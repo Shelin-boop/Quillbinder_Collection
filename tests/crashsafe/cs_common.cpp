@@ -1,9 +1,9 @@
 // The system test, stage 1: the shared parts (results, G5 to G7, the writer's text and typing,
 // the outside sender, the program in the test process, fixtures, the model and the verify step).
-#ifdef Q_OS_ANDROID
+#include "cs.h"
+#ifdef Q_OS_ANDROID // (after a Qt header: Q_OS_ANDROID comes from Qt)
 #include "android/Mobile.h"
 #endif
-#include "cs.h"
 #include "core/crypto/Vault.h"
 
 #include <deque>
