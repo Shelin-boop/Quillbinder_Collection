@@ -685,7 +685,13 @@ void caseSW16()
             baseline << QStringLiteral("%1, %2: %3 (%4 ms)").arg(src.what, how, got).arg(t.elapsed());
             check(t.elapsed() < 10000, QStringLiteral("%1 with %2: no freeze").arg(src.what, how));
             if (src.what.startsWith(QLatin1String("a Word table")) && how == QLatin1String("paste"))
+#ifdef Q_OS_ANDROID
+                // (Android 0.100.0) Android's clipboard keeps only the plain text and HTML of another program's copy (the
+                // program keeps its own copies itself): the RTF table arrives as its text there
+                note(QStringLiteral("(Android: another program's RTF arrives as its text; the table check is Linux's and Windows')"));
+#else
                 check(afterShape != beforeShape, QStringLiteral("an RTF table arrives as a table in the main text"), afterShape.right(200));
+#endif
         }
     }
     writeText(ctx().dir + QStringLiteral("/paste-baseline.txt"), baseline.join(QLatin1Char('\n')).toUtf8());

@@ -316,7 +316,7 @@ run_case() {
   case "$needs" in *T*) provide_addon ;; esac
   # (Android 0.100.0) Speech Transcription is a built-in part on Android (the APK's assets), not one of the build's tool
   # plug-ins as on Linux: its cases install it from the package of this build first, as the program's start does
-  case "$id" in S-R0[1-6]) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
+  case "$id" in S-R0[1-6]|U-23) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
   "$ADB" logcat -c > /dev/null 2>&1
   [ "$keep" = 1 ] || fresh
   local c0 r secs v=""
