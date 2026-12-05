@@ -294,7 +294,8 @@ ci = read("packaging/android/android-ci.sh")
 name_lines = re.findall(r"^(?:vlabel=.*|\[ \"\$RELEASE\" = 1 \] && name=.*)$", ci, re.M)
 check("release-android.yml's version job and android-ci.sh's APK name are found", bool(m) and len(name_lines) == 2, name_lines)
 if m and len(name_lines) == 2:
-    script = textwrap.dedent(m.group(1))
+    # the workflow's own expressions: page_only leaves out the gates of a published or untested release (not named here)
+    script = re.sub(r"\$\{\{ inputs\.(\w+) \}\}", lambda e: "true" if e.group(1) == "page_only" else "false", textwrap.dedent(m.group(1)))
     for version, lab, want in (("1.0.0", "", ("v1.0.0-android", "1.0.0", "", "Quillbinder-1.0.0-android-arm64.apk")),
                                ("0.100.0", "experimental", ("v0.100.0-android-experimental", "0.100.0 experimental", "experimental",
                                                             "Quillbinder-0.100.0-experimental-android-arm64.apk"))):
