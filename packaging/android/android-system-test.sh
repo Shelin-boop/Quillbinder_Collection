@@ -214,6 +214,10 @@ alive() { "$ADB" shell pidof "$PKG" 2>/dev/null | tr -d '\r'; }
 fresh() { # the app as never started: no data, the access to the shared folders given
   "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
   "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
+  # (Android 0.100.0) the app's own folder on the shared storage, where Android 11 and later keep the program's data folder
+  # (crash reports, keys, the standard backups): pm clear leaves it, and the full run's one crash report failed the
+  # check afterwards ("no crash report") of every later case of its tablet
+  "$ADB" shell rm -rf "/storage/emulated/0/Android/data/$PKG" > /dev/null 2>&1
   "$ADB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
 }
 # Starts the app with the test program's arguments and waits until it has ended, at most <seconds>.
