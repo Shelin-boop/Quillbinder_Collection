@@ -84,7 +84,7 @@ w4 27
 w4c 5
 secwatch 65
 deps 72
-verlines 48
+verlines 52
 addonentry 28
 v0990c 33
 v0990b 74

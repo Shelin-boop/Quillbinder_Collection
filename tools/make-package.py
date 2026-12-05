@@ -192,6 +192,10 @@ def cmd_addon(a):
     libs = any(f["path"].endswith(".so") or ".so." in f["path"] for f in files)
     if libs and getattr(a, "runtime", None):
         manifest["runtime"] = a.runtime   # (Android 0.100.0: an Android package names the APK's runtime)
+        # the first version of the runtime, as below (Android's -r2 came with 0.93.0 as Linux's did)
+        since = cmake_var("APP_RUNTIME_SINCE")
+        if since and version_key(manifest.get("minApp", "0")) < version_key(since):
+            manifest["minApp"] = since
     elif libs and (a.platform or "").startswith("android"):
         # (audit ANDROIDPKG-7) Linux's runtime would make every tablet refuse the package: an Android one must be named
         sys.exit("make-package.py: an Android package with libraries needs --runtime (the APK's runtime)")
