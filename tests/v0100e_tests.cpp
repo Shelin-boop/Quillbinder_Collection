@@ -726,6 +726,11 @@ static void lowFindings(MainWindow &w, Project *p)
               QStringLiteral("random characters keep their value (also random letters without spaces)"));
         const QString six = passphrase::generate();
         check(passphrase::check(six).ok && passphrase::check(six).bits >= 70, QStringLiteral("the six words the program suggests pass (%1 bits)").arg(passphrase::check(six).bits, 0, 'f', 1));
+        // 0.100.1: a draw the estimate rated at 64.8 bits failed the check above now and then; the suggestion is drawn again
+        double weakest = 1e9;
+        for (int i = 0; i < 200; ++i)
+            weakest = qMin(weakest, passphrase::check(passphrase::generate()).bits);
+        check(weakest >= 70, QStringLiteral("200 suggestions in a row all show at least 70 bits (the weakest %1)").arg(weakest, 0, 'f', 1));
         check(passphrase::check(QStringLiteral("short one")).reason.contains(QLatin1String("too short")), QStringLiteral("a short one is told so"));
     }
 
