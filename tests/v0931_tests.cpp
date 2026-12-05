@@ -91,7 +91,21 @@ static void genericFonts()
               && fontfaces::genericHint(QStringLiteral("Courier New")) == QFont::AnyStyle,
           QStringLiteral("each generic name has its style hint, other names none"));
 
-#ifndef Q_OS_WIN
+#ifdef Q_OS_ANDROID
+    // (Android 0.100.0) Qt's Android font list knows no generic names: the start gives them the system's own fonts, and
+    // "serif" never a font of another kind (the first run on a tablet got the clock face "AndroidClock" through the hint)
+    fontfaces::mapGenericFamilies();
+    const QStringList families = QFontDatabase::families();
+    const QString serifTo = QFontInfo(QFont(QStringLiteral("serif"))).family();
+    check(!families.contains(QStringLiteral("Noto Serif"), Qt::CaseInsensitive) || serifTo.compare(QLatin1String("Noto Serif"), Qt::CaseInsensitive) == 0,
+          QStringLiteral("on Android \"serif\" gives the system's serif font (Noto Serif)"), serifTo);
+    const QFontInfo mono{QFont(QStringLiteral("monospace"))};
+    check(mono.fixedPitch() || QFontDatabase::isFixedPitch(mono.family()),
+          QStringLiteral("on Android \"monospace\" gives a fixed-pitch font (%1)").arg(mono.family()));
+    const QString sansTo = QFontInfo(QFont(QStringLiteral("sans-serif"))).family();
+    check(sansTo.compare(QFontInfo(QFont()).family(), Qt::CaseInsensitive) == 0,
+          QStringLiteral("on Android \"sans-serif\" gives the standard font (%1)").arg(sansTo));
+#elif !defined(Q_OS_WIN)
     // Linux shows nothing new: fontconfig knows the names, so the start maps none of them
     const QStringList before = QFont::substitutes(QStringLiteral("monospace")) + QFont::substitutes(QStringLiteral("serif"))
                                + QFont::substitutes(QStringLiteral("sans-serif"));

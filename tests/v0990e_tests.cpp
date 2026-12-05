@@ -623,6 +623,9 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
         // (Windows 0.100.0) the data folder is the suite's QB_DATA_DIR (the portable program's folder), not a HOME
         const QString dataHome = QDir::fromNativeSeparators(qEnvironmentVariable("QB_DATA_DIR", home.path()));
+#elif defined(Q_OS_ANDROID)
+        // (Android 0.100.0) the data folder is the app's own (Android/data on Android 11 and later), not a HOME
+        const QString dataHome = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
 #else
         const QString dataHome = home.path();
 #endif
