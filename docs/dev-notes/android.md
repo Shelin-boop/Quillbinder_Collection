@@ -42,6 +42,27 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   into every suite and filled the build machine's disk); each suite sets Qt's own dialogs and menu bar, as the program
   does (without them the first run hung at 26 questions). A hung suite leaves its threads' stacks (`debuggerd`).
 
+### The full test on the tablets (runs 3 to 5 of android-st/0.100.0, 2026-12-05)
+
+- **The tablet's size decides the interface**: below 1,920 x 1,080 physical pixels View > Small Interface > Automatic
+  gives the small interface (inspector hidden, other toolbars). The Linux checks expect the full one, so the suites' and
+  the system test's emulators have 1,920 x 1,200 pixels at 160 dpi; the small interface has suites of its own.
+- **Fonts**: the suites name the fonts of Linux's test machines (DejaVu, Carlito, Caladea, FreeFont, Liberation).
+  `android-tests.sh` installs Ubuntu's packages on the runner and pushes their `.ttf` files to `/sdcard/Download/qbsuites/fonts`;
+  `suite_entry.cpp` adds them with `QFontDatabase::addApplicationFont` from a `Q_COREAPP_STARTUP_FUNCTION`, which Qt runs
+  in the application's constructor, before the suite's first check (every suite library links Qt GUI for it).
+- **Generic font names on Android**: Qt's Android font list has no "serif", "sans-serif" or "monospace", and a style hint
+  can give any face (the third run got "AndroidClock" for serif). `fontfaces::mapGenericFamilies` maps them to the system's
+  own fonts of `fonts.xml` (Noto Serif, Roboto, Droid Sans Mono or Cutive Mono) when they are there.
+- **What is counted**: the writer's rule for Windows 0.90.4; the 50 suites that pass (3,171 checks) are SUITES, the others
+  are listed in the script's header with the reason seen (Python tools, Linux packaging, the fault library, child runs,
+  Linux add-on packages and fake engines, poppler) or as "not examined yet" (to-do item 157). Hangs at native dialogs
+  were the first run's problem: `AA_DontUseNativeDialogs` and `AA_DontUseNativeMenuBar` in every suite, as the program has.
+- **Pitfalls seen**: a window that closes itself with `WA_DeleteOnClose` must be held with `QPointer` in a test (ls7
+  crashed once on Android, by chance never on Linux); `Q_OS_LINUX` is defined on Android too (a Linux-only check needs
+  `!defined(Q_OS_ANDROID)`); a suite whose main window part is missing on the tablet can end with SIGSEGV in its own code
+  (the stack's top frames are in `libqb_<suite>_tests.so`).
+
 ## Android 0.95.0 (2026-11-26): the tablet's texts translated, the dictionaries as add-ons, rows chosen by name
 
 - **The tablet's own texts** (`android/MobileOpen.cpp`, `android/MobileFiles.cpp`, the Android About text in

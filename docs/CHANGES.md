@@ -1133,10 +1133,13 @@ add-ons are built in). What is Android's own:
 - A saved web page in windows-1252 or ISO 8859-15 keeps its curved quotes, dashes and euro signs (Qt for Android has no
   converter of its own for them). Transcription Model cannot check a model file of one's own on Android (the check runs
   the model in a second process of the program, which an app cannot start).
+- The font names "serif", "sans-serif" and "monospace" (Markdown and EPUB use them) take the tablet's own fonts; "serif"
+  showed in a clock typeface before. **View > Small Interface** has the same Alt letter as on the other systems.
 
 For developers (nothing changes in the program): the engines, the encryption's libraries, FFmpeg, ONNX Runtime and
 espeak-ng are ready-made Android packs; the suites run on emulated tablets as one test app (`android-tests.sh`); the
-system test has one harness for Linux, Windows and Android (`tests/crashsafe`); the release's names follow the label in
+system test has one harness for Linux, Windows and Android (`tests/crashsafe`); the full test on the tablets counts the 50
+suites that pass there (3,171 checks) and lists the others with their reasons (30 of them still to be examined); the release's names follow the label in
 `CMakeLists.txt` (1.0.0 needs no change there), and it needs a passed test run of the same source and the published update
 file.
 
