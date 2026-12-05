@@ -2,7 +2,9 @@
 """Suite deps (0.93.0): the dependency packs of the Linux build (tools/deps-pack.sh, tools/get-ffmpeg.sh,
 tools/get-whisper.sh, tools/get-translator-deps.sh, tools/deps-packs.txt, .github/workflows/deps.yml), offline: the
 recipes, the packs' texts (what is inside, its license, its source), the workflow's matrix and push filter, and a pack
-of the translator's libraries made and put back from a made-up folder.
+of the translator's libraries made and put back from a made-up folder. Since S0 (2026-12-05) also the workflows that
+build and test the three systems on every push to a work branch (linux.yml, windows.yml, android.yml,
+android-system-test.yml): their triggers, commit statuses and rights, and linux.yml's copy of release.yml's job tests.
 
   python3 -I tests/deps_packs_tests.py
 """
@@ -292,7 +294,8 @@ check("a recipe without a line in deps-packs.txt builds from source (espeak unti
 # every job that configures the program on Linux fetches the encryption, AI engine and ONNX Runtime packs first
 for rel, first_config in ((".github/workflows/release.yml", "cmake -S . -B build -G Ninja"),
                           (".github/workflows/ccache.yml", "cmake -S . -B build -G Ninja"),
-                          (".github/workflows/system-test.yml", "cmake -S . -B build -G Ninja")):
+                          (".github/workflows/system-test.yml", "cmake -S . -B build -G Ninja"),
+                          (".github/workflows/linux.yml", "cmake -S . -B build -G Ninja")):
     text = read(rel)
     at = text.find(first_config)
     places = [text.find(f"tools/get-{n}.sh") for n in ("crypto", "ai-engine", "onnxruntime")]
@@ -314,7 +317,64 @@ check("release.yml: the job tests runs the three scripts before its configure",
       0 < rel_text.find("tools/get-crypto.sh > /tmp/crypto.log") < rel_text.find("cmake -S . -B build -G Ninja")
       and "tools/get-ai-engine.sh > /tmp/ai-engine.log" in rel_text and "tools/get-onnxruntime.sh > /tmp/onnxruntime.log" in rel_text)
 check("no other workflow configures the program on Linux without the packs",
-      sorted(other) == ["ccache.yml", "release.yml", "system-test.yml"], other)
+      sorted(other) == ["ccache.yml", "linux.yml", "release.yml", "system-test.yml"], other)
+
+# ---------------------------------------------------------------------------------------------------- every push (S0, 2026-12-05)
+# every push to a work branch builds and tests Linux, Windows and Android on GitHub; each system sets one commit status
+WORK = ("'linux/**'", "'win/**'", "'android/**'", "'all/**'")
+lin = read(".github/workflows/linux.yml")
+win = read(".github/workflows/windows.yml")
+andr = read(".github/workflows/android.yml")
+ast_ = read(".github/workflows/android-system-test.yml")
+
+
+def push_branches(text):
+    m = re.search(r"\n  push:\n    branches: \[([^\]]*)\]", text)
+    return m.group(1) if m else ""
+
+
+for name, text, with_main in (("linux.yml", lin, True), ("windows.yml", win, True), ("android.yml", andr, True),
+                              ("android-system-test.yml", ast_, False)):
+    b = push_branches(text)
+    check(f"{name}: a push to every work branch starts it" + (" (and to main)" if with_main else " (not main)"),
+          all(w in b for w in WORK) and (("'main'" in b) == with_main), b)
+check("windows.yml and android.yml: every merge into main builds (no condition on the merged branch's name)",
+      "contains(github.event.head_commit.message, '/win/')" not in win
+      and "contains(github.event.head_commit.message, '/android/')" not in andr)
+check("android-system-test.yml: still started by an android-st/ branch, which alone reads the run file",
+      "'android-st/**'" in push_branches(ast_)
+      and ast_.count("if: github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/android-st/')") == 3
+      and ast_.count("printf 'kind: suites\\nshards: 6\\n") == 3)
+for name, text, ctx in (("linux.yml", lin, "linux/full"), ("windows.yml", win, "windows/full"),
+                        ("android.yml", andr, "android/build"), ("android-system-test.yml", ast_, "android/suites")):
+    check(f"{name}: sets the commit status {ctx}",
+          f'context="{ctx}"' in text or f"ctx={ctx}" in text or f"ctx=android/system-test; [ \"$kind\" = suites ] && ctx={ctx}" in text)
+check("android-system-test.yml: a cancelled run sets \"cancelled\" and leaves the pre-release android-st to the next run",
+      0 < ast_.find('"$CASES" = cancelled') < ast_.find("gh release edit android-st --title \"Android system test: raw output, not for downloading (done, $n failed)\""))
+
+# linux.yml: only its small job "status" may write (the commit status); the job that builds and tests reads only
+lin_tests = lin.split("\n  tests:\n", 1)[1].split("\n  status:\n", 1)[0]
+lin_status = lin.split("\n  status:\n", 1)[1]
+check("linux.yml: read-only by default; the job status alone writes, and only the commit status, with no checkout",
+      "\npermissions:\n  contents: read\n" in lin and "permissions:" not in lin_tests and "GH_TOKEN" not in lin_tests
+      and "statuses: write" in lin_status and "contents: write" not in lin and "actions/checkout" not in lin_status)
+check("linux.yml: the full suite on a work branch only, a failed suite once more, main builds and fills the test build's cache",
+      "if: github.ref != 'refs/heads/main'" in lin_tests and 'QB_SUITES="$failed" tools/run-all-tests.sh build/test-results-again x11' in lin_tests
+      and "if: github.ref == 'refs/heads/main'\n        uses: actions/cache/save@" in lin_tests
+      and "cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}" in lin)
+
+
+def steps_to_build(text):
+    """The job tests' steps from the first to the build, without release.yml's "fresh" conditions."""
+    part = text.split("      - name: Tools to fetch the source\n", 1)[1].split("      - name: The full test suite\n", 1)[0]
+    part = part.replace("        if: needs.version.outputs.fresh != 'true'\n", "")
+    return part.replace("if: github.ref == 'refs/heads/main' && needs.version.outputs.fresh != 'true'", "if: github.ref == 'refs/heads/main'")
+
+
+check("linux.yml: its steps up to the build are release.yml's job tests' (the same caches and scripts)",
+      steps_to_build(lin) == steps_to_build(rel_text.split("\n  tests:\n", 1)[1].split("\n  code-check:\n", 1)[0]))
+check("every action of linux.yml is pinned by a commit",
+      all(re.fullmatch(r"[0-9a-f]{40}", m) for m in re.findall(r"uses: [^@\s]+@(\S+)", lin)))
 
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

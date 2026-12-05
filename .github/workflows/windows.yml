@@ -12,9 +12,13 @@
 #  - D1: Hunspell with zlib and whisper.cpp come from ready-made packs when QB_WIN_PACKS below pins one for their
 #    recipe (packaging/windows/win-deps-pack.sh); otherwise they are built (or taken from this branch's cache) as before,
 #    and a recipe without a pack gets one: its line "pin: ..." is in summary.txt and goes into QB_WIN_PACKS.
-#  - P3: after a Windows pull request is merged (a push to main whose message names a win/ branch) one build-only run
+#  - P3: after a merge into main one build-only run (S0, 2026-12-05: after every merge, not only a Windows one)
 #    on main, so that main holds the caches (compiler, Qt, vcpkg, whisper.cpp) and the next branch starts warm (a
 #    branch can use the caches of main, never those of another branch). It leaves win-ci as it is.
+#
+# S0 of the 1.0 process (2026-12-05): every work branch (win/..., linux/..., android/..., all/...) runs here, so that
+# every push builds and tests all three systems (with linux.yml, android.yml, android-system-test.yml); the status
+# "windows/full" is this system's result for the commit, read by the sessions' test command.
 #
 # Windows 0.92.0 (2026-11-20, the first Windows job in this repository):
 #  - the test fonts come from the job "test-fonts" (Ubuntu 24.04's packages, as release-windows.yml takes them); no
@@ -26,7 +30,7 @@ name: Windows build
 
 on:
   push:
-    branches: ['win/**', 'main']
+    branches: ['win/**', 'linux/**', 'android/**', 'all/**', 'main']
   workflow_dispatch:
 
 # (Windows 0.100.0, audit WINwinflow-4) read-only by default: only the small jobs "announce" and "results", which run no build
@@ -44,8 +48,7 @@ jobs:
     # the fonts the Linux test runs see, for the Windows tests (many checks name these families): taken from Ubuntu
     # 24.04's packages, unchanged (the same step as in release-windows.yml)
     if: >-
-      github.repository == 'Shelin-boop/Quillbinder_Collection' && (github.ref != 'refs/heads/main' ||
-      github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '/win/'))
+      github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -108,8 +111,7 @@ jobs:
     needs: [test-fonts, announce]
     if: >-
       always() && needs.test-fonts.result == 'success' && needs.announce.result != 'failure' &&
-      github.repository == 'Shelin-boop/Quillbinder_Collection' && (github.ref != 'refs/heads/main' ||
-      github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '/win/'))
+      github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: windows-2025
     # (180 since 0.92.0: a run with empty caches also builds the translator's engine libraries)
     timeout-minutes: 330   # (Windows 0.100.0: about 50 more suites; a job may run 6 h)
