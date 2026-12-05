@@ -25,7 +25,14 @@ fi
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 AAR=$WORK/onnxruntime-android-$VERSION.aar
-curl -fsSL --retry 5 -o "$AAR" "$MAVEN/com/microsoft/onnxruntime/onnxruntime-android/$VERSION/onnxruntime-android-$VERSION.aar"
+# (Android 0.100.0) Maven Central answers a busy runner with 429 for minutes at a time (the release's trial build of
+# 2026-12-05 lost its two ONNX engines that way): four tries, a longer pause before each
+for wait in 0 60 120 240; do
+  sleep "$wait"
+  curl -fsSL --retry 5 -o "$AAR" "$MAVEN/com/microsoft/onnxruntime/onnxruntime-android/$VERSION/onnxruntime-android-$VERSION.aar" && break
+  echo "android-onnxruntime.sh: the download failed; again in a while" >&2
+done
+[ -s "$AAR" ] || { echo "android-onnxruntime.sh: the AAR could not be downloaded" >&2; exit 2; }
 GOT=$(sha256sum "$AAR" | cut -d' ' -f1)
 [ "$GOT" = "$SHA256_AAR" ] || { echo "android-onnxruntime.sh: the AAR has the SHA-256 $GOT, not the pinned $SHA256_AAR" >&2; exit 3; }
 mkdir -p "$WORK/x"
