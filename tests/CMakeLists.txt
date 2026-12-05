@@ -452,7 +452,8 @@ if(WIN32)
 else()
   set(QB_CS_EXCLUDE "")
 endif()
-if(NOT WIN32 OR QB_SYSTEM_TEST_WINDOWS)
+# (Android 0.100.0: not in the suites' test app; Android builds the system test as an app of its own, tests/android)
+if((NOT WIN32 OR QB_SYSTEM_TEST_WINDOWS) AND NOT ANDROID)
 add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe/cs.h crashsafe/cs_plat.h crashsafe/cs_plat.cpp crashsafe/cs_common.cpp crashsafe/cs_tables.cpp
                crashsafe/cs_cases.cpp crashsafe/cs_process.cpp crashsafe/cs_sync.cpp
                crashsafe/cs_list.cpp crashsafe/cs_component.cpp crashsafe/cs_component2.cpp crashsafe/cs_component3.cpp
