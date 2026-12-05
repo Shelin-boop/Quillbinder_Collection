@@ -296,6 +296,10 @@
         <translation>&lt;p&gt;Dort bleiben sie erhalten, wenn die App entfernt wird, und die Dateien-App des Tablets, andere Apps und ein Computer erreichen sie.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Andere Apps mit diesem Zugriff können sie ebenfalls lesen. Um ein Projekt privat zu halten, schalten Sie die Verschlüsselung ein: &lt;b&gt;Datei &amp;gt; Einstellungen &amp;gt; Verschlüsselung&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android erlaubt Quillbinder, diesen Ordner zu benutzen.&lt;/p&gt;</translation>
     </message>
@@ -5229,6 +5233,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>The speech engine is damaged (no entry point).</source>
         <translation>Die Spracherkennungs-Engine ist beschädigt (kein Einstiegspunkt).</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder darf das Mikrofon nicht verwenden. Erlauben Sie es in den Android-Einstellungen: Apps, Quillbinder, Berechtigungen.</translation>
     </message>
     <message>
         <source>No speech model is installed yet.</source>
@@ -23763,6 +23771,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Die Datei ist zu groß für ein Paket.</translation>
     </message>
     <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Die Teile des Programms können nicht installiert werden: %1 kann nicht geschrieben werden.</translation>
+    </message>
+    <message>
         <source>The add-on is not installed.</source>
         <translation>Die Erweiterung ist nicht installiert.</translation>
     </message>
@@ -24790,6 +24802,17 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Der Text, den Sie schreiben, erscheint hier.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder nimmt auf</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Die Spracherkennung läuft bei ausgeschaltetem Bildschirm weiter. Tippen Sie, um Quillbinder zu öffnen.</translation>
     </message>
 </context>
 <context>

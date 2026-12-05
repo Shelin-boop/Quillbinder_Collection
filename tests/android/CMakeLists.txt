@@ -1,20 +1,27 @@
 # The system test on Android (2026-11-14).
 #
-# The system test (crash safety and usability) as an Android app of its own, from Android's own copy of the cases
-# (tests/android/systemtest, copied from Linux's tests/crashsafe on 2026-11-16 and changed for Android since: see its
-# README.md; Linux's cases are not touched by Android work), built with Qt's command for Android apps, with the
-# tablet's own interface code (src/android) in it as in the program. A script on the build machine (packaging/android/android-system-test.sh)
+# The system test (crash safety and usability) as an Android app of its own, from the one harness of every system
+# (tests/crashsafe, the Android forms inside Q_OS_ANDROID and crashsafe/cs_plat.cpp, Android 0.100.0; Android's own
+# cases in crashsafe/cs_android.cpp), built with Qt's command for Android apps, with the tablet's own interface code
+# (src/android) in it as in the program. A script on the build machine (packaging/android/android-system-test.sh)
 # installs it on an emulated tablet and starts it once per case, with the case's name as the app's arguments;
 # tests/android/st_android.cpp is what an app needs for that (arguments in place of the environment, the case's
 # output into a file). Only for Android (the root CMakeLists.txt adds this folder inside if(ANDROID), when asked
 # with -DQB_ANDROID_SYSTEM_TEST=ON, which needs -DQB_TEST_SWITCHES=ON as the Linux test builds do).
 find_package(Qt6 REQUIRED COMPONENTS Test)
 set(QB_ST_APP qb_system_test)
-set(CS ${CMAKE_CURRENT_SOURCE_DIR}/systemtest)
-# (every file of the copy: cases taken out or added change only the folder)
-file(GLOB QB_ST_SOURCES ${CS}/*.cpp)
+set(CS ${CMAKE_SOURCE_DIR}/tests/crashsafe)
+# (the Linux list of tests/CMakeLists.txt, without the LD_PRELOAD libraries driver.cpp and faultinject.cpp, with
+# Android's own cases and the ZIP helpers that stand in for unzip and tools/make-package.py)
+set(QB_ST_SOURCES ${CMAKE_SOURCE_DIR}/tests/crashsafe_tests.cpp ${CS}/cs_plat.cpp ${CS}/cs_common.cpp ${CS}/cs_tables.cpp
+  ${CS}/cs_cases.cpp ${CS}/cs_process.cpp ${CS}/cs_sync.cpp ${CS}/cs_list.cpp ${CS}/cs_component.cpp ${CS}/cs_component2.cpp
+  ${CS}/cs_component3.cpp ${CS}/cs_sys_common.cpp ${CS}/cs_sys_projects.cpp ${CS}/cs_sys_writing.cpp ${CS}/cs_sys_writing2.cpp
+  ${CS}/cs_sys_views.cpp ${CS}/cs_sys_more.cpp ${CS}/cs_sys_rest.cpp ${CS}/cs_usability.cpp ${CS}/cs_faults.cpp
+  ${CS}/cs_roundtrip.cpp ${CS}/cs_audit.cpp ${CS}/cs_new090.cpp ${CS}/cs_enc099.cpp ${CS}/cs_new099.cpp ${CS}/cs_new099b.cpp
+  ${CS}/cs_new099c.cpp ${CS}/cs_win0100.cpp ${CS}/cs_new099d.cpp ${CS}/cs_livesync.cpp ${CS}/cs_new0100.cpp
+  ${CS}/cs_new0100b.cpp ${CS}/cs_new0100c.cpp ${CS}/cs_android.cpp ${CS}/cs_zip.cpp)
 qt_add_executable(${QB_ST_APP}
-  ${QB_ST_SOURCES} ${CS}/cs.h
+  ${QB_ST_SOURCES} ${CS}/cs.h ${CS}/cs_plat.h
   ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp
   st_android.cpp st_android.h
   # the tablet's own interface code, as in the program
@@ -22,12 +29,12 @@ qt_add_executable(${QB_ST_APP}
   ${CMAKE_SOURCE_DIR}/src/android/MobileTouch.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileHandles.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileOpen.cpp
-  ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp
+  ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp
   ${QB_RESOURCES_QRC} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
-target_include_directories(${QB_ST_APP} PRIVATE ${CS} ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(${QB_ST_APP} PRIVATE ${CS} ${CMAKE_SOURCE_DIR}/tests ${CMAKE_SOURCE_DIR}/plugins/tools ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${QB_ST_APP} PRIVATE qbui Qt6::Test Qt6::Network Qt6::GuiPrivate)
 # The build machine's folders mean nothing on the tablet: the script names the tablet's ones when it starts a case
-# (QB_CS_BUILD, QB_CS_SOURCE; systemtest/st_main.cpp).
+# (QB_CS_BUILD, QB_CS_SOURCE; tests/crashsafe_tests.cpp).
 target_compile_definitions(${QB_ST_APP} PRIVATE QB_TEST_BUILD_DIR="/qbst/build" QB_TEST_SOURCE_DIR="/qbst/source")
 set_target_properties(${QB_ST_APP} PROPERTIES
   QT_ANDROID_PACKAGE_SOURCE_DIR "${QB_ANDROID_PACKAGE_DIR}"

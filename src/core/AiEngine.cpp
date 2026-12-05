@@ -24,6 +24,9 @@
 #if defined(Q_OS_LINUX)
 #include <link.h>
 #endif
+#if defined(Q_OS_ANDROID)
+#include <dlfcn.h>
+#endif
 
 namespace qb {
 namespace ai {
@@ -131,6 +134,22 @@ QStringList foreignEngineLibraries(const QString &libraryPath)
 QStringList foreignEngineLibraries(const QString &) { return {}; }
 #endif
 
+#if defined(Q_OS_ANDROID)
+// Android 0.100.0: Android's loader finds the libraries a library needs among those it has loaded already (by name) and
+// in the app's own folders; it does not look beside the library. The engine's parts are loaded first, by their full
+// paths, in the order they need each other, so that libqbai (and ggml's processor modules) find them by name. They stay
+// loaded, as the engine does once it is loaded.
+void preloadEngineParts(const QString &libraryPath, const QStringList &names)
+{
+    const QString dir = QFileInfo(libraryPath).absolutePath();
+    for (const QString &n : names) {
+        const QString f = dir + QLatin1Char('/') + n;
+        if (QFileInfo::exists(f))
+            dlopen(QFile::encodeName(f).constData(), RTLD_NOW | RTLD_GLOBAL);
+    }
+}
+#endif
+
 } // namespace
 
 QString onnxRuntimeLibrary()
@@ -140,6 +159,9 @@ QString onnxRuntimeLibrary()
         return QString();
 #if defined(Q_OS_WIN)
     const QString f = engineLibDir(p) + QStringLiteral("/onnxruntime.dll");
+    return QFileInfo::exists(f) ? f : QString();
+#elif defined(Q_OS_ANDROID)
+    const QString f = engineLibDir(p) + QStringLiteral("/libonnxruntime.so");   // (Android 0.100.0: the AAR's library)
     return QFileInfo::exists(f) ? f : QString();
 #else
     const QDir dir(engineLibDir(p));
@@ -233,6 +255,8 @@ QString Engine::libraryPath() const
         return QString();
 #if defined(Q_OS_WIN)
     const QString f = engineLibDir(p) + QLatin1Char('/') + QLatin1String(QBAI_LIBRARY_WINDOWS);
+#elif defined(Q_OS_ANDROID)
+    const QString f = engineLibDir(p) + QLatin1Char('/') + QLatin1String(QBAI_LIBRARY_ANDROID);
 #else
     const QString f = engineLibDir(p) + QLatin1Char('/') + QLatin1String(QBAI_LIBRARY_LINUX);
 #endif
@@ -277,6 +301,9 @@ bool Engine::ensureLoaded(QString *error)
         QThread::msleep(ms);
 #if defined(Q_OS_WIN)
     qb::win::loadWithOwnFolder(path);   // Windows 0.100.0: ggml, whisper.cpp and qwentts.cpp lie beside qbai.dll (core/WinDll.h)
+#elif defined(Q_OS_ANDROID)
+    preloadEngineParts(path, {QStringLiteral("libggml-base.so"), QStringLiteral("libggml.so"), QStringLiteral("libwhisper.so"),
+                              QStringLiteral("libqwentts.so"), QStringLiteral("libsonic.so")});
 #endif
     auto *lib = new QLibrary(path);
     const bool libraryLoaded = lib->load();

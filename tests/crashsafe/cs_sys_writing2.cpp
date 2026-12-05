@@ -292,7 +292,7 @@ void caseSW08()
         check(rawText(e->document()) == before, QStringLiteral("undo brings the text back"), firstDifference(before, rawText(e->document())));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W09 the Insert menu
@@ -336,7 +336,7 @@ void caseSW09()
     chooseByMenu(w, QStringLiteral("placeholders"));
     settle(600);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W10 revision mode
@@ -373,7 +373,7 @@ void caseSW10()
     check(again && runsOf(p->docs()->text(again->id)) == runs, QStringLiteral("the revision colors are kept after reopening"),
           again ? firstDifference(runs, runsOf(p->docs()->text(again->id)), 60) : QString());
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W11 a very long document
@@ -424,7 +424,7 @@ void caseSW11()
     for (const QString &profile : {QStringLiteral("slow"), QStringLiteral("fast")})
         typingGate(e, profile, 60, QStringLiteral("S-W11"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W12 titles from the first line
@@ -484,7 +484,7 @@ void caseSW12()
             check(it->title == QLatin1String("Named by hand"), QStringLiteral("%1: renamed by hand, the title no longer follows").arg(fx), it->title);
         }
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -552,7 +552,7 @@ void caseSW13()
         settle(600);
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W14 undo marathon
@@ -652,7 +652,7 @@ void caseSW14()
     }
     fact(QStringLiteral("S-W14 the toolbar's Undo and Redo per place (U-17)"), seen.join(QLatin1String("; ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W16 clipboard with pictures and tables
@@ -685,7 +685,13 @@ void caseSW16()
             baseline << QStringLiteral("%1, %2: %3 (%4 ms)").arg(src.what, how, got).arg(t.elapsed());
             check(t.elapsed() < 10000, QStringLiteral("%1 with %2: no freeze").arg(src.what, how));
             if (src.what.startsWith(QLatin1String("a Word table")) && how == QLatin1String("paste"))
+#ifdef Q_OS_ANDROID
+                // (Android 0.100.0) Android's clipboard keeps only the plain text and HTML of another program's copy (the
+                // program keeps its own copies itself): the RTF table arrives as its text there
+                note(QStringLiteral("(Android: another program's RTF arrives as its text; the table check is Linux's and Windows')"));
+#else
                 check(afterShape != beforeShape, QStringLiteral("an RTF table arrives as a table in the main text"), afterShape.right(200));
+#endif
         }
     }
     writeText(ctx().dir + QStringLiteral("/paste-baseline.txt"), baseline.join(QLatin1Char('\n')).toUtf8());
@@ -701,7 +707,7 @@ void caseSW16()
             break;
         }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W17 every key on the German and the US keyboard
@@ -797,7 +803,7 @@ void caseSW17()
     runTool(QStringLiteral("setxkbmap"), {QStringLiteral("de")}, &rc, 5000);
     fact(QStringLiteral("S-W17 findings for U-02"), findings.join(QLatin1String("; ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W19 the spelling menu at every place of a word
@@ -853,7 +859,7 @@ void caseSW19()
     as.notifyChanged();   // 0.64.2: save() alone does not reach the windows (the spelling language)
     // save() hands the settings to the modules
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-K01 a novel chapter
@@ -933,7 +939,7 @@ void caseSK01()
     for (BinderItem *it : p->allItems())
         it->includeInCompile = true;
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-K02 a scientific paper
@@ -1054,7 +1060,7 @@ void caseSK02()
     const QString pt = pdfToText(pdf, true);
     check(pt.contains(QLatin1String("Figure 1: the field")), QStringLiteral("the caption is in the PDF"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-K03 a poem
@@ -1112,7 +1118,7 @@ void caseSK03()
                 x->includeInCompile = true;
         }
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -1190,8 +1196,9 @@ void caseSK04()
             const QString pdf = compileDraft(p, QStringLiteral("pdf"), ctx().dir + QStringLiteral("/pictures-%1.pdf").arg(fx));
             const QString docx = compileDraft(p, QStringLiteral("docx"), ctx().dir + QStringLiteral("/pictures-%1.docx").arg(fx));
             const QString epub = compileDraft(p, QStringLiteral("epub"), ctx().dir + QStringLiteral("/pictures-%1.epub").arg(fx));
-#ifdef Q_OS_WIN
-            // (Windows 0.100.0) no poppler there: the PDF's image objects counted in its bytes (Qt's PDF writer names each one)
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
+            // (Windows 0.100.0, Android 0.100.0) no poppler there: the PDF's image objects counted in its bytes (Qt's PDF
+            // writer names each one)
             const QByteArray pdfBytes = [&] {
                 QFile f(pdf);
                 return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
@@ -1221,7 +1228,7 @@ void caseSK04()
                 x->includeInCompile = true;
         }
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -1289,7 +1296,7 @@ void caseSK05()
     writeText(ctx().dir + QStringLiteral("/tables-baseline.txt"), baseline.join(QLatin1Char('\n')).toUtf8());
     fact(QStringLiteral("S-K05 what each source gives"), baseline.join(QLatin1String("; ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 } // namespace cs

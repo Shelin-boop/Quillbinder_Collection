@@ -162,7 +162,7 @@ void caseSV01()
             typingGate(editors.last(), profile, 60, QStringLiteral("S-V01"));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-V02 corkboard
@@ -183,7 +183,7 @@ void caseSV02()
     check(cork != nullptr, QStringLiteral("the corkboard is shown"));
     if (!cork) {
         finishProject(w);
-        delete w;
+        dropWindow(w);
         return;
     }
     // titles and synopses of cards, through the inspector while the card is selected
@@ -233,7 +233,7 @@ void caseSV02()
     }
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
     // a corkboard of 300 cards
     MainWindow *w2 = openWindow(fixtureCopy(QStringLiteral("fx2-scriv")));
     if (Project *q = w2->project()) {
@@ -251,7 +251,7 @@ void caseSV02()
         checkCleanWindows(w2);
         w2->closeProject();
     }
-    delete w2;
+    dropWindow(w2);
 }
 
 // ================================================================ S-V03 outliner
@@ -270,7 +270,7 @@ void caseSV03()
     check(out != nullptr, QStringLiteral("the outliner is shown"));
     if (!out) {
         finishProject(w);
-        delete w;
+        dropWindow(w);
         return;
     }
     // every column on
@@ -304,7 +304,7 @@ void caseSV03()
             ++kept;
     check(kept == titles.size() && kept > 0, QStringLiteral("edits in the outliner kept after reopening (%1 of %2)").arg(kept).arg(titles.size()));
     finishProject(w);
-    delete w;
+    dropWindow(w);
     MainWindow *w2 = openWindow(fixtureCopy(QStringLiteral("fx2-scriv")));
     if (Project *q = w2->project()) {
         selectItems(w2, {q->draft()});
@@ -315,7 +315,7 @@ void caseSV03()
         fact(QStringLiteral("S-V03 the outliner of FX-2's Draft (ms)"), int(t.elapsed()));
         w2->closeProject();
     }
-    delete w2;
+    dropWindow(w2);
 }
 
 // ================================================================ S-V04 filtering
@@ -361,7 +361,7 @@ void caseSV04()
         checkCleanWindows(w);
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-V05 split editors
@@ -426,7 +426,7 @@ void caseSV05()
             typingGate(e, profile, 60, QStringLiteral("S-V05"));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-V06 copyholder
@@ -479,7 +479,7 @@ void caseSV06()
     check(docText(p, text).contains(QLatin1String("Typed in the copyholder.")) || !holder, QStringLiteral("the edit in the copyholder is kept"));
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-V07 Quick Reference panels
@@ -549,7 +549,7 @@ void caseSV07()
         if (tl != w && tl->isVisible() && tl->findChild<TextEditor *>() && !tl->inherits("QDialog"))
             ++left;
     check(left == 0, QStringLiteral("no panel left after closing the project"), QString::number(left));
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-V08 navigation
@@ -589,7 +589,7 @@ void caseSV08()
             }
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-V09 panels and layouts
@@ -643,7 +643,7 @@ void caseSV09()
     chooseByMenu(w, QStringLiteral("layoutManage"));
     settle(400);
     finishProject(w);
-    delete w;
+    dropWindow(w);
     // after a "restart" (a new window reads the settings again)
     auto *w2 = new MainWindow;
     w2->show();
@@ -653,7 +653,7 @@ void caseSV09()
         if (menuPath(w2, QStringLiteral("View > Layout > Own layout %1").arg(i)))
             ++kept;
     check(kept == 2, QStringLiteral("the own layouts are kept after a restart"), QString::number(kept));
-    delete w2;
+    dropWindow(w2);
 }
 
 // ================================================================ S-V10 zoom everywhere
@@ -700,7 +700,7 @@ void caseSV10()
     chooseByMenu(w, QStringLiteral("zoomInspectorPerTab"));
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-V11 page view
@@ -743,7 +743,7 @@ void caseSV11()
     checkCleanWindows(w);
     chooseByMenu(w, QStringLiteral("pageView"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I01 synopsis and notes
@@ -805,7 +805,7 @@ void caseSI01()
             typingGate(notes, profile, 60, QStringLiteral("S-I01"));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I02 metadata and keywords
@@ -856,7 +856,7 @@ void caseSI02()
     check(again && again->custom.value(QStringLiteral("csfield2")) == QLatin1String("two") && again->keywords.contains(QStringLiteral("cskw")) && !again->includeInCompile,
           QStringLiteral("label, status, compile, custom metadata and keywords kept after reopening"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I03 bookmarks and the editable preview
@@ -911,7 +911,7 @@ void caseSI03()
     settle(400);
     fact(QStringLiteral("S-I03 the preview after the document went to the Trash"), preview && preview->isVisible() ? preview->toPlainText().left(60) : QStringLiteral("hidden"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I04 snapshots
@@ -961,7 +961,7 @@ void caseSI04()
     settle(300);
     shot(w, QStringLiteral("snapshots"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I05 comments and footnotes tab
@@ -1009,7 +1009,7 @@ void caseSI05()
     settle(300);
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I06 mind maps
@@ -1027,7 +1027,7 @@ void caseSI06()
     check(view != nullptr, QStringLiteral("the mind map tab"));
     if (!view) {
         finishProject(w);
-        delete w;
+        dropWindow(w);
         return;
     }
     MindMapDoc *doc = view->boardScene() ? view->boardScene()->doc() : nullptr;
@@ -1082,7 +1082,7 @@ void caseSI06()
         settle(300);
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I07 objects
@@ -1144,7 +1144,7 @@ void caseSI07()
     w = reopenWindow(w);
     check(w->project() && w->project()->objects()->count() == count, QStringLiteral("objects kept after reopening (%1)").arg(count));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I08 the look of the parts
@@ -1169,7 +1169,7 @@ void caseSI08()
     check(w->project() && readText(w->project()->settingsDir() + QStringLiteral("/look.json")).toUtf8() == before, QStringLiteral("the look is kept with the project"));
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I09 notes on four levels
@@ -1218,7 +1218,7 @@ void caseSI09()
         check(w->project() && compareModels(want, modelOf(w->project(), false), fx + QStringLiteral(" notes on four levels")) <= 2,
               QStringLiteral("%1: each note stays at its level and on its item").arg(fx));
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -1283,7 +1283,7 @@ void caseSI10()
         p = w->project();
         check(p && p->item(toId) && p->item(toId)->title == QLatin1String("Renamed target"), QStringLiteral("%1: the link's target is there after rename, move, convert and reopening").arg(fx));
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 

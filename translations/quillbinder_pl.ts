@@ -298,6 +298,10 @@
         <translation>&lt;p&gt;Zostają tam po usunięciu aplikacji, a aplikacja Pliki na tablecie, inne aplikacje i komputer mają do nich dostęp.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Inne aplikacje z takim dostępem też mogą je odczytać. Aby zachować prywatność projektu, włącz szyfrowanie: &lt;b&gt;Plik &amp;gt; Opcje &amp;gt; Szyfrowanie&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android pozwala Quillbinderowi korzystać z tego folderu.&lt;/p&gt;</translation>
     </message>
@@ -5264,6 +5268,10 @@ Wczytać je również? Zrób to tylko wtedy, gdy plik pochodzi od ciebie lub z z
     <message>
         <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
         <translation>Trwa transkrypcja. Anuluj ją, aby nagrywać, albo poczekaj na jej zakończenie.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder nie ma zgody na używanie mikrofonu. Zezwól na to w ustawieniach Androida: Aplikacje, Quillbinder, Uprawnienia.</translation>
     </message>
     <message>
         <source>No speech model is installed yet.</source>
@@ -23909,6 +23917,10 @@ Albo pobrać aktualną wersję ze strony projektu.</translation>
         <translation>Inna kopia programu instaluje części programu.</translation>
     </message>
     <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Nie można zainstalować części programu: nie można zapisać %1.</translation>
+    </message>
+    <message>
         <source>Part &quot;%1&quot; is there already.</source>
         <translation>Część „%1” już jest.</translation>
     </message>
@@ -24917,6 +24929,17 @@ Wpisany tekst jest zbierany poniżej.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Wpisywany tekst pojawia się tutaj.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder nagrywa</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Transkrypcja mowy trwa przy wyłączonym ekranie. Dotknij, aby otworzyć Quillbindera.</translation>
     </message>
 </context>
 <context>

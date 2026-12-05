@@ -211,7 +211,7 @@ void caseU27()
     const Note *n4 = d2 ? d2->board.note(4) : nullptr;
     check(n1 && n4 && n1->bold && n1->italic && n1->align == Align::Center && !n4->bold, QStringLiteral("after closing and opening: the three notes keep their format, the fourth its own"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-28 Navigate > Inspect lists a tab added later
@@ -266,7 +266,7 @@ void caseU28()
     const QStringList again = entriesOf(w, QStringLiteral("Navigate"), QStringLiteral("Inspect"));
     check(!again.contains(QStringLiteral("Live Sync")) && again.size() == off.size(), QStringLiteral("Navigate > Inspect no longer lists it"), again.join(QLatin1String(", ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
     qunsetenv("QB_LS_PORT");
     qunsetenv("QB_LS_NO_DISCOVERY");
 }
@@ -287,7 +287,7 @@ void caseU29()
     settle(1200);
     check(w->project() != nullptr, QStringLiteral("Help > Welcome Project opens it in the dark theme"));
     if (!w->project()) {
-        delete w;
+        dropWindow(w);
         return;
     }
     Project *p = w->project();
@@ -392,7 +392,7 @@ void caseU29()
     check(low == 0, QStringLiteral("every note's text on the board reaches 4.5 : 1 in the dark theme (worst %1)").arg(worstNote, 0, 'f', 2), first);
     fact(QStringLiteral("U-29 worst contrast: text / notes"), QStringLiteral("%1 / %2").arg(worstText, 0, 'f', 2).arg(worstNote, 0, 'f', 2));
     w->closeProject();
-    delete w;
+    dropWindow(w);
     AppSettings &as = AppSettings::instance();
     as.theme = QStringLiteral("light");
     as.save();

@@ -1,4 +1,5 @@
 #include "core/WebArchive.h"
+#include "import/FileImporter.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -368,7 +369,18 @@ bool unpack(const QByteArray &archive, const QString &outDir, QString *page, QSt
     const int codePage = QStringDecoder(charset.isEmpty() ? "UTF-8" : charset.constData()).isValid() ? 0 : windowsCodePage(charset);
     if (!codePage || !decodeWithWindows(list.at(main).body, codePage, &html))
 #endif
-        html = dec.decode(list.at(main).body);
+    {
+        // (Android 0.100.0) Qt for Android carries no ICU either: windows-1252 and ISO 8859-15, the two Western character sets
+        // that differ from Latin-1, through the importer's own tables (FileImporter.cpp) rather than as Latin-1
+        const QByteArray cs = charset.trimmed().toLower();
+        const bool known = QStringDecoder(charset.isEmpty() ? "UTF-8" : charset.constData()).isValid();
+        if (!known && (cs == "windows-1252" || cs == "cp1252" || cs == "x-cp1252"))
+            html = importer::decodeText(list.at(main).body, QStringLiteral("windows-1252"));
+        else if (!known && (cs == "iso-8859-15" || cs == "iso8859-15" || cs == "latin-9" || cs == "latin9"))
+            html = importer::decodeText(list.at(main).body, QStringLiteral("ISO-8859-15"));
+        else
+            html = dec.decode(list.at(main).body);
+    }
     auto localFor = [&](const QString &ref) -> QString {
         const QString r = ref.trimmed();
         if (r.isEmpty() || r.startsWith(QLatin1Char('#')))

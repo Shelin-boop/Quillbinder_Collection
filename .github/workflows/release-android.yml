@@ -1,7 +1,8 @@
 # The public Android app of a version (2026-11-16: the first public Android release, 0.91.3, experimental).
 #
 # Working rules, section 9: Linux leads. Started by hand when the writer calls for the Android version; it changes
-# nothing in the Linux or Windows files. Its files go into a release of their own, "v<version>-android-experimental"
+# nothing in the Linux or Windows files. Its files go into a release of their own, "v<version>-android-<label>" (Android
+# 0.100.0, to-do item 127: the label is APP_VERSION_LABEL_ANDROID of CMakeLists.txt; empty, as at 1.0.0: "v<version>-android")
 # (never "Latest"), and the download page shows each system's newest release. "version" checks that Linux is at the same
 # functional level (a Linux release v<major>.<middle>.* with its full version).
 #
@@ -9,19 +10,20 @@
 #     work branches' Android workflow (android.yml), but with the public app's permanent id (io.github.shelin_boop.quillbinder.app, the
 #     writer's choice of 2026-11-16) and unsigned (packaging/android/android-ci.sh with QB_ANDROID_RELEASE=1); its
 #     checks of the APK (id, version, permissions, libraries, plug-ins, dictionaries, the libraries' 16 KB segments).
-#     Android 0.92.0: also Translation and Proofreading (packaging/android/android-translator.sh), which the APK carries
-#     in assets/full-addons and the release publishes on its own; its engine libraries are kept in an Actions cache.
-#  1b. "sign-packages" (Android 0.92.0): the translator's package signed with the add-on key, which the release key
-#     vouches for (as release.yml and release-windows.yml do); no code of this build runs there.
-#  2. "sign-apk": the signed translator put into the APK in place of the unsigned one, then
-#     the APK aligned to 16 KB and signed with the project's Android key (the secrets QB_ANDROID_KEYSTORE,
+#     Android 0.100.0: the parts of the program (Translation Helper, Speech Transcription, Media Playback and the parts
+#     without libraries) inside the APK in assets/builtin-addons, installed at a version's first start, as the AppImage
+#     carries Linux's; the three engine packages for the tablets (<id>-android-arm64.qbpkg) are release files.
+#  1b. "sign-packages" (Android 0.92.0): the dictionaries' and (0.100.0) the engines' packages signed with the add-on key,
+#     which the release key vouches for (as release.yml and release-windows.yml do); no code of this build runs there.
+#  2. "sign-apk": the APK aligned to 16 KB and signed with the project's Android key (the secrets QB_ANDROID_KEYSTORE,
 #     base64 of the PKCS #12 file, and QB_ANDROID_KEYSTORE_PASS). The key must be the one whose certificate
 #     packaging/android/release-key.txt names: Android installs an update only when its signer is the same. Only the
 #     runner's Android build tools and Java run there, no code of this build.
 #  3. "sources": the source code of the third-party parts the APK carries that the release "third-party-sources" does
 #     not have yet (the names come from the Android license list, resources/licenses-android/index.json).
 #  4. "sign-checksums": SHA256SUMS-android.txt and its signature with the project's release key; Android 0.92.0: the
-#     update file (updates-1.json) with Android's block made anew (the APK, the translator), the other blocks as published.
+#     update file (updates-1.json) with Android's block made anew (the APK, the dictionaries, the engines), the other
+#     blocks as published.
 #  5. "publish": the Android release of this version (made when it is not there yet), the sources into
 #     "third-party-sources".
 #  6. "download-page": the download page again, from the names of the newest releases' files, with this run's update file.
@@ -41,6 +43,14 @@ on:
         description: 'Only make the download page again (after its job failed); nothing is built or published'
         type: boolean
         default: false
+      replace:
+        description: 'Replace the files of this version''s release that is out already (its tag moves to this commit)'
+        type: boolean
+        default: false
+      untested:
+        description: 'Publish although no passed Android test run of this commit''s source is on android-st (emergencies only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -58,6 +68,8 @@ jobs:
     outputs:
       tag: ${{ steps.v.outputs.tag }}
       version: ${{ steps.v.outputs.version }}
+      label: ${{ steps.v.outputs.label }}
+      shown: ${{ steps.v.outputs.shown }}
       linux-tag: ${{ steps.v.outputs.linux-tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -69,9 +81,15 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/^set(APP_VERSION_ANDROID *"\(.*\)")/\1/p' CMakeLists.txt)
-          TAG="v$VERSION-android-experimental"
+          # Android 0.100.0 (to-do item 127): the label of CMakeLists.txt names the tag, the APK and the shown version;
+          # without one (1.0.0) the names have none: v1.0.0-android, Quillbinder-1.0.0-android-arm64.apk, "1.0.0"
+          LABEL=$(sed -n 's/^set(APP_VERSION_LABEL_ANDROID *"\(.*\)")/\1/p' CMakeLists.txt)
+          TAG="v$VERSION-android${LABEL:+-$LABEL}"
+          SHOWN="$VERSION${LABEL:+ $LABEL}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
+          echo "shown=$SHOWN" >> "$GITHUB_OUTPUT"
           # Linux leads: a Linux release at the same functional level (the same first two numbers), with its full version
           LEVEL=$(echo "$VERSION" | cut -d. -f1,2)
           linux=""
@@ -80,14 +98,41 @@ jobs:
             if gh release view "$t" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q -- '-full-.*\.AppImage$'; then
               linux=$t; break
             fi
-          done < <(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq ".[] | select(.draft | not) | .tag_name
-                     | select(startswith(\"v$LEVEL.\")) | select(contains(\"-windows-\") | not) | select(contains(\"-android-\") | not)")
+          # (audit ANDROIDFLOW-13) every release, page by page: packs and models may be newer than the Linux release
+          done < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft | not) | .tag_name
+                     | select(startswith(\"v$LEVEL.\")) | select(test(\"-(windows|android)(-|$)\") | not)")
           if [ -z "$linux" ]; then
             echo "::error title=No Linux release $LEVEL.x::Linux leads: Android $VERSION needs a published Linux version $LEVEL.x first."
             exit 1
           fi
           echo "linux-tag=$linux" >> "$GITHUB_OUTPUT"
           echo "Android $VERSION, release $TAG; Linux at the same level: $linux"
+          # (audit ANDROIDFLOW-8) a release that is out already keeps its files, unless "replace" is asked for (the tag then
+          # moves to this commit in "publish", so that the files and the tagged source stay one)
+          if [ "${{ inputs.page_only }}" != true ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
+            if [ "${{ inputs.replace }}" != true ]; then
+              echo "::error title=Released already::$TAG has its APK already; run again with \"replace\" to put this commit's files in its place"
+              exit 1
+            fi
+            echo "replacing the files of $TAG with this commit's"
+          fi
+          # (audit ANDROIDFLOW-9) the source must have passed the Android tests: android-st's last run names a commit with
+          # the same source tree (a merge of the tested branch into main has it), its state done and no failure
+          if [ "${{ inputs.page_only }}" != true ] && [ "${{ inputs.untested }}" != true ]; then
+            notes=$(gh release view android-st --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
+            tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
+            git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
+            want=$(git rev-parse "HEAD^{tree}")
+            got=$(git rev-parse "$tested^{tree}" 2>/dev/null || true)
+            case "$notes" in
+              *status=done*) ;;
+              *) echo "::error title=Not tested::android-st's last run is not done: $notes"; exit 1 ;;
+            esac
+            echo "$notes" | grep -q 'failed=0' || { echo "::error title=Not tested::android-st's last run had failures or names none: $notes"; exit 1; }
+            [ -n "$got" ] && [ "$got" = "$want" ] \
+              || { echo "::error title=Not tested::android-st's last run tested $tested, whose source is not this commit's"; exit 1; }
+            echo "tested on the emulated tablets: $tested (the same source)"
+          fi
 
   build:
     needs: version
@@ -120,7 +165,7 @@ jobs:
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/Qt
-          key: qt-${{ env.QB_QT_VERSION }}-android-arm64_v8a-x86_64-gcc_64-qtpdf-qtimageformats-v1-${{ hashFiles('packaging/android/android-qt.sh') }}
+          key: qt-${{ env.QB_QT_VERSION }}-android-arm64_v8a-x86_64-gcc_64-qtpdf-qtimageformats-qtmultimedia-v1-${{ hashFiles('packaging/android/android-qt.sh') }}
 
       - name: Qt for Android and for the build machine
         run: |
@@ -195,8 +240,8 @@ jobs:
         env:
           QB_ANDROID_RELEASE: '1'
           QB_ANDROID_BUILD: ${{ github.run_number }}
-          QB_ANDROID_VERSION_NAME: ${{ needs.version.outputs.version }} experimental
-          QB_ANDROID_LABEL: experimental
+          QB_ANDROID_VERSION_NAME: ${{ needs.version.outputs.shown }}
+          QB_ANDROID_LABEL: ${{ needs.version.outputs.label }}
           # (Hunspell and OpenSSL are built here; the packs are for the work branches' runs)
           QB_ANDROID_PACKS_PUBLISH: '0'
         run: |
@@ -210,12 +255,16 @@ jobs:
           fi
           mkdir -p unsigned
           mv results/Quillbinder-*-android-*.apk unsigned/
-          # the translator's package as it went into the APK, and (Android 0.95.0, to-do item 102) the nine spelling
-          # dictionaries as add-ons, for the job "sign-packages"
+          # (Android 0.95.0, to-do item 102) the nine spelling dictionaries as add-ons, and (Android 0.100.0) the three
+          # engine packages for the tablets, for the job "sign-packages". The parts of the program (Translation Helper,
+          # Speech Transcription, Media Playback and the parts without libraries) are inside the APK, as Linux's are
+          # inside the AppImage: no release files of their own
           mkdir -p unsigned-packages
-          cp results/addons/translation-proofreading-android-arm64.qbpkg unsigned-packages/
           cp results/addons/dictionary-*-android.qbpkg unsigned-packages/
           [ "$(ls unsigned-packages/dictionary-*-android.qbpkg | wc -l)" = 9 ] || { echo "::error::not nine dictionary add-ons"; exit 1; }
+          for e in ai-engine handwriting-engine kokoro-engine; do
+            cp "results/addons/$e-android-arm64.qbpkg" unsigned-packages/ || { echo "::error::the package $e-android-arm64 was not built"; exit 1; }
+          done
           ls -la unsigned unsigned-packages
 
       - name: Hand the unsigned APK to the job "sign-apk"
@@ -226,7 +275,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-      - name: Hand the translator's package to the job "sign-packages"
+      - name: Hand the add-ons and engine packages to the job "sign-packages"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-unsigned-packages
@@ -341,25 +390,8 @@ jobs:
           name: android-signed-packages
           path: packages
 
-      # Android 0.92.0: the APK carries the translator's package as the release publishes it (signed with the add-on key)
-      - name: The signed translator into the APK
-        run: |
-          set -euo pipefail
-          pkg=packages/translation-proofreading-android-arm64.qbpkg
-          [ -f "$pkg" ] || { echo "::error::no signed translator package"; exit 1; }
-          rm -rf /tmp/qb-apk-assets && mkdir -p /tmp/qb-apk-assets/assets/full-addons
-          cp "$pkg" /tmp/qb-apk-assets/assets/full-addons/
-          for apk in unsigned/*.apk; do
-            unzip -l "$apk" | grep -q 'assets/full-addons/translation-proofreading-android-arm64.qbpkg' \
-              || { echo "::error::$apk carries no translator"; exit 1; }
-            abs=$(cd "$(dirname "$apk")" && pwd)/$(basename "$apk")
-            (cd /tmp/qb-apk-assets && zip -0 -q "$abs" assets/full-addons/translation-proofreading-android-arm64.qbpkg)
-            got=$(unzip -p "$apk" assets/full-addons/translation-proofreading-android-arm64.qbpkg | sha256sum | cut -d' ' -f1)
-            [ "$got" = "$(sha256sum "$pkg" | cut -d' ' -f1)" ] || { echo "::error::$apk: the translator inside is not the signed one"; exit 1; }
-            echo "$(basename "$apk"): the signed translator inside ($got)"
-          done
-          rm -rf /tmp/qb-apk-assets
-
+      # (Android 0.92.0 to 0.95.x put the signed translator into the APK here; since 0.100.0 it is a part of the program
+      # in assets/builtin-addons, which the APK's own signature covers, as the AppImage covers Linux's parts)
       - name: Align and sign
         env:
           QB_ANDROID_KEYSTORE: ${{ secrets.QB_ANDROID_KEYSTORE }}
@@ -405,6 +437,7 @@ jobs:
       - name: Check the signed APK
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          SHOWN: ${{ needs.version.outputs.shown }}
         run: |
           set -euo pipefail
           SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}
@@ -429,8 +462,8 @@ jobs:
             sed -n '1p' /tmp/badging.txt
             grep -q "^package: name='io.github.shelin_boop.quillbinder.app'" /tmp/badging.txt \
               || { echo "::error::$apk: not the public app's id"; fails=$((fails + 1)); }
-            grep -q "versionName='$VERSION experimental'" /tmp/badging.txt \
-              || { echo "::error::$apk: not the version name $VERSION experimental"; fails=$((fails + 1)); }
+            grep -q "versionName='$SHOWN'" /tmp/badging.txt \
+              || { echo "::error::$apk: not the version name $SHOWN"; fails=$((fails + 1)); }
           done
           [ "$fails" -eq 0 ] || exit 1
           echo "the signed APK: ok"
@@ -514,6 +547,7 @@ jobs:
                 qtwebengine-everywhere-src-*) echo "$n"; echo "    Qt PDF, as The Qt Company built it for Android (the Qt Project's source release of Qt WebEngine and Qt PDF)" ;;
                 hunspell-*) echo "$n"; echo "    Hunspell, the version the program is linked with" ;;
                 openssl-*) echo "$n"; echo "    OpenSSL, for https (File > Import > Web Page); how it is built: packaging/android/android-openssl.sh" ;;
+                ffmpeg-*) echo "$n"; echo "    FFmpeg, in the APK in place of Qt Multimedia's own; how it is built: packaging/android/android-ffmpeg.sh" ;;
                 libreoffice-dictionaries-*) echo "$n"; echo "    the German spelling dictionaries (the English ones are their own source)" ;;
                 *) echo "$n" ;;
               esac
@@ -564,20 +598,23 @@ jobs:
         run: |
           mkdir -p previous
           page=https://shelin-boop.github.io/Quillbinder_Collection
-          if curl -fsSL --max-time 30 -o previous/updates-1.json "$page/updates-1.json" \
-             && curl -fsSL --max-time 30 -o previous/updates-1.json.sig "$page/updates-1.json.sig" \
+          # (Android 0.100.0, audit ANDROIDFLOW-1; as release-windows.yml since Windows 0.100.0) with retries; a file that
+          # cannot be fetched or checked stops the release instead of making a file without the other systems
+          if curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json "$page/updates-1.json" \
+             && curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json.sig "$page/updates-1.json.sig" \
              && openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in previous/updates-1.json \
                   -sigfile previous/updates-1.json.sig; then
             echo "the published file is taken as the start"
           else
-            rm -f previous/updates-1.json previous/updates-1.json.sig
-            echo "no published file (or its signature is not the release key's): the new one names Android only"
+            echo "::error title=Update file::the published updates-1.json could not be fetched or its signature is not the release key's"
+            exit 1
           fi
 
       - name: Checksums and their signature
         env:
           QB_SIGNING_KEY: ${{ secrets.QB_SIGNING_KEY }}
           TAG: ${{ needs.version.outputs.tag }}
+          LABEL: ${{ needs.version.outputs.label }}
         run: |
           set -euo pipefail
           [ -n "$QB_SIGNING_KEY" ] || { echo "::error title=No signing key::The secret QB_SIGNING_KEY is not set."; exit 1; }
@@ -593,14 +630,14 @@ jobs:
           cp release/src/THIRD-PARTY-SOURCES-android.txt release/dist/
           (cd release/dist && rm -f SHA256SUMS-android.txt SHA256SUMS-android.txt.sig && sha256sum -- * > /tmp/SHA256SUMS-android.txt && mv /tmp/SHA256SUMS-android.txt SHA256SUMS-android.txt)
           openssl pkeyutl -sign -rawin -inkey /tmp/qb-signing/key.pem -in release/dist/SHA256SUMS-android.txt -out release/dist/SHA256SUMS-android.txt.sig
-          # the update file with Android's block (the APK and the translator; "experimental" as in their names)
+          # the update file with Android's block (the APK, the dictionaries, the engine packages; the label of CMakeLists.txt)
           mkdir -p updates
           prev=()
           [ -f previous/updates-1.json ] && prev=(--previous previous/updates-1.json)
           runtime=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
           [ -n "$runtime" ] || { echo "::error::no Android runtime id in CMakeLists.txt"; rm -rf /tmp/qb-signing; exit 1; }
           python3 -I tools/update-feed.py --dist release/dist --tag "$TAG" --repo "$GITHUB_REPOSITORY" --system android-arm64 \
-            --runtime "$runtime" --label experimental --out updates/updates-1.json "${prev[@]}"
+            --runtime "$runtime" --out updates/updates-1.json "${prev[@]}"
           openssl pkeyutl -sign -rawin -inkey /tmp/qb-signing/key.pem -in updates/updates-1.json -out updates/updates-1.json.sig
           rm -rf /tmp/qb-signing
           openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in release/dist/SHA256SUMS-android.txt \
@@ -609,24 +646,32 @@ jobs:
             -sigfile updates/updates-1.json.sig
           cat release/dist/SHA256SUMS-android.txt
           # Android's block must name the APK and the translator; the other systems' must be as they were
-          python3 -I - updates/updates-1.json previous/updates-1.json "$runtime" <<'PY'
+          python3 -I - updates/updates-1.json previous/updates-1.json "$runtime" "$LABEL" <<'PY'
           import json, os, sys
           new = json.load(open(sys.argv[1], encoding="utf-8"))
           blk = new["systems"]["android-arm64"]
           prog = blk.get("program") or {}
           ids = [a.get("id") for a in blk.get("addons") or []]
           print("Android: program %s (%s), add-ons %s" % (prog.get("version"), ", ".join(k for k in ("apk", "update") if k in prog), ", ".join(ids)))
-          if "apk" not in prog or "update" in prog or prog.get("label") != "experimental" or prog.get("runtime") != sys.argv[3]:
+          if "apk" not in prog or "update" in prog or prog.get("label") != sys.argv[4] or prog.get("runtime") != sys.argv[3]:
               sys.exit("the update file's Android block is not right: %r" % sorted(prog))
-          if "translation-proofreading" not in ids:
-              sys.exit("the update file's Android block lacks the translator")
+          # (Android 0.100.0) the three engine packages of this release, for the tablets (arm64)
+          for e in ("ai-engine", "handwriting-engine", "kokoro-engine"):
+              a = next((a for a in blk.get("addons") or [] if a.get("id") == e), None)
+              if not a or not str((a.get("file") or {}).get("url", "")).endswith("/%s-android-arm64.qbpkg" % e):
+                  sys.exit("the update file's Android block does not name this release's %s-android-arm64.qbpkg: %r" % (e, a))
           # (Android 0.95.0) the nine spelling dictionaries, from this release's own packages
           dicts = [a for a in blk.get("addons") or [] if str(a.get("id", "")).startswith("dictionary-")]
           if len(dicts) != 9 or any("-android.qbpkg" not in str((a.get("file") or {}).get("url", "")) for a in dicts):
               sys.exit("the update file's Android block does not name the nine dictionaries of this release: %r"
                        % [(a.get("id"), (a.get("file") or {}).get("url")) for a in dicts])
-          if os.path.isfile(sys.argv[2]):
+          # (audit ANDROIDFLOW-1) the published file is the start: without it, or without Linux's block, no release
+          if not os.path.isfile(sys.argv[2]):
+              sys.exit("no published update file to start from")
+          if True:
               old = json.load(open(sys.argv[2], encoding="utf-8"))
+              if "linux-x86_64" not in (old.get("systems") or {}) or "linux-x86_64" not in new["systems"]:
+                  sys.exit("the update file lacks Linux's block")
               for name, block in (old.get("systems") or {}).items():
                   if name != "android-arm64" and new["systems"].get(name) != block:
                       sys.exit("the block of %s changed" % name)
@@ -666,6 +711,7 @@ jobs:
     env:
       TAG: ${{ needs.version.outputs.tag }}
       VERSION: ${{ needs.version.outputs.version }}
+      LABEL: ${{ needs.version.outputs.label }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     defaults:
@@ -697,13 +743,18 @@ jobs:
           apk=$(ls ./*.apk | sed -n 1p); apk=${apk#./}
           linux_shown=${LINUX_TAG#v}; linux_shown=${linux_shown//-/ }
           {
-            echo "**Quillbinder $VERSION for Android tablets, experimental**: a writing studio for long texts. It opens and saves"
+            echo "**Quillbinder $VERSION for Android tablets${LABEL:+, $LABEL}**: a writing studio for long texts. It opens and saves"
             echo "projects in its own format and in Scrivener 3 format (.scriv); it is an independent program, not made by or"
             echo "connected with Literature & Latte. The functions of Linux $linux_shown"
             echo "([its release](https://github.com/$GH_REPO/releases/tag/$LINUX_TAG)), on a tablet: the same windows, made for"
             echo "an external keyboard and mouse and for fingers. Linux, Windows and Android count their own fixes in the last number."
             echo
-            echo "> **This is an experimental Android version.** Keep backups of your projects (File > Back Up > Back Up Now;"
+            # (to-do item 127: a version without a label, such as 1.0.0, keeps the advice and loses the warning)
+            if [ -n "$LABEL" ]; then
+              echo "> **This is an $LABEL Android version.** Keep backups of your projects (File > Back Up > Back Up Now;"
+            else
+              echo "> Keep backups of your projects (File > Back Up > Back Up Now;"
+            fi
             echo "> the automatic backups are set under File > Options > Backup), and keep a copy of your manuscripts outside the app."
             echo
             echo "## Android 9 or later (tablets, 64-bit ARM)"
@@ -716,12 +767,13 @@ jobs:
             echo "3. Add-ons for Android are installed with **Help > Add-ons and Updates > Install Update or Add-on**; a new version of the app always"
             echo "   comes as a new APK, which installs over the old one and keeps your settings. **Help > Check for Updates Now**"
             echo "   tells you when there is one and opens its download in the browser."
-            echo "4. Translation Helper comes with the app (installed at its first start); it downloads a language model"
-            echo "   only when you choose one in the add-on."
+            echo "4. Translation Helper, Speech Transcription and Media Playback come with the app (installed at its first start)."
+            echo "   Translation Helper, Read Aloud, Speech Transcription and Handwriting download their engine and models only when"
+            echo "   you choose them in their settings; they run on the tablet's own processor, and their speed depends on the tablet."
             echo
             echo "| File | What it is |"
             echo "|------|------------|"
-            echo "| $apk | the app for Android tablets (arm64), with the English and German spelling dictionaries, the writing tools, the importers and Translation Helper |"
+            echo "| $apk | the app for Android tablets (arm64), with the English and German spelling dictionaries, the writing tools, the importers, Translation Helper, Speech Transcription and Media Playback |"
             for f in ./*.qbpkg; do
               [ -f "$f" ] || continue
               f=${f#./}
@@ -729,12 +781,16 @@ jobs:
                 dictionary-*)
                   lang=$(unzip -p "$f" manifest.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("name",""))')
                   echo "| $f | $lang, an add-on: install it with **Help > Add-ons and Updates > Install Update or Add-on**, restart, then choose it in File > Options > Editing |" ;;
+                ai-engine-*)
+                  echo "| $f | the engine of Read Aloud and Speech Transcription on the tablet; their settings pages install it, this file is for a tablet without a connection (no models inside) |" ;;
+                handwriting-engine-*)
+                  echo "| $f | the engine of handwriting recognition (ONNX Runtime); the settings page of Handwriting installs it, this file is for a tablet without a connection (no models inside) |" ;;
+                kokoro-engine-*)
+                  echo "| $f | the engine of Kokoro, Read Aloud's small voice (ONNX Runtime and espeak-ng); the settings page of Read Aloud installs it, this file is for a tablet without a connection (no models inside) |" ;;
                 *)
-                  echo "| $f | Translation Helper on its own (the app carries it already): for **Help > Add-ons and Updates > Install Update or Add-on** |" ;;
+                  echo "| $f | an add-on for **Help > Add-ons and Updates > Install Update or Add-on** |" ;;
               esac
             done
-            echo
-            echo "Not in the Android version yet: Speech Transcription, audio and video in the editor, crash reports."
             echo
             echo "## Checking the files"
             echo
@@ -745,11 +801,13 @@ jobs:
           } > "$RUNNER_TEMP/body.md"
           cat "$RUNNER_TEMP/body.md"
           if gh release view "$TAG" > /dev/null 2>&1; then
+            # (audit ANDROIDFLOW-8) "version" let this through only with "replace": the tag moves to this commit too
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true > /dev/null
             gh release upload "$TAG" ./* --clobber
             gh release edit "$TAG" --notes-file "$RUNNER_TEMP/body.md"
           else
             # never "Latest": GitHub's badge, .../releases/latest, the add-on workflow and the README lead to Linux
-            gh release create "$TAG" --title "Quillbinder $VERSION for Android (experimental)" --notes-file "$RUNNER_TEMP/body.md" \
+            gh release create "$TAG" --title "Quillbinder $VERSION for Android${LABEL:+ ($LABEL)}" --notes-file "$RUNNER_TEMP/body.md" \
               --latest=false --target "$GITHUB_SHA" ./*
           fi
           gh release view "$TAG" --json assets --jq '.assets[].name'
@@ -812,6 +870,12 @@ jobs:
             if python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1], encoding="utf-8"))["date"]; b = json.load(open(sys.argv[2], encoding="utf-8"))["date"]; sys.exit(0 if b > a else 1)' updates/updates-1.json published.json; then
               echo "the published update file is newer than this run's: kept"
               new=
+            fi
+            # (audit ANDROIDFLOW-12) another system's release published its block after this run read the file: this
+            # run's file would take that block back. Nothing is overwritten; the Android release must make its file anew.
+            if [ -n "$new" ] && ! python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1], encoding="utf-8"))["systems"]; b = json.load(open(sys.argv[2], encoding="utf-8"))["systems"]; sys.exit(0 if all(a.get(k) == v for k, v in b.items() if k != "android-arm64") else 1)' updates/updates-1.json published.json; then
+              echo "::error title=Update file::another release changed the published update file after this run read it; start the Android release again with \"replace\" to make Android's block on top of it"
+              exit 1
             fi
           fi
           [ -f updates/updates-1.json ] || new=

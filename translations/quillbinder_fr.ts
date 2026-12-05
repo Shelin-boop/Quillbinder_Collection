@@ -296,6 +296,10 @@
         <translation>&lt;p&gt;Ils y restent même si l&apos;application est supprimée, et l&apos;application Fichiers de la tablette, d&apos;autres applications et un ordinateur peuvent y accéder.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Les autres applications disposant de cet accès peuvent aussi les lire. Pour garder un projet privé, activez le chiffrement : &lt;b&gt;Fichier &amp;gt; Options &amp;gt; Chiffrement&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android autorise Quillbinder à utiliser ce dossier.&lt;/p&gt;</translation>
     </message>
@@ -5241,6 +5245,10 @@ Les reprendre aussi&#xa0;? Ne le faites que si vous avez créé le fichier vous-
     <message>
         <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
         <translation>Une transcription est en cours. Annulez-la pour enregistrer, ou attendez qu&apos;elle soit terminée.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder n&apos;a pas le droit d&apos;utiliser le microphone. Autorisez-le dans les paramètres d&apos;Android : Applications, Quillbinder, Autorisations.</translation>
     </message>
     <message>
         <source>No speech model is installed yet.</source>
@@ -23783,6 +23791,10 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
         <translation>Une autre copie du programme est en train d&apos;installer les parties du programme.</translation>
     </message>
     <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Les parties du programme ne peuvent pas être installées : impossible d&apos;écrire %1.</translation>
+    </message>
+    <message>
         <source>Part &quot;%1&quot; is there already.</source>
         <translation>La partie « %1 » est déjà là.</translation>
     </message>
@@ -24790,6 +24802,17 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Le texte que vous écrivez apparaît ici.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder enregistre</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>La transcription vocale continue lorsque l&apos;écran est éteint. Touchez pour ouvrir Quillbinder.</translation>
     </message>
 </context>
 <context>

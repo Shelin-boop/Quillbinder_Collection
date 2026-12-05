@@ -296,6 +296,10 @@
         <translation>&lt;p&gt;Daar blijven ze staan als de app wordt verwijderd, en de app Bestanden van de tablet, andere apps en een computer kunnen erbij.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Andere apps met deze toegang kunnen ze ook lezen. Zet de versleuteling aan om een project privé te houden: &lt;b&gt;Bestand &amp;gt; Opties &amp;gt; Versleuteling&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android staat Quillbinder toe deze map te gebruiken.&lt;/p&gt;</translation>
     </message>
@@ -5241,6 +5245,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
         <translation>Er loopt een transcriptie. Annuleer die om op te nemen, of wacht tot hij klaar is.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder mag de microfoon niet gebruiken. Sta dit toe in de instellingen van Android: Apps, Quillbinder, Rechten.</translation>
     </message>
     <message>
         <source>No speech model is installed yet.</source>
@@ -23783,6 +23791,10 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>Een andere kopie van het programma installeert de onderdelen van het programma.</translation>
     </message>
     <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>De onderdelen van het programma kunnen niet worden geïnstalleerd: %1 kan niet worden geschreven.</translation>
+    </message>
+    <message>
         <source>Part &quot;%1&quot; is there already.</source>
         <translation>Onderdeel &quot;%1&quot; is er al.</translation>
     </message>
@@ -24790,6 +24802,17 @@ De tekst die je schrijft wordt hieronder verzameld.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>De tekst die je schrijft verschijnt hier.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder neemt op</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Spraaktranscriptie gaat door terwijl het scherm uit is. Tik om Quillbinder te openen.</translation>
     </message>
 </context>
 <context>

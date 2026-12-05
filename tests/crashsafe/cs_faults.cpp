@@ -926,7 +926,7 @@ void caseSD06()
         MainWindow *w = openWindow(path);
         Project *p = w->project();
         if (!p) {
-            delete w;
+            dropWindow(w);
             continue;
         }
         int failedSignals = 0;
@@ -1027,7 +1027,7 @@ void caseSD06()
             check(!closed || !asked.isEmpty(), QStringLiteral("%1: Close Project with a save that fails asks first").arg(name));
         if (w->project())
             finishProject(w);
-        delete w;
+        dropWindow(w);
         // without the fault everything typed is there
         QString err, home;
         std::unique_ptr<Project> q;

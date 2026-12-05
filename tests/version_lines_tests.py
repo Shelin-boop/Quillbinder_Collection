@@ -276,11 +276,57 @@ check("... and 1.0.0 is newer than 0.99.0 and 0.99.1 on every system, whatever t
 # ---- the Windows and Android release workflows: their own last number, a Linux release of the same first two numbers
 for name, label, var in (("release-windows.yml", "Windows", "APP_VERSION_WINDOWS"), ("release-android.yml", "Android", "APP_VERSION_ANDROID")):
     wf = read(".github/workflows/" + name)
+    # (Android 0.100.0, to-do item 127: Android's tag takes the label of CMakeLists.txt; Windows' share is still open)
+    tag = 'TAG="v$VERSION-android${LABEL:+-$LABEL}"' if label == "Android" else 'TAG="v$VERSION-%s-experimental"' % label.lower()
     check("%s: the version comes from %s, the tag from it" % (name, var),
-          ("VERSION=$(sed -n 's/^set(%s " % var) in wf and 'TAG="v$VERSION-%s-experimental"' % label.lower() in wf)
+          ("VERSION=$(sed -n 's/^set(%s " % var) in wf and tag in wf)
     check("%s: a Linux release with the same first two numbers and its full version is enough (not the same last number)" % name,
           'LEVEL=$(echo "$VERSION" | cut -d. -f1,2)' in wf and 'startswith(\\"v$LEVEL.\\")' in wf)
     check("%s: no test of the Linux release against $VERSION as a whole" % name, "v$VERSION\"" not in re.sub(r'TAG="v\$VERSION-[a-z]+-experimental"', "", wf))
+
+# ---- Android 0.100.0 (to-do item 127): the Android release's names come from the label in CMakeLists.txt; an empty label
+# (1.0.0) gives names without one. The version job's own shell lines run here with a stand-in for gh that names a Linux
+# release of the same level; android-ci.sh's lines that name the APK run on the same copy.
+import textwrap
+wf = read(".github/workflows/release-android.yml")
+m = re.search(r"\n      - id: v\n        env:\n(?:          .*\n)+        run: \|\n((?:          .*\n|\n)+?)\n  build:", wf)
+ci = read("packaging/android/android-ci.sh")
+name_lines = re.findall(r"^(?:vlabel=.*|\[ \"\$RELEASE\" = 1 \] && name=.*)$", ci, re.M)
+check("release-android.yml's version job and android-ci.sh's APK name are found", bool(m) and len(name_lines) == 2, name_lines)
+if m and len(name_lines) == 2:
+    # the workflow's own expressions: page_only leaves out the gates of a published or untested release (not named here)
+    script = re.sub(r"\$\{\{ inputs\.(\w+) \}\}", lambda e: "true" if e.group(1) == "page_only" else "false", textwrap.dedent(m.group(1)))
+    for version, lab, want in (("1.0.0", "", ("v1.0.0-android", "1.0.0", "", "Quillbinder-1.0.0-android-arm64.apk")),
+                               ("0.100.0", "experimental", ("v0.100.0-android-experimental", "0.100.0 experimental", "experimental",
+                                                            "Quillbinder-0.100.0-experimental-android-arm64.apk"))):
+        tmp = tempfile.mkdtemp()
+        try:
+            level = ".".join(version.split(".")[:2])
+            with open(os.path.join(tmp, "CMakeLists.txt"), "w", encoding="utf-8") as fh:
+                fh.write('set(APP_VERSION "%s")\nset(APP_VERSION_ANDROID "%s")\nset(APP_VERSION_LABEL_ANDROID "%s")\n' % (version, version, lab))
+            os.mkdir(os.path.join(tmp, "bin"))
+            gh = os.path.join(tmp, "bin", "gh")
+            with open(gh, "w", encoding="utf-8") as fh:   # gh api: the Linux tag; gh release view: its full AppImage
+                fh.write('#!/bin/sh\ncase "$1" in api) echo "v%s.0" ;; release) echo "Quillbinder-%s.0-full-x86_64.AppImage" ;; esac\n' % (level, level))
+            os.chmod(gh, 0o755)
+            out = os.path.join(tmp, "out.txt")
+            env = dict(os.environ, PATH=os.path.join(tmp, "bin") + os.pathsep + os.environ.get("PATH", ""), GITHUB_OUTPUT=out,
+                       GH_TOKEN="none", GITHUB_REPOSITORY="example/example")
+            r = subprocess.run(["bash", "-c", script], cwd=tmp, env=env, capture_output=True, text=True)
+            got = dict(l.split("=", 1) for l in open(out, encoding="utf-8").read().splitlines() if "=" in l) if os.path.exists(out) else {}
+            r2 = subprocess.run(["bash", "-c", "ver=%s; short=arm64; RELEASE=1; unset QB_ANDROID_LABEL; %s; echo \"$name\"" % (version, "; ".join(name_lines))],
+                                cwd=tmp, capture_output=True, text=True)
+            r3 = subprocess.run(["bash", "-c", "ver=%s; short=arm64; RELEASE=1; QB_ANDROID_LABEL='%s'; %s; echo \"$name\"" % (version, lab, "; ".join(name_lines))],
+                                cwd=tmp, capture_output=True, text=True)
+            check("Android %s with the label %r: tag %s, shown \"%s\", APK %s" % (version, lab, want[0], want[1], want[3]),
+                  r.returncode == 0 and got.get("tag") == want[0] and got.get("shown") == want[1] and got.get("label") == want[2]
+                  and got.get("linux-tag") == "v%s.0" % level and r2.stdout.strip() == want[3] and r3.stdout.strip() == want[3],
+                  (r.returncode, r.stderr[-300:], got, r2.stdout.strip(), r3.stdout.strip()))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+check("release-android.yml: no fixed \"experimental\" in the names, the version name, the update file or the title",
+      not re.search(r'experimental["\')]|--label experimental|versionName=\'\$VERSION experimental|\(experimental\)',
+                    "\n".join(l for l in wf.splitlines() if not l.lstrip().startswith("#"))), "")
 
 print(f"{FAILS} failure(s)")
 sys.exit(1 if FAILS else 0)

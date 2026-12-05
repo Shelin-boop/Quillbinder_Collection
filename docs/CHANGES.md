@@ -1107,6 +1107,45 @@ and need 0.93.0 (the check for updates and **File > Install Update or Add-on** t
   they cannot say "alpha" again; `docs/design-decisions.md` gives the reasons behind choices that can look like faults
   (README, SECURITY.md and the manual's introduction link to it).
 
+## Android 0.100.0 experimental (2026-12-05)
+
+The functions of 0.99.0 and 0.100.0 for Android tablets (Android goes from 0.95.0 to 0.100.0; a new APK, as always,
+which installs over Android 0.95.x and keeps the settings), and a security update. Everything in 0.99.0, 0.100.0 and
+0.100.1 above that a tablet has is in it: Read Aloud, Handwriting, the encrypted projects and backups, Live Sync
+(protocol 2), the model menus and the download window, the program's parts (Translation Helper and the former official
+add-ons are built in). What is Android's own:
+
+- **A security update for Android**: audio and video in the editor use FFmpeg 9.1, built by the project, in place of
+  the FFmpeg 9.0.2 that Qt Multimedia for Android brings (its High findings); OpenSSL 3.5.10; on Android 9 and 10 the
+  program's own data (the encryption's keys, crash reports, the standard backups) moved from the shared storage, where
+  other apps could read it, into the app's private folder (the old folder is copied once).
+- **Speech Transcription on the tablet**: Record only, also with the screen off or another app in front (a notification
+  shows that Quillbinder records; a tap brings it back); Transcribe with the one model on the tablet's processor. Android
+  asks once for the microphone and, on Android 13 and later, for the notification. The recordings are kept in
+  Documents/Quillbinder/Transcriptions with the projects.
+- **The AI functions run on the tablet's processor**: the engine packages `ai-engine-android-arm64.qbpkg`,
+  `kokoro-engine-android-arm64.qbpkg` and `handwriting-engine-android-arm64.qbpkg`; Install the Engine downloads the
+  one of this version. How fast they are depends on the tablet (not tried on a real tablet yet).
+- **The pen**: its side button and its eraser end reach Handwriting.
+- **Crash reports on Android**: a crash or a hang leaves a report, offered at the next start as on Linux.
+- **The program's parts come with the app** and are installed at the first start of each new APK; the encryption's
+  passphrase can be kept by the Android Keystore.
+- A saved web page in windows-1252 or ISO 8859-15 keeps its curved quotes, dashes and euro signs (Qt for Android has no
+  converter of its own for them). Transcription Model cannot check a model file of one's own on Android (the check runs
+  the model in a second process of the program, which an app cannot start).
+- The font names "serif", "sans-serif" and "monospace" (Markdown and EPUB use them) take the tablet's own fonts; "serif"
+  showed in a clock typeface before. **View > Small Interface** has the same Alt letter as on the other systems.
+- **Play** in File > Options > Read Aloud > Pronunciation without the AI engine no longer ends the app: the window of the
+  models that it opens closes with the pronunciation window (on a tablet its closing afterwards gave the focus to a window
+  that was going away).
+
+For developers (nothing changes in the program): the engines, the encryption's libraries, FFmpeg, ONNX Runtime and
+espeak-ng are ready-made Android packs; the suites run on emulated tablets as one test app (`android-tests.sh`); the
+system test has one harness for Linux, Windows and Android (`tests/crashsafe`); the full test on the tablets counts the 50
+suites that pass there (3,171 checks) and lists the others with their reasons (30 of them still to be examined); the release's names follow the label in
+`CMakeLists.txt` (1.0.0 needs no change there), and it needs a passed test run of the same source and the published update
+file.
+
 ## Windows 0.100.0 experimental (2026-12-04)
 
 The functions of 0.99.0 and 0.100.0 for Windows (Windows goes from 0.95.0 to 0.100.0), and a security update. Everything

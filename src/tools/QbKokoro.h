@@ -25,6 +25,8 @@ extern "C" {
 
 #define QBKOKORO_API_VERSION 1
 #define QBKOKORO_LIBRARY_LINUX "libqbkokoro.so.1"
+/* Android 0.100.0: Android keeps no version in a library's file name */
+#define QBKOKORO_LIBRARY_ANDROID "libqbkokoro.so"
 #define QBKOKORO_LIBRARY_WINDOWS "qbkokoro.dll"
 
 enum qbkokoro_status {

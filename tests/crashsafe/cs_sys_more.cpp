@@ -160,7 +160,7 @@ void caseSO01()
         bp->hideSearch();
         checkCleanWindows(w);
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -205,7 +205,7 @@ void caseSO02()
     fact(QStringLiteral("S-O02 reversed (ms): counts"), QStringLiteral("%1: %2").arg(t2).arg(r2));
     check(docText(p, textItems(p).value(50)) == before, QStringLiteral("replacing and reversing gives the text back"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-O03 find by formatting
@@ -243,7 +243,7 @@ void caseSO03()
     Q_UNUSED(e)
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-O04 targets
@@ -280,7 +280,7 @@ void caseSO04()
     p = w->project();
     check(p && p->targets.draftTarget == 90000 && p->targets.sessionTarget == 1500, QStringLiteral("the targets are kept after reopening"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-O05 writing history and statistics
@@ -318,7 +318,7 @@ void caseSO05()
         fact(QStringLiteral("S-O05 %1 statistics (ms)").arg(fx), int(t.elapsed()));
         check(t.elapsed() < 10000 || fx.startsWith(QLatin1String("fx1")), QStringLiteral("%1: the statistics within 10 s").arg(fx));
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -381,7 +381,7 @@ void caseSO06()
     }
     check(labelled == 0, QStringLiteral("documents with the deleted label show none"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-C01 compiling through the dialog
@@ -432,7 +432,7 @@ void caseSC01()
     chooseByMenu(w, QStringLiteral("compile"));
     settle(4000);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-C02 the compile format editor
@@ -465,7 +465,7 @@ void caseSC02()
     check(QFileInfo(file).size() > 0, QStringLiteral("compiled with the duplicated format"));
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-C03 compile edge cases through the dialog
@@ -511,7 +511,7 @@ void caseSC03()
     p->markIndexDirty();   // 0.64.2: the compile saved "off"; without this the "on" was never saved
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-C04 export and conversion
@@ -554,7 +554,7 @@ void caseSC04()
     settle(2500);
     check(readText(ctx().work + QStringLiteral("/convert.rtf")).contains(QLatin1String("small")), QStringLiteral("File > Convert Markdown to RTF"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-C05 printing
@@ -582,7 +582,7 @@ void caseSC05()
     // system's, whatever AA_DontUseNativeDialogs says): not a Qt window a case can answer, so it is not driven
     note(QStringLiteral("[platform] File > Print opens Windows' own print window: not driven on Windows"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
     return;
 #endif
     const QString pdf = ctx().dir + QStringLiteral("/printed.pdf");
@@ -601,7 +601,7 @@ void caseSC05()
     const QString t = pdfToText(pdf);
     check(t.contains(docText(p, it).simplified().left(25).left(15)), QStringLiteral("Print Current Document into a PDF file holds the text"), t.left(120));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-C06 compare and transfer
@@ -658,7 +658,7 @@ void caseSC06()
                 ++found;
     check(found >= accepted && found <= 10, QStringLiteral("accepted changes are in the project after reopening, rejected ones not (%1)").arg(found));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-M01 importing files
@@ -707,7 +707,7 @@ void caseSM01()
     const QList<BinderItem *> dropped = w->importDropped(p->research(), -1, urls);
     check(!dropped.isEmpty(), QStringLiteral("files dropped onto the binder are imported"), QString::number(dropped.size()));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-M02 import and split
@@ -745,7 +745,7 @@ void caseSM02()
         fact(QStringLiteral("S-M02 %1: parts (ms)").arg(QFileInfo(f).fileName()), QStringLiteral("%1 (%2)").arg(int(p->allItems().size()) - before).arg(t.elapsed()));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-M03 importing web pages
@@ -763,7 +763,7 @@ void caseSM03()
     fact(QStringLiteral("S-M03 an address that does not answer"), QStringLiteral("%1 in %2 ms: %3").arg(none ? QStringLiteral("imported") : QStringLiteral("refused")).arg(t.elapsed()).arg(msg.left(120)));
     check(t.elapsed() < 60000, QStringLiteral("no freeze for an address that does not answer"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-M04 research: pictures and PDF
@@ -794,7 +794,7 @@ void caseSM04()
     w = reopenWindow(w);
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-M05 audio and video
@@ -843,7 +843,7 @@ void caseSM05()
     }
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-M06 media without the add-on
@@ -881,7 +881,7 @@ void caseSM06()
         check(!shown.isEmpty(), QStringLiteral("%1: a message names the add-on").arg(m->title));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
     compile::PluginManager::instance().setMediaOffForTests(false);
 }
 
@@ -930,7 +930,7 @@ void caseSL01()
     menuPath(w, QStringLiteral("View > Themes > Light"));
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-L02 options
@@ -1034,7 +1034,7 @@ void caseSL02()
     }
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-L03 toolbars, icon bar, shortcuts
@@ -1079,7 +1079,7 @@ void caseSL03()
         check(inv->isChecked() != before, QStringLiteral("the new shortcut starts its command"));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-L04 fonts
@@ -1131,14 +1131,14 @@ void caseSL04()
     };
     sitka(w, p, p->storage == StorageFormat::Rtf);
     finishProject(w);
-    delete w;
+    dropWindow(w);
     w = openWindow(fixtureCopy(QStringLiteral("fx1-scriv")));
     p = w->project();
     if (!p)
         return;
     sitka(w, p, p->storage == StorageFormat::Rtf);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-L05 default formatting over a whole project
@@ -1164,7 +1164,7 @@ void caseSL05()
         settle(1500);
         fact(QStringLiteral("S-L05 %1: Text to Default Formatting over the Draft (ms)").arg(fx), int(t.elapsed()));
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -1223,7 +1223,7 @@ void caseSL07()
     AppSettings::instance().save();
     if (w->project())
         finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 } // namespace cs

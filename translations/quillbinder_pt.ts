@@ -296,6 +296,10 @@
         <translation>&lt;p&gt;Lá eles continuam existindo quando o aplicativo é removido, e o aplicativo Arquivos do tablet, outros aplicativos e um computador podem acessá-los.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Outros aplicativos com este acesso também podem lê-los. Para manter um projeto privado, ative a criptografia: &lt;b&gt;Arquivo &amp;gt; Opções &amp;gt; Criptografia&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;O Android permite que o Quillbinder use esta pasta.&lt;/p&gt;</translation>
     </message>
@@ -5241,6 +5245,10 @@ Aceitar isso também? Aceite apenas se você mesmo criou o arquivo ou confia na 
     <message>
         <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
         <translation>Uma transcrição está em andamento. Cancele-a para gravar ou espere até ela terminar.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>O Quillbinder não pode usar o microfone. Permita nas configurações do Android: Apps, Quillbinder, Permissões.</translation>
     </message>
     <message>
         <source>No speech model is installed yet.</source>
@@ -23783,6 +23791,10 @@ Ou baixar a versão atual na página do projeto.</translation>
         <translation>Outra cópia do programa está instalando as partes do programa.</translation>
     </message>
     <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>As partes do programa não podem ser instaladas: não é possível gravar %1.</translation>
+    </message>
+    <message>
         <source>Part &quot;%1&quot; is there already.</source>
         <translation>A parte &quot;%1&quot; já existe.</translation>
     </message>
@@ -24790,6 +24802,17 @@ O texto que você escreve é reunido abaixo.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>O texto que você escreve aparece aqui.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>O Quillbinder está gravando</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>A Transcrição de fala continua com a tela desligada. Toque para abrir o Quillbinder.</translation>
     </message>
 </context>
 <context>

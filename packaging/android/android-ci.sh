@@ -64,6 +64,9 @@ if command -v sccache > /dev/null 2>&1; then
   LAUNCH="-DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache"
 fi
 
+# (Android 0.100.0, audit ANDROIDFLOW-7) a pack built here is published by a later step of the workflow, the only one
+# with the token: this script runs third-party build code and gets none ($OUT/packs-to-publish.txt: "<name> <folder>")
+: > "$OUT/packs-to-publish.txt"
 # ---- Hunspell for this ABI (cached by the workflow); without it the program is built without spell checking
 # (D1, 0.91.3: from its ready-made pack when android.yml pins one for this recipe; else built and its pack published)
 HUN="$PWD/.hunspell/$ABI"
@@ -74,7 +77,7 @@ else
   rc=$?
   if [ $rc -eq 0 ]; then
     if [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
-      bash packaging/android/android-deps-pack.sh publish "hunspell-$ABI" "$NDK" "$HUN" >> "$OUT/hunspell-pack.log" 2>&1 || echo "publish failed" >> "$OUT/hunspell-pack.log"
+      echo "hunspell-$ABI $HUN" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/hunspell-pack.log"
     fi
   fi
 fi
@@ -97,7 +100,7 @@ else
   rc=$?
   if [ $rc -eq 0 ]; then
     if [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
-      bash packaging/android/android-deps-pack.sh publish "openssl-$ABI" "$NDK" "$SSL" >> "$OUT/openssl-pack.log" 2>&1 || echo "publish failed" >> "$OUT/openssl-pack.log"
+      echo "openssl-$ABI $SSL" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/openssl-pack.log"
     fi
   fi
 fi
@@ -108,6 +111,80 @@ if [ $rc -eq 0 ] && [ -f "$SSL/lib/libssl_3.so" ]; then
   SSLARGS="-DQB_ANDROID_OPENSSL=$SSL"
 else
   tail -15 "$OUT/openssl.log" >> "$SUM"
+fi
+
+# ---- FFmpeg 9.1 for this ABI (Android 0.100.0, to-do item 120): the project's own build in place of the FFmpeg 9.0.2
+# that Qt Multimedia for Android brings; put into the APK after Gradle made it (below). Without it Qt's stays.
+FF="$PWD/.ffmpeg/$ABI"
+if bash packaging/android/android-deps-pack.sh get "ffmpeg-$ABI" "$NDK" "$FF" > "$OUT/ffmpeg-pack.log" 2>&1; then
+  rc=0
+else
+  bash packaging/android/android-ffmpeg.sh "$NDK" "$ABI" "$FF" > "$OUT/ffmpeg.log" 2>&1
+  rc=$?
+  if [ $rc -eq 0 ] && [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
+    echo "ffmpeg-$ABI $FF" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/ffmpeg-pack.log"
+  fi
+fi
+say "ffmpeg pack: $(grep -E '^(from the pack|no pack|pin:|pack there|publish failed|the pack)' "$OUT/ffmpeg-pack.log" | tr '\n' ' ')"
+say "ffmpeg: rc=$rc, $(cut -d' ' -f1,2 "$FF/version.txt" 2>/dev/null), source sha256 $(cat "$FF/source.sha256" 2>/dev/null) ($(mins))"
+[ $rc -eq 0 ] || { tail -15 "$OUT/ffmpeg.log" >> "$SUM"; rm -rf "$FF"; }
+
+# ---- the encryption libraries for this ABI (Android 0.100.0): RNP with Botan, json-c, bzip2, zlib, static, at Linux's
+# pins (packaging/android/android-crypto.sh); with them the program gets the built-in encryption and Live Sync (Botan's
+# TLS 1.3), as on Linux and Windows. From its pack when one is pinned; else built (about 15 minutes) and its pack published.
+CRY="$PWD/.crypto/$ABI"
+if bash packaging/android/android-deps-pack.sh get "crypto-$ABI" "$NDK" "$CRY" > "$OUT/crypto-pack.log" 2>&1; then
+  rc=0
+else
+  bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$CRY" > "$OUT/crypto.log" 2>&1
+  rc=$?
+  if [ $rc -eq 0 ] && [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
+    echo "crypto-$ABI $CRY" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/crypto-pack.log"
+  fi
+fi
+say "crypto pack: $(grep -E '^(from the pack|no pack|pin:|pack there|publish failed|the pack)' "$OUT/crypto-pack.log" | tr '\n' ' ')"
+say "crypto: rc=$rc, $(cut -c1-60 "$CRY/version.txt" 2>/dev/null) ($(mins))"
+CRYARGS=""
+if [ $rc -eq 0 ] && [ -f "$CRY/lib/librnp.a" ]; then
+  CRYARGS="-DQB_CRYPTO_DIR=$CRY"
+else
+  tail -15 "$OUT/crypto.log" >> "$SUM"
+fi
+
+# ---- the AI engine's libraries for this ABI (Android 0.100.0): ggml, whisper.cpp, qwentts.cpp, Sonic at Linux's pins
+# (packaging/android/android-ai-engine.sh); libqbai is built against them with the program, and
+# packaging/android/android-engines.sh packs the engine package (not part of the APK). From its pack, else built.
+AIE="$PWD/.aiengine/$ABI"
+if bash packaging/android/android-deps-pack.sh get "aiengine-$ABI" "$NDK" "$AIE" > "$OUT/aiengine-pack.log" 2>&1; then
+  rc=0
+else
+  bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$AIE" > "$OUT/aiengine.log" 2>&1
+  rc=$?
+  if [ $rc -eq 0 ] && [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
+    echo "aiengine-$ABI $AIE" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/aiengine-pack.log"
+  fi
+fi
+say "aiengine pack: $(grep -E '^(from the pack|no pack|pin:|pack there|publish failed|the pack)' "$OUT/aiengine-pack.log" | tr '\n' ' ')"
+say "aiengine: rc=$rc, $(cat "$AIE/cpu.txt" 2>/dev/null), $(ls "$AIE/lib" 2>/dev/null | tr '\n' ' ') ($(mins))"
+if [ $rc -eq 0 ] && [ -f "$AIE/lib/libggml.so" ]; then
+  export QB_AI_ENGINE_DIR="$AIE"
+else
+  { echo "---- aiengine.log (end)"; tail -40 "$OUT/aiengine.log"; } >> "$OUT/errors.txt"
+fi
+
+# ---- ONNX Runtime of the AAR (the handwriting and Kokoro engines) and espeak-ng (Kokoro) for this ABI (Android 0.100.0):
+# quick, so no packs: the AAR is pinned by its SHA-256 in tools/get-onnxruntime.sh, espeak-ng's source by tools/get-espeak.sh
+bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/onnxruntime.log" 2>&1
+rc=$?
+say "onnxruntime: rc=$rc, $(tail -1 "$OUT/onnxruntime.log" | cut -c1-120)"
+[ $rc -eq 0 ] && export QB_ANDROID_ONNX_DIR="$PWD/.onnxruntime/$ABI"
+bash packaging/android/android-espeak.sh "$NDK" "$ABI" "$PWD/.espeak/$ABI" > "$OUT/espeak.log" 2>&1
+rc=$?
+say "espeak-ng: rc=$rc, $(tail -1 "$OUT/espeak.log" | cut -c1-120) ($(mins))"
+if [ $rc -eq 0 ]; then
+  export QB_ESPEAK_DIR="$PWD/.espeak/$ABI"
+else
+  { echo "---- espeak.log (end)"; tail -30 "$OUT/espeak.log"; } >> "$OUT/errors.txt"
 fi
 
 # ---- the spelling dictionaries (English and German, the ones of the Windows program: LibreOffice's, at a fixed tag
@@ -122,18 +199,19 @@ rc=$?
 say "dictionaries: rc=$rc, $(ls "$ASSETS/dictionaries" 2>/dev/null | grep -c '\.dic$') languages, $(du -sk "$ASSETS" | cut -f1) KB ($(mins))"
 [ $rc -ne 0 ] && tail -8 "$OUT/dictionaries.log" >> "$SUM"
 
-# ---- Translation and Proofreading (Android 0.92.0): the APK carries its package in assets/full-addons, installed at
-# the first start of a version, as the full version on Linux and Windows does. The release workflow hands over the
-# package its job sign-translator signed (QB_ANDROID_FULL_ADDONS); a trial build makes it here (unsigned).
-mkdir -p "$ASSETS/full-addons"
+# ---- Translation Helper (Android 0.92.0; a part of the program since Android 0.100.0, as on Linux and Windows): the
+# APK carries its package in assets/builtin-addons as translation-proofreading.qbpkg, installed at the first start of
+# a version with the other parts (core/Addons.cpp, builtinFolders). The release workflow hands over the package its
+# job sign-translator signed (QB_ANDROID_FULL_ADDONS); a trial build makes it here (unsigned).
+mkdir -p "$ASSETS/builtin-addons"
 if [ -n "${QB_ANDROID_FULL_ADDONS:-}" ]; then
-  cp "$QB_ANDROID_FULL_ADDONS"/translation-proofreading-android-$short.qbpkg "$ASSETS/full-addons/" 2>/dev/null
+  cp "$QB_ANDROID_FULL_ADDONS"/translation-proofreading-android-$short.qbpkg "$ASSETS/builtin-addons/translation-proofreading.qbpkg" 2>/dev/null
   rc=$?
-  say "translator: rc=$rc, the package of the release ($(ls "$ASSETS/full-addons" | tr '\n' ' '))"
+  say "translator: rc=$rc, the package of the release ($(ls "$ASSETS/builtin-addons" | tr '\n' ' '))"
 else
   bash packaging/android/android-translator.sh "$ABI" "$OUT/addons" > "$OUT/translator.log" 2>&1
   rc=$?
-  [ $rc -eq 0 ] && cp "$OUT/addons/translation-proofreading-android-$short.qbpkg" "$ASSETS/full-addons/"
+  [ $rc -eq 0 ] && cp "$OUT/addons/translation-proofreading-android-$short.qbpkg" "$ASSETS/builtin-addons/translation-proofreading.qbpkg"
   say "translator: rc=$rc, $(grep '^package:' "$OUT/translator.log" | sed 's|.*/||') ($(grep -c 'FAIL' "$OUT/translator.log") FAIL lines) ($(mins))"
   [ $rc -ne 0 ] && { echo "---- translator.log (end)"; tail -30 "$OUT/translator.log"; } >> "$OUT/errors.txt"
 fi
@@ -155,6 +233,22 @@ for dir in addons/dictionary-*/; do
   fi
 done
 say "dictionary add-ons: $dmade made${dfailed:+, failed:$dfailed} ($(mins))"
+
+# ---- the program's parts without libraries (Android 0.100.0, item 145 on Android): the compile format, the
+# scriptwriting pack, the memoir template and the extra themes, the same packages as on Linux and Windows (no platform),
+# in assets/builtin-addons beside Translation Helper. (The writing tools and the importers are libraries inside the APK.)
+# The release workflow hands over the signed ones (QB_ANDROID_PARTS); a trial build makes them here (unsigned).
+pmade=""
+for id in format-paperback-a5 scriptwriting-pack template-memoir themes-extra; do
+  if [ -n "${QB_ANDROID_PARTS:-}" ]; then
+    cp "$QB_ANDROID_PARTS/$id.qbpkg" "$ASSETS/builtin-addons/" 2>/dev/null && pmade="$pmade $id"
+    continue
+  fi
+  st="$OUT/stage/$id"
+  rm -rf "$st"; mkdir -p "$st"; cp addons/$id/manifest.json "$st/"; cp -r addons/$id/payload "$st/"
+  python3 -I tools/make-package.py addon "$st" "$ASSETS/builtin-addons/$id.qbpkg" >> "$OUT/parts.log" 2>&1 && pmade="$pmade $id"
+done
+say "parts in the APK: $(ls "$ASSETS/builtin-addons" | tr '\n' ' ') (data parts:$pmade)"
 [ -n "$dfailed" ] && { echo "---- dictionary-addons.log (end)"; tail -20 "$OUT/dictionary-addons.log"; } >> "$OUT/errors.txt"
 
 # ---- configure: the program, and what the Linux program gets as add-on packages or beside it: the writing tools
@@ -181,10 +275,10 @@ cmake -S . -B "$B" -G Ninja \
   -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
   -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -DCMAKE_MODULE_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
   -DQB_ANDROID_BUILD="$build" \
-  $LAUNCH $HUNARGS $SSLARGS \
+  $LAUNCH $HUNARGS $SSLARGS $CRYARGS \
   -DQB_ANDROID_ASSETS="$ASSETS" \
   -DQB_BUILD_TESTS=OFF -DQB_TEST_SWITCHES=OFF -DQB_BUILD_TOOLS=OFF -DQB_BUILD_TOOL_PLUGINS=ON \
-  -DQB_BUILD_IMPORTER_PLUGINS=ON -DQB_BUILD_MEDIA_PLUGIN=OFF -DQB_BUILD_EXAMPLE_PLUGIN=ON \
+  -DQB_BUILD_IMPORTER_PLUGINS=ON -DQB_BUILD_MEDIA_PLUGIN=ON -DQB_BUILD_EXAMPLE_PLUGIN=ON \
   > "$OUT/configure.log" 2>&1
 rc=$?
 say "configure: rc=$rc ($(mins))"
@@ -211,6 +305,39 @@ if [ $rc -ne 0 ] || [ -z "$lib" ]; then
 fi
 say "program library: $(basename "$lib") $(stat -c %s "$lib") bytes"
 
+# ---- the engine packages (Android 0.100.0): libqbai (and libqbkokoro, with espeak-ng) built against the packs, and
+# packed by packaging/android/android-engines.sh into results/addons (they are no part of the APK; the release
+# publishes them, the program installs them from the settings pages as on Linux and Windows)
+# ---- Speech Transcription (Android 0.100.0): a part of the program, as on Linux and Windows; its tool and its engine
+# (Qt Multimedia's microphone; the recognition runs in the AI engine) as a package of their own in assets/builtin-addons.
+# The APK carries Qt Multimedia (CMakeLists.txt). The library needs the APK's runtime, so it is built here, unsigned in
+# a trial build; the release workflow signs the APK's parts before it builds the APK (QB_ANDROID_PARTS).
+if [ -z "${QB_ANDROID_PARTS:-}" ] && cmake --build "$B" --target qb-speech qb-speech-impl > "$OUT/speech-build.log" 2>&1; then
+  # (into the APK's package folder: the assets were copied there when the program was configured)
+  bash packaging/android/android-speech.sh "$B" "$ABI" "$B/android-package/assets/builtin-addons" "${QB_AI_ENGINE_DIR:-}" > "$OUT/speech.log" 2>&1
+  say "speech transcription: rc=$?, $(tail -1 "$OUT/speech.log" | cut -c1-150)"
+elif [ -z "${QB_ANDROID_PARTS:-}" ]; then
+  say "speech transcription: not built ($(grep -m1 -E 'error|unknown target' "$OUT/speech-build.log" | cut -c1-150))"
+fi
+# ---- Media Playback (Android 0.100.0, item 120): the part's plug-in and player; Qt Multimedia and FFmpeg are in the APK
+if [ -z "${QB_ANDROID_PARTS:-}" ] && cmake --build "$B" --target qb-media qb-media-impl > "$OUT/media-build.log" 2>&1; then
+  bash packaging/android/android-media.sh "$B" "$ABI" "$B/android-package/assets/builtin-addons" > "$OUT/media.log" 2>&1
+  say "media playback: rc=$?, $(tail -1 "$OUT/media.log" | cut -c1-150)"
+elif [ -z "${QB_ANDROID_PARTS:-}" ]; then
+  say "media playback: not built ($(grep -m1 -E 'error|unknown target' "$OUT/media-build.log" | cut -c1-150))"
+fi
+if [ -n "${QB_AI_ENGINE_DIR:-}" ]; then
+  targets="qbai"
+  grep -q '^qbkokoro:' <(ninja -C "$B" -t targets all 2>/dev/null | sed 's/: .*/:/') && targets="$targets qbkokoro"
+  cmake --build "$B" --target $targets > "$OUT/engines-build.log" 2>&1
+  erc=$?
+  [ $erc -ne 0 ] && { echo "---- engines-build.log (errors)"; grep -E -m 30 -A3 ': (fatal )?error: |error:' "$OUT/engines-build.log"; } >> "$OUT/errors.txt"
+  bash packaging/android/android-engines.sh "$B" "$ABI" "$OUT/addons" "$QB_AI_ENGINE_DIR" "${QB_ANDROID_ONNX_DIR:-}" "${QB_ESPEAK_DIR:-}" > "$OUT/engines.log" 2>&1
+  prc=$?
+  say "engines: build rc=$erc ($targets), packages rc=$prc: $(grep '^engine packages:' "$OUT/engines.log" | cut -d: -f2) ($(mins))"
+  grep -E 'FAIL|left out' "$OUT/engines.log" | head -10 >> "$SUM"
+fi
+
 # ---- the APK (Qt's androiddeployqt and Gradle; Gradle and the Android build plugins are downloaded here)
 cmake --build "$B" --target quillbinder_make_apk > "$OUT/apk.log" 2>&1
 rc=$?
@@ -225,13 +352,39 @@ if [ $rc -ne 0 ] || [ ! -f "$apk" ]; then
   say "result: apk failed"
   exit 0
 fi
+# ---- (Android 0.100.0, to-do item 120) the project's FFmpeg in place of Qt's: the five libraries replaced in the APK
+# (stored, as Android maps them from the APK), the APK aligned to 16 KB again and a trial build signed again (the
+# release workflow aligns and signs the public one)
+FFREP=0
+if [ -f "$FF/lib/libavcodec.so" ]; then
+  fdir=$(mktemp -d)
+  mkdir -p "$fdir/lib/$ABI"
+  for l in libavcodec.so libavformat.so libavutil.so libswresample.so libswscale.so; do
+    if unzip -l "$apk" "lib/$ABI/$l" > /dev/null 2>&1; then cp "$FF/lib/$l" "$fdir/lib/$ABI/"; FFREP=$((FFREP + 1)); fi
+  done
+  apkabs="$(cd "$(dirname "$apk")" && pwd)/$(basename "$apk")"
+  frc=0
+  (cd "$fdir" && zip -0 -q "$apkabs" lib/"$ABI"/*.so) && "$BT/zipalign" -f -P 16 4 "$apkabs" "$apkabs.aligned" \
+    && mv "$apkabs.aligned" "$apkabs" || frc=$?
+  if [ $frc -eq 0 ] && [ "$RELEASE" != 1 ]; then
+    "$BT/apksigner" sign --ks "$QT_ANDROID_KEYSTORE_PATH" --ks-key-alias "$QT_ANDROID_KEYSTORE_ALIAS" \
+      --ks-pass "pass:$QT_ANDROID_KEYSTORE_STORE_PASS" --key-pass "pass:$QT_ANDROID_KEYSTORE_KEY_PASS" "$apkabs" > "$OUT/ffmpeg-sign.log" 2>&1 || frc=$?
+  fi
+  say "ffmpeg into the APK: $FFREP of Qt's five libraries replaced, rc=$frc"
+  rm -rf "$fdir"
+else
+  say "ffmpeg into the APK: no build of the project's (Qt's FFmpeg stays)"
+fi
 # for the license list: what Qt's build names as its parts, and the Java libraries Gradle put into the APK
 ls "$QT_TARGET/sbom" > "$OUT/qt-sbom-files.txt" 2>&1
 grep -hE '^(PackageName|PackageVersion|PackageLicenseConcluded|PackageLicenseDeclared|PackageDownloadLocation):' "$QT_TARGET"/sbom/*.spdx 2>/dev/null \
   | cut -c1-200 > "$OUT/qt-sbom.txt"
 ( cd "$B/android-build" && ./gradlew -q dependencies --configuration releaseRuntimeClasspath ) > "$OUT/gradle-dependencies.txt" 2>&1
 name="Quillbinder-$ver-trial$build-android-$short.apk"
-[ "$RELEASE" = 1 ] && name="Quillbinder-$ver-${QB_ANDROID_LABEL:-experimental}-android-$short.apk"
+# (Android 0.100.0, to-do item 127) the label of the release workflow, else Android's label in CMakeLists.txt; none (1.0.0):
+# Quillbinder-1.0.0-android-arm64.apk
+vlabel=${QB_ANDROID_LABEL-$(sed -n 's/^set(APP_VERSION_LABEL_ANDROID *"\(.*\)")/\1/p' CMakeLists.txt)}
+[ "$RELEASE" = 1 ] && name="Quillbinder-$ver${vlabel:+-$vlabel}-android-$short.apk"
 cp "$apk" "$OUT/$name"
 say "apk file: $name $(stat -c %s "$OUT/$name") bytes, sha256 $(sha256sum "$OUT/$name" | cut -d' ' -f1)"
 
@@ -268,8 +421,8 @@ echo "$abis" | grep -q "'$ABI'" && [ "$(echo "$abis" | wc -w)" = 1 ] && ok "libr
 # The permissions: the access to the tablet's shared folders (projects and backups in Documents/Quillbinder) and
 # nothing else; the one androidx adds for the app's own use (its name starts with the app's id) does not count.
 other=$(echo "$perms" | tr ' ' '\n' | grep -v "^$pkg\." | grep -v '^$' | sort -u | tr '\n' ' ')
-wantp="android.permission.INTERNET android.permission.MANAGE_EXTERNAL_STORAGE android.permission.READ_EXTERNAL_STORAGE android.permission.WRITE_EXTERNAL_STORAGE "
-[ "$other" = "$wantp" ] && ok "the app asks only for the access to the shared folders (all files; Android 9 and 10: storage) and for the internet (to import a web page)" \
+wantp="android.permission.CHANGE_WIFI_MULTICAST_STATE android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_DATA_SYNC android.permission.FOREGROUND_SERVICE_MICROPHONE android.permission.INTERNET android.permission.MANAGE_EXTERNAL_STORAGE android.permission.POST_NOTIFICATIONS android.permission.READ_EXTERNAL_STORAGE android.permission.RECORD_AUDIO android.permission.WRITE_EXTERNAL_STORAGE "
+[ "$other" = "$wantp" ] && ok "the app asks only for the shared folders (all files; Android 9 and 10: storage), the internet and Live Sync's discovery, and (Android 0.100.0) the microphone with its foreground service and notification" \
   || bad "permissions asked for: $other"
 grep -q "maxSdkVersion='29'" "$OUT/apk-badging.txt" && ok "the storage permission is asked for on Android 9 and 10 only" \
   || bad "the storage permission has no upper Android version"
@@ -293,8 +446,19 @@ for l in en_US en_GB de_DE de_AT de_CH; do
   grep -q "assets/dictionaries/$l.dic" "$OUT/apk-files.txt" && grep -q "assets/dictionaries/$l.aff" "$OUT/apk-files.txt" || missing="$missing $l"
 done
 [ -z "$missing" ] && ok "the spelling dictionaries are in the APK (English and German)" || bad "dictionaries missing in the APK:$missing"
-grep -q "assets/full-addons/translation-proofreading-android-$short.qbpkg" "$OUT/apk-files.txt" \
-  && ok "Translation and Proofreading is in the APK (assets/full-addons)" || bad "the translator's package is missing in the APK"
+# (Android 0.100.0, to-do item 120) the project's FFmpeg 9.1, not Qt's, in the APK
+if [ -f "$FF/lib/libavcodec.so" ]; then
+  fok=0
+  for l in libavcodec.so libavformat.so libavutil.so libswresample.so libswscale.so; do
+    [ "$(unzip -p "$OUT/$name" "lib/$ABI/$l" 2>/dev/null | sha256sum | cut -d' ' -f1)" = "$(sha256sum "$FF/lib/$l" | cut -d' ' -f1)" ] && fok=$((fok + 1))
+  done
+  [ $fok = 5 ] && ok "the project's FFmpeg $(cut -d' ' -f1 "$FF/version.txt") in the APK (five libraries)" || bad "the APK's FFmpeg: only $fok of five libraries are the project's"
+fi
+# (Android 0.100.0) the program's parts: Translation Helper and the four parts without libraries, in assets/builtin-addons
+for id in translation-proofreading speech-transcription media-playback format-paperback-a5 scriptwriting-pack template-memoir themes-extra; do
+  grep -q "assets/builtin-addons/$id.qbpkg" "$OUT/apk-files.txt" \
+    && ok "the part $id is in the APK (assets/builtin-addons)" || bad "the part $id is missing in the APK"
+done
 # (Android 0.95.0) the nine dictionary add-ons: no platform, no runtime, no libraries, a .dic and an .aff each, and a
 # program version they need that this APK has
 dcheck=$(python3 -I - "$OUT/addons" "$ver" <<'PY'
@@ -350,14 +514,36 @@ READELF="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
 mkdir -p "$OUT/tmp-libs"
 unzip -q -o "$OUT/$name" "lib/$ABI/*.so" -d "$OUT/tmp-libs" 2> /dev/null
 small=""
+nlibs=0
+# (audit ANDROIDFLOW-11) no library read, or a library without a LOAD segment, is a failure; every alignment below 16 KB
+# (0x4000) counts, not only 0x1000
 for so in "$OUT/tmp-libs/lib/$ABI"/*.so; do
+  [ -f "$so" ] || continue
+  nlibs=$((nlibs + 1))
   a=$("$READELF" -lW "$so" 2>/dev/null | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')
   echo "$(basename "$so") $(stat -c %s "$so") LOAD-align: $a" >> "$OUT/apk-libs.txt"
-  case " $a" in *" 0x1000 "*) small="$small $(basename "$so")" ;; esac
+  [ -n "$a" ] || { small="$small $(basename "$so")(no LOAD)"; continue; }
+  for x in $a; do [ $((x)) -lt $((0x4000)) ] && { small="$small $(basename "$so")($x)"; break; }; done
 done
 rm -rf "$OUT/tmp-libs"
-[ -z "$small" ] && ok "every library's segments are aligned to 16 KB or more ($(wc -l < "$OUT/apk-libs.txt") libraries)" \
-  || bad "libraries with 4 KB segments:$small"
+if [ $nlibs -eq 0 ]; then bad "no library of lib/$ABI could be read from the APK"
+elif [ -z "$small" ]; then ok "every library's segments are aligned to 16 KB or more ($nlibs libraries)"
+else bad "libraries with segments under 16 KB:$small"; fi
+
+# (audit ANDROIDPKG-3, -6) a public APK never goes out without what the program is built to carry: the encryption
+# (RNP and Botan), the spell checking, OpenSSL, the AI engine's packages and the project's own FFmpeg 9.1; a trial build
+# notes the gaps above and goes on
+if [ "$RELEASE" = 1 ]; then
+  grep -q 'Encryption: RNP and Botan' "$OUT/configure.log" && ok "release: the built-in encryption is inside (RNP and Botan)" \
+    || bad "release: the program was configured without the encryption (crypto: see crypto.log)"
+  [ -n "$HUNARGS" ] && ok "release: spell checking (Hunspell) is inside" || bad "release: the program was built without Hunspell"
+  [ -n "$SSLARGS" ] && ok "release: OpenSSL is inside" || bad "release: the program was built without OpenSSL"
+  for e in ai-engine handwriting-engine kokoro-engine; do
+    [ -f "$OUT/addons/$e-android-$short.qbpkg" ] || bad "release: the engine package $e-android-$short.qbpkg was not made"
+  done
+  [ -f "$FF/lib/libavcodec.so" ] && [ "$FFREP" = 5 ] && [ "${frc:-1}" = 0 ] && ok "release: the project's FFmpeg replaced Qt's (5 libraries)" \
+    || bad "release: the project's FFmpeg is not in the APK (built: $([ -f "$FF/lib/libavcodec.so" ] && echo yes || echo no), replaced $FFREP of 5, rc ${frc:-none})"
+fi
 
 if [ $fails -eq 0 ]; then
   say "result: ok"

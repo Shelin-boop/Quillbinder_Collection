@@ -919,6 +919,7 @@ struct AuditEntry {
 // package that owns the file, before sharing can be switched on.
 static const AuditEntry kAudit[] = {
     {"src/android/MobileStart.cpp", "outside", "the Android program's own files"},
+    {"src/android/MobileFiles.cpp", "outside", "the speech tool's recordings and texts into its new folder, the data folder of Android 9 and 10 into the private one (no project file)"},
     {"src/core/collab/Blobs.cpp", "outside", "partial blob files in Live Sync's own folder, renamed when whole"},
     {"src/core/collab/HostBackup.cpp", "outside", "the host's own copies for a backup in livesync/freeze-<seq>/ (hard links or copies, removed afterwards) and its job marks in livesync/; the host is no follower"},
     {"src/core/collab/Drafts.cpp", "outside", "recovery drafts in the device-local folder (writes through safesave)"},

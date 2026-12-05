@@ -146,6 +146,15 @@ public:
     std::shared_ptr<bool> alive;
 };
 
+// (from the Android copy, 2026-11-16; one harness since Android 0.100.0) a window is hidden before it is deleted, as the
+// program closes its windows before deleting them. On Android a window that disappears makes another one active at
+// once, and a main window half deleted answered that change of focus (U-05 crashed so on 2026-11-14).
+void dropWindow(QWidget *w);
+// (Android 0.93.2; one harness since Android 0.100.0) File > Save As on a tablet asks the format first (MainWindowFormat.cpp,
+// chooseSaveAs): the question is answered with the format of `path` (".scriv": Scrivener 3, else the program's own), before
+// the file window that fileDialogLater answers. Nothing happens elsewhere (no such question there).
+void formatQuestionLater(int ms, const QString &path);
+
 // ---------------------------------------------------------------- G5, G6
 void installMessageCounter();          // G6: qFatal / qCritical and the listed warnings fail
 void finishMessages();                 // writes the counts, fails the case on G6
@@ -238,6 +247,11 @@ void caseSZ06();
 void caseSZ07();
 void caseSZ08();
 void caseWE01();   // Windows 0.100.0 (cs_win0100.cpp)
+// Android's own cases (cs_android.cpp, 2026-11-16; one harness since Android 0.100.0)
+void caseAF01();
+void caseAA01();
+void caseAK01();
+void caseAH01();
 void caseWG01();
 void caseSH01();
 void caseSH02();
@@ -311,6 +325,20 @@ void startDialogLater(int ms, const templates::Info &t, const QString &name, con
 QPoint binderPoint(MainWindow *w, BinderItem *it);          // the item's row in the binder (shown)
 void typeInto(QWidget *w, const QString &text);
 
+// ---------------------------------------------------------------- ZIP files and packages (cs_zip.cpp, from the Android copy)
+struct ZipPart {
+    QString name;
+    QByteArray data;
+    bool badCrc = false;
+};
+bool writeStoredZip(const QString &out, const QList<ZipPart> &parts);
+bool zipWithEntries(const QString &out, const QStringList &entries); // "name=text", "crc:name=...", "cut:name=..."
+bool makeAddonPackage(const QString &folder, const QString &out);     // as tools/make-package.py addon
+bool makeCorePackage(const QByteArray &binary, const QString &binaryName, const QString &version, const QString &runtime,
+                     const QString &out);                              // as tools/make-package.py core
+bool makeBundle(const QString &id, const QString &name, const QString &version, const QStringList &packages,
+                const QString &out);                                   // as tools/make-package.py bundle
+
 // ---------------------------------------------------------------- fault injection (cs_faults.cpp, libqbfault.so)
 QString faultLibrary();                               // <build>/tests/libqbfault.so
 bool faultsLoaded();                                  // this process runs with the library (LD_PRELOAD)
@@ -337,7 +365,8 @@ struct Case {
     QString title;
     int estQuickSec;
     int estFullSec;
-    QString needs;   // "", "S" (whisper + add-on), "L" (LibreOffice), "A" (add-ons)
+    QString needs;   // "", "S" (whisper + add-on), "L" (LibreOffice), "A" (add-ons); Android: "T" (the translation
+                     // add-on and a model, fetched by the script), "K" (killed from outside), "H" (Home, then killed)
     std::function<void()> run;
     bool verify;     // a project is left for the verify step
 };

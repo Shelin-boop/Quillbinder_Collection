@@ -661,7 +661,7 @@ void caseC10()
         const QString got = compileTo(p.get(), kind, file, &err);
         check(!got.isEmpty() && QFileInfo(file).size() > 0, QStringLiteral("%1: written, not empty").arg(kind), err);
         if (kind == QLatin1String("pdf")) {
-            const QString t = runTool(QStringLiteral("pdftotext"), {file, QStringLiteral("-")}).simplified();
+            const QString t = pdfToText(file, false).simplified();   // (Android: Qt PDF, no pdftotext)
             check(t.contains(first.left(25)), QStringLiteral("PDF: holds the first sentence of the first scene"), first.left(25));
         } else if (kind == QLatin1String("docx"))
             check(zipHas(file, QStringLiteral("word/document.xml")), QStringLiteral("Word: a zip with word/document.xml"));

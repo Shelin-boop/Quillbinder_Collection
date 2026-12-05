@@ -646,7 +646,7 @@ void caseSP09()
     for (const QString &piece : {QStringLiteral("Before Scrivener came"), QStringLiteral("Typed while Scrivener has it"), QStringLiteral("More typing"),
                                  QStringLiteral("Under the new lock")})
         check(all.contains(piece), QStringLiteral("after the lock is gone the .scriv holds \"%1\"").arg(piece));
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-I12 links that lead out of the program
@@ -797,7 +797,7 @@ void caseSI12()
     }
     qputenv("QB_NO_DIALOGS", "1");
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-L08 a name of one's own for this computer
@@ -875,7 +875,7 @@ void caseSL08()
     const QString ini = readText(folder + QStringLiteral("/settings/options.ini"));
     check(!ini.contains(QLatin1String("deviceName")), QStringLiteral("the computer's name is never stored in the project"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-A07 the warning before packages with program code
@@ -991,7 +991,7 @@ void caseSA07()
           wrong.join(QLatin1String("; ")));
     closeDialogsLater(300);
     settle(500);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-20 the questions that guard the writer
@@ -1048,7 +1048,7 @@ void caseU20()
     QFile::copy(ctx().dir + QStringLiteral("/usability-u20.md"), runDir + QStringLiteral("/usability/u20-questions.md"));
     closeDialogsLater(200);
     settle(400);
-    delete w;
+    dropWindow(w);
 }
 
 } // namespace cs

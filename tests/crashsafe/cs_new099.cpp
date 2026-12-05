@@ -747,6 +747,21 @@ void caseSS01()   // switching on and off restores the window
         const auto bars = barsShown(w);
         const bool menu = w->menuBar()->isVisible();
         const QByteArray state = w->saveState();
+#ifdef Q_OS_ANDROID
+        // (Android 0.100.0) on Android View > Small Interface offers Full, Small and Automatic (the tablet of the system test
+        // has 1,920 x 1,200 pixels: Automatic gives the full interface)
+        QAction *toSmall = w->findChild<QAction *>(QStringLiteral("smallChoiceSmall"));
+        QAction *toFull = w->findChild<QAction *>(QStringLiteral("smallChoiceFull"));
+        check(toSmall && toFull && !w->smallInterface(), QStringLiteral("%1: View > Small Interface offers Small and Full, the full interface shown").arg(what));
+        if (!toSmall || !toFull)
+            break;
+        toSmall->trigger();
+        settle(600);
+        check(w->smallInterface() && w->smallBar()->isVisible() && !w->menuBar()->isVisible(), QStringLiteral("%1: on: the round buttons, no menu bar").arg(what));
+        shot(w, QStringLiteral("s01-%1-on").arg(what));
+        toFull->trigger();
+        settle(700);
+#else
         QAction *item = viewItem(w, QStringLiteral("Small Interface"));
         check(item && item->isCheckable() && !item->isChecked(), QStringLiteral("%1: View > Small Interface is a check item, off").arg(what));
         if (!item)
@@ -757,6 +772,7 @@ void caseSS01()   // switching on and off restores the window
         shot(w, QStringLiteral("s01-%1-on").arg(what));
         item->trigger();
         settle(700);
+#endif
         check(!w->smallInterface() && !w->smallBar()->isVisible() && w->menuBar()->isVisible() == menu, QStringLiteral("%1: off: the menu bar is back").arg(what));
         check(w->paneSplitter()->sizes() == split && w->sideSplitter()->sizes() == side, QStringLiteral("%1: the panes have the sizes they had").arg(what));
         check(barsShown(w) == bars, QStringLiteral("%1: the same toolbars are shown").arg(what));

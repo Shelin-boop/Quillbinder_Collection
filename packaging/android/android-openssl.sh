@@ -8,7 +8,7 @@
 #
 # Result: <prefix>/lib/libcrypto_3.so, <prefix>/lib/libssl_3.so, <prefix>/license/LICENSE.txt; CMakeLists.txt gets
 # the folder as -DQB_ANDROID_OPENSSL=<prefix> and puts the two libraries into the APK.
-# The source archive must have the SHA-256 below (OpenSSL's own openssl-3.5.9.tar.gz.sha256 of its GitHub release,
+# The source archive must have the SHA-256 below (OpenSSL's own openssl-3.5.10.tar.gz.sha256 of its GitHub release,
 # read on 2026-11-14); QB_OPENSSL_SHA256 names another one. 3.5 is OpenSSL's long-term branch (until 2030-04-08).
 # The names: Android itself has a libcrypto.so and a libssl.so of its own that an app must not meet, so the
 # libraries carry "_3" (as Qt's documentation and KDAB's android_openssl name them): no version after ".so".
@@ -19,8 +19,8 @@ set -euo pipefail
 NDK=${1:?ndk folder}
 ABI=${2:?abi}
 PREFIX=${3:?prefix}
-VERSION=3.5.9
-WANT=${QB_OPENSSL_SHA256:-603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a}
+VERSION=3.5.10
+WANT=${QB_OPENSSL_SHA256:-809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03}
 API=28 # Android 9, the program's minimum (CMakeLists.txt, QT_ANDROID_MIN_SDK_VERSION)
 
 case "$ABI" in

@@ -1,5 +1,5 @@
 {
- "note": "Made by packaging/android/collect-licenses-android.py from the Windows list (the same Qt 6.12.1), Qt's own list of the parts of its Android build (its SBOM), OpenSSL 3.5.9, the NDK's C++ runtime and the Java libraries Gradle put into the APK (sources pinned in the script).",
+ "note": "Made by packaging/android/collect-licenses-android.py from the Windows list (the same Qt 6.12.1), Qt's own list of the parts of its Android build (its SBOM), Qt Multimedia's parts, FFmpeg 9.1, OpenSSL 3.5.10, the NDK's C++ runtime and the Java libraries Gradle put into the APK (sources pinned in the script).",
  "components": [
   {
    "name": "Quillbinder",
@@ -21,7 +21,7 @@
    "name": "Qt 6.12.1",
    "version": "6.12.1",
    "license": "LGPL-3.0-only",
-   "where": "libQt6Core, libQt6Gui, libQt6Widgets, libQt6Network, libQt6Xml, libQt6Svg, libQt6PrintSupport (libraries inside the APK; Qt PDF: below), Qt's plugins (the Android platform plugin, styles, image formats, icon engine, TLS, network information) and Qt's Java part (in the APK's classes). The libraries are The Qt Company's own build for Android, unchanged; each can be replaced by another build of the same version (an APK is a ZIP archive: the library replaced, the archive aligned and signed again), or the APK built anew from the source.",
+   "where": "libQt6Core, libQt6Gui, libQt6Widgets, libQt6Network, libQt6Xml, libQt6Svg, libQt6PrintSupport, libQt6Concurrent, libQt6Multimedia (libraries inside the APK; Qt PDF: below), Qt's plugins (the Android platform plugin, styles, image formats, icon engine, TLS, network information, Qt Multimedia's Android and FFmpeg plugins) and Qt's Java part (in the APK's classes). The libraries are The Qt Company's own build for Android, unchanged; each can be replaced by another build of the same version (an APK is a ZIP archive: the library replaced, the archive aligned and signed again), or the APK built anew from the source.",
    "text": "qt.txt",
    "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file qt-everywhere-src-6.12.1.tar.xz (the Qt Project's source release; also https://download.qt.io/official_releases/qt/6.12/6.12.1/single/ and the tag v6.12.1 of https://code.qt.io)",
    "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
@@ -423,6 +423,51 @@
    "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
   },
   {
+   "name": "DR Libs (in Qt Multimedia)",
+   "version": "0.14.6",
+   "license": "The Unlicense or MIT No Attribution",
+   "where": "libQt6Multimedia (inside the APK; reading WAV files)",
+   "text": "qt-dr_libs.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Resonance Audio (in Qt Multimedia)",
+   "version": "e225aedb5ec76ca6a0fe7079c0b84dbcbb490553",
+   "license": "Apache License 2.0",
+   "where": "libQt6Multimedia (inside the APK; spatial audio)",
+   "text": "qt-resonance-audio.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "pffft (in Qt Multimedia)",
+   "version": "02fe7715a5bf8bfd914681c53429600f94e0f536",
+   "license": "BSD 3-Clause \"New\" or \"Revised\" License",
+   "where": "libQt6Multimedia (inside the APK; spatial audio)",
+   "text": "qt-pffft.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Eigen (in Qt Multimedia)",
+   "version": "5.0.1",
+   "license": "Mozilla Public License 2.0 and BSD 3-Clause \"New\" or \"Revised\" License",
+   "where": "libQt6Multimedia (inside the APK; spatial audio)",
+   "text": "qt-eigen.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
+   "name": "Signalsmith Stretch (in Qt Multimedia)",
+   "version": "1.1.0",
+   "license": "MIT License",
+   "where": "Qt Multimedia's FFmpeg plugin (inside the APK; playback at other speeds)",
+   "text": "qt-signalsmith-stretch.txt",
+   "source": "the Qt source, file qt-everywhere-src-6.12.1.tar.xz",
+   "sourceFile": "qt-everywhere-src-6.12.1.tar.xz"
+  },
+  {
    "name": "PDFium (in Qt PDF)",
    "version": "",
    "license": "BSD-3-Clause",
@@ -550,21 +595,30 @@
   },
   {
    "name": "Hunspell",
-   "version": "1.7.5",
+   "version": "1.7.6",
    "license": "MPL-1.1 or GPL-2.0-or-later or LGPL-2.1-or-later (used under MPL-1.1)",
    "where": "spelling (linked into the program's library)",
    "text": "hunspell.txt",
-   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file hunspell-1.7.5.tar.gz (also https://github.com/hunspell/hunspell, tag v1.7.5)",
-   "sourceFile": "hunspell-1.7.5.tar.gz"
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file hunspell-1.7.6.tar.gz (also https://github.com/hunspell/hunspell, tag v1.7.6)",
+   "sourceFile": "hunspell-1.7.6.tar.gz"
+  },
+  {
+   "name": "FFmpeg",
+   "version": "9.1",
+   "license": "LGPL-2.1-or-later (GNU Lesser General Public License 2.1 or later)",
+   "where": "libavcodec.so, libavformat.so, libavutil.so, libswresample.so, libswscale.so inside the APK (audio and video in the editor, through Qt Multimedia's FFmpeg plugin). Built from FFmpeg's source with the patches of tools/ffmpeg-patches, without GPL or non-free parts (packaging/android/android-ffmpeg.sh; its switches are in the build's configure.txt). Each library can be replaced by another build of FFmpeg 9 (an APK is a ZIP archive: the library replaced, the archive aligned and signed again), or the APK built anew from the source.",
+   "text": "ffmpeg.txt",
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file ffmpeg-9.1.tar.xz (also https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz)",
+   "sourceFile": "ffmpeg-9.1.tar.xz"
   },
   {
    "name": "OpenSSL",
-   "version": "3.5.9",
+   "version": "3.5.10",
    "license": "Apache-2.0 (Apache License 2.0)",
    "where": "libcrypto_3.so, libssl_3.so inside the APK (secure connections: File > Import > Web Page). Built from OpenSSL's source without changes (packaging/android/android-openssl.sh).",
    "text": "openssl.txt",
-   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file openssl-3.5.9.tar.gz (also https://github.com/openssl/openssl, tag openssl-3.5.9)",
-   "sourceFile": "openssl-3.5.9.tar.gz"
+   "source": "https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources, file openssl-3.5.10.tar.gz (also https://github.com/openssl/openssl, tag openssl-3.5.10)",
+   "sourceFile": "openssl-3.5.10.tar.gz"
   },
   {
    "name": "LLVM libc++ (the C++ runtime of Android's NDK)",
@@ -605,6 +659,54 @@
    "where": "the check of package signatures (Ed25519), compiled into the program's library",
    "text": "monocypher.txt",
    "source": "src/core/third_party/monocypher of the Quillbinder source; upstream: https://github.com/LoupVaillant/Monocypher, tag 4.0.3"
+  },
+  {
+   "name": "Botan",
+   "version": "3.14.1",
+   "license": "BSD-2-Clause",
+   "where": "the cryptography of the built-in encryption (OpenPGP, through RNP), compiled into the program's library (Android 0.100.0)",
+   "text": "botan.txt",
+   "source": "https://github.com/randombit/botan, tag 3.14.1 (commit 01af88c039fcfaedc418b1af4d6d3a139674e591); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "RNP (with sexpp)",
+   "version": "0.18.1",
+   "license": "BSD-2-Clause, BSD-3-Clause, Apache-2.0 and MIT parts",
+   "where": "the OpenPGP code of the built-in encryption, with its S-expression library sexpp, compiled into the program's library (Android 0.100.0)",
+   "text": "rnp.txt",
+   "source": "https://github.com/rnpgp/rnp, tag v0.18.1 (commit aad1892e4d8423398a0b973bd0a7e4544c359afc), and https://github.com/rnpgp/sexpp (commit c641a2f36520bab783657a58650d9fda548b9dec); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "json-c",
+   "version": "0.19",
+   "license": "MIT",
+   "where": "reading and writing JSON for RNP, compiled into the program's library (Android 0.100.0)",
+   "text": "json-c.txt",
+   "source": "https://github.com/json-c/json-c, tag json-c-0.19-20260627 (commit aa716cd8d663c976b99b0f30f102ee1d8ef63146); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "bzip2",
+   "version": "1.0.8",
+   "license": "bzip2 and libbzip2 license (BSD-style)",
+   "where": "reading bzip2-compressed OpenPGP data for RNP, compiled into the program's library (Android 0.100.0)",
+   "text": "bzip2.txt",
+   "source": "https://sourceware.org/bzip2/ (the sources as the libarchive project mirrors them: https://github.com/libarchive/bzip2, tag bzip2-1.0.8, commit 6a8690fc8d26c815e798c588f796eabe9d684cf0); built with MSVC by packaging/windows/win-crypto.sh"
+  },
+  {
+   "name": "QtKeychain",
+   "version": "0.18.0",
+   "license": "BSD-3-Clause (Modified BSD License)",
+   "where": "keeping the passwords of the built-in encryption in the system's key store, compiled into the program's library (Android: the Android Keystore) (Android 0.100.0)",
+   "text": "qtkeychain.txt",
+   "source": "https://github.com/frankosterfeld/qtkeychain, tag 0.18.0 (commit e86bc3cbb50b172be61ed857803a372412b6ad85); vendored in src/third_party/qtkeychain (README.txt there names its one change)"
+  },
+  {
+   "name": "EFF large word list",
+   "version": "2016",
+   "license": "CC-BY-3.0",
+   "where": "the words of the passphrases the built-in encryption suggests (7,776 English words), inside the program (0.99.0)",
+   "text": "eff-wordlist.txt",
+   "source": "https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt (Electronic Frontier Foundation), unchanged"
   },
   {
    "name": "English (United States) spelling dictionary",

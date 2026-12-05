@@ -439,9 +439,13 @@ static void windowPlace(MainWindow &w)
 {
     std::printf("== the window's place (item 89)\n");
     QScreen *sc = QGuiApplication::primaryScreen();
+#ifdef Q_OS_ANDROID
+    const bool small = true; // (Android 0.100.0) an app's window fills the tablet's screen, whatever its size
+#else
     const bool small = sc && sc->availableGeometry().width() < 1600;
+#endif
     check(w.isMaximized() == small,
-          QStringLiteral("the first start opens maximized on a screen narrower than 1600 px (screen %1 px wide)")
+          QStringLiteral("the first start opens maximized on a screen narrower than 1600 px, on Android always (screen %1 px wide)")
               .arg(sc ? sc->availableGeometry().width() : 0),
           QString::number(w.isMaximized()));
     w.showNormal();

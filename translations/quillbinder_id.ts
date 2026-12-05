@@ -294,6 +294,10 @@
         <translation>&lt;p&gt;Di sana semuanya tetap ada saat aplikasi dihapus, dan aplikasi File di tablet, aplikasi lain, serta komputer dapat mengaksesnya.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Aplikasi lain dengan akses ini juga dapat membacanya. Agar proyek tetap privat, aktifkan enkripsi: &lt;b&gt;Berkas &amp;gt; Opsi &amp;gt; Enkripsi&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android mengizinkan Quillbinder menggunakan folder ini.&lt;/p&gt;</translation>
     </message>
@@ -5218,6 +5222,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
         <translation>Transkripsi sedang berjalan. Batalkan untuk merekam, atau tunggu sampai selesai.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder tidak diizinkan menggunakan mikrofon. Izinkan di pengaturan Android: Aplikasi, Quillbinder, Izin.</translation>
     </message>
     <message>
         <source>No speech model is installed yet.</source>
@@ -23657,6 +23665,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Salinan program lain sedang memasang bagian-bagian program.</translation>
     </message>
     <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Bagian-bagian program tidak dapat dipasang: %1 tidak dapat ditulis.</translation>
+    </message>
+    <message>
         <source>Part &quot;%1&quot; is there already.</source>
         <translation>Bagian &quot;%1&quot; sudah ada.</translation>
     </message>
@@ -24663,6 +24675,17 @@ Teks yang Anda tulis dikumpulkan di bawah.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Teks yang Anda tulis muncul di sini.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder sedang merekam</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Transkripsi Ucapan tetap berjalan saat layar mati. Ketuk untuk membuka Quillbinder.</translation>
     </message>
 </context>
 <context>

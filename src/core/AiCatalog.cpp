@@ -301,6 +301,9 @@ QString releaseTag()
     // Windows 0.100.0: Windows' files are in a release of their own, v<version>-windows-<label> (the engine packages and the
     // dictionaries for Windows are published there); the Linux form would name Linux's release or none
     return QStringLiteral("v" QB_APP_VERSION "-windows") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
+#elif defined(Q_OS_ANDROID)
+    // Android 0.100.0 (to-do item 154): Android's files are in a release of their own, v<version>-android-<label>
+    return QStringLiteral("v" QB_APP_VERSION "-android") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
 #else
     return QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
 #endif
@@ -314,7 +317,15 @@ QString engineAsset(const QString &engineId)
         return engineId + QStringLiteral(".qbpkg");
     return engineId + QStringLiteral("-windows.qbpkg");
 #elif defined(Q_OS_ANDROID)
-    return engineId + QStringLiteral("-android.qbpkg");
+    // Android 0.100.0: a spelling dictionary has no libraries (one file for every tablet); the engine packages are built
+    // per kind of processor (-x86_64: the emulated tablets of the checks)
+    if (engineId.startsWith(QLatin1String("dictionary-")))
+        return engineId + QStringLiteral("-android.qbpkg");
+#if defined(Q_PROCESSOR_X86_64)
+    return engineId + QStringLiteral("-android-x86_64.qbpkg");
+#else
+    return engineId + QStringLiteral("-android-arm64.qbpkg");
+#endif
 #else
     return engineId + QStringLiteral(".qbpkg");
 #endif

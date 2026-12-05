@@ -21,7 +21,10 @@
 #include <QThread>
 #include <memory>
 #ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
+#include <QJniObject>
 #include <QStandardPaths>
+#include <QtCore/qcoreapplication_platform.h>
 #endif
 
 #include <algorithm>
@@ -831,7 +834,38 @@ PackageInfo inspect(const QString &file)
 
 namespace {
 
+#ifdef Q_OS_ANDROID
+// (Android 0.100.0, audit ANDROIDPKG-4) every APK of a version has its own build number (in Android's version code), and
+// a new APK of the same version may carry changed parts: the APK's stamp is the version, the version code and the time
+// Android installed it, so that each new APK copies and installs its own parts
+QString apkStamp()
+{
+    static const QString stamp = [] {
+        qint64 code = 0, updated = 0;
+        const QJniObject context = QNativeInterface::QAndroidApplication::context();
+        if (context.isValid()) {
+            QJniEnvironment env;
+            const QJniObject manager = context.callObjectMethod("getPackageManager", "()Landroid/content/pm/PackageManager;");
+            const QJniObject name = context.callObjectMethod("getPackageName", "()Ljava/lang/String;");
+            const QJniObject info = manager.isValid() && name.isValid()
+                ? manager.callObjectMethod("getPackageInfo", "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;",
+                                           name.object<jstring>(), jint(0))
+                : QJniObject();
+            if (env.checkAndClearExceptions() || !info.isValid()) {
+                qWarning("addons: the APK's version code cannot be read; the parts follow the version only");
+            } else {
+                code = info.getField<jint>("versionCode");
+                updated = info.getField<jlong>("lastUpdateTime");
+            }
+        }
+        return QStringLiteral(QB_APP_VERSION) + QLatin1Char('-') + QString::number(code) + QLatin1Char('-') + QString::number(updated);
+    }();
+    return stamp;
+}
+QString markerFor(const char *prefix) { return dataDir() + QLatin1Char('/') + QLatin1String(prefix) + apkStamp(); }
+#else
 QString markerFor(const char *prefix) { return dataDir() + QLatin1Char('/') + QLatin1String(prefix) + QStringLiteral(QB_APP_VERSION); }
+#endif
 
 // the package's manifest, read without unpacking it
 Manifest packageManifest(const QString &file)
@@ -940,8 +974,11 @@ bool installFolder(const QString &dir, const QString &marker, Mode mode, QString
         lock = std::make_unique<QLockFile>(lockFileName());
         lock->setStaleLockTime(30 * 60 * 1000);
         if (!lock->tryLock(10 * 60 * 1000)) {
+            // (audit ANDROIDCODE-4) a lock that cannot be made at all is a folder that cannot be written, not a second copy
             if (error)
-                *error = tr("Another copy of the program is installing the parts of the program.");
+                *error = lock->error() == QLockFile::LockFailedError
+                    ? tr("Another copy of the program is installing the parts of the program.")
+                    : tr("The parts of the program cannot be installed: %1 cannot be written.").arg(QDir::toNativeSeparators(dataDir()));
             return false;
         }
         if (!due())
@@ -1095,6 +1132,41 @@ QStringList builtinFolders()
         add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
     else
         add(launcher::appDir() + QStringLiteral("/builtin-addons"));
+#elif defined(Q_OS_ANDROID)
+    // Android 0.100.0 (item 145 on Android): the APK carries the parts in its assets (assets/builtin-addons). The installer
+    // reads a package as a file of the file system, which an asset is not: the packages are copied once per APK into
+    // the app's own folder, and installed from there as on Linux and Windows.
+    const QFileInfoList packages =
+        QDir(QStringLiteral("assets:/builtin-addons")).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
+    if (!packages.isEmpty()) {
+        const QString to = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/builtin-addons");
+        QFile stamp(to + QStringLiteral("/version.txt"));
+        const QByteArray want = apkStamp().toUtf8();   // (audit ANDROIDPKG-4) per APK, not per version
+        bool current = stamp.open(QIODevice::ReadOnly) && stamp.readAll().trimmed() == want;
+        stamp.close();
+        if (!current) {
+            QDir(to).removeRecursively();
+            bool copied = QDir().mkpath(to);
+            QStringList failed;
+            for (const QFileInfo &fi : packages)
+                if (!QFile::copy(fi.filePath(), to + QLatin1Char('/') + fi.fileName())) {
+                    copied = false;
+                    failed << fi.fileName();
+                }
+            if (copied && stamp.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                current = stamp.write(want + '\n') > 0;
+            stamp.close();
+            if (!current) {
+                // (audit ANDROIDCODE-6) a part that could not be copied (storage full ...) is never installed as if
+                // the parts were complete: no folder this time, the copy and the install come again at the next start
+                qWarning("addons: the parts of the APK could not be copied (%s); they are installed at a later start",
+                         qPrintable(failed.join(QStringLiteral(", "))));
+                QDir(to).removeRecursively();
+            }
+        }
+        if (current)
+            add(to);
+    }
 #endif
     return out;
 }

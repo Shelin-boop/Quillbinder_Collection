@@ -83,6 +83,7 @@ struct Folders
     QString backups;  // <Documents>/Quillbinder/Backups
     QString exports;  // <Documents>/Quillbinder/Exports: File > Export > Files
     QString notes;    // <Documents>/Quillbinder/Scratch Pad: the Scratch Pad's notes
+    QString transcriptions; // <Documents>/Quillbinder/Transcriptions: Speech Transcription's recordings and texts (0.100.0)
 };
 Folders foldersIn(const QString &documents);
 
@@ -130,6 +131,8 @@ bool saveAllNow(QMainWindow *window);
 // Call once the settings are read and before the main window is made (main.cpp): the folder settings (when the
 // access to the shared folders was given at an earlier start) and the dictionaries out of the APK.
 void tabletBeforeWindow();
+// Android 0.100.0 (item 112): the pen's barrel button, eraser and hovering from Android into PenInput (MobilePen.cpp)
+void registerPen();
 
 // Call once after the main window is shown (main.cpp): the question about the shared folders, the save when
 // Android puts the app away, the commands a tablet cannot have taken out of the menus.

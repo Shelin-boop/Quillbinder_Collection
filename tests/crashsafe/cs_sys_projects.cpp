@@ -179,7 +179,7 @@ void caseSP01()
     settle(800);
     check(welcome && w->project(), QStringLiteral("the welcome project opens"));
     if (!w->project()) {
-        delete w;
+        dropWindow(w);
         return;
     }
     shot(w, QStringLiteral("welcome"));
@@ -215,7 +215,7 @@ void caseSP01()
     checkCleanWindows(w);
     if (w->project())
         w->closeProject();
-    delete w;
+    dropWindow(w);
     if (v.isEmpty()) {
         for (const QString &sub : {QStringLiteral("changed"), QStringLiteral("closed")}) {
             QString fails;
@@ -289,7 +289,7 @@ void caseSP02()
         settle(300);
     }
     check(opened == expected, QStringLiteral("each one listed opens from File > Open Recent with its paragraph (%1 of %2)").arg(opened).arg(expected));
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-P03 changing the project format
@@ -305,6 +305,7 @@ void caseSP03()
     if (e)
         typeInto(e, QStringLiteral(" Written before the switch."));
     const QString scriv = ctx().work + QStringLiteral("/Switched.scriv");
+    formatQuestionLater(300, scriv);   // (a tablet asks the format first)
     fileDialogLater(400, scriv);
     chooseByMenu(w, QStringLiteral("saveAs"));
     settle(1500);
@@ -319,6 +320,7 @@ void caseSP03()
     settle(800);
     const QString backParent = ctx().work + QStringLiteral("/back");
     QDir().mkpath(backParent);
+    formatQuestionLater(300, backParent + QStringLiteral("/Back.qbx"));
     fileDialogLater(400, backParent + QStringLiteral("/Back.qbx"));
     chooseByMenu(w, QStringLiteral("saveAs"));
     settle(1500);
@@ -369,7 +371,7 @@ void caseSP03()
     check(texts.size() == 4 && equal == 4, QStringLiteral("the text is the same in all four (%1)").arg(opened.join(QLatin1String(", "))), want.right(80));
     if (w->project())
         finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-P04 a real Scrivener project, opened directly
@@ -445,7 +447,7 @@ void caseSP04()
     settle(1200);
     check(text.contains(QLatin1String("ann")) && text.contains(QLatin1String("laptop")), QStringLiteral("the lock message names user and computer"), text.left(200));
     check(w->project() == nullptr, QStringLiteral("\"No\" leaves the project closed"));
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-P05 switching projects with everything open
@@ -511,7 +513,7 @@ void caseSP05()
     fact(QStringLiteral("S-P05 Open Recent of a deleted project"), chosen ? (text.isEmpty() ? QStringLiteral("no message") : text.left(160)) : QStringLiteral("not in the list"));
     check(w->project() == nullptr, QStringLiteral("the missing project does not open"));
     check(!chosen || !text.isEmpty(), QStringLiteral("the missing project gives a message"), text);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-P06 project templates
@@ -544,7 +546,7 @@ void caseSP06()
     check(!mine.id.isEmpty(), QStringLiteral("File > Save as Template: the template is listed"));
     w->closeProject();
     if (mine.id.isEmpty()) {
-        delete w;
+        dropWindow(w);
         return;
     }
     const QString parent = ctx().work + QStringLiteral("/from-template");
@@ -595,7 +597,7 @@ void caseSP06()
     settle(300);
     if (w->project())
         w->closeProject();
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-P07 leaving with unsaved work
@@ -610,7 +612,7 @@ void caseSP07()
             MainWindow *w = openWindow(path);
             Project *p = w->project();
             if (!p) {
-                delete w;
+                dropWindow(w);
                 continue;
             }
             BinderItem *it = textItems(p).value(11);
@@ -628,7 +630,7 @@ void caseSP07()
             settle(1500);
             if (w->project())
                 w->closeProject();
-            delete w;
+            dropWindow(w);
             MainWindow *again = openWindow(path);
             Project *q = again->project();
             check(q && docText(q, itemByTitle(q, title)).contains(mark.trimmed()), QStringLiteral("%1, %2: the typed text is there").arg(fx, way));
@@ -744,7 +746,7 @@ void caseSB01()
     fact(QStringLiteral("S-B01 scenes made"), scene);
     check(got.startsWith(want.left(200)) || got == want, QStringLiteral("the tree equals the recorded one (3 parts, 12 chapters, scenes)"), firstDifference(want, got, 60));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-B02 moving items
@@ -809,7 +811,7 @@ void caseSB02()
     check(twice.isEmpty(), QStringLiteral("each item appears once"), twice.join(QLatin1String(", ")));
     shot(w, QStringLiteral("after-moves"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-B03 document commands on open documents
@@ -883,7 +885,7 @@ void caseSB03()
                 check(p->item(shown->id) != nullptr, QStringLiteral("after %1: the views show documents of the project").arg(c.what));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-B04 the Trash
@@ -963,7 +965,7 @@ void caseSB04()
     settle(600);
     check(p->trash()->children.isEmpty(), QStringLiteral("Project > Empty Trash"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-B05 labels, status, icons
@@ -1035,7 +1037,7 @@ void caseSB05()
     check(same == wantLabel.size(), QStringLiteral("labels and status kept after reopening (%1 of %2)").arg(same).arg(wantLabel.size()));
     shot(w, QStringLiteral("icons"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-B06 collections
@@ -1097,7 +1099,7 @@ void caseSB06()
             b->refreshCollections();
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-B07 document templates
@@ -1111,7 +1113,7 @@ void caseSB07()
     check(tf != nullptr, QStringLiteral("(FX-1 has a templates folder)"));
     if (!tf) {
         finishProject(w);
-        delete w;
+        dropWindow(w);
         return;
     }
     const QString templateTitle = tf->children.value(0) ? tf->children.value(0)->title : QString();
@@ -1137,7 +1139,7 @@ void caseSB07()
     settle(300);
     check(true, QStringLiteral("no crash after the template is gone"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-B08 a binder of 1,000 items
@@ -1180,7 +1182,7 @@ void caseSB08()
     fact(QStringLiteral("S-B08 50 items moved (ms)"), int(t.elapsed()));
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-B09 convert to folder and to file
@@ -1247,7 +1249,7 @@ void caseSB09()
         };
         compareModels(withoutType(before), withoutType(modelOf(p, false)), fx + QStringLiteral(" (only the kind and the typed text may differ)"));
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -1301,7 +1303,7 @@ void caseSB10()
         w = reopenWindow(w);
         check(w->project() && compareModels(want, modelOf(w->project(), false), fx) == 0, QStringLiteral("%1: the tree equals the model after reopening").arg(fx));
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -1358,7 +1360,7 @@ void caseSB11()
         w = reopenWindow(w);
         check(w->project() && count(titles.at(0)) == 3, QStringLiteral("%1: the snapshots are there after reopening").arg(fx));
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 

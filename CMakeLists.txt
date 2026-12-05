@@ -15,7 +15,7 @@ set(APP_VERSION "0.100.1")
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
 # APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
 set(APP_VERSION_WINDOWS "0.100.0")
-set(APP_VERSION_ANDROID "0.99.0")
+set(APP_VERSION_ANDROID "0.100.0")
 if(WIN32)
   set(APP_VERSION "${APP_VERSION_WINDOWS}")
 elseif(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Android" OR CMAKE_TOOLCHAIN_FILE MATCHES "/android_[^/]+/lib/cmake/Qt6/")
@@ -379,7 +379,7 @@ if(ANDROID)
   # with two fingers. Only this program contains it (src/android is in none of the libraries).
   target_sources(${APP_ID} PRIVATE src/android/Mobile.h src/android/MobileBars.cpp src/android/MobileTouch.cpp
     src/android/MobileHandles.cpp src/android/MobileFiles.cpp src/android/MobileStart.cpp
-    src/android/MobileOpen.cpp src/android/MobileCare.cpp)
+    src/android/MobileOpen.cpp src/android/MobileCare.cpp src/android/MobilePen.cpp)
   # (Android 0.93.0: MobileWindows.cpp, the guard for new windows while the keyboard program calls, a fault of
   # Qt 6.12.0 repaired in Qt 6.12.1, is gone, and with it the program's own use of Qt's private headers.)
   string(REPLACE "." ";" QB_VERSION_PARTS "${APP_VERSION}")
@@ -467,8 +467,10 @@ endif()
 
 # 0.99.0: libqbai, the wrapper inside the AI engine package (addons/ai-engine): built when the engine's libraries are there
 # (tools/get-ai-engine.sh). The program does not link it (it opens it with QLibrary). Windows 0.100.0: also on Windows,
-# against the packs of packaging/windows/win-ai-engine.sh and win-espeak.sh.
-if((UNIX AND NOT APPLE AND NOT ANDROID) OR WIN32)
+# against the packs of packaging/windows/win-ai-engine.sh and win-espeak.sh. Android 0.100.0: also on Android, against the
+# packs of packaging/android/android-ai-engine.sh and android-espeak.sh (the environment's QB_AI_ENGINE_DIR, QB_ESPEAK_DIR);
+# packaging/android/android-engines.sh packs them, they are no part of the APK.
+if((UNIX AND NOT APPLE) OR WIN32)
   add_subdirectory(engines/qbai)
   # 0.100.0: libqbkokoro (Read Aloud's Kokoro for low-end computers): built when espeak-ng is there (tools/get-espeak.sh)
   add_subdirectory(engines/kokoro)
@@ -514,6 +516,13 @@ if(ANDROID)
     message(STATUS "Android: OpenSSL inside the APK: ${QB_ANDROID_OPENSSL}")
   endif()
   target_link_libraries(${APP_ID} PRIVATE Qt6::Network) # (android/MobileStart.cpp tells in the log whether https works)
+  # Android 0.100.0: Speech Transcription and Media Playback are parts (packages installed from assets/builtin-addons) whose
+  # libraries need Qt Multimedia; an add-on cannot bring Qt's own libraries into the app's library folder, so the APK
+  # carries Qt Multimedia (androiddeployqt takes it, and its plug-ins, from the program's link)
+  if(TARGET Qt6::Multimedia)
+    target_link_libraries(${APP_ID} PRIVATE Qt6::Multimedia)
+    message(STATUS "Android: Qt Multimedia inside the APK (for the parts Speech Transcription and Media Playback)")
+  endif()
 endif()
 
 # Tests (headless round-trip checks)
@@ -536,6 +545,11 @@ if(ANDROID AND QB_ANDROID_SYSTEM_TEST)
   # Android (2026-11-14): the system test as an app for the emulated tablet (tests/android; asked for by the
   # system test's workflow with -DQB_ANDROID_SYSTEM_TEST=ON, together with the test switches)
   add_subdirectory(tests/android)
+endif()
+if(ANDROID AND QB_ANDROID_SUITES)
+  # Android 0.100.0: the full test's suites as an app for the emulated tablet (tests/android/suites; asked for by
+  # packaging/android/android-tests.sh with -DQB_ANDROID_SUITES=ON -DQB_BUILD_TESTS=OFF -DQB_BUILD_TOOLS=OFF)
+  add_subdirectory(tests/android/suites)
 endif()
 
 # Developer tools (not installed)

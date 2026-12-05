@@ -16,8 +16,16 @@ the Android build needs:
   <extra>/libtiff/qt_attribution.json, COPYRIGHT   qtimageformats v6.12.1, src/3rdparty/libtiff
   <extra>/libcxx/LICENSE.TXT                       llvm-project llvmorg-21.1.0, libcxx (NDK r30's C++ runtime is LLVM 21;
                                                    the text is the same as 18.1.8's of NDK r27c)
-  <extra>/openssl/LICENSE.txt                      openssl openssl-3.5.9
+  <extra>/openssl/LICENSE.txt                      openssl openssl-3.5.10
+  <extra>/<id>/qt_attribution.json, the files it names, COPYRIGHTS (Android 0.100.0: Qt Multimedia's own parts)
+                                                   qtmultimedia v6.12.1, src/3rdparty/<id> for pffft, eigen,
+                                                   resonance-audio, signalsmith-stretch, dr_libs
+  <extra>/ffmpeg/COPYING.LGPLv2.1, LICENSE.md       FFmpeg n9.1 (the project's own build in the APK, to-do item 120)
   (all from raw.githubusercontent.com/<project>/<repository>/<tag>/<path>)
+
+Android 0.100.0: the crypto parts (Botan, RNP with sexpp, json-c, bzip2, QtKeychain, the EFF word list) come from the
+Windows list as the program carries them there; Qt Multimedia is in the APK (the microphone of Speech Transcription,
+the media in the editor) with Qt's FFmpeg plug-in, which uses the project's FFmpeg 9.1 (packaging/android/android-ffmpeg.sh).
 
 Which of Qt's third-party parts the Android build carries is Qt's own statement: the SBOM that comes with the build
 (<Qt for Android>/sbom/qtbase-6.12.0.spdx and qtimageformats-6.12.0.spdx; the Android workflow keeps the package
@@ -48,8 +56,12 @@ SBOM = [
     "psl-data", "libpsl", "rhi-miniengine-d3d12-mipmap", "opengl-headers", "opengl-es2-headers", "grayraster",
     "smooth-scaling-algorithm", "xserverhelper", "aglfn", "xsvg", "vulkanmemoryallocator", "emoji-segmenter",
     "webgradients", "icc-srgb-color-profile", "md4c", "vulkan-xml-spec", "libtiff", "libwebp",
+    # (Android 0.100.0) Qt Multimedia's: "Multimedia_Attribution_dr_libs", "BundledResonanceAudio" with its
+    # "_Attribution_pffft" and "_Attribution_eigen", "FFmpegMediaPluginImplPrivate_Attribution_signalsmith-stretch"
+    "dr_libs", "resonance-audio", "pffft", "eigen", "signalsmith-stretch",
 ]
-NOT_ON_ANDROID = {"qt-zlib.txt", "qt-d3d12memoryallocator.txt", "qt-wintab.txt", "zlib.txt", "msvc-runtime.txt"}
+NOT_ON_ANDROID = {"qt-zlib.txt", "qt-d3d12memoryallocator.txt", "qt-wintab.txt", "zlib.txt", "msvc-runtime.txt",
+                  "dirent.txt"}
 WHERE = {  # the Windows list's places -> the APK's
     "Qt6Core.dll": "libQt6Core (inside the APK)",
     "Qt6Gui.dll (and the Windows platform plugin qwindows.dll, image plugins)":
@@ -68,6 +80,19 @@ WHERE = {  # the Windows list's places -> the APK's
     "dictionaries/en_GB.aff, en_GB.dic": "en_GB.aff, en_GB.dic (the APK's assets, copied into the app's data folder)",
     "dictionaries/de_DE, de_AT, de_CH (.aff, .dic)":
         "de_DE, de_AT, de_CH (.aff, .dic; the APK's assets, copied into the app's data folder)",
+    # (Android 0.100.0) the built-in encryption, as on Linux and Windows (packaging/android/android-crypto.sh)
+    "the cryptography of the built-in encryption (OpenPGP, through RNP), compiled into quillbinder.exe (0.99.0)":
+        "the cryptography of the built-in encryption (OpenPGP, through RNP), compiled into the program's library (Android 0.100.0)",
+    "the OpenPGP code of the built-in encryption, with its S-expression library sexpp, compiled into quillbinder.exe (0.99.0)":
+        "the OpenPGP code of the built-in encryption, with its S-expression library sexpp, compiled into the program's "
+        "library (Android 0.100.0)",
+    "reading and writing JSON for RNP, compiled into quillbinder.exe (0.99.0)":
+        "reading and writing JSON for RNP, compiled into the program's library (Android 0.100.0)",
+    "reading bzip2-compressed OpenPGP data for RNP, compiled into quillbinder.exe (0.99.0)":
+        "reading bzip2-compressed OpenPGP data for RNP, compiled into the program's library (Android 0.100.0)",
+    "keeping the passwords of the built-in encryption in the system's key store, linked into quillbinder.exe (Windows: Credential Manager) (0.99.0)":
+        "keeping the passwords of the built-in encryption in the system's key store, compiled into the program's "
+        "library (Android: the Android Keystore) (Android 0.100.0)",
 }
 
 
@@ -98,9 +123,10 @@ def main():
             continue
         c = dict(c)
         if c["text"] == "qt.txt":
-            c["where"] = ("libQt6Core, libQt6Gui, libQt6Widgets, libQt6Network, libQt6Xml, libQt6Svg, libQt6PrintSupport "
-                          "(libraries inside the APK; Qt PDF: below), Qt's plugins (the Android platform "
-                          "plugin, styles, image formats, icon engine, TLS, network information) and Qt's Java part (in "
+            c["where"] = ("libQt6Core, libQt6Gui, libQt6Widgets, libQt6Network, libQt6Xml, libQt6Svg, libQt6PrintSupport, "
+                          "libQt6Concurrent, libQt6Multimedia (libraries inside the APK; Qt PDF: below), Qt's plugins (the "
+                          "Android platform plugin, styles, image formats, icon engine, TLS, network information, Qt "
+                          "Multimedia's Android and FFmpeg plugins) and Qt's Java part (in "
                           "the APK's classes). The libraries are The Qt Company's own build for Android, unchanged; each "
                           "can be replaced by another build of the same version (an APK is a ZIP archive: the library "
                           "replaced, the archive aligned and signed again), or the APK built anew from the source.")
@@ -135,6 +161,31 @@ def main():
         comp(after, f"{item['Name']} (in Qt)", item.get("Version", ""), item["License"], where,
              add_text(f"qt-{pid}.txt", "\n".join(lines)), f"the Qt source, file {qtsrc}", qtsrc)
         have.add(pid)
+    # ---- (Android 0.100.0) Qt Multimedia's own third-party parts (Qt's attribution files: Id, Name, Version, License,
+    # the license files they name, and the copyright lines, inline or in COPYRIGHTS)
+    after = "qt-libtiff.txt"
+    for pid, where in (("dr_libs", "libQt6Multimedia (inside the APK; reading WAV files)"),
+                       ("resonance-audio", "libQt6Multimedia (inside the APK; spatial audio)"),
+                       ("pffft", "libQt6Multimedia (inside the APK; spatial audio)"),
+                       ("eigen", "libQt6Multimedia (inside the APK; spatial audio)"),
+                       ("signalsmith-stretch", "Qt Multimedia's FFmpeg plugin (inside the APK; playback at other speeds)")):
+        item = json.loads(read(os.path.join(EXTRA, pid, "qt_attribution.json")), strict=False)
+        files = item.get("LicenseFiles") or [item.get("LicenseFile")]
+        copyright_ = item.get("Copyright") or ""
+        if not copyright_ and item.get("CopyrightFile"):
+            copyright_ = read(os.path.join(EXTRA, pid, item["CopyrightFile"])).strip()
+        lines = [item["Name"]]
+        if item.get("Version"):
+            lines.append("Version: " + item["Version"])
+        if item.get("Homepage"):
+            lines.append("Homepage: " + item["Homepage"])
+        lines += ["", copyright_]
+        for f in files:
+            lines += ["", read(os.path.join(EXTRA, pid, f))]
+        comp(after, f"{item['Name']} (in Qt Multimedia)", item.get("Version", ""), item["License"], where,
+             add_text(f"qt-{pid}.txt", "\n".join(lines)), f"the Qt source, file {qtsrc}", qtsrc)
+        after = f"qt-{pid}.txt"
+        have.add(pid)
     missing = [p for p in SBOM if p not in have]
     extra = sorted(have - set(SBOM))
     if missing:
@@ -142,15 +193,27 @@ def main():
     if extra:
         sys.exit("parts listed here that Qt's list of its Android build does not name: " + ", ".join(extra))
 
+    # ---- (Android 0.100.0, to-do item 120) FFmpeg 9.1, the project's own build in place of Qt Multimedia's
+    comp("hunspell.txt", "FFmpeg", "9.1", "LGPL-2.1-or-later (GNU Lesser General Public License 2.1 or later)",
+         "libavcodec.so, libavformat.so, libavutil.so, libswresample.so, libswscale.so inside the APK (audio and video "
+         "in the editor, through Qt Multimedia's FFmpeg plugin). Built from FFmpeg's source with the patches of "
+         "tools/ffmpeg-patches, without GPL or non-free parts (packaging/android/android-ffmpeg.sh; its switches are in "
+         "the build's configure.txt). Each library can be replaced by another build of FFmpeg 9 (an APK is a ZIP "
+         "archive: the library replaced, the archive aligned and signed again), or the APK built anew from the source.",
+         add_text("ffmpeg.txt", "FFmpeg 9.1\nCopyright (c) the FFmpeg developers\nhttps://ffmpeg.org\n\n"
+                  + read(os.path.join(EXTRA, "ffmpeg", "LICENSE.md")) + "\n\n"
+                  + read(os.path.join(EXTRA, "ffmpeg", "COPYING.LGPLv2.1"))),
+         f"{SOURCES}, file ffmpeg-9.1.tar.xz (also https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz)", "ffmpeg-9.1.tar.xz")
+
     # ---- OpenSSL, the NDK's C++ runtime, the Java libraries
-    comp("hunspell.txt", "OpenSSL", "3.5.9", "Apache-2.0 (Apache License 2.0)",
+    comp("ffmpeg.txt", "OpenSSL", "3.5.10", "Apache-2.0 (Apache License 2.0)",
          "libcrypto_3.so, libssl_3.so inside the APK (secure connections: File > Import > Web Page). Built from "
          "OpenSSL's source without changes (packaging/android/android-openssl.sh).",
-         add_text("openssl.txt", "OpenSSL 3.5.9\nCopyright (c) 1998-2026 The OpenSSL Project Authors\n"
+         add_text("openssl.txt", "OpenSSL 3.5.10\nCopyright (c) 1998-2026 The OpenSSL Project Authors\n"
                   "Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson\nhttps://www.openssl-library.org\n\n"
                   + read(os.path.join(EXTRA, "openssl", "LICENSE.txt"))),
-         f"{SOURCES}, file openssl-3.5.9.tar.gz (also https://github.com/openssl/openssl, tag openssl-3.5.9)",
-         "openssl-3.5.9.tar.gz")
+         f"{SOURCES}, file openssl-3.5.10.tar.gz (also https://github.com/openssl/openssl, tag openssl-3.5.10)",
+         "openssl-3.5.10.tar.gz")
     comp("openssl.txt", "LLVM libc++ (the C++ runtime of Android's NDK)", "NDK r30 (LLVM 21)",
          "Apache-2.0 WITH LLVM-exception (older parts: University of Illinois/NCSA Open Source License, MIT License)",
          "libc++_shared.so inside the APK, unchanged from the NDK",
@@ -194,8 +257,9 @@ def main():
         common.append({"name": c["name"], "text": win_text(c["text"])})
     index = {
         "note": "Made by packaging/android/collect-licenses-android.py from the Windows list (the same Qt " + QT_VERSION
-                + "), Qt's own list of the parts of its Android build (its SBOM), OpenSSL 3.5.9, the NDK's C++ runtime "
-                "and the Java libraries Gradle put into the APK (sources pinned in the script).",
+                + "), Qt's own list of the parts of its Android build (its SBOM), Qt Multimedia's parts, FFmpeg 9.1, "
+                "OpenSSL 3.5.10, the NDK's C++ runtime and the Java libraries Gradle put into the APK (sources pinned in "
+                "the script).",
         "components": components,
         "commonLicenses": common,
     }

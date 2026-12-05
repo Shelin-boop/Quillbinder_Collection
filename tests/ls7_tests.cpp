@@ -32,6 +32,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLabel>
+#include <QPointer>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMainWindow>
@@ -726,7 +727,7 @@ static void testDialogs(FakeLiveSyncControl &fake)
         unpaired.name = QStringLiteral("Stranger");
         unpaired.paired = false;
         fake.found = {unpaired};
-        JoinDialog *jd = showJoinDialog(nullptr);
+        QPointer<JoinDialog> jd = showJoinDialog(nullptr); // (Android 0.100.0) it closes itself and goes when the copy is whole
         settle(100);
         auto *tree = child<QTreeWidget>(jd, "joinTree");
         check(!jd->isModal() && tree->topLevelItemCount() == 2, QStringLiteral("join: the paired host's project and the unpaired device are listed"));
@@ -756,7 +757,7 @@ static void testDialogs(FakeLiveSyncControl &fake)
         check(child<QLabel>(jd, "joinNote")->text().contains(QLatin1String("no space left")), QStringLiteral("join: ... and the reason is still there after the list was read again"));
         emit fake.joinFinished(QStringLiteral("pr1"), true, QStringLiteral("/tmp/replica/x.quillbinder"));
         settle(30);
-        check(opened == QLatin1String("/tmp/replica/x.quillbinder") && !jd->isVisible(), QStringLiteral("join: when the copy is whole the project is opened and the window goes"));
+        check(opened == QLatin1String("/tmp/replica/x.quillbinder") && (!jd || !jd->isVisible()), QStringLiteral("join: when the copy is whole the project is opened and the window goes"));
     }
     // ---- hosted projects
     {

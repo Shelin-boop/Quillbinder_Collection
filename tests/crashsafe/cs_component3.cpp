@@ -825,7 +825,7 @@ void caseC25()
         check(false, QStringLiteral("(saved in Scrivener format)"), err);
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ C-26 speech logic, models, downloads
@@ -1504,7 +1504,7 @@ void caseC33()
             MainWindow *w = openWindow(path);
             w->closeProject();
             settle(300);
-            delete w;
+            dropWindow(w);
         }
         const auto before = digestOf(folder, skip);
         QStringList changes;
@@ -1520,7 +1520,7 @@ void caseC33()
                 qputenv("QB_DEVICE_NAME", "second-computer");
             w->closeProject();
             settle(300);
-            delete w;
+            dropWindow(w);
             changes = digestChanges(before, digestOf(folder, skip));
             if (!changes.isEmpty())
                 break;
@@ -1546,7 +1546,7 @@ void caseC33()
     const QString shownId = shown ? shown->id : QString();
     w->closeProject();
     settle(300);
-    delete w;
+    dropWindow(w);
     const QStringList own = QDir(settings).entryList({QStringLiteral("ui-*.json")}, QDir::Files);
     if (!own.isEmpty()) {
         QFile::rename(settings + QLatin1Char('/') + own.first(), settings + QStringLiteral("/ui.json"));
@@ -1558,7 +1558,7 @@ void caseC33()
               now ? now->title : QStringLiteral("none"));
         w2->closeProject();
         settle(300);
-        delete w2;
+        dropWindow(w2);
     }
 }
 

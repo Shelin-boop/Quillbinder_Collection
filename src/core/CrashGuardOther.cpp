@@ -2,8 +2,8 @@
 // Systems other than Linux and Windows (W1 of the port, 2026-11-07; Windows has its own file
 // since W2, CrashGuardWin.cpp): the parts that need no system calls. No crash or freeze reports,
 // no watchdog, no check for sessions that ended unexpectedly.
-// Android (A0, 2026-11-14): this file too (Qt defines Q_OS_LINUX there; see CrashGuard.cpp).
-#if (!defined(Q_OS_LINUX) || defined(Q_OS_ANDROID)) && !defined(Q_OS_WIN)
+// Android (A0, 2026-11-14 to Android 0.95.0) used this file too; since Android 0.100.0 it has its own, CrashGuardAndroid.cpp.
+#if !defined(Q_OS_LINUX) && !defined(Q_OS_WIN)
 #include "AppInfo.h"
 #include "core/Paths.h"
 

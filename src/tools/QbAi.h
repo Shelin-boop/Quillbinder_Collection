@@ -42,6 +42,8 @@ extern "C" {
 /* the library's file name inside the package's engine/lib folder (Linux; Windows: qbai.dll) */
 #define QBAI_LIBRARY_LINUX "libqbai.so.1"
 #define QBAI_LIBRARY_WINDOWS "qbai.dll"
+/* Android 0.100.0: Android keeps no version in a library's file name */
+#define QBAI_LIBRARY_ANDROID "libqbai.so"
 
 enum qbai_status {
     QBAI_OK = 0,

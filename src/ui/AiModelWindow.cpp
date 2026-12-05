@@ -184,6 +184,12 @@ AiModelWindow *AiModelWindow::open(const QStringList &kinds, QWidget *parent, co
         w = new AiModelWindow(kinds, parent ? parent->window() : nullptr);
         w->setAttribute(Qt::WA_DeleteOnClose);
         windows.insert(key, w);
+        // (Android 0.100.0) a window opened from a dialog closes when the dialog ends, while the dialog is still whole: as
+        // its child it was hidden in the dialog's own destruction, and Android then gave the focus back to the dialog half
+        // gone (the system test's S-J10: Play in the pronunciation window without the engine, a crash in
+        // QDialog::setDefault). It went with the dialog before as well.
+        if (auto *owner = qobject_cast<QDialog *>(w->parentWidget()))
+            QObject::connect(owner, &QDialog::finished, w, &QWidget::close);
     }
     w->refresh();
     if (!select.isEmpty())

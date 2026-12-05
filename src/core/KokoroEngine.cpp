@@ -32,6 +32,8 @@ QString kokoroLibrary()
         return QString();
 #if defined(Q_OS_WIN)
     const QString f = libDir(p) + QLatin1Char('/') + QLatin1String(QBKOKORO_LIBRARY_WINDOWS);
+#elif defined(Q_OS_ANDROID)
+    const QString f = libDir(p) + QLatin1Char('/') + QLatin1String(QBKOKORO_LIBRARY_ANDROID);
 #else
     const QString f = libDir(p) + QLatin1Char('/') + QLatin1String(QBKOKORO_LIBRARY_LINUX);
 #endif
@@ -61,6 +63,10 @@ QString kokoroOnnxRuntime()
     if (p.usable()) {
 #if defined(Q_OS_WIN)
         const QString f = libDir(p) + QStringLiteral("/onnxruntime.dll");
+        if (QFileInfo::exists(f))
+            return f;
+#elif defined(Q_OS_ANDROID)
+        const QString f = libDir(p) + QStringLiteral("/libonnxruntime.so");   // (Android 0.100.0: the AAR's library)
         if (QFileInfo::exists(f))
             return f;
 #else

@@ -334,7 +334,7 @@ void caseSW15()
             }
             w->closeProject();
         }
-        delete w;
+        dropWindow(w);
         settle(300);
     }
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
@@ -661,7 +661,7 @@ void caseSW15()
         Q_UNUSED(scratchText);
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W18 quote conversion
@@ -779,7 +779,7 @@ void caseSW18()
                 compareModels(m, modelOf(w->project(), true), QStringLiteral("S-W18 Scrivener format, reopened after the conversion"));
             w->closeProject();
         }
-        delete w;
+        dropWindow(w);
         settle(300);
     }
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
@@ -873,7 +873,7 @@ void caseSW18()
     }
     // the large project: time and feedback (U-10)
     finishProject(w);
-    delete w;
+    dropWindow(w);
     {
         MainWindow *big = openWindow(fixtureCopy(QStringLiteral("fx2-qb")));
         if (big->project()) {
@@ -956,7 +956,7 @@ void caseSI11()
                   planted.isEmpty() ? QStringLiteral("(no snapshot file to copy)") : QString());
             w->closeProject();
         }
-        delete w;
+        dropWindow(w);
         settle(300);
     }
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
@@ -1020,7 +1020,7 @@ void caseSI11()
         check(snapshots::list(p, it->id).size() == 1, QStringLiteral("a new snapshot works afterwards"));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-L06 settings for one project
@@ -1263,7 +1263,7 @@ void caseSL06()
         AppSettings::instance().load();
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-R01 recording with the fake engine
@@ -1591,7 +1591,7 @@ void caseSR01()
         check(!w->isVisible() && ms < 70000 && wavSeconds(wavOfText(file)) >= 2.0,
               QStringLiteral("quit while recording: the window closes within a minute, the sound recorded before is in the file"), QString::number(wavSeconds(wavOfText(file))));
     }
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-D01 autosave while typing on the large project
@@ -1619,7 +1619,7 @@ void caseSD01()
         fact(QStringLiteral("S-D01 %1 opened in").arg(var.fixture), QStringLiteral("%1 s").arg(ot.elapsed() / 1000.0, 0, 'f', 1));
         Project *p = w->project();
         if (!p) {
-            delete w;
+            dropWindow(w);
             continue;
         }
         // a 2,000-word document
@@ -1631,7 +1631,7 @@ void caseSD01()
             it = textItems(p).value(100);
         TextEditor *e = showDoc(w, it);
         if (!e) {
-            delete w;
+            dropWindow(w);
             continue;
         }
         QTextCursor c(e->document());
@@ -1664,7 +1664,7 @@ void caseSD01()
                   again ? firstDifference(typed, back) : QStringLiteral("no item titled \"%1\"").arg(title));
             w->closeProject();
         }
-        delete w;
+        dropWindow(w);
         settle(500);
     }
     std::fflush(stderr);

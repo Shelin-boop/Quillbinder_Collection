@@ -491,11 +491,65 @@ QString notOnThisPlatform(const QString &caseId)
     // 0.99.0: Live Sync between real programs clicks in them through the driver, a library loaded by LD_PRELOAD
     if (caseId.startsWith(QLatin1String("S-F")))
         return QStringLiteral("the driver of real programs (LD_PRELOAD)");
+    if (caseId.startsWith(QLatin1String("A-")))
+        return QStringLiteral("a case of Android's own");
     return list.value(caseId);
-#else
-    // Windows 0.100.0: the cases of Windows' own (cs_win0100.cpp)
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.100.0, one harness) what rests on the real program as a second process (a tablet app cannot start one:
+    // A-K01 and A-H01 end the app from outside instead), LD_PRELOAD, root, mounts, POSIX permissions and links, shell
+    // scripts, the X server's keys and mouse, or a Linux build of a stand-in
+    static const QMap<QString, QString> list = {
+        {QStringLiteral("C-23"), QStringLiteral("mounts and permissions of folders")},
+        {QStringLiteral("C-34"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-35"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-36"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-38"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-39"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-40"), QStringLiteral("symbolic links and permissions")},
+        {QStringLiteral("C-43"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("S-D06"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("S-N01"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("S-I12"), QStringLiteral("POSIX permissions and shell scripts")},
+        {QStringLiteral("S-A04"), QStringLiteral("shell scripts as helper programs")},
+        {QStringLiteral("S-A05"), QStringLiteral("shell scripts as helper programs")},
+        {QStringLiteral("S-W17"), QStringLiteral("the X server's key table")},
+        {QStringLiteral("U-20"), QStringLiteral("shell scripts as helper programs")},
+        {QStringLiteral("S-I13"), QStringLiteral("the X server's mouse (xdotool)")},
+        {QStringLiteral("U-30"), QStringLiteral("the X server's mouse (xdotool)")},
+        {QStringLiteral("S-A08"), QStringLiteral("the Translation Helper's stand-in engine is built for Linux (tests/crashsafe/tp-standin); A-A01 installs the real add-on")},
+        {QStringLiteral("S-A09"), QStringLiteral("the part's package carries the Linux plug-in of Scratch Pad")},
+        // (Android 0.100.0, the first full runs on the tablets)
+        {QStringLiteral("S-A10"), QStringLiteral("the dictionary's package is made with tools/make-package.py (no Python on a tablet)")},
+        {QStringLiteral("S-Z05"), QStringLiteral("GnuPG (gpg) makes the keys of other kinds; there is none on a tablet")},
+        {QStringLiteral("S-R07"), QStringLiteral("the Transcription Model checks a model file in a second process of the program, which an app cannot start (to-do 161)")},
+        {QStringLiteral("S-S03"), QStringLiteral("an upright window needs the tablet turned: an app's window fills the screen (the small interface's sizes: qb_mobile_fit_tests)")},
+    };
+    // (Android 0.100.0) the Read Aloud and model cases rest on the fake AI engine, a test library of the Linux build
+    // (tests/fake-ai-engine) that the tablet's app does not carry (to-do 160); the AI functions on a tablet: the user's check
+    static const QStringList fakeEngine = {QStringLiteral("S-J01"), QStringLiteral("S-J03"),
+                                           QStringLiteral("S-J04"), QStringLiteral("S-J05"), QStringLiteral("S-J07"),
+                                           QStringLiteral("S-J08"), QStringLiteral("S-J09"), QStringLiteral("S-J10"),
+                                           QStringLiteral("S-G05")};
+    // (S-J10 found a crash on the tablet without the engine, fixed in AiModelWindow::open and checked by v0100f on every
+    // system; its other checks need the fake engine)
+    if (fakeEngine.contains(caseId))
+        return QStringLiteral("the fake AI engine, a test library of the Linux build, is not in the tablet's app");
+    // the encrypted forms of the cases above (C-34e ...) for the same reason
+    if (caseId.endsWith(QLatin1Char('e')) && list.contains(caseId.chopped(1)))
+        return list.value(caseId.chopped(1));
+    if (caseId.startsWith(QLatin1String("X-")))
+        return QStringLiteral("the real program as a second process (a tablet app cannot start one)");
+    if (caseId.startsWith(QLatin1String("S-F")))
+        return QStringLiteral("the driver of real programs (LD_PRELOAD)");
     if (caseId.startsWith(QLatin1String("W-")))
         return QStringLiteral("a case of Windows' own");
+    return list.value(caseId);
+#else
+    // Windows 0.100.0: the cases of Windows' own (cs_win0100.cpp); Android 0.100.0: Android's own (cs_android.cpp)
+    if (caseId.startsWith(QLatin1String("W-")))
+        return QStringLiteral("a case of Windows' own");
+    if (caseId.startsWith(QLatin1String("A-")))
+        return QStringLiteral("a case of Android's own");
     return QString();
 #endif
 }

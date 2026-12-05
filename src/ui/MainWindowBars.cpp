@@ -398,7 +398,7 @@ void MainWindow::createMenus()
     add(view, {"", "zoomIn", "zoomOut", "zoomReset", "zoomInspectorPerTab", "", "composition", "fullScreen", ""});
     // 0.99.0 (item 122): the small interface; on Android the choice Full, Small or Automatic (the other systems: a check item)
 #ifdef Q_OS_ANDROID
-    QMenu *smallMenu = view->addMenu(tr("S&mall Interface"));
+    QMenu *smallMenu = view->addMenu(tr("Sm&all Interface")); // (Android 0.100.0) the same letter as the check item of the other systems: "m" is Composition Mode's
     add(smallMenu, {"smallChoiceFull", "smallChoiceSmall", "smallChoiceAuto"});
 #else
     add(view, {"smallInterface"});

@@ -564,7 +564,7 @@ public:
             return false;
         }
         m_recording = true;
-        setKeep(true);
+        setKeep(true, !wavFile.isEmpty());
         m_busy = true;
         watchStart();
         QMetaObject::invokeMethod(m_worker, "prepare", Qt::QueuedConnection, Q_ARG(speech::EngineSettings, s), Q_ARG(int, m_run));
@@ -948,17 +948,22 @@ private:
         m_runClock.invalidate();
     }
 
-    void setKeep(bool on)
+    // Android 0.100.0 (audit ANDROIDPKG-1): "recording" uses the microphone, "transcribing" a file does not; Android's
+    // foreground service asks for the microphone's service type only for the first
+    void setKeep(bool on, bool file = false)
     {
         if (m_keeping == on || !m_host)
             return;
         m_keeping = on;
-        m_host->keepRunning(QStringLiteral("recording"), on);   // tool interface 1.3: the computer is kept awake
+        if (on)
+            m_keepReason = file ? QStringLiteral("transcribing") : QStringLiteral("recording");
+        m_host->keepRunning(m_keepReason, on);   // tool interface 1.3: the computer is kept awake
     }
 
     Holder m_holder;
     qb::tools::ToolHost *m_host = nullptr;
     bool m_keeping = false;
+    QString m_keepReason = QStringLiteral("recording");
     QThread m_thread;
     Worker *m_worker = nullptr;
     EngineSettings m_s;

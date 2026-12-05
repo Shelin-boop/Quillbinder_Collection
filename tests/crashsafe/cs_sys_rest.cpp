@@ -150,7 +150,7 @@ void caseSA01()
     BinderItem *again = p ? itemByTitle(p, title) : nullptr;
     check(again && runsOf(p->docs()->text(again->id)) == runs, QStringLiteral("the script elements are kept after reopening"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-A02 writing tools
@@ -181,7 +181,7 @@ void caseSA02()
     w->closeProject();
     settle(400);
     checkCleanWindows(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-A03 installing and managing add-ons
@@ -236,7 +236,7 @@ void caseSA03()
     }
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-A04 bibliography and citations
@@ -275,7 +275,7 @@ void caseSA04()
     as.citationsApp.clear();
     as.save();
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-A05 the Help menu
@@ -313,7 +313,7 @@ void caseSA05()
     // the planted report is no crash of this case: it goes before the verify step looks (shakedown 2026-11-09)
     QFile::remove(crash::reportDir() + QStringLiteral("/crash-2026-11-09-10-00-00-1234.txt"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-D02 files changed outside the program
@@ -373,7 +373,7 @@ void caseSD02()
         w = reopenWindow(w);
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-D03 folder and disk problems through the user interface
@@ -416,7 +416,7 @@ void caseSD03()
             note(QStringLiteral("[A] root: the read-only folder is left out"));
         if (w->project())
             finishProject(w);
-        delete w;
+        dropWindow(w);
     }
 }
 
@@ -468,7 +468,7 @@ void caseSD04()
     }
     as.backupOnOpen = as.backupOnClose = false;
     as.save();
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-D05 how fast can a writer type?
@@ -524,13 +524,13 @@ void caseSD05()
     for (const Situation &s : situations) {
         MainWindow *w = openWindow(fixtureCopy(s.fixture));
         if (!w->project()) {
-            delete w;
+            dropWindow(w);
             continue;
         }
         TextEditor *e = s.setUp(w);
         if (!e) {
             finishProject(w);
-            delete w;
+            dropWindow(w);
             continue;
         }
         endOf(e);
@@ -548,7 +548,7 @@ void caseSD05()
         }
         summary << QStringLiteral("%1: keeps pace up to %2 WPM").arg(s.what).arg(keeps);
         finishProject(w);
-        delete w;
+        dropWindow(w);
     }
     AppSettings::instance().spellCheck = false;
     AppSettings::instance().save();
@@ -652,7 +652,7 @@ void writingDay(const QString &fixture, int minutes, quint32 seed)
     fact(QStringLiteral("actions"), c.join(QLatin1String(", ")));
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 } // namespace
 
@@ -674,7 +674,7 @@ void caseSE03()
         MainWindow *w = openWindow(path);
         Project *p = w->project();
         if (!p) {
-            delete w;
+            dropWindow(w);
             continue;
         }
         BinderItem *it = textItems(p).value(s % 40);
@@ -687,7 +687,7 @@ void caseSE03()
         }
         w->closeProject();
         settle(500);
-        delete w;
+        dropWindow(w);
     }
     MainWindow *w = openWindow(path);
     int found = 0;
@@ -709,7 +709,7 @@ void caseSE03()
     as.backupOnClose = false;
     as.save();
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-E04 menu monkey
@@ -782,7 +782,7 @@ void caseSE04()
         if (w->project())
             w->closeProject();
     }
-    delete w;
+    dropWindow(w);
 }
 
 } // namespace cs

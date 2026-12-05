@@ -298,6 +298,10 @@
         <translation>&lt;p&gt;Там они остаются, даже если приложение удалено, и до них могут добраться приложение «Файлы» на планшете, другие приложения и компьютер.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Другие приложения с таким доступом тоже могут их читать. Чтобы сохранить проект закрытым, включите шифрование: &lt;b&gt;Файл &amp;gt; Параметры &amp;gt; Шифрование&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android разрешает Quillbinder использовать эту папку.&lt;/p&gt;</translation>
     </message>
@@ -5264,6 +5268,10 @@ Take these too? Take them only if you made the file yourself or trust where it c
     <message>
         <source>A transcription is running. Cancel it to record, or wait until it is finished.</source>
         <translation>Выполняется расшифровка. Отмените её, чтобы записывать, или дождитесь окончания.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder не разрешено использовать микрофон. Разрешите это в настройках Android: Приложения, Quillbinder, Разрешения.</translation>
     </message>
     <message>
         <source>No speech model is installed yet.</source>
@@ -23909,6 +23917,10 @@ Or download the current version from the project&apos;s page.</source>
         <translation>Другая копия программы устанавливает части программы.</translation>
     </message>
     <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Части программы не удаётся установить: не удаётся записать %1.</translation>
+    </message>
+    <message>
         <source>Part &quot;%1&quot; is there already.</source>
         <translation>Часть «%1» уже есть.</translation>
     </message>
@@ -24917,6 +24929,17 @@ The text you write is collected below.</source>
     <message>
         <source>The text you write appears here.</source>
         <translation>Написанный вами текст появится здесь.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder ведёт запись</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>«Расшифровка речи» продолжается при выключенном экране. Нажмите, чтобы открыть Quillbinder.</translation>
     </message>
 </context>
 <context>
