@@ -34,19 +34,17 @@ endfunction()
 
 function(target_link_libraries tgt)
   get_property(suites GLOBAL PROPERTY QB_SUITE_TARGETS)
-  if(tgt IN_LIST suites)
-    set(args "")
-    foreach(a IN LISTS ARGN)
-      if(a STREQUAL "qbui" OR a STREQUAL "qbcore")
-        list(APPEND args qbsuitebase)
-      else()
-        list(APPEND args "${a}")
-      endif()
-    endforeach()
-    _target_link_libraries(${tgt} ${args})
-  else()
-    _target_link_libraries(${tgt} ${ARGN})
-  endif()
+  set(args "")
+  foreach(a IN LISTS ARGN)
+    if(tgt IN_LIST suites AND (a STREQUAL "qbui" OR a STREQUAL "qbcore"))
+      list(APPEND args qbsuitebase)
+    elseif(a STREQUAL "pthread" OR a STREQUAL "-lpthread")
+      # (Android's C library has the threads itself: there is no libpthread)
+    else()
+      list(APPEND args "${a}")
+    endif()
+  endforeach()
+  _target_link_libraries(${tgt} ${args})
 endfunction()
 
 function(target_compile_definitions tgt)
@@ -62,10 +60,17 @@ function(target_compile_definitions tgt)
 endfunction()
 
 # the program's libraries and resources as one shared library of the app
-add_library(qbsuitebase SHARED "${QB_SUITES_HERE}/base.cpp" $<TARGET_OBJECTS:qb_resources>)
+# (with the tablet's own interface code, as the program has it: qbui calls it on Android)
+add_library(qbsuitebase SHARED "${QB_SUITES_HERE}/base.cpp" $<TARGET_OBJECTS:qb_resources>
+  ${CMAKE_SOURCE_DIR}/src/android/Mobile.h ${CMAKE_SOURCE_DIR}/src/android/MobileBars.cpp
+  ${CMAKE_SOURCE_DIR}/src/android/MobileTouch.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileHandles.cpp
+  ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp
+  ${CMAKE_SOURCE_DIR}/src/android/MobileOpen.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp
+  ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp)
 _target_link_libraries(qbsuitebase PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,qbui,qbcore>" Qt6::Core Qt6::Gui Qt6::Widgets
   Qt6::Svg Qt6::PrintSupport Qt6::Pdf Qt6::PdfWidgets Qt6::Network Qt6::Xml Qt6::Test)
 target_include_directories(qbsuitebase PUBLIC "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated")
+_target_link_libraries(qbsuitebase PRIVATE Qt6::GuiPrivate)
 
 # the suites, as tests/CMakeLists.txt makes them
 add_subdirectory("${CMAKE_SOURCE_DIR}/tests" suites-build)
