@@ -1,5 +1,8 @@
 // The system test, stage 1: the shared parts (results, G5 to G7, the writer's text and typing,
 // the outside sender, the program in the test process, fixtures, the model and the verify step).
+#ifdef Q_OS_ANDROID
+#include "android/Mobile.h"
+#endif
 #include "cs.h"
 #include "core/crypto/Vault.h"
 
@@ -1002,6 +1005,18 @@ void setUpProgram()
     as.capitalizeI = false;
     as.save();
     theme::apply();
+#ifdef Q_OS_ANDROID
+    // (Android 0.100.0) the tablet's own start, as src/main.cpp makes it: Back and the windows that fit, the finger's
+    // scrolling, then the shared folders' settings and the dictionaries out of the APK (A-F01 found the folders missing:
+    // the harness had never made this start). The window's part follows in openWindow().
+    static bool tablet = false;
+    if (!tablet) {
+        tablet = true;
+        qb::mobile::installCare();
+        qb::mobile::installTouch();
+        qb::mobile::tabletBeforeWindow();
+    }
+#endif
     if (qEnvironmentVariableIsEmpty("QB_PLUGIN_PATH"))
         qputenv("QB_PLUGIN_PATH", (ctx().buildDir + QStringLiteral("/plugins")).toUtf8());
     compile::PluginManager::instance().load();
@@ -1213,6 +1228,13 @@ MainWindow *openWindow(const QString &path, int wd, int ht)
     auto *w = new MainWindow;
     w->resize(wd, ht);
     w->show();
+#ifdef Q_OS_ANDROID
+    // (Android 0.100.0) the window's part of the tablet's start (src/main.cpp): toolbar rows that follow the screen, the
+    // shared folders, the save when Android puts the app away, the commands a tablet has not
+    qb::mobile::installTouch();
+    qb::mobile::fitToolbars(w);
+    qb::mobile::startTablet(w);
+#endif
     w->activateWindow();
     (void)QTest::qWaitForWindowActive(w, 3000);
     step(QStringLiteral("open %1").arg(QFileInfo(path).fileName()));
