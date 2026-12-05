@@ -212,7 +212,13 @@ struct TlsLink::Impl {
             const QList<Frame> f = reader.feed(toQ(data));
             inbox.append(f);
         }
-        void tls_alert(Botan::TLS::Alert) override {}
+        // 1.0 (card L): the peer's close_notify: this side closes at once (after the records before it), see failWith
+        bool closeNotify = false;
+        void tls_alert(Botan::TLS::Alert a) override
+        {
+            if (a.type() == Botan::TLS::Alert::CloseNotify)
+                closeNotify = true;
+        }
         void tls_session_activated() override { active = true; }
         QByteArray peerCert;
         void tls_verify_cert_chain(const std::vector<Botan::X509_Certificate> &chain,
@@ -360,6 +366,8 @@ void TlsLink::onReadyRead()
         d->cb->inbox.clear();
         onFrames(frames);
     }
+    if (d->cb->closeNotify && st != State::Closed) // (1.0, card L) the peer ended the link: everything it sent before is read
+        failWith(helloSeen ? QStringLiteral("CONNECTION_LOST") : QStringLiteral("HANDSHAKE_FAILED"));
 }
 
 void TlsLink::sendRaw(const Frame &f)
@@ -634,10 +642,20 @@ void TlsLink::failWith(const QString &c)
     }
     setState(State::Closed);
     if (sock) {
-        if (sock->state() == QAbstractSocket::ConnectedState)
+        if (sock->state() == QAbstractSocket::ConnectedState && !d->cb->closeNotify) {
+            // 1.0 (card L): the side that ends the link waits for the peer to close first (it does at the close_notify above) and
+            // reads and drops what still comes in meanwhile (onReadyRead), at most kLingerMs. A socket closed with bytes it has
+            // not read ends with a reset instead, and Windows throws away what the peer had received but not read yet: on
+            // Windows the last messages before a close were lost now and then (the end of sharing in ls10, to-do item 168)
+            QTimer::singleShot(kLingerMs, sock, [s = sock] {
+                if (s->state() == QAbstractSocket::ConnectedState)
+                    s->disconnectFromHost();
+            });
+        } else if (sock->state() == QAbstractSocket::ConnectedState) {
             sock->disconnectFromHost(); // (after what is still to be written)
-        else if (sock->state() != QAbstractSocket::UnconnectedState)
+        } else if (sock->state() != QAbstractSocket::UnconnectedState) {
             sock->abort();
+        }
     }
     emit closed(c);
 }

@@ -582,8 +582,12 @@ static void partsChecks()
     {
         // a zoom of the whole inspector before 0.21.1 is where each part starts
         QSettings s;
+        // (1.0, to-do item 166) as a settings file of 0.21.0 has it: no zoom of a part and none of a single tab, only the
+        // inspector's (the tablet's start may have written some of them before this check; the preview's made it fail there)
+        for (const QString &k : s.allKeys())
+            if (k.startsWith(QLatin1String("zoom/inspector.")) || k.startsWith(QLatin1String("zoom/inspector/")))
+                s.remove(k);
         s.setValue(QStringLiteral("zoom/inspector"), 1.4);
-        s.remove(QStringLiteral("zoom/inspector.notes"));
         s.remove(QStringLiteral("zoomPartsMigrated"));
         s.sync();
         zoom::migrateParts();

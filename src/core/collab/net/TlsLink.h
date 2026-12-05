@@ -77,6 +77,7 @@ public:
     static bool available();
     static constexpr int kHandshakeMs = 10000;
     static constexpr int kHelloMs = 5000;
+    static constexpr int kLingerMs = 3000; // (1.0) how long the side that closes waits for the peer to close first
 
     // takes the socket (it becomes this link's child). A client socket may still be connecting; the handshake starts when
     // it is connected.

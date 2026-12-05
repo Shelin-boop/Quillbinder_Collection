@@ -1257,7 +1257,15 @@ int main(int argc, char **argv)
         // ---- the release workflow's tool writes the file the program reads
         {
             const QString dist = W + QStringLiteral("/dist");
-            const QString version = QStringLiteral(QB_APP_VERSION);
+            // (1.0) the Linux release's number is Linux's line of CMakeLists.txt, which the tool reads; a Windows or Android build
+            // carries its own line (QB_APP_VERSION), the same as Linux's only while all three lines are equal (to-do item 168)
+            QString version = QStringLiteral(QB_APP_VERSION);
+            {
+                const QRegularExpressionMatch vm = QRegularExpression(QStringLiteral("\\nset\\(APP_VERSION \"([0-9.]+)\"\\)"))
+                                                       .match(QString::fromUtf8(readAll(src + QStringLiteral("/CMakeLists.txt"))));
+                if (vm.hasMatch())
+                    version = vm.captured(1);
+            }
             const QByteArray plain = "plain AppImage", full = "the full AppImage, larger";
             writeAll(dist + QStringLiteral("/Quillbinder-%1-beta-x86_64.AppImage").arg(version), plain);
             writeAll(dist + QStringLiteral("/Quillbinder-%1-full-beta-x86_64.AppImage").arg(version), full);
@@ -1346,12 +1354,21 @@ int main(int argc, char **argv)
             check(QSslSocket::supportsSsl(), QStringLiteral("Qt's TLS part finds this system's OpenSSL (secure connections for the check)"),
                   QSslSocket::sslLibraryBuildVersionString());
 #ifdef QB_V0920_SETUP_RULES
+            // (1.0) a Windows release carries Windows' own line (APP_VERSION_WINDOWS, which the tool reads with --system windows-x64),
+            // not Linux's that the Linux release above uses; its program package says so too
+            QString versionW = QStringLiteral(QB_APP_VERSION);
+            {
+                const QRegularExpressionMatch wm = QRegularExpression(QStringLiteral("\\nset\\(APP_VERSION_WINDOWS \"([0-9.]+)\"\\)"))
+                                                       .match(QString::fromUtf8(readAll(src + QStringLiteral("/CMakeLists.txt"))));
+                if (wm.hasMatch())
+                    versionW = wm.captured(1);
+            }
             // ---- Windows: the same tool writes Windows' block from the files of a Windows release, beside Linux's
             const QString distW = W + QStringLiteral("/dist-windows");
             const QString winRuntime = QStringLiteral("win64-test-runtime");
             const QByteArray setupPlain = "the setup program", setupFull = "the full setup program, larger";
-            const QString nameW = QStringLiteral("Quillbinder-%1-experimental-windows-x64").arg(version);
-            const QString nameWFull = QStringLiteral("Quillbinder-%1-full-experimental-windows-x64").arg(version);
+            const QString nameW = QStringLiteral("Quillbinder-%1-experimental-windows-x64").arg(versionW);
+            const QString nameWFull = QStringLiteral("Quillbinder-%1-full-experimental-windows-x64").arg(versionW);
             writeAll(distW + QLatin1Char('/') + nameW + QStringLiteral("-setup.exe"), setupPlain);
             writeAll(distW + QLatin1Char('/') + nameWFull + QStringLiteral("-setup.exe"), setupFull);
             writeAll(distW + QLatin1Char('/') + nameW + QStringLiteral(".zip"), "a zip, not named in the file");
@@ -1361,10 +1378,12 @@ int main(int argc, char **argv)
                 zw.addFile(QStringLiteral("manifest.json"), QJsonDocument(manifest).toJson());
                 zw.close();
             };
-            const QString coreW = QStringLiteral("quillbinder-%1-experimental-windows-program.qbpkg").arg(version);
-            packageW(coreW, core);
-            bundle.insert(QStringLiteral("version"), version);
-            packageW(QStringLiteral("quillbinder-%1-experimental-windows-update.qbpkg").arg(version), bundle);
+            const QString coreW = QStringLiteral("quillbinder-%1-experimental-windows-program.qbpkg").arg(versionW);
+            QJsonObject coreWin = core;
+            coreWin.insert(QStringLiteral("version"), versionW);
+            packageW(coreW, coreWin);
+            bundle.insert(QStringLiteral("version"), versionW);
+            packageW(QStringLiteral("quillbinder-%1-experimental-windows-update.qbpkg").arg(versionW), bundle);
             QJsonObject withLibraries = addon, plainData, linuxLibraries = addon;
             withLibraries.insert(QStringLiteral("version"), QStringLiteral("3.2"));
             withLibraries.insert(QStringLiteral("platform"), QStringLiteral("windows-x64"));
@@ -1377,7 +1396,7 @@ int main(int argc, char **argv)
             linuxLibraries.insert(QStringLiteral("id"), QStringLiteral("linux-libraries"));
             packageW(QStringLiteral("linux-libraries.qbpkg"), linuxLibraries);
             const QString outW = W + QStringLiteral("/made-updates-1-windows.json");
-            const QString tagW = QStringLiteral("v%1-windows-experimental").arg(version);
+            const QString tagW = QStringLiteral("v%1-windows-experimental").arg(versionW);
             const QByteArray saidW = runTool(QStringLiteral("python3"),
                                              {QStringLiteral("-I"), src + QStringLiteral("/tools/update-feed.py"), QStringLiteral("--dist"), distW, QStringLiteral("--tag"), tagW,
                                               QStringLiteral("--repo"), QStringLiteral("Some-One/Some_Repo"), QStringLiteral("--previous"), out,
@@ -1403,7 +1422,7 @@ int main(int argc, char **argv)
             check(readW && feedW.systems.value(QStringLiteral("linux-x86_64")) == feed.systems.value(QStringLiteral("linux-x86_64"))
                       && progW.value(QStringLiteral("label")).toString() == QLatin1String("experimental")
                       && progW.value(QStringLiteral("runtime")).toString() == winRuntime && !progW.contains(QStringLiteral("appimage"))
-                      && offered == QStringList{QStringLiteral("program ") + version, QStringLiteral("feed-addon 3.2"), QStringLiteral("plain-data 2.0")}
+                      && offered == QStringList{QStringLiteral("program ") + versionW, QStringLiteral("feed-addon 3.2"), QStringLiteral("plain-data 2.0")}
                       && offersW.value(0).kind == Offer::Kind::ProgramUpdate && offersW.value(0).file.url == startW + coreW
                       && offersW.value(1).file.url == startW + QStringLiteral("feed-addon-windows.qbpkg"),
                   QStringLiteral("Windows: tools/update-feed.py writes Windows' block from a Windows release's files (the program update, the "

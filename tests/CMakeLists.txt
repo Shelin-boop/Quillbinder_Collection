@@ -791,6 +791,11 @@ target_compile_definitions(qb_ls9_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINAR
 add_executable(qb_ls10_tests ls10_tests.cpp)
 target_link_libraries(qb_ls10_tests PRIVATE qbcore Qt6::Network)
 target_compile_definitions(qb_ls10_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+# 1.0 (card L: Live Sync between two machines): two devices in two processes, pairing, sharing, joining and editing both ways;
+# the far device is this suite started with QB_LSX_ROLE=remote (a second process here, an emulated tablet in
+# packaging/android/android-lsx.sh) (./qb_lsx_tests /tmp/shots)
+add_executable(qb_lsx_tests lsx_tests.cpp)
+target_link_libraries(qb_lsx_tests PRIVATE qbcore Qt6::Network)
 # 0.99.0 (the format bar's controls act on the notes of a mind map, NoteFormatTarget; several notes at once) (xvfb-run -a ./qb_mmfmt_tests /tmp/shots)
 add_executable(qb_mmfmt_tests mmfmt_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_mmfmt_tests PRIVATE qbui Qt6::Test)
