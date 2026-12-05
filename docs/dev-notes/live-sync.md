@@ -5,6 +5,14 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.100.1: bytes before the channel (to-do 149)
+
+- A server's `TlsLink` makes its Botan channel in a queued call (`onConnected`). `onReadyRead` returns without reading while
+  the link is open and has no channel yet, so bytes that arrive first stay in the socket and `onConnected` hands them to the
+  channel. Read and dropped before, the client's first handshake message was lost and both ends ended with HANDSHAKE_TIMEOUT.
+  Windows showed it now and then (Windows 0.100.0 had the fix under `Q_OS_WIN`); Linux's event loop runs the queued call
+  first, so it never showed there. Shared code since 0.100.1; the suites ls1, ls5, ls9 and ls10.
+
 ## 0.100.0: the host's cost per commit in a large project (item 132)
 
 Measured with `qb_ls8_tests --measure <dir> --docs 1000 --pad 4000 --text 2000 --host-time` (two projects of 1,000 documents, project file

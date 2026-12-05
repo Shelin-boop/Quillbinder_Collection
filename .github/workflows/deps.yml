@@ -6,7 +6,7 @@
 # from source without one. Each pre-release's text says what the pack holds, its licenses and where the source is
 # (tools/deps-pack.sh about).
 # 0.99.0: three more packs, each standing alone: crypto (Botan, json-c, bzip2, RNP: tools/get-crypto.sh), onnxruntime (the
-# JAR and AAR of Maven Central: tools/get-onnxruntime.sh) and aiengine (ggml, whisper.cpp, llama.cpp, qwentts.cpp, Sonic with the
+# JAR and AAR of Maven Central: tools/get-onnxruntime.sh) and aiengine (ggml, whisper.cpp, qwentts.cpp, Sonic with the
 # Vulkan module: tools/get-ai-engine.sh, 40 to 70 minutes on the runner's two cores).
 #
 # Runs when a recipe file changes on main or a linux/ branch, and by hand. A recipe whose pack is there already costs

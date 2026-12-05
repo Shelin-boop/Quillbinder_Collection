@@ -75,10 +75,15 @@ HERE=\$(dirname "\$(readlink -f "\$0")")
 BIN="\$HERE/usr/bin/$APP_ID"
 BMARK="\${XDG_DATA_HOME:-\$HOME/.local/share}/$APP_NAME/builtin-addons-installed-$VERSION"
 MARK="\${XDG_DATA_HOME:-\$HOME/.local/share}/$APP_NAME/full-addons-installed-$VERSION"
-# 0.100.0: the program's own parts first (packaging/linux/build-builtin-appimage.sh), as in the small AppImage
-if [ -d "\$HERE/usr/share/$APP_ID/builtin-addons" ] && [ ! -e "\$BMARK" ]; then
-    "\$BIN" --install-builtin-folder "\$HERE/usr/share/$APP_ID/builtin-addons" > /dev/null 2>&1
-fi
+# 0.100.0: the program's own parts first (packaging/linux/build-builtin-appimage.sh), as in the small AppImage (0.100.1: as
+# there, only on a real start, not for a call that only asks or checks, and as the AppImage's own program, QB_NO_UPDATES)
+case "\$1" in
+    --version|-v|--versions|--selftest|--help|-h|--install|--install-folder|--install-builtin-folder) ;;
+    *)
+        if [ -d "\$HERE/usr/share/$APP_ID/builtin-addons" ] && [ ! -e "\$BMARK" ]; then
+            QB_NO_UPDATES=1 "\$BIN" --install-builtin-folder "\$HERE/usr/share/$APP_ID/builtin-addons" > /dev/null 2>&1
+        fi ;;
+esac
 if [ ! -e "\$MARK" ]; then
     # one call installs every package of the folder (0.94.0): with a window (the logo, a progress bar and what is
     # going on) when there is a display, else without; the marker is written when every package installed
