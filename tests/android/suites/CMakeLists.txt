@@ -67,10 +67,22 @@ add_library(qbsuitebase SHARED "${QB_SUITES_HERE}/base.cpp" $<TARGET_OBJECTS:qb_
   ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileStart.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobileOpen.cpp ${CMAKE_SOURCE_DIR}/src/android/MobileCare.cpp
   ${CMAKE_SOURCE_DIR}/src/android/MobilePen.cpp)
-_target_link_libraries(qbsuitebase PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,qbui,qbcore>" Qt6::Core Qt6::Gui Qt6::Widgets
-  Qt6::Svg Qt6::PrintSupport Qt6::Pdf Qt6::PdfWidgets Qt6::Network Qt6::Xml Qt6::Test)
-target_include_directories(qbsuitebase PUBLIC "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated")
-_target_link_libraries(qbsuitebase PRIVATE Qt6::GuiPrivate)
+# qbui and qbcore only inside qbsuitebase (PRIVATE): linked PUBLIC, every suite carried its own whole copy of them (the
+# third and fourth runs filled the build machine's disk); the suites take their folders and definitions from here
+_target_link_libraries(qbsuitebase PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,qbui,qbcore>" Qt6::GuiPrivate)
+_target_link_libraries(qbsuitebase PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets
+  Qt6::Svg Qt6::PrintSupport Qt6::Pdf Qt6::PdfWidgets Qt6::Network Qt6::Xml Qt6::Test ZLIB::ZLIB)
+target_include_directories(qbsuitebase PUBLIC "${CMAKE_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated"
+  "$<TARGET_PROPERTY:qbui,INTERFACE_INCLUDE_DIRECTORIES>" "$<TARGET_PROPERTY:qbcore,INTERFACE_INCLUDE_DIRECTORIES>")
+_target_compile_definitions(qbsuitebase PUBLIC "$<TARGET_PROPERTY:qbui,INTERFACE_COMPILE_DEFINITIONS>"
+  "$<TARGET_PROPERTY:qbcore,INTERFACE_COMPILE_DEFINITIONS>")
+
+# the four files that include Botan's headers are compiled with hidden symbols for the program (CMakeLists.txt); the
+# suites call into them through qbsuitebase, so here they keep only their C++20
+set_source_files_properties(
+  ${CMAKE_SOURCE_DIR}/src/core/crypto/Wallet.cpp ${CMAKE_SOURCE_DIR}/src/core/collab/net/DeviceIdentity.cpp
+  ${CMAKE_SOURCE_DIR}/src/core/collab/net/TlsLink.cpp ${CMAKE_SOURCE_DIR}/src/core/collab/net/Pairing.cpp
+  DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTIES COMPILE_OPTIONS "-std=c++20")
 
 # the suites, as tests/CMakeLists.txt makes them
 add_subdirectory("${CMAKE_SOURCE_DIR}/tests" suites-build)
