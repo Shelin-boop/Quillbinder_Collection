@@ -53,7 +53,17 @@ recipe() { # <name> <ndk>
         echo "qwentts build file: $(sha256sum "$ROOT/tools/ai-engine/qwentts/CMakeLists.txt" | cut -d' ' -f1)"
         echo "ndk: $v"
         ;;
-    *) echo "android-deps-pack.sh: unknown pack $name (hunspell-<abi>, openssl-<abi>, crypto-<abi>, aiengine-<abi>)" >&2; exit 2 ;;
+    ffmpeg)
+        # (Android 0.100.0, to-do item 120) FFmpeg 9.1 in place of Qt Multimedia's: Linux's version, archive pin, patches and
+        # decoders (tools/get-ffmpeg.sh, tools/build-ffmpeg.sh), with JNI and MediaCodec
+        echo "pack: $what for Android ($abi)"
+        echo "script: packaging/android/android-ffmpeg.sh $(sha256sum "$ROOT/packaging/android/android-ffmpeg.sh" | cut -d' ' -f1)"
+        echo "pins: tools/get-ffmpeg.sh $(grep -E '^(VERSION|SHA256)=' "$ROOT/tools/get-ffmpeg.sh" | sha256sum | cut -d' ' -f1)"
+        echo "decoders: tools/build-ffmpeg.sh $(sha256sum "$ROOT/tools/build-ffmpeg.sh" | cut -d' ' -f1)"
+        echo "patches: $(cat "$ROOT"/tools/ffmpeg-patches/*.patch 2>/dev/null | sha256sum | cut -d' ' -f1)"
+        echo "ndk: $v"
+        ;;
+    *) echo "android-deps-pack.sh: unknown pack $name (hunspell-<abi>, openssl-<abi>, crypto-<abi>, aiengine-<abi>, ffmpeg-<abi>)" >&2; exit 2 ;;
     esac
 }
 
@@ -78,6 +88,11 @@ about() { # <name> <dir>
     aiengine)
         echo "Inside: ggml, whisper.cpp, qwentts.cpp and Sonic as shared libraries for Android ($abi), built with the Android NDK by packaging/android/android-ai-engine.sh at the tags and commits that tools/get-ai-engine.sh pins for Linux (the processor only; ggml.h changed in one line, the length of a tensor's name, as on Linux)."
         echo "Licenses: MIT for ggml, whisper.cpp and qwentts.cpp; Apache-2.0 for Sonic. Sources: https://github.com/ggml-org/ggml, https://github.com/ggml-org/whisper.cpp, https://github.com/ServeurpersoCom/qwentts.cpp and https://github.com/waywardgeek/sonic at those tags and commits."
+        ;;
+    ffmpeg)
+        v=$(sed -n 's/^VERSION=//p' "$ROOT/tools/get-ffmpeg.sh")
+        echo "Inside: FFmpeg $v as the shared libraries libavcodec.so, libavformat.so, libavutil.so, libswresample.so and libswscale.so for Android ($abi), built with the Android NDK by packaging/android/android-ffmpeg.sh from ffmpeg.org's archive (pinned in tools/get-ffmpeg.sh by its SHA-256), with the patches of tools/ffmpeg-patches; the switches are in configure.txt."
+        echo "License: LGPL-2.1-or-later (no GPL or non-free parts). Source: https://ffmpeg.org/releases/ffmpeg-$v.tar.xz (also on this repository's release third-party-sources)."
         ;;
     crypto)
         echo "Inside: RNP with its S-expression library sexpp, Botan 3 (a minimized build), json-c, bzip2 and zlib as static libraries for Android ($abi), unchanged, built with the Android NDK by packaging/android/android-crypto.sh at the tags and commits that tools/get-crypto.sh pins for Linux."

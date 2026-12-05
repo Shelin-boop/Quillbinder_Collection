@@ -110,6 +110,22 @@ else
   tail -15 "$OUT/openssl.log" >> "$SUM"
 fi
 
+# ---- FFmpeg 9.1 for this ABI (Android 0.100.0, to-do item 120): the project's own build in place of the FFmpeg 9.0.2
+# that Qt Multimedia for Android brings; put into the APK after Gradle made it (below). Without it Qt's stays.
+FF="$PWD/.ffmpeg/$ABI"
+if bash packaging/android/android-deps-pack.sh get "ffmpeg-$ABI" "$NDK" "$FF" > "$OUT/ffmpeg-pack.log" 2>&1; then
+  rc=0
+else
+  bash packaging/android/android-ffmpeg.sh "$NDK" "$ABI" "$FF" > "$OUT/ffmpeg.log" 2>&1
+  rc=$?
+  if [ $rc -eq 0 ] && [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
+    bash packaging/android/android-deps-pack.sh publish "ffmpeg-$ABI" "$NDK" "$FF" >> "$OUT/ffmpeg-pack.log" 2>&1 || echo "publish failed" >> "$OUT/ffmpeg-pack.log"
+  fi
+fi
+say "ffmpeg pack: $(grep -E '^(from the pack|no pack|pin:|pack there|publish failed|the pack)' "$OUT/ffmpeg-pack.log" | tr '\n' ' ')"
+say "ffmpeg: rc=$rc, $(cut -d' ' -f1,2 "$FF/version.txt" 2>/dev/null), source sha256 $(cat "$FF/source.sha256" 2>/dev/null) ($(mins))"
+[ $rc -eq 0 ] || { tail -15 "$OUT/ffmpeg.log" >> "$SUM"; rm -rf "$FF"; }
+
 # ---- the encryption libraries for this ABI (Android 0.100.0): RNP with Botan, json-c, bzip2, zlib, static, at Linux's
 # pins (packaging/android/android-crypto.sh); with them the program gets the built-in encryption and Live Sync (Botan's
 # TLS 1.3), as on Linux and Windows. From its pack when one is pinned; else built (about 15 minutes) and its pack published.
@@ -333,6 +349,29 @@ if [ $rc -ne 0 ] || [ ! -f "$apk" ]; then
   say "result: apk failed"
   exit 0
 fi
+# ---- (Android 0.100.0, to-do item 120) the project's FFmpeg in place of Qt's: the five libraries replaced in the APK
+# (stored, as Android maps them from the APK), the APK aligned to 16 KB again and a trial build signed again (the
+# release workflow aligns and signs the public one)
+FFREP=0
+if [ -f "$FF/lib/libavcodec.so" ]; then
+  fdir=$(mktemp -d)
+  mkdir -p "$fdir/lib/$ABI"
+  for l in libavcodec.so libavformat.so libavutil.so libswresample.so libswscale.so; do
+    if unzip -l "$apk" "lib/$ABI/$l" > /dev/null 2>&1; then cp "$FF/lib/$l" "$fdir/lib/$ABI/"; FFREP=$((FFREP + 1)); fi
+  done
+  apkabs="$(cd "$(dirname "$apk")" && pwd)/$(basename "$apk")"
+  frc=0
+  (cd "$fdir" && zip -0 -q "$apkabs" lib/"$ABI"/*.so) && "$BT/zipalign" -f -P 16 4 "$apkabs" "$apkabs.aligned" \
+    && mv "$apkabs.aligned" "$apkabs" || frc=$?
+  if [ $frc -eq 0 ] && [ "$RELEASE" != 1 ]; then
+    "$BT/apksigner" sign --ks "$QT_ANDROID_KEYSTORE_PATH" --ks-key-alias "$QT_ANDROID_KEYSTORE_ALIAS" \
+      --ks-pass "pass:$QT_ANDROID_KEYSTORE_STORE_PASS" --key-pass "pass:$QT_ANDROID_KEYSTORE_KEY_PASS" "$apkabs" > "$OUT/ffmpeg-sign.log" 2>&1 || frc=$?
+  fi
+  say "ffmpeg into the APK: $FFREP of Qt's five libraries replaced, rc=$frc"
+  rm -rf "$fdir"
+else
+  say "ffmpeg into the APK: no build of the project's (Qt's FFmpeg stays)"
+fi
 # for the license list: what Qt's build names as its parts, and the Java libraries Gradle put into the APK
 ls "$QT_TARGET/sbom" > "$OUT/qt-sbom-files.txt" 2>&1
 grep -hE '^(PackageName|PackageVersion|PackageLicenseConcluded|PackageLicenseDeclared|PackageDownloadLocation):' "$QT_TARGET"/sbom/*.spdx 2>/dev/null \
@@ -404,6 +443,14 @@ for l in en_US en_GB de_DE de_AT de_CH; do
   grep -q "assets/dictionaries/$l.dic" "$OUT/apk-files.txt" && grep -q "assets/dictionaries/$l.aff" "$OUT/apk-files.txt" || missing="$missing $l"
 done
 [ -z "$missing" ] && ok "the spelling dictionaries are in the APK (English and German)" || bad "dictionaries missing in the APK:$missing"
+# (Android 0.100.0, to-do item 120) the project's FFmpeg 9.1, not Qt's, in the APK
+if [ -f "$FF/lib/libavcodec.so" ]; then
+  fok=0
+  for l in libavcodec.so libavformat.so libavutil.so libswresample.so libswscale.so; do
+    [ "$(unzip -p "$OUT/$name" "lib/$ABI/$l" 2>/dev/null | sha256sum | cut -d' ' -f1)" = "$(sha256sum "$FF/lib/$l" | cut -d' ' -f1)" ] && fok=$((fok + 1))
+  done
+  [ $fok = 5 ] && ok "the project's FFmpeg $(cut -d' ' -f1 "$FF/version.txt") in the APK (five libraries)" || bad "the APK's FFmpeg: only $fok of five libraries are the project's"
+fi
 # (Android 0.100.0) the program's parts: Translation Helper and the four parts without libraries, in assets/builtin-addons
 for id in translation-proofreading speech-transcription media-playback format-paperback-a5 scriptwriting-pack template-memoir themes-extra; do
   grep -q "assets/builtin-addons/$id.qbpkg" "$OUT/apk-files.txt" \
