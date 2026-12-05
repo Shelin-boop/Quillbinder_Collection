@@ -678,8 +678,21 @@ int main(int argc, char **argv)
         QPointer<AiModelWindow> mw = AiModelWindow::open({QStringLiteral("tts")}, owner);
         QTest::qWait(200);
         const bool shown = mw && mw->isVisible() && mw->parentWidget() == owner;
+        struct CloseSpy : QObject {
+            bool closed = false;
+            bool eventFilter(QObject *, QEvent *e) override
+            {
+                closed = closed || e->type() == QEvent::Close;
+                return false;
+            }
+        } spy;
+        if (mw)
+            mw->installEventFilter(&spy);
         owner->reject();
-        const bool closedAtEnd = !mw || !mw->isVisible();
+        // (closed, not only hidden with the dialog: without the fix it was destroyed later as the dialog's child)
+        const bool closedAtEnd = spy.closed && (!mw || !mw->isVisible());
+        if (mw)
+            mw->removeEventFilter(&spy);
         delete owner;
         QTest::qWait(100);
         check(shown && closedAtEnd && !mw, QStringLiteral("a model window opened from a dialog closes when the dialog ends, before the dialog goes"),
