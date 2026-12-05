@@ -2,6 +2,46 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Android 0.100.0: Linux 0.100.1's functions on a tablet, the packs, FFmpeg 9.1, one system-test harness
+
+- **The packs** (`packaging/android/android-deps-pack.sh`, one per recipe and ABI, pinned in `android.yml` and
+  `android-system-test.yml`; the release builds them from source): Hunspell 1.7.6, OpenSSL 3.5.10, the crypto pack
+  (`android-crypto.sh`: Linux's pins of Botan, RNP with sexpp, json-c, bzip2), the AI engine (`android-ai-engine.sh`:
+  ggml, whisper.cpp, qwentts.cpp and Sonic at `tools/get-ai-engine.sh`'s pins, CPU only), **FFmpeg 9.1**
+  (`android-ffmpeg.sh`). ONNX Runtime comes from its AAR (`android-onnxruntime.sh`), espeak-ng is built with the
+  Windows CMake list (`android-espeak.sh`, Linux's data). A build step gets **no token**: packs are fetched from their
+  public addresses and a new pack is published by the workflow's own step (`results/packs-to-publish.txt`).
+- **FFmpeg 9.1 in place of Qt's 9.0.2**: Linux's version, archive pin, patches and Media Playback's decoders, with JNI
+  and MediaCodec (the tablet's own codecs for H.264, H.265, AAC ...). `android-ci.sh` swaps the five libraries in the
+  APK after Gradle (stored, aligned to 16 KB, a trial build signed again) and checks them; a release without them fails.
+- **The parts** (`packaging/builtin-addons.txt`) are inside the APK (`assets/builtin-addons`), copied out and installed
+  once **per APK** (version, version code and install time: `Addons.cpp`, `apkStamp`), as the AppImage carries Linux's;
+  Speech Transcription's and Media Playback's libraries are checked before packing (`android-part-check.sh`). The
+  three engine packages are release files (`<id>-android-arm64.qbpkg`); the x86_64 ones serve the emulator.
+- **Android's own code**: the recording service (`RecordService.java`: the microphone's type for a recording, the data
+  job's for a file, the stop through the service, the notification permission on Android 13+), the pen
+  (`PenActivity.java`, `android/MobilePen.cpp`: samples to the window's thread), crash reports
+  (`core/CrashGuardAndroid.cpp`), the microphone permission (Speech Transcription). **Android 9 and 10**: the program's
+  data folder is the app's private folder (`core/Paths.h`; the shared one of 0.95 is copied once,
+  `MobileFiles.cpp`). Speech Transcription's folder moves to `Documents/Quillbinder/Transcriptions` with the others.
+- **Without ICU** (Qt for Android has none): saved web pages in windows-1252 or ISO 8859-15 go through the importer's
+  own tables (`core/WebArchive.cpp`).
+- **Transcription Model**: a model file of one's own is not offered on Android: its check runs the model in a second
+  process of the program, which an app cannot start (the plug-in is in the APK and says so).
+- **The release** (`release-android.yml`): the names follow `APP_VERSION_LABEL_ANDROID` (an empty label gives 1.0.0's
+  names, which the verlines suite runs); it needs the published update file, refuses a second release of a version
+  without "replace" and needs a passed run on `android-st` of the same source tree (`failed=0`; "untested" for an
+  emergency).
+- **The system test has one harness** (`tests/crashsafe`): Android's copy of 2026-11-16 is gone; its Android forms are
+  inside `Q_OS_ANDROID` (sub-runs asked of the script, the in-process key sender, Qt PDF for PDF text, the program's ZIP
+  reader, no drag) and in `crashsafe/cs_plat.cpp` (`notOnThisPlatform`: a second copy of the program, LD_PRELOAD,
+  root, POSIX permissions, shell scripts, the X server). Android's own cases are `crashsafe/cs_android.cpp`. The app is
+  built with the program's packs and gets Speech Transcription's part on the tablet.
+- **The suites on the tablet** (`tests/android/suites`, `packaging/android/android-tests.sh`): every suite is a library
+  of one test app (its `main` renamed), `qbui` and `qbcore` linked into one base library only (a PUBLIC link put both
+  into every suite and filled the build machine's disk); each suite sets Qt's own dialogs and menu bar, as the program
+  does (without them the first run hung at 26 questions). A hung suite leaves its threads' stacks (`debuggerd`).
+
 ## Android 0.95.0 (2026-11-26): the tablet's texts translated, the dictionaries as add-ons, rows chosen by name
 
 - **The tablet's own texts** (`android/MobileOpen.cpp`, `android/MobileFiles.cpp`, the Android About text in
@@ -284,7 +324,7 @@ system test's run. `main` 6c23dfd (Linux 0.91.3) was merged into `android/full`.
   libraries each needs and the 16 KB pages, and puts `translation-proofreading-1.1-android-<abi>.qbpkg` and
   `SHA256SUMS-android.txt` on its pre-release `test-android` (nothing on its `main` yet). Models come from its release
   `models-1` (Models... in the add-on) or from a folder.
-- **Android's own system test** (`tests/android/systemtest`, its README): a copy of Linux's system test (6c23dfd),
+- **Android's own system test** (until Android 0.100.0; since then one harness, see above): a copy of Linux's system test (6c23dfd),
   changed only there; Linux's cases are untouched. 189 cases: 21 taken out (fault library, a second real program,
   Linux's key sender), 4 new (A-F01 folders, A-A01 the translation add-on, A-K01 killed while typing, A-H01 Home
   then killed). The script (`packaging/android/android-system-test.sh`): sub-runs `<case>@<variant>`

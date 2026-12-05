@@ -235,7 +235,7 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   local t=0 seen=0 acted=0
   while [ $t -lt "$limit" ]; do
     if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 20 ]; then break; fi
-    # what a case asks of the script from outside (tests/android/systemtest/cs_android.cpp): K kills the app once the
+    # what a case asks of the script from outside (tests/crashsafe/cs_android.cpp): K kills the app once the
     # case wrote "kill-now" (kill -9, as Android ends an app whose memory it needs), H presses Home once it wrote
     # "home-now", waits, then kills it (an app put away is ended later without a word)
     if [ $acted -eq 0 ] && [ -n "$WATCH_NEEDS" ] && [ $seen -eq 1 ]; then
