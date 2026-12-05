@@ -22,6 +22,8 @@
 #include "ui/handwriting/Recognizer.h"
 
 #include <QApplication>
+#include <QPointer>
+#include <QDialog>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
@@ -663,6 +665,25 @@ int main(int argc, char **argv)
         check(seen && rowsOk, QStringLiteral("the Handwriting install dialog has the engine line and the model menus (line model, word list)"));
         handwriting::Recognizer::setCurrent(nullptr);
         delete r;
+    }
+
+    {
+        // Android 0.100.0 (the tablet's system test, S-J10): the window opened from a dialog closes when the dialog ends,
+        // while the dialog is whole (as its child it was hidden in the dialog's destruction, and Android gave the focus back
+        // to the dialog half gone: a crash)
+        auto *owner = new QDialog;
+        owner->resize(400, 300);
+        owner->show();
+        QTest::qWait(200);
+        QPointer<AiModelWindow> mw = AiModelWindow::open({QStringLiteral("tts")}, owner);
+        QTest::qWait(200);
+        const bool shown = mw && mw->isVisible() && mw->parentWidget() == owner;
+        owner->reject();
+        const bool closedAtEnd = !mw || !mw->isVisible();
+        delete owner;
+        QTest::qWait(100);
+        check(shown && closedAtEnd && !mw, QStringLiteral("a model window opened from a dialog closes when the dialog ends, before the dialog goes"),
+              QStringLiteral("shown %1, closed at the end %2").arg(shown).arg(closedAtEnd));
     }
 
     std::printf("\n%d failure(s)\n", failures);
