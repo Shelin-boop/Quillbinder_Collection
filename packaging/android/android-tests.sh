@@ -35,7 +35,7 @@ PKG=io.github.shelin_boop.quillbinder.suites
 ACT="$PKG/io.github.shelin_boop.quillbinder.PenActivity"
 DEV=/sdcard/Download/qbsuites
 MAXMIN=${QB_ST_MAX_MIN:-300}
-LIMIT=${QB_SUITE_SECONDS:-1200}
+LIMIT=${QB_SUITE_SECONDS:-600}
 W=${QB_EMU_WIDTH:-1472}; H=${QB_EMU_HEIGHT:-920}; DPI=${QB_EMU_DPI:-160}
 
 SUITES="qb_tests ui m6 m7 m8 m9 m10 m11 m12 m13 m14 fixes v017 v018 v019 v020 v021 v0211 v0212 v040 v0401 v0402 v0403
@@ -244,6 +244,8 @@ for s in $list; do
   if [ -z "$rc" ]; then
     if [ -n "$(alive)" ]; then
       "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
+      # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
+      "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
       "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $LIMIT s)"; rc=124
     else
       "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
