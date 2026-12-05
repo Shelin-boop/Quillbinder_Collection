@@ -1190,8 +1190,9 @@ void caseSK04()
             const QString pdf = compileDraft(p, QStringLiteral("pdf"), ctx().dir + QStringLiteral("/pictures-%1.pdf").arg(fx));
             const QString docx = compileDraft(p, QStringLiteral("docx"), ctx().dir + QStringLiteral("/pictures-%1.docx").arg(fx));
             const QString epub = compileDraft(p, QStringLiteral("epub"), ctx().dir + QStringLiteral("/pictures-%1.epub").arg(fx));
-#ifdef Q_OS_WIN
-            // (Windows 0.100.0) no poppler there: the PDF's image objects counted in its bytes (Qt's PDF writer names each one)
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
+            // (Windows 0.100.0, Android 0.100.0) no poppler there: the PDF's image objects counted in its bytes (Qt's PDF
+            // writer names each one)
             const QByteArray pdfBytes = [&] {
                 QFile f(pdf);
                 return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();

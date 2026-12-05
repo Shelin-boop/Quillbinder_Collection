@@ -8,8 +8,8 @@
 #   kind: system (the system test) or suites (Android 0.100.0: the full test's suites, packaging/android/android-tests.sh;
 #         "cases" then names suites, "minutes" is the tablet's time for its suites)
 kind: system
-shards: 12
-cases:
+shards: 4
+cases: S-J10 S-S01 S-K04 S-Z02 S-R01 S-R05 S-R06 A-F01 S-H02 A-K01 S-Y02 S-W16 S-W19 C-31 U-23 A-A01
 profile: full
 minutes: 300
 factor: 3

@@ -518,7 +518,22 @@ QString notOnThisPlatform(const QString &caseId)
         {QStringLiteral("U-30"), QStringLiteral("the X server's mouse (xdotool)")},
         {QStringLiteral("S-A08"), QStringLiteral("the Translation Helper's stand-in engine is built for Linux (tests/crashsafe/tp-standin); A-A01 installs the real add-on")},
         {QStringLiteral("S-A09"), QStringLiteral("the part's package carries the Linux plug-in of Scratch Pad")},
+        // (Android 0.100.0, the first full runs on the tablets)
+        {QStringLiteral("S-A10"), QStringLiteral("the dictionary's package is made with tools/make-package.py (no Python on a tablet)")},
+        {QStringLiteral("S-Z05"), QStringLiteral("GnuPG (gpg) makes the keys of other kinds; there is none on a tablet")},
+        {QStringLiteral("S-R07"), QStringLiteral("the Transcription Model checks a model file in a second process of the program, which an app cannot start (to-do 161)")},
     };
+    // (Android 0.100.0) the Read Aloud and model cases rest on the fake AI engine, a test library of the Linux build
+    // (tests/fake-ai-engine) that the tablet's app does not carry (to-do 160); the AI functions on a tablet: the user's check
+    static const QStringList fakeEngine = {QStringLiteral("S-J01"), QStringLiteral("S-J03"),
+                                           QStringLiteral("S-J04"), QStringLiteral("S-J05"), QStringLiteral("S-J07"),
+                                           QStringLiteral("S-J08"), QStringLiteral("S-J09"), QStringLiteral("S-G05")};
+    // (S-J10 stays: without the engine it crashed the app on the tablet, not on Linux; to-do 160)
+    if (fakeEngine.contains(caseId))
+        return QStringLiteral("the fake AI engine, a test library of the Linux build, is not in the tablet's app");
+    // the encrypted forms of the cases above (C-34e ...) for the same reason
+    if (caseId.endsWith(QLatin1Char('e')) && list.contains(caseId.chopped(1)))
+        return list.value(caseId.chopped(1));
     if (caseId.startsWith(QLatin1String("X-")))
         return QStringLiteral("the real program as a second process (a tablet app cannot start one)");
     if (caseId.startsWith(QLatin1String("S-F")))

@@ -314,6 +314,9 @@ run_case() {
   [ -n "$variant" ] && EXTRA_ENV+=("QB_CS_VARIANT=$variant")
   for e in "$@"; do EXTRA_ENV+=("$e"); done
   case "$needs" in *T*) provide_addon ;; esac
+  # (Android 0.100.0) Speech Transcription is a built-in part on Android (the APK's assets), not one of the build's tool
+  # plug-ins as on Linux: its cases install it from the package of this build first, as the program's start does
+  case "$id" in S-R0[1-6]) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
   "$ADB" logcat -c > /dev/null 2>&1
   [ "$keep" = 1 ] || fresh
   local c0 r secs v=""
@@ -362,13 +365,19 @@ run_case() {
     if [ "$r" = killed ]; then say "clean  $name  $title  (killed as planned; passed ${pass:-0}, the check afterwards found nothing lost; $secs s)"
     else say "clean  $name  $title  (passed ${pass:-0}; $secs s)"; fi
   fi
+  # (Android 0.100.0) the program's crash and freeze reports of this case into its logs (G1 named only their files)
+  local reports
+  reports=$("$ADB" shell "ls /data/media/0/Android/data/$PKG/files/Quillbinder/CrashReports 2>/dev/null" | tr -d '\r')
+  for f in $reports; do
+    mkdir -p "$OUT/st-logs/$name/reports"
+    "$ADB" pull "/data/media/0/Android/data/$PKG/files/Quillbinder/CrashReports/$f" "$OUT/st-logs/$name/reports/" > /dev/null 2>&1
+  done
   # the pictures the case took are many: only those of cases that did not come out clean
   if { [ "$r" != ended ] && [ "$r" != killed ]; } || [ "${fail:-0}" -gt 0 ] || [ "${vfail:-0}" -gt 0 ] || { [ "$r" = ended ] && [ "${end:-0}" -eq 0 ]; }; then
     "$ADB" shell "cd $DEV/results/$name && ls *.png 2>/dev/null | tail -3" 2>/dev/null | tr -d '\r' | while read -r p; do
       [ -n "$p" ] && "$ADB" pull "$DEV/results/$name/$p" "$OUT/st-shots/$name-$p" > /dev/null 2>&1
     done
   fi
-  "$ADB" shell rm -rf "$DEV/results/$name" > /dev/null 2>&1
 }
 
 mkdir -p "$OUT/st-shots" "$OUT/st-logs"
@@ -446,6 +455,9 @@ while read -r id quick full needs title <&3; do
       run_case "$id" "$title" "$limit" "$needs" "${sub[0]}" "$keep" "${sub[@]:1}"
     done 4< "$OUT/st-logs/$id/subcases.txt"
   fi
+  # (Android 0.100.0) a case's results on the tablet go after its sub-runs, which may work on them (S-Z02@second opens
+  # the project and the key file of S-Z02's run as a second computer)
+  "$ADB" shell "rm -rf '$DEV/results/$id' '$DEV/results/$id@'*" > /dev/null 2>&1
 done 3< "$OUT/st-list-run.txt"
 say "cases of this run: $ran run, $clean clean, $failed with failed checks, $hung stopped at their time limit, $broke ended early, $skipped skipped, $left left over ($(mins))"
 tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs 2>/dev/null
