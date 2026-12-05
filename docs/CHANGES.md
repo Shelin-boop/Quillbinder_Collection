@@ -10,8 +10,8 @@ Manual in the program) describes every function.
   a device whose host had stopped sharing then did not learn of it and kept trying to connect.
 - Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
   sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
-  emulated tablet. Two checks that failed on Windows or the tablet only because of how they were set up were corrected
-  (v0920, v0211).
+  emulated tablet. Three checks that failed on Windows or the tablet only because of how they were set up were corrected
+  (v0920, v0211, v0100p).
 
 ## 0.100.1 beta
 

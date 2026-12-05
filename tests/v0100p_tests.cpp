@@ -418,7 +418,12 @@ int main(int argc, char **argv)
         transcribe(a);
         transcribe(gone);   // waits behind a
         transcribe(c);
-        const bool ended = waitFor([tool] { return !callBool(tool, "isBusy") && !callBool(tool, "isTranscribingRecording"); }, 60000);
+        // (1.0, to-do item 152) the queue is idle for a moment between two recordings (after a, before the one that cannot start,
+        // and before c): on Windows' slower machines the wait ended in that gap now and then, before c was written, and the
+        // checks after it met c still running. The wait is for c's text and an idle queue together
+        const bool ended = waitFor([&] {
+            return QFileInfo::exists(textOf(c)) && !callBool(tool, "isBusy") && !callBool(tool, "isTranscribingRecording");
+        }, 60000);
         settle(800);
         qunsetenv("QBAI_FAKE_TRANSCRIBE_MS");
         check(ended && QFileInfo::exists(textOf(a)) && QFileInfo::exists(textOf(c)),

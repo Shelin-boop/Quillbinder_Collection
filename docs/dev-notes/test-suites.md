@@ -37,6 +37,8 @@ A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) start
   Windows build carries its own number, so the check failed once the lines differed (Linux 0.100.1, Windows 0.100.0).
 - v0211 (1.0): the zoom migration check removes every part's and tab's zoom key first, as a settings file of 0.21.0 has it;
   the tablet's start had written the preview's key, so the preview kept its own zoom (item 166).
+- v0100p (1.0): the queue check waits for the last recording's text together with an idle queue; the queue is idle for a
+  moment between two recordings, and on Windows the wait ended in such a gap now and then (item 152).
 
 ## The suites on Windows (Windows 0.100.0)
 
