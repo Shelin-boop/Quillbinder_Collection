@@ -339,7 +339,10 @@ grep -hE '^(PackageName|PackageVersion|PackageLicenseConcluded|PackageLicenseDec
   | cut -c1-200 > "$OUT/qt-sbom.txt"
 ( cd "$B/android-build" && ./gradlew -q dependencies --configuration releaseRuntimeClasspath ) > "$OUT/gradle-dependencies.txt" 2>&1
 name="Quillbinder-$ver-trial$build-android-$short.apk"
-[ "$RELEASE" = 1 ] && name="Quillbinder-$ver-${QB_ANDROID_LABEL:-experimental}-android-$short.apk"
+# (Android 0.100.0, to-do item 127) the label of the release workflow, else Android's label in CMakeLists.txt; none (1.0.0):
+# Quillbinder-1.0.0-android-arm64.apk
+vlabel=${QB_ANDROID_LABEL-$(sed -n 's/^set(APP_VERSION_LABEL_ANDROID *"\(.*\)")/\1/p' CMakeLists.txt)}
+[ "$RELEASE" = 1 ] && name="Quillbinder-$ver${vlabel:+-$vlabel}-android-$short.apk"
 cp "$apk" "$OUT/$name"
 say "apk file: $name $(stat -c %s "$OUT/$name") bytes, sha256 $(sha256sum "$OUT/$name" | cut -d' ' -f1)"
 
