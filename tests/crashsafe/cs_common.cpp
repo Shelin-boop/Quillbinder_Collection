@@ -2144,6 +2144,26 @@ int verifyCase(const QString &caseDir)
     for (const QFileInfo &fi : QDir(crash::reportDir()).entryInfoList(QDir::Files))
         reports << fi.absoluteFilePath();
     QStringList crashes, freezes;
+#ifdef Q_OS_ANDROID
+    // (Android 0.100.0) every case starts without the app's data, so the program takes Android's record of the ends of
+    // earlier cases' processes (ApplicationExitInfo) for new and writes them as reports: only those since this case's
+    // start count (QB_CS_CASE_START from packaging/android/android-system-test.sh)
+    const qint64 caseStart = qEnvironmentVariable("QB_CS_CASE_START").toLongLong();
+    if (caseStart > 0)
+        reports.erase(std::remove_if(reports.begin(), reports.end(), [&](const QString &r) {
+                          QFile f(r);
+                          if (!f.open(QIODevice::ReadOnly))
+                              return false;
+                          const QByteArray head = f.read(400);
+                          const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("Unix time: (\\d+)")).match(QString::fromLatin1(head));
+                          const bool earlier = head.contains("this is the version of the next start") && m.hasMatch()
+                                               && m.captured(1).toLongLong() < caseStart - 2;
+                          if (earlier)
+                              note(QStringLiteral("(an earlier case's end, from Android's record: %1)").arg(QFileInfo(r).fileName()));
+                          return earlier;
+                      }),
+                      reports.end());
+#endif
     for (const QString &r : reports)
         (QFileInfo(r).fileName().startsWith(QLatin1String("freeze")) ? freezes : crashes) << r;
     check(crashes.isEmpty(), QStringLiteral("G1: no crash report"), crashes.join(QLatin1Char('\n')));

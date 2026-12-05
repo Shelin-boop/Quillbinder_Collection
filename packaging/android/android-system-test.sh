@@ -326,6 +326,9 @@ run_case() {
   WATCH_NEEDS=""
   secs=$(( $(date +%s) - c0 ))
   if [ "$r" = ended ] || [ "$r" = killed ]; then
+    # (Android 0.100.0) the case's start: the check afterwards counts only the ends Android recorded since then (each case
+    # starts without the app's data, so the program takes Android's record of earlier cases' ends for new; G1)
+    EXTRA_ENV+=("QB_CS_CASE_START=$c0")
     v=$(run_app 240 "$DEV/results/$name/verify.log" --verify "$DEV/results/$name")
   fi
   EXTRA_ENV=()
