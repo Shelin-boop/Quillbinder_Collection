@@ -36,7 +36,9 @@ ACT="$PKG/io.github.shelin_boop.quillbinder.PenActivity"
 DEV=/sdcard/Download/qbsuites
 MAXMIN=${QB_ST_MAX_MIN:-300}
 LIMIT=${QB_SUITE_SECONDS:-600}
-W=${QB_EMU_WIDTH:-1472}; H=${QB_EMU_HEIGHT:-920}; DPI=${QB_EMU_DPI:-160}
+# a tablet of 1,920 x 1,200 pixels: the program's own choice there is the full interface, which the Linux checks expect
+# (the third run's tablet of 1,472 x 920 got the small one, View > Small Interface > Automatic, and its inspector hidden)
+W=${QB_EMU_WIDTH:-1920}; H=${QB_EMU_HEIGHT:-1200}; DPI=${QB_EMU_DPI:-160}
 
 SUITES="qb_tests ui m6 m7 m8 m9 m10 m11 m12 m13 m14 fixes v017 v018 v019 v020 v021 v0211 v0212 v040 v0401 v0402 v0403
 v050 v060 v0601 v0602 v0603 v0604 v0605 v061 v0611 v062 v064 v0641 v0642 v0650 v0700 v0810 v0811 v0812 v0813 v0900 v0901

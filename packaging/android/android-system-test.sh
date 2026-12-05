@@ -54,7 +54,9 @@ DEV=/sdcard/Download/qbst
 PROFILE=${QB_CS_PROFILE:-quick}
 FACTOR=${QB_ST_TIME_FACTOR:-4}
 MAXMIN=${QB_ST_MAX_MIN:-300}
-W=${QB_EMU_WIDTH:-1472}; H=${QB_EMU_HEIGHT:-920}; DPI=${QB_EMU_DPI:-160}
+# (Android 0.100.0) 1,920 x 1,200 pixels: the full interface, as the cases expect (below 1,920 x 1,080 the program's own
+# choice is the small one, View > Small Interface > Automatic; the small interface has suites of its own)
+W=${QB_EMU_WIDTH:-1920}; H=${QB_EMU_HEIGHT:-1200}; DPI=${QB_EMU_DPI:-160}
 
 if [ "$MODE" = build ]; then
 say "commit: ${GITHUB_SHA:-local}"
