@@ -311,7 +311,7 @@ QString prepare(const QString &fixture, const QString &scene)
         showDoc(w, itemByTitle(w->project(), scene));
     settle(400);
     w->closeProject();
-    delete w;
+    dropWindow(w);
     settle(300);
     return path;
 }
@@ -329,7 +329,7 @@ void showSceneFor(const QString &path, const QString &scene, const QString &devi
         showDoc(w, itemByTitle(w->project(), scene));
     settle(400);
     w->closeProject();
-    delete w;
+    dropWindow(w);
     settle(300);
     if (keepDev.isEmpty())
         qunsetenv("QB_DEVICE_NAME");

@@ -1,5 +1,6 @@
 // The system test, stage 1: tables and pictures (C-28, S-T01 to S-T05).
 #include "cs.h"
+#include "core/Zip.h"
 
 #include "compile/CompileFormat.h"
 #include "compile/Compiler.h"
@@ -433,7 +434,7 @@ void caseST01()
             }
             w->closeProject();
         }
-        delete w;
+        dropWindow(w);
         settle(300);
     }
     // ---- Quillbinder format, everything
@@ -598,7 +599,7 @@ void caseST01()
     // table with a plain QTextEdit.
     shot(w, QStringLiteral("tables"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-T02
@@ -874,7 +875,7 @@ void caseST02()
     }
     shot(w, QStringLiteral("mixed-tables"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-T03
@@ -900,7 +901,7 @@ void caseST03()
             }
             w->closeProject();
         }
-        delete w;
+        dropWindow(w);
         settle(300);
     }
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
@@ -1082,7 +1083,7 @@ void caseST03()
     check(!d->toPlainText().contains(QLatin1String("Ein Bild der Straße")), QStringLiteral("the description is not shown in the text"));
     shot(w, QStringLiteral("figures"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-T04
@@ -1192,8 +1193,7 @@ void caseST04()
     {
         PdfExporter ex;
         const bool ok = ex.exportManuscript(m, out + QStringLiteral("/compiled.pdf"), &err);
-        int rc = 0;
-        const QString text = runTool(QStringLiteral("pdftotext"), {QStringLiteral("-layout"), out + QStringLiteral("/compiled.pdf"), QStringLiteral("-")}, &rc);
+        const QString text = pdfToText(out + QStringLiteral("/compiled.pdf"), true);   // (Android: Qt PDF, no pdftotext)
         const QStringList pages = text.split(QChar(0x0C));
         int pagesWithHead = 0, pagesWithRows = 0;
         for (const QString &pg : pages)
@@ -1216,7 +1216,12 @@ void caseST04()
         DocxExporter ex;
         const QString docx = out + QStringLiteral("/compiled.docx");
         const bool ok = ex.exportManuscript(m, docx, &err);
+#ifdef Q_OS_ANDROID
+        // (from the Android copy, 0.93.2) a tablet has no unzip: the program's own reader
+        const QString xml = QString::fromUtf8(ZipReader(docx).fileData(QStringLiteral("word/document.xml")));
+#else
         const QString xml = runTool(QStringLiteral("unzip"), {QStringLiteral("-p"), docx, QStringLiteral("word/document.xml")});
+#endif
         check(ok && xml.count(QLatin1String("<w:tbl>")) + xml.count(QLatin1String("<w:tbl ")) >= 3 && xml.contains(QLatin1String("descr=")),
               QStringLiteral("Word: tables are w:tbl, figures carry their description"), err);
         check(xml.contains(QLatin1String("w:tblpPr")), QStringLiteral("Word: a figure or table beside the text floats (w:tblpPr)"));
@@ -1229,9 +1234,16 @@ void caseST04()
         const QString epub = out + QStringLiteral("/compiled.epub");
         const bool ok = ex.exportManuscript(m, epub, &err);
         QString all;
+#ifdef Q_OS_ANDROID
+        const ZipReader zip(epub);
+        for (const QString &fn : zip.fileNames())
+            if (fn.endsWith(QLatin1String("html")))
+                all += QString::fromUtf8(zip.fileData(fn));
+#else
         for (const QString &fn : runTool(QStringLiteral("unzip"), {QStringLiteral("-Z1"), epub}).split(QLatin1Char('\n'), Qt::SkipEmptyParts))
             if (fn.endsWith(QLatin1String("html")))
                 all += runTool(QStringLiteral("unzip"), {QStringLiteral("-p"), epub, fn});
+#endif
         check(ok && all.contains(QLatin1String("<table")) && all.contains(QLatin1String("<figure")) && all.contains(QLatin1String("<figcaption"))
                   && all.contains(QLatin1String("alt=\"A drawing number")),
               QStringLiteral("e-book: tables, figures with captions and alt text"), err);
@@ -1260,6 +1272,7 @@ void caseST04()
         QAction *toScriv = action(w, QStringLiteral("saveAs"));
         const QString target = ctx().work + QStringLiteral("/switched.scriv");
         bool asked = false;
+        formatQuestionLater(300, target);   // (a tablet asks the format first)
         ScopedWaiter waiter(QFileDialog::staticMetaObject.className());
         withModal<QFileDialog>(400, [&](QFileDialog *fd) {
             asked = true;
@@ -1277,6 +1290,7 @@ void caseST04()
             // back: File > Save As (.qbx)
             const QString backParent = ctx().work + QStringLiteral("/back");
             QDir().mkpath(backParent);
+            formatQuestionLater(300, backParent + QStringLiteral("/Back.qbx"));
             withModal<QFileDialog>(400, [backParent](QFileDialog *fd) {
                 fd->setDirectory(backParent);
                 fd->selectFile(backParent + QStringLiteral("/Back.qbx"));
@@ -1291,7 +1305,7 @@ void caseST04()
     }
     if (w->project())
         finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-T05
@@ -1485,7 +1499,7 @@ void caseST05()
           firstMismatch);
     shot(w, QStringLiteral("monkey"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-T06 undo and redo after every table command (new, 2026-11-09)
@@ -1592,7 +1606,7 @@ void caseST06()
     check(redoDiffers.isEmpty(), QStringLiteral("Redo gives the same table as the command"), redoDiffers.join(QLatin1String(", ")));
     p->model()->emptyTrash();
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 } // namespace cs

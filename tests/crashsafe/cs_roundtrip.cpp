@@ -849,7 +849,7 @@ void caseSP08()
         Project *p = w->project();
         check(p != nullptr, QStringLiteral("%1: it opens in the window").arg(name));
         if (!p) {
-            delete w;
+            dropWindow(w);
             continue;
         }
         Expect e;
@@ -918,7 +918,7 @@ void caseSP08()
             check(d2.isEmpty(), QStringLiteral("%1: opening and closing again changes nothing").arg(name), d2.mid(0, 8).join(QLatin1Char('\n')));
         } else
             check(false, QStringLiteral("%1: it opens again").arg(name));
-        delete w;
+        dropWindow(w);
     }
 }
 

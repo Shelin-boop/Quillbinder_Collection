@@ -491,11 +491,47 @@ QString notOnThisPlatform(const QString &caseId)
     // 0.99.0: Live Sync between real programs clicks in them through the driver, a library loaded by LD_PRELOAD
     if (caseId.startsWith(QLatin1String("S-F")))
         return QStringLiteral("the driver of real programs (LD_PRELOAD)");
+    if (caseId.startsWith(QLatin1String("A-")))
+        return QStringLiteral("a case of Android's own");
     return list.value(caseId);
-#else
-    // Windows 0.100.0: the cases of Windows' own (cs_win0100.cpp)
+#elif defined(Q_OS_ANDROID)
+    // (Android 0.100.0, one harness) what rests on the real program as a second process (a tablet app cannot start one:
+    // A-K01 and A-H01 end the app from outside instead), LD_PRELOAD, root, mounts, POSIX permissions and links, shell
+    // scripts, the X server's keys and mouse, or a Linux build of a stand-in
+    static const QMap<QString, QString> list = {
+        {QStringLiteral("C-23"), QStringLiteral("mounts and permissions of folders")},
+        {QStringLiteral("C-34"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-35"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-36"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-38"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-39"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("C-40"), QStringLiteral("symbolic links and permissions")},
+        {QStringLiteral("C-43"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("S-D06"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("S-N01"), QStringLiteral("fault injection by LD_PRELOAD")},
+        {QStringLiteral("S-I12"), QStringLiteral("POSIX permissions and shell scripts")},
+        {QStringLiteral("S-A04"), QStringLiteral("shell scripts as helper programs")},
+        {QStringLiteral("S-A05"), QStringLiteral("shell scripts as helper programs")},
+        {QStringLiteral("S-W17"), QStringLiteral("the X server's key table")},
+        {QStringLiteral("U-20"), QStringLiteral("shell scripts as helper programs")},
+        {QStringLiteral("S-I13"), QStringLiteral("the X server's mouse (xdotool)")},
+        {QStringLiteral("U-30"), QStringLiteral("the X server's mouse (xdotool)")},
+        {QStringLiteral("S-A08"), QStringLiteral("the Translation Helper's stand-in engine is built for Linux (tests/crashsafe/tp-standin); A-A01 installs the real add-on")},
+        {QStringLiteral("S-A09"), QStringLiteral("the part's package carries the Linux plug-in of Scratch Pad")},
+    };
+    if (caseId.startsWith(QLatin1String("X-")))
+        return QStringLiteral("the real program as a second process (a tablet app cannot start one)");
+    if (caseId.startsWith(QLatin1String("S-F")))
+        return QStringLiteral("the driver of real programs (LD_PRELOAD)");
     if (caseId.startsWith(QLatin1String("W-")))
         return QStringLiteral("a case of Windows' own");
+    return list.value(caseId);
+#else
+    // Windows 0.100.0: the cases of Windows' own (cs_win0100.cpp); Android 0.100.0: Android's own (cs_android.cpp)
+    if (caseId.startsWith(QLatin1String("W-")))
+        return QStringLiteral("a case of Windows' own");
+    if (caseId.startsWith(QLatin1String("A-")))
+        return QStringLiteral("a case of Android's own");
     return QString();
 #endif
 }

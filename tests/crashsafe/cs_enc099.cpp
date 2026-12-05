@@ -105,7 +105,13 @@ void encryptionSetUp()
 {
     qputenv("QB_TEST_KEYSTORE", "memory");
     const QString folder = keyFolderOfRun();
-    if (folder.isEmpty() || !qc::available())
+    // (Android 0.100.0, audit ANDROIDPKG-5) an encrypted variant without the encryption would run on plain files and come out
+    // clean: it fails instead
+    if (!qc::available()) {
+        check(false, QStringLiteral("(the program of this run has the built-in encryption)"));
+        return;
+    }
+    if (folder.isEmpty())
         return;
     qc::KeyRing &ring = qc::KeyRing::device();
     const kf::Imported r = kf::importFolder(ring, folder, kWriterPass);

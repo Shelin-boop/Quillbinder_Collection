@@ -189,6 +189,7 @@ jobs:
           path: |
             results/qb-system-test.apk
             results/addon/translation-proofreading-android-x86_64.qbpkg
+            results/addons-dist/*.qbpkg
           retention-days: 3
 
   cases:

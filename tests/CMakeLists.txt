@@ -462,6 +462,7 @@ add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe
                crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp crashsafe/cs_win0100.cpp
                crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp
                crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp
+               crashsafe/cs_android.cpp crashsafe/cs_zip.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)
@@ -509,17 +510,6 @@ if(QB_MOBILE_PREVIEW)
                  ${CMAKE_SOURCE_DIR}/src/android/MobileFiles.cpp ${QB_RESOURCES_OBJECTS})
   target_link_libraries(qb_mobile_fit_tests PRIVATE qbui Qt6::Test)
   target_compile_definitions(qb_mobile_fit_tests PRIVATE QB_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
-  # Android's copy of the system test (tests/android/systemtest), built for the desktop to try its cases here before
-  # they run on emulated tablets (what needs Android itself is inside Q_OS_ANDROID there)
-  file(GLOB QB_ST_ANDROID_SOURCES ${CMAKE_SOURCE_DIR}/tests/android/systemtest/*.cpp)
-  add_executable(qb_android_st_preview ${QB_ST_ANDROID_SOURCES} ${CMAKE_SOURCE_DIR}/tests/android/systemtest/cs.h
-                 ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
-                 ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
-  target_include_directories(qb_android_st_preview PRIVATE ${CMAKE_SOURCE_DIR}/tests/android/systemtest
-                             ${CMAKE_SOURCE_DIR}/plugins/tools)
-  target_link_libraries(qb_android_st_preview PRIVATE qbui Qt6::Test Qt6::Network)
-  target_compile_definitions(qb_android_st_preview PRIVATE QB_ST_PREVIEW QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}"
-                             QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 endif()
 
 # 0.93.0: the overview of a mind map board (automatic / always, the rectangle, click and drag, size, the bar's button

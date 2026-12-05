@@ -67,26 +67,32 @@ BT="$SDK/build-tools/${QB_BUILD_TOOLS:-none}"
 [ -d "$BT" ] || BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
 LAUNCH=""
 command -v sccache > /dev/null 2>&1 && LAUNCH="-DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache"
-# Hunspell and OpenSSL from their packs (D1, as packaging/android/android-ci.sh), else built; the dictionaries as
-# assets: the cases meet the same program as the tablet's APK (2026-11-16: the first run had neither, and the spelling
-# and web page cases failed for it)
-HUN="$PWD/.hunspell/$ABI"
-if ! bash packaging/android/android-deps-pack.sh get "hunspell-$ABI" "$NDK" "$HUN" > "$OUT/st-hunspell.log" 2>&1; then
-  bash packaging/android/android-hunspell.sh "$NDK" "$ABI" "$HUN" >> "$OUT/st-hunspell.log" 2>&1
-fi
+# the program's packs (D1, as packaging/android/android-ci.sh), else built; the dictionaries as assets: the cases meet
+# the same program as the tablet's APK (2026-11-16: the first run had neither Hunspell nor OpenSSL, and the spelling and
+# web page cases failed for it; Android 0.100.0, audit ANDROIDPKG-5: the encryption and the AI engine too, so that the
+# encrypted variants encrypt and the engine cases load it)
+pack() { # <name> <dir> <script args...>
+  local name=$1 dir=$2; shift 2
+  bash packaging/android/android-deps-pack.sh get "$name-$ABI" "$NDK" "$dir" > "$OUT/st-$name.log" 2>&1 || "$@" >> "$OUT/st-$name.log" 2>&1
+}
+pack hunspell "$PWD/.hunspell/$ABI" bash packaging/android/android-hunspell.sh "$NDK" "$ABI" "$PWD/.hunspell/$ABI"
+pack openssl "$PWD/.openssl/$ABI" bash packaging/android/android-openssl.sh "$NDK" "$ABI" "$PWD/.openssl/$ABI"
+pack crypto "$PWD/.crypto/$ABI" bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
+pack aiengine "$PWD/.aiengine/$ABI" bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$PWD/.aiengine/$ABI"
+bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/st-onnxruntime.log" 2>&1
+bash packaging/android/android-espeak.sh "$NDK" "$ABI" "$PWD/.espeak/$ABI" > "$OUT/st-espeak.log" 2>&1
 HUNARGS=""
-[ -f "$HUN/lib/libhunspell-1.7.a" ] && HUNARGS="-DQB_HUNSPELL_INCLUDE=$HUN/include -DQB_HUNSPELL_LIB=$HUN/lib/libhunspell-1.7.a"
-SSL="$PWD/.openssl/$ABI"
-if ! bash packaging/android/android-deps-pack.sh get "openssl-$ABI" "$NDK" "$SSL" > "$OUT/st-openssl.log" 2>&1; then
-  bash packaging/android/android-openssl.sh "$NDK" "$ABI" "$SSL" >> "$OUT/st-openssl.log" 2>&1
-fi
+[ -f "$PWD/.hunspell/$ABI/lib/libhunspell-1.7.a" ] && HUNARGS="-DQB_HUNSPELL_INCLUDE=$PWD/.hunspell/$ABI/include -DQB_HUNSPELL_LIB=$PWD/.hunspell/$ABI/lib/libhunspell-1.7.a"
 SSLARGS=""
-[ -f "$SSL/lib/libssl_3.so" ] && SSLARGS="-DQB_ANDROID_OPENSSL=$SSL"
+[ -f "$PWD/.openssl/$ABI/lib/libssl_3.so" ] && SSLARGS="-DQB_ANDROID_OPENSSL=$PWD/.openssl/$ABI"
+[ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] && SSLARGS="$SSLARGS -DQB_CRYPTO_DIR=$PWD/.crypto/$ABI"
+[ -f "$PWD/.aiengine/$ABI/lib/libggml.so" ] && export QB_AI_ENGINE_DIR="$PWD/.aiengine/$ABI"
+[ -f "$PWD/.espeak/$ABI/lib/libespeak-ng.a" ] && export QB_ESPEAK_DIR="$PWD/.espeak/$ABI"
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"
 mkdir -p "$ASSETS"
 bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
-say "hunspell: $(tail -1 "$OUT/st-hunspell.log"); openssl: ${SSLARGS:-none}; dictionaries: $(ls "$ASSETS/dictionaries" 2>/dev/null | grep -c '\.dic$') ($(mins))"
+say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)args: ${HUNARGS:+hunspell }${SSLARGS:-none}; dictionaries: $(ls "$ASSETS/dictionaries" 2>/dev/null | grep -c '\.dic$') ($(mins))"
 . packaging/android/android-trial-key.sh
 B="build-android-st-$ABI"
 cmake -S . -B "$B" -G Ninja \
@@ -129,6 +135,15 @@ if [ $rc -ne 0 ] || [ -z "$APK" ]; then
 fi
 cp "$APK" "$OUT/qb-system-test.apk"
 say "test program: qb-system-test.apk $(stat -c %s "$OUT/qb-system-test.apk") bytes"
+# (Android 0.100.0, audit ANDROIDFLOW-6) Speech Transcription's part, as the cases look for it in <build>/addons-dist (the
+# run mode puts it there on the tablet): recording, the foreground service and Transcribe run on the tablet too
+mkdir -p "$OUT/addons-dist"
+if cmake --build "$B" --target qb-speech qb-speech-impl > "$OUT/st-speech-build.log" 2>&1; then
+  bash packaging/android/android-speech.sh "$B" "$ABI" "$OUT/addons-dist" "${QB_AI_ENGINE_DIR:-}" > "$OUT/st-speech.log" 2>&1
+  say "speech transcription: rc=$?, $(tail -1 "$OUT/st-speech.log" | cut -c1-140)"
+else
+  say "speech transcription: not built ($(grep -m1 -E 'error|unknown target' "$OUT/st-speech-build.log" | cut -c1-150))"
+fi
 command -v sccache > /dev/null 2>&1 && sccache --show-stats > "$OUT/st-sccache.txt" 2>&1
 say "result: ok"
 exit 0
@@ -353,6 +368,13 @@ mkdir -p "$OUT/st-shots" "$OUT/st-logs"
 "$ADB" shell mkdir -p "$DEV/source/tests" "$DEV/build" "$DEV/results" > /dev/null 2>&1
 for d in tests/import tests/media tests/fonts; do [ -d "$d" ] && "$ADB" push "$d" "$DEV/source/tests/" > /dev/null 2>&1; done
 "$ADB" push docs "$DEV/source/" > /dev/null 2>&1
+# (audit ANDROIDFLOW-6) the parts the cases install from <build>/addons-dist (Speech Transcription's package of this build)
+APKDIR=$(dirname "$APKIN")
+if [ -d "$APKDIR/addons-dist" ]; then
+  "$ADB" shell mkdir -p "$DEV/build/addons-dist" > /dev/null 2>&1
+  for f in "$APKDIR"/addons-dist/*.qbpkg; do [ -f "$f" ] && "$ADB" push "$f" "$DEV/build/addons-dist/" > /dev/null 2>&1; done
+  say "parts on the tablet: $(ls "$APKDIR/addons-dist" | tr '\n' ' ')"
+fi
 "$ADB" shell mkdir -p "$DEV/source/tests/crashsafe" > /dev/null 2>&1
 fresh
 r=$(run_app 120 "$DEV/list.txt" --list)

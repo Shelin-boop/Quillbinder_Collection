@@ -185,7 +185,7 @@ void caseSY01()
         check(opened && w->project() && syncsafe::readLock(lock).instance == syncsafe::instanceId(),
               QStringLiteral("%1: Open Anyway opens it, and the lock names this computer now").arg(fixture));
         if (!w->project()) {
-            delete w;
+            dropWindow(w);
             continue;
         }
         typeAtEnd(w, QStringLiteral("Scene 3"), QStringLiteral(" Written on this computer."));
@@ -233,7 +233,7 @@ void caseSY01()
             check(!QFileInfo::exists(lock), QStringLiteral("%1: closing leaves no lock in the .scriv").arg(fixture));
         }
         checkCleanWindows(w);
-        delete w;
+        dropWindow(w);
         settle(300);
     }
 }
@@ -280,7 +280,7 @@ void caseSY02()
             settle(300);
         }
         checkCleanWindows(w);
-        delete w;
+        dropWindow(w);
         settle(300);
     }
     // ---- Quillbinder format
@@ -385,7 +385,7 @@ void caseSY02()
         finishProject(w);
     }
     checkCleanWindows(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-Y03 texts that have not arrived yet
@@ -425,7 +425,7 @@ void caseSY03()
     }
     Project *p = w->project();
     if (!p) {
-        delete w;
+        dropWindow(w);
         return;
     }
     if (TextEditor *e = showDoc(w, itemByTitle(p, QStringLiteral("Scene 30")))) {
@@ -480,7 +480,7 @@ void caseSY03()
         finishProject(w);
     }
     checkCleanWindows(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-R05 Record only, transcribed later
@@ -648,7 +648,7 @@ void caseSR05()
               QStringLiteral("the scene typed into during the recordings and transcriptions is saved whole"));
         finishProject(w);
     }
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-R02 recording with real recognition
@@ -764,7 +764,7 @@ void caseSR02()
     }
     qInstallMessageHandler(previous);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-R03 speech options and models
@@ -827,7 +827,7 @@ void caseSR03()
     qunsetenv("QB_AI_CATALOG");
     // (a file of one's own that is no model is refused by the add-on "Transcription Model": case S-R07)
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-R04 from dictation to the manuscript
@@ -897,7 +897,7 @@ void caseSR04()
     check(docText(p, scene).contains(QLatin1String("Corrected piece")), QStringLiteral("the scene holds the corrected text"));
     check(readText(file).contains(QLatin1String("Corrected piece")), QStringLiteral("the transcription file stays as edited"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-A06 tool extensions of the interface 1.1
@@ -933,7 +933,7 @@ void caseSA06()
     settle(400);
     checkCleanWindows(w);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 } // namespace cs

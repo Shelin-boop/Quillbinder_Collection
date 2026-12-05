@@ -178,7 +178,7 @@ void caseSW01()
     for (const QString &profile : {QStringLiteral("slow"), QStringLiteral("fast")})
         typingGate(e, profile, 60, QStringLiteral("S-W01"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W02 character formatting
@@ -256,7 +256,7 @@ void caseSW02()
     check(rawText(e->document()) == startText && runsOf(e->document()) == startRuns, QStringLiteral("after undo all, the text and its formatting equal the start"),
           firstDifference(startRuns, runsOf(e->document())));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W03 paragraph formatting and lists
@@ -384,7 +384,7 @@ void caseSW03()
     const QString after = again ? blockFormats(p->docs()->text(again->id)) : QString();
     check(after == formats, QStringLiteral("the paragraph values are kept after reopening"), firstDifference(formats, after, 60));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W04 styles
@@ -497,7 +497,7 @@ void caseSW04()
           w->project() ? styles::names(w->project()->formatting).join(QLatin1String(", ")) : QStringLiteral("(no project)"));
     if (w->project())
         w->closeProject();
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W05 spelling in two languages
@@ -563,7 +563,7 @@ void caseSW05()
     as.notifyChanged();   // 0.64.2: save() alone does not reach the windows (the spelling language)
     // save() hands the settings to the modules
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W06 notes in the text, pictures, links
@@ -658,7 +658,7 @@ void caseSW06()
         check(rawText(e->document()) == before, QStringLiteral("deleting across a comment's anchor and undo give the text back"), firstDifference(before, rawText(e->document())));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ S-W07 clipboard
@@ -769,7 +769,7 @@ void caseSW07()
     chooseByMenu(w, QStringLiteral("openCopyholder"));
     settle(300);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 } // namespace cs

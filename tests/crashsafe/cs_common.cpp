@@ -33,6 +33,7 @@
 #include <QDirIterator>
 #include <memory>
 #include <QEventLoop>
+#include <QThread>
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
@@ -630,6 +631,15 @@ qint64 nowNs()
     return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+void dropWindow(QWidget *w)
+{
+    if (!w)
+        return;
+    w->hide();
+    settle(30);
+    delete w;
+}
+
 bool CsApp::notify(QObject *o, QEvent *e)
 {
     if (!g_gate.active)
@@ -653,6 +663,86 @@ static double percentile(std::vector<double> v, double p)
     const size_t lo = size_t(std::floor(idx)), hi = size_t(std::ceil(idx));
     return v[lo] + (v[hi] - v[lo]) * (idx - double(lo));
 }
+
+#ifdef Q_OS_ANDROID
+// (from the Android copy, 2026-11-16; one harness since Android 0.100.0) a tablet has no outside sender (Linux sends through the X server, sender.py): a thread of
+// the test posts the key events into the program's event queue at the profile's rhythm, with sender.py's timing
+// (Dhakal et al. 2018: slow mean gap 481 ms, SD 123; fast 122 ms, SD 12; a gap never under 60 ms, 15 ms for wpmN)
+// and log ("k <index> <ns>", "b <index> <ns>" for the burst, "end <sent>"). The gate then measures how long the
+// program's thread lets a key wait and until it is on the screen; the keyboard's own way to the program (Android's
+// input method) is not in it (the start check types through it).
+namespace {
+class KeySender : public QThread
+{
+public:
+    KeySender(QObject *target, const QString &text, const QString &log, const QString &profile, double seconds, quint32 seed,
+              int burst)
+        : m_target(target), m_text(text), m_log(log), m_profile(profile), m_seconds(seconds), m_seed(seed), m_burst(burst)
+    {
+    }
+
+protected:
+    void run() override
+    {
+        QFile f(m_log);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return;
+        auto line = [&f](const QString &l) { f.write((l + QLatin1Char('\n')).toUtf8()); f.flush(); };
+        double mean = 0.481, sd = 0.123, minGap = 0.060;
+        if (m_profile == QLatin1String("fast")) {
+            mean = 0.122;
+            sd = 0.012;
+        } else if (m_profile.startsWith(QLatin1String("wpm"))) {
+            mean = 60.0 / (m_profile.mid(3).toDouble() * 5.0);
+            sd = mean * 0.1;
+            minGap = 0.015;
+        }
+        std::mt19937 rnd(m_seed);
+        std::normal_distribution<double> gauss(mean, sd);
+        line(QStringLiteral("m 0"));
+        QThread::msleep(1000); // sender.py's --start-delay
+        const qint64 t0 = nowNs(), end = t0 + qint64(m_seconds * 1e9);
+        qint64 t = t0;
+        int k = 0, n = 0;
+        auto post = [this](int index) {
+            const QChar ch = m_text.at(index);
+            const bool ret = ch == QLatin1Char('\n');
+            const int key = ret ? int(Qt::Key_Return) : ch == QLatin1Char(' ') ? int(Qt::Key_Space) : int(Qt::Key_unknown);
+            const QString txt = ret ? QStringLiteral("\r") : QString(ch);
+            QCoreApplication::postEvent(m_target, new QKeyEvent(QEvent::KeyPress, key, Qt::NoModifier, txt));
+            QCoreApplication::postEvent(m_target, new QKeyEvent(QEvent::KeyRelease, key, Qt::NoModifier, txt));
+        };
+        while (k < m_text.size() && t < end && !isInterruptionRequested()) {
+            const qint64 wait = t - nowNs();
+            if (wait > 0)
+                QThread::usleep(quint64(wait / 1000));
+            post(k);
+            line(QStringLiteral("k %1 %2").arg(k).arg(nowNs()));
+            ++n;
+            ++k;
+            t += qint64(std::max(minGap, gauss(rnd)) * 1e9);
+        }
+        QThread::msleep(1500);
+        int b = 0;
+        while (k < m_text.size() && b < m_burst && !isInterruptionRequested()) {
+            post(k);
+            line(QStringLiteral("b %1 %2").arg(k).arg(nowNs()));
+            ++b;
+            ++k;
+        }
+        line(QStringLiteral("end %1").arg(n + b));
+    }
+
+private:
+    QObject *m_target;
+    QString m_text, m_log, m_profile;
+    double m_seconds;
+    quint32 m_seed;
+    int m_burst;
+};
+} // namespace
+
+#endif
 
 GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const QString &label)
 {
@@ -688,6 +778,11 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
     g_gate.editor = e;
     g_gate.viewport = e->viewport();
     g_gate.active = true;
+#ifdef Q_OS_ANDROID
+    KeySender snd(e, text, base + QStringLiteral(".log"), profile, seconds, seed, 200);
+    QEventLoop loop;
+    QObject::connect(&snd, &QThread::finished, &loop, &QEventLoop::quit);
+#else
     QProcess snd;
     snd.setProcessChannelMode(QProcess::MergedChannels);
     snd.start(plat::pythonProgram(), plat::pythonIsolation() + QStringList{plat::senderScript(ctx().sourceDir),
@@ -697,6 +792,7 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
                                           QString::number(seed), QStringLiteral("--burst"), QStringLiteral("200")});
     QEventLoop loop;
     QObject::connect(&snd, &QProcess::finished, &loop, &QEventLoop::quit);
+#endif
     QTimer::singleShot((seconds + 120) * 1000, &loop, &QEventLoop::quit);
     // 0.100.0 (STF4): the window thread's longest pause while the sender types (a 10 ms timer that came late) and when, so that a
     // stall can be told apart from a slow display server and matched to the program's QB_TIMING lines
@@ -714,6 +810,18 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
         }
     });
     watch.start();
+#ifdef Q_OS_ANDROID
+    snd.start();
+    loop.exec();
+    watch.stop();
+    settle(1500);
+    g_gate.active = false;
+    if (snd.isRunning()) {
+        snd.requestInterruption();
+        snd.wait(3000);
+    }
+    const QString senderOut = snd.isFinished() ? QString() : QStringLiteral("the sender did not end in time");
+#else
     if (snd.waitForStarted(10000))
         loop.exec();
     watch.stop();
@@ -724,6 +832,7 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
         snd.waitForFinished(3000);
     }
     const QString senderOut = QString::fromUtf8(snd.readAll()).trimmed();
+#endif
     // what was sent
     struct Sent {
         bool burst;

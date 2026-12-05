@@ -213,7 +213,7 @@ void caseU01()
     writeTable(QStringLiteral("u01-workflows.tsv"), rows);
     fact(QStringLiteral("U-01 workflows over 6 steps"), over6);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-02 menu bar structure
@@ -272,7 +272,7 @@ void caseU02()
     fact(QStringLiteral("U-02 standard shortcuts that differ"), differ.join(QLatin1String("; ")));
     fact(QStringLiteral("U-02 one command, several names"), twoNames.join(QLatin1String("; ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-03 right-click menus fit their place
@@ -313,7 +313,7 @@ void caseU03()
     writeTable(QStringLiteral("u03-context-menus.tsv"), rows);
     fact(QStringLiteral("U-03 places read"), int(rows.size() - 1));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-04 working with the keyboard only
@@ -368,7 +368,7 @@ void caseU04()
     }
     fact(QStringLiteral("U-04 findings"), findings.join(QLatin1String("; ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-05 dialogs and windows on the writer's screen
@@ -419,7 +419,7 @@ void caseU05()
     writeTable(QStringLiteral("u05-dialogs-%1.tsv").arg(v.isEmpty() ? QStringLiteral("1920") : v), rows);
     fact(QStringLiteral("U-05 dialogs read (%1)").arg(v.isEmpty() ? QStringLiteral("1920 x 1080") : v), int(rows.size() - 1));
     finishProject(w);
-    delete w;
+    dropWindow(w);
     if (v.isEmpty()) {
         QString fails;
         check(subCase(QStringLiteral("scale2"), {{QStringLiteral("QT_SCALE_FACTOR"), QStringLiteral("2")}}, &fails) == 0, QStringLiteral("the dialogs at scale 2"), fails);
@@ -498,7 +498,7 @@ void caseU07()
     writeTable(QStringLiteral("u07-settings.tsv"), rows);
     menuPath(w, QStringLiteral("View > Themes > Light"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-08 same names everywhere; the manual's menu places exist
@@ -537,7 +537,7 @@ void caseU08()
     writeTable(QStringLiteral("u08-missing-menu-places.txt"), missing);
     fact(QStringLiteral("U-08 menu places named in the manuals / not found"), QStringLiteral("%1 / %2").arg(named).arg(missing.size()));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-09 the first hour of a new writer
@@ -568,7 +568,7 @@ void caseU09()
     shot(w, QStringLiteral("first-hour-welcome"));
     if (w->project())
         w->closeProject();
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-10 feedback during long actions
@@ -603,7 +603,7 @@ void caseU10()
     }
     writeTable(QStringLiteral("u10-feedback.tsv"), rows);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-11 destructive commands
@@ -661,7 +661,7 @@ void caseU11()
     }
     writeTable(QStringLiteral("u11-destructive.tsv"), rows);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-12 legibility of the themes
@@ -702,7 +702,7 @@ void caseU12()
     fact(QStringLiteral("U-12 areas below 4.5 : 1"), low);
     menuPath(w, QStringLiteral("View > Themes > Light"));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-13 dictation: from the first wish to text
@@ -732,7 +732,7 @@ void caseU13()
         note(QStringLiteral("[S] no speech tool: only the places are recorded"));
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-14 which settings am I changing?
@@ -765,7 +765,7 @@ void caseU14()
     }
     writeTable(QStringLiteral("u14-scope.tsv"), rows);
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-15 tables and pictures: steps and places
@@ -799,7 +799,7 @@ void caseU15()
     writeTable(QStringLiteral("u15-tables.tsv"), rows);
     fact(QStringLiteral("U-15 the right-click menu inside a table"), inside.join(QLatin1String(", ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-16 names for screen readers and the focus
@@ -833,7 +833,7 @@ void caseU16()
         settle(1500);
     }
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-17 undo and redo follow the writer
@@ -856,7 +856,7 @@ void caseU17()
     rows << QStringLiteral("Move to Trash: Undo %1 (%2)").arg(undo && undo->isEnabled() ? QStringLiteral("enabled") : QStringLiteral("disabled"), undo ? undo->text() : QString());
     fact(QStringLiteral("U-17 undo of binder commands"), rows.join(QLatin1String("; ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-18 the messages of a synced folder
@@ -886,7 +886,7 @@ void caseU18()
     fact(QStringLiteral("U-18 messages read"), int(rows.size()));
     if (w->project())
         w->closeProject();
-    delete w;
+    dropWindow(w);
 }
 
 // ================================================================ U-19 Record only: from the walk to text in the scene
@@ -911,7 +911,7 @@ void caseU19()
     shot(w, QStringLiteral("transcriptions-tab"));
     fact(QStringLiteral("U-19 steps"), steps.join(QLatin1String(" -> ")));
     finishProject(w);
-    delete w;
+    dropWindow(w);
 }
 
 } // namespace cs

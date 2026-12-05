@@ -209,6 +209,11 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-Z04"), QStringLiteral("Encryption: the recovery key alone opens the project"), 45, 45, QString(), caseSZ04, false},
         {QStringLiteral("S-Z05"), QStringLiteral("Encryption: a wrong passphrase, a wrong key, keys of the wrong kind"), 60, 60, QString(), caseSZ05, false},
         // Windows 0.100.0: Windows' own (SKIP on Linux)
+        // Android's own cases (cs_android.cpp; a case of Android's own elsewhere, plat::notOnThisPlatform)
+        {QStringLiteral("A-F01"), QStringLiteral("The tablet's folders for projects, backups and add-ons"), 90, 90, QString(), caseAF01, true},
+        {QStringLiteral("A-A01"), QStringLiteral("Add-ons on Android: the translation add-on installed, loaded, translating"), 240, 360, QStringLiteral("T"), caseAA01, false},
+        {QStringLiteral("A-K01"), QStringLiteral("Killed while typing"), 90, 120, QStringLiteral("K"), caseAK01, true},
+        {QStringLiteral("A-H01"), QStringLiteral("Put away while typing, then ended by Android"), 90, 120, QStringLiteral("H"), caseAH01, true},
         {QStringLiteral("W-E01"), QStringLiteral("Encryption: the passphrase in Windows' Credential Manager"), 20, 20, QString(), caseWE01, false},
         {QStringLiteral("W-G01"), QStringLiteral("Encryption: Gpg4win's gpg.exe opens a backup and a text with the recovery key"), 45, 45, QString(), caseWG01, false},
         {QStringLiteral("S-Z06"), QStringLiteral("Encryption: an encrypted backup opened with gpg"), 45, 45, QString(), caseSZ06, false},
