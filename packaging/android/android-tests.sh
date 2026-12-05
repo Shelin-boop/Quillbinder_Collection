@@ -51,6 +51,11 @@ if [ "$MODE" = build ]; then
 SUM="$OUT/st-build-summary.txt"; : > "$SUM"
 say() { echo "$*" | tee -a "$SUM"; }
 say "commit: ${GITHUB_SHA:-local}"
+# room on the disk: 124 suites' libraries pass through several of Gradle's folders (the first run ran out of space)
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift 2>/dev/null
+fi
+say "disk: $(df -h --output=avail / | tail -1 | tr -d ' ') free"
 NDK=${ANDROID_NDK_ROOT:?}
 qtver=$(sed -n 's/^set(QB_QT_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)
 QT_TARGET="${QT_ANDROID_BASE:?}/$qtver/android_x86_64"
@@ -111,6 +116,11 @@ if [ $rc -ne 0 ]; then
   grep -nE -m 120 -A4 ': (fatal )?error: |undefined (reference|symbol)' "$OUT/st-build.log" | cut -c1-400 > "$OUT/st-errors-context.txt"
   say "result: build failed"; exit 0
 fi
+# the libraries without their symbol tables, and the objects gone, before Gradle copies the libraries around
+STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+find "$B" -name '*.so' -not -path '*/android-build/*' -exec "$STRIP" --strip-unneeded {} + 2>/dev/null
+find "$B" -name '*.o' -delete
+say "before the APK: $(du -sh "$B" | cut -f1) in the build folder, $(df -h --output=avail / | tail -1 | tr -d ' ') free"
 cmake --build "$B" --target qb_suites_make_apk > "$OUT/st-apk.log" 2>&1
 rc=$?
 APK=$(find "$B/tests/android/suites" -name '*.apk' 2>/dev/null | head -1)

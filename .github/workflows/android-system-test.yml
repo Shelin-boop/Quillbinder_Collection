@@ -146,6 +146,8 @@ jobs:
       # Android 0.92.0: Translation and Proofreading for the emulated tablets (case A-A01), from this source
       - name: The translator's package (x86_64)
         run: |
+          # (not for the suites: their app is no system test)
+          [ "$(sed -n 's/^kind: *//p' packaging/android/system-test-run.txt | head -1)" = suites ] && exit 0
           bash packaging/android/android-translator.sh x86_64 results/addon > results/st-translator.log 2>&1 \
             || { tail -30 results/st-translator.log; echo "result: the translator could not be built" >> results/st-build-summary.txt; }
           grep -E '^package:|FAIL' results/st-translator.log || true
