@@ -14,6 +14,9 @@
 #include "core/Project.h"
 #include "import/ScrivenerFormat.h"
 #include "ui/EditorPane.h"
+#include "ui/TextEditor.h"
+#include <QGuiApplication>
+#include <QInputMethod>
 #include "ui/MainWindow.h"
 #include "ui/TargetSpinBox.h"
 #include "ui/ToolDialogs.h"
@@ -300,6 +303,18 @@ static void negativeTargets(const QString &dir)
     (void)QTest::qWaitForWindowActive(w, 2000);
     w->adoptProject(std::move(proj));
     settle(300);
+#ifdef Q_OS_ANDROID
+    // (Android 0.100.0, a note for the diagnosis) the tablet's fourth run counted the text anew after this point (-991 for
+    // -400): was the shown text edited without typing?
+    if (TextEditor *ed = w->editorPane(0)->currentEditor())
+        std::printf("note: the shown text: modified %d, undo %d, redo %d, focus %d, input method visible %d\n",
+                    int(ed->document()->isModified()), int(ed->document()->isUndoAvailable()),
+                    int(ed->document()->isRedoAvailable()), int(ed->hasFocus()), int(QGuiApplication::inputMethod()->isVisible()));
+    settle(1000);
+    if (TextEditor *ed = w->editorPane(0)->currentEditor())
+        std::printf("note: a second later: modified %d, undo %d\n", int(ed->document()->isModified()),
+                    int(ed->document()->isUndoAvailable()));
+#endif
     p->targets.draftTarget = -80000;
     ch->wordCount = 600;
     Q_EMIT p->countsChanged();
