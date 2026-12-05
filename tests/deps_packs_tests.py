@@ -317,7 +317,12 @@ check("release.yml: the job tests runs the three scripts before its configure",
       0 < rel_text.find("tools/get-crypto.sh > /tmp/crypto.log") < rel_text.find("cmake -S . -B build -G Ninja")
       and "tools/get-ai-engine.sh > /tmp/ai-engine.log" in rel_text and "tools/get-onnxruntime.sh > /tmp/onnxruntime.log" in rel_text)
 check("no other workflow configures the program on Linux without the packs",
-      sorted(other) == ["ccache.yml", "linux.yml", "release.yml", "system-test.yml"], other)
+      sorted(other) == ["android-system-test.yml", "ccache.yml", "linux.yml", "release.yml", "system-test.yml"], other)
+# 1.0 (card L): android-system-test.yml's job lsx builds the suite lsx alone for Linux (Live Sync needs the encryption pack only)
+ast_text = read(".github/workflows/android-system-test.yml")
+check("android-system-test.yml: its job lsx builds only the suite lsx, with the encryption pack fetched before its configure",
+      0 < ast_text.find("tools/get-crypto.sh") < ast_text.find("cmake -S . -B build -G Ninja")
+      and "--target qb_lsx_tests" in ast_text and ast_text.count("cmake --build") == 1)
 
 # ---------------------------------------------------------------------------------------------------- every push (S0, 2026-12-05)
 # every push to a work branch builds and tests Linux, Windows and Android on GitHub; each system sets one commit status

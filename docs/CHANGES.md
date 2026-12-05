@@ -3,6 +3,16 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Next version (not released yet)
+
+- **Live Sync**: when a device ends a connection (for example the host stops sharing), it now waits a moment for the other
+  device to close its side first. Before, the last messages could be lost on the way, and on Windows now and then they were:
+  a device whose host had stopped sharing then did not learn of it and kept trying to connect.
+- Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
+  sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
+  emulated tablet. Two checks that failed on Windows or the tablet only because of how they were set up were corrected
+  (v0920, v0211).
+
 ## 0.100.1 beta
 
 A small update for Linux: fixes and build changes, no new functions.

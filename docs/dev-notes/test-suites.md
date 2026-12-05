@@ -25,6 +25,19 @@ A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) start
   compares them). Only its small job `status`, which checks nothing out, may write (the commit status).
 - The checks: the suite `deps` (triggers, statuses, rights, the copy).
 
+## lsx (1.0, card L: Live Sync between two machines)
+
+- Two devices in two processes: pairing (the far device asks), this device hosts and the far one joins and edits, then the
+  far one hosts and this one joins and edits; every check is the conductor's, the far device only obeys
+  (`hello`, `pairWith`, `pairState`, `pairConfirm`, `make`, `share`, `access`, `join`, `state`, `hash`, `read`, `write`, `quit`).
+- Linux's full test: the far device is a second process of the suite on 127.0.0.1. Android: not in the tablets' list; the job
+  `lsx` of `android-system-test.yml` runs it between Linux and the tablet and counts in the status `android/suites`.
+  Windows: not run (two Windows processes add nothing to ls5 and ls10; Windows to Linux cannot be reached on GitHub).
+- v0920 (1.0): its update-file check makes a Linux release with Linux's line of `CMakeLists.txt` (the tool reads it); a
+  Windows build carries its own number, so the check failed once the lines differed (Linux 0.100.1, Windows 0.100.0).
+- v0211 (1.0): the zoom migration check removes every part's and tab's zoom key first, as a settings file of 0.21.0 has it;
+  the tablet's start had written the preview's key, so the preview kept its own zoom (item 166).
+
 ## The suites on Windows (Windows 0.100.0)
 
 Every suite of a function Windows has runs and counts on Windows (`packaging/windows/win-tests.sh`, `SUITES`; the list

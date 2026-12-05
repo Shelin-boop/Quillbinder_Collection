@@ -83,7 +83,7 @@ w3 10
 w4 27
 w4c 5
 secwatch 65
-deps 72
+deps 73
 verlines 52
 addonentry 28
 v0990c 33
@@ -121,6 +121,7 @@ lsroute 15
 ls8 144
 ls9 96
 ls10 139
+lsx 30
 v0100a 49
 v0100d 12
 v0100b 37

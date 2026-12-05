@@ -1257,7 +1257,15 @@ int main(int argc, char **argv)
         // ---- the release workflow's tool writes the file the program reads
         {
             const QString dist = W + QStringLiteral("/dist");
-            const QString version = QStringLiteral(QB_APP_VERSION);
+            // (1.0) the Linux release's number is Linux's line of CMakeLists.txt, which the tool reads; a Windows or Android build
+            // carries its own line (QB_APP_VERSION), the same as Linux's only while all three lines are equal (to-do item 168)
+            QString version = QStringLiteral(QB_APP_VERSION);
+            {
+                const QRegularExpressionMatch vm = QRegularExpression(QStringLiteral("\\nset\\(APP_VERSION \"([0-9.]+)\"\\)"))
+                                                       .match(QString::fromUtf8(readAll(src + QStringLiteral("/CMakeLists.txt"))));
+                if (vm.hasMatch())
+                    version = vm.captured(1);
+            }
             const QByteArray plain = "plain AppImage", full = "the full AppImage, larger";
             writeAll(dist + QStringLiteral("/Quillbinder-%1-beta-x86_64.AppImage").arg(version), plain);
             writeAll(dist + QStringLiteral("/Quillbinder-%1-full-beta-x86_64.AppImage").arg(version), full);

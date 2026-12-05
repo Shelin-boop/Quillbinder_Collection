@@ -84,6 +84,8 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 # outside converter is a shell script: its Cancel check stays Unix's), v0990l (the upright window as tall as the
 # screen allows), v0930e and v060 (the README's links of each system; CR LF in the checkout), ls3 and ls4 (links made with
 # mklink: a symbolic link to a folder, or a junction, which Live Sync refuses as well).
+# 1.0 (card L): lsx (Live Sync between two machines) is not run here: two Windows processes add nothing to ls5 and ls10, and
+# on GitHub a Windows machine reaches no machine of another system (Windows to Linux and Android is the writer's check).
 EXPLORE=""
 # D2 (Windows 0.91.3): QB_WIN_SUITES (packaging/windows/win-ci.sh, from "[suites: ...]" in a commit message) runs only
 # the suites it names, as the runner prints them (qb_tests, ui, v0913 ...); a name of no suite fails the run

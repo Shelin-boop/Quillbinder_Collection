@@ -5,6 +5,29 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 1.0 (card L): Live Sync on three systems; a close that loses nothing
+
+- **One protocol**: Linux, Windows and Android build the same `src/core/collab` (protocol, HELLO and discovery version 2;
+  LIVESYNC-5, -11 and -12 in shared code since 0.100.0; the only platform parts are the local link and Android's multicast
+  lock). The released programs (Linux 0.100.1, Windows 0.100.0, Android 0.100.0) speak the same wire: Windows 0.100.0 had
+  the fix of item 149 under `Q_OS_WIN`, the others in shared code.
+- **The close** (`TlsLink::failWith`): the side that ends a link sends close_notify and keeps the socket open until the
+  peer closes, reading and dropping what still comes in, at most `kLingerMs` (3 s); the peer closes at once when it reads the
+  close_notify (`CB::tls_alert`, then `onReadyRead` after the frames before it). Before, the closing side shut its socket at
+  once; a socket shut with bytes it has not read sends a reset, and Windows drops what the receiver had not read yet, so the
+  last frames before a close were lost now and then (ls10's end of sharing on Windows: the members never got the last signed
+  list, tried again, met UNKNOWN_PROJECT and RATE_LIMIT; to-do item 168). Linux delivers what it received before a reset,
+  which is why it never showed there. A peer of 0.100.x ignores close_notify: the 3 s run out, then the socket is shut as
+  before. The server's limits do not count a lingering link (it is Closed).
+- **Between two machines** (suite `lsx`, `tests/lsx_tests.cpp`): a conductor and a far device, each a whole service with
+  its own key and folders, talking only over the network; the far device is the same suite with `QB_LSX_ROLE=remote` and
+  takes orders over a control connection (one JSON object per line). On Linux's full test the far device is a second
+  process; on GitHub `android-system-test.yml`'s job `lsx` runs the conductor built for Linux against the suites' app on an
+  emulated tablet (`packaging/android/android-lsx.sh`): the tablet reaches the runner's 127.0.0.1 as 10.0.2.2, the runner
+  reaches the tablet's Live Sync port through `adb forward`; no discovery (mDNS does not pass the emulator's network).
+  **Windows to another system cannot run on GitHub** (each job has its own machine, and the machines cannot reach each
+  other): the writer's check on the own PC and tablet (the 1.0 list).
+
 ## 0.100.1: bytes before the channel (to-do 149)
 
 - A server's `TlsLink` makes its Botan channel in a queued call (`onConnected`). `onReadyRead` returns without reading while

@@ -36,6 +36,7 @@
 #          the fake libqbai; Android's own parts are checked by android.yml and the system test), and the key store's wait on
 #          the session bus: m10 m12 v061 v0100c v0100g v0100i v0100j v0100l v0990b v0990h v0990m v0990n w4c v0100d
 #   printing into PDF files read with poppler's tools: m14
+#   the far device of Live Sync between Linux and the tablet (1.0): lsx, run by android-lsx.sh in its own job, not here
 #   not examined yet (to-do item 157: differences of the tablet in the window, input, clipboard, paper and files, or a test
 #          that assumes Linux; each is examined in Android's next run and either fixed or given its reason here):
 #          qb_tests v017 v0990k v0100o m6 v0602 v0920 saveas v0940d v0990f ls8 ui v0601 v0901 v0940c v0990l m7 m13 v020 v0402
