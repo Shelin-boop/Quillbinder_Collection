@@ -59,7 +59,7 @@ LIMIT=${QB_SUITE_SECONDS:-600}
 # (the third run's tablet of 1,472 x 920 got the small one, View > Small Interface > Automatic, and its inspector hidden)
 W=${QB_EMU_WIDTH:-1920}; H=${QB_EMU_HEIGHT:-1200}; DPI=${QB_EMU_DPI:-160}
 
-# the counted suites (50; the rest above)
+# the counted suites (50 suites, 3,171 checks in run 5 of android-st/0.100.0, 70f95ee; the rest above)
 SUITES="m8 m9 fixes v018 v021 v0211 v0212 v0403 v0603 v0604 v0605 v0611 v064 v0812 v0813 v0900 v0910 v0911 v0930b v0930c
 v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v0100f v0100k v0100n v0100s v0100t v0100u
 ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain"

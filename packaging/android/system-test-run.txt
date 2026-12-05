@@ -7,9 +7,9 @@
 #   factor: a case may take this many times its estimate (from the Linux machine) plus two minutes
 #   kind: system (the system test) or suites (Android 0.100.0: the full test's suites, packaging/android/android-tests.sh;
 #         "cases" then names suites, "minutes" is the tablet's time for its suites)
-kind: suites
-shards: 6
+kind: system
+shards: 12
 cases:
-profile: quick
+profile: full
 minutes: 300
 factor: 3
