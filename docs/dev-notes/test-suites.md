@@ -34,7 +34,8 @@ A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) start
   `lsx` of `android-system-test.yml` runs it between Linux and the tablet and counts in the status `android/suites`.
   Windows: not run (two Windows processes add nothing to ls5 and ls10; Windows to Linux cannot be reached on GitHub).
 - v0920 (1.0): its update-file check makes a Linux release with Linux's line of `CMakeLists.txt` (the tool reads it); a
-  Windows build carries its own number, so the check failed once the lines differed (Linux 0.100.1, Windows 0.100.0).
+  Windows build carries its own number, so the check failed once the lines differed (Linux 0.100.1, Windows 0.100.0); its
+  Windows part makes the Windows release with the build's own number (`versionW`), which the tool reads with `--system windows-x64`.
 - v0211 (1.0): the zoom migration check removes every part's and tab's zoom key first, as a settings file of 0.21.0 has it;
   the tablet's start had written the preview's key, so the preview kept its own zoom (item 166).
 - v0100p (1.0): the queue check waits for the last recording's text together with an idle queue; the queue is idle for a
