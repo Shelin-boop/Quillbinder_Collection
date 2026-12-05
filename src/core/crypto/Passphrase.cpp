@@ -103,15 +103,29 @@ QString generate(int count)
     // an unbiased choice: numbers above the last whole multiple of the list's length are drawn again
     const quint32 n = quint32(w.size());
     const quint32 limit = quint32((quint64(1) << 32) / n * n);
-    QStringList chosen;
-    for (int i = 0; i < count; ++i) {
-        quint32 r;
-        do
-            r = QRandomGenerator::system()->generate();
-        while (limit != 0 && r >= limit);
-        chosen.append(w.at(int(r % n)));
+    // 0.100.1: a draw of short or alike words can look weaker to the strength estimate (check()) than the words are; six words
+    // are drawn again (at most 20 times) until the estimate shows at least 70 bits, so that the suggestion never looks weak
+    QString best;
+    double bestBits = -1;
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        QStringList chosen;
+        for (int i = 0; i < count; ++i) {
+            quint32 r;
+            do
+                r = QRandomGenerator::system()->generate();
+            while (limit != 0 && r >= limit);
+            chosen.append(w.at(int(r % n)));
+        }
+        const QString text = chosen.join(QLatin1Char(' '));
+        const double bits = check(text).bits;
+        if (bits > bestBits) {
+            best = text;
+            bestBits = bits;
+        }
+        if (count < 6 || bits >= 70.0)
+            break;
     }
-    return chosen.join(QLatin1Char(' '));
+    return best;
 }
 
 Strength check(const QString &passphrase)

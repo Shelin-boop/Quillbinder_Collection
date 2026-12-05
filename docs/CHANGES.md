@@ -12,6 +12,8 @@ A small update for Linux: fixes and build changes, no new functions.
 - The full AppImage installs the program's own parts only on a real start, as the small AppImage does: a call that only
   asks or checks something (`--version`, `--versions`, `--selftest`, an install by hand) runs the program as it is, and
   the parts are installed by the AppImage's own program also when a program update is active.
+- The passphrase the encryption suggests (six words) is drawn again when the strength meter would rate it below 70 bits, so the
+  suggestion never looks weak (a draw of short words could show about 65 bits).
 - Build side, no change for writers: the AI engine's dependency pack no longer builds llama.cpp, which no function has
   used since 0.100.0 (the engine package has not carried it since then), and the security watch no longer follows it.
 - Build side: the test counts (`tests/check-counts.txt`) are written anew by this version's full test.
