@@ -2,6 +2,29 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Every push builds and tests the three systems (S0 of the 1.0 process, 2026-12-05)
+
+A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) starts four workflows on GitHub's machines
+(free for the public repository), and each sets one commit status for the pushed commit:
+
+| Status | Workflow | What it means | Time (measured 2026-12-03 to 2026-12-05) |
+|---|---|---|---|
+| `linux/full` | `linux.yml` (new) | the build with the test switches and the full suite (`tools/run-all-tests.sh`, X11); a failed suite runs once more | about 55 to 60 min |
+| `windows/full` | `windows.yml` | `win-ci.sh`'s full run (`[build-only]` and `[suites: ...]` leave it pending) | about 45 min |
+| `android/build` | `android.yml` | the APK built and the start check on an emulated tablet (`[no-emu]` leaves it pending) | about 22 min |
+| `android/suites` | `android-system-test.yml` | the full test's suites (`android-tests.sh`) on six emulated tablets | about 15 min |
+
+- A newer push to the same branch ends the older runs. Windows and Android keep one queue for all work branches (they
+  share the pre-releases `win-ci`, `android-ci`, `android-st`), so a push to one work branch also ends another branch's
+  run; work goes one job at a time anyway. **A push to a work branch ends a running Android system test** (an
+  `android-st/` branch): the two share the pre-release `android-st`. An `android-st/` branch alone reads
+  `packaging/android/system-test-run.txt`; a work branch always runs `kind: suites` on six tablets.
+- main: every merge builds Linux (it fills the test build's compiler cache), Windows and Android once (P3), without
+  suites: the branch's run checked the same tree before the merge.
+- `linux.yml`'s steps up to the build are a copy of `release.yml`'s job `tests`: change both together (the suite `deps`
+  compares them). Only its small job `status`, which checks nothing out, may write (the commit status).
+- The checks: the suite `deps` (triggers, statuses, rights, the copy).
+
 ## The suites on Windows (Windows 0.100.0)
 
 Every suite of a function Windows has runs and counts on Windows (`packaging/windows/win-tests.sh`, `SUITES`; the list
@@ -905,7 +928,8 @@ moving the panel during a run, the lookups in a thread of their own, a damaged d
   (`tools/security-watch.py`) offline: versions and ranges, the CVE records' ratings and versions, Qt's list,
   GitHub's advisories, whole runs against made-up sources (what is reported, one issue per project, comments,
   failed sources, a part pinned by a commit), the watch list's versions against the build's files, and the workflow's rights.
-- `deps` (0.93.0, `tests/deps_packs_tests.py`, Python only, no build): the dependency packs of the Linux build
+- `deps` (0.93.0, `tests/deps_packs_tests.py`, Python only, no build; since S0 also the workflows of every push, see
+  the section at the top): the dependency packs of the Linux build
   (`tools/deps-pack.sh`): the six recipes (0.99.0: crypto, onnxruntime, aiengine) and the texts of their pre-releases (what is inside, license, source), the
   workflow's matrix, push filter and rights, the translator pack's license files against the add-on's
   `make-addon.sh`, and a pack made and fetched through a made-up `gh` (SHA-256 checked, paths made new).

@@ -1,0 +1,212 @@
+# The Linux build and full test of the work branches (S0 of the 1.0 process, 2026-12-05).
+#
+# Runs on a push to a work branch (linux/..., win/..., android/..., all/...) and to main, or by hand. With windows.yml,
+# android.yml and android-system-test.yml every such push builds all three systems on GitHub's machines (free for the
+# public repository) and runs their suites; each system reports commit statuses: "linux/full" (this file),
+# "windows/full", "android/build" and "android/suites". The sessions' test command (claude/quillbinder-test-all.py)
+# waits for them.
+#  - A work branch: the build with the test switches, then the full suite (tools/run-all-tests.sh, X11); a suite that
+#    fails runs once more, as in release.yml (the rare timing failures of a small machine); the status "linux/full"
+#    names the suites that still fail, and those that passed only when run again.
+#  - main: the build only (the branch's run checked the same tree before the merge); it fills the test build's
+#    compiler cache that the branches start from.
+# The steps up to the build are a copy of release.yml's job "tests" (the same caches, read only here; release.yml's job
+# "build" writes the dependency packs' caches on main): change both together.
+# The job "tests" gets no token that writes; only the small job "status", which runs no code of the repository, writes
+# the commit status.
+name: Linux build
+
+on:
+  push:
+    branches: ['linux/**', 'win/**', 'android/**', 'all/**', 'main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one run per branch: a newer push to the same branch ends the older run (main's runs are never ended)
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  tests:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    timeout-minutes: 330
+    outputs:
+      failed: ${{ steps.suites.outputs.failed }}
+      again: ${{ steps.suites.outputs.again }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Tools to fetch the source
+        run: |
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl xz-utils openssl ccache zstd
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Build tools, LibreOffice and epubcheck
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash tools/enable-deb-src.sh
+          QB_FULL_SETUP=1 bash tools/cloud-setup.sh
+
+      - name: The recipes of FFmpeg and whisper.cpp (the names of their caches)
+        id: recipe
+        run: |
+          for p in ffmpeg whisper crypto aiengine onnxruntime; do echo "$p=$(tools/deps-pack.sh hash "$p")" | tee -a "$GITHUB_OUTPUT"; done
+
+      # read only: the job "build" writes these caches (D3)
+      - name: FFmpeg from the cache
+        id: ffmpeg-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            build/ffmpeg
+            build/ffmpeg-full
+          key: deps-linux-ffmpeg-${{ steps.recipe.outputs.ffmpeg }}
+
+      - name: whisper.cpp from the cache
+        id: whisper-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: build/whisper
+          key: deps-linux-whisper-${{ steps.recipe.outputs.whisper }}
+
+      - name: FFmpeg and whisper.cpp (for the add-ons' suites)
+        env:
+          QB_DEPS_PACK: '0'
+          FFMPEG_HIT: ${{ steps.ffmpeg-cache.outputs.cache-hit }}
+          WHISPER_HIT: ${{ steps.whisper-cache.outputs.cache-hit }}
+        run: |
+          tools/get-ffmpeg.sh > /tmp/ffmpeg.log 2>&1 && tools/get-whisper.sh > /tmp/whisper.log 2>&1 || { tail -40 /tmp/ffmpeg.log /tmp/whisper.log; exit 1; }
+          echo "FFmpeg: $([ "$FFMPEG_HIT" = true ] && echo 'from the cache' || echo 'built in this run')"
+          echo "whisper.cpp: $([ "$WHISPER_HIT" = true ] && echo 'from the cache' || echo 'built in this run')"
+          find build/ffmpeg build/ffmpeg-full build/whisper -type f -name '*.so*' | sort | xargs sha256sum
+
+      # 0.99.0: the packs the suites v0990e/f/h/k/n/o need (encryption, AI engine, ONNX Runtime), as the job "build" has them
+      - name: The encryption libraries from the cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: build/crypto
+          key: deps-linux-crypto-${{ steps.recipe.outputs.crypto }}
+
+      - name: The AI engine's libraries from the cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: build/ai-engine
+          key: deps-linux-aiengine-${{ steps.recipe.outputs.aiengine }}
+
+      - name: ONNX Runtime from the cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: build/onnxruntime
+          key: deps-linux-onnxruntime-${{ steps.recipe.outputs.onnxruntime }}
+
+      - name: The encryption, AI engine and ONNX Runtime libraries (built or downloaded when the cache has none)
+        env:
+          QB_DEPS_PACK: '0'
+        run: |
+          tools/get-crypto.sh > /tmp/crypto.log 2>&1 && tools/get-ai-engine.sh > /tmp/ai-engine.log 2>&1 \
+            && tools/get-onnxruntime.sh > /tmp/onnxruntime.log 2>&1 || { tail -40 /tmp/crypto.log /tmp/ai-engine.log /tmp/onnxruntime.log; exit 1; }
+
+      - name: The compiled files of the last test build (ccache)
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: /tmp/ccache
+          key: ccache-linux-tests-${{ github.sha }}
+          restore-keys: ccache-linux-tests-
+
+      - name: Build with the test suites
+        env:
+          CCACHE_DIR: /tmp/ccache
+          CCACHE_MAXSIZE: 500M
+        run: |
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          ccache -z > /dev/null
+          cmake -S . -B build -G Ninja -DQB_TEST_SWITCHES=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            > /tmp/configure.log 2>&1 || { tail -40 /tmp/configure.log; exit 1; }
+          cmake --build build -j"$(nproc)" > /tmp/build.log 2>&1 || { grep -m 40 'error' /tmp/build.log; tail -20 /tmp/build.log; exit 1; }
+          ccache -s
+
+      - name: The compiled files into the cache (main only)
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: /tmp/ccache
+          key: ccache-linux-tests-${{ github.sha }}
+
+      - name: The full test suite
+        id: suites
+        if: github.ref != 'refs/heads/main'
+        run: |
+          set +e
+          tools/run-all-tests.sh build/test-results x11 2>&1 | tee /tmp/tests.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" != 0 ]; then
+            failed=$(sed -n 's/^failed: *//p' /tmp/tests.log | tail -1)
+            missing=$(sed -n 's/^not built: *//p' /tmp/tests.log | tail -1)
+            if [ -n "$missing" ] || [ -z "$failed" ]; then
+              echo "failed=not built: ${missing:-?}; failed: ${failed:-?}" >> "$GITHUB_OUTPUT"
+              echo "::error title=Test suites::not built: $missing; failed: $failed"
+              exit 1
+            fi
+            echo "once more: $failed"
+            QB_SUITES="$failed" tools/run-all-tests.sh build/test-results-again x11 2>&1 | tee /tmp/tests-again.log
+            if [ "${PIPESTATUS[0]}" != 0 ]; then
+              still=$(sed -n 's/^failed: *//p' /tmp/tests-again.log | tail -1)
+              echo "failed=${still:-?}" >> "$GITHUB_OUTPUT"
+              # the failed checks with their details in the job's log (the session reads the log, not the artifacts)
+              for s in $still; do
+                echo "== $s"; grep -h -A3 'FAIL' "build/test-results-again/$s.x11.log" | cut -c1-400 | head -60
+              done
+              tail -n 20 build/test-results/pulseaudio.log build/test-results-again/pulseaudio.log 2>/dev/null
+              echo "::error title=Test suites failed::$(tail -n 3 /tmp/tests-again.log | tr '\n' ' ')"
+              exit 1
+            fi
+            echo "again=$failed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Logs of the suites
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-test-logs
+          path: |
+            build/test-results/*.log
+            build/test-results-again/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  status:
+    needs: tests
+    if: always() && github.ref != 'refs/heads/main' && github.repository == 'Shelin-boop/Quillbinder_Collection'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: The status "linux/full"
+        env:
+          RESULT: ${{ needs.tests.result }}
+          FAILED: ${{ needs.tests.outputs.failed }}
+          AGAIN: ${{ needs.tests.outputs.again }}
+        run: |
+          case "$RESULT" in
+            success) state=success; text="full test passed${AGAIN:+ (passed when run again: $AGAIN)}" ;;
+            cancelled) state=error; text="cancelled (a newer push or by hand)" ;;
+            *) state=failure; text="failed: ${FAILED:-the build or a step before the suites (see the run)}" ;;
+          esac
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="linux/full" \
+            -f description="$(echo "$text" | cut -c1-138)" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          echo "linux/full: $state: $text"
