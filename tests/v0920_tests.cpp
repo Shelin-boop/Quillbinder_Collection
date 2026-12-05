@@ -1354,9 +1354,15 @@ int main(int argc, char **argv)
             check(QSslSocket::supportsSsl(), QStringLiteral("Qt's TLS part finds this system's OpenSSL (secure connections for the check)"),
                   QSslSocket::sslLibraryBuildVersionString());
 #ifdef QB_V0920_SETUP_RULES
-            // (1.0) a Windows release carries Windows' own line (APP_VERSION_WINDOWS, which the tool reads with --system windows-x64
-            // and this build was made with), not Linux's that the Linux release above uses
-            const QString versionW = QStringLiteral(QB_APP_VERSION);
+            // (1.0) a Windows release carries Windows' own line (APP_VERSION_WINDOWS, which the tool reads with --system windows-x64),
+            // not Linux's that the Linux release above uses; its program package says so too
+            QString versionW = QStringLiteral(QB_APP_VERSION);
+            {
+                const QRegularExpressionMatch wm = QRegularExpression(QStringLiteral("\\nset\\(APP_VERSION_WINDOWS \"([0-9.]+)\"\\)"))
+                                                       .match(QString::fromUtf8(readAll(src + QStringLiteral("/CMakeLists.txt"))));
+                if (wm.hasMatch())
+                    versionW = wm.captured(1);
+            }
             // ---- Windows: the same tool writes Windows' block from the files of a Windows release, beside Linux's
             const QString distW = W + QStringLiteral("/dist-windows");
             const QString winRuntime = QStringLiteral("win64-test-runtime");
@@ -1373,7 +1379,9 @@ int main(int argc, char **argv)
                 zw.close();
             };
             const QString coreW = QStringLiteral("quillbinder-%1-experimental-windows-program.qbpkg").arg(versionW);
-            packageW(coreW, core);
+            QJsonObject coreWin = core;
+            coreWin.insert(QStringLiteral("version"), versionW);
+            packageW(coreW, coreWin);
             bundle.insert(QStringLiteral("version"), versionW);
             packageW(QStringLiteral("quillbinder-%1-experimental-windows-update.qbpkg").arg(versionW), bundle);
             QJsonObject withLibraries = addon, plainData, linuxLibraries = addon;
