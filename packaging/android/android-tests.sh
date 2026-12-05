@@ -209,6 +209,16 @@ git archive HEAD | tar -x -C "$SRC"
 "$ADB" shell "mv $DEV/source/$(basename "$SRC")/* $DEV/source/ 2>/dev/null" > /dev/null 2>&1
 rm -rf "$SRC"
 say "source on the tablet: $("$ADB" shell "du -sh $DEV/source" 2>/dev/null | tr -d '\r' | cut -f1) ($(mins))"
+# the fonts of Linux's test machines (tools/cloud-setup.sh), which the suites' font checks name; the suites' app adds them
+# (tests/android/suites/suite_entry.cpp)
+sudo apt-get install -y -q fonts-dejavu fonts-crosextra-caladea fonts-crosextra-carlito fonts-freefont-ttf fonts-liberation \
+  > "$OUT/st-fonts.log" 2>&1
+FD=$(mktemp -d); mkdir -p "$FD/fonts"
+find /usr/share/fonts/truetype/dejavu /usr/share/fonts/truetype/crosextra /usr/share/fonts/truetype/freefont \
+     /usr/share/fonts/truetype/liberation -name '*.ttf' -exec cp {} "$FD/fonts/" \; 2>/dev/null
+"$ADB" push "$FD/fonts" "$DEV/" > /dev/null 2>&1
+say "fonts on the tablet: $("$ADB" shell "ls $DEV/fonts | wc -l" 2>/dev/null | tr -d '\r') of $(ls "$FD/fonts" | wc -l)"
+rm -rf "$FD"
 
 alive() { "$ADB" shell pidof "$PKG" 2>/dev/null | tr -d '\r'; }
 list=""
