@@ -259,7 +259,7 @@ cmake -S . -B "$B" -G Ninja \
   $LAUNCH $HUNARGS $SSLARGS $CRYARGS \
   -DQB_ANDROID_ASSETS="$ASSETS" \
   -DQB_BUILD_TESTS=OFF -DQB_TEST_SWITCHES=OFF -DQB_BUILD_TOOLS=OFF -DQB_BUILD_TOOL_PLUGINS=ON \
-  -DQB_BUILD_IMPORTER_PLUGINS=ON -DQB_BUILD_MEDIA_PLUGIN=OFF -DQB_BUILD_EXAMPLE_PLUGIN=ON \
+  -DQB_BUILD_IMPORTER_PLUGINS=ON -DQB_BUILD_MEDIA_PLUGIN=ON -DQB_BUILD_EXAMPLE_PLUGIN=ON \
   > "$OUT/configure.log" 2>&1
 rc=$?
 say "configure: rc=$rc ($(mins))"
@@ -299,6 +299,13 @@ if [ -z "${QB_ANDROID_PARTS:-}" ] && cmake --build "$B" --target qb-speech qb-sp
   say "speech transcription: rc=$?, $(tail -1 "$OUT/speech.log" | cut -c1-150)"
 elif [ -z "${QB_ANDROID_PARTS:-}" ]; then
   say "speech transcription: not built ($(grep -m1 -E 'error|unknown target' "$OUT/speech-build.log" | cut -c1-150))"
+fi
+# ---- Media Playback (Android 0.100.0, item 120): the part's plug-in and player; Qt Multimedia and FFmpeg are in the APK
+if [ -z "${QB_ANDROID_PARTS:-}" ] && cmake --build "$B" --target qb-media qb-media-impl > "$OUT/media-build.log" 2>&1; then
+  bash packaging/android/android-media.sh "$B" "$ABI" "$B/android-package/assets/builtin-addons" > "$OUT/media.log" 2>&1
+  say "media playback: rc=$?, $(tail -1 "$OUT/media.log" | cut -c1-150)"
+elif [ -z "${QB_ANDROID_PARTS:-}" ]; then
+  say "media playback: not built ($(grep -m1 -E 'error|unknown target' "$OUT/media-build.log" | cut -c1-150))"
 fi
 if [ -n "${QB_AI_ENGINE_DIR:-}" ]; then
   targets="qbai"
@@ -395,7 +402,7 @@ for l in en_US en_GB de_DE de_AT de_CH; do
 done
 [ -z "$missing" ] && ok "the spelling dictionaries are in the APK (English and German)" || bad "dictionaries missing in the APK:$missing"
 # (Android 0.100.0) the program's parts: Translation Helper and the four parts without libraries, in assets/builtin-addons
-for id in translation-proofreading speech-transcription format-paperback-a5 scriptwriting-pack template-memoir themes-extra; do
+for id in translation-proofreading speech-transcription media-playback format-paperback-a5 scriptwriting-pack template-memoir themes-extra; do
   grep -q "assets/builtin-addons/$id.qbpkg" "$OUT/apk-files.txt" \
     && ok "the part $id is in the APK (assets/builtin-addons)" || bad "the part $id is missing in the APK"
 done

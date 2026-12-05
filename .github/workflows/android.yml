@@ -46,8 +46,9 @@ jobs:
       # (packaging/android/android-deps-pack.sh; a recipe without a line is built and its pack published: summary.txt
       # shows its "pin:" line, which goes here)
       QB_ANDROID_PACKS: |
-        hunspell-arm64-v8a 4bc5e476088b297d707b67f08a58439a657c09dc1c29a25bdaa86ebeafc354a1 hunspell-arm64-v8a-android-4bc5e476088b297d.tar.xz 6828dffe2b47d9afbc823eaf61b2862a92ffbf9c5183c546dfa749101cfbbc21
+        hunspell-arm64-v8a b49610a44657fc59bfaa3cd8563a2e41c191be18cab3e249b05ed5b7d4ada6de hunspell-arm64-v8a-android-b49610a44657fc59.tar.xz e6c30ae1648e12151eb9879910d768512850f108521d1ba1add6d00e827f7ff0
         openssl-arm64-v8a ce4365a35e103b17b58e6a5327a721adece86a1508a3891de1072ebd4ebcb6fc openssl-arm64-v8a-android-ce4365a35e103b17.tar.xz b93e89ccc4a079c62896ca8e599990d6cb8a0a77ce619b20e22749bae672d22e
+        aiengine-arm64-v8a b8a10bd8ed1cee2613f788cd74daabe53b35eca2c01b70f67f10ee5e62dcd68d aiengine-arm64-v8a-android-b8a10bd8ed1cee26.tar.xz a0cd57e6a1fddd8712b5cd7fe4a74d060fc490372e1fbf4cb9d22b6ad535a909
         crypto-arm64-v8a e0419d108457556c1e119a4a73570c364c5fef00257eb34df416fdbe389cb5ef crypto-arm64-v8a-android-e0419d108457556c.tar.xz 46559373731cda5307a7eaf82ba3c790dc0953b49c2608a6fa1a9e9949b1a718
         hunspell-x86_64 631a8687a57d2fc51e23ff05f1f7d44ab9688ce6636a2f48c526a804716d110a hunspell-x86_64-android-631a8687a57d2fc5.tar.xz ec8d5a4c8d611d5607899818be6d604bdb1e481c69c0c157568bfbfcc5e719a0
         openssl-x86_64 c945ae8fc3df0200f5f8b3e26a61ffda33574c6a80b1b67271649cdc393a2e33 openssl-x86_64-android-c945ae8fc3df0200.tar.xz 13df03330487c4d1768fb98fa75f471eebb399e6d1e935398d5c0298884d2a8e
