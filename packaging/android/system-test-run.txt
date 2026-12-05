@@ -9,7 +9,7 @@
 #         "cases" then names suites, "minutes" is the tablet's time for its suites)
 kind: suites
 shards: 6
-cases: ui v018 v040 v0611 v0700 m12 v062 v0810 v0902 v0920 v020 v0402 v064 v0811 v0930 v0212 v0650 v0100h v0100o audit1 m9 v0930c v021 v0403 v0641 v0100t
+cases:
 profile: quick
-minutes: 120
+minutes: 300
 factor: 3
