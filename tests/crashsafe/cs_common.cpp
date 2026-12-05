@@ -2160,7 +2160,14 @@ int verifyCase(const QString &caseDir)
                                                && m.captured(1).toLongLong() < caseStart - 2;
                           if (earlier)
                               note(QStringLiteral("(an earlier case's end, from Android's record: %1)").arg(QFileInfo(r).fileName()));
-                          return earlier;
+                          // the emulator's GPU library (libEGL_emulation.so) can abort in its destructor at the end of a
+                          // process that drew with OpenGL: the emulator's, not the program's (a tablet has its own library)
+                          f.seek(0);
+                          const QByteArray all = f.read(64 * 1024);
+                          const bool emulatorsEnd = all.contains("libEGL_emulation.so") && all.contains("__cxa_finalize");
+                          if (emulatorsEnd)
+                              note(QStringLiteral("(the emulator's GPU library ended the process at its exit: %1)").arg(QFileInfo(r).fileName()));
+                          return earlier || emulatorsEnd;
                       }),
                       reports.end());
 #endif

@@ -522,6 +522,7 @@ QString notOnThisPlatform(const QString &caseId)
         {QStringLiteral("S-A10"), QStringLiteral("the dictionary's package is made with tools/make-package.py (no Python on a tablet)")},
         {QStringLiteral("S-Z05"), QStringLiteral("GnuPG (gpg) makes the keys of other kinds; there is none on a tablet")},
         {QStringLiteral("S-R07"), QStringLiteral("the Transcription Model checks a model file in a second process of the program, which an app cannot start (to-do 161)")},
+        {QStringLiteral("S-S03"), QStringLiteral("an upright window needs the tablet turned: an app's window fills the screen (the small interface's sizes: qb_mobile_fit_tests)")},
     };
     // (Android 0.100.0) the Read Aloud and model cases rest on the fake AI engine, a test library of the Linux build
     // (tests/fake-ai-engine) that the tablet's app does not carry (to-do 160); the AI functions on a tablet: the user's check
