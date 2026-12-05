@@ -56,6 +56,36 @@ Q_LOGGING_CATEGORY(lcFiles, "qb.files", QtInfoMsg)
 
 QString clean(const QString &path) { return path.isEmpty() ? QString() : QDir::cleanPath(path); }
 
+// the files of `from` (with its subfolders, except the names in `skip`) into `to`: moved (or copied when `copy`); a file
+// that is there already stays as it is. The number of files that came.
+int moveFilesOf(const QString &from, const QString &to, bool copy = false, const QStringList &skip = {})
+{
+    if (from.isEmpty() || to.isEmpty() || clean(from) == clean(to) || !QFileInfo(from).isDir())
+        return 0;
+    int n = 0;
+    const QDir src(from);
+    for (const QFileInfo &fi : src.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden)) {
+        if (skip.contains(fi.fileName()))
+            continue;
+        const QString target = to + QLatin1Char('/') + fi.fileName();
+        if (fi.isDir() && !fi.isSymLink()) {
+            n += moveFilesOf(fi.absoluteFilePath(), target, copy);
+            continue;
+        }
+        if (QFileInfo::exists(target))
+            continue;
+        QDir().mkpath(to);
+        if (!copy && QFile::rename(fi.absoluteFilePath(), target)) {
+            ++n;
+        } else if (QFile::copy(fi.absoluteFilePath(), target)) {
+            ++n;
+            if (!copy)
+                QFile::remove(fi.absoluteFilePath());
+        }
+    }
+    return n;
+}
+
 bool insideOne(const QString &path, const QStringList &roots)
 {
     const QString p = clean(path);
@@ -72,7 +102,8 @@ bool insideOne(const QString &path, const QStringList &roots)
 Folders foldersIn(const QString &documents)
 {
     const QString base = clean(documents) + QLatin1String("/" QB_APP_NAME);
-    return {base, base + QStringLiteral("/Backups"), base + QStringLiteral("/Exports"), base + QStringLiteral("/Scratch Pad")};
+    return {base, base + QStringLiteral("/Backups"), base + QStringLiteral("/Exports"), base + QStringLiteral("/Scratch Pad"),
+            base + QStringLiteral("/Transcriptions")};
 }
 
 bool settleFolders(const Folders &f, const QStringList &own, bool access)
@@ -97,8 +128,11 @@ bool settleFolders(const Folders &f, const QStringList &own, bool access)
     s.welcomeFolder = settle(s.welcomeFolder, f.projects, QString());
     s.backupDir = settle(s.backupDir, f.backups, backup::defaultDirectory());
     QSettings st;
+    // (0.100.0, audit ANDROIDCODE-7) Speech Transcription's recordings and texts too: in the app's own Documents folder
+    // Android deletes them with the app
     const QList<std::pair<QString, QString>> more{{QStringLiteral("export/location"), f.exports},
-                                                  {QStringLiteral("tools/scratch-pad/folder"), f.notes}};
+                                                  {QStringLiteral("tools/scratch-pad/folder"), f.notes},
+                                                  {QStringLiteral("tools/speech-transcription/folder"), f.transcriptions}};
     for (const auto &[key, want] : more) {
         const QString now = st.value(key).toString();
         const QString then = settle(now, want, QString());
@@ -107,6 +141,12 @@ bool settleFolders(const Folders &f, const QStringList &own, bool access)
                 st.remove(key);
             else
                 st.setValue(key, then);
+            // (audit ANDROIDCODE-7) the recordings and texts made so far in the tool's standard folder (the app's own
+            // Documents folder) come along; a file of the same name there stays where it is
+            if (access && now.isEmpty() && key == QLatin1String("tools/speech-transcription/folder"))
+                moveFilesOf(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)
+                                + QStringLiteral("/Quillbinder Transcriptions"),
+                            then);
         }
     }
     if (access) {
@@ -210,7 +250,10 @@ private:
         QString text = QCoreApplication::translate("Mobile", "<p>Quillbinder keeps your projects and their backups in this tablet's Documents folder:</p>")
                        + where
                        + QCoreApplication::translate("Mobile", "<p>There they stay when the app is removed, and the tablet's Files app, other apps and a "
-                             "computer can reach them.</p>");
+                             "computer can reach them.</p>")
+                       // (0.100.0, audit ANDROIDPKG-8, design decision 13) what that means for the writing
+                       + QCoreApplication::translate("Mobile", "<p>Other apps with this access can read them too. To keep a project private, turn on "
+                             "the encryption: <b>File &gt; Options &gt; Encryption</b>.</p>");
         if (allowed) {
             text += QCoreApplication::translate("Mobile", "<p>Android allows Quillbinder to use this folder.</p>");
         } else if (m_system.settingsPage) {
@@ -452,8 +495,9 @@ QStringList ownRoots()
         // /storage/emulated/0/Android/data/<id>/files
         roots << up(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
     } else {
-        // Android 9, 10: Qt's "generic data" is the shared storage itself; the program's part of it is its data folder
-        roots << dataDir();
+        // Android 9, 10: Qt's "generic data" is the shared storage itself; the program's data folder there before 0.100.0
+        // (now in the app's private folder, under the first root) still counts as the app's own
+        roots << QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QLatin1String("/" QB_APP_NAME);
     }
     roots.removeAll(QString());
     return roots;
@@ -510,8 +554,39 @@ void filesWindow(QMainWindow *window, bool atStart)
 
 } // namespace
 
+// (0.100.0, audit ANDROIDCODE-1) Android 9 and 10: the data folder of 0.95 and before lay in the shared storage
+// (<storage>/Quillbinder); what it holds is copied into the private data folder once, not the backups (their setting goes
+// on naming where they are, unless it named that old folder, which the app may not be able to write)
+void moveOldDataFolder()
+{
+    if (sdk() >= 30)
+        return;
+    const QString old = clean(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QLatin1String("/" QB_APP_NAME));
+    const QString now = clean(dataDir());
+    const QString mark = now + QStringLiteral("/.moved-from-shared-storage");
+    if (old.isEmpty() || old == now || QFileInfo::exists(mark))
+        return;
+    const QFileInfo oldInfo(old);
+    if (oldInfo.exists() && !oldInfo.isReadable()) {
+        qCInfo(lcFiles, "files: the old data folder %s cannot be read yet (no access): it is copied at a later start", qPrintable(old));
+        return;
+    }
+    const int n = moveFilesOf(old, now, true, {QStringLiteral("backups")});
+    AppSettings &as = AppSettings::instance();
+    if (insideOne(as.backupDir, {old})) {
+        as.backupDir = backup::defaultDirectory();
+        as.save();
+    }
+    QDir().mkpath(now);
+    QFile f(mark);
+    if (f.open(QIODevice::WriteOnly))
+        f.write(old.toUtf8() + '\n');
+    qCInfo(lcFiles, "files: the data folder is %s now (%d file(s) copied from %s)", qPrintable(now), n, qPrintable(old));
+}
+
 void filesBeforeWindow()
 {
+    moveOldDataFolder();
     // The folder settings must be right before the main window, the first start's window and the welcome project
     // read them. With the access given at an earlier start that is all there is to do.
     const bool allowed = accessAllowed();

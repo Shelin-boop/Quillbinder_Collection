@@ -296,6 +296,10 @@
         <translation>&lt;p&gt;Dort bleiben sie erhalten, wenn die App entfernt wird, und die Dateien-App des Tablets, andere Apps und ein Computer erreichen sie.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Andere Apps mit diesem Zugriff können sie ebenfalls lesen. Um ein Projekt privat zu halten, schalten Sie die Verschlüsselung ein: &lt;b&gt;Datei &amp;gt; Einstellungen &amp;gt; Verschlüsselung&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android erlaubt Quillbinder, diesen Ordner zu benutzen.&lt;/p&gt;</translation>
     </message>
@@ -23765,6 +23769,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>The file is too large to be a package.</source>
         <translation>Die Datei ist zu groß für ein Paket.</translation>
+    </message>
+    <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Die Teile des Programms können nicht installiert werden: %1 kann nicht geschrieben werden.</translation>
     </message>
     <message>
         <source>The add-on is not installed.</source>

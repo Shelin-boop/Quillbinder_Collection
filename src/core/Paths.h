@@ -8,6 +8,9 @@
 #include <QDir>
 #include <QStandardPaths>
 #include <QString>
+#ifdef Q_OS_ANDROID
+#include <QtCore/qnativeinterface.h>
+#endif
 
 namespace qb {
 
@@ -25,6 +28,15 @@ inline QString dataDir()
         return QDir::cleanPath(QDir(QDir::fromNativeSeparators(forced)).absolutePath()); // compared with "/" and absolute
     if (!QStandardPaths::isTestModeEnabled())
         return launcher::appDir() + QLatin1String("/data");
+#endif
+#ifdef Q_OS_ANDROID
+    // (Android 0.100.0, audit ANDROIDCODE-1, -2, -4) Android 9 and 10: Qt's "generic data" is the top of the shared storage,
+    // which other apps with the storage permission can read and which this app can write only once the writer allowed
+    // the access; the program's data (keys, the wallet, crash reports, the standard backups, the parts' markers) go to the
+    // app's own private folder there, as Linux keeps them in the user's own folder. Android 11 and later: the app's own
+    // folder in Android/data, as before (android/MobileFiles.cpp moves an Android 9 or 10 tablet's old folder once).
+    if (QNativeInterface::QAndroidApplication::sdkVersion() < 30)
+        return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QLatin1String("/" QB_APP_NAME);
 #endif
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QLatin1String("/" QB_APP_NAME);
 }

@@ -1,6 +1,6 @@
 // Android 0.100.0 (to-do item 112): the pen's facts from packaging/android/package/src/.../PenActivity.java into the program's
 // PenInput (src/ui/PenInput.h), as Qt's tablet events feed it on Linux and Windows. Android calls the two functions on its
-// own thread; the sample is handed to the window's thread in order, as a queued call.
+// own thread; the sample is handed to the window's thread in order, as a queued call to the application object.
 #include "android/Mobile.h"
 #include "ui/PenInput.h"
 
@@ -26,7 +26,10 @@ void JNICALL penSample(JNIEnv *, jclass, jboolean inRange, jboolean tipDown, jbo
     s.sideButton = side;
     s.eraser = eraser;
     s.pressure = qBound(0.0, double(pressure), 1.0);
-    QMetaObject::invokeMethod(&PenInput::instance(), [s] { PenInput::instance().feed(s); }, Qt::QueuedConnection);
+    // (audit ANDROIDCODE-8) the program's application object as the receiver: it lives on the window's thread (PenInput's
+    // instance is made there in registerPen, never first here on Android's thread)
+    if (QCoreApplication *app = QCoreApplication::instance())
+        QMetaObject::invokeMethod(app, [s] { PenInput::instance().feed(s); }, Qt::QueuedConnection);
 }
 
 void JNICALL palmCanceled(JNIEnv *, jclass)
@@ -39,6 +42,8 @@ void JNICALL palmCanceled(JNIEnv *, jclass)
 
 void registerPen()
 {
+    // (audit ANDROIDCODE-8) made here, on the window's thread, before Android's thread may send the first sample
+    PenInput::instance();
     static const JNINativeMethod methods[] = {
         {"penSample", "(ZZZZF)V", reinterpret_cast<void *>(penSample)},
         {"palmCanceled", "()V", reinterpret_cast<void *>(palmCanceled)},

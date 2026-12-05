@@ -319,14 +319,19 @@ run_case() {
     hung=$((hung + 1)); say "HUNG  $name  $title  (stopped after $secs s; passed ${pass:-0}, failed ${fail:-0} so far; last line: $(tail -1 "$log" 2>/dev/null | cut -c1-140))"
   elif [ $outside -eq 1 ] && [ "$r" = ended ]; then
     failed=$((failed + 1)); say "FAILED  $name  $title  (the script did not end the app: no kill-now/home-now came; passed ${pass:-0}, failed ${fail:-0}; $secs s)"
-  elif [ "$r" = killed ] && [ "${vend:-0}" -eq 0 ]; then
-    broke=$((broke + 1)); say "ENDED EARLY  $name  $title  (killed as planned after $secs s, but the check afterwards did not end: $v; last line: $(tail -1 "$vlog" 2>/dev/null | cut -c1-140))"
+  elif { [ "$r" = killed ] || [ "$r" = ended ]; } && { [ "${vend:-0}" -eq 0 ] || [ "$v" != ended ]; }; then
+    # (audit ANDROIDFLOW-3) the check afterwards must end by itself with its END line for every case that got one, not only
+    # for a case the script killed: a crash or a hang there is the kind of damage the test exists for
+    broke=$((broke + 1)); say "ENDED EARLY  $name  $title  (the case $r after $secs s, but the check afterwards did not end: $v; last line: $(tail -1 "$vlog" 2>/dev/null | cut -c1-140))"
   elif [ "$r" != killed ] && [ "${end:-0}" -eq 0 ]; then
     broke=$((broke + 1))
     "$ADB" logcat -d -v time 2>/dev/null | grep -E "Fatal signal|Abort message|FATAL EXCEPTION|backtrace:|#0[0-9] pc" | head -14 | cut -c1-260 > "$OUT/st-logs/$name/crash.txt"
     say "ENDED EARLY  $name  $title  ($r after $secs s; passed ${pass:-0}, failed ${fail:-0}; last line: $(tail -1 "$log" 2>/dev/null | cut -c1-140); $(head -1 "$OUT/st-logs/$name/crash.txt" 2>/dev/null | cut -c1-120))"
   elif [ "${fail:-0}" -gt 0 ] || [ "${vfail:-0}" -gt 0 ]; then
     failed=$((failed + 1)); say "FAILED  $name  $title  (passed ${pass:-0}, failed ${fail:-0}, in the check afterwards $v: failed ${vfail:-0}; $secs s)"
+  elif grep -q '^SKIP' "$log" 2>/dev/null && [ "${pass:-0}" -eq 0 ]; then
+    # (audit ANDROIDFLOW-6) a case that only said SKIP is no clean case
+    skipped=$((skipped + 1)); say "SKIP  $name  $title  ($(grep -m1 '^SKIP' "$log" | cut -c1-160))"
   else
     clean=$((clean + 1))
     if [ "$r" = killed ]; then say "clean  $name  $title  (killed as planned; passed ${pass:-0}, the check afterwards found nothing lost; $secs s)"
@@ -416,5 +421,9 @@ rm -rf "$OUT/st-logs"
 "$ADB" emu kill > /dev/null 2>&1
 sleep 3
 kill $EMU 2>/dev/null
+nf=$((failed + hung + broke + left))
+say "failed=$nf"
 say "result: done"
+# (audit ANDROIDFLOW-2) failed, hung, ended early or left over: this tablet's job fails, as on Linux (summary and logs first)
+[ "$nf" -eq 0 ] || exit 1
 exit 0

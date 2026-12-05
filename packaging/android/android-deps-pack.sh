@@ -126,7 +126,8 @@ get)
     file=${pin% *}
     sum=${pin#* }
     tmp=$(mktemp -d)
-    if ! gh release download "$(tag_of "$name" "$ndk")" --repo "$REPO" -p "$file" -D "$tmp" > /dev/null 2>&1; then
+    # (Android 0.100.0, audit ANDROIDFLOW-7) the public address, without a token: the build steps get none
+    if ! curl -fsSL --retry 5 --retry-all-errors -o "$tmp/$file" "https://github.com/$REPO/releases/download/$(tag_of "$name" "$ndk")/$file"; then
         echo "the pack $file could not be downloaded: building instead"
         rm -rf "$tmp"
         exit 1

@@ -298,6 +298,10 @@
         <translation>&lt;p&gt;Там они остаются, даже если приложение удалено, и до них могут добраться приложение «Файлы» на планшете, другие приложения и компьютер.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Другие приложения с таким доступом тоже могут их читать. Чтобы сохранить проект закрытым, включите шифрование: &lt;b&gt;Файл &amp;gt; Параметры &amp;gt; Шифрование&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android разрешает Quillbinder использовать эту папку.&lt;/p&gt;</translation>
     </message>
@@ -23911,6 +23915,10 @@ Or download the current version from the project&apos;s page.</source>
     <message>
         <source>Another copy of the program is installing the parts of the program.</source>
         <translation>Другая копия программы устанавливает части программы.</translation>
+    </message>
+    <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Части программы не удаётся установить: не удаётся записать %1.</translation>
     </message>
     <message>
         <source>Part &quot;%1&quot; is there already.</source>

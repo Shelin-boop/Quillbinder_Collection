@@ -83,6 +83,7 @@ struct Folders
     QString backups;  // <Documents>/Quillbinder/Backups
     QString exports;  // <Documents>/Quillbinder/Exports: File > Export > Files
     QString notes;    // <Documents>/Quillbinder/Scratch Pad: the Scratch Pad's notes
+    QString transcriptions; // <Documents>/Quillbinder/Transcriptions: Speech Transcription's recordings and texts (0.100.0)
 };
 Folders foldersIn(const QString &documents);
 

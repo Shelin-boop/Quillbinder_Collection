@@ -296,6 +296,10 @@
         <translation>&lt;p&gt;Lá eles continuam existindo quando o aplicativo é removido, e o aplicativo Arquivos do tablet, outros aplicativos e um computador podem acessá-los.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Outros aplicativos com este acesso também podem lê-los. Para manter um projeto privado, ative a criptografia: &lt;b&gt;Arquivo &amp;gt; Opções &amp;gt; Criptografia&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;O Android permite que o Quillbinder use esta pasta.&lt;/p&gt;</translation>
     </message>
@@ -23785,6 +23789,10 @@ Ou baixar a versão atual na página do projeto.</translation>
     <message>
         <source>Another copy of the program is installing the parts of the program.</source>
         <translation>Outra cópia do programa está instalando as partes do programa.</translation>
+    </message>
+    <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>As partes do programa não podem ser instaladas: não é possível gravar %1.</translation>
     </message>
     <message>
         <source>Part &quot;%1&quot; is there already.</source>

@@ -294,6 +294,10 @@
         <translation>&lt;p&gt;Di sana semuanya tetap ada saat aplikasi dihapus, dan aplikasi File di tablet, aplikasi lain, serta komputer dapat mengaksesnya.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Aplikasi lain dengan akses ini juga dapat membacanya. Agar proyek tetap privat, aktifkan enkripsi: &lt;b&gt;Berkas &amp;gt; Opsi &amp;gt; Enkripsi&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android mengizinkan Quillbinder menggunakan folder ini.&lt;/p&gt;</translation>
     </message>
@@ -23659,6 +23663,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>Another copy of the program is installing the parts of the program.</source>
         <translation>Salinan program lain sedang memasang bagian-bagian program.</translation>
+    </message>
+    <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Bagian-bagian program tidak dapat dipasang: %1 tidak dapat ditulis.</translation>
     </message>
     <message>
         <source>Part &quot;%1&quot; is there already.</source>

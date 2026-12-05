@@ -64,6 +64,9 @@ if command -v sccache > /dev/null 2>&1; then
   LAUNCH="-DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache"
 fi
 
+# (Android 0.100.0, audit ANDROIDFLOW-7) a pack built here is published by a later step of the workflow, the only one
+# with the token: this script runs third-party build code and gets none ($OUT/packs-to-publish.txt: "<name> <folder>")
+: > "$OUT/packs-to-publish.txt"
 # ---- Hunspell for this ABI (cached by the workflow); without it the program is built without spell checking
 # (D1, 0.91.3: from its ready-made pack when android.yml pins one for this recipe; else built and its pack published)
 HUN="$PWD/.hunspell/$ABI"
@@ -74,7 +77,7 @@ else
   rc=$?
   if [ $rc -eq 0 ]; then
     if [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
-      bash packaging/android/android-deps-pack.sh publish "hunspell-$ABI" "$NDK" "$HUN" >> "$OUT/hunspell-pack.log" 2>&1 || echo "publish failed" >> "$OUT/hunspell-pack.log"
+      echo "hunspell-$ABI $HUN" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/hunspell-pack.log"
     fi
   fi
 fi
@@ -97,7 +100,7 @@ else
   rc=$?
   if [ $rc -eq 0 ]; then
     if [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
-      bash packaging/android/android-deps-pack.sh publish "openssl-$ABI" "$NDK" "$SSL" >> "$OUT/openssl-pack.log" 2>&1 || echo "publish failed" >> "$OUT/openssl-pack.log"
+      echo "openssl-$ABI $SSL" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/openssl-pack.log"
     fi
   fi
 fi
@@ -119,7 +122,7 @@ else
   bash packaging/android/android-ffmpeg.sh "$NDK" "$ABI" "$FF" > "$OUT/ffmpeg.log" 2>&1
   rc=$?
   if [ $rc -eq 0 ] && [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
-    bash packaging/android/android-deps-pack.sh publish "ffmpeg-$ABI" "$NDK" "$FF" >> "$OUT/ffmpeg-pack.log" 2>&1 || echo "publish failed" >> "$OUT/ffmpeg-pack.log"
+    echo "ffmpeg-$ABI $FF" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/ffmpeg-pack.log"
   fi
 fi
 say "ffmpeg pack: $(grep -E '^(from the pack|no pack|pin:|pack there|publish failed|the pack)' "$OUT/ffmpeg-pack.log" | tr '\n' ' ')"
@@ -136,7 +139,7 @@ else
   bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$CRY" > "$OUT/crypto.log" 2>&1
   rc=$?
   if [ $rc -eq 0 ] && [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
-    bash packaging/android/android-deps-pack.sh publish "crypto-$ABI" "$NDK" "$CRY" >> "$OUT/crypto-pack.log" 2>&1 || echo "publish failed" >> "$OUT/crypto-pack.log"
+    echo "crypto-$ABI $CRY" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/crypto-pack.log"
   fi
 fi
 say "crypto pack: $(grep -E '^(from the pack|no pack|pin:|pack there|publish failed|the pack)' "$OUT/crypto-pack.log" | tr '\n' ' ')"
@@ -158,7 +161,7 @@ else
   bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$AIE" > "$OUT/aiengine.log" 2>&1
   rc=$?
   if [ $rc -eq 0 ] && [ "${QB_ANDROID_PACKS_PUBLISH:-1}" != 0 ]; then
-    bash packaging/android/android-deps-pack.sh publish "aiengine-$ABI" "$NDK" "$AIE" >> "$OUT/aiengine-pack.log" 2>&1 || echo "publish failed" >> "$OUT/aiengine-pack.log"
+    echo "aiengine-$ABI $AIE" >> "$OUT/packs-to-publish.txt"; echo "the pack is published by the workflow" >> "$OUT/aiengine-pack.log"
   fi
 fi
 say "aiengine pack: $(grep -E '^(from the pack|no pack|pin:|pack there|publish failed|the pack)' "$OUT/aiengine-pack.log" | tr '\n' ' ')"
@@ -418,7 +421,7 @@ echo "$abis" | grep -q "'$ABI'" && [ "$(echo "$abis" | wc -w)" = 1 ] && ok "libr
 # The permissions: the access to the tablet's shared folders (projects and backups in Documents/Quillbinder) and
 # nothing else; the one androidx adds for the app's own use (its name starts with the app's id) does not count.
 other=$(echo "$perms" | tr ' ' '\n' | grep -v "^$pkg\." | grep -v '^$' | sort -u | tr '\n' ' ')
-wantp="android.permission.CHANGE_WIFI_MULTICAST_STATE android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_MICROPHONE android.permission.INTERNET android.permission.MANAGE_EXTERNAL_STORAGE android.permission.POST_NOTIFICATIONS android.permission.READ_EXTERNAL_STORAGE android.permission.RECORD_AUDIO android.permission.WRITE_EXTERNAL_STORAGE "
+wantp="android.permission.CHANGE_WIFI_MULTICAST_STATE android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_DATA_SYNC android.permission.FOREGROUND_SERVICE_MICROPHONE android.permission.INTERNET android.permission.MANAGE_EXTERNAL_STORAGE android.permission.POST_NOTIFICATIONS android.permission.READ_EXTERNAL_STORAGE android.permission.RECORD_AUDIO android.permission.WRITE_EXTERNAL_STORAGE "
 [ "$other" = "$wantp" ] && ok "the app asks only for the shared folders (all files; Android 9 and 10: storage), the internet and Live Sync's discovery, and (Android 0.100.0) the microphone with its foreground service and notification" \
   || bad "permissions asked for: $other"
 grep -q "maxSdkVersion='29'" "$OUT/apk-badging.txt" && ok "the storage permission is asked for on Android 9 and 10 only" \
@@ -511,14 +514,36 @@ READELF="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
 mkdir -p "$OUT/tmp-libs"
 unzip -q -o "$OUT/$name" "lib/$ABI/*.so" -d "$OUT/tmp-libs" 2> /dev/null
 small=""
+nlibs=0
+# (audit ANDROIDFLOW-11) no library read, or a library without a LOAD segment, is a failure; every alignment below 16 KB
+# (0x4000) counts, not only 0x1000
 for so in "$OUT/tmp-libs/lib/$ABI"/*.so; do
+  [ -f "$so" ] || continue
+  nlibs=$((nlibs + 1))
   a=$("$READELF" -lW "$so" 2>/dev/null | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')
   echo "$(basename "$so") $(stat -c %s "$so") LOAD-align: $a" >> "$OUT/apk-libs.txt"
-  case " $a" in *" 0x1000 "*) small="$small $(basename "$so")" ;; esac
+  [ -n "$a" ] || { small="$small $(basename "$so")(no LOAD)"; continue; }
+  for x in $a; do [ $((x)) -lt $((0x4000)) ] && { small="$small $(basename "$so")($x)"; break; }; done
 done
 rm -rf "$OUT/tmp-libs"
-[ -z "$small" ] && ok "every library's segments are aligned to 16 KB or more ($(wc -l < "$OUT/apk-libs.txt") libraries)" \
-  || bad "libraries with 4 KB segments:$small"
+if [ $nlibs -eq 0 ]; then bad "no library of lib/$ABI could be read from the APK"
+elif [ -z "$small" ]; then ok "every library's segments are aligned to 16 KB or more ($nlibs libraries)"
+else bad "libraries with segments under 16 KB:$small"; fi
+
+# (audit ANDROIDPKG-3, -6) a public APK never goes out without what the program is built to carry: the encryption
+# (RNP and Botan), the spell checking, OpenSSL, the AI engine's packages and the project's own FFmpeg 9.1; a trial build
+# notes the gaps above and goes on
+if [ "$RELEASE" = 1 ]; then
+  grep -q 'Encryption: RNP and Botan' "$OUT/configure.log" && ok "release: the built-in encryption is inside (RNP and Botan)" \
+    || bad "release: the program was configured without the encryption (crypto: see crypto.log)"
+  [ -n "$HUNARGS" ] && ok "release: spell checking (Hunspell) is inside" || bad "release: the program was built without Hunspell"
+  [ -n "$SSLARGS" ] && ok "release: OpenSSL is inside" || bad "release: the program was built without OpenSSL"
+  for e in ai-engine handwriting-engine kokoro-engine; do
+    [ -f "$OUT/addons/$e-android-$short.qbpkg" ] || bad "release: the engine package $e-android-$short.qbpkg was not made"
+  done
+  [ -f "$FF/lib/libavcodec.so" ] && [ "$FFREP" = 5 ] && [ "${frc:-1}" = 0 ] && ok "release: the project's FFmpeg replaced Qt's (5 libraries)" \
+    || bad "release: the project's FFmpeg is not in the APK (built: $([ -f "$FF/lib/libavcodec.so" ] && echo yes || echo no), replaced $FFREP of 5, rc ${frc:-none})"
+fi
 
 if [ $fails -eq 0 ]; then
   say "result: ok"

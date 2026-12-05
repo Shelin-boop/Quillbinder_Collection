@@ -17,8 +17,9 @@ on:
 permissions:
   contents: write
 
+# (Android 0.100.0, audit ANDROIDFLOW-10) one run at a time: every android-st/ branch writes the pre-release android-st
 concurrency:
-  group: android-st-${{ github.ref }}
+  group: android-st
   cancel-in-progress: true
 
 jobs:
@@ -30,7 +31,6 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       built: ${{ steps.result.outputs.built }}
     env:
-      GH_TOKEN: ${{ github.token }}
       SCCACHE_GHA_ENABLED: 'true'
       QB_NDK: 30.0.16248370
       QB_SDK_PLATFORM: android-36
@@ -48,8 +48,12 @@ jobs:
         aiengine-x86_64 1ab3a25e9ad9f39647b457193547062682160111d5bfa52be95f641758842ddf aiengine-x86_64-android-1ab3a25e9ad9f396.tar.xz 2b1ca1fcfaf651d44d7c7f5d3a2022a7c8920273059b959e2e508fd6db786815
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Announce the run on the pre-release android-st, read what to run
+        env:
+          GH_TOKEN: ${{ github.token }}
         id: plan
         run: |
           gh release delete android-st --cleanup-tag -y || true
@@ -153,6 +157,8 @@ jobs:
           grep -E '^package:|FAIL' results/st-translator.log || true
 
       - name: The build's results
+        env:
+          GH_TOKEN: ${{ github.token }}
         id: result
         if: always()
         run: |
@@ -193,10 +199,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.build.outputs.matrix) }}
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -225,6 +231,8 @@ jobs:
           fi
 
       - name: Put this tablet's results on the pre-release android-st
+        env:
+          GH_TOKEN: ${{ github.token }}
         if: always()
         run: |
           mkdir -p results
@@ -247,8 +255,19 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - name: The end of the run
         run: |
-          gh release edit android-st --title "Android system test: raw output, not for downloading (done)" \
-            --notes "sha=$GITHUB_SHA status=done cases=${{ needs.cases.result }} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          # (audit ANDROIDFLOW-2, -9) the tablets' "failed=" lines added up: the release workflow needs failed=0 for this commit
+          n=0; seen=0
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases/tags/android-st" --jq '.assets[] | select(.name | test("^[0-9]+-st-summary.txt$")) | .id'); do
+            f=$(gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" | sed -n 's/^failed=//p' | tail -1)
+            seen=$((seen + 1))
+            n=$((n + ${f:-1}))
+          done
+          [ "$seen" -gt 0 ] || n=1
+          [ "${{ needs.cases.result }}" = success ] || [ "$n" -gt 0 ] || n=1
+          gh release edit android-st --title "Android system test: raw output, not for downloading (done, $n failed)" \
+            --notes "sha=$GITHUB_SHA status=done cases=${{ needs.cases.result }} failed=$n tablets=$seen run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           gh release edit android-st --draft=false || true

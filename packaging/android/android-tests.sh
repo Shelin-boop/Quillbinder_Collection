@@ -211,8 +211,9 @@ say "source on the tablet: $("$ADB" shell "du -sh $DEV/source" 2>/dev/null | tr 
 alive() { "$ADB" shell pidof "$PKG" 2>/dev/null | tr -d '\r'; }
 list=""
 i=0
+# (audit ANDROIDFLOW-4) named suites are shared among the tablets as the whole list is
 for s in ${ONLY:-$SUITES}; do
-  [ -n "$ONLY" ] || [ $((i % SHARDS)) -eq "$SHARD" ] && list="$list $s"
+  [ $((i % SHARDS)) -eq "$SHARD" ] && list="$list $s"
   i=$((i + 1))
 done
 mkdir -p "$OUT/st-logs"
@@ -260,5 +261,10 @@ for s in $list; do
 done
 tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs
 kill $EMU 2>/dev/null
-say "suites: $ran run, $(echo $failed | wc -w) failed:${failed:- none}"
+nf=$(echo $failed | wc -w)
+say "suites: $ran run, $nf failed:${failed:- none}"
+say "failed=$nf"
 say "result: done"
+# (audit ANDROIDFLOW-2) a failed suite fails this tablet's job, as tools/run-all-tests.sh does on Linux (the summary and the
+# logs are written first)
+[ "$nf" -eq 0 ] || exit 1

@@ -296,6 +296,10 @@
         <translation>&lt;p&gt;Ils y restent même si l&apos;application est supprimée, et l&apos;application Fichiers de la tablette, d&apos;autres applications et un ordinateur peuvent y accéder.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Les autres applications disposant de cet accès peuvent aussi les lire. Pour garder un projet privé, activez le chiffrement : &lt;b&gt;Fichier &amp;gt; Options &amp;gt; Chiffrement&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android autorise Quillbinder à utiliser ce dossier.&lt;/p&gt;</translation>
     </message>
@@ -23785,6 +23789,10 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
     <message>
         <source>Another copy of the program is installing the parts of the program.</source>
         <translation>Une autre copie du programme est en train d&apos;installer les parties du programme.</translation>
+    </message>
+    <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Les parties du programme ne peuvent pas être installées : impossible d&apos;écrire %1.</translation>
     </message>
     <message>
         <source>Part &quot;%1&quot; is there already.</source>

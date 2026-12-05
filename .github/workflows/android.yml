@@ -18,8 +18,10 @@ on:
 permissions:
   contents: write
 
+# (Android 0.100.0, audit ANDROIDFLOW-10) one run of the work branches at a time: they share the pre-release android-ci
+# (main's own build leaves it alone and runs apart)
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref == 'refs/heads/main' && 'main' || 'ci' }}
   cancel-in-progress: true
 
 jobs:
@@ -33,7 +35,8 @@ jobs:
     # (Android 0.92.0: 180, the translator's engine libraries are built for two ABIs when their cache is empty)
     timeout-minutes: 180
     env:
-      GH_TOKEN: ${{ github.token }}
+      # (Android 0.100.0, audit ANDROIDFLOW-7) the token only in the steps that talk to GitHub, never in those that build
+      # third-party code (Qt's tools, Gradle, the packs' sources)
       SCCACHE_GHA_ENABLED: 'true'
       # Qt 6.12's documentation (Qt for Android, checked 2026-11-25): Qt is built with NDK r30 (30.0.16248370, Clang
       # 21) and apps should use the same (with r27c the system test's Qt Test library did not load: to-do 51); JDK 21;
@@ -46,6 +49,7 @@ jobs:
       # (packaging/android/android-deps-pack.sh; a recipe without a line is built and its pack published: summary.txt
       # shows its "pin:" line, which goes here)
       QB_ANDROID_PACKS: |
+        ffmpeg-arm64-v8a ff29632f063d91fa552353873c304f17f44b3bd88c7f4e67352e22f1d4cc15d3 ffmpeg-arm64-v8a-android-ff29632f063d91fa.tar.xz 0018e4756f58c16f8cf86ef0426c206dcbc166a9902539a7ff1dc3f3dffd4479
         hunspell-arm64-v8a b49610a44657fc59bfaa3cd8563a2e41c191be18cab3e249b05ed5b7d4ada6de hunspell-arm64-v8a-android-b49610a44657fc59.tar.xz e6c30ae1648e12151eb9879910d768512850f108521d1ba1add6d00e827f7ff0
         openssl-arm64-v8a ce4365a35e103b17b58e6a5327a721adece86a1508a3891de1072ebd4ebcb6fc openssl-arm64-v8a-android-ce4365a35e103b17.tar.xz b93e89ccc4a079c62896ca8e599990d6cb8a0a77ce619b20e22749bae672d22e
         aiengine-arm64-v8a b8a10bd8ed1cee2613f788cd74daabe53b35eca2c01b70f67f10ee5e62dcd68d aiengine-arm64-v8a-android-b8a10bd8ed1cee26.tar.xz a0cd57e6a1fddd8712b5cd7fe4a74d060fc490372e1fbf4cb9d22b6ad535a909
@@ -56,6 +60,8 @@ jobs:
         aiengine-x86_64 1ab3a25e9ad9f39647b457193547062682160111d5bfa52be95f641758842ddf aiengine-x86_64-android-1ab3a25e9ad9f396.tar.xz 2b1ca1fcfaf651d44d7c7f5d3a2022a7c8920273059b959e2e508fd6db786815
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (pinned as in windows.yml)
+        with:
+          persist-credentials: false
 
       - name: The Qt version and the folders
         run: |
@@ -64,6 +70,8 @@ jobs:
           echo "QT_ANDROID_BASE=$HOME/Qt" >> "$GITHUB_ENV"
 
       - name: Announce the run on the pre-release android-ci
+        env:
+          GH_TOKEN: ${{ github.token }}
         if: github.ref != 'refs/heads/main'
         run: |
           gh release delete android-ci --cleanup-tag -y || true
@@ -183,10 +191,24 @@ jobs:
           QB_ANDROID_BUILD: ${{ github.run_number }}
         run: bash packaging/android/android-ci.sh results arm64-v8a
 
+      # (audit ANDROIDFLOW-7) the packs the build made, published here with the token (the build step had none)
+      - name: Publish the new packs
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s results/packs-to-publish.txt ] || { echo "no new pack"; exit 0; }
+          while read -r name dir; do
+            [ -n "$name" ] && [ -d "$dir" ] || continue
+            bash packaging/android/android-deps-pack.sh publish "$name" "$ANDROID_NDK_ROOT" "$dir" | tee -a results/summary.txt || echo "publish failed: $name"
+          done < results/packs-to-publish.txt
+
       # the APK and its results at once, so that they can be read while the emulator stage runs
       - name: Put the first results on the pre-release android-ci
         id: first
         if: always() && github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p results
           [ -f results/summary.txt ] || echo "result: stopped before the build (see the step that failed)" > results/summary.txt
@@ -237,6 +259,8 @@ jobs:
 
       - name: Put the last results on the pre-release android-ci
         if: always() && github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p results
           result="${{ steps.first.outputs.result }}"

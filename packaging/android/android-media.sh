@@ -14,6 +14,7 @@ case "$ABI" in arm64-v8a) short=arm64 ;; x86_64) short=x86_64 ;; *) echo "androi
 NDK=${ANDROID_NDK_ROOT:?}
 LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 RUNTIME=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | sed -n 1p)
+[ -n "$RUNTIME" ] || { echo "android-media.sh: no Android runtime in CMakeLists.txt" >&2; exit 2; }   # (audit ANDROIDPKG-7)
 PLUG=$(find "$B" -name libqb-media.so -not -path '*/android-build/*' | head -1)
 IMPL=$(find "$B" -name libqb-media-impl.so -not -path '*/android-build/*' | head -1)
 [ -n "$PLUG" ] && [ -n "$IMPL" ] || { echo "android-media.sh: the plug-in or its player is not built in $B" >&2; exit 3; }
@@ -41,5 +42,6 @@ The part's own code (plugins/libqb-media.so, media/libqb-media-impl.so) is part 
 (GPL-3.0-or-later). The playing goes through Qt Multimedia and FFmpeg, which the Quillbinder app
 carries (their licences: Help > Third-Party Licenses).
 TEXT
+bash "$ROOT/packaging/android/android-part-check.sh" "$ABI" "$P" "$NDK" || { echo "android-media.sh: the part's libraries failed their checks" >&2; exit 4; }
 python3 -I "$ROOT/tools/make-package.py" addon --platform "android-$short" --runtime "$RUNTIME" "$S" "$OUT/media-playback.qbpkg"
 echo "package: $OUT/media-playback.qbpkg $(stat -c %s "$OUT/media-playback.qbpkg") bytes"

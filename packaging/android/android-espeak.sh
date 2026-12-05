@@ -53,8 +53,9 @@ cmake -S cm -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$ND
     || { tail -30 configure.log >&2; exit 4; }
 cmake --build b
 cmake --install b > /dev/null
-gh release download "deps-espeak-linux-$(echo "$PACKFILE" | sed 's/^espeak-linux-//; s/\.tar\.xz$//')" \
-    --repo Shelin-boop/Quillbinder_Collection -p "$PACKFILE" -D "$WORK"
+# (audit ANDROIDFLOW-7) the public address, without a token
+curl -fsSL --retry 5 --retry-all-errors -o "$WORK/$PACKFILE" \
+    "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/deps-espeak-linux-$(echo "$PACKFILE" | sed 's/^espeak-linux-//; s/\.tar\.xz$//')/$PACKFILE"
 echo "$PACKSUM  $WORK/$PACKFILE" | sha256sum -c --quiet || { echo "android-espeak: $PACKFILE does not match its pin" >&2; exit 1; }
 mkdir linux && tar -xJf "$PACKFILE" -C linux
 LP=linux; [ -d linux/espeak/data-min ] && LP=linux/espeak

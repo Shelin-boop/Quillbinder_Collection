@@ -16,6 +16,7 @@ case "$ABI" in arm64-v8a) short=arm64 ;; x86_64) short=x86_64 ;; *) echo "androi
 NDK=${ANDROID_NDK_ROOT:?}
 LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 RUNTIME=$(sed -n 's/^  set(APP_RUNTIME "\(android-[^"]*\)")/\1/p' "$ROOT/CMakeLists.txt" | sed -n 1p)
+[ -n "$RUNTIME" ] || { echo "android-speech.sh: no Android runtime in CMakeLists.txt" >&2; exit 2; }   # (audit ANDROIDPKG-7)
 TOOL=$(find "$B" -name libqb-speech.so -not -path '*/android-build/*' | head -1)
 IMPL=$(find "$B" -name libqb-speech-impl.so -not -path '*/android-build/*' | head -1)
 [ -n "$TOOL" ] && [ -n "$IMPL" ] || { echo "android-speech.sh: the tool or its engine is not built in $B" >&2; exit 3; }
@@ -50,5 +51,6 @@ speech/samples/jfk.wav
     The test recording of the model check: from President John F. Kennedy's inaugural address (1961),
     a work of the United States government (public domain), as whisper.cpp ships it.
 TEXT
+bash "$ROOT/packaging/android/android-part-check.sh" "$ABI" "$P" "$NDK" || { echo "android-speech.sh: the part's libraries failed their checks" >&2; exit 4; }
 python3 -I "$ROOT/tools/make-package.py" addon --platform "android-$short" --runtime "$RUNTIME" "$S" "$OUT/speech-transcription.qbpkg"
 echo "package: $OUT/speech-transcription.qbpkg $(stat -c %s "$OUT/speech-transcription.qbpkg") bytes (jfk.wav: $([ -f "$P/speech/samples/jfk.wav" ] && echo yes || echo no))"

@@ -43,6 +43,14 @@ on:
         description: 'Only make the download page again (after its job failed); nothing is built or published'
         type: boolean
         default: false
+      replace:
+        description: 'Replace the files of this version''s release that is out already (its tag moves to this commit)'
+        type: boolean
+        default: false
+      untested:
+        description: 'Publish although no passed Android test run of this commit''s source is on android-st (emergencies only)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -90,7 +98,8 @@ jobs:
             if gh release view "$t" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q -- '-full-.*\.AppImage$'; then
               linux=$t; break
             fi
-          done < <(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq ".[] | select(.draft | not) | .tag_name
+          # (audit ANDROIDFLOW-13) every release, page by page: packs and models may be newer than the Linux release
+          done < <(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft | not) | .tag_name
                      | select(startswith(\"v$LEVEL.\")) | select(test(\"-(windows|android)(-|$)\") | not)")
           if [ -z "$linux" ]; then
             echo "::error title=No Linux release $LEVEL.x::Linux leads: Android $VERSION needs a published Linux version $LEVEL.x first."
@@ -98,6 +107,32 @@ jobs:
           fi
           echo "linux-tag=$linux" >> "$GITHUB_OUTPUT"
           echo "Android $VERSION, release $TAG; Linux at the same level: $linux"
+          # (audit ANDROIDFLOW-8) a release that is out already keeps its files, unless "replace" is asked for (the tag then
+          # moves to this commit in "publish", so that the files and the tagged source stay one)
+          if [ "${{ inputs.page_only }}" != true ] && gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
+            if [ "${{ inputs.replace }}" != true ]; then
+              echo "::error title=Released already::$TAG has its APK already; run again with \"replace\" to put this commit's files in its place"
+              exit 1
+            fi
+            echo "replacing the files of $TAG with this commit's"
+          fi
+          # (audit ANDROIDFLOW-9) the source must have passed the Android tests: android-st's last run names a commit with
+          # the same source tree (a merge of the tested branch into main has it), its state done and no failure
+          if [ "${{ inputs.page_only }}" != true ] && [ "${{ inputs.untested }}" != true ]; then
+            notes=$(gh release view android-st --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
+            tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
+            git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
+            want=$(git rev-parse "HEAD^{tree}")
+            got=$(git rev-parse "$tested^{tree}" 2>/dev/null || true)
+            case "$notes" in
+              *status=done*) ;;
+              *) echo "::error title=Not tested::android-st's last run is not done: $notes"; exit 1 ;;
+            esac
+            echo "$notes" | grep -q 'failed=0' || { echo "::error title=Not tested::android-st's last run had failures or names none: $notes"; exit 1; }
+            [ -n "$got" ] && [ "$got" = "$want" ] \
+              || { echo "::error title=Not tested::android-st's last run tested $tested, whose source is not this commit's"; exit 1; }
+            echo "tested on the emulated tablets: $tested (the same source)"
+          fi
 
   build:
     needs: version
@@ -563,14 +598,16 @@ jobs:
         run: |
           mkdir -p previous
           page=https://shelin-boop.github.io/Quillbinder_Collection
-          if curl -fsSL --max-time 30 -o previous/updates-1.json "$page/updates-1.json" \
-             && curl -fsSL --max-time 30 -o previous/updates-1.json.sig "$page/updates-1.json.sig" \
+          # (Android 0.100.0, audit ANDROIDFLOW-1; as release-windows.yml since Windows 0.100.0) with retries; a file that
+          # cannot be fetched or checked stops the release instead of making a file without the other systems
+          if curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json "$page/updates-1.json" \
+             && curl -fsSL --retry 5 --retry-all-errors --max-time 60 -o previous/updates-1.json.sig "$page/updates-1.json.sig" \
              && openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in previous/updates-1.json \
                   -sigfile previous/updates-1.json.sig; then
             echo "the published file is taken as the start"
           else
-            rm -f previous/updates-1.json previous/updates-1.json.sig
-            echo "no published file (or its signature is not the release key's): the new one names Android only"
+            echo "::error title=Update file::the published updates-1.json could not be fetched or its signature is not the release key's"
+            exit 1
           fi
 
       - name: Checksums and their signature
@@ -628,8 +665,13 @@ jobs:
           if len(dicts) != 9 or any("-android.qbpkg" not in str((a.get("file") or {}).get("url", "")) for a in dicts):
               sys.exit("the update file's Android block does not name the nine dictionaries of this release: %r"
                        % [(a.get("id"), (a.get("file") or {}).get("url")) for a in dicts])
-          if os.path.isfile(sys.argv[2]):
+          # (audit ANDROIDFLOW-1) the published file is the start: without it, or without Linux's block, no release
+          if not os.path.isfile(sys.argv[2]):
+              sys.exit("no published update file to start from")
+          if True:
               old = json.load(open(sys.argv[2], encoding="utf-8"))
+              if "linux-x86_64" not in (old.get("systems") or {}) or "linux-x86_64" not in new["systems"]:
+                  sys.exit("the update file lacks Linux's block")
               for name, block in (old.get("systems") or {}).items():
                   if name != "android-arm64" and new["systems"].get(name) != block:
                       sys.exit("the block of %s changed" % name)
@@ -759,6 +801,8 @@ jobs:
           } > "$RUNNER_TEMP/body.md"
           cat "$RUNNER_TEMP/body.md"
           if gh release view "$TAG" > /dev/null 2>&1; then
+            # (audit ANDROIDFLOW-8) "version" let this through only with "replace": the tag moves to this commit too
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$TAG" -f sha="$GITHUB_SHA" -F force=true > /dev/null
             gh release upload "$TAG" ./* --clobber
             gh release edit "$TAG" --notes-file "$RUNNER_TEMP/body.md"
           else
@@ -826,6 +870,12 @@ jobs:
             if python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1], encoding="utf-8"))["date"]; b = json.load(open(sys.argv[2], encoding="utf-8"))["date"]; sys.exit(0 if b > a else 1)' updates/updates-1.json published.json; then
               echo "the published update file is newer than this run's: kept"
               new=
+            fi
+            # (audit ANDROIDFLOW-12) another system's release published its block after this run read the file: this
+            # run's file would take that block back. Nothing is overwritten; the Android release must make its file anew.
+            if [ -n "$new" ] && ! python3 -I -c 'import json, sys; a = json.load(open(sys.argv[1], encoding="utf-8"))["systems"]; b = json.load(open(sys.argv[2], encoding="utf-8"))["systems"]; sys.exit(0 if all(a.get(k) == v for k, v in b.items() if k != "android-arm64") else 1)' updates/updates-1.json published.json; then
+              echo "::error title=Update file::another release changed the published update file after this run read it; start the Android release again with \"replace\" to make Android's block on top of it"
+              exit 1
             fi
           fi
           [ -f updates/updates-1.json ] || new=

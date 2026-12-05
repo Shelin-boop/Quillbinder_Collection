@@ -154,3 +154,13 @@ Since 0.93.0 the same is asked of the folder's entry after the files of a save a
 ## 12. The parts of the program come back after the update from 0.99.0 (audit BUILTIN-8)
 
 A writer who removed an official add-on in 0.99.0 gets it back, switched on, with the first start of 0.100.0, because it is a part of the program now (it can be switched off, not removed). The program cannot tell a removed add-on from one that was never installed, so it shows a notice once ("These parts are now part of the program and are switched on: ...") to a writer who had an add-ons folder before. A part switched off before stays switched off.
+
+## 13. On a tablet the projects lie in the shared Documents folder (Android, audit ANDROIDPKG-8)
+
+**What.** With the writer's access to the tablet's files, Quillbinder for Android keeps projects, backups, exports, the Scratch Pad's notes and Speech Transcription's recordings in `Documents/Quillbinder` (`android/MobileFiles.cpp`). The program's own data (keys, the wallet, crash reports, the parts' markers) stays in the app's own folder; on Android 9 and 10 that is the app's private folder (`core/Paths.h`, 0.100.0).
+
+**Why.** A writer must reach the work from the tablet's Files app and from a computer, keep it when the app is removed or the tablet is replaced, and back it up with the tablet's own means. In the app's private folder Android deletes the projects with the app, and no other program can open them. [reasoning]
+
+**Cost.** Android separates apps from each other where Linux and Windows do not (entry 9), and this choice gives part of that up: every app with the storage permission (Android 9 and 10) or "All files access" (Android 11 and later) can read and change the projects and backups in `Documents/Quillbinder`. The built-in encryption (entry 5) covers that; it is off unless the writer turns it on.
+
+**What would change it.** Android's own document access (folders chosen through the system's picker) for whole project folders, which Qt does not offer as folders today; or the encryption switched on by default on a tablet.

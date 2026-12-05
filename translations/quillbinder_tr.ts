@@ -294,6 +294,10 @@
         <translation>&lt;p&gt;Uygulama kaldırıldığında bile orada kalırlar; tabletin Dosyalar uygulaması, diğer uygulamalar ve bir bilgisayar onlara erişebilir.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Bu erişime sahip diğer uygulamalar da onları okuyabilir. Bir projeyi özel tutmak için şifrelemeyi açın: &lt;b&gt;Dosya &amp;gt; Seçenekler &amp;gt; Şifreleme&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android, Quillbinder&apos;in bu klasörü kullanmasına izin veriyor.&lt;/p&gt;</translation>
     </message>
@@ -23659,6 +23663,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>Another copy of the program is installing the parts of the program.</source>
         <translation>Programın başka bir kopyası program parçalarını kuruyor.</translation>
+    </message>
+    <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Programın parçaları kurulamıyor: %1 yazılamıyor.</translation>
     </message>
     <message>
         <source>Part &quot;%1&quot; is there already.</source>

@@ -20,9 +20,12 @@ void platformChanged(bool anyReason, const QStringList &reasons)
     }
     const QString title = QCoreApplication::translate("qb::keepalive", "Quillbinder is recording");
     const QString text = QCoreApplication::translate("qb::keepalive", "Speech Transcription goes on with the screen off. Tap to open Quillbinder.");
+    // (audit ANDROIDPKG-1) the microphone's service type only while a reason records from the microphone; a file being
+    // transcribed keeps the app running as a data job
+    const bool microphone = reasons.contains(QStringLiteral("recording"));
     QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/RecordService", "set",
-                                       "(Landroid/content/Context;ZLjava/lang/String;Ljava/lang/String;)V", context.object(),
-                                       jboolean(anyReason), QJniObject::fromString(title).object<jstring>(),
+                                       "(Landroid/content/Context;ZZLjava/lang/String;Ljava/lang/String;)V", context.object(),
+                                       jboolean(anyReason), jboolean(microphone), QJniObject::fromString(title).object<jstring>(),
                                        QJniObject::fromString(text).object<jstring>());
     qInfo() << "keepalive:" << (anyReason ? "on" : "off") << reasons;
 }

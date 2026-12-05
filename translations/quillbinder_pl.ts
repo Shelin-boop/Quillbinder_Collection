@@ -298,6 +298,10 @@
         <translation>&lt;p&gt;Zostają tam po usunięciu aplikacji, a aplikacja Pliki na tablecie, inne aplikacje i komputer mają do nich dostęp.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>&lt;p&gt;Other apps with this access can read them too. To keep a project private, turn on the encryption: &lt;b&gt;File &amp;gt; Options &amp;gt; Encryption&lt;/b&gt;.&lt;/p&gt;</source>
+        <translation>&lt;p&gt;Inne aplikacje z takim dostępem też mogą je odczytać. Aby zachować prywatność projektu, włącz szyfrowanie: &lt;b&gt;Plik &amp;gt; Opcje &amp;gt; Szyfrowanie&lt;/b&gt;.&lt;/p&gt;</translation>
+    </message>
+    <message>
         <source>&lt;p&gt;Android allows Quillbinder to use this folder.&lt;/p&gt;</source>
         <translation>&lt;p&gt;Android pozwala Quillbinderowi korzystać z tego folderu.&lt;/p&gt;</translation>
     </message>
@@ -23911,6 +23915,10 @@ Albo pobrać aktualną wersję ze strony projektu.</translation>
     <message>
         <source>Another copy of the program is installing the parts of the program.</source>
         <translation>Inna kopia programu instaluje części programu.</translation>
+    </message>
+    <message>
+        <source>The parts of the program cannot be installed: %1 cannot be written.</source>
+        <translation>Nie można zainstalować części programu: nie można zapisać %1.</translation>
     </message>
     <message>
         <source>Part &quot;%1&quot; is there already.</source>

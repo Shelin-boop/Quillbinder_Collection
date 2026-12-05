@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <cstdio>
+#include <unistd.h>
 #include <cstring>
 #include <fstream>
 #include <string>
@@ -55,10 +56,12 @@ void arguments(int &argc, char **&argv)
     if (!log.isEmpty()) {
         QDir().mkpath(QFileInfo(QString::fromLocal8Bit(log)).absolutePath());
         // (line by line, so that a case that ends without a word still leaves what it printed)
-        if (std::freopen(log.constData(), "w", stdout))
+        // (audit ANDROIDFLOW-5) one file, one descriptor: stderr is a copy of stdout's, so neither writes over the other
+        if (std::freopen(log.constData(), "w", stdout)) {
             std::setvbuf(stdout, nullptr, _IOLBF, 0);
-        if (std::freopen(log.constData(), "a", stderr))
+            ::dup2(::fileno(stdout), 2);
             std::setvbuf(stderr, nullptr, _IONBF, 0);
+        }
     }
 }
 
