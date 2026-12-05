@@ -679,7 +679,9 @@ int main(int argc, char **argv)
             writeAll(aStage + QStringLiteral("/payload/plugins/libcheck.so"), "not really a library");
             const QString linuxRuntime = W + QStringLiteral("/check-official-2.1-android-linuxruntime.qbpkg");
             const QString aPkg = W + QStringLiteral("/check-official-2.1-android-arm64.qbpkg");
-            const QString made = make({QStringLiteral("addon"), QStringLiteral("--platform"), QStringLiteral("android-arm64"), aStage, linuxRuntime});
+            // (Android 0.100.0, audit ANDROIDPKG-7) an Android package with libraries names its runtime: Linux's here, on purpose
+            const QString made = make({QStringLiteral("addon"), QStringLiteral("--platform"), QStringLiteral("android-arm64"), QStringLiteral("--runtime"),
+                                       QStringLiteral("u2404-qt6.12-r2"), aStage, linuxRuntime});
             const QString androidRuntime = [&] {
                 const QString c = QString::fromUtf8(readAll(src + QStringLiteral("/CMakeLists.txt")));
                 const QRegularExpressionMatch m = QRegularExpression(QStringLiteral(R"re(set\(APP_RUNTIME\s+"(android-[^"]*)"\))re")).match(c);

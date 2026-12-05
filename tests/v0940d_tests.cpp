@@ -48,6 +48,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -877,12 +878,12 @@ static void harness()
 {
     std::printf("== the system test's harness, the rename, the German texts (item 61)\n");
     const QString linuxCopy = readText(kRoot + QStringLiteral("/tests/crashsafe/cs_sys_projects.cpp"));
-    const QString android = readText(kRoot + QStringLiteral("/tests/android/systemtest/cs_sys_projects.cpp"));
     const qsizetype at = linuxCopy.indexOf(QStringLiteral(" Written in Scrivener format."));
     const QString after = at >= 0 ? linuxCopy.mid(at, 700) : QString();
     check(after.contains(QStringLiteral("chooseByMenu(w, QStringLiteral(\"save\"))")) && after.indexOf(QStringLiteral("\"save\"")) < after.indexOf(QStringLiteral("\"saveAs\"")),
           QStringLiteral("S-P03 (Linux copy): the sentence typed in Scrivener format is saved before the second Save As"));
-    check(android.contains(QStringLiteral("chooseByMenu(w, QStringLiteral(\"save\"))")), QStringLiteral("(the Android copy has it)"));
+    // (Android 0.100.0) one harness: Android builds the same file, its copy is retired
+    check(!QFileInfo::exists(kRoot + QStringLiteral("/tests/android/systemtest")), QStringLiteral("(Android runs the same file: its copy is retired)"));
     const QString common = readText(kRoot + QStringLiteral("/tests/crashsafe/cs_common.cpp"));
     check(common.contains(QStringLiteral("qobject_cast<QScrollArea *>(up)")) && common.contains(QStringLiteral("sa->ensureVisible(")),
           QStringLiteral("S-T03 (Linux copy): a right click brings the place into sight in a scroll area around the editor"));
