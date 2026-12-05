@@ -1,8 +1,8 @@
-state: running
-system: all
-job: L Live Sync on three systems
-branch: all/livesync-l
-chat: 2026-12-05 16:31
-started: 2026-12-05 16:32
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: card L of the board (LIVESYNC-5, -11, -12 on all three systems; a Linux-to-Android sync test in CI)
+note: L done 2026-12-05 (Live Sync on three systems, merged as #40); next: card P on the board
