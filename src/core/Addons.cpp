@@ -24,7 +24,7 @@
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QStandardPaths>
-#include <QtCore/qnativeinterface.h>
+#include <QtCore/qcoreapplication_platform.h>
 #endif
 
 #include <algorithm>

@@ -9,7 +9,7 @@
 #include <QStandardPaths>
 #include <QString>
 #ifdef Q_OS_ANDROID
-#include <QtCore/qnativeinterface.h>
+#include <QtCore/qcoreapplication_platform.h>
 #endif
 
 namespace qb {
