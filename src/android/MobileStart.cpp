@@ -167,6 +167,7 @@ void tabletBeforeWindow()
 {
 #ifdef Q_OS_ANDROID
     filesBeforeWindow();
+    registerPen();
 #endif
     spellingAtStart();
 }

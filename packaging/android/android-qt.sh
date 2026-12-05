@@ -46,11 +46,11 @@ if [ ! -f "$BASE/$V/gcc_64/bin/qmake" ]; then
   python3 -m aqt install-qt linux desktop "$V" linux_gcc_64 -O "$BASE" 2>&1 | tee "$LOGS/qt-install.log" || exit 1
 fi
 for arch in $ARCHS; do
-  python3 -m aqt install-qt all_os android "$V" "$arch" -O "$BASE" -m qtpdf qtimageformats 2>&1 | tee -a "$LOGS/qt-install.log" \
+  python3 -m aqt install-qt all_os android "$V" "$arch" -O "$BASE" -m qtpdf qtimageformats qtmultimedia 2>&1 | tee -a "$LOGS/qt-install.log" \
     || echo "aqtinstall ended with an error for $arch with Qt PDF (see qt-install.log)"
   if [ ! -f "$BASE/$V/$arch/lib/cmake/Qt6Pdf/Qt6PdfConfig.cmake" ]; then
     if [ ! -f "$BASE/$V/$arch/lib/cmake/Qt6/qt.toolchain.cmake" ]; then
-      python3 -m aqt install-qt all_os android "$V" "$arch" -O "$BASE" -m qtimageformats 2>&1 | tee -a "$LOGS/qt-install.log" \
+      python3 -m aqt install-qt all_os android "$V" "$arch" -O "$BASE" -m qtimageformats qtmultimedia 2>&1 | tee -a "$LOGS/qt-install.log" \
         || echo "aqtinstall ended with an error for $arch (see qt-install.log)"
     fi
     from=""

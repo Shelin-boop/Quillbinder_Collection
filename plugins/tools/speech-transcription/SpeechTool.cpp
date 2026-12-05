@@ -7,6 +7,9 @@
 #include "core/SafeSave.h"
 
 #include <QActionGroup>
+#if defined(Q_OS_ANDROID)
+#include <QPermissions>
+#endif
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
@@ -521,6 +524,31 @@ bool SpeechTool::startRecording(const QString &wavFile)
 bool SpeechTool::startRecordOnly(const QString &wavFile)
 {
     QWidget *parent = m_host ? m_host->window() : nullptr;
+#if defined(Q_OS_ANDROID) && QT_CONFIG(permissions)
+    // Android 0.100.0 (item 119): the microphone needs the writer's permission, asked once by Android's own question at the
+    // first recording; the recording starts when it is given
+    const QMicrophonePermission microphone;
+    switch (qApp->checkPermission(microphone)) {
+    case Qt::PermissionStatus::Granted:
+        break;
+    case Qt::PermissionStatus::Undetermined:
+        qApp->requestPermission(microphone, this, [this, wavFile](const QPermission &p) {
+            if (p.status() == Qt::PermissionStatus::Granted)
+                startRecordOnly(wavFile);
+            else
+                updateCommand();
+        });
+        return false;
+    case Qt::PermissionStatus::Denied:
+        m_lastError = tr("Quillbinder may not use the microphone. Allow it in Android's settings: Apps, Quillbinder, Permissions.");
+        if (m_host && m_host->apiVersion() >= 110)
+            m_host->showMessage(m_lastError, 8000);
+        if (!quiet())
+            QMessageBox::information(parent, tr("Speech Transcription"), m_lastError);
+        updateCommand();
+        return false;
+    }
+#endif
     QString error;
     speech::EngineInterface *e = engine(&error);
     if (!e) {

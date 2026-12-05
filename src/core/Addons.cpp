@@ -1095,6 +1095,27 @@ QStringList builtinFolders()
         add(QCoreApplication::applicationDirPath() + QStringLiteral("/builtin-addons"));
     else
         add(launcher::appDir() + QStringLiteral("/builtin-addons"));
+#elif defined(Q_OS_ANDROID)
+    // Android 0.100.0 (item 145 on Android): the APK carries the parts in its assets (assets/builtin-addons). The installer
+    // reads a package as a file of the file system, which an asset is not: the packages are copied once per version into
+    // the app's own folder, and installed from there as on Linux and Windows.
+    const QFileInfoList packages =
+        QDir(QStringLiteral("assets:/builtin-addons")).entryInfoList({QStringLiteral("*.qbpkg")}, QDir::Files, QDir::Name);
+    if (!packages.isEmpty()) {
+        const QString to = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + QStringLiteral("/builtin-addons");
+        QFile stamp(to + QStringLiteral("/version.txt"));
+        const bool current = stamp.open(QIODevice::ReadOnly) && stamp.readAll().trimmed() == QByteArrayLiteral(QB_APP_VERSION);
+        stamp.close();
+        if (!current) {
+            QDir(to).removeRecursively();
+            bool copied = QDir().mkpath(to);
+            for (const QFileInfo &fi : packages)
+                copied = QFile::copy(fi.filePath(), to + QLatin1Char('/') + fi.fileName()) && copied;
+            if (copied && stamp.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                stamp.write(QByteArrayLiteral(QB_APP_VERSION "\n"));
+        }
+        add(to);
+    }
 #endif
     return out;
 }

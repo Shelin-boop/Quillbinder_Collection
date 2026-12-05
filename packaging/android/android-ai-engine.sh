@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# The AI engine's libraries for Android (Android 0.100.0): ggml, whisper.cpp, qwentts.cpp and Sonic for one ABI, built
+# with the NDK's clang from the sources and commits that tools/get-ai-engine.sh pins for Linux (it reads them from
+# there, so that the two cannot drift apart), as shared libraries in one prefix: the counterpart of
+# tools/get-ai-engine.sh. The processor only: no Vulkan, no OpenMP, no BLAS. ggml is built with GGML_BACKEND_DL and its
+# CPU modules (one per processor generation where ggml offers them for the ABI: GGML_CPU_ALL_VARIANTS; else one module
+# for the ABI's baseline), so that an older tablet loads the module its processor runs and a newer one the faster one.
+#
+#   packaging/android/android-ai-engine.sh <ndk folder> <abi: arm64-v8a | x86_64> <prefix>
+#
+# Result: <prefix>/lib/{libggml-base,libggml,libggml-cpu*,libwhisper,libqwentts,libsonic}.so, <prefix>/include,
+# <prefix>/licenses, <prefix>/version.txt (the parts, as on Linux, and the ABI), <prefix>/cpu.txt (how ggml's CPU
+# modules were built). Every library is aligned for 16 KB pages, has no versioned file name (Android's own way) and
+# uses the NDK's shared C++ library, the one Qt's libraries and the program use (libc++_shared.so in the APK).
+# ggml.h is changed in the one line Linux's script changes (the length of a tensor's name, 128; qwentts.cpp needs it).
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+NDK=${1:?ndk folder}
+ABI=${2:?abi}
+PREFIX=${3:?prefix}
+API=28 # Android 9, the program's minimum (CMakeLists.txt, QT_ANDROID_MIN_SDK_VERSION)
+JOBS=${QB_JOBS:-$(nproc)}
+case "$ABI" in
+  arm64-v8a) TRIPLE=aarch64-linux-android ;;
+  x86_64)    TRIPLE=x86_64-linux-android ;;
+  *) echo "android-ai-engine.sh: unknown ABI $ABI" >&2; exit 2 ;;
+esac
+BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+CC="$BIN/clang"
+[ -x "$CC" ] || { echo "android-ai-engine.sh: no compiler: $CC" >&2; exit 2; }
+
+# the pins of the Linux recipe
+eval "$(grep -E '^(GGML|WHISPER)_(TAG|COMMIT)=|^(QWENTTS|SONIC)_COMMIT=' "$ROOT/tools/get-ai-engine.sh")"
+STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT; sonic $SONIC_COMMIT; android $ABI"
+if [ "$(cat "$PREFIX/version.txt" 2>/dev/null)" = "$STAMP" ] && [ -f "$PREFIX/lib/libggml.so" ] && [ -f "$PREFIX/lib/libsonic.so" ]; then
+  echo "the AI engine's libraries for $ABI are there: $PREFIX"
+  exit 0
+fi
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+clone() {  # <dir> <url> <tag> <commit>
+  git clone -q --depth 1 --branch "$3" "$2" "$WORK/$1"
+  test "$(git -C "$WORK/$1" rev-parse 'HEAD^{commit}')" = "$4" || { echo "android-ai-engine: the tag $3 of $2 is not the commit $4" >&2; exit 1; }
+}
+fetch_commit() {  # <dir> <url> <commit>
+  git init -q "$WORK/$1"
+  git -C "$WORK/$1" fetch -q --depth 1 "$2" "$3"
+  git -C "$WORK/$1" checkout -q FETCH_HEAD
+  test "$(git -C "$WORK/$1" rev-parse HEAD)" = "$3" || { echo "android-ai-engine: $2 does not give the commit $3" >&2; exit 1; }
+}
+clone ggml https://github.com/ggml-org/ggml "$GGML_TAG" "$GGML_COMMIT"
+clone whisper.cpp https://github.com/ggml-org/whisper.cpp "$WHISPER_TAG" "$WHISPER_COMMIT"
+fetch_commit qwentts.cpp https://github.com/ServeurpersoCom/qwentts.cpp "$QWENTTS_COMMIT"
+fetch_commit sonic https://github.com/waywardgeek/sonic "$SONIC_COMMIT"
+
+rm -rf "$PREFIX"
+mkdir -p "$PREFIX/lib" "$PREFIX/include" "$PREFIX/licenses"
+step() { echo "=== $1 ($(date +%H:%M:%S))"; }
+LDF="-Wl,-z,max-page-size=16384"
+TC=(-G Ninja -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-$API
+    -DANDROID_STL=c++_shared -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX"
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_FIND_ROOT_PATH="$PREFIX" -DBUILD_SHARED_LIBS=ON
+    -DCMAKE_SHARED_LINKER_FLAGS="$LDF" -DCMAKE_MODULE_LINKER_FLAGS="$LDF"
+    -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON)
+
+step "ggml"
+sed -i 's/^#\( *\)define GGML_MAX_NAME        64$/#\1define GGML_MAX_NAME        128/' "$WORK/ggml/include/ggml.h"
+grep -q '^# *define GGML_MAX_NAME        128$' "$WORK/ggml/include/ggml.h" || { echo "android-ai-engine: ggml.h has no GGML_MAX_NAME line to change" >&2; exit 1; }
+GGML=(-DGGML_BACKEND_DL=ON -DGGML_NATIVE=OFF -DGGML_VULKAN=OFF -DGGML_OPENMP=OFF -DGGML_CCACHE=OFF -DGGML_CUDA=OFF
+      -DGGML_BLAS=OFF -DGGML_OPENCL=OFF -DGGML_BUILD_TESTS=OFF -DGGML_BUILD_EXAMPLES=OFF)
+if cmake -S "$WORK/ggml" -B "$WORK/b-ggml" "${TC[@]}" "${GGML[@]}" -DGGML_CPU_ALL_VARIANTS=ON > "$WORK/ggml-configure.log" 2>&1; then
+  echo "all variants" > "$WORK/cpu.txt"
+else
+  echo "ggml has no CPU variants for $ABI here: one module for the ABI's baseline"
+  tail -8 "$WORK/ggml-configure.log"
+  rm -rf "$WORK/b-ggml"
+  cmake -S "$WORK/ggml" -B "$WORK/b-ggml" "${TC[@]}" "${GGML[@]}" -DGGML_CPU_ALL_VARIANTS=OFF > "$WORK/ggml-configure.log" 2>&1 \
+    || { tail -30 "$WORK/ggml-configure.log" >&2; exit 4; }
+  echo "baseline" > "$WORK/cpu.txt"
+fi
+cmake --build "$WORK/b-ggml" -j"$JOBS"
+cmake --install "$WORK/b-ggml" > /dev/null
+for f in "$PREFIX"/bin/libggml-*.so; do
+  [ -f "$f" ] && mv -f "$f" "$PREFIX/lib/"
+done
+rmdir "$PREFIX/bin" 2>/dev/null || true
+git -C "$WORK/ggml" checkout -q -- include/ggml.h
+
+step "whisper.cpp"
+cmake -S "$WORK/whisper.cpp" -B "$WORK/b-whisper" "${TC[@]}" -DWHISPER_USE_SYSTEM_GGML=ON -Dggml_DIR="$PREFIX/lib/cmake/ggml" \
+    -DWHISPER_BUILD_EXAMPLES=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DWHISPER_SDL2=OFF > "$WORK/whisper-configure.log" 2>&1 \
+    || { tail -30 "$WORK/whisper-configure.log" >&2; exit 4; }
+cmake --build "$WORK/b-whisper" -j"$JOBS"
+cmake --install "$WORK/b-whisper" > /dev/null
+
+step "qwentts.cpp"
+cmake -S "$ROOT/tools/ai-engine/qwentts" -B "$WORK/b-qwentts" "${TC[@]}" -Dggml_DIR="$PREFIX/lib/cmake/ggml" \
+    -DQWENTTS_SRC="$WORK/qwentts.cpp" -DQWENTTS_COMMIT="${QWENTTS_COMMIT:0:7}" -DQWENTTS_DATE=pinned > "$WORK/qwentts-configure.log" 2>&1 \
+    || { tail -30 "$WORK/qwentts-configure.log" >&2; exit 4; }
+cmake --build "$WORK/b-qwentts" -j"$JOBS"
+cmake --install "$WORK/b-qwentts" > /dev/null
+
+step "sonic"
+(cd "$WORK/sonic" && "$CC" --target="$TRIPLE$API" -O2 -fPIC -shared -Wl,-soname,libsonic.so $LDF -o "$PREFIX/lib/libsonic.so" sonic.c -lm)
+cp "$WORK/sonic/sonic.h" "$PREFIX/include/"
+
+# Android loads libraries by their plain names: no versioned files or links (CMake's Android platform writes none; a
+# library of another build system would)
+find "$PREFIX/lib" -maxdepth 1 -name '*.so.*' -print -delete
+rm -rf "$PREFIX/lib/pkgconfig"
+
+cp "$WORK/ggml/LICENSE" "$PREFIX/licenses/LICENSE-ggml.txt"
+cp "$WORK/whisper.cpp/LICENSE" "$PREFIX/licenses/LICENSE-whisper.cpp.txt"
+cp "$WORK/qwentts.cpp/LICENSE" "$PREFIX/licenses/LICENSE-qwentts.cpp.txt"
+cp "$WORK/sonic/LICENSE" "$PREFIX/licenses/LICENSE-sonic.txt"
+cp "$WORK/cpu.txt" "$PREFIX/cpu.txt"
+# the test recording whisper.cpp ships (public domain): Speech Transcription's model check carries it, as on Linux
+mkdir -p "$PREFIX/samples" && cp "$WORK/whisper.cpp/samples/jfk.wav" "$PREFIX/samples/"
+echo "$STAMP" > "$PREFIX/version.txt"
+
+# the libraries: this ABI, 16 KB segments, and nothing needed but Android's own libraries, the NDK's C++ library and each other
+READELF="$BIN/llvm-readelf"
+want=$([ "$ABI" = arm64-v8a ] && echo AArch64 || echo X86-64)
+bad=0
+for so in "$PREFIX"/lib/*.so; do
+  m=$("$READELF" -h "$so" | sed -n 's/^ *Machine: *//p')
+  a=$("$READELF" -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')
+  needs=$("$READELF" -dW "$so" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | tr '\n' ' ')
+  echo "  $(basename "$so"): $m, LOAD $a, needs $needs"
+  case "$m" in *"$want"*) ;; *) echo "  FAIL: $(basename "$so") is not for $ABI"; bad=1 ;; esac
+  case " $a" in *" 0x1000 "*) echo "  FAIL: $(basename "$so") has 4 KB segments"; bad=1 ;; esac
+  for n in $needs; do
+    case "$n" in
+      libc.so | libm.so | libdl.so | liblog.so | libandroid.so | libc++_shared.so) ;;
+      libggml-base.so | libggml.so | libwhisper.so | libqwentts.so | libsonic.so) ;;
+      *) echo "  FAIL: $(basename "$so") needs $n"; bad=1 ;;
+    esac
+  done
+done
+[ $bad -eq 0 ] || { echo "android-ai-engine.sh: the libraries do not fit Android" >&2; exit 1; }
+echo "the AI engine's libraries for $ABI are built: $PREFIX (ggml's CPU modules: $(cat "$PREFIX/cpu.txt"))"
+ls -l "$PREFIX/lib"

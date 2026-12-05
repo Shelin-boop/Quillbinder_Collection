@@ -190,7 +190,9 @@ def cmd_addon(a):
     # 0.80.0: Linux add-ons with libraries are built for one runtime (the Qt inside the AppImage): they name it,
     # and need the first program version that has it (older programs refuse them by that, newer ones by the runtime)
     libs = any(f["path"].endswith(".so") or ".so." in f["path"] for f in files)
-    if libs and not (a.platform or "").startswith("windows"):
+    if libs and getattr(a, "runtime", None):
+        manifest["runtime"] = a.runtime   # (Android 0.100.0: an Android package names the APK's runtime)
+    elif libs and not (a.platform or "").startswith("windows"):
         manifest["runtime"] = cmake_var("APP_RUNTIME")
         since = cmake_var("APP_RUNTIME_SINCE")
         if since and version_key(manifest.get("minApp", "0")) < version_key(since):
@@ -325,7 +327,7 @@ def cmd_verify(a):
 
 ap = argparse.ArgumentParser()
 sub = ap.add_subparsers(dest="cmd", required=True)
-s = sub.add_parser("addon"); s.add_argument("--platform"); s.add_argument("folder"); s.add_argument("out")
+s = sub.add_parser("addon"); s.add_argument("--platform"); s.add_argument("--runtime"); s.add_argument("folder"); s.add_argument("out")
 s.set_defaults(fn=cmd_addon)
 s = sub.add_parser("core")
 s.add_argument("--binary", required=True); s.add_argument("--version", required=True)

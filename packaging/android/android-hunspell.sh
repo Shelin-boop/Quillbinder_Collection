@@ -51,7 +51,8 @@ SRC="$WORK/hunspell-$VERSION/src/hunspell"
 [ -f "$SRC/hunspell.cxx" ] || { echo "unexpected archive layout" >&2; exit 3; }
 
 # the two headers configure writes
-sed -e 's/@HAVE_VISIBILITY@/1/' "$SRC/hunvisapi.h.in" > "$SRC/hunvisapi.h"
+# (1.7.6: the header names a static-only build too: this one is static)
+sed -e 's/@HAVE_VISIBILITY@/1/' -e 's/@HUNSPELL_STATIC_ONLY@/1/' "$SRC/hunvisapi.h.in" > "$SRC/hunvisapi.h"
 if [ -f "$SRC/hunversion.h.in" ]; then
   IFS=. read -r MAJ MIN PAT <<< "$VERSION"
   sed -e "s/@HUNSPELL_VERSION_MAJOR@/$MAJ/; s/@HUNSPELL_VERSION_MINOR@/$MIN/; s/@HUNSPELL_VERSION_PATCH@/$PAT/; s/@VERSION@/$VERSION/" \
