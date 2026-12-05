@@ -1,8 +1,8 @@
-state: running
-system: android
-job: Android 0.100.0 (Android run)
-branch: android/0.100.0
-chat: 2026-12-05 00:07
-started: 2026-12-05 00:08
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: Linux 0.100.1 released 2026-12-05; Android 0.100.0 on its branch up to the system test (to-do 158 to 162)
+note: Android 0.100.0 experimental released 2026-12-05 (the full Android run); Linux 0.100.1 beta released 2026-12-05
