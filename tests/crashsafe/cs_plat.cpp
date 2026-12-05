@@ -528,8 +528,10 @@ QString notOnThisPlatform(const QString &caseId)
     // (tests/fake-ai-engine) that the tablet's app does not carry (to-do 160); the AI functions on a tablet: the user's check
     static const QStringList fakeEngine = {QStringLiteral("S-J01"), QStringLiteral("S-J03"),
                                            QStringLiteral("S-J04"), QStringLiteral("S-J05"), QStringLiteral("S-J07"),
-                                           QStringLiteral("S-J08"), QStringLiteral("S-J09"), QStringLiteral("S-G05")};
-    // (S-J10 stays: without the engine it crashed the app on the tablet, not on Linux; to-do 160)
+                                           QStringLiteral("S-J08"), QStringLiteral("S-J09"), QStringLiteral("S-J10"),
+                                           QStringLiteral("S-G05")};
+    // (S-J10 found a crash on the tablet without the engine, fixed in AiModelWindow::open and checked by v0100f on every
+    // system; its other checks need the fake engine)
     if (fakeEngine.contains(caseId))
         return QStringLiteral("the fake AI engine, a test library of the Linux build, is not in the tablet's app");
     // the encrypted forms of the cases above (C-34e ...) for the same reason
