@@ -1,0 +1,243 @@
+#!/usr/bin/env bash
+# The full test on an emulated tablet (Android 0.100.0): the Linux suites of tools/run-all-tests.sh, built for Android as
+# one app (tests/android/suites: each suite a library of the app, its launcher runs the one named in an arguments file),
+# started once per suite on an emulated x86_64 tablet, one at a time, with a time limit. Run by
+# .github/workflows/android-system-test.yml when packaging/android/system-test-run.txt says "kind: suites".
+#
+#   packaging/android/android-tests.sh build <results dir>
+#       builds the app for the emulator (x86_64): <results dir>/qb-system-test.apk (the workflow's name for its app)
+#   packaging/android/android-tests.sh run <results dir> <apk> [shard] [shards] [suites...]
+#       runs the suites on an emulated tablet: one line per suite in st-summary.txt, as tools/run-all-tests.sh prints it
+#       ("<name> rc=<n> pass=<n> fail=<n> time=<s>s <summary>"), the FAIL lines under it, the suites' logs in
+#       st-logs.tar.gz; at the end "suites: <n> run, <m> failed".
+#
+# The suites (SUITES below): every C++ suite of tools/run-all-tests.sh, as its names are there (qb_tests, ui, m6 ...).
+# Each gets the app's data cleared before it (a fresh home, as the Linux runner gives each suite), its shots folder on
+# the tablet's shared storage as its one argument (as on Linux), QB_SKIP_FIRST_START=1 and QB_NO_UPDATE_CHECK=1 (as the
+# Linux runner exports them). The source folder the suites read (tests/import, docs, resources ...) is on the tablet's
+# shared storage (/sdcard/Download/qbsuites/source; tests/android/suites/CMakeLists.txt names it to the suites).
+#
+# Not on Android, and why (the Linux full test runs them; they are counted there):
+#   secwatch, deps, verlines, addonentry, stshard, models5, models6, models7, v0100q  Python checks of the repository's
+#          tools, pins and workflow files, not of the program: the same files on every system
+#   (the first full run on the tablet adds here what stays Linux only, each with its reason)
+set -u
+MODE=${1:?build or run}
+OUT=${2:?results dir}
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
+ABI=x86_64
+SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}
+IMAGE=${QB_EMU_IMAGE:-system-images;android-34;google_apis;x86_64}
+t0=$(date +%s)
+mins() { echo "$(( ($(date +%s) - t0) / 60 )) min"; }
+PKG=io.github.shelin_boop.quillbinder.suites
+ACT="$PKG/io.github.shelin_boop.quillbinder.PenActivity"
+DEV=/sdcard/Download/qbsuites
+MAXMIN=${QB_ST_MAX_MIN:-300}
+LIMIT=${QB_SUITE_SECONDS:-1200}
+W=${QB_EMU_WIDTH:-1472}; H=${QB_EMU_HEIGHT:-920}; DPI=${QB_EMU_DPI:-160}
+
+SUITES="qb_tests ui m6 m7 m8 m9 m10 m11 m12 m13 m14 fixes v017 v018 v019 v020 v021 v0211 v0212 v040 v0401 v0402 v0403
+v050 v060 v0601 v0602 v0603 v0604 v0605 v061 v0611 v062 v064 v0641 v0642 v0650 v0700 v0810 v0811 v0812 v0813 v0900 v0901
+v0902 v0903 v0904 v0910 v0911 v0913 v0920 v0930 v0930b v0930c v0930d v0930e saveas v0930f v0931 v0940a v0940b v0940c v0940d
+v0940e v0950a v0950b v0950c v0950d v0950f v0950g v0990b v0990c v0990d v0990e v0990f v0990g v0990h v0990j v0990k v0990l
+v0990m v0990n v0990o v0100a v0100b v0100c v0100d v0100e v0100f v0100g v0100h v0100i v0100j v0100k v0100l v0100n v0100o
+v0100p v0100r v0100s v0100t v0100u v0100x ls1 ls2 ls3 ls4 ls5 ls6 ls7 ls8 ls9 ls10 lsroute audit1 fuzz welcdark mmfmt
+mmoverview notesplain w2 w3 w4 w4c"
+lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
+
+if [ "$MODE" = build ]; then
+SUM="$OUT/st-build-summary.txt"; : > "$SUM"
+say() { echo "$*" | tee -a "$SUM"; }
+say "commit: ${GITHUB_SHA:-local}"
+NDK=${ANDROID_NDK_ROOT:?}
+qtver=$(sed -n 's/^set(QB_QT_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)
+QT_TARGET="${QT_ANDROID_BASE:?}/$qtver/android_x86_64"
+QT_HOST="$QT_ANDROID_BASE/$qtver/gcc_64"
+BT="$SDK/build-tools/${QB_BUILD_TOOLS:-none}"
+[ -d "$BT" ] || BT=$(ls -d "$SDK"/build-tools/* 2>/dev/null | sort -V | tail -1)
+LAUNCH=""
+command -v sccache > /dev/null 2>&1 && LAUNCH="-DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache"
+# the packs of the program (packaging/android/android-ci.sh): from their pins, else built
+pack() { # <name> <dir> <script args...>
+  local name=$1 dir=$2; shift 2
+  bash packaging/android/android-deps-pack.sh get "$name-$ABI" "$NDK" "$dir" > "$OUT/st-$name.log" 2>&1 || "$@" >> "$OUT/st-$name.log" 2>&1
+}
+pack hunspell "$PWD/.hunspell/$ABI" bash packaging/android/android-hunspell.sh "$NDK" "$ABI" "$PWD/.hunspell/$ABI"
+pack openssl "$PWD/.openssl/$ABI" bash packaging/android/android-openssl.sh "$NDK" "$ABI" "$PWD/.openssl/$ABI"
+pack crypto "$PWD/.crypto/$ABI" bash packaging/android/android-crypto.sh "$NDK" "$ABI" "$PWD/.crypto/$ABI"
+pack aiengine "$PWD/.aiengine/$ABI" bash packaging/android/android-ai-engine.sh "$NDK" "$ABI" "$PWD/.aiengine/$ABI"
+bash packaging/android/android-onnxruntime.sh "$ABI" "$PWD/.onnxruntime/$ABI" > "$OUT/st-onnxruntime.log" 2>&1
+bash packaging/android/android-espeak.sh "$NDK" "$ABI" "$PWD/.espeak/$ABI" > "$OUT/st-espeak.log" 2>&1
+ARGS=""
+[ -f "$PWD/.hunspell/$ABI/lib/libhunspell-1.7.a" ] && ARGS="$ARGS -DQB_HUNSPELL_INCLUDE=$PWD/.hunspell/$ABI/include -DQB_HUNSPELL_LIB=$PWD/.hunspell/$ABI/lib/libhunspell-1.7.a"
+[ -f "$PWD/.openssl/$ABI/lib/libssl_3.so" ] && ARGS="$ARGS -DQB_ANDROID_OPENSSL=$PWD/.openssl/$ABI"
+[ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] && ARGS="$ARGS -DQB_CRYPTO_DIR=$PWD/.crypto/$ABI"
+[ -f "$PWD/.aiengine/$ABI/lib/libggml.so" ] && export QB_AI_ENGINE_DIR="$PWD/.aiengine/$ABI"
+[ -f "$PWD/.espeak/$ABI/lib/libespeak-ng.a" ] && export QB_ESPEAK_DIR="$PWD/.espeak/$ABI"
+ASSETS="$PWD/.apk-assets"
+rm -rf "$ASSETS"; mkdir -p "$ASSETS"
+bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
+say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)($(mins))"
+. packaging/android/android-trial-key.sh
+B="build-android-suites-$ABI"
+cmake -S . -B "$B" -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE="$QT_TARGET/lib/cmake/Qt6/qt.toolchain.cmake" \
+  -DQT_HOST_PATH="$QT_HOST" \
+  -DANDROID_SDK_ROOT="$SDK" -DANDROID_NDK_ROOT="$NDK" \
+  -DQT_ANDROID_SIGN_APK=ON \
+  -DQT_ANDROID_SDK_BUILD_TOOLS_REVISION="$(basename "$BT")" \
+  -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+  -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -DCMAKE_MODULE_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+  -DQB_ANDROID_BUILD="$(( ${QB_ANDROID_BUILD:-0} % 1000 ))" \
+  $LAUNCH $ARGS -DQB_ANDROID_ASSETS="$ASSETS" \
+  -DQB_BUILD_TESTS=OFF -DQB_TEST_SWITCHES=ON -DQB_ANDROID_SUITES=ON -DQB_BUILD_TOOLS=OFF -DQB_BUILD_TOOL_PLUGINS=ON \
+  -DQB_BUILD_IMPORTER_PLUGINS=ON -DQB_BUILD_MEDIA_PLUGIN=ON -DQB_BUILD_EXAMPLE_PLUGIN=ON \
+  > "$OUT/st-configure.log" 2>&1
+rc=$?
+say "configure: rc=$rc, $(grep -m1 'suites in the app' "$OUT/st-configure.log" | sed 's/^-- //') ($(mins))"
+if [ $rc -ne 0 ]; then
+  grep -E -A6 'CMake Error' "$OUT/st-configure.log" | head -80 > "$OUT/st-errors.txt"
+  say "result: configure failed"; exit 0
+fi
+cmake --build "$B" --target qb_suites -- -k 0 > "$OUT/st-build.log" 2>&1
+rc=$?
+grep -E ': (fatal )?error: |^ld(\.lld)?: error|: undefined (reference|symbol)|^FAILED:|ninja: (error|build stopped)' "$OUT/st-build.log" \
+  | sort -u > "$OUT/st-errors.txt"
+say "build: rc=$rc, error lines $(grep -c 'error' "$OUT/st-errors.txt"), failed files $(grep -c '^FAILED:' "$OUT/st-errors.txt") ($(mins))"
+if [ $rc -ne 0 ]; then
+  grep -nE -m 120 -A4 ': (fatal )?error: |undefined (reference|symbol)' "$OUT/st-build.log" | cut -c1-400 > "$OUT/st-errors-context.txt"
+  say "result: build failed"; exit 0
+fi
+cmake --build "$B" --target qb_suites_make_apk > "$OUT/st-apk.log" 2>&1
+rc=$?
+APK=$(find "$B/tests/android/suites" -name '*.apk' 2>/dev/null | head -1)
+say "apk: rc=$rc, ${APK:-none} ($(mins))"
+if [ $rc -ne 0 ] || [ -z "$APK" ]; then
+  { grep -nE -B2 -A12 'FAILURE:|What went wrong|error:|Error:|Exception|Cannot|not found|failed' "$OUT/st-apk.log" | cut -c1-400 | head -150
+    echo "---- the end of st-apk.log"; tail -40 "$OUT/st-apk.log"; } > "$OUT/st-errors.txt"
+  say "result: apk failed"; exit 0
+fi
+cp "$APK" "$OUT/qb-system-test.apk"
+say "test app: $(stat -c %s "$OUT/qb-system-test.apk") bytes, $(unzip -l "$OUT/qb-system-test.apk" | grep -c 'lib/x86_64/libqb_.*_tests\.so\|lib/x86_64/libqb_tests\.so') suite libraries"
+say "result: ok"
+exit 0
+fi
+
+# ================================================================ run
+APKIN=${3:?apk}
+SHARD=${4:-0}
+SHARDS=${5:-1}
+shift 5 2>/dev/null || shift $#
+ONLY="$*"
+SUM="$OUT/st-summary.txt"; : > "$SUM"
+say() { echo "$*" | tee -a "$SUM"; }
+say "commit: ${GITHUB_SHA:-local}; shard $SHARD of $SHARDS; suites named: ${ONLY:-none}"
+[ -f "$APKIN" ] || { say "result: no APK ($APKIN)"; exit 0; }
+cp "$APKIN" /tmp/qb-suites.apk
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  for d in "$SDK"/ndk/*; do sudo rm -rf "$d"; done
+  sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL 2>/dev/null
+fi
+# ---- the emulator (as android-system-test.sh)
+SDKM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+AVDM=$(dirname "${SDKM:-/none/x}")/avdmanager
+[ -x "$SDKM" ] || { say "result: no sdkmanager in $SDK/cmdline-tools"; exit 0; }
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+yes 2>/dev/null | "$SDKM" --install "emulator" "platform-tools" "$IMAGE" > "$OUT/st-sdk.log" 2>&1
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+echo no | "$AVDM" create avd --force -n qbtablet -k "$IMAGE" >> "$OUT/st-sdk.log" 2>&1
+CFG="$ANDROID_AVD_HOME/qbtablet.avd/config.ini"
+[ -f "$CFG" ] || { say "result: the virtual device could not be made"; exit 0; }
+sed -i -E '/^(hw\.lcd\.(width|height|density)|hw\.initialOrientation|hw\.keyboard|hw\.ramSize|disk\.dataPartition\.size|hw\.gpu\.(enabled|mode)|showDeviceFrame)[ ]*=/d' "$CFG"
+{ echo "hw.lcd.width=$W"; echo "hw.lcd.height=$H"; echo "hw.lcd.density=$DPI"; echo "hw.initialOrientation=landscape"
+  echo "hw.keyboard=yes"; echo "hw.ramSize=6144"; echo "disk.dataPartition.size=8G"; echo "hw.gpu.enabled=yes"
+  echo "hw.gpu.mode=swiftshader_indirect"; echo "showDeviceFrame=no"; } >> "$CFG"
+ADB="$SDK/platform-tools/adb"
+"$ADB" start-server > /dev/null 2>&1
+"$SDK/emulator/emulator" -avd qbtablet -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -no-metrics > "$OUT/st-emulator.log" 2>&1 &
+EMU=$!
+booted=0
+for _ in $(seq 1 150); do
+  [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=1; break; }
+  kill -0 $EMU 2>/dev/null || break
+  sleep 4
+done
+say "emulator: booted=$booted ($(mins))"
+[ $booted -eq 1 ] || { tail -30 "$OUT/st-emulator.log" >> "$SUM"; say "result: the emulator did not start"; exit 0; }
+sleep 10
+"$ADB" shell input keyevent 82 > /dev/null 2>&1
+for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $s 0 > /dev/null 2>&1; done
+"$ADB" shell svc power stayon true > /dev/null 2>&1
+"$ADB" shell settings put system screen_off_timeout 2147483647 > /dev/null 2>&1
+"$ADB" root > /dev/null 2>&1; sleep 4; "$ADB" wait-for-device > /dev/null 2>&1; sleep 2
+say "device: Android $("$ADB" shell getprop ro.build.version.release | tr -d '\r') (API $("$ADB" shell getprop ro.build.version.sdk | tr -d '\r'))"
+"$ADB" install -r /tmp/qb-suites.apk > "$OUT/st-install.txt" 2>&1
+say "install: rc=$?, $(tail -1 "$OUT/st-install.txt" | tr -d '\r')"
+# the source folder the suites read (the files of the commit, without the build folders)
+SRC=$(mktemp -d)
+git archive HEAD | tar -x -C "$SRC"
+"$ADB" shell rm -rf "$DEV" > /dev/null 2>&1
+"$ADB" shell mkdir -p "$DEV/results" "$DEV/build" > /dev/null 2>&1
+"$ADB" push "$SRC" "$DEV/source" > /dev/null 2>&1
+"$ADB" shell "mv $DEV/source/$(basename "$SRC")/* $DEV/source/ 2>/dev/null" > /dev/null 2>&1
+rm -rf "$SRC"
+say "source on the tablet: $("$ADB" shell "du -sh $DEV/source" 2>/dev/null | tr -d '\r' | cut -f1) ($(mins))"
+
+alive() { "$ADB" shell pidof "$PKG" 2>/dev/null | tr -d '\r'; }
+list=""
+i=0
+for s in ${ONLY:-$SUITES}; do
+  [ -n "$ONLY" ] || [ $((i % SHARDS)) -eq "$SHARD" ] && list="$list $s"
+  i=$((i + 1))
+done
+mkdir -p "$OUT/st-logs"
+failed=""; ran=0
+for s in $list; do
+  if [ $(( ($(date +%s) - t0) / 60 )) -ge "$MAXMIN" ]; then say "$s left (the run's $MAXMIN minutes are up)"; continue; fi
+  lib=$(lib_of "$s")
+  "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
+  "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
+  "$ADB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
+  "$ADB" shell rm -f "$DEV/results/$lib.log" "$DEV/results/$lib.rc" > /dev/null 2>&1
+  { echo "$lib"
+    echo "--env"; echo "QB_SKIP_FIRST_START=1"
+    echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
+    [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
+  "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
+  start=$(date +%s)
+  "$ADB" shell am start -W -n "$ACT" > /tmp/qbsuite-start.txt 2>&1
+  t=0; seen=0
+  while [ $t -lt "$LIMIT" ]; do
+    [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
+    if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then break; fi
+    sleep 3; t=$((t + 3))
+  done
+  "$ADB" pull "$DEV/results/$lib.log" "$OUT/st-logs/$s.log" > /dev/null 2>&1
+  rc=$("$ADB" shell "cat $DEV/results/$lib.rc 2>/dev/null" | tr -d '\r\n')
+  note=""
+  if [ -z "$rc" ]; then
+    if [ -n "$(alive)" ]; then
+      "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
+      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $LIMIT s)"; rc=124
+    else
+      "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
+      note="(the app ended without a result: see $s-logcat.txt)"; rc=134
+    fi
+  fi
+  log="$OUT/st-logs/$s.log"; touch "$log"
+  pass=$(grep -c "^PASS\|\] PASS \|^  ok\|^ok \|\[ok\]" "$log")
+  fail=$(grep -c "^FAIL\|\] FAIL \|\[fail\]\|^  FAIL" "$log")
+  summary=$(grep -E "^[0-9]+ failure\(s\)" "$log" | tail -1)
+  say "$s rc=$rc pass=$pass fail=$fail time=$(( $(date +%s) - start ))s ${summary:-(no summary line)} $note"
+  grep "^FAIL\|\] FAIL " "$log" | head -8 | cut -c1-240 | sed 's/^/    /' | tee -a "$SUM" > /dev/null
+  ran=$((ran + 1))
+  if [ "$rc" != 0 ] || [ "$fail" != 0 ] || [ -z "$summary" ] || [[ "$summary" != "0 failure(s)"* ]]; then failed="$failed $s"; fi
+done
+tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs
+kill $EMU 2>/dev/null
+say "suites: $ran run, $(echo $failed | wc -w) failed:${failed:- none}"
+say "result: done"

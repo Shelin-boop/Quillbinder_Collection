@@ -546,6 +546,11 @@ if(ANDROID AND QB_ANDROID_SYSTEM_TEST)
   # system test's workflow with -DQB_ANDROID_SYSTEM_TEST=ON, together with the test switches)
   add_subdirectory(tests/android)
 endif()
+if(ANDROID AND QB_ANDROID_SUITES)
+  # Android 0.100.0: the full test's suites as an app for the emulated tablet (tests/android/suites; asked for by
+  # packaging/android/android-tests.sh with -DQB_ANDROID_SUITES=ON -DQB_BUILD_TESTS=OFF -DQB_BUILD_TOOLS=OFF)
+  add_subdirectory(tests/android/suites)
+endif()
 
 # Developer tools (not installed)
 option(QB_BUILD_TOOLS "Build developer tools" ON)
