@@ -1107,7 +1107,7 @@ and need 0.93.0 (the check for updates and **File > Install Update or Add-on** t
   they cannot say "alpha" again; `docs/design-decisions.md` gives the reasons behind choices that can look like faults
   (README, SECURITY.md and the manual's introduction link to it).
 
-## Android 0.100.0 experimental
+## Android 0.100.0 experimental (2026-12-05)
 
 The functions of 0.99.0 and 0.100.0 for Android tablets (Android goes from 0.95.0 to 0.100.0; a new APK, as always,
 which installs over Android 0.95.x and keeps the settings), and a security update. Everything in 0.99.0, 0.100.0 and
@@ -1135,6 +1135,9 @@ add-ons are built in). What is Android's own:
   the model in a second process of the program, which an app cannot start).
 - The font names "serif", "sans-serif" and "monospace" (Markdown and EPUB use them) take the tablet's own fonts; "serif"
   showed in a clock typeface before. **View > Small Interface** has the same Alt letter as on the other systems.
+- **Play** in File > Options > Read Aloud > Pronunciation without the AI engine no longer ends the app: the window of the
+  models that it opens closes with the pronunciation window (on a tablet its closing afterwards gave the focus to a window
+  that was going away).
 
 For developers (nothing changes in the program): the engines, the encryption's libraries, FFmpeg, ONNX Runtime and
 espeak-ng are ready-made Android packs; the suites run on emulated tablets as one test app (`android-tests.sh`); the

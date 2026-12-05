@@ -63,6 +63,32 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `!defined(Q_OS_ANDROID)`); a suite whose main window part is missing on the tablet can end with SIGSEGV in its own code
   (the stack's top frames are in `libqb_<suite>_tests.so`).
 
+### The system test on the tablets (runs of android-st/0.100.0, 2026-12-05)
+
+- **The harness makes the tablet's own start** (`tests/crashsafe/cs_common.cpp`): `setUpProgram()` calls
+  `qb::mobile::installCare()`, `installTouch()` and `tabletBeforeWindow()` once, `openWindow()` calls `installTouch()`,
+  `fitToolbars()` and `startTablet()` for each window, as `src/main.cpp` does (without it A-F01 found no shared folders
+  and no File > Files on This Tablet). `android/Mobile.h` comes after a Qt header: `Q_OS_ANDROID` is Qt's.
+- **A fresh home per case**: `fresh()` clears the app (`pm clear`) and its folder on the shared storage (both paths,
+  `/storage/emulated/0/Android/data/<pkg>` and `/data/media/0/Android/data/<pkg>`; `pm clear` leaves it). Each case's crash
+  and freeze reports are pulled into its logs (`reports/`).
+- **Android's record of an app's ends** (`ApplicationExitInfo`): with the app's data cleared, the program takes the
+  records of earlier cases' ends for new and writes them as reports ("this is the version of the next start"). The check
+  afterwards counts only those since the case's start (`QB_CS_CASE_START` from the runner).
+- **A case's results on the tablet** stay until its sub-runs ended (S-Z02@second opens S-Z02's project and key file).
+- **Platform list** (`cs_plat.cpp`): the fake AI engine's cases (S-J01, S-J03 to S-J05, S-J07 to S-J09, S-G05), Python
+  (S-A10), GnuPG (S-Z05), the Transcription Model (S-R07), the encrypted forms of the LD_PRELOAD cases; S-S01, S-K04 and
+  S-W16 have Android forms.
+- **Found and fixed**: `AiModelWindow::open` from a dialog (Play in the pronunciation window without the engine): the
+  model window, a child of the dialog, was hidden in the dialog's destruction, and Android delivered the focus to the
+  half-gone dialog at once (`QPlatformWindow::setVisible` flushes the window system's events there): SIGSEGV in
+  `QDialogPrivate::setDefault`. It now closes on the dialog's `finished`.
+- **The emulator's EGL library** (`libEGL_emulation.so`) can abort in its destructor at the end of a process that drew with
+  OpenGL (S-H02's handwriting pad): a crash report of the emulator, not of the program.
+- **Still to examine** (to-do 160): the speech tool does not load in the system test's app (S-R01, S-R05, S-R06, U-23;
+  its part installs: "is there already"), A-A01@loaded, C-31 (a lock of a running program here), S-A02, S-S03 and S-S01's
+  upright window, S-T03, S-D05 and S-D05e (the emulator's typing speed).
+
 ## Android 0.95.0 (2026-11-26): the tablet's texts translated, the dictionaries as add-ons, rows chosen by name
 
 - **The tablet's own texts** (`android/MobileOpen.cpp`, `android/MobileFiles.cpp`, the Android About text in
