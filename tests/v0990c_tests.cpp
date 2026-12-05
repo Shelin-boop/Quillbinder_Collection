@@ -206,9 +206,19 @@ int main(int argc, char **argv)
     for (int side : {16, 22, 32})
         if (QAction *one = sizeAction(w, side))
             choices << one->text().remove(QLatin1Char('&')) + (one->isChecked() ? QStringLiteral("*") : QString());
-    check(sizeMenu && choices == QStringList({QStringLiteral("Small"), QStringLiteral("Normal*"), QStringLiteral("Large")})
+#ifdef Q_OS_ANDROID
+    // (Android 0.100.0) Large is Android's default (checked above)
+    const QStringList wantChoices({QStringLiteral("Small"), QStringLiteral("Normal"), QStringLiteral("Large*")});
+    const QString chosenName = QStringLiteral("Large");
+    const int chosenSide = 32;
+#else
+    const QStringList wantChoices({QStringLiteral("Small"), QStringLiteral("Normal*"), QStringLiteral("Large")});
+    const QString chosenName = QStringLiteral("Normal");
+    const int chosenSide = 22;
+#endif
+    check(sizeMenu && choices == wantChoices
               && sizeMenu->actions().size() == 3 && sizeAction(w, 22)->actionGroup() && sizeAction(w, 22)->actionGroup()->isExclusive(),
-          QStringLiteral("Toolbar Size: Small, Normal, Large as one group of choices, Normal chosen"), choices.join(QLatin1Char(',')));
+          QStringLiteral("Toolbar Size: Small, Normal, Large as one group of choices, %1 chosen").arg(chosenName), choices.join(QLatin1Char(',')));
     // in View > Toolbars: after the bars' switches, before Reset Toolbar Places
     QMenu *barsMenu = nullptr;
     for (QAction *top : w.menuBar()->actions())
@@ -250,7 +260,7 @@ int main(int argc, char **argv)
             for (int i = 0; i < combo->count(); ++i)
                 names << combo->itemText(i) + QLatin1Char('=') + QString::number(combo->itemData(i).toInt());
         check(combo && names == QStringList({QStringLiteral("Small=16"), QStringLiteral("Normal=22"), QStringLiteral("Large=32")})
-                  && combo->currentData().toInt() == 22,
+                  && combo->currentData().toInt() == chosenSide,
               QStringLiteral("Customize Toolbars offers Small, Normal, Large (it said Medium)"), names.join(QLatin1Char(',')));
     }
 
