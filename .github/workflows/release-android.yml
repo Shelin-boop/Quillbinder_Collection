@@ -512,6 +512,7 @@ jobs:
                 qtwebengine-everywhere-src-*) echo "$n"; echo "    Qt PDF, as The Qt Company built it for Android (the Qt Project's source release of Qt WebEngine and Qt PDF)" ;;
                 hunspell-*) echo "$n"; echo "    Hunspell, the version the program is linked with" ;;
                 openssl-*) echo "$n"; echo "    OpenSSL, for https (File > Import > Web Page); how it is built: packaging/android/android-openssl.sh" ;;
+                ffmpeg-*) echo "$n"; echo "    FFmpeg, in the APK in place of Qt Multimedia's own; how it is built: packaging/android/android-ffmpeg.sh" ;;
                 libreoffice-dictionaries-*) echo "$n"; echo "    the German spelling dictionaries (the English ones are their own source)" ;;
                 *) echo "$n" ;;
               esac
