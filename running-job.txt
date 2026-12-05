@@ -1,8 +1,8 @@
 state: running
-system: linux
-job: Linux 0.100.1 (Android run)
-branch: linux/0.100.1
+system: android
+job: Android 0.100.0 (Android run)
+branch: android/0.100.0
 chat: 2026-12-05 00:07
 started: 2026-12-05 00:08
 paused:
-note: full Android run: Linux 0.100.1 first, then Android 0.100.0
+note: Linux 0.100.1 released 2026-12-05; Android 0.100.0 in progress
