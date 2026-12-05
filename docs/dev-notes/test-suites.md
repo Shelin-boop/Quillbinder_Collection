@@ -7,12 +7,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) starts four workflows on GitHub's machines
 (free for the public repository), and each sets one commit status for the pushed commit:
 
-| Status | Workflow | What it means | Time (measured 2026-12-03 to 2026-12-05) |
+| Status | Workflow | What it means | Time (measured 2026-12-03 to 2026-12-05; S0's first run in brackets) |
 |---|---|---|---|
-| `linux/full` | `linux.yml` (new) | the build with the test switches and the full suite (`tools/run-all-tests.sh`, X11); a failed suite runs once more | about 55 to 60 min |
-| `windows/full` | `windows.yml` | `win-ci.sh`'s full run (`[build-only]` and `[suites: ...]` leave it pending) | about 45 min |
-| `android/build` | `android.yml` | the APK built and the start check on an emulated tablet (`[no-emu]` leaves it pending) | about 22 min |
-| `android/suites` | `android-system-test.yml` | the full test's suites (`android-tests.sh`) on six emulated tablets | about 15 min |
+| `linux/full` | `linux.yml` (new) | the build with the test switches and the full suite (`tools/run-all-tests.sh`, X11); a failed suite runs once more | about 55 to 60 min (60) |
+| `windows/full` | `windows.yml` | `win-ci.sh`'s full run (`[build-only]` and `[suites: ...]` leave it pending) | about 45 to 70 min (70) |
+| `android/build` | `android.yml` | the APK built and the start check on an emulated tablet (`[no-emu]` leaves it pending) | about 22 to 29 min (29) |
+| `android/suites` | `android-system-test.yml` | the full test's suites (`android-tests.sh`) on six emulated tablets | about 15 to 28 min (28: a branch's first push builds the test app without a cache, 20 min) |
 
 - A newer push to the same branch ends the older runs. Windows and Android keep one queue for all work branches (they
   share the pre-releases `win-ci`, `android-ci`, `android-st`), so a push to one work branch also ends another branch's
