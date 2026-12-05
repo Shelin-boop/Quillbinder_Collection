@@ -5220,6 +5220,10 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Bir yazıya dökme işlemi çalışıyor. Kaydetmek için iptal edin veya bitmesini bekleyin.</translation>
     </message>
     <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder mikrofonu kullanamıyor. Android ayarlarından izin verin: Uygulamalar, Quillbinder, İzinler.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Henüz kurulu bir konuşma modeli yok.</translation>
     </message>
@@ -24663,6 +24667,17 @@ Yazdığınız metin aşağıda toplanır.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Yazdığınız metin burada görünür.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder kayıt yapıyor</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Konuşmayı Yazıya Dökme, ekran kapalıyken de devam ediyor. Quillbinder&apos;ı açmak için dokunun.</translation>
     </message>
 </context>
 <context>

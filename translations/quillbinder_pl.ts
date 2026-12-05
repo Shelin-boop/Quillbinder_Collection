@@ -5266,6 +5266,10 @@ Wczytać je również? Zrób to tylko wtedy, gdy plik pochodzi od ciebie lub z z
         <translation>Trwa transkrypcja. Anuluj ją, aby nagrywać, albo poczekaj na jej zakończenie.</translation>
     </message>
     <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder nie ma zgody na używanie mikrofonu. Zezwól na to w ustawieniach Androida: Aplikacje, Quillbinder, Uprawnienia.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Nie zainstalowano jeszcze żadnego modelu mowy.</translation>
     </message>
@@ -24917,6 +24921,17 @@ Wpisany tekst jest zbierany poniżej.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Wpisywany tekst pojawia się tutaj.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder nagrywa</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Transkrypcja mowy trwa przy wyłączonym ekranie. Dotknij, aby otworzyć Quillbindera.</translation>
     </message>
 </context>
 <context>

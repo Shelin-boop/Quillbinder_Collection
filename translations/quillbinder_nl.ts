@@ -5243,6 +5243,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Er loopt een transcriptie. Annuleer die om op te nemen, of wacht tot hij klaar is.</translation>
     </message>
     <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder mag de microfoon niet gebruiken. Sta dit toe in de instellingen van Android: Apps, Quillbinder, Rechten.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Er is nog geen spraakmodel geïnstalleerd.</translation>
     </message>
@@ -24790,6 +24794,17 @@ De tekst die je schrijft wordt hieronder verzameld.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>De tekst die je schrijft verschijnt hier.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder neemt op</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Spraaktranscriptie gaat door terwijl het scherm uit is. Tik om Quillbinder te openen.</translation>
     </message>
 </context>
 <context>

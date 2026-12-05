@@ -5243,6 +5243,10 @@ Aceitar isso também? Aceite apenas se você mesmo criou o arquivo ou confia na 
         <translation>Uma transcrição está em andamento. Cancele-a para gravar ou espere até ela terminar.</translation>
     </message>
     <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>O Quillbinder não pode usar o microfone. Permita nas configurações do Android: Apps, Quillbinder, Permissões.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Nenhum modelo de fala está instalado ainda.</translation>
     </message>
@@ -24790,6 +24794,17 @@ O texto que você escreve é reunido abaixo.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>O texto que você escreve aparece aqui.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>O Quillbinder está gravando</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>A Transcrição de fala continua com a tela desligada. Toque para abrir o Quillbinder.</translation>
     </message>
 </context>
 <context>

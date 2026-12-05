@@ -5220,6 +5220,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Transkripsi sedang berjalan. Batalkan untuk merekam, atau tunggu sampai selesai.</translation>
     </message>
     <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder tidak diizinkan menggunakan mikrofon. Izinkan di pengaturan Android: Aplikasi, Quillbinder, Izin.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Belum ada model ucapan yang terpasang.</translation>
     </message>
@@ -24663,6 +24667,17 @@ Teks yang Anda tulis dikumpulkan di bawah.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Teks yang Anda tulis muncul di sini.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder sedang merekam</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Transkripsi Ucapan tetap berjalan saat layar mati. Ketuk untuk membuka Quillbinder.</translation>
     </message>
 </context>
 <context>

@@ -5231,6 +5231,10 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Die Spracherkennungs-Engine ist beschädigt (kein Einstiegspunkt).</translation>
     </message>
     <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder darf das Mikrofon nicht verwenden. Erlauben Sie es in den Android-Einstellungen: Apps, Quillbinder, Berechtigungen.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Es ist noch kein Sprachmodell installiert.</translation>
     </message>
@@ -24790,6 +24794,17 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Der Text, den Sie schreiben, erscheint hier.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder nimmt auf</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>Die Spracherkennung läuft bei ausgeschaltetem Bildschirm weiter. Tippen Sie, um Quillbinder zu öffnen.</translation>
     </message>
 </context>
 <context>

@@ -5266,6 +5266,10 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <translation>Выполняется расшифровка. Отмените её, чтобы записывать, или дождитесь окончания.</translation>
     </message>
     <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder не разрешено использовать микрофон. Разрешите это в настройках Android: Приложения, Quillbinder, Разрешения.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Модель распознавания речи ещё не установлена.</translation>
     </message>
@@ -24917,6 +24921,17 @@ The text you write is collected below.</source>
     <message>
         <source>The text you write appears here.</source>
         <translation>Написанный вами текст появится здесь.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder ведёт запись</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>«Расшифровка речи» продолжается при выключенном экране. Нажмите, чтобы открыть Quillbinder.</translation>
     </message>
 </context>
 <context>

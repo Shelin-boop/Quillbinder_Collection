@@ -5243,6 +5243,10 @@ Les reprendre aussi&#xa0;? Ne le faites que si vous avez créé le fichier vous-
         <translation>Une transcription est en cours. Annulez-la pour enregistrer, ou attendez qu&apos;elle soit terminée.</translation>
     </message>
     <message>
+        <source>Quillbinder may not use the microphone. Allow it in Android&apos;s settings: Apps, Quillbinder, Permissions.</source>
+        <translation>Quillbinder n&apos;a pas le droit d&apos;utiliser le microphone. Autorisez-le dans les paramètres d&apos;Android : Applications, Quillbinder, Autorisations.</translation>
+    </message>
+    <message>
         <source>No speech model is installed yet.</source>
         <translation>Aucun modèle vocal n&apos;est encore installé.</translation>
     </message>
@@ -24790,6 +24794,17 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
     <message>
         <source>The text you write appears here.</source>
         <translation>Le texte que vous écrivez apparaît ici.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::keepalive</name>
+    <message>
+        <source>Quillbinder is recording</source>
+        <translation>Quillbinder enregistre</translation>
+    </message>
+    <message>
+        <source>Speech Transcription goes on with the screen off. Tap to open Quillbinder.</source>
+        <translation>La transcription vocale continue lorsque l&apos;écran est éteint. Touchez pour ouvrir Quillbinder.</translation>
     </message>
 </context>
 <context>
