@@ -55,7 +55,19 @@ say "commit: ${GITHUB_SHA:-local}"
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
   sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/swift 2>/dev/null
 fi
-say "disk: $(df -h --output=avail / | tail -1 | tr -d ' ') free"
+# the build on the runner's second disk (/mnt) when it has more room than / (the third run filled /: the runner
+# itself stopped, without a log); the free room of both every minute in st-disk.log
+B="build-android-suites-$ABI"
+if [ -n "${GITHUB_ACTIONS:-}" ] && [ -d /mnt ]; then
+  if [ "$(df --output=avail -k /mnt | tail -1)" -gt "$(df --output=avail -k / | tail -1)" ]; then
+    sudo mkdir -p /mnt/qb-suites && sudo chown "$(id -u):$(id -g)" /mnt/qb-suites && B="/mnt/qb-suites/build-android-suites-$ABI"
+  fi
+fi
+free() { echo "/ $(df -h --output=avail / | tail -1 | tr -d ' '), /mnt $(df -h --output=avail /mnt 2>/dev/null | tail -1 | tr -d ' ')"; }
+( while sleep 60; do echo "$(date -u +%H:%M:%S) $(free)"; done >> "$OUT/st-disk.log" ) &
+DISKLOG=$!
+trap 'kill $DISKLOG 2>/dev/null' EXIT
+say "disk: $(free) free; build folder $B"
 NDK=${ANDROID_NDK_ROOT:?}
 qtver=$(sed -n 's/^set(QB_QT_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)
 QT_TARGET="${QT_ANDROID_BASE:?}/$qtver/android_x86_64"
@@ -86,7 +98,6 @@ rm -rf "$ASSETS"; mkdir -p "$ASSETS"
 bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
 say "packs: $(for n in hunspell openssl crypto aiengine; do printf '%s %s; ' $n "$(grep -E -m1 '^(from the pack|no pack)' "$OUT/st-$n.log" | cut -c1-40)"; done)($(mins))"
 . packaging/android/android-trial-key.sh
-B="build-android-suites-$ABI"
 cmake -S . -B "$B" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE="$QT_TARGET/lib/cmake/Qt6/qt.toolchain.cmake" \
@@ -111,7 +122,7 @@ cmake --build "$B" --target qb_suites -- -k 0 > "$OUT/st-build.log" 2>&1
 rc=$?
 grep -E ': (fatal )?error: |^ld(\.lld)?: error|: undefined (reference|symbol)|^FAILED:|ninja: (error|build stopped)' "$OUT/st-build.log" \
   | sort -u > "$OUT/st-errors.txt"
-say "build: rc=$rc, error lines $(grep -c 'error' "$OUT/st-errors.txt"), failed files $(grep -c '^FAILED:' "$OUT/st-errors.txt") ($(mins))"
+say "build: rc=$rc ($(free) free), error lines $(grep -c 'error' "$OUT/st-errors.txt"), failed files $(grep -c '^FAILED:' "$OUT/st-errors.txt") ($(mins))"
 if [ $rc -ne 0 ]; then
   grep -nE -m 120 -A4 ': (fatal )?error: |undefined (reference|symbol)' "$OUT/st-build.log" | cut -c1-400 > "$OUT/st-errors-context.txt"
   say "result: build failed"; exit 0
@@ -120,7 +131,7 @@ fi
 STRIP="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
 find "$B" -name '*.so' -not -path '*/android-build/*' -exec "$STRIP" --strip-unneeded {} + 2>/dev/null
 find "$B" -name '*.o' -delete
-say "before the APK: $(du -sh "$B" | cut -f1) in the build folder, $(df -h --output=avail / | tail -1 | tr -d ' ') free"
+say "before the APK: $(du -sh "$B" | cut -f1) in the build folder, $(free) free"
 cmake --build "$B" --target qb_suites_make_apk > "$OUT/st-apk.log" 2>&1
 rc=$?
 APK=$(find "$B/tests/android/suites" -name '*.apk' 2>/dev/null | head -1)
