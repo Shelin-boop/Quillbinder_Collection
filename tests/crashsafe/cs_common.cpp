@@ -2153,6 +2153,8 @@ int verifyCase(const QString &caseDir)
 {
     ctx().dir = caseDir;
     int before = ctx().failures;
+    // F1 (item 159, A-C01): after a planned crash this is the app's next start (the crash guard reads Android's record)
+    plannedCrashStart(caseDir);
     // G1, G2: reports in this home
     QStringList reports;
     for (const QFileInfo &fi : QDir(crash::reportDir()).entryInfoList(QDir::Files))
@@ -2187,6 +2189,8 @@ int verifyCase(const QString &caseDir)
 #endif
     for (const QString &r : reports)
         (QFileInfo(r).fileName().startsWith(QLatin1String("freeze")) ? freezes : crashes) << r;
+    // the one report of a planned crash is checked and is no fault (A-C01)
+    plannedCrashChecks(caseDir, &crashes);
     check(crashes.isEmpty(), QStringLiteral("G1: no crash report"), crashes.join(QLatin1Char('\n')));
     check(freezes.isEmpty(), QStringLiteral("G2: no freeze report"), freezes.join(QLatin1Char('\n')));
     const QString modelFile = caseDir + QStringLiteral("/model.json");

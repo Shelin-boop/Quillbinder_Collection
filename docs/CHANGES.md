@@ -29,6 +29,9 @@ Manual in the program) describes every function.
   anywhere else in the overview does; only a drag from the grip changes the size. On a tablet the grip is large, and a small
   overview was mostly grip, so a tap there did nothing. The grip now takes at most a third of a small overview's shorter side
   (at least 20 px), so it no longer covers the frame of the part shown.
+- **Android, a tablet held upright**: switching the small interface off gives the side row (binder and inspector) its height
+  back exactly; it came back a little taller (17 px on the test tablet), because the toolbars took their rows only after
+  the sizes had been set.
 - **Android: the mind map's Copy and Paste** keep the notes and the lines between them: Android's clipboard carries only
   text, so the app keeps its own last copy, as it already did for formatted text.
 - **File > Options**: the settings of the writing tools that sit on the General page (the Scratch Pad's folder and its kind of
@@ -60,6 +63,16 @@ Manual in the program) describes every function.
   S-R06 and U-23 did not find the loaded tool there); the speed ramp S-D05 no longer counts the step that ends it as a failed
   check; A-A01 checks Translation Helper 2.0 (its models, its panel in the inspector) instead of 1.x. A failing Windows
   suite's text is now really printed into the job's log (it was read from a folder that had been packed away). A suite now checks the system's own memory readers on every system (item 115: on Android, ActivityManager).
+- Build side, no change for writers: seven new cases of the system test on the emulated tablet (item 159): the small
+  interface's three choices and the choice kept at a new start (A-U01), a passphrase in the Android Keystore read back after
+  a new start and never kept as plain text (A-E01), a sound file played, paused and stopped (A-M01), Read Aloud on a tablet
+  without the AI engine (A-R01; the reading itself on the tablet's processor comes with item 162), Record only while the
+  screen is off (A-S01), handwriting with Android's own stylus events and a finger that scrolls (A-H02), and a crash with
+  its report at the next start, of the program's code and of Android's part of the app (A-C01). The tablet script does steps
+  from outside for them (Android's input command, the screen off and on, Android's own crash of the app), counts a planned
+  crash as planned, gives the app the microphone and the notifications (Android's question about them is a window of its own
+  that no case can answer, and it covered the app at the next start: the speech cases' check afterwards did not start), and
+  puts Media Playback's part on the tablet beside Speech Transcription's.
 - Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
   sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
   emulated tablet. Three checks that failed on Windows or the tablet only because of how they were set up were corrected

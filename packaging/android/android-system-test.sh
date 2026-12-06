@@ -146,6 +146,13 @@ if cmake --build "$B" --target qb-speech qb-speech-impl > "$OUT/st-speech-build.
 else
   say "speech transcription: not built ($(grep -m1 -E 'error|unknown target' "$OUT/st-speech-build.log" | cut -c1-150))"
 fi
+# (F1, A-M01) Media Playback's part, the same way: its plug-in and player (Qt Multimedia and FFmpeg are in the APK)
+if cmake --build "$B" --target qb-media qb-media-impl > "$OUT/st-media-build.log" 2>&1; then
+  bash packaging/android/android-media.sh "$B" "$ABI" "$OUT/addons-dist" > "$OUT/st-media.log" 2>&1
+  say "media playback: rc=$?, $(tail -1 "$OUT/st-media.log" | cut -c1-140)"
+else
+  say "media playback: not built ($(grep -m1 -E 'error|unknown target' "$OUT/st-media-build.log" | cut -c1-150))"
+fi
 command -v sccache > /dev/null 2>&1 && sccache --show-stats > "$OUT/st-sccache.txt" 2>&1
 say "result: ok"
 exit 0
@@ -223,6 +230,33 @@ fresh() { # the app as never started: no data, the access to the shared folders 
   local left; left=$("$ADB" shell "ls /data/media/0/Android/data/$PKG/files/Quillbinder/CrashReports 2>/dev/null | wc -l" | tr -d '\r')
   [ "${left:-0}" = 0 ] || echo "fresh: $left crash report(s) left in the app's folder" >> "$OUT/st-fresh.log"
   "$ADB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
+  # (F1) the microphone and the notifications, which Android asks the writer for with a window of its own that no case
+  # can answer (pm clear takes them away again): Record only and its service's notification (S-R01, S-R05, A-S01)
+  "$ADB" shell pm grant "$PKG" android.permission.RECORD_AUDIO > /dev/null 2>&1
+  "$ADB" shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
+}
+# O (F1, tests/crashsafe/cs_android2.cpp): the steps a case wrote into outside-<n>.txt, done in order, answered with
+# outside-<n>.done: "input <arguments>" (Android's input command: letters, digits and spaces only), "sleep <seconds>" (at
+# most 60), "wake" (the screen on, its lock away), "crash" (Android's own crash of the app, am crash). Every adb call
+# reads no input: the steps are read from a variable that adb would swallow otherwise.
+outside_steps() {
+  local f="$WATCH_DIR/outside-$onext.txt" steps step
+  [ "$("$ADB" shell "test -f $f && echo y" < /dev/null 2>/dev/null | tr -d '\r')" = y ] || return 0
+  steps=$("$ADB" shell cat "$f" < /dev/null 2>/dev/null | tr -d '\r')
+  while IFS= read -r step; do
+    case "$step" in
+      "input "*) if [[ "${step#input }" =~ ^[a-z0-9\ ]+$ ]]; then "$ADB" shell input ${step#input } < /dev/null > /dev/null 2>&1; fi ;;
+      "sleep "*) if [[ "${step#sleep }" =~ ^[0-9]+$ ]] && [ "${step#sleep }" -le 60 ]; then sleep "${step#sleep }"; fi ;;
+      wake) "$ADB" shell input keyevent 224 < /dev/null > /dev/null 2>&1; sleep 1
+            "$ADB" shell wm dismiss-keyguard < /dev/null > /dev/null 2>&1; sleep 1 ;;
+      crash) "$ADB" shell am crash "$PKG" < /dev/null >> "$OUT/st-outside.log" 2>&1; planned=1 ;;
+      "") ;;
+      *) echo "outside $onext: an unknown step: $step" >> "$OUT/st-outside.log"; continue ;;
+    esac
+    echo "$(basename "$WATCH_DIR") outside-$onext: $step" >> "$OUT/st-outside.log"
+  done <<< "$steps"
+  "$ADB" shell "echo done > $WATCH_DIR/outside-$onext.done" < /dev/null > /dev/null 2>&1
+  onext=$((onext + 1))
 }
 # Starts the app with the test program's arguments and waits until it has ended, at most <seconds>.
 # Prints "ended", "timeout" (stopped then) or "no start".
@@ -242,9 +276,10 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   } > /tmp/qbst-args.txt
   "$ADB" push /tmp/qbst-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   "$ADB" shell am start -W -n "$ACT" > /tmp/qbst-start.txt 2>&1
-  local t=0 seen=0 acted=0
+  local t=0 seen=0 acted=0 planned=0 onext=1
   while [ $t -lt "$limit" ]; do
     if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 20 ]; then break; fi
+    case "$WATCH_NEEDS" in *O*) [ $seen -eq 1 ] && outside_steps ;; esac
     # what a case asks of the script from outside (tests/crashsafe/cs_android.cpp): K kills the app once the
     # case wrote "kill-now" (kill -9, as Android ends an app whose memory it needs), H presses Home once it wrote
     # "home-now", waits, then kills it (an app put away is ended later without a word)
@@ -263,6 +298,12 @@ run_app() { # <seconds> <log file on the device> <arguments...>
     fi
     sleep 2; t=$((t + 2))
   done
+  # C (F1): an app that ended after the case wrote crash-now (or after the "crash" step) ended as planned
+  if [ $acted -eq 0 ] && [ -z "$(alive)" ]; then
+    case "$WATCH_NEEDS" in
+      *C*) if [ $planned -eq 1 ] || [ "$("$ADB" shell "test -f $WATCH_DIR/crash-now && echo y" 2>/dev/null | tr -d '\r')" = y ]; then acted=1; fi ;;
+    esac
+  fi
   if [ -n "$(alive)" ]; then
     "$ADB" exec-out screencap -p > "$OUT/st-shots/timeout-$(basename "$(dirname "$log")").png" 2>/dev/null
     "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
@@ -312,7 +353,7 @@ run_case() {
   case "$needs" in *T*) provide_addon ;; esac
   # (Android 0.100.0) Speech Transcription is a built-in part on Android (the APK's assets), not one of the build's tool
   # plug-ins as on Linux: its cases install it from the package of this build first, as the program's start does
-  case "$id" in S-R0[1-6]|U-23) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
+  case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
   "$ADB" logcat -c > /dev/null 2>&1
   [ "$keep" = 1 ] || fresh
   local c0 r secs v=""
@@ -341,11 +382,11 @@ run_case() {
   end=$(grep -c "^END $id" "$log" 2>/dev/null)
   vend=$(grep -c '^END verify' "$vlog" 2>/dev/null)
   local outside=0
-  case "$needs" in *K*|*H*) outside=1 ;; esac
+  case "$needs" in *K*|*H*|*C*) outside=1 ;; esac
   if [ "$r" = timeout ]; then
     hung=$((hung + 1)); say "HUNG  $name  $title  (stopped after $secs s; passed ${pass:-0}, failed ${fail:-0} so far; last line: $(tail -1 "$log" 2>/dev/null | cut -c1-140))"
   elif [ $outside -eq 1 ] && [ "$r" = ended ]; then
-    failed=$((failed + 1)); say "FAILED  $name  $title  (the script did not end the app: no kill-now/home-now came; passed ${pass:-0}, failed ${fail:-0}; $secs s)"
+    failed=$((failed + 1)); say "FAILED  $name  $title  (the app was not ended from outside or by its planned crash: no kill-now/home-now/crash-now came; passed ${pass:-0}, failed ${fail:-0}; $secs s)"
   elif { [ "$r" = killed ] || [ "$r" = ended ]; } && { [ "${vend:-0}" -eq 0 ] || [ "$v" != ended ]; }; then
     # (audit ANDROIDFLOW-3) the check afterwards must end by itself with its END line for every case that got one, not only
     # for a case the script killed: a crash or a hang there is the kind of damage the test exists for
@@ -361,7 +402,7 @@ run_case() {
     skipped=$((skipped + 1)); say "SKIP  $name  $title  ($(grep -m1 '^SKIP' "$log" | cut -c1-160))"
   else
     clean=$((clean + 1))
-    if [ "$r" = killed ]; then say "clean  $name  $title  (killed as planned; passed ${pass:-0}, the check afterwards found nothing lost; $secs s)"
+    if [ "$r" = killed ]; then say "clean  $name  $title  (ended as planned; passed ${pass:-0}, the check afterwards found what it looked for; $secs s)"
     else say "clean  $name  $title  (passed ${pass:-0}; $secs s)"; fi
   fi
   # (Android 0.100.0) the program's crash and freeze reports of this case into its logs (G1 named only their files)

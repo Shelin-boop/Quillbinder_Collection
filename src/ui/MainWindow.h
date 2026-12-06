@@ -641,6 +641,10 @@ private:
     int m_wideSizes[3] = {260, 800, 300};           // by pane: binder, editor, inspector
     double m_uprightEditorShare = 0.62;             // the editor's row of the height
     double m_uprightBinderShare = 0.46;             // the binder's part of the side row
+    // F1 (S-S01 on the tablet): the side row's own height and the window's size when it was taken; in a window of that
+    // size the row gets that height back (it does not stretch, so toolbar rows that come later take the editor's height)
+    int m_uprightSideHeight = 0;
+    QSize m_uprightSizeAt;
     QActionGroup *m_paneGroups[3] = {nullptr, nullptr, nullptr};
     void initPaneSplitters();
     void createPaneActions();

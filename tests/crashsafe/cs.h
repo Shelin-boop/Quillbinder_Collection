@@ -259,6 +259,16 @@ void caseAF01();
 void caseAA01();
 void caseAK01();
 void caseAH01();
+// F1 (item 159): seven more of Android's own (cs_android2.cpp; needs "O": steps from outside, "C": a planned crash)
+void caseAU01();
+void caseAE01();
+void caseAM01();
+void caseAR01();
+void caseAS01();
+void caseAH02();
+void caseAC01();
+void plannedCrashStart(const QString &caseDir);                         // the check afterwards of a planned crash (A-C01)
+void plannedCrashChecks(const QString &caseDir, QStringList *crashes);   // ... takes its one report out of `crashes`
 void caseWG01();
 void caseSH01();
 void caseSH02();
@@ -373,7 +383,8 @@ struct Case {
     int estQuickSec;
     int estFullSec;
     QString needs;   // "", "S" (whisper + add-on), "L" (LibreOffice), "A" (add-ons); Android: "T" (the translation
-                     // add-on and a model, fetched by the script), "K" (killed from outside), "H" (Home, then killed)
+                     // add-on and a model, fetched by the script), "K" (killed from outside), "H" (Home, then killed),
+                     // "O" (steps from outside, cs_android2.cpp), "C" (a planned crash)
     std::function<void()> run;
     bool verify;     // a project is left for the verify step
 };

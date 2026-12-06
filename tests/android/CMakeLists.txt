@@ -19,7 +19,7 @@ set(QB_ST_SOURCES ${CMAKE_SOURCE_DIR}/tests/crashsafe_tests.cpp ${CS}/cs_plat.cp
   ${CS}/cs_sys_views.cpp ${CS}/cs_sys_more.cpp ${CS}/cs_sys_rest.cpp ${CS}/cs_usability.cpp ${CS}/cs_faults.cpp
   ${CS}/cs_roundtrip.cpp ${CS}/cs_audit.cpp ${CS}/cs_new090.cpp ${CS}/cs_enc099.cpp ${CS}/cs_new099.cpp ${CS}/cs_new099b.cpp
   ${CS}/cs_new099c.cpp ${CS}/cs_win0100.cpp ${CS}/cs_new099d.cpp ${CS}/cs_livesync.cpp ${CS}/cs_new0100.cpp
-  ${CS}/cs_new0100b.cpp ${CS}/cs_new0100c.cpp ${CS}/cs_android.cpp ${CS}/cs_zip.cpp)
+  ${CS}/cs_new0100b.cpp ${CS}/cs_new0100c.cpp ${CS}/cs_android.cpp ${CS}/cs_android2.cpp ${CS}/cs_zip.cpp)
 qt_add_executable(${QB_ST_APP}
   ${QB_ST_SOURCES} ${CS}/cs.h ${CS}/cs_plat.h
   ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp

@@ -6,6 +6,7 @@
 //      put away is ended later without a word)
 // A-A01 asks for a sub-run in the same app data ("loaded": the add-on it installed is loaded at the start, as after
 // a restart) through subcases.txt (QB_ST_KEEP_DATA). On the desktop build the cases run as far as a desktop can.
+// F1 (item 159): seven more in cs_android2.cpp, with the needs O (steps from outside) and C (a planned crash).
 #include "cs.h"
 
 #include "AppInfo.h"

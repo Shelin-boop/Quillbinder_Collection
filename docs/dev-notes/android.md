@@ -26,6 +26,25 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   run on an emulator yet: the add-on's check needs a model file, which is item 162's real-model checks.
 - **Timing on the emulator**: v0605's gates take `QB_ST_TIME_FACTOR`; v0641 has twice the suite time; S-D05's ramp counts only
   lost keys at its first speed (the emulator keeps pace up to 120 to 200 WPM).
+- **Seven new A- cases** (item 159, `tests/crashsafe/cs_android2.cpp`): A-U01, A-E01, A-M01, A-R01, A-S01, A-H02, A-C01. Two new
+  needs of the tablet script: **O** (the case writes `outside-<n>.txt`, one step a line: `input <arguments>` for Android's
+  `input` command, letters, digits and spaces only; `sleep <s>`, at most 60; `wake`, the screen on and `wm dismiss-keyguard`;
+  `crash`, `am crash` of the package; the script answers `outside-<n>.done`, and every adb call there reads `/dev/null`) and
+  **C** (the case writes `crash-now`, "native <pid>" or "java <pid>", before it ends by a crash: the end counts as planned; the
+  check afterwards installs the crash guard first, so that it reads Android's record as the next start does, then
+  `plannedCrashChecks` takes the one report of that process out of G1 after checking it and Help > Crash Reports).
+  A-H02 sends Android's own stylus events (`input stylus swipe`, through `PenActivity`) and a finger's (`input touchscreen
+  swipe`) at the canvas's place in physical pixels. A-S01 records a 60 s file in real time (`QB_SPEECH_FAST` unset) and
+  switches the screen off for 15 s: Qt stops an app's event loop while it is away (`android.app.background_running` is not
+  set for the activity), so the case finds out whether a recording goes on with the screen off. A-R01 checks the way to the
+  engine only (no engine on the emulator); the reading on the processor is item 162 (F2).
+- **Android's permission questions**: `pm clear` takes the microphone and the notifications away, and Android's question
+  about them is an activity of the permission controller over the app's task: the speech cases ran on with it shown, and the
+  check afterwards then did not start (`am start` brought the question to the front, not the app; "no start"). The script
+  grants both after `pm clear`.
+- **The upright window after the small interface** (S-S01): the panes' sizes were set as shares before the tablet's toolbar
+  rows were fitted (a timer of `MobileBars`), which then took 45 px from the editor's row; the side row came back 17 px
+  taller. `applyPaneSizes` gives the side row its own height back in a window of the size it was taken in.
 
 ## Android 0.100.0: Linux 0.100.1's functions on a tablet, the packs, FFmpeg 9.1, one system-test harness
 
