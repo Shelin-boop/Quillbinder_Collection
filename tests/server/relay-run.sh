@@ -136,9 +136,10 @@ pats=$(on "sed -n 's/^LogFilterPatterns=//p' /etc/systemd/system/$NAME.service")
 check "the service has the log filter (4 patterns)" test "$(echo "$pats" | grep -c .)" = 4
 props=""
 while read -r p; do [ -n "$p" ] && props+=" -p 'LogFilterPatterns=$p'"; done <<< "$pats"
-on "systemd-run --quiet --wait --unit qb-log-filter-test $props /bin/sh -c 'echo \"qbline-A peer 203.0.113.7:443 closed\"; echo \"qbline-B from [2001:db8::7]:51234 failed\"; echo \"qbline-C remote 2001:db8:1:2:3:4:5:6 refused\"; echo \"qbline-D link fe80::1 refused\"; echo \"qbline-E mapped ::ffff:198.51.100.9 refused\"; echo \"qbline-F 2026-12-06T19:00:00.123456Z ERROR iroh_relay::server::http_server: a plain error\"; sleep 2'" > /dev/null 2>&1
+on "systemd-run --quiet --wait --unit qb-log-filter-test --description 'the log filter test' $props /bin/sh -c 'echo \"qbline-A peer 203.0.113.7:443 closed\"; echo \"qbline-B from [2001:db8::7]:51234 failed\"; echo \"qbline-C remote 2001:db8:1:2:3:4:5:6 refused\"; echo \"qbline-D link fe80::1 refused\"; echo \"qbline-E mapped ::ffff:198.51.100.9 refused\"; echo \"qbline-F 2026-12-06T19:00:00.123456Z ERROR iroh_relay::server::http_server: a plain error\"; sleep 2'" > /dev/null 2>&1
 sleep 2
-seen=$(on "journalctl --no-pager -o cat -u qb-log-filter-test" | grep -o 'qbline-[A-F]' | sort -u | tr '\n' ' ')
+# (only what the unit's own process wrote: "-u" would add systemd's lines about the unit)
+seen=$(on "journalctl --no-pager -o cat _SYSTEMD_UNIT=qb-log-filter-test.service" | grep -o '^qbline-[A-F]' | sort -u | tr '\n' ' ')
 check "the service's log filter keeps a line without an address and drops every line with one" test "$seen" = "qbline-F "
 [ "$seen" = "qbline-F " ] || echo "      lines in the journal: ${seen:-none}"
 rj=$(on "journalctl --no-pager -o cat -u $NAME")
