@@ -12,7 +12,7 @@ Manual in the program) describes every function.
   beside your work, so a slow or busy drive does not make the keys wait (on test machines a save waited up to 2 s on a busy
   disk, and up to 10 s now and then on GitHub's Windows machines). "Saved" shows once the files are on the disk; what you
   type meanwhile goes into the next save, which follows at once. File > Save, closing, quitting, a backup and Save As wait for
-  a save still being written. A project in Scrivener format and a shared project save as before.
+  a save still being written. A project shared with Live Sync saves as before, in one step.
 - **Projects in Scrivener format** are now written as projects in Quillbinder format are: the automatic save writes the
   working copy and then the files of the .scriv in threads of their own, so a slow disk no longer holds up typing; and opening
   a large Scrivener project whose .scriv changed elsewhere writes its working copy while the window keeps answering (on
