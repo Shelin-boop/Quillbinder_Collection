@@ -606,10 +606,19 @@ static int runConductor(const QString &tmp, bool local)
     // ---- the end
     far.ok(order("quit"), 10000);
     if (child) {
-        check(child->waitForFinished(20000) && child->exitCode() == 0, QStringLiteral("the far device ends cleanly"),
-              QStringLiteral("exit %1").arg(child->exitCode()));
+        const bool ended = child->waitForFinished(20000);
+        // (S1: it failed once on GitHub with no word of why: the detail now says how it ended and its last lines)
+        QStringList tail;
         while (child->canReadLine())
-            std::printf("    far| %s", child->readLine().constData());
+            tail << QString::fromLocal8Bit(child->readLine()).trimmed();
+        check(ended && child->exitStatus() == QProcess::NormalExit && child->exitCode() == 0, QStringLiteral("the far device ends cleanly"),
+              QStringLiteral("%1, exit %2; last lines: %3")
+                  .arg(!ended ? QStringLiteral("still running after 20 s")
+                              : child->exitStatus() == QProcess::CrashExit ? QStringLiteral("crashed") : QStringLiteral("ended"))
+                  .arg(child->exitCode())
+                  .arg(tail.mid(qMax(0, int(tail.size()) - 6)).join(QLatin1String(" | "))));
+        for (const QString &l : std::as_const(tail))
+            std::printf("    far| %s\n", qPrintable(l));
     }
     me.wins.clear();
     me.svc->stop();

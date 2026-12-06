@@ -535,7 +535,7 @@ int main(int argc, char **argv)
     }
 
     std::printf("== tool interface 1.3\n");
-    check(toolhost::host().apiVersion() == 140, QStringLiteral("the program offers tool interface 1.4"), QString::number(toolhost::host().apiVersion()));
+    check(toolhost::host().apiVersion() == 150, QStringLiteral("the program offers tool interface 1.5 (item 170)"), QString::number(toolhost::host().apiVersion()));
     QObject *t13 = toolObject(QStringLiteral("model-test"));
     QObject *t12 = toolObject(QStringLiteral("tool-12"));
     QObject *t10 = toolObject(QStringLiteral("old-tool"));
@@ -549,8 +549,8 @@ int main(int argc, char **argv)
         toolhost::host().runCommand(QStringLiteral("tool-12.run"));
         settle(100);
         check(ml && ml->shownText() == QLatin1String("Tool 1.2 says hello")
-                  && toolhost::host().setting(QStringLiteral("tool-12"), QStringLiteral("apiVersion")).toInt() == 140,
-              QStringLiteral("a 1.2 tool still runs in a 1.4 program: it asks the host and shows its message"), ml ? ml->shownText() : QString());
+                  && toolhost::host().setting(QStringLiteral("tool-12"), QStringLiteral("apiVersion")).toInt() == 150,
+              QStringLiteral("a 1.2 tool still runs in a 1.5 program: it asks the host and shows its message"), ml ? ml->shownText() : QString());
         if (ml)
             ml->clearAll();
     }
