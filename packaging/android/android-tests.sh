@@ -273,7 +273,11 @@ for s in $list; do
   start=$(date +%s)
   "$ADB" shell am start -W -n "$ACT" > /tmp/qbsuite-start.txt 2>&1
   t=0; seen=0
-  while [ $t -lt "$LIMIT" ]; do
+  # (F1) a suite that needs longer on an emulated tablet than the others: v0641 (the compile of a long text with a long table,
+  # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
+  limit=$LIMIT
+  case "$s" in v0641) limit=$((LIMIT * 2)) ;; esac
+  while [ $t -lt "$limit" ]; do
     [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
     if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then break; fi
     sleep 3; t=$((t + 3))
@@ -286,7 +290,7 @@ for s in $list; do
       "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
       # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
       "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
-      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $LIMIT s)"; rc=124
+      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $limit s)"; rc=124
     else
       "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
       note="(the app ended without a result: see $s-logcat.txt)"; rc=134

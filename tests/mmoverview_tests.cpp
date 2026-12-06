@@ -410,7 +410,10 @@ int main(int argc, char **argv)
         const QRectF r = ov->shownRectInOverview();
         const double scale = r.width() / view->visibleRect().width();
         const QPointF before = view->visibleCenter();
-        const QPoint from = r.center().toPoint();
+        // (the frame's middle, or a point of it beside the grip when the grip lies over the middle, as on a tablet)
+        QPoint from = r.center().toPoint();
+        if (ov->gripRect().adjusted(-2, -2, 2, 2).contains(from))
+            from = QPointF(r.left() + r.width() / 4, r.top() + r.height() / 4).toPoint();
         QTest::mousePress(ov, Qt::LeftButton, Qt::NoModifier, from);
         QTest::mouseMove(ov, from + QPoint(6, 3));
         QTest::mouseMove(ov, from + QPoint(12, 6));
@@ -462,8 +465,9 @@ int main(int argc, char **argv)
         check(s1.width() > s0.width() && s1.height() > s0.height() && stored.width() >= s1.width() && stored.height() == s1.height(),
               QStringLiteral("Dragging the grip in the lower right corner makes the overview larger; the size is kept"),
               QStringLiteral("%1x%2 -> %3x%4, kept %5x%6").arg(s0.width()).arg(s0.height()).arg(s1.width()).arg(s1.height()).arg(stored.width()).arg(stored.height()));
-        check(o->gripRect().width() >= 20 && o->gripRect().right() == o->width() - 1 && o->gripRect().bottom() == o->height() - 1,
-              QStringLiteral("... the grip stands in the lower right corner and is large enough to take with a finger"),
+        check(o->gripRect().width() >= 20 && o->gripRect().width() <= std::max(20, std::min(o->width(), o->height()) / 3)
+                  && o->gripRect().right() == o->width() - 1 && o->gripRect().bottom() == o->height() - 1,
+              QStringLiteral("... the grip stands in the lower right corner, is large enough to take with a finger and takes at most a third of the overview's shorter side"),
               QStringLiteral("%1x%2").arg(o->gripRect().width()).arg(o->gripRect().height()));
         shot(&w, QStringLiteral("mmov-07-larger"));
         // smaller than the lowest size, and larger than half of the view

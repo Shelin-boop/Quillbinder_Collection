@@ -120,7 +120,9 @@ QRectF MindMapOverview::innerRect() const { return QRectF(rect()).adjusted(4, 4,
 
 QRect MindMapOverview::gripRect() const
 {
-    const int g = gripSize();
+    // F1 (item 158): at most a third of a small overview's shorter side (never below 20 px): the tablet's 40 px grip took most
+    // of an overview of 80 x 58 px, over the shown part's frame
+    const int g = std::max(20, std::min(gripSize(), std::min(width(), height()) / 3));
     return QRect(width() - g, height() - g, g, g);
 }
 

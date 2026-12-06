@@ -254,6 +254,13 @@ static void rightClickChecks(MainWindow &w, EditorPane *pane, BinderItem *longDo
               QStringLiteral("paragraph %1, expected %2").arg(e->textCursor().block().blockNumber()).arg(expectedLine));
     }
     // dragging a selection past the bottom edge still scrolls the view along
+#ifdef Q_OS_ANDROID
+    // F1 (item 158, and item 34 for a real mouse on a tablet): on the emulated tablet a press places the cursor, but a move with
+    // the button held changes nothing, whether handed to the editor or through the system (runs of a97a76a and a48b1ce: the
+    // cursor stays at the press); whether a real mouse selects by dragging on a tablet is the user's check (the 1.0 list's 2.1)
+    std::printf("SKIP  dragging a selection below the view: a test's mouse drag selects nothing on the emulated tablet (item 34)\n");
+    if (false)
+#endif
     {
         v->setScrollValue(start);
         settle(100);

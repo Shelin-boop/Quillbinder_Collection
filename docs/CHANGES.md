@@ -27,7 +27,8 @@ Manual in the program) describes every function.
   without that service (0.100.0) says that the check needs a newer one.
 - **The mind map's overview**: a click or a tap on the grip in its corner that does not drag moves the view there, as a click
   anywhere else in the overview does; only a drag from the grip changes the size. On a tablet the grip is large, and a small
-  overview was mostly grip, so a tap there did nothing.
+  overview was mostly grip, so a tap there did nothing. The grip now takes at most a third of a small overview's shorter side
+  (at least 20 px), so it no longer covers the frame of the part shown.
 - **Android: the mind map's Copy and Paste** keep the notes and the lines between them: Android's clipboard carries only
   text, so the app keeps its own last copy, as it already did for formatted text.
 - **File > Options**: the settings of the writing tools that sit on the General page (the Scratch Pad's folder and its kind of

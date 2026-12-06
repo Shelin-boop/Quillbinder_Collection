@@ -198,6 +198,17 @@ static QPointF canvasPointOf(InkCanvas *c, TextEditor *ed, int position)
     return QPointF(c->mapFromGlobal(ed->viewport()->mapToGlobal(r.center())));
 }
 
+// a point of the canvas over the editor's view, at the given share of its width and height (F1: the fixed points (300, 500)
+// lay beside the editor in the tablet's full-screen window, and a finger there scrolled nothing)
+static QPointF canvasPointInView(InkCanvas *c, TextEditor *ed, double fx, double fy)
+{
+    // (the part of the view that is on the screen: in page view the editor is as tall as its text, inside a scroll area)
+    QRect v = ed->viewport()->visibleRegion().boundingRect();
+    if (v.isEmpty())
+        v = ed->viewport()->rect();
+    return QPointF(c->mapFromGlobal(ed->viewport()->mapToGlobal(QPoint(v.left() + int(v.width() * fx), v.top() + int(v.height() * fy)))));
+}
+
 static int penUpFor(PenInput &pen)
 {
     PenInput::Sample s;
@@ -741,7 +752,7 @@ int main(int argc, char **argv)
         }
         InkCanvas::scrollBarFor(ed)->setValue(0);
         const int before = InkCanvas::scrollBarFor(ed)->value();
-        finger(canvas, 1, line(QPointF(300, 500), QPointF(300, 300), 8));
+        finger(canvas, 1, line(canvasPointInView(canvas, ed, 0.5, 0.7), canvasPointInView(canvas, ed, 0.5, 0.35), 8));
         check(InkCanvas::scrollBarFor(ed)->value() > before && canvas->strokeCount() == 0,
               QStringLiteral("with a pen, a finger scrolls (and writes nothing)"),
               QStringLiteral("value %1 of %2, ink %3").arg(InkCanvas::scrollBarFor(ed)->value()).arg(InkCanvas::scrollBarFor(ed)->maximum()).arg(canvas->strokeCount()));
@@ -786,18 +797,22 @@ int main(int argc, char **argv)
 
         // two fingers scroll
         const int before = InkCanvas::scrollBarFor(ed)->value();
-        touch(canvas, QEvent::TouchBegin, {{6, QPointF(300, 500)}}, {QEventPoint::Pressed});
+        // (two fingers over the editor's view, 40 px apart, moving up by 200 px)
+        const QPointF f1 = canvasPointInView(canvas, ed, 0.4, 0.55), f2 = f1 + QPointF(40, 0);
+        touch(canvas, QEvent::TouchBegin, {{6, f1}}, {QEventPoint::Pressed});
         tick(10);
-        touch(canvas, QEvent::TouchUpdate, {{6, QPointF(300, 500)}, {7, QPointF(340, 500)}}, {QEventPoint::Stationary, QEventPoint::Pressed});
+        touch(canvas, QEvent::TouchUpdate, {{6, f1}, {7, f2}}, {QEventPoint::Stationary, QEventPoint::Pressed});
+        const int act6 = int(canvas->pointerAction(6)), act7 = int(canvas->pointerAction(7));
         for (int i = 1; i <= 8; ++i) {
             tick(10);
-            touch(canvas, QEvent::TouchUpdate, {{6, QPointF(300, 500 - 25 * i)}, {7, QPointF(340, 500 - 25 * i)}},
+            touch(canvas, QEvent::TouchUpdate, {{6, f1 - QPointF(0, 25 * i)}, {7, f2 - QPointF(0, 25 * i)}},
                   {QEventPoint::Updated, QEventPoint::Updated});
         }
-        touch(canvas, QEvent::TouchEnd, {{6, QPointF(300, 300)}, {7, QPointF(340, 300)}}, {QEventPoint::Released, QEventPoint::Released});
+        touch(canvas, QEvent::TouchEnd, {{6, f1 - QPointF(0, 200)}, {7, f2 - QPointF(0, 200)}}, {QEventPoint::Released, QEventPoint::Released});
         check(InkCanvas::scrollBarFor(ed)->value() > before && canvas->strokeCount() == 0,
               QStringLiteral("two fingers scroll (and the first finger's dot of ink is dropped)"),
-              QStringLiteral("value %1 of %2, ink %3").arg(InkCanvas::scrollBarFor(ed)->value()).arg(InkCanvas::scrollBarFor(ed)->maximum()).arg(canvas->strokeCount()));
+              QStringLiteral("value %1 of %2, ink %3, actions %4 %5, at %6,%7").arg(InkCanvas::scrollBarFor(ed)->value()).arg(InkCanvas::scrollBarFor(ed)->maximum())
+                  .arg(canvas->strokeCount()).arg(act6).arg(act7).arg(f1.x()).arg(f1.y()));
         InkCanvas::scrollBarFor(ed)->setValue(0);
     }
 
