@@ -109,7 +109,7 @@ cmake -S . -B "$B" -G Ninja \
   -DQB_ANDROID_BUILD="$(( ${QB_ANDROID_BUILD:-0} % 1000 ))" \
   $LAUNCH $HUNARGS $SSLARGS -DQB_ANDROID_ASSETS="$ASSETS" \
   -DQB_BUILD_TESTS=OFF -DQB_TEST_SWITCHES=ON -DQB_ANDROID_SYSTEM_TEST=ON -DQB_BUILD_TOOLS=OFF -DQB_BUILD_TOOL_PLUGINS=ON \
-  -DQB_BUILD_IMPORTER_PLUGINS=ON -DQB_BUILD_MEDIA_PLUGIN=OFF -DQB_BUILD_EXAMPLE_PLUGIN=ON \
+  -DQB_BUILD_IMPORTER_PLUGINS=ON -DQB_BUILD_MEDIA_PLUGIN=ON -DQB_BUILD_EXAMPLE_PLUGIN=ON \
   > "$OUT/st-configure.log" 2>&1
 rc=$?
 say "configure: rc=$rc ($(mins))"
@@ -249,7 +249,10 @@ outside_steps() {
       "sleep "*) if [[ "${step#sleep }" =~ ^[0-9]+$ ]] && [ "${step#sleep }" -le 60 ]; then sleep "${step#sleep }"; fi ;;
       wake) "$ADB" shell input keyevent 224 < /dev/null > /dev/null 2>&1; sleep 1
             "$ADB" shell wm dismiss-keyguard < /dev/null > /dev/null 2>&1; sleep 1 ;;
-      crash) "$ADB" shell am crash "$PKG" < /dev/null >> "$OUT/st-outside.log" 2>&1; planned=1 ;;
+      crash) "$ADB" shell am crash "$PKG" < /dev/null >> "$OUT/st-outside.log" 2>&1; planned=1; sleep 4
+             # (F1: the package's form did not end the app on the first run) the process by its number, and what Android said
+             if [ -n "$(alive)" ]; then "$ADB" shell am crash "$(alive)" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 4; fi
+             "$ADB" shell logcat -d -v time < /dev/null 2>/dev/null | grep -E "AndroidRuntime|CrashedByAdb|crashApplication|am_crash" | tail -12 >> "$OUT/st-outside.log" ;;
       "") ;;
       *) echo "outside $onext: an unknown step: $step" >> "$OUT/st-outside.log"; continue ;;
     esac

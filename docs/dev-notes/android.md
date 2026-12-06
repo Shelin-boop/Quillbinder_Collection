@@ -35,9 +35,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   `plannedCrashChecks` takes the one report of that process out of G1 after checking it and Help > Crash Reports).
   A-H02 sends Android's own stylus events (`input stylus swipe`, through `PenActivity`) and a finger's (`input touchscreen
   swipe`) at the canvas's place in physical pixels. A-S01 records a 60 s file in real time (`QB_SPEECH_FAST` unset) and
-  switches the screen off for 15 s: Qt stops an app's event loop while it is away (`android.app.background_running` is not
-  set for the activity), so the case finds out whether a recording goes on with the screen off. A-R01 checks the way to the
-  engine only (no engine on the emulator); the reading on the processor is item 162 (F2).
+  switches the screen off for 15 s: Qt stops the window thread's event loop while the app is away (`android.app.background_running`
+  is not set for the activity; Qt's documentation warns that drawing after `ApplicationSuspended` may crash with it set), and the
+  first run found 8.5 s recorded in 23.6 s. Record only now runs in a thread of its own (`Recorder` in the speech engine:
+  `QAudioSource` or the test's file feed, the WAV writer, the microphone watch), started and ended with blocking calls, its
+  level and its own end sent back queued; v0100p checks on every system that a recording goes on while the window's thread
+  sleeps. A-R01 checks the way to the engine only (no engine on the emulator); the reading on the processor is item 162 (F2).
+  U-23 is on the platform list (its text is the fake engine's reading of the build's own test recording: item 162).
 - **Android's permission questions**: `pm clear` takes the microphone and the notifications away, and Android's question
   about them is an activity of the permission controller over the app's task: the speech cases ran on with it shown, and the
   check afterwards then did not start (`am start` brought the question to the front, not the app; "no start"). The script

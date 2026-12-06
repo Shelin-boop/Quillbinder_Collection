@@ -29,6 +29,10 @@ Manual in the program) describes every function.
   anywhere else in the overview does; only a drag from the grip changes the size. On a tablet the grip is large, and a small
   overview was mostly grip, so a tap there did nothing. The grip now takes at most a third of a small overview's shorter side
   (at least 20 px), so it no longer covers the frame of the part shown.
+- **Android: Record only with the screen off** really goes on now. The recording ran in the window's part of the app, which
+  Android's Qt stops while the app is away, even with the recording's notification shown: the sound of that time was lost
+  (on the test tablet 8.5 s of 23.6 s were kept), and after 8 s without sound the recording could end as if the microphone
+  were gone. The recording now runs in a part of its own that keeps going; found by a new case of the tablet test (A-S01).
 - **Android, a tablet held upright**: switching the small interface off gives the side row (binder and inspector) its height
   back exactly; it came back a little taller (17 px on the test tablet), because the toolbars took their rows only after
   the sizes had been set.

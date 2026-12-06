@@ -537,7 +537,10 @@ QString notOnThisPlatform(const QString &caseId)
     static const QStringList fakeEngine = {QStringLiteral("S-J01"), QStringLiteral("S-J03"),
                                            QStringLiteral("S-J04"), QStringLiteral("S-J05"), QStringLiteral("S-J07"),
                                            QStringLiteral("S-J08"), QStringLiteral("S-J09"), QStringLiteral("S-J10"),
-                                           QStringLiteral("S-G05")};
+                                           QStringLiteral("S-G05"),
+                                           // (F1) its text comes from the fake engine's reading of the build's own test
+                                           // recording (tool-plugins/speech/samples): item 162
+                                           QStringLiteral("U-23")};
     // (S-J10 found a crash on the tablet without the engine, fixed in AiModelWindow::open and checked by v0100f on every
     // system; its other checks need the fake engine)
     if (fakeEngine.contains(caseId))

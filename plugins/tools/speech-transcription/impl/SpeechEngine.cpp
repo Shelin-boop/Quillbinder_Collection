@@ -399,6 +399,188 @@ private:
 
 // ------------------------------------------------------------------ the engine
 
+// Record only (0.64) in a thread of its own (F1, found by the tablet case A-S01): the microphone, or for the tests a WAV file
+// in real time, into a WAV file. Android's Qt stops the window's thread while the app is away (the screen off, another app in
+// front), even while the recording's foreground service runs: a recording read there missed that time, and after 8 s without
+// sound it ended as a lost microphone. The engine starts and ends the recorder with blocking calls, so a recording's file is
+// complete when stop() returns; what the recorder notices by itself (the file's end, a full disk, a lost microphone) comes
+// back as ended().
+class Recorder : public QObject
+{
+    Q_OBJECT
+public:
+    // in the recorder's thread; fileAudio empty: the microphone `device`
+    bool begin(const QString &recordFile, const QAudioDevice &device, const QVector<float> &fileAudio, int feedMs, QString *error)
+    {
+        if (!m_feed) {
+            m_feed = new QTimer(this);
+            connect(m_feed, &QTimer::timeout, this, &Recorder::feedFromFile);
+            // TRANSCRIPTION-11: a microphone that stopped delivering sound (headset gone, audio server restarted) is noticed
+            m_mic = new QTimer(this);
+            m_mic->setInterval(1000);
+            connect(m_mic, &QTimer::timeout, this, &Recorder::checkMicrophone);
+        }
+        m_writer.reset(new speech::WavWriter);
+        if (!m_writer->open(recordFile, error)) {
+            m_writer.reset();
+            return false;
+        }
+        m_levelClock.start();
+        if (!fileAudio.isEmpty()) {
+            m_fileAudio = fileAudio;
+            m_filePos = 0;
+            m_feed->setInterval(feedMs);
+            m_feed->start();
+            return true;
+        }
+        QAudioFormat f;
+        f.setSampleRate(16000);
+        f.setChannelCount(1);
+        f.setSampleFormat(QAudioFormat::Float);
+        if (!device.isFormatSupported(f))
+            f = device.preferredFormat();
+        m_format = f;
+        m_source = new QAudioSource(device, f, this);
+        m_source->setBufferSize(f.bytesForDuration(200000));
+        m_io = m_source->start();
+        if (!m_io || m_source->error() != QAudio::NoError) {
+            if (error)
+                *error = QCoreApplication::translate("Engine", "The microphone \"%1\" could not be opened.").arg(device.description());
+            stopAudio();
+            m_writer->close();
+            m_writer.reset();
+            QFile::remove(recordFile);
+            return false;
+        }
+        connect(m_io, &QIODevice::readyRead, this, &Recorder::readAudio);
+        connect(m_source, &QAudioSource::stateChanged, this, [this](QAudio::State st) {
+            if (st == QAudio::StoppedState && m_source && m_source->error() != QAudio::NoError)
+                microphoneLost();
+        });
+        m_lastSound.start();
+        m_mic->start();
+        return true;
+    }
+
+    // in the recorder's thread: the recording ends; its file is complete when this returns
+    void end()
+    {
+        stopAudio();
+        if (m_feed)
+            m_feed->stop();
+        m_fileAudio.clear();
+        m_filePos = 0;
+        if (m_writer) {
+            m_writer->close();
+            m_writer.reset();
+        }
+    }
+
+signals:
+    void level(float value);
+    // the recording ended by itself (the file at its end, a full disk, a lost microphone); its file is complete. note: what the
+    // writer is told ("" at a file's end)
+    void ended(const QString &note);
+
+private:
+    void finishWith(const QString &note)
+    {
+        end();
+        emit ended(note);
+    }
+
+    void feed(const QVector<float> &mono)
+    {
+        if (!m_writer)
+            return;
+        if (!m_writer->write(mono.constData(), int(mono.size()))) {
+            // TRANSCRIPTION-5: the disk is full or the drive is gone: the recording ends here and says so
+            const double seconds = m_writer->samples() / 16000.0;
+            const QString file = QDir::toNativeSeparators(QFileInfo(m_writer->file()).absolutePath());
+            const QString why = m_writer->errorString();
+            finishWith(QCoreApplication::translate("Engine", "The recording could not be written to %1: %2. What was recorded up to %3 s is kept.")
+                           .arg(file, why, QString::number(seconds, 'f', 0)));
+            return;
+        }
+        if (m_levelClock.isValid() && m_levelClock.elapsed() >= 50 && !mono.isEmpty()) {
+            m_levelClock.restart();
+            double sum = 0;
+            for (float v : mono)
+                sum += double(v) * v;
+            const float db = 20.f * std::log10(float(std::sqrt(sum / mono.size())) + 1e-9f);
+            emit level(qBound(0.f, (db + 60.f) / 60.f, 1.f));
+        }
+    }
+
+    void feedFromFile()
+    {
+        const int step = 1600; // 100 ms
+        if (m_filePos >= m_fileAudio.size()) {
+            finishWith(QString());
+            return;
+        }
+        const int n = int(qMin<qsizetype>(step, m_fileAudio.size() - m_filePos));
+        feed(QVector<float>(m_fileAudio.constData() + m_filePos, m_fileAudio.constData() + m_filePos + n));
+        m_filePos += n;
+    }
+
+    void readAudio()
+    {
+        if (!m_io)
+            return;
+        const QByteArray d = m_io->readAll();
+        m_lastSound.restart();
+        const int bpf = m_format.bytesPerFrame();
+        if (bpf <= 0)
+            return;
+        const int frames = int(d.size()) / bpf;
+        const int ch = m_format.channelCount();
+        QVector<float> inter(frames * ch);
+        const char *p = d.constData();
+        for (int i = 0; i < frames * ch; ++i)
+            inter[i] = m_format.normalizedSampleValue(p + i * m_format.bytesPerSample());
+        feed(speech::toMono16k(inter.constData(), frames, ch, m_format.sampleRate()));
+    }
+
+    void checkMicrophone()
+    {
+        if (m_source && m_lastSound.isValid() && m_lastSound.elapsed() > 8000)
+            microphoneLost();
+    }
+
+    // TRANSCRIPTION-11: the microphone is gone: what was recorded is kept (the file's header is complete), the writer is told
+    void microphoneLost()
+    {
+        if (!m_source || !m_writer)
+            return;
+        const QString at = QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
+        finishWith(QCoreApplication::translate("Engine", "The microphone stopped delivering sound at %1; what was recorded up to there is kept.").arg(at));
+    }
+
+    void stopAudio()
+    {
+        if (m_mic)
+            m_mic->stop();
+        if (m_source) {
+            m_source->stop();
+            m_source->deleteLater();
+        }
+        m_source = nullptr;
+        m_io = nullptr;
+    }
+
+    QScopedPointer<speech::WavWriter> m_writer;
+    QAudioSource *m_source = nullptr;
+    QIODevice *m_io = nullptr;
+    QAudioFormat m_format;
+    QVector<float> m_fileAudio;
+    qsizetype m_filePos = 0;
+    QTimer *m_feed = nullptr;
+    QTimer *m_mic = nullptr;
+    QElapsedTimer m_levelClock;
+    QElapsedTimer m_lastSound;
+};
+
 class Engine : public QObject, public speech::EngineInterface
 {
     Q_OBJECT
@@ -447,6 +629,23 @@ public:
         });
         m_thread.setObjectName(QStringLiteral("speech-transcription"));
         m_thread.start();
+        // record only: its own thread (Recorder)
+        m_recorder = new Recorder;
+        m_recorder->moveToThread(&m_recThread);
+        connect(&m_recThread, &QThread::finished, m_recorder, &QObject::deleteLater);
+        connect(m_recorder, &Recorder::level, this, [this](float value) {
+            if (onLevel && m_recordOnly)
+                onLevel(value);
+        });
+        connect(m_recorder, &Recorder::ended, this, [this](const QString &note) {
+            if (!m_recordOnly)
+                return;   // (ended by stop() or cancel() meanwhile)
+            closeRecordOnly();
+            if (!note.isEmpty() && onError)
+                onError(note);
+        });
+        m_recThread.setObjectName(QStringLiteral("speech-recorder"));
+        m_recThread.start();
         m_feedTimer.setInterval(100);
         connect(&m_feedTimer, &QTimer::timeout, this, &Engine::feedFromFile);
         // TRANSCRIPTION-11: a microphone that stopped delivering sound (headset gone, audio server restarted) is noticed
@@ -469,6 +668,11 @@ public:
     {
         m_holder.cancel = true;   // the model's call returns at once, so that the thread can end
         stopAudio();
+        if (m_recordOnly)
+            QMetaObject::invokeMethod(m_recorder, [r = m_recorder] { r->end(); }, Qt::BlockingQueuedConnection);
+        m_recordOnly = false;
+        m_recThread.quit();
+        m_recThread.wait();
         setKeep(false);
         m_thread.quit();
         // (STF4c) a job of the worker may be inside the program's model registry: a call that waits for the window's thread
@@ -581,9 +785,9 @@ public:
         m_recording = false;
         setKeep(false);
         m_seg.reset();   // what is buffered is not sent to the model
-        if (m_writer) {
-            m_writer->close();
-            m_writer.reset();
+        if (m_recordOnly) {
+            QMetaObject::invokeMethod(m_recorder, [r = m_recorder] { r->end(); }, Qt::BlockingQueuedConnection);
+            m_recordOnly = false;
         }
         // TRANSCRIPTION-12: the run ends now, whatever the worker is still doing (loading the model, reading the file, a
         // piece in the model). Its later answers carry the old run's number and are dropped; the model, once loaded,
@@ -598,7 +802,7 @@ public:
     {
         if (!m_recording)
             return;
-        if (m_writer) {
+        if (m_recordOnly) {
             // record only: the file is complete; nothing else to wait for
             endRecordOnly();
             return;
@@ -650,7 +854,8 @@ public:
     QString version() const override { return m_holder.engineVersion(); }
 
 private:
-    bool startAudio(const QByteArray &id, QString *error)
+    // Qt's microphone permission and the microphone of that id (the system's own when none is chosen)
+    bool pickMicrophone(const QByteArray &id, QAudioDevice *out, QString *error)
     {
         // Qt's microphone permission: Linux and Windows answer "granted"; Android asks the writer the first time (the
         // answer comes later, so this recording does not start: press Record again)
@@ -677,6 +882,15 @@ private:
                 *error = tr("No microphone was found.");
             return false;
         }
+        *out = dev;
+        return true;
+    }
+
+    bool startAudio(const QByteArray &id, QString *error)
+    {
+        QAudioDevice dev;
+        if (!pickMicrophone(id, &dev, error))
+            return false;
         QAudioFormat f;
         f.setSampleRate(16000);
         f.setChannelCount(1);
@@ -716,26 +930,24 @@ private:
             return;
         const QString at = QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
         const QString note = tr("The microphone stopped delivering sound at %1; what was recorded up to there is kept.").arg(at);
-        // writer: the recording is closed (its header is complete); else the pieces already heard are written
-        if (m_writer)
-            endRecordOnly();
-        else
-            stop();
+        // (record only has its own: Recorder::microphoneLost) the pieces already heard are written
+        stop();
         if (onError)
             onError(note);
     }
 
-    // record only: close the file, the recording ends (report "finished" after the file is complete)
+    // record only: the recorder closes the file, the recording ends (report "finished" after the file is complete)
     void endRecordOnly()
     {
-        stopAudio();
-        m_feedTimer.stop();
+        if (m_recordOnly)
+            QMetaObject::invokeMethod(m_recorder, [r = m_recorder] { r->end(); }, Qt::BlockingQueuedConnection);
+        closeRecordOnly();
+    }
+    void closeRecordOnly()
+    {
+        m_recordOnly = false;
         m_recording = false;
         setKeep(false);
-        if (m_writer) {
-            m_writer->close();
-            m_writer.reset();
-        }
         m_busy = false;
         report(QStringLiteral("finished"));
     }
@@ -804,32 +1016,29 @@ private:
     bool startRecordOnly(const EngineSettings &s, QString *error, const QString &wavFile)
     {
         m_s = s;
-        m_levelClock.start();
-        m_writer.reset(new speech::WavWriter);
-        if (!m_writer->open(s.recordFile, error)) {
-            m_writer.reset();
-            return false;
-        }
+        QVector<float> fileAudio;
+        QAudioDevice device;
         if (!wavFile.isEmpty()) {
             QString e;
-            if (!readWav(wavFile, &m_fileAudio, &e)) {
+            if (!readWav(wavFile, &fileAudio, &e) || fileAudio.isEmpty()) {
                 if (error)
-                    *error = e;
-                m_writer->close();
-                m_writer.reset();
-                QFile::remove(s.recordFile);
+                    *error = e.isEmpty() ? tr("The recording could not be read.") : e;
                 return false;
             }
-            m_filePos = 0;
-            m_fileFast = false;
-            m_feedTimer.setInterval(QB_TEST_ENV_SET("QB_SPEECH_FAST") ? 5 : 100);
-            m_feedTimer.start();
-        } else if (!startAudio(s.audioInput, error)) {
-            m_writer->close();
-            m_writer.reset();
-            QFile::remove(s.recordFile);
+        } else if (!pickMicrophone(s.audioInput, &device, error)) {
             return false;
         }
+        const int feedMs = QB_TEST_ENV_SET("QB_SPEECH_FAST") ? 5 : 100;
+        bool ok = false;
+        QString e;
+        QMetaObject::invokeMethod(m_recorder, [&] { ok = m_recorder->begin(s.recordFile, device, fileAudio, feedMs, &e); },
+                                  Qt::BlockingQueuedConnection);
+        if (!ok) {
+            if (error)
+                *error = e;
+            return false;
+        }
+        m_recordOnly = true;
         m_recording = true;
         setKeep(true);
         m_busy = true;
@@ -839,28 +1048,6 @@ private:
 
     void feed(const QVector<float> &mono)
     {
-        if (m_writer) {
-            if (!m_writer->write(mono.constData(), int(mono.size()))) {
-                // TRANSCRIPTION-5: the disk is full or the drive is gone: the recording ends here and says so
-                const double seconds = m_writer->samples() / 16000.0;
-                const QString file = QDir::toNativeSeparators(QFileInfo(m_writer->file()).absolutePath());
-                const QString why = m_writer->errorString();
-                endRecordOnly();
-                if (onError)
-                    onError(tr("The recording could not be written to %1: %2. What was recorded up to %3 s is kept.")
-                                .arg(file, why, QString::number(seconds, 'f', 0)));
-                return;
-            }
-            if (onLevel && m_levelClock.isValid() && m_levelClock.elapsed() >= 50 && !mono.isEmpty()) {
-                m_levelClock.restart();
-                double sum = 0;
-                for (float v : mono)
-                    sum += double(v) * v;
-                const float db = 20.f * std::log10(float(std::sqrt(sum / mono.size())) + 1e-9f);
-                onLevel(qBound(0.f, (db + 60.f) / 60.f, 1.f));
-            }
-            return;
-        }
         if (!m_seg)
             return;
         m_seg->feed(mono.constData(), int(mono.size()));
@@ -976,7 +1163,9 @@ private:
     QTimer m_feedTimer;
     bool m_fileFast = false;
     int m_lastPct = -1;
-    QScopedPointer<speech::WavWriter> m_writer;   // record only (0.64)
+    QThread m_recThread;           // record only (0.64; F1: in its own thread, Recorder)
+    Recorder *m_recorder = nullptr;
+    bool m_recordOnly = false;
     QElapsedTimer m_levelClock;
     QElapsedTimer m_lastSound;   // when the microphone last delivered sound
     QTimer m_micTimer;
