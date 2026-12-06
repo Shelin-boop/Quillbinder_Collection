@@ -79,6 +79,18 @@ int main(int argc, char **argv)
                 std::fprintf(stderr, "exit: the application object is gone\n");
         }
     } exitTrace;
+#ifdef Q_OS_ANDROID
+    // Android (1.0): the same check in the program's service of a process of its own (ModelCheckService, core/AsrCheck.h): Qt
+    // starts main() there with this argument; the process ends when the result is written
+    for (int i = 1; i < argc; ++i)
+        if (QByteArray(argv[i]) == qb::ai::kAsrCheckServiceArgument) {
+            // the program's names, as below: the app's folders are the same in both processes
+            QCoreApplication::setOrganizationName(QStringLiteral(QB_APP_NAME));
+            QCoreApplication::setApplicationName(QStringLiteral(QB_APP_NAME));
+            QCoreApplication service(argc, argv);
+            return qb::ai::runAsrCheckService();
+        }
+#endif
     // 0.100.0 (item 140, TRANSCRIPTION-1): the add-on "Transcription Model" checks a model file in a process of its own
     // (core/AsrCheck.h). It runs before the loader below: a check is no start of a program update, so it must neither change the
     // loader's state (a version counted as "active" would be switched off) nor count as a start that failed.

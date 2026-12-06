@@ -186,8 +186,29 @@ static void answer(int delayMs, const QString &buttonText, QString *seenText = n
 }
 
 // a file dialog of Qt (no desktop dialog in this run): name it and accept
+#ifdef Q_OS_ANDROID
+// (Android: Save As asks for the format in a list of its own before its file dialog, as the tablet's file picker may offer no
+// file types: the format of the path is chosen there; a file dialog that comes without it is answered as before)
+static void formatFirst(int delayMs, const QString &path)
+{
+    QTimer::singleShot(delayMs, qApp, [path] {
+        if (auto *q = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) {
+            const bool scriv = path.endsWith(QLatin1String(".scriv"), Qt::CaseInsensitive);
+            for (const QString &item : q->comboBoxItems())
+                if (item.contains(scriv ? QLatin1String("*.scriv") : QLatin1String("*.qbx")))
+                    q->setTextValue(item);
+            q->accept();
+        }
+    });
+}
+#endif
+
 static void fileDialog(int delayMs, const QString &path, std::function<void()> after = {})
 {
+#ifdef Q_OS_ANDROID
+    formatFirst(delayMs, path);
+    delayMs += 700;
+#endif
     withModal<QFileDialog>(delayMs, [path, after](QFileDialog *d) {
         // selectFile() leaves the name field alone while it has the keyboard, so the field is filled in
         auto *name = d->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
@@ -1046,6 +1067,12 @@ int main(int argc, char **argv)
             }
         }
         info(QStringLiteral("manual: %1 menu places checked").arg(checkedPaths.size()));
+#ifdef Q_OS_ANDROID
+        // (Android: Speech Transcription is a part the program installs from its own package at the first start; the suites' app
+        // does not install it, and the tablet has no "not installed" entry in its place: the system test's cases check it)
+        if (!w.findChild<QAction *>(QStringLiteral("tool:speech-transcription.show")))
+            missing.removeAll(QStringLiteral("Edit > Writing Tools > Speech Transcription"));
+#endif
         check(missing.isEmpty(), QStringLiteral("every menu place the manual names is in the menus"), missing.join(QLatin1String("; ")));
 
         // every command once, with the project open, on a text with a selected word in the

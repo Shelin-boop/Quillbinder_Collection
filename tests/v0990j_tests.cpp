@@ -729,6 +729,14 @@ int main(int argc, char **argv)
         s.inRange = true;
         pen.feed(s);   // the pen hovers: it is in use
         tick(3000);
+        // (the text must be longer than the window to scroll: the tablet's window of 1,920 x 1,200 showed all of it, and the
+        // scroll bar had nothing to move)
+        for (int i = 0; i < 40 && InkCanvas::scrollBarFor(ed)->maximum() < 400; ++i) {
+            QTextCursor more(ed->document());
+            more.movePosition(QTextCursor::End);
+            more.insertText(QStringLiteral("\nA further paragraph, so that the text is longer than the window."));
+            settle(20);
+        }
         InkCanvas::scrollBarFor(ed)->setValue(0);
         const int before = InkCanvas::scrollBarFor(ed)->value();
         finger(canvas, 1, line(QPointF(300, 500), QPointF(300, 300), 8));

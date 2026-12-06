@@ -226,6 +226,8 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderM6Test"));
     QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany)); // metric: A4, centimetres
     QApplication app(argc, argv);
+    // (Android: Qt sets the system's locale when the application starts; this suite's own is set again after it)
+    QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));

@@ -4,12 +4,21 @@
 #include "core/WavRead.h"
 
 #include <QCoreApplication>
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QVector>
 #include <QtEndian>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#ifdef Q_OS_UNIX
+#include <sys/resource.h>
+#endif
 
 namespace qb {
 namespace ai {
@@ -72,6 +81,78 @@ int runCheckAsrModelCommand(const QString &modelFile, const QString &wavFile)
     std::printf("ERROR %s\n", qPrintable(r.error.simplified().left(400)));
     std::fflush(stdout);
     return 1;
+}
+
+QString asrCheckFolder()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/asr-check");
+}
+
+bool writeAsrCheckRequest(const QString &modelFile, const QString &wavFile, QString *error)
+{
+    const QString dir = asrCheckFolder();
+    QDir(dir).removeRecursively();   // (the files of an earlier check)
+    if (!QDir().mkpath(dir)) {
+        if (error)
+            *error = QCoreApplication::translate("qb::ai", "The folder for the test transcription cannot be made.");
+        return false;
+    }
+    QSaveFile f(dir + QStringLiteral("/request.json"));
+    const QByteArray bytes = QJsonDocument(QJsonObject{{QStringLiteral("model"), modelFile}, {QStringLiteral("wav"), wavFile}}).toJson();
+    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
+        if (error)
+            *error = QCoreApplication::translate("qb::ai", "The request for the test transcription cannot be written.");
+        return false;
+    }
+    return true;
+}
+
+QString asrCheckServiceWork(const QString &dir, int *code)
+{
+    {
+        QFile pid(dir + QStringLiteral("/pid"));
+        if (pid.open(QIODevice::WriteOnly))
+            pid.write(QByteArray::number(QCoreApplication::applicationPid()));
+    }
+    QFile req(dir + QStringLiteral("/request.json"));
+    QString line;
+    int c = 1;
+    if (!req.open(QIODevice::ReadOnly)) {
+        line = QStringLiteral("ERROR ") + QCoreApplication::translate("qb::ai", "The request for the test transcription is not there.");
+    } else {
+        const QJsonObject o = QJsonDocument::fromJson(req.readAll()).object();
+        req.close();
+        QFile::remove(req.fileName());   // (one check per request: a service started again finds none)
+        const AsrCheckResult r = checkAsrModel(o.value(QStringLiteral("model")).toString(), o.value(QStringLiteral("wav")).toString());
+        line = r.ok ? QStringLiteral("OK ") + r.text.left(400) : QStringLiteral("ERROR ") + r.error.simplified().left(400);
+        c = r.ok ? 0 : 1;
+    }
+    QSaveFile out(dir + QStringLiteral("/result.json"));
+    if (out.open(QIODevice::WriteOnly)) {
+        out.write(QJsonDocument(QJsonObject{{QStringLiteral("line"), line}}).toJson());
+        out.commit();
+    }
+    if (code)
+        *code = c;
+    return line;
+}
+
+int runAsrCheckService()
+{
+#ifdef Q_OS_UNIX
+    // low priority, and the first to be stopped when memory runs out, as the check's process on Linux
+    ::setpriority(PRIO_PROCESS, 0, 19);
+    {
+        QFile adj(QStringLiteral("/proc/self/oom_score_adj"));
+        if (adj.open(QIODevice::WriteOnly))
+            adj.write("1000");
+    }
+#endif
+    int code = 1;
+    asrCheckServiceWork(asrCheckFolder(), &code);
+    std::fflush(nullptr);
+    // the process ends here: Qt calls main() once per process, and the next check starts the service in a new one
+    std::_Exit(code);
 }
 
 } // namespace ai

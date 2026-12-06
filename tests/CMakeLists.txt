@@ -354,6 +354,9 @@ target_link_libraries(qb_v0930d_tests PRIVATE qbui Qt6::Test)
 # QB_README_SHOT=<file.png> makes the README picture of the welcome project)
 add_executable(qb_v0930e_tests v0930e_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0930e_tests PRIVATE qbui Qt6::Test)
+# (the repository's files from QB_TEST_SOURCE_DIR, which the Android suites' build points at the tablet's copy; Qt's
+# QT_TESTCASE_SOURCEDIR named the build machine's folder there)
+target_compile_definitions(qb_v0930e_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # 0.93.0, to-do item 25: File > Save As (the file type chooses the format) and the copies in File > Export
 # (xvfb-run -a ./qb_saveas_tests /tmp/shots)

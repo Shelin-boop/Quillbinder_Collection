@@ -259,16 +259,22 @@ static void rightClickChecks(MainWindow &w, EditorPane *pane, BinderItem *longDo
         settle(100);
         const QPoint from = editorPointAtViewY(v, e, vh / 2);
         const QPoint below = editorPointAtViewY(v, e, vh + 60);
+        const int before = e->textCursor().position();
         QTest::mousePress(e->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+        const int pressedAt = e->textCursor().position();
         QMouseEvent move(QEvent::MouseMove, QPointF(below), QPointF(e->viewport()->mapToGlobal(below)), Qt::NoButton,
                          Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(e->viewport(), &move);
+        const bool moveTaken = move.isAccepted();
+        const int movedTo = e->textCursor().position();
         settle(100);
         QTest::mouseRelease(e->viewport(), Qt::LeftButton, Qt::NoModifier, below);
         settle(100);
+        // (F1: the details tell where it stops on a tablet: the press, the move, the scrolling)
         check(v->scrollValue() > start && v->scrollValue() < start + 200 && e->textCursor().hasSelection(),
               QStringLiteral("dragging a selection below the view still scrolls along, as far as needed"),
-              QStringLiteral("scroll %1 -> %2, selection %3").arg(start).arg(v->scrollValue()).arg(e->textCursor().hasSelection()));
+              QStringLiteral("scroll %1 -> %2, selection %3; cursor %4, at the press %5, after the move %6 (move taken %7)")
+                  .arg(start).arg(v->scrollValue()).arg(e->textCursor().hasSelection()).arg(before).arg(pressedAt).arg(movedTo).arg(moveTaken));
     }
 }
 

@@ -21,6 +21,7 @@
 #include <QAbstractButton>
 #include <QClipboard>
 #include <QDialog>
+#include <QSet>
 #include <QPointer>
 #include <QDir>
 #include <QDirIterator>
@@ -170,13 +171,30 @@ void caseSA02()
     fact(QStringLiteral("S-A02 Edit > Writing Tools"), entries.join(QLatin1String(", ")));
     if (entries.size() <= 2)
         note(QStringLiteral("[A] no writing tools installed"));
+    QStringList ownWindows;
     for (const QString &en : entries) {
         if (en.contains(QLatin1String("No writing tools")) || en.contains(QLatin1String("Add-on Manager")))
             continue;
+        QSet<QWidget *> before;
+        for (QWidget *tl : QApplication::topLevelWidgets())
+            if (tl->isVisible())
+                before.insert(tl);
         menuPath(w, QStringLiteral("Edit > Writing Tools > ") + en);
         settle(600);
         shot(w, QStringLiteral("tool-") + QString(en).replace(QLatin1Char(' '), QLatin1Char('-')).left(30));
+        // F1 (item 160): a tool's own window that does not hold up the main window (Transcription Model's, on the tablet,
+        // whose app has the tools built in) stays open as the writer opened it: closed here as the writer would; a modal
+        // window left open is still a fault (the check below)
+        for (QWidget *tl : QApplication::topLevelWidgets()) {
+            auto *d = qobject_cast<QDialog *>(tl);
+            if (d && d->isVisible() && !before.contains(tl) && !d->isModal() && !qobject_cast<QMessageBox *>(tl)) {
+                ownWindows << en + QStringLiteral(": ") + (d->windowTitle().isEmpty() ? QString::fromLatin1(d->metaObject()->className()) : d->windowTitle());
+                d->close();
+                settle(200);
+            }
+        }
     }
+    fact(QStringLiteral("S-A02 tools' own windows, closed after their picture"), ownWindows.join(QLatin1String("; ")));
     checkCleanWindows(w);
     w->closeProject();
     settle(400);

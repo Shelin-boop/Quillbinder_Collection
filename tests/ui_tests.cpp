@@ -1830,6 +1830,12 @@ int main(int argc, char **argv)
             for (const commands::Command &c : all)
                 if (c.category == QLatin1String("Other"))
                     outside << c.key;
+#ifdef Q_OS_ANDROID
+            // (Android: View > Small Interface holds the choices Full, Small and Automatic; the check item of the other systems is
+            // a command with its shortcut only)
+            if (outside.removeAll(QStringLiteral("smallInterface")) > 0)
+                --other;
+#endif
             check(all.size() > 150 && unlisted == 0 && other == 0,
                   QStringLiteral("all commands are listed under their menu (%1 commands)").arg(all.size()),
                   QStringLiteral("unlisted %1, outside the menus: %2").arg(unlisted).arg(outside.join(QLatin1Char(' '))));
@@ -2197,7 +2203,18 @@ int main(int argc, char **argv)
                       && mine.value(QStringLiteral("binderAffects")).toString() == QLatin1String("first")
                       && mine.value(QStringLiteral("window")).toMap().value(QStringLiteral("width")).toInt() == w.width()
                       && !w.captureLayout(false).contains(QStringLiteral("window")),
-                  QStringLiteral("the window as it is can be described as a layout (window size only when asked for)"));
+                  QStringLiteral("the window as it is can be described as a layout (window size only when asked for)"),
+                  QStringLiteral("cork %1, split %2, inspector %3 tab %4, format bar %5, view %6 %7, binder %8, width %9 of %10, without: %11")
+                      .arg(freeformNeedsCork)
+                      .arg(mine.value(QStringLiteral("split")).toString())
+                      .arg(mine.value(QStringLiteral("inspector")).toBool())
+                      .arg(mine.value(QStringLiteral("inspectorTab")).toInt())
+                      .arg(mine.value(QStringLiteral("formatBar")).toBool())
+                      .arg(paneState.value(QStringLiteral("view")).toString(), paneState.value(QStringLiteral("cork")).toString(),
+                           mine.value(QStringLiteral("binderAffects")).toString())
+                      .arg(mine.value(QStringLiteral("window")).toMap().value(QStringLiteral("width")).toInt())
+                      .arg(w.width())
+                      .arg(w.captureLayout(false).contains(QStringLiteral("window"))));
 
             LayoutsDialog ld([&w](bool size) { return w.captureLayout(size); }, [&w](const QVariantMap &st) { w.applyLayout(st); }, &w);
             ld.show();

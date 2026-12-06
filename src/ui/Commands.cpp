@@ -81,8 +81,10 @@ void walk(QMenu *menu, const QString &category, const QString &path)
         // an entry that stands for a command under a shorter text (see MainWindow::menuAlias)
         if (auto *original = qobject_cast<QAction *>(a->property("qbAliasOf").value<QObject *>()))
             a = original;
-        // lists that change (styles, layouts) are registered by their owner
-        if (a->objectName().isEmpty() || a->objectName().contains(QLatin1Char(':')) || reg().index.contains(a->objectName()))
+        // lists that change (styles, layouts) are registered by their owner; the writing tools' commands ("tool:<key>") are
+        // registered where they sit (they were listed under "Other" in Options > Keyboard)
+        const QString name = a->objectName();
+        if (name.isEmpty() || (name.contains(QLatin1Char(':')) && !name.startsWith(QLatin1String("tool:"))) || reg().index.contains(name))
             continue;
         add(a, category, path);
     }

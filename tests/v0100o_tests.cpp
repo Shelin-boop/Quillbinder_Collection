@@ -275,13 +275,25 @@ int main(int argc, char **argv)
               names.join(QLatin1Char(',')));
         check(!ai::removeRemovedFile(root + QStringLiteral("/read-aloud-voices")) && QFileInfo::exists(root + QStringLiteral("/read-aloud-voices/en/a-b.wav")),
               QStringLiteral("the installed voices are never removed as leftovers"));
+#ifdef Q_OS_ANDROID
+        // (the app's own folder of a tablet does not take a symbolic link: nothing to offer or keep there; checked on Linux)
+        if (!linked)
+            std::printf("SKIP  a linked folder: this system makes no symbolic link in the app's folder (checked on Linux)\n");
+        else
+#endif
         check(linked && !ai::removeRemovedFile(root + QStringLiteral("/my-models")) && QFileInfo::exists(outside.path() + QStringLiteral("/keep.txt")),
               QStringLiteral("a linked folder is not offered and its target is untouched"));
         QFile::remove(root + QStringLiteral("/my-models"));
         QTemporaryDir target2;
         writeFile(target2.path() + QStringLiteral("/data.bin"), QByteArray(10, 'd'));
         const QString link2 = root + QStringLiteral("/linked-one");
-        check(QFile::link(target2.path(), link2), QStringLiteral("(a link is made)"));
+        const bool link2Made = QFile::link(target2.path(), link2);
+#ifdef Q_OS_ANDROID
+        if (!link2Made)
+            std::printf("SKIP  (no symbolic link in the app's folder: the removal of a link is checked on Linux)\n");
+        else
+#endif
+        check(link2Made, QStringLiteral("(a link is made)"));
         check(ai::removePathNoFollow(link2) && !QFileInfo(link2).isSymLink() && QFileInfo::exists(target2.path() + QStringLiteral("/data.bin")),
               QStringLiteral("removing a path that is a link removes the link and never what it points to (MODELS-2)"));
         check(ai::removeRemovedFile(root + QStringLiteral("/old-model")) && !QFileInfo::exists(root + QStringLiteral("/old-model")),
@@ -666,9 +678,19 @@ int main(int argc, char **argv)
               QStringLiteral("with Kokoro: two voices, and emotion, expression, liveliness and the fixed seed are hidden"),
               QString::number(voice->count()));
         // Automatic again, Qwen3-TTS measured slower than real time: Kokoro reads, and the line says why
+        // (Android: Automatic takes Kokoro only when its engine package works, which the suites' app does not carry; the
+        // system test's cases check it on the tablet)
+#ifdef Q_OS_ANDROID
+        const bool kokoroWorks = readaloud::kokoroUsable(QStringLiteral("en"), st.voice);
+        if (!kokoroWorks)
+            std::printf("SKIP  Automatic taking Kokoro: Kokoro's engine package is not in this app (checked on Linux and Windows)\n");
+#else
+        const bool kokoroWorks = true;
+#endif
         readaloud::rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("cpu"), 3.0);
         form->choose(AiModelForm::Row::Engine, 0);
         QTest::qWait(30);
+        if (kokoroWorks)
         check(page.shown().engine == QLatin1String("auto") && reason->text().contains(QLatin1String("slower than real time")) && voice->count() == 2,
               QStringLiteral("Automatic and Qwen3-TTS too slow: Kokoro reads and the line says why"), reason->text());
         // not enough free memory
@@ -677,6 +699,7 @@ int main(int argc, char **argv)
         form->choose(AiModelForm::Row::Engine, 1);
         form->choose(AiModelForm::Row::Engine, 0);
         QTest::qWait(30);
+        if (kokoroWorks)
         check(reason->text().contains(QLatin1String("memory")) && voice->count() == 2,
               QStringLiteral("Automatic and no room for Qwen3-TTS: Kokoro reads because of the memory"), reason->text());
         sysmem::setFakeRam(sysmem::Figures{16 * GB, 12 * GB});

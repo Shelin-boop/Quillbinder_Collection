@@ -8,6 +8,7 @@
 //    for a list of those files from the core.
 //  - Resume: a local HTTP server that does ranges, one that ignores them (200) and one that answers 416; a file in parts.
 //  - The Options page General > AI Models has the button; the Handwriting install dialog has the menus.
+//  - F1 (item 115): the system's own memory readers (ActivityManager on Android, /proc/meminfo on Linux), on every system.
 // (xvfb-run -a ./qb_v0100f_tests /tmp/shots)
 #include "AppInfo.h"
 #include "core/AiCatalog.h"
@@ -288,6 +289,49 @@ int main(int argc, char **argv)
     as.theme = QStringLiteral("light");
     as.save();
     theme::apply();
+
+    // ---- F1 (item 115): the system's own memory readers, before the figures are injected for the windows below (this suite
+    // runs on the emulated tablets too: there ActivityManager.MemoryInfo is read through JNI)
+    {
+        sysmem::clearFakeRam();
+        const sysmem::Figures real = sysmem::ram();
+        check(real.valid() && real.total > 100 * MB && real.available > 0,
+              QStringLiteral("115: the system's memory reader gives the total and the available memory"),
+              QStringLiteral("%1 / %2 MB").arg(real.total / MB).arg(real.available / MB));
+        // the reader against the kernel's own figure, where an app may read it (/proc/meminfo; Android, Linux)
+        QFile meminfo(QStringLiteral("/proc/meminfo"));
+        qint64 kernelTotal = 0;
+        if (meminfo.open(QIODevice::ReadOnly)) {
+            for (const QByteArray &line : meminfo.readAll().split('\n'))
+                if (line.startsWith("MemTotal:"))
+                    kernelTotal = line.mid(9).trimmed().split(' ').value(0).toLongLong() * 1024;
+        }
+        if (kernelTotal > 0)
+            check(qAbs(real.total - kernelTotal) <= kernelTotal / 10,
+                  QStringLiteral("... its total is the kernel's (/proc/meminfo, within 10 %)"),
+                  QStringLiteral("%1 / %2 MB").arg(real.total / MB).arg(kernelTotal / MB));
+        else
+            std::printf("SKIP  /proc/meminfo cannot be read here (Windows)\n");
+        // a second reading a moment later: the figures are read at each call, not kept
+        const sysmem::Figures again = sysmem::ram();
+        check(again.valid() && again.total == real.total, QStringLiteral("... and reads them again at each call"),
+              QStringLiteral("%1 / %2 MB").arg(again.total / MB).arg(again.available / MB));
+        sysmem::LowMemoryMonitor mon;
+        const bool watching = mon.start();
+#ifdef Q_OS_ANDROID
+        check(!watching && mon.method().isEmpty(), QStringLiteral("... Android: no low-memory signal to watch (the figures are read before each load)"),
+              mon.method());
+#elif defined(Q_OS_WIN)
+        check(watching && mon.method() == QLatin1String("notification"), QStringLiteral("... Windows: the low-memory notification is watched"), mon.method());
+#else
+        check(!watching || mon.method() == QLatin1String("psi"), QStringLiteral("... Linux: the pressure trigger, where the system allows one"), mon.method());
+#endif
+        bool signalled = false;
+        QObject::connect(&mon, &sysmem::LowMemoryMonitor::lowMemory, [&signalled] { signalled = true; });
+        mon.injectLowMemory();
+        check(signalled, QStringLiteral("... and a signal given from outside (Android's trim signal) arrives"));
+        mon.stop();
+    }
     sysmem::setFakeRam(sysmem::Figures{16 * 1024 * MB, 12 * 1024 * MB});
 
     Server server;

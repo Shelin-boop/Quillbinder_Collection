@@ -302,8 +302,8 @@ int main(int argc, char **argv)
         const QString sources = readAll(src + QStringLiteral("/tools/models/models-6-sources.json"));
         check(sources.contains(commit), QStringLiteral("... the commit of the models-6 pins"));
         const QJsonObject offi = QJsonDocument::fromJson(readBytes(src + QStringLiteral("/official-addons/transcription-model.json"))).object();
-        check(!offi.contains(QStringLiteral("android")) && !readAll(src + QStringLiteral("/addons/transcription-model/manifest.json")).contains(QLatin1String("\"android\"")),
-              QStringLiteral("Transcription Model is not offered for Android"));
+        check(readAll(src + QStringLiteral("/addons/transcription-model/manifest.json")).contains(QLatin1String("\"android\"")),
+              QStringLiteral("Transcription Model is offered for Android too (1.0, item 161)"));
     }
 
     // ================================================================ the tool at work (the fake AI engine)

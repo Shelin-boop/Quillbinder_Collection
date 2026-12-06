@@ -360,14 +360,30 @@ int main(int argc, char **argv)
         view->centerOn(QPointF(300, 150));
         settle(300);
         const double zoomBefore = view->zoom();
-        const QPointF target = ov->innerRect().center() + QPointF(ov->innerRect().width() * 0.2, 0);
+        QPointF target = ov->innerRect().center() + QPointF(ov->innerRect().width() * 0.2, 0);
+        // (F1, item 158: a larger window, as the tablet's full screen, shows more of the board, and the shown rectangle can
+        // cover that point; a press inside the rectangle grabs it instead of moving the view: a point beside it is taken)
+        const QRectF shownNow = ov->shownRectInOverview();
+        if (shownNow.adjusted(-3, -3, 3, 3).contains(target)) {
+            const QRectF in = ov->innerRect();
+            const QList<QPointF> beside = {QPointF((shownNow.right() + in.right()) / 2, in.center().y()),
+                                           QPointF((in.left() + shownNow.left()) / 2, in.center().y()),
+                                           QPointF(in.center().x(), (shownNow.bottom() + in.bottom()) / 2),
+                                           QPointF(in.center().x(), (in.top() + shownNow.top()) / 2)};
+            for (const QPointF &b : beside)
+                if (in.adjusted(2, 2, -2, -2).contains(b) && !shownNow.adjusted(-3, -3, 3, 3).contains(b)) {
+                    target = b;
+                    break;
+                }
+        }
         // (a click lands on a whole pixel of the overview, which is several board units: the point wanted is that pixel's)
         const QPointF expect = ov->sceneAt(QPointF(target.toPoint()));
         QTest::mouseClick(ov, Qt::LeftButton, Qt::NoModifier, target.toPoint());
         settle(300);
         check(near(view->visibleCenter(), expect, 6) && qFuzzyCompare(view->zoom(), zoomBefore),
               QStringLiteral("A click in the overview centers the view on that point, the zoom stays"),
-              QStringLiteral("center %1, wanted %2").arg(pt(view->visibleCenter()), pt(expect)));
+              QStringLiteral("center %1, wanted %2 (shown part %3 x %4 of the overview's %5 x %6)")
+                  .arg(pt(view->visibleCenter()), pt(expect)).arg(shownNow.width()).arg(shownNow.height()).arg(ov->innerRect().width()).arg(ov->innerRect().height()));
         // a drag of the rectangle
         const QRectF r = ov->shownRectInOverview();
         const double scale = r.width() / view->visibleRect().width();

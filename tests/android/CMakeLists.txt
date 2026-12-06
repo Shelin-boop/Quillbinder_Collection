@@ -46,6 +46,12 @@ set_target_properties(${QB_ST_APP} PROPERTIES
   QT_ANDROID_MIN_SDK_VERSION 28
   QT_ANDROID_TARGET_SDK_VERSION 36
   QT_ANDROID_COMPILE_SDK_VERSION 36)
+# Qt Multimedia, as the program's APK carries it (root CMakeLists.txt): the parts Speech Transcription and Media Playback need
+# it, and a part cannot bring Qt's own libraries into the app's library folder (without it the speech part installed but its
+# library did not load: S-R01, S-R05, S-R06, U-23)
+if(TARGET Qt6::Multimedia)
+  target_link_libraries(${QB_ST_APP} PRIVATE Qt6::Multimedia)
+endif()
 # the plug-ins the program's APK carries (root CMakeLists.txt, QB_APK_PLUGINS): the cases meet the same program
 if(QB_APK_PLUGINS)
   add_dependencies(${QB_ST_APP} ${QB_APK_PLUGINS})

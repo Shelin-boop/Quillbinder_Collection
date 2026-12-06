@@ -620,11 +620,9 @@ static int cellWalksNotEnding(QTextFrame *f)
 }
 
 // child: the file read (both ways the program reads RTF) and written; prints what it found
-static int childRtf(int argc, char **argv)
+// the work of the child run: the file read both ways, written and read back; "walks=<n> written=<n> back=<n>"
+static QString rtfRound(const QByteArray &in)
 {
-    qputenv("QT_QPA_PLATFORM", "offscreen");
-    QApplication app(argc, argv);
-    const QByteArray in = readAll(QString::fromLocal8Bit(argv[2]));
     const Formatting f;
     int bad = 0, written = 0, back = 0;
     for (bool keep : {false, true}) {
@@ -639,7 +637,14 @@ static int childRtf(int argc, char **argv)
         rtf::read(out, &again, f, o);
         back += int(rtf::write(&again, f).size() > 0);
     }
-    std::printf("walks=%d written=%d back=%d\n", bad, written, back);
+    return QStringLiteral("walks=%1 written=%2 back=%3").arg(bad).arg(written).arg(back);
+}
+
+static int childRtf(int argc, char **argv)
+{
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QApplication app(argc, argv);
+    std::printf("%s\n", qPrintable(rtfRound(readAll(QString::fromLocal8Bit(argv[2])))));
     std::fflush(stdout);
     return 0;
 }
@@ -648,6 +653,22 @@ static void rtfChecks()
 {
     const QString input = QStringLiteral(QB_TEST_SOURCE_DIR "/fuzz/inputs/rtf-figure-in-table-row.rtf");
     check(QFile::exists(input), QStringLiteral("(the auditor's input is in tests/fuzz/inputs)"), input);
+#ifdef Q_OS_ANDROID
+    // (Android: an app cannot start its own program as a second process: the same work in this process, against the same time
+    // limit; a writer that does not return ends the suite at its time limit instead)
+    {
+        QElapsedTimer t;
+        t.start();
+        const QString out = rtfRound(readAll(input));
+        const qint64 ms = t.elapsed();
+        check(ms < 20000 && out.contains(QLatin1String("walks=0 written=2 back=2")),
+              QStringLiteral("F-04: the auditor's RTF file (a figure across a table row) is read into a sound document and written "
+                             "within the time limit, both ways the program reads RTF (before: the writer did not return)"),
+              QStringLiteral("%1 ms: %2").arg(ms).arg(out));
+    }
+    if (false)
+#endif
+    {
     QProcess pr;
     pr.setProcessChannelMode(QProcess::MergedChannels);
     QElapsedTimer t;
@@ -664,6 +685,7 @@ static void rtfChecks()
           QStringLiteral("F-04: the auditor's RTF file (a figure across a table row) is read into a sound document and written "
                          "within the time limit, both ways the program reads RTF (before: the writer did not return)"),
           QStringLiteral("%1 ms: %2").arg(ms).arg(out.right(500)));
+    }
 
     // a table, a figure and a table beside each other: written and read back as before
     const Formatting f;

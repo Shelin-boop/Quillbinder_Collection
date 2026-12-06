@@ -21,6 +21,16 @@ Manual in the program) describes every function.
 - **Android**: the notice that another computer opened the project (and the notices of a failed save) no longer takes the
   typing keys on a tablet: it lies inside the main window, over its lower right corner, instead of coming up as a window of
   its own, which the tablet brought forward with the keys. A Space meant for the text could press its button before.
+- **Android: a model file of your own for Speech Transcription.** The add-on Transcription Model now works on a tablet too: its
+  test transcription runs in a service of the app in a process of its own (an app cannot start itself again, as the add-on
+  does on Linux and Windows), so a damaged model file ends only that process and the app says why. A version of the app
+  without that service (0.100.0) says that the check needs a newer one.
+- **Android: the mind map's Copy and Paste** keep the notes and the lines between them: Android's clipboard carries only
+  text, so the app keeps its own last copy, as it already did for formatted text.
+- **File > Options**: the settings of the writing tools that sit on the General page (the Scratch Pad's folder and its kind of
+  notes) say in their tool tips where they are kept, as every other option does; a spelling language in use whose dictionary
+  is not on this device is shown as such in the list instead of another language; and File > Options > Keyboard lists the
+  writing tools' commands under their menu (Edit > Writing Tools), not under "Other".
 - Build side, no change for writers: the checks that failed now and then on GitHub's machines were made steady (Live Sync's
   forged presence message waits for the links to settle on every system; the right-click menu's time on an emulated tablet
   takes the emulator's time factor); a failing Windows suite's text is printed into the job's log; a machine of a short
@@ -33,6 +43,14 @@ Manual in the program) describes every function.
   packages with the project's own tools before it signs them; `tools/addon-entry.py` refuses a line break in a build step
   and a backslash or a drive letter in a path for every system (it did for Windows only). A check on every system makes
   sure that its engines and dictionaries come from its own release.
+- Build side, no change for writers: the full test on the emulated tablets runs 29 more suites; one (v0990l, the small
+  interface of Linux and Windows) is listed with its reason in `packaging/android/android-tests.sh`. The test apps link Qt
+  Multimedia (Speech Transcription's part did not load in them, item 160); values the program keeps once for all its parts
+  are defined in one place (each suite on the tablet is a library of its own and had a copy of each); a check that needs a
+  program an app cannot start (openssl, Python, a second process of itself) or a drag with the mouse says so on the tablet
+  and leaves that part out. The system test's lock case (C-31) takes the app's own process as the running program on a
+  tablet (an app sees no other app's process), and its writing-tools case (S-A02) closes a tool's own window after its
+  picture. A suite now checks the system's own memory readers on every system (item 115: on Android, ActivityManager).
 - Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
   sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
   emulated tablet. Three checks that failed on Windows or the tablet only because of how they were set up were corrected

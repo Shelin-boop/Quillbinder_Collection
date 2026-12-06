@@ -72,6 +72,22 @@
             android:name="io.github.shelin_boop.quillbinder.RecordService"
             android:foregroundServiceType="microphone|dataSync"
             android:exported="false" />
+        <!-- 1.0: the add-on Transcription Model's test transcription in a process of its own (ModelCheckService.java): Qt starts
+             the program's main() there with the argument below, which runs the check once and ends the process -->
+        <service
+            android:name="io.github.shelin_boop.quillbinder.ModelCheckService"
+            android:process=":modelcheck"
+            android:exported="false">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="--check-asr-model-service" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </service>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.qtprovider"

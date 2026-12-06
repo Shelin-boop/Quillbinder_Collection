@@ -28,6 +28,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileDialog>
+#include <QInputDialog>
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QMenu>
@@ -132,8 +133,29 @@ static QString g_dialogShot;         // a screenshot name for the next dialog
 static QString g_filterToSelect;     // the file type to choose before accepting (a part of its name)
 
 // a save dialog of Qt: name it and accept
+#ifdef Q_OS_ANDROID
+// (Android: Save As asks for the format in a list of its own before its file dialog, as the tablet's file picker may offer no
+// file types: the format of the path is chosen there; a file dialog that comes without it is answered as before)
+static void formatFirst(int delayMs, const QString &path)
+{
+    QTimer::singleShot(delayMs, qApp, [path] {
+        if (auto *q = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) {
+            const bool scriv = path.endsWith(QLatin1String(".scriv"), Qt::CaseInsensitive);
+            for (const QString &item : q->comboBoxItems())
+                if (item.contains(scriv ? QLatin1String("*.scriv") : QLatin1String("*.qbx")))
+                    q->setTextValue(item);
+            q->accept();
+        }
+    });
+}
+#endif
+
 static void saveDialog(int delayMs, const QString &path)
 {
+#ifdef Q_OS_ANDROID
+    formatFirst(delayMs, path);
+    delayMs += 700;
+#endif
     withModal<QFileDialog>(delayMs, [path](QFileDialog *d) {
         g_filters = d->nameFilters().join(QLatin1String(" | "));
         auto *name = d->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
@@ -416,13 +438,19 @@ int main(int argc, char **argv)
         {
             const QString here = w.project()->folderPath();
             g_dialogShot = QStringLiteral("saveas-dialog");
-            withModal<QFileDialog>(400, [](QFileDialog *d) {
+#ifdef Q_OS_ANDROID
+            formatFirst(400, here + QStringLiteral(".qbx"));
+            const int at = 1100;
+#else
+            const int at = 400;
+#endif
+            withModal<QFileDialog>(at, [](QFileDialog *d) {
                 g_filters = d->nameFilters().join(QLatin1String(" | "));
                 shot(d, QStringLiteral("saveas-dialog"));
                 d->reject();
             });
             byKey(&w, "saveAs")->trigger();
-            settle(900);
+            settle(at + 500);
             g_dialogShot.clear();
             check(g_filters.contains(QStringLiteral("Scrivener 3 Project")) && g_filters.contains(QStringLiteral(".scriv"))
                       && g_filters.contains(QStringLiteral("Quillbinder Project")) && g_filters.contains(QStringLiteral(".qbx")),

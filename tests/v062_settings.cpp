@@ -109,6 +109,24 @@ void settingsChecks()
     check(as.quoteStyle == QLatin1String("de") && programValue(QStringLiteral("editing/quoteStyle")).toString() == QLatin1String("en"),
           QStringLiteral("This project: the project uses its value, the program keeps its own"),
           as.quoteStyle + QLatin1Char('/') + programValue(QStringLiteral("editing/quoteStyle")).toString());
+    // a spelling language whose dictionary this device does not have stays chosen: OK does not switch to another one (a
+    // tablet without the English dictionary switched to the first language of the list)
+    {
+        const QString was = as.spellLanguage;
+        as.spellLanguage = QStringLiteral("xx_XX");
+        as.save();   // (All projects shows the program's stored values)
+        OptionsDialog::setNextScope(OptionsDialog::AllProjects);
+        OptionsDialog dlg(&w);
+        auto *sl = combo(&dlg, "optSpellLanguage");
+        const QString shown = sl ? sl->currentData().toString() : QString();
+        dlg.apply();
+        dlg.reject();
+        check(shown == QLatin1String("xx_XX") && as.spellLanguage == QLatin1String("xx_XX"),
+              QStringLiteral("a spelling language without a dictionary here stays chosen when Options are applied"),
+              shown + QLatin1Char('/') + as.spellLanguage);
+        as.spellLanguage = was;
+        as.save();
+    }
 
     // Options in "All projects" while the project is open
     {

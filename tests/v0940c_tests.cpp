@@ -569,6 +569,11 @@ static void layoutSets(MainWindow &w)
     (void)w;
 
     // ---- whole starts in a program of their own, each with its own settings
+#ifdef Q_OS_ANDROID
+    // (Android: an app cannot start its own program as a second process; the first starts are checked on Linux and Windows)
+    std::printf("SKIP  first starts with a keyboard layout: each is a start of the program in a process of its own (checked on Linux "
+                "and Windows)\n");
+#else
     QTemporaryDir root;
     auto fresh = [&](const QString &name) {
         const QString h = root.path() + QLatin1Char('/') + name;
@@ -622,6 +627,7 @@ static void layoutSets(MainWindow &w)
     check(val(chg, QStringLiteral("set")) == QLatin1String("de") && val(chg, QStringLiteral("alignLeft")) == QLatin1String("Ctrl+Shift+Q")
               && val(chg, QStringLiteral("alignRight")) == QLatin1String("Alt+Shift+R"),
           QStringLiteral("in a profile with the German set a stored shortcut is never replaced"), chg.join(QStringLiteral(" ")));
+#endif
     // the mind map's keys follow the same set
     check(kl::standardFor(QStringLiteral("mm_front"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_BraceRight), QStringLiteral("de"))
               == QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_PageUp),

@@ -3267,7 +3267,13 @@ void OptionsDialog::fillSpellLanguages(const QString &current)
                              e.spell);
         m_spellLang->setItemData(m_spellLang->count() - 1, true, Qt::UserRole + 1);
     }
-    const int at = m_spellLang->findData(current);
+    int at = m_spellLang->findData(current);
+    if (at < 0 && !current.isEmpty()) {
+        // the language in use has no dictionary on this device (a tablet without the English one): it stays chosen, named as
+        // such; before, the first language of the list was shown, and OK switched the spelling to it
+        m_spellLang->insertItem(0, tr("%1, no dictionary on this device").arg(current), current);
+        at = 0;
+    }
     m_spellLang->setCurrentIndex(at >= 0 ? at : 0);
     m_spellLangBefore = m_spellLang->currentIndex();
     if (m_spellLang->count() == 0) {

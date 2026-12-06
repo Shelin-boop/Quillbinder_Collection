@@ -71,7 +71,7 @@ static QString readText(const QString &path)
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
 
-static const QString kRoot = QStringLiteral(QT_TESTCASE_SOURCEDIR "/..");
+static const QString kRoot = QStringLiteral(QB_TEST_SOURCE_DIR "/..");
 
 static BinderItem *textDoc(Project *p, BinderItem *parent, const QString &title, const QString &text)
 {

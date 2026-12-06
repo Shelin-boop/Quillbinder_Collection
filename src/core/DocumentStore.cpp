@@ -43,6 +43,8 @@
 
 namespace qb {
 
+int DocumentStore::s_hold = 0;
+
 DocumentStore::DocumentStore(Project *project) : QObject(project), m_project(project)
 {
     m_zoom = project->uiState.value(QStringLiteral("zoom"), 1.0).toDouble();

@@ -1226,9 +1226,16 @@ void caseC31()
         LockState want;
     };
     const QString here = deviceName();
+    // a running program here: the process that started this one; on Android an app sees no process of another app (its
+    // parent is the system's zygote, which kill() and /proc do not show it), so its own process stands for it
+#ifdef Q_OS_ANDROID
+    const qint64 running = QCoreApplication::applicationPid();
+#else
+    const qint64 running = ::getppid();
+#endif
     const QList<Row> rows = {
         {QStringLiteral("no lock"), QByteArray(), LockState::None},
-        {QStringLiteral("another window here (a running program)"), lockText(here, ::getppid(), QStringLiteral("other-instance"), now), LockState::OtherWindow},
+        {QStringLiteral("another window here (a running program)"), lockText(here, running, QStringLiteral("other-instance"), now), LockState::OtherWindow},
         {QStringLiteral("left over here (the program is gone)"), lockText(here, 999999, QStringLiteral("gone-instance"), now), LockState::LeftOverHere},
         {QStringLiteral("another computer, renewed"), lockText(QStringLiteral("laptop"), 1234, QStringLiteral("x1"), now.addSecs(-30)), LockState::OtherDevice},
         {QStringLiteral("another computer, one second inside the limit"), lockText(QStringLiteral("laptop"), 1234, QStringLiteral("x2"), now.addSecs(-(stale - 1))), LockState::OtherDevice},
@@ -1237,7 +1244,7 @@ void caseC31()
         // renewed it): written just now it is a sign of life, older than the limit it is left over
         {QStringLiteral("the one-line lock of versions before 0.64, another computer, written just now"), QStringLiteral("laptop 1234\n").toUtf8(), LockState::OtherDevice},
         {QStringLiteral("the one-line lock of versions before 0.64, another computer, older than the limit"), QStringLiteral("laptop 1235\n").toUtf8(), LockState::OtherDeviceStale},
-        {QStringLiteral("the one-line lock of versions before 0.64, a running program here"), QStringLiteral("%1 %2\n").arg(here).arg(::getppid()).toUtf8(), LockState::OtherWindow},
+        {QStringLiteral("the one-line lock of versions before 0.64, a running program here"), QStringLiteral("%1 %2\n").arg(here).arg(running).toUtf8(), LockState::OtherWindow},
     };
     QStringList wrong;
     for (const Row &row : rows) {

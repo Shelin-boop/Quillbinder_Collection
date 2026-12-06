@@ -240,72 +240,81 @@ static void pasteChecks(MainWindow &w, Project *p, BinderItem *doc)
     check(keep->isEnabled(), QStringLiteral("Paste with Formatting is on while an editor has the text"));
     QTextDocument *d = e->document();
 
-    // Paste: a Markdown project gives text from another program the look of its own text
+    QTextCharFormat cf;
+    // (RTF from another program: only where the system's clipboard carries it; a tablet's clipboard carries plain text, HTML
+    // and links, and Linux and Windows check the RTF)
     putRtf();
-    toNewParagraph(e);
-    e->paste();
-    settle(100);
-    QTextCharFormat cf = formatAt(d, QStringLiteral("Red serif"));
-    QTextBlock b = blockWith(d, QStringLiteral("Mono indented"));
-    check(familyOf(cf).isEmpty() && !cf.hasProperty(QTextFormat::ForegroundBrush)
-              && !(blockWith(d, QStringLiteral("Red serif")).blockFormat().alignment() & Qt::AlignHCenter)
-              && b.isValid() && b.blockFormat().leftMargin() < 1 && formatAt(d, QStringLiteral("bold")).fontWeight() == QFont::Bold,
-          QStringLiteral("Paste (as before): no fonts, colors or paragraph formatting from another program, bold stays"),
-          familyOf(cf) + QStringLiteral(" / left %1").arg(b.blockFormat().leftMargin()));
-    e->undo();
-    settle(60);
+    const bool rtfThere = QApplication::clipboard()->mimeData() && QApplication::clipboard()->mimeData()->hasFormat(QStringLiteral("text/rtf"));
+    if (!rtfThere)
+        std::printf("SKIP  RTF from another program: this system's clipboard does not carry RTF (checked on Linux and Windows)\n");
+    if (rtfThere) {
+        // Paste: a Markdown project gives text from another program the look of its own text
+        putRtf();
+        toNewParagraph(e);
+        e->paste();
+        settle(100);
+        cf = formatAt(d, QStringLiteral("Red serif"));
+        QTextBlock b = blockWith(d, QStringLiteral("Mono indented"));
+        check(familyOf(cf).isEmpty() && !cf.hasProperty(QTextFormat::ForegroundBrush)
+                  && !(blockWith(d, QStringLiteral("Red serif")).blockFormat().alignment() & Qt::AlignHCenter)
+                  && b.isValid() && b.blockFormat().leftMargin() < 1 && formatAt(d, QStringLiteral("bold")).fontWeight() == QFont::Bold,
+              QStringLiteral("Paste (as before): no fonts, colors or paragraph formatting from another program, bold stays"),
+              familyOf(cf) + QStringLiteral(" / left %1").arg(b.blockFormat().leftMargin()));
+        e->undo();
+        settle(60);
 
-    // Paste with Formatting into an empty paragraph
-    toNewParagraph(e);
-    const QString before = d->toPlainText();
-    const int undoBefore = d->availableUndoSteps();
-    keep->trigger();
-    settle(150);
-    cf = formatAt(d, QStringLiteral("Red serif"));
-    const QTextBlock red = blockWith(d, QStringLiteral("Red serif"));
-    b = blockWith(d, QStringLiteral("Mono indented"));
-    check(familyOf(cf) == g_serif && qAbs(cf.fontPointSize() - 18) < 0.01
-              && cf.foreground().color() == QColor(200, 0, 0),
-          QStringLiteral("Paste with Formatting: font, size and color of RTF text from another program kept"),
-          familyOf(cf) + QStringLiteral(" %1pt ").arg(cf.fontPointSize()) + cf.foreground().color().name());
-    check(formatAt(d, QStringLiteral("bold")).fontWeight() == QFont::Bold
-              && familyOf(formatAt(d, QStringLiteral("Mono indented"))) == QLatin1String("DejaVu Sans Mono")
-              && qAbs(formatAt(d, QStringLiteral("Mono indented")).fontPointSize() - 14) < 0.01,
-          QStringLiteral("... bold kept, the second paragraph has its own font and size"));
-    check((red.blockFormat().alignment() & Qt::AlignHCenter) && (red.blockFormat().intProperty(props::ParaDirect) & direct::Align),
-          QStringLiteral("... the first paragraph, pasted into an empty one, is centered as in the source (set by hand)"),
-          QString::number(int(red.blockFormat().alignment())));
-    check(b.isValid() && qAbs(b.blockFormat().leftMargin() - 48) < 1.5 && (b.blockFormat().intProperty(props::ParaDirect) & direct::Left),
-          QStringLiteral("... the second paragraph keeps its left indent of 12.7 mm (48 px)"),
-          QString::number(b.blockFormat().leftMargin()));
-    shot(&w, QStringLiteral("01-paste-with-formatting"));
+        // Paste with Formatting into an empty paragraph
+        toNewParagraph(e);
+        const QString before = d->toPlainText();
+        const int undoBefore = d->availableUndoSteps();
+        keep->trigger();
+        settle(150);
+        cf = formatAt(d, QStringLiteral("Red serif"));
+        const QTextBlock red = blockWith(d, QStringLiteral("Red serif"));
+        b = blockWith(d, QStringLiteral("Mono indented"));
+        check(familyOf(cf) == g_serif && qAbs(cf.fontPointSize() - 18) < 0.01
+                  && cf.foreground().color() == QColor(200, 0, 0),
+              QStringLiteral("Paste with Formatting: font, size and color of RTF text from another program kept"),
+              familyOf(cf) + QStringLiteral(" %1pt ").arg(cf.fontPointSize()) + cf.foreground().color().name());
+        check(formatAt(d, QStringLiteral("bold")).fontWeight() == QFont::Bold
+                  && familyOf(formatAt(d, QStringLiteral("Mono indented"))) == QLatin1String("DejaVu Sans Mono")
+                  && qAbs(formatAt(d, QStringLiteral("Mono indented")).fontPointSize() - 14) < 0.01,
+              QStringLiteral("... bold kept, the second paragraph has its own font and size"));
+        check((red.blockFormat().alignment() & Qt::AlignHCenter) && (red.blockFormat().intProperty(props::ParaDirect) & direct::Align),
+              QStringLiteral("... the first paragraph, pasted into an empty one, is centered as in the source (set by hand)"),
+              QString::number(int(red.blockFormat().alignment())));
+        check(b.isValid() && qAbs(b.blockFormat().leftMargin() - 48) < 1.5 && (b.blockFormat().intProperty(props::ParaDirect) & direct::Left),
+              QStringLiteral("... the second paragraph keeps its left indent of 12.7 mm (48 px)"),
+              QString::number(b.blockFormat().leftMargin()));
+        shot(&w, QStringLiteral("01-paste-with-formatting"));
 
-    // saved into the Markdown file
-    QString err;
-    p->docs()->saveDocument(doc->id, &err);
-    QFile f(p->docs()->textPath(doc->id));
-    const QString md = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
-    check(md.contains(g_serif) && md.contains(QLatin1String("->")) && md.contains(QLatin1String("<-")),
-          QStringLiteral("... and saved with the document (font span, centered line)"), md.left(600));
+        // saved into the Markdown file
+        QString err;
+        p->docs()->saveDocument(doc->id, &err);
+        QFile f(p->docs()->textPath(doc->id));
+        const QString md = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        check(md.contains(g_serif) && md.contains(QLatin1String("->")) && md.contains(QLatin1String("<-")),
+              QStringLiteral("... and saved with the document (font span, centered line)"), md.left(600));
 
-    // one Undo takes the whole paste back
-    e->undo();
-    settle(60);
-    check(d->toPlainText() == before && d->availableUndoSteps() == undoBefore, QStringLiteral("one Undo takes the whole paste back"),
-          d->toPlainText().right(200));
+        // one Undo takes the whole paste back
+        e->undo();
+        settle(60);
+        check(d->toPlainText() == before && d->availableUndoSteps() == undoBefore, QStringLiteral("one Undo takes the whole paste back"),
+              d->toPlainText().right(200));
 
-    // into the middle of a paragraph: it keeps its own alignment
-    const QTextBlock host = blockWith(d, QStringLiteral("Host paragraph"));
-    QTextCursor c(d);
-    c.setPosition(host.position() + 4);
-    e->setTextCursor(c);
-    keep->trigger();
-    settle(150);
-    const QTextBlock host2 = blockWith(d, QStringLiteral("Host"));
-    check(host2.text().startsWith(QLatin1String("HostRed serif")) && !(host2.blockFormat().alignment() & Qt::AlignHCenter),
-          QStringLiteral("pasted into the middle of a paragraph, the paragraph keeps its own alignment"), host2.text());
-    e->undo();
-    settle(60);
+        // into the middle of a paragraph: it keeps its own alignment
+        const QTextBlock host = blockWith(d, QStringLiteral("Host paragraph"));
+        QTextCursor c(d);
+        c.setPosition(host.position() + 4);
+        e->setTextCursor(c);
+        keep->trigger();
+        settle(150);
+        const QTextBlock host2 = blockWith(d, QStringLiteral("Host"));
+        check(host2.text().startsWith(QLatin1String("HostRed serif")) && !(host2.blockFormat().alignment() & Qt::AlignHCenter),
+              QStringLiteral("pasted into the middle of a paragraph, the paragraph keeps its own alignment"), host2.text());
+        e->undo();
+        settle(60);
+    }
 
     // HTML only (a web page): Paste ignores the look, Paste with Formatting keeps it
     putHtml();

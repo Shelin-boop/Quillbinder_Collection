@@ -973,8 +973,14 @@ int main(int argc, char **argv)
     manual(w, p, doc);
     helpWindows(w);
     authorName(w, p);
+#ifdef Q_OS_ANDROID
+    // (Android) the add-on window's package and the download page are made by the repository's Python tools
+    // (tools/make-package.py, tools/download-page.py), which the tablet has no Python for; Linux's full test checks them
+    std::printf("SKIP  the add-on window's details and the download page: made by Python tools (checked on Linux)\n");
+#else
     addonWindow(w, work.path());
     downloadPage(work.path());
+#endif
     harness();
 
     std::printf("%d failure(s)\n", failures);
