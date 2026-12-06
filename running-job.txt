@@ -1,8 +1,8 @@
-state: running
-system: all
-job: F1 fixes for RC1
-branch: all/f1-fixes
-chat: 2026-12-06 01:42
-started: 2026-12-06 01:42
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: card F1 on the board
+note: F1 ended 2026-12-06 15:02, merged as #41 (main d1ee343)
