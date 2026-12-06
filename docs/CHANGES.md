@@ -41,6 +41,13 @@ Manual in the program) describes every function.
   Android's Qt stops while the app is away, even with the recording's notification shown: the sound of that time was lost
   (on the test tablet 8.5 s of 23.6 s were kept), and after 8 s without sound the recording could end as if the microphone
   were gone. The recording now runs in a part of its own that keeps going; found by a new case of the tablet test (A-S01).
+- **Compile to PDF**: the compile window also gets its turn to be drawn between the PDF's long steps (the layout of the
+  whole text, the pages written with their fonts, the bookmarks), not only between paragraphs and pages. (On Windows a
+  session's first PDF of a large project can still stand still for a few seconds at its start; to be looked into.)
+- **Android: crash reports from Android's record.** A crash whose record Android keeps only after the next start (a
+  crash in the program's code can come in late) is now reported at a later start; before, the app remembered only the
+  time of the newest end it had looked at, and such a record, with an earlier time, was never reported. Found by the tablet
+  test (A-C01).
 - **Android, a tablet held upright**: switching the small interface off gives the side row (binder and inspector) its height
   back exactly; it came back a little taller (17 px on the test tablet), because the toolbars took their rows only after
   the sizes had been set.

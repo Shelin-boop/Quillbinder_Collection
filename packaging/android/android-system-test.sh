@@ -250,9 +250,16 @@ outside_steps() {
       wake) "$ADB" shell input keyevent 224 < /dev/null > /dev/null 2>&1; sleep 1
             "$ADB" shell wm dismiss-keyguard < /dev/null > /dev/null 2>&1; sleep 1 ;;
       crash) "$ADB" shell am crash "$PKG" < /dev/null >> "$OUT/st-outside.log" 2>&1; planned=1; sleep 4
-             # (F1: the package's form did not end the app on the first run) the process by its number, and what Android said
-             if [ -n "$(alive)" ]; then "$ADB" shell am crash "$(alive)" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 4; fi
-             "$ADB" shell logcat -d -v time < /dev/null 2>/dev/null | grep -E "AndroidRuntime|CrashedByAdb|crashApplication|am_crash" | tail -12 >> "$OUT/st-outside.log" ;;
+             # (F1: the package's form did not end the app on the first run) the process by its number, and what Android said;
+             # (F1, A-C01@java) an app still there after the crash: what the screen showed
+             if [ -n "$(alive)" ]; then
+               echo "$(basename "$WATCH_DIR") outside-$onext: the app is still there 4 s after the crash" >> "$OUT/st-outside.log"
+               "$ADB" exec-out screencap -p < /dev/null > "$OUT/st-shots/crash-alive-$(basename "$WATCH_DIR").png" 2>/dev/null
+               "$ADB" shell am crash "$(alive)" < /dev/null >> "$OUT/st-outside.log" 2>&1; sleep 4
+             fi
+             "$ADB" shell logcat -d -b all -v time < /dev/null 2>/dev/null \
+               | grep -E "AndroidRuntime|CrashedByAdb|crashApplication|am_crash|am_proc_bad|am_process_crashed_too_much|crashed too many|AppErrorDialog|Showing crash|am_kill" \
+               | grep -v "	at " | tail -16 >> "$OUT/st-outside.log" ;;
       "") ;;
       *) echo "outside $onext: an unknown step: $step" >> "$OUT/st-outside.log"; continue ;;
     esac
@@ -304,7 +311,23 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   # C (F1): an app that ended after the case wrote crash-now (or after the "crash" step) ended as planned
   if [ $acted -eq 0 ] && [ -z "$(alive)" ]; then
     case "$WATCH_NEEDS" in
-      *C*) if [ $planned -eq 1 ] || [ "$("$ADB" shell "test -f $WATCH_DIR/crash-now && echo y" 2>/dev/null | tr -d '\r')" = y ]; then acted=1; fi ;;
+      *C*) if [ $planned -eq 1 ] || [ "$("$ADB" shell "test -f $WATCH_DIR/crash-now && echo y" 2>/dev/null | tr -d '\r')" = y ]; then acted=1; fi
+           # (F1, A-C01@java found no report once) Android's record of the planned end before the next start looks
+           # for it, and what Android said into st-outside.log
+           if [ $acted -eq 1 ]; then
+             local cpid w=0 info=""
+             cpid=$("$ADB" shell cat "$WATCH_DIR/crash-now" < /dev/null 2>/dev/null | tr -d '\r' | awk '{print $2}')
+             if [[ "$cpid" =~ ^[0-9]+$ ]]; then
+               while [ $w -lt 20 ]; do
+                 info=$("$ADB" shell dumpsys activity exit-info "$PKG" < /dev/null 2>/dev/null | tr -d '\r')
+                 grep -qE "pid=$cpid([^0-9]|\$)" <<< "$info" && break
+                 sleep 1; w=$((w + 1))
+               done
+               { if [ $w -lt 20 ]; then echo "$(basename "$WATCH_DIR") Android's record of process $cpid: there after $w s"
+                 else echo "$(basename "$WATCH_DIR") Android's record of process $cpid: not there after 20 s"; fi
+                 grep -E -A2 "pid=$cpid([^0-9]|\$)" <<< "$info" | head -6; } >> "$OUT/st-outside.log"
+             fi
+           fi ;;
     esac
   fi
   if [ -n "$(alive)" ]; then
@@ -359,6 +382,9 @@ run_case() {
   case "$id" in S-R0[1-6]|U-23|A-S01|A-M01) EXTRA_ENV+=("QB_BUILTIN_ADDONS=$DEV/build/addons-dist") ;; esac
   "$ADB" logcat -c > /dev/null 2>&1
   [ "$keep" = 1 ] || fresh
+  # (F1, A-C01@java: twice the app was not ended by Android's own crash of it, but held about 15 s more, and then ended
+  # for another reason, so that no crash was recorded) a planned crash's case without Android's crash messages
+  case "$needs" in *C*) "$ADB" shell settings put global hide_error_dialogs 1 > /dev/null 2>&1 ;; esac
   local c0 r secs v=""
   c0=$(date +%s)
   WATCH_NEEDS=$needs; WATCH_DIR="$DEV/results/$name"
@@ -372,11 +398,12 @@ run_case() {
     v=$(run_app 240 "$DEV/results/$name/verify.log" --verify "$DEV/results/$name")
   fi
   EXTRA_ENV=()
+  case "$needs" in *C*) "$ADB" shell settings delete global hide_error_dialogs > /dev/null 2>&1 ;; esac
   mkdir -p "$OUT/st-logs/$name"
   for f in case.log verify.log facts.json subcases.txt; do "$ADB" pull "$DEV/results/$name/$f" "$OUT/st-logs/$name/$f" > /dev/null 2>&1; done
   # Android 0.93.2 (to-do item 35): the program's own log lines of the case (the paste's "clipboard: ...", the
   # keyboard's "keyboard: ...", the tablet's "qb.tablet" lines), as Android's log has them
-  "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: " | tail -60 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
+  "$ADB" logcat -d -v time 2>/dev/null | grep -E "clipboard: |keyboard: |qb\.tablet|files: |handles: |crash guard: " | tail -60 | cut -c1-400 > "$OUT/st-logs/$name/program-log.txt"
   [ -s "$OUT/st-logs/$name/program-log.txt" ] || rm -f "$OUT/st-logs/$name/program-log.txt"
   ran=$((ran + 1))
   local log="$OUT/st-logs/$name/case.log" vlog="$OUT/st-logs/$name/verify.log" pass fail vfail end vend

@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## F1 (2026-12-06): C-11's first PDF on Windows
+
+- **C-11** (the compile of the large fixtures, win-st/f1-155b to f1-155d): fx2-qb's PDF, the first of the process, stood
+  still 2.6 to 3.5 s without a progress report; fx2-scriv's right after it at most 0.15 s, Linux 0.14 to 0.17 s for both.
+  Facts of f1-155c and f1-155d: listing the system's fonts first took 8 to 10 ms (157 families), finding the manuscript's
+  font (Georgia) 54 to 70 ms; the gap runs from just before the PDF began to 2.8 s after it, so it lies before the
+  paragraph loop's first report that went through (the writer's setup, the builder, the first paragraph's text at the
+  PDF's 1200 dpi). The cause is not known (item 171 on the 1.0 list). F1 added a report after each step of the PDF that
+  takes long in one call (the whole layout, the notes' layout, the pages written with their fonts, the bookmarks), and
+  C-11 tells where its largest gap lies (ms after the PDF began).
+
 ## Windows 0.100.0 (2026-12-04): the engines, the encryption and Live Sync on Windows, every suite counted
 
 - **Packs** (`windows-packs.yml`, started by a push to a branch `win-packs/...` with a line `[packs: <names>]`, since a

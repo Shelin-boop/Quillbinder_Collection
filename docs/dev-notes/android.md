@@ -33,6 +33,22 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   **C** (the case writes `crash-now`, "native <pid>" or "java <pid>", before it ends by a crash: the end counts as planned; the
   check afterwards installs the crash guard first, so that it reads Android's record as the next start does, then
   `plannedCrashChecks` takes the one report of that process out of G1 after checking it and Help > Crash Reports).
+  After a planned end the script waits up to 20 s for Android's record of that process (`dumpsys activity exit-info`) before
+  the check afterwards, and writes what it saw into `st-outside.log`: once (android-st/f1-159c) A-C01@java found no report
+  of its Java crash. The app now remembers the ends it has looked at by process and time (`.exits-seen`, one key a line;
+  `crash::newExitRecords`, checked in v019) instead of the newest time: a native crash's record can come in after the next
+  start, with an earlier time than that start's own end, and was skipped for good (that run's java start wrote the report
+  of the native case's crash, which its own check had not seen yet). Then f1-159d showed what happened to the Java crash:
+  after `am crash` the app was held, and about 15 s later Android ended it for "excessive binder traffic during cached"
+  (reason 9), so no crash was recorded and rightly no report was written (f1-159b, with the same order and timing, had
+  passed). A case with need C now runs with `settings put global hide_error_dialogs 1` (taken away after its check
+  afterwards): Android then shows no crash message for the app to wait for (from memory of Android's sources, not checked
+  there: the crashing app waits in `handleApplicationCrash` until a shown message is answered). An app still there 4 s
+  after the crash step gets a screenshot (`st-shots/crash-alive-<case>.png`), and the crash step writes Android's crash
+  lines of all logs (`logcat -b all`) into `st-outside.log`. With it (f1-159e) the Java crash ended the app at once with
+  reason 4, and the next start's new line "crash guard: Android's record of the last ends: n, new: ..." named it. (The
+  sub-run starts without the app's data, so its first start takes every end of the list for new; the check afterwards
+  counts only the ends since the case's start.)
   A-H02 sends Android's own stylus events (`input stylus swipe`, through `PenActivity`) and a finger's (`input touchscreen
   swipe`) at the canvas's place in physical pixels. A-S01 records a 60 s file in real time (`QB_SPEECH_FAST` unset) and
   switches the screen off for 15 s: Qt stops the window thread's event loop while the app is away (`android.app.background_running`

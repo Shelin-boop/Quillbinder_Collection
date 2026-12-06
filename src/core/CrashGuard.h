@@ -108,5 +108,18 @@ QString readable(const QString &text);
 // Keeps the newest `keep` reports.
 void prune(int keep = 20);
 
+// ---- Android's record of the app's last ends (Android 11 and later; F1)
+// Which of the records Android gives (newest first) the program has not looked at yet. `seen` is what the file
+// .exits-seen holds, one key "<process>-<time in ms>" a line (an older program kept one number there: the time of the
+// newest end it had looked at). A record is new when its key is not in `seen`, so one that comes in late (a native
+// crash's record can come after the next start, with an earlier time than the end of that start) is still new.
+// Returns the indexes of the new records; `seen` becomes the keys of all of `ends` (older keys go: Android's list
+// only gets newer).
+struct ExitRecord {
+    qint64 pid = 0;
+    qint64 timestamp = 0; // ms since 1970
+};
+QList<int> newExitRecords(const QList<ExitRecord> &ends, QStringList *seen);
+
 } // namespace crash
 } // namespace qb

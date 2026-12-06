@@ -978,6 +978,33 @@ int main(int argc, char **argv)
         QFile::remove(fr.file);
     }
 
+    // ============================================================ F1: Android's record of the app's last ends (tablet case A-C01@java)
+    {
+        using R = crash::ExitRecord;
+        const auto said = [](const QList<int> &fresh, const QStringList &seen) {
+            QStringList f;
+            for (int i : fresh)
+                f << QString::number(i);
+            return QStringLiteral("new: [%1], seen: [%2]").arg(f.join(QLatin1Char(',')), seen.join(QLatin1Char(',')));
+        };
+        QStringList seen;
+        QList<int> fresh = crash::newExitRecords({R{12, 5000}, R{11, 4000}}, &seen);
+        check(fresh == QList<int>{0, 1} && seen == QStringList{QStringLiteral("12-5000"), QStringLiteral("11-4000")},
+              QStringLiteral("F1: Android's record of the last ends: at the first look every end is new and then seen"), said(fresh, seen));
+        // process 10's record comes in late, with an earlier time than process 12's end that was looked at already
+        const QList<R> later{R{13, 7000}, R{12, 5000}, R{10, 4500}, R{11, 4000}};
+        fresh = crash::newExitRecords(later, &seen);
+        check(fresh == QList<int>{0, 2}, QStringLiteral("... a record that came in late with an earlier time is still new (the newest time alone lost it)"),
+              said(fresh, seen));
+        fresh = crash::newExitRecords(later, &seen);
+        check(fresh.isEmpty() && seen.size() == 4, QStringLiteral("... the same records again: none is new"), said(fresh, seen));
+        // an older program's file holds one number, the time of the newest end it had looked at
+        QStringList old{QStringLiteral("5000")};
+        fresh = crash::newExitRecords({R{13, 7000}, R{12, 5000}, R{11, 4000}}, &old);
+        check(fresh == QList<int>{0} && old.size() == 3, QStringLiteral("... an older program's file: what it had looked at stays seen"),
+              said(fresh, old));
+    }
+
     check(w.isVisible() && w.project(), QStringLiteral("the window and the project are still there"));
     w.closeProject();
     std::printf("%d failure(s)\n", failures);

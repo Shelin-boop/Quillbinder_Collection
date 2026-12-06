@@ -19,6 +19,31 @@ bool g_termSaveFailed = false;
 void setTerminationSaveFailed() { g_termSaveFailed = true; }
 bool terminationSaveFailed() { return g_termSaveFailed; }
 
+QList<int> newExitRecords(const QList<ExitRecord> &ends, QStringList *seen)
+{
+    qint64 until = -1; // an older program's file: the time of the newest end it had looked at
+    QStringList keys;
+    for (const QString &line : *seen) {
+        const QString l = line.trimmed();
+        if (l.isEmpty())
+            continue;
+        if (l.contains(QLatin1Char('-')))
+            keys << l;
+        else
+            until = qMax(until, l.toLongLong());
+    }
+    QList<int> fresh;
+    QStringList now;
+    for (int i = 0; i < ends.size(); ++i) {
+        const QString key = QString::number(ends.at(i).pid) + QLatin1Char('-') + QString::number(ends.at(i).timestamp);
+        now << key;
+        if (!keys.contains(key) && ends.at(i).timestamp > until)
+            fresh << i;
+    }
+    *seen = now;
+    return fresh;
+}
+
 Report readHeader(const QString &file)
 {
     Report r;
