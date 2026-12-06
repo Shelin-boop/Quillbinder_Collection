@@ -271,19 +271,17 @@ run_app() { # <seconds> <log file on the device> <arguments...>
   elif [ $seen -eq 1 ]; then echo ended; else echo "no start"; fi
 }
 EXTRA_ENV=(); WATCH_NEEDS=""; WATCH_DIR=""
-# The add-on Translation and Proofreading for this tablet's processor and one of its models (case A-A01, needs "T").
-# Android 0.92.0: the package the workflow's build job made from addons/translation-proofreading
-# (packaging/android/android-translator.sh x86_64; QB_ST_ADDON_FILE), and the model from this repository's release
-# models-1. Without QB_ST_ADDON_FILE the package is fetched from QB_ST_ADDON_URL and checked against its SHA256SUMS.
-# Put where the case looks (QB_CS_SOURCE: addons/, models/), once.
+# The add-on Translation Helper for this tablet's processor (case A-A01, needs "T"). Android 0.92.0: the package the
+# workflow's build job made from addons/translation-proofreading (packaging/android/android-translator.sh x86_64;
+# QB_ST_ADDON_FILE); no model since F1 (2.0's models are a real-model check). Without QB_ST_ADDON_FILE the package is
+# fetched from QB_ST_ADDON_URL and checked against its SHA256SUMS. Put where the case looks (QB_CS_SOURCE: addons/), once.
 ADDON_BASE=${QB_ST_ADDON_URL:-}
-MODEL_BASE=${QB_ST_MODEL_URL:-https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/models-1}
 provided=""
 provide_addon() {
   [ -n "$provided" ] && return 0
   provided=tried
   local d=/tmp/qbst-addon f pkg="translation-proofreading-android-$ABI.qbpkg" got=no
-  rm -rf "$d"; mkdir -p "$d/models/opus-mt-de-en"
+  rm -rf "$d"; mkdir -p "$d"
   if [ -n "${QB_ST_ADDON_FILE:-}" ] && [ -f "$QB_ST_ADDON_FILE" ]; then
     cp "$QB_ST_ADDON_FILE" "$d/$pkg" && got=yes
   elif [ -n "$ADDON_BASE" ] && curl -fsSL --retry 2 -o "$d/$pkg" "$ADDON_BASE/$pkg" && curl -fsSL --retry 2 -o "$d/SUMS" "$ADDON_BASE/SHA256SUMS-android.txt" \
@@ -293,12 +291,10 @@ provide_addon() {
   if [ "$got" = yes ]; then
     "$ADB" shell mkdir -p "$DEV/source/addons" "$DEV/source/models" > /dev/null 2>&1
     "$ADB" push "$d/$pkg" "$DEV/source/addons/" > /dev/null 2>&1
-    for f in config.json MODEL-LICENSE.txt model.bin shared_vocabulary.json source.spm target.spm; do
-      curl -fsSL --retry 2 -o "$d/models/opus-mt-de-en/opus-mt-de-en--$f" "$MODEL_BASE/opus-mt-de-en--$f" || { say "add-on: the model file $f could not be fetched"; return 1; }
-    done
-    "$ADB" push "$d/models/opus-mt-de-en" "$DEV/source/models/" > /dev/null 2>&1
+    # (F1, item 160: Translation Helper 2.0 has no OPUS-MT models any more; A-A01 checks its options and its panel, and a
+    # translation with one of its models is a real-model check, item 162: no model is put on the tablet)
     provided=yes
-    say "add-on: $pkg and the model opus-mt-de-en put on the tablet ($(mins))"
+    say "add-on: $pkg put on the tablet ($(mins))"
   else
     say "add-on: $pkg is not there (QB_ST_ADDON_FILE '${QB_ST_ADDON_FILE:-}', QB_ST_ADDON_URL '$ADDON_BASE')"
   fi

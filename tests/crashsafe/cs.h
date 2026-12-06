@@ -10,6 +10,7 @@
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "text/Tables.h"
+#include "tools/ToolApi.h"
 
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -159,6 +160,10 @@ void formatQuestionLater(int ms, const QString &path);
 void installMessageCounter();          // G6: qFatal / qCritical and the listed warnings fail
 void finishMessages();                 // writes the counts, fails the case on G6
 void checkCleanWindows(QWidget *main); // G5
+// F1 (item 160): the plug-in object of a writing tool. On Android a cast from the tool's interface to its QObject fails across the
+// libraries (the interface is defined in a header only: each library has its own type information), so the object the plug-in
+// loader gave is taken there (PluginManager::toolObject), as the program does (ToolHost)
+QObject *toolObjectOf(tools::ToolInterface *t);
 
 // ---------------------------------------------------------------- the writer's text (AT) and typing (TM)
 QStringList atParagraphs(quint32 seed, int words, bool german = false);
@@ -180,7 +185,9 @@ struct GateResult {
 };
 // Sends keys from outside (tests/crashsafe/sender.py through XTest) into the focused editor for
 // `seconds` with the profile ("slow", "fast"), measures key-to-screen, compares the text.
-GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const QString &label);
+// asCheck false (F1, S-D05's speed ramp): the result is a note, not a check; the caller judges it (a step above the speed that
+// holds ends the ramp and is no failure)
+GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const QString &label, bool asCheck = true);
 // the app: notes when key presses are handled and when the editor's viewport is painted
 class CsApp : public QApplication
 {

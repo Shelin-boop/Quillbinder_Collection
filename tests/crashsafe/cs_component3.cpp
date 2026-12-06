@@ -1211,7 +1211,16 @@ void caseC31()
     const QString dir = ctx().work + QStringLiteral("/locks");
     QDir().mkpath(dir);
     const qint64 stale = 60;
+    // a running program here: the process that started this one. On Android an app sees no process of another app (its parent
+    // is the system's zygote, which kill() and /proc do not show it), and its own process is "ours" by the rule (the run of
+    // ba20b9a): a stand-in id that this case's look at processes counts as running
+#ifdef Q_OS_ANDROID
+    const qint64 running = 424242;
+    auto alive = [running](qint64 pid) { return pid == running || plat::alive(pid); };
+#else
+    const qint64 running = ::getppid();
     auto alive = [](qint64 pid) { return plat::alive(pid); };
+#endif
     auto lockText = [](const QString &device, qint64 pid, const QString &instance, const QDateTime &aliveAt) {
         return QStringLiteral("%1 %2\ndevice=%1\nuser=writer\ninstance=%3\nprogram=Quillbinder test\nopened=%4\nalive=%5\n")
             .arg(device)
@@ -1226,13 +1235,6 @@ void caseC31()
         LockState want;
     };
     const QString here = deviceName();
-    // a running program here: the process that started this one; on Android an app sees no process of another app (its
-    // parent is the system's zygote, which kill() and /proc do not show it), so its own process stands for it
-#ifdef Q_OS_ANDROID
-    const qint64 running = QCoreApplication::applicationPid();
-#else
-    const qint64 running = ::getppid();
-#endif
     const QList<Row> rows = {
         {QStringLiteral("no lock"), QByteArray(), LockState::None},
         {QStringLiteral("another window here (a running program)"), lockText(here, running, QStringLiteral("other-instance"), now), LockState::OtherWindow},

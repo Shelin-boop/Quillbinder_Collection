@@ -1272,7 +1272,7 @@ QObject *speechTool()
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("speech-transcription"))
-            return dynamic_cast<QObject *>(t);
+            return toolObjectOf(t);
     return nullptr;
 }
 bool callBool(QObject *o, const char *slot)

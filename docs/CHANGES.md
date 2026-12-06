@@ -54,7 +54,11 @@ Manual in the program) describes every function.
   and leaves that part out. The system test's lock case (C-31) takes the app's own process as the running program on a
   tablet (an app sees no other app's process), its writing-tools case (S-A02) closes a tool's own window after its
   picture, and its cases of the upright small interface (S-S01, S-S03) turn the tablet's screen instead of resizing a window
-  that fills it. Every timing gate of v0605 takes the emulator's time factor on the tablet (its right-click menu's did). A suite now checks the system's own memory readers on every system (item 115: on Android, ActivityManager).
+  that fills it. Every timing gate of v0605 takes the emulator's time factor on the tablet (its right-click menu's did).
+  The system test's cases find a writing tool's object as the program does on Android (the speech cases S-R01, S-R05,
+  S-R06 and U-23 did not find the loaded tool there); the speed ramp S-D05 no longer counts the step that ends it as a failed
+  check; A-A01 checks Translation Helper 2.0 (its models, its panel in the inspector) instead of 1.x. A failing Windows
+  suite's text is now really printed into the job's log (it was read from a folder that had been packed away). A suite now checks the system's own memory readers on every system (item 115: on Android, ActivityManager).
 - Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
   sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
   emulated tablet. Three checks that failed on Windows or the tablet only because of how they were set up were corrected

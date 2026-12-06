@@ -175,15 +175,13 @@ QString madePackage(const QString &platformName, const QString &kind)
 void caseAA01()
 {
     if (variant() == QLatin1String("loaded")) {
-        // ---- the add-on installed by A-A01 is loaded at this start; a model from a folder; a German sentence translated
+        // ---- the add-on installed by A-A01 is loaded at this start: its options section and its panel (F1: Translation Helper 2.0)
         MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
         if (!w->project())
             return;
         QAction *win = action(w, QStringLiteral("tool:translation-proofreading.window"));
         check(win != nullptr, QStringLiteral("the add-on is loaded at the next start: its command is in the menu"));
-        const QString models = extraDir() + QStringLiteral("/models/opus-mt-de-en");
-        if (!win || !QFileInfo::exists(models + QStringLiteral("/opus-mt-de-en--model.bin"))) {
-            note(QStringLiteral("(no model files for the check: %1)").arg(models));
+        if (!win) {
             finishProject(w);
             dropWindow(w);
             return;
@@ -193,64 +191,38 @@ void caseAA01()
             check(toolhost::Host::extension(t) != nullptr, QStringLiteral("the add-on's tool interface 1.1 is reached (its options section, its buttons)"));
             fact(QStringLiteral("A-A01 the add-on's options page"), t->optionsPage());
         }
-        // File > Options, the add-on's section: the model from a folder
-        bool took = false;
-        withModal<QDialog>(1200, [&took, models](QDialog *d) {
-            QPushButton *dl = d->findChild<QPushButton *>(QStringLiteral("tpDownload:opus-mt-de-en"));
-            if (dl && dl->parentWidget()) {
+        // F1 (item 160): Translation Helper 2.0 has language models of its own catalog (Qwen3 1.7B and 4B, more than 1 GB each)
+        // instead of OPUS-MT, and its command opens its tab in the inspector; the case checked 1.x (the run of ba20b9a). Its
+        // section in File > Options lists the catalog's first model with Download and From Folder
+        bool listed = false;
+        QString seen;
+        withModal<QDialog>(1200, [&listed, &seen](QDialog *d) {
+            if (QPushButton *dl = d->findChild<QPushButton *>(QStringLiteral("tpDownload:qwen3-1.7b")); dl && dl->parentWidget()) {
                 for (QPushButton *b : dl->parentWidget()->findChildren<QPushButton *>())
-                    if (b->text().startsWith(QLatin1String("From Folder"))) {
-                        fileDialogLater(400, models);
-                        b->click();
-                        settle(15000);
-                        took = true;
-                        break;
-                    }
+                    if (b->text().startsWith(QLatin1String("From Folder")))
+                        listed = true;
             }
+            for (QPushButton *b : d->findChildren<QPushButton *>())
+                if (b->objectName().startsWith(QLatin1String("tpDownload:")))
+                    seen += b->objectName().mid(11) + QLatin1Char(' ');
             shot(d, QStringLiteral("addon-options"));
             d->accept();
         });
         toolhost::host().showOptions(QStringLiteral("translation-proofreading"));
         settle(1500);
-        check(took, QStringLiteral("the model is taken from a folder in the add-on's options"));
-        // the window: translate
+        check(listed, QStringLiteral("the add-on's options list its models with Download and From Folder (2.0: Qwen3 1.7B first)"), seen);
+        // the command: the add-on's panel in the inspector (2.0; 1.x opened a window)
         win->trigger();
         settle(1500);
         QWidget *panel = nullptr;
         for (QWidget *tl : QApplication::topLevelWidgets())
-            if (QWidget *p = tl->findChild<QWidget *>(QStringLiteral("tpWindowPanel")))
-                panel = p;
-        check(panel != nullptr, QStringLiteral("the add-on's window opens"));
+            for (const char *name : {"tpInspectorPanel", "tpWindowPanel"})
+                if (QWidget *p = tl->findChild<QWidget *>(QString::fromLatin1(name)); p && p->isVisible() && !panel)
+                    panel = p;
+        check(panel != nullptr, QStringLiteral("the add-on's command opens its panel (2.0: in the inspector)"));
         if (panel) {
-            // (Android 0.93.2: since 1.3 the add-on translates both ways; the model given is German to English, and
-            // the last "Translate ..." entry, English to German, had none: run 45557268944)
-            if (auto *task = panel->findChild<QComboBox *>(QStringLiteral("tpTask"))) {
-                int pick = -1;
-                for (int i = 0; i < task->count(); ++i)
-                    if (task->itemText(i).contains(QLatin1String("German to English")))
-                        pick = i;
-                for (int i = 0; pick < 0 && i < task->count(); ++i)
-                    if (task->itemText(i).contains(QLatin1String("ranslat")))
-                        pick = i;
-                if (pick >= 0)
-                    task->setCurrentIndex(pick);
-            }
-            auto *in = panel->findChild<QPlainTextEdit *>(QStringLiteral("tpInput"));
-            auto *out = panel->findChild<QTextEdit *>(QStringLiteral("tpOutput"));
-            auto *go = panel->findChild<QAbstractButton *>(QStringLiteral("tpGo"));
-            if (in && out && go) {
-                in->setPlainText(QStringLiteral("Das Haus ist alt und das Wetter ist schön."));
-                QElapsedTimer t;
-                t.start();
-                go->click();
-                waitFor([out] { return !out->toPlainText().trimmed().isEmpty(); }, 180000);
-                const QString got = out->toPlainText().simplified();
-                fact(QStringLiteral("A-A01 the translation on the tablet"), QStringLiteral("%1 (%2 s)").arg(got.left(160)).arg(t.elapsed() / 1000));
-                check(got.contains(QLatin1String("house"), Qt::CaseInsensitive) && got.contains(QLatin1String("weather"), Qt::CaseInsensitive),
-                      QStringLiteral("the add-on translates a German sentence on the tablet (OPUS-MT, the engine with Ruy)"), got.left(200));
-            } else {
-                check(false, QStringLiteral("the add-on's window has its input, output and button"));
-            }
+            // translating needs one of 2.0's models (more than 1 GB): a real-model check on the tablet (item 162), not this case
+            note(QStringLiteral("(a translation on the tablet needs a model of Translation Helper 2.0: a real-model check, item 162)"));
             shot(panel->window(), QStringLiteral("addon-window"));
             // Known program defect (found here 2026-11-16 with valgrind, recorded for a Linux job): the main window's
             // undo watcher (MainWindowUndo.cpp) keeps a "destroyed" connection to the field that had the keyboard last;

@@ -743,6 +743,7 @@ void caseSS01()   // switching on and off restores the window
         // F1 (item 160): an app's window fills the screen: the upright window is the tablet turned (a resize was not kept,
         // and the panes' sizes taken before the turn differed from those after it)
         check(plat::turnScreen(w, upright), QStringLiteral("%1: (the tablet is turned %1)").arg(what), QStringLiteral("%1 x %2").arg(w->width()).arg(w->height()));
+        settle(800);   // (the panes take their places after the turn)
 #else
         w->resize(upright ? QSize(1080, 1920) : QSize(1280, 800));
 #endif
@@ -778,7 +779,17 @@ void caseSS01()   // switching on and off restores the window
         settle(700);
 #endif
         check(!w->smallInterface() && !w->smallBar()->isVisible() && w->menuBar()->isVisible() == menu, QStringLiteral("%1: off: the menu bar is back").arg(what));
-        check(w->paneSplitter()->sizes() == split && w->sideSplitter()->sizes() == side, QStringLiteral("%1: the panes have the sizes they had").arg(what));
+        auto sizesText = [](const QList<int> &a, const QList<int> &b) {
+            QStringList x, y;
+            for (int v : a)
+                x << QString::number(v);
+            for (int v : b)
+                y << QString::number(v);
+            return x.join(QLatin1Char(',')) + QStringLiteral(" / ") + y.join(QLatin1Char(','));
+        };
+        check(w->paneSplitter()->sizes() == split && w->sideSplitter()->sizes() == side, QStringLiteral("%1: the panes have the sizes they had").arg(what),
+              QStringLiteral("before %1; after %2 (window %3 x %4)").arg(sizesText(split, side), sizesText(w->paneSplitter()->sizes(), w->sideSplitter()->sizes()))
+                  .arg(w->width()).arg(w->height()));
         check(barsShown(w) == bars, QStringLiteral("%1: the same toolbars are shown").arg(what));
         check(w->saveState() == state, QStringLiteral("%1: the window's saved state is the same").arg(what));
         shot(w, QStringLiteral("s01-%1-off").arg(what));

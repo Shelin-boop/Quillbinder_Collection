@@ -554,12 +554,15 @@ void caseSD05()
         endOf(e);
         int keeps = 0;
         for (int wpm : steps) {
-            const int before = ctx().failures;
-            const GateResult r = typingGate(e, QStringLiteral("wpm%1").arg(wpm), 20, QStringLiteral("S-D05 ") + s.what);
+            // (F1, item 160: the gate's own check counted the step that ends the ramp as a failed check (the emulated tablet keeps
+            // pace up to 120 to 200 WPM), though the ramp meant to count only lost keys at its first speed: the ramp judges)
+            const GateResult r = typingGate(e, QStringLiteral("wpm%1").arg(wpm), 20, QStringLiteral("S-D05 ") + s.what, false);
             if (r.result == QLatin1String("Fail")) {
                 if (!r.textOk && keeps > 0)
                     note(QStringLiteral("lost keys at %1 WPM, above the last speed that held (%2 WPM)").arg(wpm).arg(keeps));
-                ctx().failures = before + (r.textOk ? 0 : (keeps == 0 ? 1 : 0));   // the breaking step ends the ramp; lost keys below it fail
+                // the breaking step ends the ramp; lost keys at the first speed fail (as the ramp counted them before)
+                if (keeps == 0 && !r.textOk)
+                    check(false, QStringLiteral("S-D05 %1: no key lost at %2 WPM").arg(s.what).arg(wpm), r.line);
                 break;
             }
             keeps = wpm;

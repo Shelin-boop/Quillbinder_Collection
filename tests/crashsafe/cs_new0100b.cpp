@@ -86,7 +86,7 @@ QObject *toolOf(const QString &id)
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == id)
-            return dynamic_cast<QObject *>(t);
+            return toolObjectOf(t);
     return nullptr;
 }
 

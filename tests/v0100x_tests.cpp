@@ -128,6 +128,7 @@ int main(int argc, char **argv)
         QFile pid(dir + QStringLiteral("/pid"));
         check(pid.open(QIODevice::ReadOnly) && pid.readAll().trimmed().toLongLong() == QCoreApplication::applicationPid(),
               QStringLiteral("161: the service's process writes its process id first"));
+        pid.close();   // (Windows cannot remove a file that is open: the folder is emptied below)
         check(line.startsWith(QLatin1String("ERROR ")) && code == 1 && !QFile::exists(r.fileName()),
               QStringLiteral("... runs the check of the request once (the request is gone) and answers with its reason"), line);
         QString got;
@@ -141,7 +142,6 @@ int main(int argc, char **argv)
               QStringLiteral("... no process id yet: the service is starting"));
         check(Check::serviceState(dir, 61000, &got) == Check::ServiceState::NotStarted,
               QStringLiteral("... no process id after a minute: the service did not start"));
-        pid.close();
         pid.open(QIODevice::WriteOnly);
         pid.write(QByteArray::number(QCoreApplication::applicationPid()));
         pid.close();
