@@ -890,6 +890,15 @@ void StickyNotes::onEditorChanged()
         m_anchors.clear();
         m_doc = v.documentId;
         m_textDoc = doc;
+        // the document's own signal: a change of its text moves the places at once (the program's editorChanged() comes too)
+        disconnect(m_textChanges);
+        if (doc)
+            m_textChanges = connect(doc, &QTextDocument::contentsChanged, this, [this] {
+                if (m_anchors.isEmpty())
+                    return;
+                recordAnchors(false);
+                m_anchorTimer.start();
+            });
         syncCards();
         resolveAnchors();
     } else if (doc && !m_anchors.isEmpty()) {

@@ -40,6 +40,7 @@
 #include <QTextDocumentFragment>
 #include <QTextImageFormat>
 #include <QSettings>
+#include <QPointer>
 #include <QScrollBar>
 #include <QToolBar>
 #include <QToolButton>
@@ -164,8 +165,15 @@ public:
         connect(&theme::Notifier::instance(), &theme::Notifier::changed, this, notify); // its look (a theme, light or dark)
         for (EditorPane *pane : panes) {
             pane->installEventFilter(this);
-            connect(pane, &EditorPane::currentItemChanged, this, notify);
-            connect(pane, &EditorPane::viewChanged, this, notify);
+            TextColumnView *view = pane->textView();
+            // (a document shown anew has new editors; the one the view counts as active is followed also when it never got
+            // the focus, as on a tablet: item 170, found by the Android suites)
+            auto refollow = [this, view, notify] {
+                follow(view, view->activeEditor());
+                notify();
+            };
+            connect(pane, &EditorPane::currentItemChanged, this, refollow);
+            connect(pane, &EditorPane::viewChanged, this, refollow);
             connect(pane, &EditorPane::activated, this, notify);
             TextColumnView *tv = pane->textView();
             tv->viewport()->installEventFilter(this);
@@ -198,12 +206,16 @@ private:
     // the text of a view's active editor: its changes move what is attached to it
     void follow(TextColumnView *tv, TextEditor *e)
     {
+        if (m_doc.value(tv) == (e ? e->document() : nullptr) && e)
+            return;
         disconnect(m_text.value(tv));
+        m_doc.insert(tv, e ? e->document() : nullptr);
         if (e)
             m_text.insert(tv, connect(e->document(), &QTextDocument::contentsChanged, this,
                                       [] { toolhost::host().notifyEditorChanged(); }));
     }
     QHash<TextColumnView *, QMetaObject::Connection> m_text;
+    QHash<TextColumnView *, QPointer<QTextDocument>> m_doc;
 };
 } // namespace
 

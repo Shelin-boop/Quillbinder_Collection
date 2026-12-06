@@ -177,6 +177,7 @@ private:
     QSet<QString> m_dirty;
     QString m_doc;                         // the document the anchors belong to
     QPointer<QTextDocument> m_textDoc;
+    QMetaObject::Connection m_textChanges; // the shown document's changes: its text notes' places follow at once
     QPointer<Placer> m_placer;
     QPointer<QWidget> m_area;
     QTimer m_saveTimer;
