@@ -37,8 +37,10 @@
 
 #include <QDateTime>
 #include <QHash>
+#include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QVector>
 #include <functional>
 #include <memory>
 
@@ -140,6 +142,38 @@ OpenResult open(const QString &scrivPath, QString *error);
 
 // Called by Project::save for a project in Scrivener format (quick: by Project::autosave).
 bool sync(Project *p, QString *error, bool quick = false);
+
+// F1 (item 155): the quick sync of the automatic save in two halves. planSync() decides in the window's thread what changed
+// and makes the bytes (write() with its file writes kept back); runPlan() then writes them, brings the .scriv's fingerprint up
+// to date and writes the sync state, in any one thread (Project: a thread of its own). A sync that needs the disk as it is
+// after its writes while it decides (a file copied or removed, the .scrivx's stamp) writes what it kept back at once and goes
+// on as before: then nothing is left for runPlan.
+struct SyncPlan {
+    struct Op {
+        QString path;
+        QByteArray data;
+        QString stateKey;   // the entry of SyncState::theirs its write sets ("" none)
+        bool remove = false; // the file is removed (no data)
+    };
+    QVector<Op> ops;
+    bool collecting = true;   // writes are kept back
+    int done = 0;             // ops written
+    bool ok = true;
+    QString error;
+    // what runPlan does after the writes
+    QString scrivDir, scrivxSha, stateFile;
+    QString scrivxFile;   // the .scrivx written: its stamp and checksum go into the state after its write
+    QSet<QString> touched;
+    bool clearFingerprint = false;
+    SyncState state;    // after the write (its fingerprint is set by runPlan)
+    SyncState before;   // as it was: a failed write leaves what it did not write as it was here
+    SyncState *live = nullptr;   // (while deciding: the state write() changes)
+};
+// false: the sync failed while deciding. *plan: set when its writes wait for runPlan (nothing set: all is done)
+bool planSync(Project *p, QString *error, std::shared_ptr<SyncPlan> *plan);
+void runPlan(SyncPlan &plan);
+// (for the checks) runs at the start of every runPlan(): a check holds the thread there
+void setPlanHold(std::function<void()> hold);
 
 // Switch the open project to Scrivener format: a working copy of it is made and
 // written to scrivDir (which must not exist yet). The original project folder

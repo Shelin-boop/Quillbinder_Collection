@@ -530,6 +530,8 @@ QString notOnThisPlatform(const QString &caseId)
         // (F1, item 161: on Android the check runs in the app's service of a process of its own; its files and states are
         // checked by v0100x on every system)
         {QStringLiteral("S-R07"), QStringLiteral("the model files of the case are read by the fake AI engine, a test library of the Linux build, which the tablet's app does not carry")},
+        // (F1) the build's own Speech Transcription folder and the fake AI engine (QB_SPEECH_DIR, tests/crashsafe_tests.cpp): item 162
+        {QStringLiteral("S-R06"), QStringLiteral("it runs Speech Transcription of the Linux build's folder with the fake AI engine, which the tablet's app does not carry (item 162)")},
         // (S-S03 runs since F1: the case turns the tablet's screen, plat::turnScreen)
     };
     // (Android 0.100.0) the Read Aloud and model cases rest on the fake AI engine, a test library of the Linux build

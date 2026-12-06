@@ -1197,7 +1197,8 @@ std::unique_ptr<Project> ScrivenerImporter::importProject(const QString &path, c
     // project was handed on as imported, without the reason; now the caller gets no project and the reason, with
     // the folder that was left
     QString why;
-    if (!p->save(&why)) {
+    // F1 (item 155): written by a thread of its own, the window's events going on (a large project took more than 10 s)
+    if (!p->saveInThread(&why)) {
         if (error)
             *error = QObject::tr("The imported project could not be saved: %1\n\nWhat was written so far is in %2. "
                                  "Nothing was changed in the Scrivener project.")

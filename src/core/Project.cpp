@@ -35,6 +35,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QTextStream>
+#include <QEventLoop>
 #include <QThread>
 #include <QTimer>
 #include <QXmlStreamReader>
@@ -130,6 +131,14 @@ struct Project::WriteJob {
     quint64 serial = 0; // m_changeSerial when the bytes were made
 };
 
+// F1 (item 155): the writes of a quick .scriv sync, after the working copy's (scrivener::SyncPlan)
+struct Project::ScrivWriteJob {
+    std::shared_ptr<scrivener::SyncPlan> plan;
+    QThread *thread = nullptr;
+    timing::Laps laps;
+    bool writersChanges = false;
+};
+
 Project::Project(QObject *parent) : QObject(parent)
 {
     m_saveTimer.setSingleShot(true);
@@ -153,6 +162,12 @@ Project::~Project()
         m_write->thread->wait();
         delete m_write->thread;
         m_write.reset();
+    }
+    if (m_scrivWrite) {
+        savebatch::removeWriter(&m_scrivWrite);
+        m_scrivWrite->thread->wait();
+        delete m_scrivWrite->thread;
+        m_scrivWrite.reset();
     }
     if (m_follower)
         collab::gate().detach(m_follower);
@@ -1344,6 +1359,38 @@ bool Project::save(QString *error)
     return ok;
 }
 
+bool Project::saveInThread(QString *error)
+{
+    QCoreApplication *app = QCoreApplication::instance();
+    // (a project in Scrivener format: its .scriv's full sync stays in this thread, as for save())
+    if (!app || QThread::currentThread() != app->thread() || writing() || !scrivenerPath.isEmpty())
+        return save(error);
+    QString why;
+    QString failed;
+    bool wasFailure = false;
+    const QMetaObject::Connection told = connect(this, &Project::saveFailed, this, [&](const QString &e) {
+        wasFailure = true;
+        failed = e;
+    });
+    bool ok = saveImpl(&why, false, true);
+    if (ok && m_write) {
+        // the writer thread runs; finishWrite() follows its end (the "Saved" steps, the failure's signal)
+        QEventLoop loop;
+        connect(m_write->thread, &QThread::finished, &loop, &QEventLoop::quit, Qt::QueuedConnection);
+        if (!m_write->thread->isFinished())
+            loop.exec(QEventLoop::ExcludeUserInputEvents);
+        waitForWrite();
+        ok = !wasFailure && !m_lastSaveFailed;
+        why = failed;
+    }
+    disconnect(told);
+    if (error)
+        *error = why;
+    else if (!ok && !wasFailure)   // (as save(): a failure is told once)
+        emit saveFailed(why);
+    return ok;
+}
+
 // Where a save runs: docs/design-decisions.md, entry 10. `background`: the automatic save of the timers, whose files are
 // written by a thread of its own (finishWrite() then does the rest here)
 bool Project::saveImpl(QString *error, bool quick, bool background)
@@ -1454,7 +1501,7 @@ bool Project::saveImpl(QString *error, bool quick, bool background)
     return afterCommit(ok, quick, writersChanges, laps, error);
 }
 
-bool Project::afterCommit(bool ok, bool quick, bool writersChanges, timing::Laps &laps, QString *error)
+bool Project::afterCommit(bool ok, bool quick, bool writersChanges, timing::Laps &laps, QString *error, bool deferScriv)
 {
     for (const QString &kept : savebatch::takeKeptAside())
         emit conflictKept(QString(), tr("temporary file of an earlier save"), kept, false);
@@ -1462,8 +1509,35 @@ bool Project::afterCommit(bool ok, bool quick, bool writersChanges, timing::Laps
         writeUiState();
     laps.lap("project file");
     // a project in Scrivener format: the .scriv gets what changed (the autosave: quickly)
-    if (ok && !scrivenerPath.isEmpty() && !scrivener::sync(this, error, quick))
-        ok = false;
+    if (ok && !scrivenerPath.isEmpty()) {
+        if (deferScriv && quick) {
+            // F1 (item 155): decided and made into bytes here; its files are written by a thread of their own, and
+            // finishScrivWrite() ends the save ("Saved" or the failure)
+            std::shared_ptr<scrivener::SyncPlan> plan;
+            if (!scrivener::planSync(this, error, &plan)) {
+                ok = false;
+            } else if (plan) {
+                laps.lap("scrivener decided");
+                auto job = std::make_unique<ScrivWriteJob>();
+                job->plan = plan;
+                job->laps = laps;
+                job->writersChanges = writersChanges;
+                scrivener::SyncPlan *pl = plan.get();
+                job->thread = QThread::create([pl] {
+                    failure::clear();
+                    scrivener::runPlan(*pl);
+                });
+                job->thread->setObjectName(QStringLiteral("qb-scriv-writer"));
+                connect(job->thread, &QThread::finished, this, [this] { finishScrivWrite(); });
+                m_scrivWrite = std::move(job);
+                savebatch::addWriter(&m_scrivWrite, scrivenerPath, [this] { waitForWrite(); });
+                m_scrivWrite->thread->start();
+                return true;
+            }
+        } else if (!scrivener::sync(this, error, quick)) {
+            ok = false;
+        }
+    }
     laps.lap("scrivener");
     laps.print(quick ? "autosave" : "save");
     m_failedWithoutChanges = !ok && !writersChanges;
@@ -1484,20 +1558,51 @@ void Project::waitForWrite()
 {
     if (m_write)
         finishWrite();
+    if (m_scrivWrite)
+        finishScrivWrite();
+}
+
+void Project::finishScrivWrite()
+{
+    if (!m_scrivWrite)
+        return;
+    std::unique_ptr<ScrivWriteJob> job = std::move(m_scrivWrite);
+    savebatch::removeWriter(&m_scrivWrite);
+    job->thread->wait();
+    job->thread->deleteLater();
+    job->laps.lap("scrivener written");
+    job->laps.print("autosave");
+    const bool ok = job->plan->ok;
+    if (!ok)
+        binderChangedSinceSync = true;   // (the .scrivx too, at the next save)
+    m_failedWithoutChanges = !ok && !job->writersChanges;
+    m_lastSaveFailed = !ok;
+    if (ok)
+        emit saved();
+    else
+        emit saveFailed(job->plan->error);
+    if (m_saveAgain) {
+        m_saveAgain = false;
+        QTimer::singleShot(0, this, [this] {
+            if (hasUnsavedChanges())
+                autosaveFromTimer();
+        });
+    }
 }
 
 void Project::autosaveFromTimer()
 {
-    if (m_write) {
+    if (writing()) {
         // a save came due while the last one still writes: it follows that one with the newest state
         m_saveAgain = true;
         m_saveTimer.stop();
         m_gapTimer.stop();
         return;
     }
-    // not for a shared project (its files are the service's), one in Scrivener format (the .scriv follows the save) or one
-    // whose journal would be encrypted (the writer thread writes it plain)
-    const bool background = m_backgroundWrites && !m_follower && scrivenerPath.isEmpty() && m_remoteApply == 0 && !m_leaving
+    // not for a shared project (its files are the service's) or one whose journal would be encrypted (the writer thread writes
+    // it plain). F1 (item 155): a project in Scrivener format too; its .scriv follows when the working copy's write is done
+    // (finishWrite, afterCommit), in the window's thread
+    const bool background = m_backgroundWrites && !m_follower && m_remoteApply == 0 && !m_leaving
                             && !collab::gate().active() && !vault::seals(journalFile());
     QString err;
     if (!saveImpl(&err, true, background))
@@ -1517,7 +1622,7 @@ void Project::finishWrite()
     // save writes the newest state; what it finds on the disk unchanged it marks as saved without writing it again)
     const bool counts = job->serial == m_changeSerial;
     QString err;
-    const bool ok = afterCommit(job->batch->finishCommit(&err, counts), true, job->writersChanges, job->laps, &err);
+    const bool ok = afterCommit(job->batch->finishCommit(&err, counts), true, job->writersChanges, job->laps, &err, true);
     job.reset();
     if (!ok) {
         emit saveFailed(err);

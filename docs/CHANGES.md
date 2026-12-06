@@ -13,6 +13,11 @@ Manual in the program) describes every function.
   disk, and up to 10 s now and then on GitHub's Windows machines). "Saved" shows once the files are on the disk; what you
   type meanwhile goes into the next save, which follows at once. File > Save, closing, quitting, a backup and Save As wait for
   a save still being written. A project in Scrivener format and a shared project save as before.
+- **Projects in Scrivener format** are now written as projects in Quillbinder format are: the automatic save writes the
+  working copy and then the files of the .scriv in threads of their own, so a slow disk no longer holds up typing; and opening
+  a large Scrivener project whose .scriv changed elsewhere writes its working copy while the window keeps answering (on
+  GitHub's Windows machines this took more than 10 s and showed as a program that does not respond). File > Save and closing
+  still write the .scriv at once.
 - **Profiles**: a profile renamed by a change of case only ("work" to "Work") could still be listed under its old name for a
   moment, when the file was written again within one tick of the disk's clock (Qt reads such a settings file again only when
   its size or its time changed). A profile file written again now always gets a later time.
@@ -29,6 +34,9 @@ Manual in the program) describes every function.
   anywhere else in the overview does; only a drag from the grip changes the size. On a tablet the grip is large, and a small
   overview was mostly grip, so a tap there did nothing. The grip now takes at most a third of a small overview's shorter side
   (at least 20 px), so it no longer covers the frame of the part shown.
+- **Android: audio and video in the editor** play now: the player looked for Qt's FFmpeg part where Linux keeps it, and on
+  Android Qt keeps its parts under other names in the app's own library folder, so every audio or video document said that
+  this part is missing. Found by a new case of the tablet test (A-M01).
 - **Android: Record only with the screen off** really goes on now. The recording ran in the window's part of the app, which
   Android's Qt stops while the app is away, even with the recording's notification shown: the sound of that time was lost
   (on the test tablet 8.5 s of 23.6 s were kept), and after 8 s without sound the recording could end as if the microphone

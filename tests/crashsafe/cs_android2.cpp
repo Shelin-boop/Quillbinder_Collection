@@ -50,8 +50,10 @@
 #include <QtEndian>
 
 #include <cmath>
-#include <csignal>
 #include <cstdlib>
+#ifndef Q_OS_WIN
+#include <csignal>   // (the planned crash of A-C01, a case of Android's own)
+#endif
 #include <random>
 
 #ifdef Q_OS_ANDROID
@@ -633,7 +635,9 @@ void caseAC01()
     } else {
         step(QStringLiteral("the planned crash: a fault in the program's code (SIGSEGV)"));
         settle(300);
+#ifndef Q_OS_WIN
         std::raise(SIGSEGV);
+#endif
         settle(3000);
     }
     check(false, QStringLiteral("the planned crash ended the app"));

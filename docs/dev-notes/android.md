@@ -42,6 +42,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   level and its own end sent back queued; v0100p checks on every system that a recording goes on while the window's thread
   sleeps. A-R01 checks the way to the engine only (no engine on the emulator); the reading on the processor is item 162 (F2).
   U-23 is on the platform list (its text is the fake engine's reading of the build's own test recording: item 162).
+- **Qt's media back end on Android** (A-M01): `QtPlayer::start` looked for `multimedia/libffmpegmediaplugin.so` in the library
+  paths; Qt for Android keeps its plug-ins flat in the app's library folder as `libplugins_multimedia_ffmpegmediaplugin_<ABI>.so`,
+  so audio and video never played on a tablet ("Qt's ffmpeg backend is missing"). It now looks for that name in the library
+  paths and in `ApplicationInfo.nativeLibraryDir`. The system test builds Media Playback's part (`QB_BUILD_MEDIA_PLUGIN=ON`,
+  `android-media.sh` into `addons-dist`). S-R06 is on the platform list with S-R07 (the build's speech folder and the fake engine).
 - **Android's permission questions**: `pm clear` takes the microphone and the notifications away, and Android's question
   about them is an activity of the permission controller over the app's task: the speech cases ran on with it shown, and the
   check afterwards then did not start (`am start` brought the question to the front, not the app; "no start"). The script

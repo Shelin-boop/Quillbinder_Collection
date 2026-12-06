@@ -32,6 +32,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QJsonArray>
+#include <QMutex>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
@@ -187,6 +188,12 @@ FingerprintCache &fingerprintCache()
     static FingerprintCache c;
     return c;
 }
+// F1 (item 155): runPlan() brings it up to date in a thread of its own
+QMutex &fingerprintMutex()
+{
+    static QMutex m;
+    return m;
+}
 
 QString fingerprintLine(const QString &scrivDir, const QFileInfo &fi)
 {
@@ -207,6 +214,7 @@ QString fingerprintOf(const QString &scrivxSha, QStringList lines)
 // cache does not hold this .scriv (then the folder is read)
 QString updatedFingerprint(const QString &scrivDir, const QSet<QString> &touched, const QString &scrivxSha)
 {
+    QMutexLocker lock(&fingerprintMutex());
     FingerprintCache &c = fingerprintCache();
     if (c.scrivDir != scrivDir)
         return QString();
@@ -229,7 +237,7 @@ QString updatedFingerprint(const QString &scrivDir, const QSet<QString> &touched
     return fingerprintOf(c.scrivxSha, c.lines.values());
 }
 
-bool writeFile(const QString &path, const QByteArray &data, QString *error)
+bool writeFileNow(const QString &path, const QByteArray &data, QString *error)
 {
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile f(path);
@@ -239,6 +247,79 @@ bool writeFile(const QString &path, const QByteArray &data, QString *error)
         return false;
     }
     return true;
+}
+
+// F1 (item 155): the plan of the quick sync being decided in this thread (planSync), whose writes are kept back
+thread_local SyncPlan *t_plan = nullptr;
+
+bool writeFile(const QString &path, const QByteArray &data, QString *error)
+{
+    if (SyncPlan *pl = t_plan) {
+        if (pl->collecting) {
+            pl->ops.append({path, data, QString()});
+            return true;
+        }
+        if (!pl->ok) {   // a write kept back failed: this sync stops, as it did at the write itself
+            if (error)
+                *error = pl->error;
+            return false;
+        }
+    }
+    return writeFileNow(path, data, error);
+}
+
+QString scrivxStamp(const QString &path);
+
+// whether the plan's write of the .scrivx is done (its stamp then belongs into the state, also after a later write failed)
+bool scrivxDone(const SyncPlan &pl)
+{
+    if (pl.scrivxFile.isEmpty())
+        return false;
+    for (int i = 0; i < pl.done && i < pl.ops.size(); ++i)
+        if (!pl.ops.at(i).remove && pl.ops.at(i).path == pl.scrivxFile)
+            return true;
+    return false;
+}
+
+// The sync being decided needs the disk as it is after its writes: what was kept back is written now, in order, and the rest
+// writes at once. A write that fails leaves its entry (and those of the writes after it) of the state as it was.
+void needDisk()
+{
+    SyncPlan *pl = t_plan;
+    if (!pl || !pl->collecting)
+        return;
+    pl->collecting = false;
+    for (; pl->done < pl->ops.size(); ++pl->done) {
+        const SyncPlan::Op &op = pl->ops.at(pl->done);
+        if (op.remove) {
+            QFile::remove(op.path);
+            continue;
+        }
+        if (writeFileNow(op.path, op.data, &pl->error))
+            continue;
+        pl->ok = false;
+        if (pl->live && scrivxDone(*pl)) {
+            pl->live->theirs.insert(QStringLiteral(".scrivx"), scrivxStamp(pl->scrivxFile));
+            pl->live->scrivxSha = sha1File(pl->scrivxFile);
+        }
+        pl->scrivxFile.clear();   // (else not written: the state keeps the .scrivx's entries as they were)
+        for (int j = pl->done; j < pl->ops.size() && pl->live; ++j) {
+            const QString &k = pl->ops.at(j).stateKey;
+            if (k.isEmpty())
+                continue;
+            if (pl->before.theirs.contains(k))
+                pl->live->theirs.insert(k, pl->before.theirs.value(k));
+            else
+                pl->live->theirs.remove(k);
+        }
+        break;
+    }
+    // the .scrivx's stamp waited for its write
+    if (pl->ok && pl->live && !pl->scrivxFile.isEmpty()) {
+        pl->live->theirs.insert(QStringLiteral(".scrivx"), scrivxStamp(pl->scrivxFile));
+        pl->live->scrivxSha = sha1File(pl->scrivxFile);
+        pl->scrivxFile.clear();
+    }
 }
 
 // size and time of the .scrivx (0.64: was it written elsewhere since this program read or wrote it?)
@@ -2309,6 +2390,7 @@ QString fingerprint(const QString &scrivDirIn)
         }
     }
     const QString result = fingerprintOf(c.scrivxSha, c.lines.values());
+    QMutexLocker lock(&fingerprintMutex());
     fingerprintCache() = std::move(c);
     return result;
 }
@@ -2518,6 +2600,8 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
     auto put = [&](const QString &uuid, const QString &name, const QByteArray &bytes) -> bool {
         if (!writeFile(data + uuid + QLatin1Char('/') + name, bytes, error))
             return false;
+        if (t_plan && t_plan->collecting && !t_plan->ops.isEmpty())
+            t_plan->ops.last().stateKey = uuid + QLatin1Char('/') + name;
         touched.insert(data + uuid + QLatin1Char('/') + name);
         ++rep.written;
         state.theirs.insert(uuid + QLatin1Char('/') + name, sha1(bytes));
@@ -2530,6 +2614,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
     auto drop = [&](const QString &uuid, const QString &name) {
         const QString path = data + uuid + QLatin1Char('/') + name;
         if (QFile::exists(path)) {
+            needDisk();
             QFile::remove(path);
             touched.insert(path);
             textChanged = true;
@@ -2691,6 +2776,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             if (QFile::exists(src) && readFileBytes(src) != readFileBytes(target)) {
                 QDir().mkpath(dir);
                 QString why;
+                needDisk();
                 if (!safesave::copyFile(src, target, &why)) {
                     if (error)
                         *error = QObject::tr("Cannot copy %1 into the Scrivener project: %2").arg(src, why);
@@ -2701,8 +2787,10 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             }
             // a picture of another kind before it goes
             for (const QFileInfo &fi : QDir(dir).entryInfoList({QStringLiteral("card-image.*")}, QDir::Files))
-                if (fi.absoluteFilePath() != QFileInfo(target).absoluteFilePath() && QFile::exists(target))
+                if (fi.absoluteFilePath() != QFileInfo(target).absoluteFilePath() && QFile::exists(target)) {
+                    needDisk();
                     QFile::remove(fi.absoluteFilePath());
+                }
         }
         // the file of a picture, PDF, audio or video document (a quick write leaves it for the next full one)
         if (!quick && isMediaType(it->type)) {
@@ -2738,6 +2826,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                     // 0.65.0 (audit F05): copied beside the target, then renamed over it (before: deleted first, so a
                     // failed copy left the .scriv without the file)
                     QString why;
+                    needDisk();
                     if (!safesave::copyFile(src, target, &why)) {
                         if (error)
                             *error = QObject::tr("Cannot copy %1 into the Scrivener project: %2").arg(src, why);
@@ -2800,6 +2889,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                 if (theirThere && theirKnown && !theirSame && !keepTheirs(key, target)) {
                     ; // not kept: not removed either
                 } else {
+                    needDisk();
                     QFile::remove(target);
                     state.ours.remove(key);
                     state.theirs.remove(theirKey);
@@ -2830,6 +2920,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                 QDir().mkpath(scrivDir + QLatin1String("/Icons"));
                 // 0.65.0 (audit F25): replaced in one step, and a failure fails the sync (it was not looked at)
                 QString why;
+                needDisk();
                 if (!safesave::copyFile(src, target, &why)) {
                     if (error)
                         *error = QObject::tr("Cannot copy the icon %1 into the Scrivener project: %2").arg(n, why);
@@ -2874,6 +2965,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                 continue;
             const QString dir = data + uuid;
             if (QDir(dir).exists()) {
+                needDisk();
                 QDir(dir).removeRecursively();
                 ++rep.removed;
                 textChanged = true;
@@ -2883,6 +2975,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             checksumGroups.remove(uuid.toUpper());
             for (auto it = state.theirs.begin(); it != state.theirs.end();)
                 it = it.key().startsWith(uuid + QLatin1Char('/')) ? state.theirs.erase(it) : std::next(it);
+            needDisk();
             QDir(scrivDir + QLatin1String("/Snapshots/") + uuid + QLatin1String(".snapshots")).removeRecursively();
         }
         for (auto it = state.ours.begin(); it != state.ours.end();)
@@ -2937,6 +3030,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                 if (!d.isValid())
                     d = fi.lastModified(); // as the import dates a file whose name is no date
                 if (isGone(d)) {
+                    needDisk();
                     QFile::remove(fi.absoluteFilePath());
                     touched.insert(fi.absoluteFilePath());
                     ++rep.snapshotsRemoved;
@@ -2945,6 +3039,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
                 }
             }
             if (left == 0) {
+                needDisk();
                 QDir(sdir).removeRecursively();
                 continue;
             }
@@ -3068,11 +3163,19 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             scrivxSha = sha1(scrivxBytes);
             // Scrivener for Windows' copy of the binder (a ZIP of the .scrivx it saved last) is older than this one now.
             // 0.81.3: only then (it was removed at every write, also when nothing was written)
-            QFile::remove(scrivDir + QLatin1String("/Files/binder.autosave"));
+            if (t_plan && t_plan->collecting)
+                t_plan->ops.append({scrivDir + QLatin1String("/Files/binder.autosave"), QByteArray(), QString(), true});
+            else
+                QFile::remove(scrivDir + QLatin1String("/Files/binder.autosave"));
         }
         if (!binderKept && !rep.keepFailed.contains(QFileInfo(scrivx).fileName())) {
-            state.theirs.insert(QStringLiteral(".scrivx"), scrivxStamp(scrivx));
-            state.scrivxSha = sha1File(scrivx);
+            if (t_plan && t_plan->collecting && !scrivxSha.isEmpty()) {
+                // F1 (item 155): the .scrivx's stamp and checksum are taken after its write (runPlan)
+                t_plan->scrivxFile = scrivx;
+            } else {
+                state.theirs.insert(QStringLiteral(".scrivx"), scrivxStamp(scrivx));
+                state.scrivxSha = sha1File(scrivx);
+            }
             state.binder = QStringList(present.cbegin(), present.cend());
             state.binderKnown = true;
             state.meta = kMetaLevel;   // keywords, custom metadata, collections (0.81.2), bookmarks and targets (0.90.0)
@@ -3172,6 +3275,20 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             return false;
     }
     laps.lap("checksums");
+    if (t_plan && !t_plan->ok) {
+        if (error)
+            *error = t_plan->error;
+        return false;
+    }
+    if (t_plan && t_plan->collecting) {
+        // F1 (item 155): the fingerprint follows the writes kept back (runPlan)
+        t_plan->scrivDir = scrivDir;
+        t_plan->touched = touched;
+        t_plan->scrivxSha = scrivxSha;
+        t_plan->clearFingerprint = rep.keptTheirs > 0 || (quick && state.fingerprint.isEmpty());
+        laps.print("scrivener write (quick, decided)");
+        return true;
+    }
     QString fp = quick ? updatedFingerprint(scrivDir, touched, scrivxSha) : QString();
     if (fp.isEmpty())
         fp = fingerprint(scrivDir);
@@ -3837,7 +3954,69 @@ OpenResult open(const QString &path, QString *error)
     return res;
 }
 
-bool sync(Project *p, QString *error, bool quick)
+static bool syncImpl(Project *p, QString *error, bool quick, std::shared_ptr<SyncPlan> *planOut);
+
+bool sync(Project *p, QString *error, bool quick) { return syncImpl(p, error, quick, nullptr); }
+
+bool planSync(Project *p, QString *error, std::shared_ptr<SyncPlan> *plan)
+{
+    if (plan)
+        plan->reset();
+    return syncImpl(p, error, true, plan);
+}
+
+static std::function<void()> s_planHold;
+void setPlanHold(std::function<void()> hold) { s_planHold = std::move(hold); }
+
+void runPlan(SyncPlan &plan)
+{
+    if (s_planHold)
+        s_planHold();
+    for (; plan.done < plan.ops.size(); ++plan.done) {
+        const SyncPlan::Op &op = plan.ops.at(plan.done);
+        if (op.remove) {
+            QFile::remove(op.path);
+            continue;
+        }
+        if (!writeFileNow(op.path, op.data, &plan.error)) {
+            plan.ok = false;
+            break;
+        }
+    }
+    if (plan.ok && !plan.scrivxFile.isEmpty()) {
+        plan.state.theirs.insert(QStringLiteral(".scrivx"), scrivxStamp(plan.scrivxFile));
+        plan.state.scrivxSha = sha1File(plan.scrivxFile);
+    }
+    if (plan.ok) {
+        QString fp = updatedFingerprint(plan.scrivDir, plan.touched, plan.scrivxSha);
+        if (fp.isEmpty())
+            fp = fingerprint(plan.scrivDir);
+        if (plan.clearFingerprint)
+            fp.clear();
+        plan.state.fingerprint = fp;
+        if (!plan.state.save(plan.stateFile)) {
+            plan.ok = false;
+            plan.error = QObject::tr("Cannot write %1").arg(QDir::toNativeSeparators(plan.stateFile));
+        }
+        return;
+    }
+    // 0.64.2, as at a failed write before: what was written is recorded (each file's hash goes into the state only once it is
+    // written), what was not keeps its entry as it was; without a fingerprint the next opening reads the .scriv again
+    SyncState s = plan.before;
+    for (int i = 0; i < plan.done; ++i) {
+        const QString &k = plan.ops.at(i).stateKey;
+        if (!k.isEmpty())
+            s.theirs.insert(k, plan.state.theirs.value(k));
+    }
+    if (scrivxDone(plan)) {   // our own .scrivx is not taken for one written elsewhere
+        s.theirs.insert(QStringLiteral(".scrivx"), scrivxStamp(plan.scrivxFile));
+        s.scrivxSha = sha1File(plan.scrivxFile);
+    }
+    s.fingerprint.clear();
+    s.save(plan.stateFile);
+}
+
+static bool syncImpl(Project *p, QString *error, bool quick, std::shared_ptr<SyncPlan> *planOut)
 {
     if (p->scrivenerPath.isEmpty())
         return true;
@@ -3866,7 +4045,35 @@ bool sync(Project *p, QString *error, bool quick)
     st.load(stateFile(p));
     laps.lap("state read");
     WriteReport rep;
-    if (!write(p, p->scrivenerPath, st, &rep, error, quick)) {
+    std::shared_ptr<SyncPlan> plan;
+    if (planOut) {
+        plan = std::make_shared<SyncPlan>();
+        plan->before = st;
+        plan->live = &st;
+        plan->stateFile = stateFile(p);
+    }
+    t_plan = plan.get();
+    const bool wrote = write(p, p->scrivenerPath, st, &rep, error, quick);
+    t_plan = nullptr;
+    if (plan)
+        plan->live = nullptr;
+    if (plan && plan->collecting) {
+        // nothing was written yet: a failure while deciding leaves the state as it was
+        if (!wrote)
+            return false;
+        plan->state = st;
+        if (rep.keepFailed.isEmpty()) {
+            *planOut = plan;
+            return true;
+        }
+        runPlan(*plan);   // (as before: written, then the reason below)
+        if (!plan->ok) {
+            if (error)
+                *error = plan->error;
+            return false;
+        }
+        st = plan->state;
+    } else if (!wrote) {
         // 0.64.2: what was written before the failure is recorded (each file's hash goes into the state only once it
         // is written): without it the next save took this program's own files for changes made elsewhere
         st.save(stateFile(p));

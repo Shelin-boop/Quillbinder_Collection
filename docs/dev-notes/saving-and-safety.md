@@ -2,6 +2,30 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## F1: the Scrivener format in threads too (item 155's rest; suite `v064`, "a project in Scrivener format")
+
+- **Found**: with the working copy's write moved, Windows' system test (win-st/f1-155) still had 18 freeze reports, all in the
+  Scrivener format: the first save of a large .scriv read again at its opening (`ScrivenerImporter::importProject` ->
+  `Project::save`: `Batch::stageImpl` and `savebatch::replace` in the window's thread; S-E05, C-11, C-24) and one key 288 ms
+  late in S-D01's project in Scrivener format (its automatic save was not moved at all).
+- **The opening**: `Project::saveInThread` runs `saveImpl(.., background=true)` and waits for the writer thread in a local
+  `QEventLoop` with `ExcludeUserInputEvents` (timers, painting and the freeze watch's beat go on; no input), then
+  `waitForWrite()`. Only in the window's thread; otherwise, or while a write runs, it is `save()`.
+- **The automatic save of a project in Scrivener format**: `autosaveFromTimer` no longer leaves such a project out. After the
+  working copy's write, `finishWrite` -> `afterCommit(.., deferScriv)` -> `scrivener::planSync`: `write()` runs with a
+  `thread_local` `SyncPlan` whose `writeFile` keeps the bytes back (`Op`: path, data, the `theirs` key; a remove op for
+  `binder.autosave`), the .scrivx's stamp and the fingerprint wait; a `ScrivWriteJob` thread ("qb-scriv-writer") runs
+  `runPlan` (the writes in order, the .scrivx's stamp, `updatedFingerprint` under a mutex now, the state file), and
+  `finishScrivWrite` ends the save ("Saved" or `saveFailed`). `writing()`, `waitForWrite()`, `autosaveFromTimer()` and the
+  destructor know both jobs; `savebatch::addWriter` also for the .scriv folder.
+- **Needing the disk while deciding** (`needDisk()` before every copy, remove and folder removal of `write()`): what was kept
+  back is written at once, in order, and the rest of that sync writes at once, as before. A quick sync for typing needs none.
+- **A failed write**: in `runPlan` the state saved is the one before the sync, with the `theirs` entries of the files that were
+  written (and the .scrivx's stamp when it was written) and no fingerprint (the next opening reads the .scriv again); in
+  `needDisk` the live state's entries of the unwritten files go back. `binderChangedSinceSync` is set again.
+  `v064` holds the thread (`setPlanHold`), checks that the window's thread goes on and that a write that fails (the text's
+  folder made a file) is told, leaves the file as it was, and that the next save writes it without a conflict copy.
+
 ## The automatic save's writer thread (design decision 10; suite `v064`, "a held write")
 
 - **Split**: `Project::saveImpl(error, quick, background)` makes the bytes in the window's thread as before; with `background`

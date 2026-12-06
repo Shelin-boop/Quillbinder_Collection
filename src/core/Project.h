@@ -51,6 +51,11 @@ public:
     static QString resolveProjectFile(const QString &path);
 
     bool save(QString *error = nullptr);
+    // F1 (item 155, the Scrivener format): the same save, its files written by a thread of their own while this thread waits
+    // with its events running (no input of the writer): the first save of a large project (a .scriv read again at its opening)
+    // took more than 10 s on GitHub's Windows machines, and the window did not answer meanwhile. Outside the window's thread,
+    // or when the save cannot be written elsewhere, it is save().
+    bool saveInThread(QString *error = nullptr);
     // The save of the autosave timer (0.60.5): the same as save() for the texts and the
     // binder, but a project in Scrivener format gets only what changed (scrivener::sync,
     // quick), and a change of counts alone rewrites the project file at most once a minute.
@@ -104,7 +109,7 @@ public:
     // project and a project in Scrivener format.
     void setBackgroundWrites(bool on);
     bool backgroundWrites() const { return m_backgroundWrites; }
-    bool writing() const { return m_write != nullptr; }   // a write of the automatic save runs now
+    bool writing() const { return m_write != nullptr || m_scrivWrite != nullptr; }   // a write of the automatic save runs now
     // Waits for the write that runs (if any) and finishes it here, as the save would have: "Saved" or the failure.
     void waitForWrite();
     // The editor layout, open documents, places ... (uiState) changed, nothing else (0.64): written
@@ -427,12 +432,17 @@ private:
     bool saveImpl(QString *error, bool quick, bool background = false);
     // the steps after a save's commit (in the window's thread): kept-aside files told, this computer's file, the .scriv,
     // the result
-    bool afterCommit(bool ok, bool quick, bool writersChanges, timing::Laps &laps, QString *error);
+    // deferScriv (the automatic save's write): a quick .scriv sync writes in a thread of its own (finishScrivWrite ends it)
+    bool afterCommit(bool ok, bool quick, bool writersChanges, timing::Laps &laps, QString *error, bool deferScriv = false);
     // the automatic save of the timers: in the writer thread when it can, else as before
     void autosaveFromTimer();
     struct WriteJob;
     std::unique_ptr<WriteJob> m_write;    // the write of the automatic save that runs now
     void finishWrite();
+    // F1 (item 155): the .scriv's files of that save (a project in Scrivener format), written after the working copy's
+    struct ScrivWriteJob;
+    std::unique_ptr<ScrivWriteJob> m_scrivWrite;
+    void finishScrivWrite();
     bool m_backgroundWrites = false;
     bool m_saveAgain = false;   // a save came due while a write ran
     quint64 m_changeSerial = 0; // counts every change that schedules a save (a write's marks go only when none came)

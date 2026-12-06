@@ -22,6 +22,10 @@
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <QWidget>
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QtCore/qcoreapplication_platform.h>
+#endif
 
 #ifndef Q_OS_WIN
 #include <dlfcn.h>
@@ -480,12 +484,34 @@ public:
         const QString file = QStringLiteral("lib%1mediaplugin.so").arg(backend);
 #endif
         QString found;
-        for (const QString &dir : QCoreApplication::libraryPaths()) {
-            const QString p = dir + QLatin1String("/multimedia/") + file;
-            if (QFileInfo::exists(p)) {
-                found = p;
-                break;
+#ifdef Q_OS_ANDROID
+        // F1 (found by the tablet case A-M01): Qt puts its plug-ins flat into the app's library folder under Android's names
+        // ("libplugins_multimedia_ffmpegmediaplugin_<ABI>.so"), not into multimedia/: the backend was never found there
+        {
+            QStringList dirs = QCoreApplication::libraryPaths();
+            const QJniObject context = QNativeInterface::QAndroidApplication::context();
+            if (context.isValid()) {
+                const QJniObject info = context.callObjectMethod("getApplicationInfo", "()Landroid/content/pm/ApplicationInfo;");
+                const QString native = info.isValid() ? info.getObjectField<jstring>("nativeLibraryDir").toString() : QString();
+                if (!native.isEmpty() && !dirs.contains(native))
+                    dirs << native;
             }
+            const QString pattern = QStringLiteral("libplugins_multimedia_%1mediaplugin*.so").arg(backend);
+            for (const QString &dir : std::as_const(dirs)) {
+                const QStringList hits = QDir(dir).entryList({pattern}, QDir::Files);
+                if (!hits.isEmpty()) {
+                    found = QDir(dir).filePath(hits.first());
+                    break;
+                }
+            }
+        }
+#endif
+        for (const QString &dir : QCoreApplication::libraryPaths()) {
+            if (!found.isEmpty())
+                break;
+            const QString p = dir + QLatin1String("/multimedia/") + file;
+            if (QFileInfo::exists(p))
+                found = p;
         }
         if (found.isEmpty()) {
             if (error)
