@@ -1,8 +1,8 @@
-state: running
-system: all
-job: S1 Sticky Notes, built in
-branch: all/s1-sticky-notes
-chat: 2026-12-06 15:12
-started: 2026-12-06 15:13
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note:
+note: S1 ended 2026-12-06 20:27, merged as #42 (main 5aa9976)
