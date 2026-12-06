@@ -394,10 +394,17 @@ int main(int argc, char **argv)
             if (!ov->shownRectInOverview().adjusted(-3, -3, 3, 3).contains(at) && ov->innerRect().contains(at)) {
                 const QPointF want = ov->sceneAt(QPointF(at.toPoint()));
                 const QSize storedBefore = overview::storedSize(ov->kind());
+                const QPointF centerBefore = view->visibleCenter();
                 QTest::mouseClick(ov, Qt::LeftButton, Qt::NoModifier, at.toPoint());
                 settle(300);
-                // (the overview's own size follows the area shown as ever; the size the writer chose stays)
-                check(near(view->visibleCenter(), want, 6) && overview::storedSize(ov->kind()) == storedBefore && qFuzzyCompare(view->zoom(), zoomBefore),
+                // (the overview's own size follows the area shown as ever; the size the writer chose stays. The grip lies in
+                // the corner, whose point the view may not reach when the board ends there (the tablet's run of d323bdf): the
+                // view goes there as far as it can)
+                const QPointF now = view->visibleCenter();
+                const bool there = near(now, want, 6)
+                                   || (qAbs(now.x() - want.x()) <= 6 && qAbs(now.y() - want.y()) < qAbs(centerBefore.y() - want.y()))
+                                   || (qAbs(now.y() - want.y()) <= 6 && qAbs(now.x() - want.x()) < qAbs(centerBefore.x() - want.x()));
+                check(there && overview::storedSize(ov->kind()) == storedBefore && qFuzzyCompare(view->zoom(), zoomBefore),
                       QStringLiteral("a tap on the overview's grip moves the view there too; the chosen size stays"),
                       QStringLiteral("center %1, wanted %2; grip %3 x %4").arg(pt(view->visibleCenter()), pt(want)).arg(ov->gripRect().width()).arg(ov->gripRect().height()));
             } else {

@@ -2,6 +2,31 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 1.0, F1: the suites and the system test on the tablets, the model check's service (2026-12-06)
+
+- **One copy per suite library**: on the tablet each suite is a shared library of the launcher app, so an inline function's
+  static, a `static inline` member or a header-only class's type information exists once per library. Found: the project's
+  switches, the failure kind's slot, `DocumentStore::s_hold`, `pluralLanguage()` (moved into .cpp files), and the cast from a
+  tool's interface to its QObject (`dynamic_cast<QObject *>` fails across the libraries; the program and the system test take
+  the object the plug-in loader gave: `PluginManager::toolObject`, `cs::toolObjectOf`).
+- **What the emulator differs in**: the system locale is en_US (US Letter, inches: m6 stands in Germany's through a
+  `QSystemLocale` of its own, a private Qt header); a point is fewer pixels than at 96 dpi; the window fills the screen
+  (1,920 x 1,200: a layout keeps the window's normal size; an upright window is the screen turned with
+  `Activity.setRequestedOrientation`, `cs::plat::turnScreen`, which the emulator follows); a drag is not driven by a test's
+  mouse events (v020's list, v0402's selection: the latter is the user's check with a real mouse, item 34); an app sees no
+  process of another app (`/proc` and `kill(pid, 0)`), and its own process is "ours" for the lock's rule (C-31 takes a stand-in);
+  no Python, bash, openssl or second process of the program (Android forms skip those parts with the reason); Android's
+  clipboard keeps text and HTML only (the program keeps its own last copy, `ui/OwnClipboard.h`, for the editor and the mind map).
+- **Qt Multimedia in the test apps**: Speech Transcription's part needs it; without the link it was installed but not loaded.
+- **The model check's service** (item 161): `ModelCheckService` (a `QtService`, `android:process=":modelcheck"`, the program's
+  library, the argument `--check-asr-model-service`); `main()` handles the argument first, reads `asr-check/request.json` in
+  the app's data folder, writes `pid`, runs the check, writes `result.json` and ends with `_Exit`. The add-on starts it through
+  JNI (an older APK without the class answers false and the add-on says that it needs a newer version), polls the folder every
+  300 ms, and counts a process that is gone without a result as a crash (`Check::serviceState`, v0100x on every system). Not
+  run on an emulator yet: the add-on's check needs a model file, which is item 162's real-model checks.
+- **Timing on the emulator**: v0605's gates take `QB_ST_TIME_FACTOR`; v0641 has twice the suite time; S-D05's ramp counts only
+  lost keys at its first speed (the emulator keeps pace up to 120 to 200 WPM).
+
 ## Android 0.100.0: Linux 0.100.1's functions on a tablet, the packs, FFmpeg 9.1, one system-test harness
 
 - **The packs** (`packaging/android/android-deps-pack.sh`, one per recipe and ABI, pinned in `android.yml` and

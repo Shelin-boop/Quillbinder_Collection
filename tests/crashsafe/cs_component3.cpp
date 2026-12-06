@@ -710,8 +710,15 @@ void caseC25()
             if (QFileInfo::exists(p->contentDir(id)) && !p->item(id))
                 problems << QStringLiteral("round %1: the files of a removed item are still there (%2)").arg(round).arg(id);
     };
-    BinderItem *deepest = p->draft();
+    // (F1: the deepest folder by its id: a folder whose parent went to the trash, which was emptied, is gone, and its pointer
+    // dangled: the seed 5272 crashed in createItem)
+    QString deepestId = p->draft()->id;
     for (int op = 0; op < 200; ++op) {
+        BinderItem *deepest = p->item(deepestId);
+        if (!deepest || p->isInTrash(deepest)) {
+            deepest = p->draft();
+            deepestId = deepest->id;
+        }
         QList<BinderItem *> items = allItems();
         QList<BinderItem *> movable;
         for (BinderItem *it : items)
@@ -726,7 +733,8 @@ void caseC25()
             break;
         case 2:
             if (deepest && deepest->type != ItemType::Trash)
-                deepest = p->model()->createItem(deepest, -1, ItemType::Folder, QStringLiteral("Level %1").arg(op));
+                if (BinderItem *made = p->model()->createItem(deepest, -1, ItemType::Folder, QStringLiteral("Level %1").arg(op)))
+                    deepestId = made->id;
             break;
         case 3:
             if (any && any->parent && p->model()->canMoveInto(any, p->draft()))

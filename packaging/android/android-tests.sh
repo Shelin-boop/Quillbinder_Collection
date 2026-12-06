@@ -40,11 +40,11 @@
 #   the far device of Live Sync between Linux and the tablet (1.0): lsx, run by android-lsx.sh in its own job, not here
 #   View > Small Interface: on Linux and Windows a check item, which this suite drives; on the tablet the choices Full,
 #          Small and Automatic, which the system test's cases drive (S-S01, S-S03 and the A cases): v0990l
-#   (1.0, F1: the 30 suites of 0.100.0 not examined then were examined in the run of F1: 23 are counted with fixes of the program
-#          (the notices inside the main window, Options' marks and spelling language, the mind map's own copy, the commands of
-#          the writing tools, three objects each library had its own copy of) or with their Android forms (the format
-#          question of Save As, no RTF on the clipboard, no Python or pdftotext, no child runs, the system's locale after the
-#          start, the copy without hard links); v0990l is listed above; the rest are still examined: EXAMINE)
+#   (1.0, F1: the 30 suites of 0.100.0 not examined then were examined in the run of F1: 29 are counted, with fixes of the
+#          program (the notices inside the main window, Options' marks and spelling language, the mind map's own copy and its
+#          overview's grip, the commands of the writing tools, three objects each library had its own copy of) or with their
+#          Android forms (the format question of Save As, no RTF on the clipboard, no Python, bash or pdftotext, no child runs,
+#          a metric system locale for m6, a drag that a test cannot drive, the copy without hard links); v0990l is listed above)
 set -u
 MODE=${1:?build or run}
 OUT=${2:?results dir}
@@ -64,16 +64,12 @@ LIMIT=${QB_SUITE_SECONDS:-600}
 # (the third run's tablet of 1,472 x 920 got the small one, View > Small Interface > Automatic, and its inspector hidden)
 W=${QB_EMU_WIDTH:-1920}; H=${QB_EMU_HEIGHT:-1200}; DPI=${QB_EMU_DPI:-160}
 
-# the counted suites (50 suites, 3,171 checks in run 5 of android-st/0.100.0, 70f95ee; 23 more since F1; the rest above)
+# the counted suites (50 suites, 3,171 checks in run 5 of android-st/0.100.0, 70f95ee; 29 more since F1; the rest above)
 SUITES="m8 m9 fixes v018 v021 v0211 v0212 v0403 v0603 v0604 v0605 v0611 v064 v0812 v0813 v0900 v0910 v0911 v0930b v0930c
 v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v0100f v0100k v0100n v0100s v0100t v0100u
 ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain
 qb_tests v017 v0990k v0100o v0602 saveas v0940d v0990f ls8 v0601 v0901 v0940c m7 m13 v0811 v0930f v0940e v0930e v0641
-v0642 v0950b v0990j v062"
-# EXAMINE: the suites still examined (1.0, F1): they run as well, and their failures fail the run until each is fixed,
-# given its Android form, or listed above with its reason
-EXAMINE="m6 v0920 ui v020 v0402 mmoverview"
-SUITES="$SUITES $EXAMINE"
+v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
