@@ -24,6 +24,7 @@
 #include "import/Compare.h"
 #include "import/CompareFiles.h"
 #include "ui/MainWindow.h"
+#include "ui/ToolHost.h"
 #include "ui/Corkboard.h"
 #include "ui/EditorPane.h"
 #include "ui/Inspector.h"
@@ -492,7 +493,7 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
         QString err;
         if (!ops.isEmpty() && !collab::applyToProject(p, ops, &err))
             m_window->showStatusNote(tr("A change from another device could not be taken in; close and open the project again. (%1)").arg(err), 0);
-        QSet<QString> docs;
+        QSet<QString> docs, toolData;
         bool objects = false;
         for (const QString &path : paths) {
             const collab::PathInfo info = collab::classify(path);
@@ -500,7 +501,11 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
                 docs.insert(info.id);
             else if (info.kind == collab::PathKind::Object || info.kind == collab::PathKind::ObjectSchema)
                 objects = true;
+            else if (info.kind == collab::PathKind::ToolData) // item 170: the tool reads its data again
+                toolData.insert(info.id);
         }
+        for (const QString &tool : toolData)
+            QTimer::singleShot(0, &toolhost::host(), [tool] { toolhost::host().notifyProjectDataChanged(tool); });
         for (const collab::Op &op : ops)
             if (op.kind == collab::Op::ItemCreate)
                 docs.insert(op.id);

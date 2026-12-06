@@ -6164,6 +6164,10 @@ Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; Onderdelen herstellen probee
         <translation>past niet bij deze AppImage</translation>
     </message>
     <message>
+        <source>A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)</source>
+        <translation>Nu een onderdeel van het programma: deze add-on wordt niet meer geladen en het programma neemt de notities over (de add-on kan weg)</translation>
+    </message>
+    <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
         <translation>Gebouwd voor een ouder programma: installeer de nieuwe versie ervan (de code wordt niet geladen)</translation>
     </message>
@@ -26566,6 +26570,219 @@ Status: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::stickynotes::Card</name>
+    <message>
+        <source>Yellow</source>
+        <translation>Geel</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Roze</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Blauw</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Groen</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Paars</translation>
+    </message>
+    <message>
+        <source>Write a note…</source>
+        <translation>Schrijf een notitie…</translation>
+    </message>
+    <message>
+        <source>Sticky note</source>
+        <translation>Plaknotitie</translation>
+    </message>
+    <message>
+        <source>Where the note belongs and where it sits</source>
+        <translation>Waar de notitie bij hoort en waar ze staat</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Notitie verwijderen</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>Nieuwe notitie</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Lege notitie</translation>
+    </message>
+</context>
+<context>
+    <name>qb::stickynotes::StickyNotes</name>
+    <message>
+        <source>Sticky Notes</source>
+        <translation>Plaknotities</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Note…</source>
+        <translation>Plakno&amp;titie…</translation>
+    </message>
+    <message>
+        <source>Place a sticky note beside the text</source>
+        <translation>Een plaknotitie naast de tekst plaatsen</translation>
+    </message>
+    <message>
+        <source>Show Sticky Notes</source>
+        <translation>Plaknotities tonen</translation>
+    </message>
+    <message>
+        <source>Show or hide the sticky notes beside the text</source>
+        <translation>De plaknotities naast de tekst tonen of verbergen</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Notes…</source>
+        <translation>Plakno&amp;tities…</translation>
+    </message>
+    <message>
+        <source>The sticky notes of the program and of this project</source>
+        <translation>De plaknotities van het programma en van dit project</translation>
+    </message>
+    <message>
+        <source>A sticky note needs an editor with some room: show a text, a corkboard or an outliner.</source>
+        <translation>Een plaknotitie heeft een editor met wat ruimte nodig: toon een tekst, het prikbord of het overzicht.</translation>
+    </message>
+    <message>
+        <source>New Sticky Note</source>
+        <translation>Nieuwe plaknotitie</translation>
+    </message>
+    <message>
+        <source>Sticky Note</source>
+        <translation>Plaknotitie</translation>
+    </message>
+    <message>
+        <source>This document</source>
+        <translation>Dit document</translation>
+    </message>
+    <message>
+        <source>The whole project</source>
+        <translation>Het hele project</translation>
+    </message>
+    <message>
+        <source>The program (every project)</source>
+        <translation>Het programma (elk project)</translation>
+    </message>
+    <message>
+        <source>A place in the text (the note follows it)</source>
+        <translation>Een plek in de tekst (de notitie volgt die)</translation>
+    </message>
+    <message>
+        <source>Belongs to:</source>
+        <translation>Hoort bij:</translation>
+    </message>
+    <message>
+        <source>Left edge</source>
+        <translation>Linkerrand</translation>
+    </message>
+    <message>
+        <source>Right edge</source>
+        <translation>Rechterrand</translation>
+    </message>
+    <message>
+        <source>Side:</source>
+        <translation>Kant:</translation>
+    </message>
+    <message>
+        <source>From the top of the editor (0 %) to its bottom (100 %)</source>
+        <translation>Van de bovenkant van de editor (0 %) tot de onderkant (100 %)</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Hoogte:</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sticky Notes: %n note(s) of the add-on Sticky Notes 1.2.1 taken over.</source>
+        <translation>
+            <numerusform>Plaknotities: %n notitie van de add-on Sticky Notes 1.2.1 overgenomen.</numerusform>
+            <numerusform>Plaknotities: %n notities van de add-on Sticky Notes 1.2.1 overgenomen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A sticky note could not be saved: %1</source>
+        <translation>Een plaknotitie kon niet worden opgeslagen: %1</translation>
+    </message>
+    <message>
+        <source>The place in the text this note belongs to was not found; the note waits at the top.</source>
+        <translation>De plek in de tekst waar deze notitie bij hoort, is niet gevonden; de notitie wacht bovenaan.</translation>
+    </message>
+    <message>
+        <source>Delete Sticky Note</source>
+        <translation>Plaknotitie verwijderen</translation>
+    </message>
+    <message>
+        <source>Delete this note? This cannot be undone.</source>
+        <translation>Deze notitie verwijderen? Dit kan niet ongedaan worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Notitie</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Waar</translation>
+    </message>
+    <message>
+        <source>right edge</source>
+        <translation>rechterrand</translation>
+    </message>
+    <message>
+        <source>left edge</source>
+        <translation>linkerrand</translation>
+    </message>
+    <message>
+        <source>%1, at “%2”</source>
+        <translation>%1, bij ‘%2’</translation>
+    </message>
+    <message>
+        <source>%1, %2 % from the top</source>
+        <translation>%1, %2 % van boven</translation>
+    </message>
+    <message>
+        <source>a document not found</source>
+        <translation>een niet gevonden document</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>het hele project</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Lege notitie</translation>
+    </message>
+    <message>
+        <source>Program (%1)</source>
+        <translation>Programma (%1)</translation>
+    </message>
+    <message>
+        <source>Project (%1)</source>
+        <translation>Project (%1)</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Project</translation>
+    </message>
+    <message>
+        <source>Notes shown in every project</source>
+        <translation>Notities die in elk project staan</translation>
+    </message>
+    <message>
+        <source>Open a project to see its notes</source>
+        <translation>Open een project om de notities te zien</translation>
+    </message>
+    <message>
+        <source>Open Document</source>
+        <translation>Document openen</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -26578,6 +26795,22 @@ Status: %3</translation>
     <message>
         <source>Checking ...</source>
         <translation>Bezig met controleren ...</translation>
+    </message>
+    <message>
+        <source>No project is open.</source>
+        <translation>Er is geen project geopend.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is no name for a tool&apos;s data.</source>
+        <translation>‘%1’ is geen naam voor de gegevens van een hulpmiddel.</translation>
+    </message>
+    <message>
+        <source>The data is larger than 256 KiB.</source>
+        <translation>De gegevens zijn groter dan 256 KiB.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 kon niet worden verwijderd.</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

@@ -6139,6 +6139,10 @@ Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya &gt; Perbaiki Bagian m
         <translation>tidak cocok dengan AppImage ini</translation>
     </message>
     <message>
+        <source>A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)</source>
+        <translation>Kini bagian dari program: pengaya ini tidak dimuat lagi, dan program mengambil alih catatannya (pengaya dapat dihapus)</translation>
+    </message>
+    <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
         <translation>Dibuat untuk program yang lebih lama: instal versi barunya (kodenya tidak dimuat)</translation>
     </message>
@@ -26437,6 +26441,218 @@ Keadaan: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::stickynotes::Card</name>
+    <message>
+        <source>Yellow</source>
+        <translation>Kuning</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Merah muda</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Biru</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Hijau</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Ungu</translation>
+    </message>
+    <message>
+        <source>Write a note…</source>
+        <translation>Tulis catatan…</translation>
+    </message>
+    <message>
+        <source>Sticky note</source>
+        <translation>Catatan tempel</translation>
+    </message>
+    <message>
+        <source>Where the note belongs and where it sits</source>
+        <translation>Milik apa catatan ini dan di mana letaknya</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Hapus catatan</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>Catatan baru</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Catatan kosong</translation>
+    </message>
+</context>
+<context>
+    <name>qb::stickynotes::StickyNotes</name>
+    <message>
+        <source>Sticky Notes</source>
+        <translation>Catatan Tempel</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Note…</source>
+        <translation>Catatan &amp;tempel…</translation>
+    </message>
+    <message>
+        <source>Place a sticky note beside the text</source>
+        <translation>Tempatkan catatan tempel di samping teks</translation>
+    </message>
+    <message>
+        <source>Show Sticky Notes</source>
+        <translation>Tampilkan Catatan Tempel</translation>
+    </message>
+    <message>
+        <source>Show or hide the sticky notes beside the text</source>
+        <translation>Tampilkan atau sembunyikan catatan tempel di samping teks</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Notes…</source>
+        <translation>Catatan &amp;Tempel…</translation>
+    </message>
+    <message>
+        <source>The sticky notes of the program and of this project</source>
+        <translation>Catatan tempel milik program dan proyek ini</translation>
+    </message>
+    <message>
+        <source>A sticky note needs an editor with some room: show a text, a corkboard or an outliner.</source>
+        <translation>Catatan tempel memerlukan editor dengan sedikit ruang: tampilkan teks, papan gabus, atau kerangka.</translation>
+    </message>
+    <message>
+        <source>New Sticky Note</source>
+        <translation>Catatan Tempel Baru</translation>
+    </message>
+    <message>
+        <source>Sticky Note</source>
+        <translation>Catatan Tempel</translation>
+    </message>
+    <message>
+        <source>This document</source>
+        <translation>Dokumen ini</translation>
+    </message>
+    <message>
+        <source>The whole project</source>
+        <translation>Seluruh proyek</translation>
+    </message>
+    <message>
+        <source>The program (every project)</source>
+        <translation>Program (setiap proyek)</translation>
+    </message>
+    <message>
+        <source>A place in the text (the note follows it)</source>
+        <translation>Suatu tempat dalam teks (catatan mengikutinya)</translation>
+    </message>
+    <message>
+        <source>Belongs to:</source>
+        <translation>Milik:</translation>
+    </message>
+    <message>
+        <source>Left edge</source>
+        <translation>Tepi kiri</translation>
+    </message>
+    <message>
+        <source>Right edge</source>
+        <translation>Tepi kanan</translation>
+    </message>
+    <message>
+        <source>Side:</source>
+        <translation>Sisi:</translation>
+    </message>
+    <message>
+        <source>From the top of the editor (0 %) to its bottom (100 %)</source>
+        <translation>Dari atas editor (0 %) sampai bawahnya (100 %)</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Tinggi:</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sticky Notes: %n note(s) of the add-on Sticky Notes 1.2.1 taken over.</source>
+        <translation>
+            <numerusform>Catatan Tempel: %n catatan dari pengaya Sticky Notes 1.2.1 diambil alih.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A sticky note could not be saved: %1</source>
+        <translation>Catatan tempel tidak dapat disimpan: %1</translation>
+    </message>
+    <message>
+        <source>The place in the text this note belongs to was not found; the note waits at the top.</source>
+        <translation>Tempat dalam teks milik catatan ini tidak ditemukan; catatan menunggu di atas.</translation>
+    </message>
+    <message>
+        <source>Delete Sticky Note</source>
+        <translation>Hapus Catatan Tempel</translation>
+    </message>
+    <message>
+        <source>Delete this note? This cannot be undone.</source>
+        <translation>Hapus catatan ini? Tindakan ini tidak dapat dibatalkan.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Catatan</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Letak</translation>
+    </message>
+    <message>
+        <source>right edge</source>
+        <translation>tepi kanan</translation>
+    </message>
+    <message>
+        <source>left edge</source>
+        <translation>tepi kiri</translation>
+    </message>
+    <message>
+        <source>%1, at “%2”</source>
+        <translation>%1, di “%2”</translation>
+    </message>
+    <message>
+        <source>%1, %2 % from the top</source>
+        <translation>%1, %2 % dari atas</translation>
+    </message>
+    <message>
+        <source>a document not found</source>
+        <translation>dokumen yang tidak ditemukan</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>seluruh proyek</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Catatan kosong</translation>
+    </message>
+    <message>
+        <source>Program (%1)</source>
+        <translation>Program (%1)</translation>
+    </message>
+    <message>
+        <source>Project (%1)</source>
+        <translation>Proyek (%1)</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Proyek</translation>
+    </message>
+    <message>
+        <source>Notes shown in every project</source>
+        <translation>Catatan yang tampil di setiap proyek</translation>
+    </message>
+    <message>
+        <source>Open a project to see its notes</source>
+        <translation>Buka proyek untuk melihat catatannya</translation>
+    </message>
+    <message>
+        <source>Open Document</source>
+        <translation>Buka Dokumen</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -26449,6 +26665,22 @@ Keadaan: %3</translation>
     <message>
         <source>Checking ...</source>
         <translation>Memeriksa ...</translation>
+    </message>
+    <message>
+        <source>No project is open.</source>
+        <translation>Tidak ada proyek yang terbuka.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is no name for a tool&apos;s data.</source>
+        <translation>“%1” bukan nama untuk data alat.</translation>
+    </message>
+    <message>
+        <source>The data is larger than 256 KiB.</source>
+        <translation>Data lebih besar dari 256 KiB.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 tidak dapat dihapus.</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

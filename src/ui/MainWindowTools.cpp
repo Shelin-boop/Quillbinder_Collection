@@ -16,6 +16,8 @@
 #include "ui/Commands.h"
 #include "ui/EditorPane.h"
 #include "core/ItemIcons.h"
+#include "ui/TextColumnView.h"
+#include "ui/Theme.h"
 #include "ui/TextEditor.h"
 #include "ui/ToolHost.h"
 #include "ui/Inspector.h"
@@ -38,10 +40,15 @@
 #include <QTextDocumentFragment>
 #include <QTextImageFormat>
 #include <QSettings>
+#include <QPointer>
+#include <QScrollBar>
 #include <QToolBar>
 #include <QToolButton>
 
 namespace qb {
+
+// item 170 (tool interface 1.5): below
+void watchEditorForTools(QObject *parent, QWidget *area, const QList<EditorPane *> &panes);
 
 void MainWindow::createToolActions()
 {
@@ -138,6 +145,121 @@ void MainWindow::createToolActions()
         st.setValue(QLatin1String("toolbars/bar-") + toolbars::barKey(toolbars::Bar::Tools), s.toolbarTools);
     if (done != before)
         st.setValue(QStringLiteral("toolbars/toolButtonsPlaced"), done);
+
+    // tool interface 1.5 (item 170): the tools' buttons in the editors' headers, and editorChanged() for the tools: the
+    // signals of the panes and of their text, and the size of the editor area (no timer that asks)
+    placeEditorButtons();
+    watchEditorForTools(this, m_editorArea, {m_panes[0], m_panes[1]});
+}
+
+namespace {
+// Tells the tools (ToolHost::events, editorChanged) when the editor they draw on changed: the active pane, its document or view,
+// its size, its scrolling, the text of its active editor. toolhost::Host joins a burst of these into one signal.
+class ToolEditorWatchImpl : public QObject
+{
+public:
+    ToolEditorWatchImpl(QObject *parent, QWidget *area, const QList<EditorPane *> &panes) : QObject(parent)
+    {
+        auto notify = [] { toolhost::host().notifyEditorChanged(); };
+        area->installEventFilter(this);
+        connect(&theme::Notifier::instance(), &theme::Notifier::changed, this, notify); // its look (a theme, light or dark)
+        for (EditorPane *pane : panes) {
+            pane->installEventFilter(this);
+            TextColumnView *view = pane->textView();
+            // (a document shown anew has new editors; the one the view counts as active is followed also when it never got
+            // the focus, as on a tablet: item 170, found by the Android suites)
+            auto refollow = [this, view, notify] {
+                follow(view, view->activeEditor());
+                notify();
+            };
+            connect(pane, &EditorPane::currentItemChanged, this, refollow);
+            connect(pane, &EditorPane::viewChanged, this, refollow);
+            connect(pane, &EditorPane::activated, this, notify);
+            TextColumnView *tv = pane->textView();
+            tv->viewport()->installEventFilter(this);
+            connect(tv->verticalScrollBar(), &QScrollBar::valueChanged, this, notify);
+            connect(tv, &TextColumnView::activeEditorChanged, this, [this, tv, notify](TextEditor *e) {
+                follow(tv, e);
+                notify();
+            });
+            follow(tv, tv->activeEditor());
+        }
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        switch (e->type()) {
+        case QEvent::Resize:
+        case QEvent::Show:
+        case QEvent::Hide:
+        case QEvent::Move:
+            toolhost::host().notifyEditorChanged();
+            break;
+        default:
+            break;
+        }
+        return QObject::eventFilter(o, e);
+    }
+
+private:
+    // the text of a view's active editor: its changes move what is attached to it
+    void follow(TextColumnView *tv, TextEditor *e)
+    {
+        if (m_doc.value(tv) == (e ? e->document() : nullptr) && e)
+            return;
+        disconnect(m_text.value(tv));
+        m_doc.insert(tv, e ? e->document() : nullptr);
+        if (e)
+            m_text.insert(tv, connect(e->document(), &QTextDocument::contentsChanged, this,
+                                      [] { toolhost::host().notifyEditorChanged(); }));
+    }
+    QHash<TextColumnView *, QMetaObject::Connection> m_text;
+    QHash<TextColumnView *, QPointer<QTextDocument>> m_doc;
+};
+} // namespace
+
+void watchEditorForTools(QObject *parent, QWidget *area, const QList<EditorPane *> &panes)
+{
+    new ToolEditorWatchImpl(parent, area, panes);
+}
+
+tools::EditorView MainWindow::toolEditorView() const
+{
+    tools::EditorView v;
+    if (!m_project || !m_editorArea || !m_editorArea->isVisible() || !m_active || !m_active->isVisible())
+        return v;
+    v.area = m_editorArea;
+    auto rectIn = [this](QWidget *w) { return QRect(w->mapTo(m_editorArea, QPoint(0, 0)), w->size()); };
+    if (QWidget *content = m_active->contentView(); content && content->isVisible())
+        v.pane = rectIn(content);
+    const ViewMode mode = m_active->mode();
+    if (mode != ViewMode::Single && mode != ViewMode::Combined)
+        return v;
+    TextColumnView *tv = m_active->textView();
+    if (!tv->isVisible())
+        return v;
+    v.text = tv->activeEditor();
+    v.viewport = rectIn(tv->viewport());
+    if (QWidget *column = tv->findChild<QWidget *>(QStringLiteral("textColumn"))) {
+        const QRect c = rectIn(column);
+        v.paper = QRect(QPoint(qMax(c.left(), v.viewport.left()), v.viewport.top()),
+                        QPoint(qMin(c.right(), v.viewport.right()), v.viewport.bottom()));
+    }
+    if (mode == ViewMode::Single && !tv->isCombined() && tv->items().size() == 1 && v.text)
+        v.documentId = tv->items().constFirst()->id;
+    return v;
+}
+
+void MainWindow::placeEditorButtons()
+{
+    for (const QString &key : toolhost::host().editorButtons()) {
+        QAction *ac = a.value(QStringLiteral("tool:") + key);
+        if (!ac)
+            continue;
+        for (EditorPane *pane : m_panes)
+            pane->addHeaderButton(ac);
+    }
 }
 
 QIcon MainWindow::toolIcon(const QString &icon)

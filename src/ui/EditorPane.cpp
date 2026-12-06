@@ -24,6 +24,7 @@
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
@@ -206,6 +207,30 @@ EditorPane::EditorPane(QWidget *parent) : QWidget(parent)
     for (QWidget *w : {static_cast<QWidget *>(m_cork->viewport()), static_cast<QWidget *>(m_outliner->viewport()),
                        static_cast<QWidget *>(m_media), static_cast<QWidget *>(m_header), static_cast<QWidget *>(m_text->viewport())})
         w->installEventFilter(this);
+}
+
+QWidget *EditorPane::contentView() const
+{
+    return m_stack ? m_stack->currentWidget() : nullptr;
+}
+
+void EditorPane::addHeaderButton(QAction *action)
+{
+    auto *row = m_header ? qobject_cast<QHBoxLayout *>(m_header->layout()) : nullptr;
+    if (!row || !action)
+        return;
+    for (QToolButton *b : m_header->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly))
+        if (b->defaultAction() == action)
+            return;
+    auto *b = new QToolButton(m_header);
+    b->setDefaultAction(action);
+    b->setObjectName(QStringLiteral("headerTool:") + action->objectName().section(QLatin1Char(':'), 1));
+    b->setAutoRaise(true);
+    b->setIconSize(QSize(16, 16));
+    b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    b->setFocusPolicy(Qt::TabFocus);
+    // between back and forward, after the tools' buttons placed before
+    row->insertWidget(row->indexOf(m_forward), b);
 }
 
 void EditorPane::buildHeader()

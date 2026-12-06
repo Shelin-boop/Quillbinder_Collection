@@ -483,6 +483,22 @@ Kliknij komentarz w inspektorze, aby do niego przeskoczyć. Kliknij go prawym pr
 
 Kliknięcie tekstu z komentarzem otwiera inspektor z tym komentarzem. **Alt+kliknięcie** otwiera zamiast tego komentarz lub przypis w małym oknie przy myszy, w którym możesz go czytać i zmieniać bez inspektora; kliknij gdzie indziej lub naciśnij **Esc**, aby je zamknąć.
 
+### Karteczki
+
+Karteczki znajdują się przy lewej lub prawej krawędzi edytora, obok tekstu: przypomnienia, pytania do samego siebie, rzeczy do sprawdzenia. Karteczek nigdy nie jest za dużo, więc proszę bardzo.
+
+- **Nowa karteczka**: **Wstaw > Karteczka...** (**Ctrl+Alt+J**) albo przycisk karteczki w nagłówku edytora, między wstecz a dalej. Mała karteczka podąża za wskaźnikiem przy bliższej krawędzi; kliknij tam, gdzie ma się znaleźć. **Esc**, kliknięcie prawym przyciskiem albo kliknięcie poza edytorem kończy umieszczanie. Potem wybierz w małym menu, do czego należy karteczka:
+  - **Ten dokument**: karteczka jest widoczna, dopóki ten dokument jest pokazany sam.
+  - **Cały projekt**: karteczka jest widoczna obok każdego dokumentu projektu.
+  - **Program (każdy projekt)**: karteczka jest widoczna w każdym projekcie otwartym na tym komputerze.
+  - **Miejsce w tekście**: karteczka zostaje obok wiersza, przy którym kliknięto, i podąża za nim podczas pisania. Gdy tekstu wokół tego miejsca już nie ma, karteczka czeka na górze swojej krawędzi; mówi o tym jej podpowiedź.
+- **Czytanie i pisanie**: zatrzymaj wskaźnik na karteczce, aby ją otworzyć; kliknij w nią, aby pisać. Na tablecie dotknij karteczki, aby ją otworzyć, i dotknij gdzie indziej, aby ją zamknąć. Pięć kolorowych kwadratów nadaje karteczce kolor; koło zębate zmienia, do czego karteczka należy, jej krawędź i wysokość; kosz ją usuwa.
+- **Widok > Pokaż karteczki** ukrywa na chwilę wszystkie karteczki i pokazuje je z powrotem.
+- **Okno > Karteczki...** (albo przycisk listy obok przycisku karteczki) pokazuje karteczki programu i projektu wraz z ich miejscem; **Otwórz dokument** pokazuje dokument, do którego należy karteczka.
+- **Gdzie są przechowywane**: karteczki dokumentu, projektu i miejsca w tekście są częścią projektu. Są z nim przenoszone i kopiowane, trafiają do jego kopii zapasowych, docierają na inne urządzenia przez Live Sync i są szyfrowane, gdy projekt jest zaszyfrowany. Projekt w formacie Scrivenera trzyma je razem z własnymi danymi programu dla tego projektu, jak jego Obiekty. Karteczki programu są przechowywane w ustawieniach programu na tym komputerze.
+- Karteczki nigdy nie są kompilowane ani eksportowane.
+- Karteczki są częścią programu: **Pomoc > Dodatki i aktualizacje > Menedżer dodatków** może je wyłączyć. Przejmują jeden raz notatki dawnego dodatku Sticky Notes 1.2.1: notatki programu przy pierwszym uruchomieniu, pozostałe wtedy, gdy ich projekt zostanie otwarty z miejsca, które znał dodatek. Ten dodatek nie jest już wczytywany.
+
 ### Obrazy i odnośniki
 
 - **Wstaw > Obraz z pliku…** umieszcza obraz w tekście; możesz też przeciągnąć obraz do tekstu lub go wkleić. Kliknij obraz prawym przyciskiem i wybierz **Rozmiar obrazu…**, aby zmienić, jak duży się wyświetla.
@@ -678,7 +694,7 @@ Podgląd pomocniczy, jego miejsce i jego dokument są zapamiętywane razem z pro
 
 ### Nagłówek edytora
 
-Nagłówek nad każdym edytorem pokazuje tytuł dokumentu i zawiera przyciski **wstecz** i **dalej** (**Ctrl+[** i **Ctrl+]**), menu sekcji dokumentu oraz przyciski poprzedniego i następnego dokumentu (**Alt+Shift+Up / Down**).
+Nagłówek nad każdym edytorem pokazuje tytuł dokumentu i zawiera przyciski **wstecz** i **dalej** (**Ctrl+[** i **Ctrl+]**), menu sekcji dokumentu oraz przyciski poprzedniego i następnego dokumentu (**Alt+Shift+Up / Down**); między wstecz a dalej są dwa przyciski karteczek (nowa karteczka i ich lista; rozdział 4, Karteczki).
 
 - **Historia**: każdy edytor pamięta dokumenty, które pokazał. Przytrzymaj przycisk wstecz lub dalej (albo kliknij go prawym przyciskiem), aby zobaczyć listę, i wybierz dokument, aby przejść wprost do niego; **Nawigacja > Wstecz do** i **Dalej do** pokazują te same listy. Historia jest przechowywana razem z projektem.
 - **Ikona** obok tytułu oznacza dokument. Kliknij ją, aby zobaczyć menu (Zablokuj w miejscu, Pokaż w segregatorze ...). Przeciągnij ją jak dokument w segregatorze: na pasek nagłówka drugiego edytora, do segregatora, na kartę kolekcji, na przycisk Szybki podgląd lub Zakładki paska narzędzi albo na tekst, aby utworzyć odnośnik.

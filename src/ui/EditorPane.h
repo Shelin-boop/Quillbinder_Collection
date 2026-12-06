@@ -54,6 +54,10 @@ public:
     QList<BinderItem *> selectedItems() const;
     TextEditor *currentEditor() const;
     TextColumnView *textView() const { return m_text; }
+    // item 170 (tool interface 1.5): the view below the header (text, corkboard, outliner, media); a tool command's button in
+    // the header, between back and forward (once per action)
+    QWidget *contentView() const;
+    void addHeaderButton(QAction *action);
     Corkboard *corkboard() const { return m_cork; }
     Outliner *outliner() const { return m_outliner; }
     MediaView *media() const { return m_media; }

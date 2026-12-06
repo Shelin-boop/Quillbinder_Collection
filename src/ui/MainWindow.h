@@ -251,6 +251,9 @@ public:
     // 0.94.0 (item 59): the notice for a writing tool whose add-on is not installed (with a button to the Add-on Manager)
     void explainMissingAddon(const QString &addonId);
     static QIcon toolIcon(const QString &icon);   // a theme name or a file (tools' icons)
+    // tool interface 1.5 (item 170): the editor as the tools see it, the tools' buttons in the editors' headers
+    tools::EditorView toolEditorView() const;
+    void placeEditorButtons();
 
     // ---- import (MainWindowImport.cpp)
     // File > Import > Web Page (address may be empty: the add-on's window asks);

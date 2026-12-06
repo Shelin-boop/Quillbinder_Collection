@@ -483,6 +483,22 @@ Cliquez sur un commentaire dans l'inspecteur pour y aller. Faites un clic droit 
 
 Un clic sur du texte commenté ouvre l'inspecteur sur ce commentaire. **Alt+clic** ouvre à la place le commentaire ou la note de bas de page dans une petite fenêtre à l'endroit de la souris, où vous pouvez le lire et le modifier sans l'inspecteur ; cliquez ailleurs ou appuyez sur **Échap** pour la fermer.
 
+### Notes adhésives
+
+Les notes adhésives se placent au bord gauche ou droit de l'éditeur, à côté de votre texte : rappels, questions à vous-même, choses à vérifier. On n'a jamais trop de notes adhésives, alors les voici.
+
+- **Une nouvelle note** : **Insertion > Note adhésive...** (**Ctrl+Alt+J**) ou le bouton de note dans l'en-tête de l'éditeur, entre reculer et avancer. Une petite note suit le pointeur au bord le plus proche ; cliquez là où elle doit aller. **Échap**, un clic droit ou un clic hors de l'éditeur termine le placement. Choisissez ensuite dans le petit menu à quoi la note appartient :
+  - **Ce document** : la note est là tant que ce document est affiché seul.
+  - **Tout le projet** : la note est là à côté de chaque document du projet.
+  - **Le programme (tous les projets)** : la note est là dans chaque projet que vous ouvrez sur cet ordinateur.
+  - **Un endroit du texte** : la note reste à côté de la ligne près de laquelle vous avez cliqué et la suit pendant que vous écrivez. Quand le texte autour de cet endroit a disparu, la note attend en haut de son bord ; son info-bulle le dit.
+- **Lire et écrire** : laissez le pointeur sur une note pour l'ouvrir ; cliquez dedans pour écrire. Sur une tablette, touchez une note pour l'ouvrir et touchez ailleurs pour la fermer. Les cinq carrés de couleur donnent sa couleur à la note ; la roue dentée change ce à quoi la note appartient, son bord et sa hauteur ; la corbeille la supprime.
+- **Affichage > Afficher les notes adhésives** masque toutes les notes un moment et les affiche de nouveau.
+- **Fenêtre > Notes adhésives...** (ou le bouton de liste à côté du bouton de note) liste les notes du programme et celles du projet avec leur emplacement ; **Ouvrir le document** affiche le document auquel une note appartient.
+- **Où elles sont conservées** : les notes d'un document, du projet et d'un endroit du texte font partie du projet. Elles sont déplacées et copiées avec lui, figurent dans ses sauvegardes, vont sur les autres appareils avec Live Sync et sont chiffrées quand le projet est chiffré. Un projet au format Scrivener les garde avec les données propres du programme pour ce projet, comme ses Objets. Les notes du programme sont conservées dans les paramètres du programme sur cet ordinateur.
+- Les notes adhésives ne sont jamais compilées ni exportées.
+- Les notes adhésives font partie du programme : **Aide > Modules et mises à jour > Gestionnaire de modules…** peut les désactiver. Elles reprennent une fois les notes de l'ancien module Sticky Notes 1.2.1 : celles du programme au premier démarrage, les autres quand leur projet est ouvert depuis l'endroit où le module le connaissait. Ce module n'est plus chargé.
+
 ### Images et liens
 
 - **Insertion > Image depuis un fichier…** place une image dans le texte ; vous pouvez aussi faire glisser une image dans le texte ou en coller une. Faites un clic droit sur l'image et choisissez **Taille de l'image…** pour changer sa taille d'affichage.
@@ -678,7 +694,7 @@ Le support de copie, sa place et son document sont mémorisés avec le projet.
 
 ### L'en-tête de l'éditeur
 
-L'en-tête au-dessus de chaque éditeur montre le titre du document et contient les boutons **reculer** et **avancer** (**Ctrl+[** et **Ctrl+]**), un menu des sections du document et les boutons du document précédent et suivant (**Alt+Maj+Haut / Bas**).
+L'en-tête au-dessus de chaque éditeur montre le titre du document et contient les boutons **reculer** et **avancer** (**Ctrl+[** et **Ctrl+]**), un menu des sections du document et les boutons du document précédent et suivant (**Alt+Maj+Haut / Bas**) ; entre reculer et avancer se trouvent les deux boutons des notes adhésives (une nouvelle note et leur liste ; section 4, Notes adhésives).
 
 - **Historique** : chaque éditeur mémorise les documents qu'il a affichés. Maintenez enfoncé le bouton reculer ou avancer (ou faites un clic droit dessus) pour obtenir une liste et choisissez un document pour y aller directement ; **Navigation > Reculer vers** et **Avancer vers** montrent les mêmes listes. L'historique est conservé avec le projet.
 - **L'icône** à côté du titre représente le document. Cliquez dessus pour un menu (Verrouiller sur place, Afficher dans le classeur ...). Faites-la glisser comme un document du classeur : sur la barre d'en-tête de l'autre éditeur, dans le classeur, sur un onglet de collection, sur le bouton Référence rapide ou Signets de la barre d'outils, ou sur du texte pour créer un lien.

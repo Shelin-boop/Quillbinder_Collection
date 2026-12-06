@@ -5,6 +5,14 @@ Manual in the program) describes every function.
 
 ## Next version (not released yet)
 
+- **New: Sticky Notes.** You can never have too many sticky notes, so here you go: notes at the left or right edge of the
+  editor, beside your text. **Insert > Sticky Note...** (Ctrl+Alt+J) or the note button in the editor's header, then a click
+  where the note goes. A note belongs to one document, to the whole project, to the program (every project) or to a place in
+  the text, which it follows as you write. Five colors, the program's look in light and dark themes, on a tablet a tap opens a
+  note. The notes of a project are kept in the project itself: they move, are backed up, go to the other devices with Live
+  Sync and are encrypted with an encrypted project. **View > Show Sticky Notes** hides them for a while; **Window > Sticky
+  Notes...** lists them all. A part of the program, made from the add-on Sticky Notes 1.2.1, whose author gave its function to
+  the project: its notes are taken over, and that add-on is no longer loaded.
 - **Live Sync**: when a device ends a connection (for example the host stops sharing), it now waits a moment for the other
   device to close its side first. Before, the last messages could be lost on the way, and on Windows now and then they were:
   a device whose host had stopped sharing then did not learn of it and kept trying to connect.

@@ -483,8 +483,8 @@ int main(int argc, char **argv)
                 e->setTextCursor(c);
                 toolhost::host().runCommand(QStringLiteral("old-tool.write"));
                 settle(100);
-                check(e->toPlainText().contains(QLatin1String("[old tool, host 140]"))
-                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 140,
+                check(e->toPlainText().contains(QLatin1String("[old tool, host 150]"))
+                          && toolhost::host().setting(QStringLiteral("old-tool"), QStringLiteral("apiVersion")).toInt() == 150,
                       QStringLiteral("the 1.0 tool's command runs: it writes at the cursor and keeps a setting"),
                       e->toPlainText());
             }

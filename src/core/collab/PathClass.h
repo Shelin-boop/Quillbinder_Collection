@@ -19,6 +19,7 @@ enum class PathKind {
     Object,       // objects/<kind>/<oid>.json                OBJECT(<oid>)
     ObjectImage,  // objects/images/**
     ObjectSchema, // objects/schema.json                      OBJECT(schema)
+    ToolData,     // tooldata/<tool>/<name>.json (item 170)    OBJECT(<tool>_<name>): a writing tool's data (ToolHost 1.5)
     Settings,     // the shared settings files below settings/ (look.json ...)  SETTINGS
     Marker,       // encryption.json: replicated, never written by a follower
     Derived,      // contents-by-title.txt: computed by the host, a client's version is ignored
@@ -29,7 +30,7 @@ enum class PathKind {
 
 struct PathInfo {
     PathKind kind = PathKind::Unknown;
-    QString resource; // "doc:<id>", "mindmap:<id>", "object:<oid>", "object:schema", "object:images", "settings", "snapshots:<id>", "index", "project"; "" if none
+    QString resource; // "doc:<id>", "mindmap:<id>", "object:<oid>", "object:schema", "object:images", "object:<tool>_<name>", "settings", "snapshots:<id>", "index", "project"; "" if none
     QString id;       // the document's id for Text, Notes, MediaFile, DocPicture, MindMap, Snapshot
     // a file that goes to the other devices (everything except DeviceLocal, Internal and Unknown)
     bool replicated() const { return kind != PathKind::DeviceLocal && kind != PathKind::Internal && kind != PathKind::Unknown; }

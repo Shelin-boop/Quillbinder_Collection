@@ -58,6 +58,9 @@ public:
     // tests only (0.64.2): the program as without the add-on "Media Playback", although its plugin is loaded
     // (a loaded plugin cannot be taken out again; the system test's S-M06)
     void setMediaOffForTests(bool off) { m_mediaOff = off; }
+    // item 170: a writing tool compiled into a suite (the same on Linux, Windows and the Android suites' app, which loads no
+    // plug-in files): taken as if it had been loaded, before the window attaches the tools
+    void addToolForTests(tools::ToolInterface *tool) { if (tool && !this->tool(tool->id())) m_tools << tool; }
 #endif
     ExporterInterface *exporter(const QString &id) const;
     // Importers (import/ImporterApi.h): files by suffix, web pages.

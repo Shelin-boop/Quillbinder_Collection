@@ -3798,9 +3798,10 @@ static int mergeFromOld(Project *np, Project *op, const QString &scrivDir, const
         if (keptNew)
             *keptNew = kept;
     }
-    // the objects of the project (0.20): only the working copy has them
-    if (QDir(op->folderPath() + QLatin1String("/objects")).exists())
-        copyFolder(op->folderPath() + QLatin1String("/objects"), np->folderPath() + QLatin1String("/objects"));
+    // the objects of the project (0.20) and the writing tools' data (item 170: the sticky notes): only the working copy has them
+    for (const char *folder : {"/objects", "/tooldata"})
+        if (QDir(op->folderPath() + QLatin1String(folder)).exists())
+            copyFolder(op->folderPath() + QLatin1String(folder), np->folderPath() + QLatin1String(folder));
     // own icons of the working copy
     for (const QString &n : icons::customNames(op))
         if (!icons::customNames(np).contains(n)) {

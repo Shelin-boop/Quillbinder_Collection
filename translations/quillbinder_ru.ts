@@ -6189,6 +6189,10 @@ Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.
         <translation>не подходит к этому AppImage</translation>
     </message>
     <message>
+        <source>A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)</source>
+        <translation>Теперь это часть программы: дополнение больше не загружается, программа забирает его заметки (его можно удалить)</translation>
+    </message>
+    <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
         <translation>Собрано для более старой версии программы: установите его новую версию (его код не загружается)</translation>
     </message>
@@ -26695,6 +26699,220 @@ State: %3</source>
     </message>
 </context>
 <context>
+    <name>qb::stickynotes::Card</name>
+    <message>
+        <source>Yellow</source>
+        <translation>Жёлтый</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Розовый</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Синий</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Зелёный</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Фиолетовый</translation>
+    </message>
+    <message>
+        <source>Write a note…</source>
+        <translation>Напишите заметку…</translation>
+    </message>
+    <message>
+        <source>Sticky note</source>
+        <translation>Записка</translation>
+    </message>
+    <message>
+        <source>Where the note belongs and where it sits</source>
+        <translation>К чему относится записка и где она находится</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Удалить записку</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>Новая записка</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Пустая записка</translation>
+    </message>
+</context>
+<context>
+    <name>qb::stickynotes::StickyNotes</name>
+    <message>
+        <source>Sticky Notes</source>
+        <translation>Записки</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Note…</source>
+        <translation>Запис&amp;ка…</translation>
+    </message>
+    <message>
+        <source>Place a sticky note beside the text</source>
+        <translation>Поместить записку рядом с текстом</translation>
+    </message>
+    <message>
+        <source>Show Sticky Notes</source>
+        <translation>Показать записки</translation>
+    </message>
+    <message>
+        <source>Show or hide the sticky notes beside the text</source>
+        <translation>Показать или скрыть записки рядом с текстом</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Notes…</source>
+        <translation>Запис&amp;ки…</translation>
+    </message>
+    <message>
+        <source>The sticky notes of the program and of this project</source>
+        <translation>Записки программы и этого проекта</translation>
+    </message>
+    <message>
+        <source>A sticky note needs an editor with some room: show a text, a corkboard or an outliner.</source>
+        <translation>Записке нужен редактор, где есть место: откройте текст, пробковую доску или структуру.</translation>
+    </message>
+    <message>
+        <source>New Sticky Note</source>
+        <translation>Новая записка</translation>
+    </message>
+    <message>
+        <source>Sticky Note</source>
+        <translation>Записка</translation>
+    </message>
+    <message>
+        <source>This document</source>
+        <translation>Этот документ</translation>
+    </message>
+    <message>
+        <source>The whole project</source>
+        <translation>Весь проект</translation>
+    </message>
+    <message>
+        <source>The program (every project)</source>
+        <translation>Программа (все проекты)</translation>
+    </message>
+    <message>
+        <source>A place in the text (the note follows it)</source>
+        <translation>Место в тексте (записка следует за ним)</translation>
+    </message>
+    <message>
+        <source>Belongs to:</source>
+        <translation>Относится к:</translation>
+    </message>
+    <message>
+        <source>Left edge</source>
+        <translation>Левый край</translation>
+    </message>
+    <message>
+        <source>Right edge</source>
+        <translation>Правый край</translation>
+    </message>
+    <message>
+        <source>Side:</source>
+        <translation>Сторона:</translation>
+    </message>
+    <message>
+        <source>From the top of the editor (0 %) to its bottom (100 %)</source>
+        <translation>От верха редактора (0 %) до низа (100 %)</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Высота:</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sticky Notes: %n note(s) of the add-on Sticky Notes 1.2.1 taken over.</source>
+        <translation>
+            <numerusform>Записки: перенесена %n записка из дополнения Sticky Notes 1.2.1.</numerusform>
+            <numerusform>Записки: перенесены %n записки из дополнения Sticky Notes 1.2.1.</numerusform>
+            <numerusform>Записки: перенесено %n записок из дополнения Sticky Notes 1.2.1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A sticky note could not be saved: %1</source>
+        <translation>Не удалось сохранить записку: %1</translation>
+    </message>
+    <message>
+        <source>The place in the text this note belongs to was not found; the note waits at the top.</source>
+        <translation>Место в тексте, к которому относится эта записка, не найдено; записка ждёт наверху.</translation>
+    </message>
+    <message>
+        <source>Delete Sticky Note</source>
+        <translation>Удаление записки</translation>
+    </message>
+    <message>
+        <source>Delete this note? This cannot be undone.</source>
+        <translation>Удалить эту записку? Это нельзя отменить.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Записка</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Где</translation>
+    </message>
+    <message>
+        <source>right edge</source>
+        <translation>правый край</translation>
+    </message>
+    <message>
+        <source>left edge</source>
+        <translation>левый край</translation>
+    </message>
+    <message>
+        <source>%1, at “%2”</source>
+        <translation>%1, у «%2»</translation>
+    </message>
+    <message>
+        <source>%1, %2 % from the top</source>
+        <translation>%1, %2 % сверху</translation>
+    </message>
+    <message>
+        <source>a document not found</source>
+        <translation>ненайденный документ</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>весь проект</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Пустая записка</translation>
+    </message>
+    <message>
+        <source>Program (%1)</source>
+        <translation>Программа (%1)</translation>
+    </message>
+    <message>
+        <source>Project (%1)</source>
+        <translation>Проект (%1)</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Проект</translation>
+    </message>
+    <message>
+        <source>Notes shown in every project</source>
+        <translation>Записки, видимые во всех проектах</translation>
+    </message>
+    <message>
+        <source>Open a project to see its notes</source>
+        <translation>Откройте проект, чтобы увидеть его записки</translation>
+    </message>
+    <message>
+        <source>Open Document</source>
+        <translation>Открыть документ</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -26707,6 +26925,22 @@ State: %3</source>
     <message>
         <source>Checking ...</source>
         <translation>Проверка ...</translation>
+    </message>
+    <message>
+        <source>No project is open.</source>
+        <translation>Нет открытого проекта.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is no name for a tool&apos;s data.</source>
+        <translation>«%1» — недопустимое имя для данных инструмента.</translation>
+    </message>
+    <message>
+        <source>The data is larger than 256 KiB.</source>
+        <translation>Данные больше 256 КиБ.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>Не удалось удалить %1.</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

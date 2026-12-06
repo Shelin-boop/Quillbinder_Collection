@@ -124,6 +124,24 @@ def known_addons(root=ROOT):
     return out
 
 
+def news(tag, root=ROOT):
+    """The new functions of a release (item 170): the bullets "- **New: <name>.** <text>" of its section of docs/CHANGES.md
+    ("## <version> ..."), as (name, the text's first sentence)."""
+    m = re.search(r"\d+\.\d+\.\d+", tag or "")
+    if not m:
+        return []
+    try:
+        with open(os.path.join(root, "docs", "CHANGES.md"), encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return []
+    sec = re.search(r"^## %s\b[^\n]*\n(.*?)(?=^## |\Z)" % re.escape(m.group(0)), text, re.M | re.S)
+    if not sec:
+        return []
+    return [(b.group(1), first_sentence(b.group(2)))
+            for b in re.finditer(r"^- \*\*New: ([^*]+?)\.\*\*\s+(.+?)(?=^- |\Z)", sec.group(1), re.M | re.S)]
+
+
 def first_sentence(text):
     """The first sentence of a description (up to 160 characters): the one line of an add-on on the page."""
     text = " ".join(text.split())
@@ -264,6 +282,7 @@ STYLE = """<style>
   main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
   h1 { font-size: 30px; margin: 0 0 4px; }
   .lead { color: var(--muted); margin: 0 0 28px; }
+  .new { margin: -16px 0 28px; }
   .system { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 0 0 16px; }
   .system h2 { font-size: 21px; margin: 0 0 12px; }
   .system h2 span { font-size: 15px; font-weight: normal; color: var(--muted); margin-left: 6px; }
@@ -391,7 +410,7 @@ def page(files, tag, also=(), addon_bytes=0):
                      % (key, html.escape(name), html.escape(detail), body))
     body = ("""  <h1>Quillbinder %(shown)s</h1>
   <p class="lead">A writing studio for long texts. The full version: the program with all its add-ons, one download.</p>
-  <div id="systems">
+%(news)s  <div id="systems">
 %(cards)s
   </div>
   <p class="more"><a href="addons/">Add-ons and other files</a> (each add-on on its own, the official add-ons) &middot;
@@ -399,7 +418,9 @@ def page(files, tag, also=(), addon_bytes=0):
   <a href="%(home)s/releases">Earlier versions</a> &middot; <a href="%(home)s">Source code</a> &middot;
   <a href="%(home)s/issues/new/choose">Report a problem or propose a function</a></p>
 """ % {"shown": html.escape(shown), "cards": "\n".join(cards), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
-       "home": html.escape(home)}) + note()
+       "home": html.escape(home),
+       # item 170: the new functions of the version, one line each (docs/CHANGES.md)
+       "news": "".join('  <p class="new">New: <b>%s</b>. %s</p>\n' % (html.escape(n), html.escape(t)) for n, t in news(tag))}) + note()
     return document("Quillbinder Download", body)
 
 

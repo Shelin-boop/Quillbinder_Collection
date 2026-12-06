@@ -2,6 +2,51 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Sticky Notes, a part of the program; the tool interface 1.5 (1.0, card S1, item 170)
+
+- **The part**: `plugins/tools/sticky-notes` (`libqb-sticky-notes`), add-on folder `addons/sticky-notes` (manifest, `plugins.txt`),
+  id `sticky-notes` in `packaging/builtin-addons.txt` and `addons::builtinIds()` (13 parts now). Android: a library inside the
+  APK like the other writing tools (`CMakeLists.txt`'s list, `android-ci.sh`'s check). Made anew from the outside add-on
+  Sticky Notes 1.2.1 (its author gave its function to the project; nothing of it is run, no name in the repository).
+  `NoteModel.*` is the data (a note's JSON, the place in the text, the old add-on's `notes.ini`); `StickyNotes.*` the cards,
+  the placing layer, the scope menu, the placement window and the list window.
+- **Interface 1.5** (`src/tools/ToolApi.h`, `ui/ToolHost.*`, `ui/MainWindowTools.cpp`): `projectDataNames/projectData/
+  setProjectData` (a tool's data in the project: `tooldata/<tool>/<name>.json`, written with `safesave::writeFile`, so the
+  vault seals it and Live Sync's gate captures it; read with `vault::readFile`; ids of 40 characters at most, 256 KiB a file);
+  `editorView()` (the editor area, the active pane's text editor and its one document, the visible text, the page, the
+  pane); `addEditorButton()` (a tool command's button in every pane's header between back and forward,
+  `EditorPane::addHeaderButton`, object name `headerTool:<key>`); the signals `editorChanged()` (the panes' signals, the
+  text view's scroll bar, the active editor's `contentsChanged`, resize, show, hide and move of the area and the panes, the
+  theme's notifier; joined into one queued signal by `Host::notifyEditorChanged`), `projectDataChanged(QString)` (Live
+  Sync brought a tool's data: `MainWindowLiveSync.cpp`) and `projectClosing()` (before `closeProject` saves: a tool writes
+  what waits); `Command::place` "insert" and "view" (`MainWindowBars.cpp`). No timer asks and no filter watches the program's
+  events: the placing is a layer over the active editor (it takes the click, Esc and the loss of focus itself).
+- **Where the notes are**: the notes of a document, of the project and of a place in the text are files of the project
+  (one per note: two devices that change two notes never meet); the program's notes are one setting
+  (`tools/sticky-notes/programNotes`, read again before each write: another window may have changed it). A project in
+  Scrivener format keeps them in its working copy (`mergeFromOld` copies `tooldata/` with `objects/`); its backups hold
+  the working copy. Copies, Save As, backups, restore and the encryption's conversion take every file of the folder, so
+  they need no change.
+- **A note at a place in the text**: a `QTextCursor` in the active editor's document follows the edits; at each
+  `editorChanged` with the same document its place and the 24 characters around it are taken into the note, written
+  1.5 s after the last change and when the document changes. The editors are made anew when a document is shown again:
+  the place is found by `findAnchor` (the stored position while the text around it is still there, else the one place where
+  that text stands); not found: the note waits at the top of its edge with a tool tip (property `lost`).
+- **The old add-on** (id `private-sticky-notes`): `addons::replacedIds()`; its plug-ins are never loaded (`contentDirs`
+  leaves its folder out), the Add-on Manager says why, nothing is deleted. Its notes are taken over once (setting
+  `tools/sticky-notes/takenOver`): the program's at the part's start, the others when the project the add-on named by its
+  file (`ProjectInfo::file`) is opened. The add-on's `notes.ini` is in `<data>/tools/private-sticky-notes/`.
+- **A part's `minApp`** is at most the lowest of the three version lines (`APP_VERSION`, `APP_VERSION_WINDOWS`,
+  `APP_VERSION_ANDROID`): the Windows program (0.100.0) refused the part while its manifest named Linux's 0.100.1 (Windows'
+  checks `install-sticky-notes-windows`, `full-first-start`, `full-once`). The interface's number is checked exactly by
+  `v061` and `v0990b`: raise them with it.
+- **The editor a tool follows**: the text view's active editor is set without a signal when no editor has the focus (the
+  emulated tablet); the program follows the shown document's editor at each `currentItemChanged` and `viewChanged`, and the
+  part listens to its document's `contentsChanged` itself.
+- **The suite** `sticky` compiles the part into itself and hands it to the program (`PluginManager::addToolForTests`), the
+  same on Linux, Windows and the Android suites' app; `ls3` (the path class) and `lsx` (a note between two devices) check
+  the Live Sync side.
+
 ## The full AppImage's start script (0.100.1, to-do 151)
 
 - `build-full-appimage.sh` writes its own `AppRun`. It installs the program's parts (`--install-builtin-folder`) as the
@@ -102,7 +147,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 
 ## The official add-ons are parts of the program (0.100.0 beta, item 145)
 
-- **The list**: `packaging/builtin-addons.txt` (12 ids), the same as `addons::builtinIds()` (suite v0100h compares them). The add-on
+- **The list**: `packaging/builtin-addons.txt` (12 ids; 13 since item 170, Sticky Notes), the same as `addons::builtinIds()` (suite v0100h compares them). The add-on
   folders in `addons/` stay (the packages are built from them); the parts are not release files. `tools/release-notes.py`,
   `tools/download-page.py` and `tools/full-addons-size.py` read the list. "Transcription Model" (package P7) is not in it on purpose;
   neither are `media-extra-formats` (only the full AppImage), `ai-engine` and `handwriting-engine` (they are not on the official list: no

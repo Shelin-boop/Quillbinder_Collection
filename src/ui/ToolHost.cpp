@@ -8,8 +8,12 @@
 #include "core/KeepAlive.h"
 #include "core/Launcher.h"
 #include "core/ModelMemory.h"
+#include "core/PathSafety.h"
 #include "core/Paths.h"
 #include "core/Platform.h"
+#include "core/Project.h"
+#include "core/SafeSave.h"
+#include "core/crypto/Vault.h"
 #include "core/Timing.h"
 #include "text/TextUtil.h"
 #include "ui/AiInstallPanel.h"
@@ -450,6 +454,102 @@ QString Host::aiModelFile(const QString &modelId, const QString &role) const
 void Host::showAiModels(const QStringList &kinds, const QString &select)
 {
     AiModelWindow::open(kinds, m_window, select);
+}
+
+// ---- 1.5 (item 170)
+
+void Host::notifyEditorChanged()
+{
+    if (m_editorPending)
+        return;
+    m_editorPending = true;
+    // queued: the editor has its new size and place when the tools ask (a burst of changes is one signal)
+    QTimer::singleShot(0, this, [this] {
+        m_editorPending = false;
+        emit editorChanged();
+    });
+}
+
+QString Host::projectDataPath(const QString &toolId, const QString &name)
+{
+    if (toolId.size() > 40 || name.size() > 40 || !pathsafety::isSafeId(toolId) || !pathsafety::isSafeId(name))
+        return QString();
+    return QStringLiteral("tooldata/%1/%2.json").arg(toolId, name);
+}
+
+namespace {
+constexpr qint64 kMaxToolData = 256 * 1024;
+}
+
+QStringList Host::projectDataNames(const QString &toolId) const
+{
+    Project *p = m_window ? m_window->project() : nullptr;
+    if (!p || projectDataPath(toolId, QStringLiteral("x")).isEmpty())
+        return {};
+    QStringList out;
+    const QDir d(p->folderPath() + QLatin1String("/tooldata/") + toolId);
+    for (const QString &f : d.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
+        const QString name = f.chopped(5);
+        if (!projectDataPath(toolId, name).isEmpty())
+            out << name;
+    }
+    return out;
+}
+
+QByteArray Host::projectData(const QString &toolId, const QString &name) const
+{
+    Project *p = m_window ? m_window->project() : nullptr;
+    const QString rel = projectDataPath(toolId, name);
+    if (!p || rel.isEmpty())
+        return {};
+    const QString path = p->folderPath() + QLatin1Char('/') + rel;
+    const QFileInfo fi(path);
+    // (an encrypted file is a little larger than its text)
+    if (!fi.isFile() || fi.isSymLink() || fi.size() > 2 * kMaxToolData)
+        return {};
+    QByteArray data;
+    if (!vault::readFile(path, &data) || data.size() > kMaxToolData)
+        return {};
+    return data;
+}
+
+bool Host::setProjectData(const QString &toolId, const QString &name, const QByteArray &json, QString *error)
+{
+    Project *p = m_window ? m_window->project() : nullptr;
+    const QString rel = projectDataPath(toolId, name);
+    auto fail = [error](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    if (!p)
+        return fail(tr("No project is open."));
+    if (rel.isEmpty())
+        return fail(tr("\"%1\" is no name for a tool's data.").arg(name));
+    if (json.size() > kMaxToolData)
+        return fail(tr("The data is larger than 256 KiB."));
+    const QString path = p->folderPath() + QLatin1Char('/') + rel;
+    if (json.isEmpty()) {
+        if (!QFileInfo::exists(path) || safesave::removeFile(path))
+            return true;
+        return fail(tr("%1 could not be removed.").arg(QDir::toNativeSeparators(path)));
+    }
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    return safesave::writeFile(path, json, error);
+}
+
+tools::EditorView Host::editorView() const
+{
+    return m_window ? m_window->toolEditorView() : tools::EditorView();
+}
+
+void Host::addEditorButton(const QString &commandKey)
+{
+    if (m_editorButtons.contains(commandKey) || !toolFor(commandKey))
+        return;
+    m_editorButtons << commandKey;
+    if (m_window)
+        m_window->placeEditorButtons();
 }
 
 tools::ToolModels *Host::models(tools::ToolInterface *tool)

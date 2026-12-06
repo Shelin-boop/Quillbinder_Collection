@@ -3754,6 +3754,8 @@ bool MainWindow::closeProject()
     // audio and video stop; where they were goes into the project's state
     for (MediaView *v : playback::hub().views())
         v->release();
+    // item 170 (tool interface 1.5): the tools write their data of this project now (the sticky notes being typed)
+    toolhost::host().notifyProjectClosing();
     saveUiState();
     // mind maps: saved, their windows closed, their boards let go (before the project goes)
     m_fixedMindMapId.clear();   // 0.92.0: kept in the project's view state (saveUiState above); the views let go

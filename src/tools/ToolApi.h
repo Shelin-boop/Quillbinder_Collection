@@ -42,12 +42,20 @@
 // loads it once for itself and every tool (two copies of its libraries in one process do not work).
 // Version 1.4 (0.100.0) adds one function at the end of ToolHost: showAiModels(), the program's download window of the AI models
 // (ui/AiModelWindow.h). A tool calls it only when host->apiVersion() >= 140.
+// Version 1.5 (the version after 0.100.x, item 170: Sticky Notes) adds functions at the end of ToolHost: a tool's data kept in
+// the project (projectDataNames, projectData, setProjectData), the editor as a tool sees it (editorView) and a tool's buttons in
+// every editor's header (addEditorButton); events() gets the signals editorChanged(), projectDataChanged(QString) and
+// projectClosing(); and
+// Command::place takes two more places, "insert" (the Insert menu) and "view" (the View menu). A tool calls the new functions
+// only when host->apiVersion() >= 150.
 // Nothing of 1.0 may change: the program reads the structs and calls the
 // functions of tools built years earlier.
 
+#include <QByteArray>
 #include <QJsonArray>
 #include <QList>
 #include <QPair>
+#include <QRect>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
@@ -55,6 +63,7 @@
 
 class QMenu;
 class QObject;
+class QTextEdit;
 class QWidget;
 struct qbai_api;   // tools/QbAi.h (1.3): include it to call the engine
 
@@ -65,7 +74,8 @@ struct Command {
     QString key;        // unique: "<tool id>.<name>", e.g. "name-generator.show"
     QString text;       // menu text with "&" and "…"
     // Where the entry goes: "edit/writing-tools" (Edit > Writing Tools),
-    // "window" (Window menu), "project" (Project menu, after Project Statistics).
+    // "window" (Window menu), "project" (Project menu, after Project Statistics);
+    // 1.5: "insert" (Insert menu, after the notes), "view" (View menu, after Show Inspector).
     QString place;
     QString shortcut;   // standard shortcut as portable text ("Alt+Shift+Return"), may be empty
     QString icon;       // icon theme name, may be empty
@@ -116,6 +126,16 @@ struct ModelDecision {
     QString reason;     // when refused: why, as shown to the writer in the message line
 };
 
+// The editor of the main window as a tool sees it (1.5, ToolHost::editorView). Rectangles are in `area`'s coordinates.
+struct EditorView {
+    QWidget *area = nullptr;    // the editor area (both editors of a split): the parent for a tool's widgets on the editor; null: none
+    QTextEdit *text = nullptr;  // the active editor's text; null when it shows no text (corkboard, outliner, a picture, nothing)
+    QString documentId;         // the one binder document `text` shows ("" for Combined Text and when there is no text)
+    QRect viewport;             // the visible part of the active editor's text, without its scroll bar
+    QRect paper;                // the text column (the page), cut to the viewport's left and right
+    QRect pane;                 // the active editor below its header (the text, the corkboard or the outliner)
+};
+
 class ToolHost
 {
 public:
@@ -157,6 +177,9 @@ public:
     // An object with the signals (connect with SIGNAL()):
     //   projectChanged()    a project was opened or closed in this window
     //   settingsChanged()   File > Options was applied
+    //   editorChanged()     1.5: see editorView()
+    //   projectDataChanged(QString)  1.5: the data of that tool id changed in the project from elsewhere (Live Sync)
+    //   projectClosing()    1.5: the project of this window closes: write what waits now (the project is still open)
     virtual QObject *events() const = 0;
 
     // ---- 1.1 (program 0.61): only when apiVersion() >= 110
@@ -237,6 +260,22 @@ public:
     // not modal; an open one is shown again), with the model `select` chosen (empty: the first). It downloads, checks and removes
     // models (ui/AiModelWindow.h); the tool learns of a change by asking aiModelFile() again.
     virtual void showAiModels(const QStringList &kinds, const QString &select) = 0;
+
+    // ---- 1.5: only when apiVersion() >= 150
+    // The tool's data in the project of this window, one small JSON file per `name` in the project's own folder
+    // (tooldata/<toolId>/<name>.json): it moves, is copied and backed up with the project, is encrypted with an encrypted
+    // project and reaches the other devices of Live Sync (one file is one unit there: two devices that change different names
+    // never meet). `name`: letters, digits, "-" and "_", at most 40 characters; a file at most 256 KiB. No project: nothing.
+    virtual QStringList projectDataNames(const QString &toolId) const = 0;
+    virtual QByteArray projectData(const QString &toolId, const QString &name) const = 0; // empty: none, or it cannot be read
+    // Writes the data (an empty `json` removes it); false with the reason when nothing was written (no project, a bad name ...).
+    virtual bool setProjectData(const QString &toolId, const QString &name, const QByteArray &json, QString *error) = 0;
+    // The editor now. events() says when it changed: editorChanged() (the active editor, its document, its size, its
+    // scrolling, its text or the program's theme changed; once for a burst of changes, after the editor has settled).
+    virtual EditorView editorView() const = 0;
+    // A button for the command (one of the tool's) in the header of every editor, between back and forward; it shows the
+    // command's icon and tool tip and is enabled with it.
+    virtual void addEditorButton(const QString &commandKey) = 0;
 };
 
 // A section a tool adds to File > Options (ToolInterface::optionsPage).
