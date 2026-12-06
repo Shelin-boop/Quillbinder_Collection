@@ -246,6 +246,23 @@ int main(int argc, char **argv)
         check(first && first->toolTip() == QLatin1String("Hero") && first->icon().pixmap(16, 16).toImage().pixelColor(8, 8) == QColor(1, 2, 250),
               QStringLiteral("the bar follows the project's labels"));
         check(lb->actions().size() >= 2, QStringLiteral("(bar filled)"));
+        // 1.0 (item 163): no word in front of the colors; the bar's tool tip names it, with the project's own title
+        int words = 0;
+        for (QLabel *l : lb->findChildren<QLabel *>())
+            if (l->isVisible())
+                ++words;
+        check(words == 0, QStringLiteral("no word in front of the colors (item 163)"), QString::number(words));
+        const QString oldTitle = p->labelTitle;
+        check(lb->toolTip() == (oldTitle.isEmpty() ? QStringLiteral("Labels") : oldTitle),
+              QStringLiteral("the bar's tool tip names it"), lb->toolTip());
+        p->labelTitle = QStringLiteral("Mood");
+        emit p->settingsChanged();
+        settle(150);
+        check(lb->toolTip() == QLatin1String("Mood"), QStringLiteral("the tool tip follows the project's own title for its labels"),
+              lb->toolTip());
+        p->labelTitle = oldTitle;
+        emit p->settingsChanged();
+        settle(150);
     }
 
     // ============================================================ View > Profiles
