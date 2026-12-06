@@ -300,7 +300,10 @@ int main(int argc, char **argv)
         const QString news = run(QStringLiteral("python3"), {QStringLiteral("-I"), tools + QStringLiteral("release-notes.py"), QStringLiteral("--whats-new")}, &rc);
         // the newest section of docs/CHANGES.md (0.60.0: "one package"; later versions: their first item)
         const QString changes = QString::fromUtf8(readAll(kSource + QStringLiteral("/docs/CHANGES.md")));
-        const QRegularExpressionMatch first = QRegularExpression(QStringLiteral("\\n- \\*\\*([^*]+)\\*\\*")).match(changes);
+        // (the section of this version, as release-notes.py takes it: "## <version> ..."; the section "Next version" above it is
+        // not released yet, item 170 found the check taking its first line)
+        const qsizetype own = changes.indexOf(QStringLiteral("\n## ") + v);
+        const QRegularExpressionMatch first = QRegularExpression(QStringLiteral("\\n- \\*\\*([^*]+)\\*\\*")).match(changes, qMax(qsizetype(0), own));
         check(rc == 0 && news.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size() >= 3 && first.hasMatch()
                   && news.contains(first.captured(1)),
               QStringLiteral("the what's-new lines of this version come from the newest section of docs/CHANGES.md"), news);
