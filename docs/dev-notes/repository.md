@@ -85,6 +85,11 @@ needs. Where the project's rules card (`claude/quillbinder-rules-card.md`) says 
 
 ## Downloads and the repository's layout (2026-11-12, the writer's choices 1, 2, 4, 5, 6)
 
+- **The sync server** (1.0, item 165): `packaging/server/install-relay.sh` and its README. The three release workflows
+  make `quillbinder-sync-server-<version>.tar.gz` (`tools/sync-server-archive.sh`: the script, the README, `LICENSE`;
+  the version is the tag's number) in their job `sign-checksums` before the key is written, so it is in each release's
+  checksum list; `tools/download-page.py` gives it a card below the three systems, from the newest release that has it.
+  Tested by the suite `syncserver` and linux.yml's job `server` (`test-suites.md`).
 - **Build scripts per system**: `packaging/linux/` (build-appimage, build-update, build-addons, build-full-appimage,
   e2e-appimage, e2e-old-version, desktop/AppStream/MIME files, `licenses/` of the AppImage runtime),
   `packaging/windows/` (win-ci, win-addons, win-check, win-check-layout, win-tests, win-dictionaries,

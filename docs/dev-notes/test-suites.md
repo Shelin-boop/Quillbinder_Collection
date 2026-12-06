@@ -2,6 +2,31 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## syncserver and the job "server": the sync server's install script (1.0, card N1, item 165)
+
+`tests/sync_server_tests.py` (suite `syncserver`, Python only, offline, Linux's full test): `tools/sync-server-archive.sh`
+(exactly `install-relay.sh`, its README and `LICENSE` in a folder of the archive's name, the repository's bytes, the same
+archive twice, a bad version refused); the script's settings as settled for 165 (by their text); no address but the
+documentation's (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24), no host name but GitHub's, rustup's and example.org, no
+43-character token in the script or its README; the four log filter patterns (Python's `re` on the same patterns as
+systemd's PCRE2: no construct where the two differ) on lines with and without an address; the download page's card; the
+release workflows make the archive before the key is on the disk; linux.yml's job `server`.
+
+The job `server` of `linux.yml` (every push to a work branch, part of the status `linux/full`) runs the script itself as
+root, from the unpacked archive: on the Ubuntu 24.04 runner (the address found by the script) and in a Debian 13
+container with systemd as process 1 (`--privileged --cgroupns=private`, the address given with `--address`).
+`tests/server/relay-run.sh` installs the second newest relay 1.x (`QB_RELAY_VERSION`) and checks the service, its user,
+sandbox and capability (CapEff 0x400), the ports with `ss`, ufw's rules, the files' rights, `/generate_204` on port 80,
+the fingerprint against `openssl s_client`, the handshake, the log filter (a transient unit with the service's
+`LogFilterPatterns=` lines), the update's dry run and the update, a second run, `--new-secret` and `--uninstall`.
+**iroh-relay checks the secret only after the WebSocket upgrade** (inside its handshake, `serverside_inner` and
+`authorize_with` in iroh-relay 1.6's `protos/handshake.rs`): a request with a wrong secret gets "101 Switching
+Protocols" too, so `curl` cannot tell. `tests/server/relay_check.py` does what iroh's client does: TLS with the pin,
+the upgrade (`Sec-WebSocket-Protocol: iroh-relay-v2`, `Authorization: Bearer`), the server's challenge (frame type 0, a
+QUIC varint, then 16 bytes), the answer (type 1: the Ed25519 public key's 32 bytes, then postcard's length 64 and the
+signature of `blake3::derive_key("iroh-relay handshake v1 challenge signature", challenge)`), then type 2 (allowed) or
+3 (denied, a postcard string). It needs `cryptography` and `blake3` (pip, in a venv on the runner).
+
 ## sticky: Sticky Notes (1.0, card S1, item 170)
 
 `qb_sticky_tests` (Linux's full test, Windows' suites, the Android suites' app; `xvfb-run -a ./qb_sticky_tests <shots>`): the part

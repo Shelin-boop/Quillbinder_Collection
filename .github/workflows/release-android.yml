@@ -627,6 +627,9 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$QB_SIGNING_KEY" ] || { echo "::error title=No signing key::The secret QB_SIGNING_KEY is not set."; exit 1; }
+          # item 165: the sync server's archive (the install script, its README, the license) in every release, made
+          # before the key is on the disk (only the repository's own tool, tar and gzip)
+          v=${TAG#v}; tools/sync-server-archive.sh "${v%%-*}" release/dist
           mkdir -p /tmp/qb-signing && chmod 700 /tmp/qb-signing
           ( umask 077; printf '%s\n' "$QB_SIGNING_KEY" > /tmp/qb-signing/key.pem )
           want=$(grep -o 'kReleaseKey\[\] = "[0-9a-f]*"' src/core/Signing.cpp | grep -o '"[0-9a-f]*"' | tr -d '"')

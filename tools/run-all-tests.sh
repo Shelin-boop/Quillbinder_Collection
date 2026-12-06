@@ -331,6 +331,8 @@ run models6 python3 -I tests/models6_tests.py
 run models7 python3 -I tests/models7_tests.py
 # the Translation Helper audit (0.100.0): message sets of the translation files, manifest texts, engine source: offline, Python only
 run v0100q python3 -I tests/v0100q_tests.py
+# the sync server's install script, its release file and the download page's card (1.0, item 165): offline, Python only
+run syncserver python3 -I tests/sync_server_tests.py
 runx ls2 $B/tests/qb_ls2_tests $B/tests/qb_ls2_tests "$OUT/shots-ls2"
 # a suite that was asked for and is not there at all (a name mistyped in QB_SUITES)
 for n in $SELECTED; do

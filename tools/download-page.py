@@ -305,6 +305,7 @@ STYLE = """<style>
   .more a { color: var(--accent); }
   .note { color: var(--muted); font-size: 14px; margin-top: 28px; }
   code { font-size: 15px; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
 </style>"""
 
 SCRIPT = """<script>
@@ -317,6 +318,41 @@ SCRIPT = """<script>
     if (card) box.insertBefore(card, box.firstChild);
   })();
 </script>"""
+
+
+SERVER_FILE = re.compile(r"^quillbinder-sync-server-(\d+(?:\.\d+)*(?:-[A-Za-z0-9.]+)?)\.tar\.gz$")
+
+
+def sync_server(files, tag, also=()):
+    """The sync server's archive (item 165) and the release it is in: (file, tag), from the newest release that has
+    one (the highest version; a tie goes to the earlier one in the list), or ("", "") when none has."""
+    best = ("", "")
+    for names, t in [(files, tag)] + list(also):
+        f = next((n for n in sorted(names) if SERVER_FILE.match(n)), "")
+        if f and (not best[0] or tag_version(t) > tag_version(best[1])):
+            best = (f, t)
+    return best
+
+
+def server_card(home, files, tag, also=()):
+    """The sync server's card below the three systems (item 165): its button, the systems it runs on, the one line
+    that unpacks and starts it, and its README; nothing before a release carries the archive."""
+    f, t = sync_server(files, tag, also)
+    if not f:
+        return ""
+    folder = f[:-len(".tar.gz")]
+    return ("""  <section class="system" id="sync-server">
+    <h2>Sync server <span>for a Linux server of your own: Debian 13, Ubuntu 24.04 or 26.04 (x86_64 or ARM64)</span></h2>
+    <p>For Live Sync over the internet: it helps your devices find each other. Your text never goes through it, and it
+    keeps no addresses in its log.</p>
+    <a class="button" href="%(url)s">Download the sync server</a>
+    <p class="file">%(file)s</p>
+    <p>On the server, in the folder of the download:</p>
+    <pre><code>tar xzf %(file)s &amp;&amp; sudo ./%(folder)s/install-relay.sh</code></pre>
+    <p class="folder"><a href="%(readme)s">What it does and how to set it up</a></p>
+  </section>
+""" % {"url": html.escape("%s/releases/download/%s/%s" % (home, t, f)), "file": html.escape(f), "folder": html.escape(folder),
+       "readme": html.escape("%s/blob/%s/packaging/server/README.md" % (home, t))})
 
 
 def document(title, body):
@@ -413,11 +449,11 @@ def page(files, tag, also=(), addon_bytes=0):
 %(news)s  <div id="systems">
 %(cards)s
   </div>
-  <p class="more"><a href="addons/">Add-ons and other files</a> (each add-on on its own, the official add-ons) &middot;
+%(server)s  <p class="more"><a href="addons/">Add-ons and other files</a> (each add-on on its own, the official add-ons) &middot;
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a> &middot; <a href="%(home)s">Source code</a> &middot;
   <a href="%(home)s/issues/new/choose">Report a problem or propose a function</a></p>
-""" % {"shown": html.escape(shown), "cards": "\n".join(cards), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
+""" % {"shown": html.escape(shown), "cards": "\n".join(cards), "server": server_card(home, files, tag, also), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
        "home": html.escape(home),
        # item 170: the new functions of the version, one line each (docs/CHANGES.md)
        "news": "".join('  <p class="new">New: <b>%s</b>. %s</p>\n' % (html.escape(n), html.escape(t)) for n, t in news(tag))}) + note()

@@ -5,6 +5,13 @@ Manual in the program) describes every function.
 
 ## Next version (not released yet)
 
+- **New: Sync server.** For Live Sync over the internet, a small connecting server of your own on a Linux server
+  (Debian 13, Ubuntu 24.04 or 26.04) helps your devices find each other, and its install script sets it up in one step.
+  Your text never goes through it, only your devices (with its secret) may use it, and its log keeps no addresses; it
+  keeps itself and its system up to date. Every release carries it as `quillbinder-sync-server-<version>.tar.gz`, with a
+  button of its own on the download page, and the script prints the server code you paste into Quillbinder once.
+- **Toolbars**: the icon bar and the Labels bar no longer show the words "Icon:" and "Label:" in front of their buttons,
+  which only took space. Pointing at a bar's free space shows its name, and every button still shows what it does.
 - **New: Sticky Notes.** You can never have too many sticky notes, so here you go: notes at the left or right edge of the
   editor, beside your text. **Insert > Sticky Note...** (Ctrl+Alt+J) or the note button in the editor's header, then a click
   where the note goes. A note belongs to one document, to the whole project, to the program (every project) or to a place in
