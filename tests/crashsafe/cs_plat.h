@@ -10,6 +10,7 @@
 #include <QStringList>
 
 class QProcess;
+class QWidget;
 
 namespace cs {
 namespace plat {
@@ -64,6 +65,11 @@ inline void pressKey(const QString &chord) { pressKeys({chord}); }
 void screenshot(const QString &file);
 // a mouse drag from a to b in global coordinates, with pauses (xdotool; SendInput); true when it ran
 bool dragMouse(const QPoint &a, const QPoint &b);
+
+// F1 (items 118, 122, 160): turns the tablet's screen upright (portrait) or wide (landscape) as a writer turns the tablet:
+// the app asks Android for that orientation and waits (up to 15 s) until the window w has turned; true when it has. An app's
+// window fills the screen, so on Android an upright window is a turned screen, not a resized window. Elsewhere: false.
+bool turnScreen(QWidget *w, bool upright);
 
 // cases that make no sense on the platform: the reason, or "" (Windows: LD_PRELOAD faults, root and mounts, the
 // layout tool of the X server ...; Linux: none)

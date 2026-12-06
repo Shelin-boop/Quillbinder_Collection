@@ -32,6 +32,9 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QListWidget>
 #include <QProgressBar>
@@ -310,7 +313,12 @@ int main(int argc, char **argv)
               QStringLiteral("... the add-on uses it on Android instead of refusing a file of one's own"));
         QFile e(QStringLiteral(QB_TEST_SOURCE_DIR "/official-addons/transcription-model.json"));
         const QByteArray em = e.open(QIODevice::ReadOnly) ? e.readAll() : QByteArray();
-        check(em.contains("\"windows\""), QStringLiteral("the add-on is registered like the other official add-ons"));
+        const QJsonObject entry = QJsonDocument::fromJson(em).object();
+        const QJsonObject android = entry.value(QStringLiteral("android")).toObject();
+        const QString androidSteps = QJsonDocument(android.value(QStringLiteral("build")).toObject().value(QStringLiteral("steps")).toArray()).toJson();
+        check(em.contains("\"windows\"") && android.value(QStringLiteral("commit")).toString().size() == 40
+                  && androidSteps.contains(QLatin1String("qb-transcription-model")) && androidSteps.contains(QLatin1String("android-arm64")),
+              QStringLiteral("the add-on is registered like the other official add-ons, for Android too (its own reviewed commit and build)"));
         QString missing;
         // (the Linux and Windows scripts take every folder of addons/ that has a plugins.txt)
         if (!QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/plugins.txt")))

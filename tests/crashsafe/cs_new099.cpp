@@ -739,6 +739,10 @@ void caseSS01()   // switching on and off restores the window
             tall = QSize(h * 9 / 16, h);
         }
         w->resize(upright ? tall : QSize(1280, 800));
+#elif defined(Q_OS_ANDROID)
+        // F1 (item 160): an app's window fills the screen: the upright window is the tablet turned (a resize was not kept,
+        // and the panes' sizes taken before the turn differed from those after it)
+        check(plat::turnScreen(w, upright), QStringLiteral("%1: (the tablet is turned %1)").arg(what), QStringLiteral("%1 x %2").arg(w->width()).arg(w->height()));
 #else
         w->resize(upright ? QSize(1080, 1920) : QSize(1280, 800));
 #endif
@@ -779,7 +783,11 @@ void caseSS01()   // switching on and off restores the window
         check(w->saveState() == state, QStringLiteral("%1: the window's saved state is the same").arg(what));
         shot(w, QStringLiteral("s01-%1-off").arg(what));
     }
+#ifdef Q_OS_ANDROID
+    plat::turnScreen(w, false);
+#else
     w->resize(1280, 800);
+#endif
     finishProject(w);
 }
 
@@ -855,13 +863,18 @@ void caseSS03()   // upright
         tall = QSize(h * 9 / 16, h);
     }
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), tall.width(), tall.height());
+#elif defined(Q_OS_ANDROID)
+    // F1 (item 160): the tablet turned upright, as a writer turns it (an app's window fills the screen)
+    MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")));
+    if (w && w->project())
+        plat::turnScreen(w, true);
 #else
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1080, 1920);
 #endif
     if (!w || !w->project())
         return;
     settle(500);
-    check(w->isUpright(), QStringLiteral("(the window is upright)"));
+    check(w->isUpright(), QStringLiteral("(the window is upright)"), QStringLiteral("%1 x %2").arg(w->width()).arg(w->height()));
     w->setSmallInterface(true);
     settle(700);
     check(w->toolBarArea(w->smallBar()) == Qt::BottomToolBarArea, QStringLiteral("upright: the buttons are in a row at the bottom"));
@@ -881,7 +894,11 @@ void caseSS03()   // upright
     // turned to wide: the buttons move to the edge
     roundButton(w, QStringLiteral("binder"))->click();
     settle(400);
+#ifdef Q_OS_ANDROID
+    plat::turnScreen(w, false);
+#else
     w->resize(1280, 800);
+#endif
     settle(700);
     check(!w->isUpright() && w->toolBarArea(w->smallBar()) == Qt::RightToolBarArea, QStringLiteral("turned wide: the buttons stand in a column at the right"));
     w->setSmallInterface(false);

@@ -5896,10 +5896,6 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
         <translation>Die Spracherkennung schreibt den Text einer Aufnahme mit einem Modell, Whisper large-v3-turbo (8 Bit), das sie mit dem Download-Fenster des Programms herunterlädt. Hier können Sie stattdessen eine eigene Modelldatei verwenden: ein whisper.cpp-Modell (eine .bin-Datei) für viele Sprachen. Sie wird zuerst geprüft: die Beschreibung in der Datei und eine Test-Transkription einer kurzen Aufnahme, die das Programm in einem eigenen Prozess ausführt. Das findet beschädigte Dateien, keine Dateien, die Schaden anrichten sollen: Verwenden Sie nur Modelldateien aus vertrauenswürdigen Quellen. Solange dieses Add-on eingeschaltet ist, ersetzt die Datei das Standardmodell; entfernen oder deaktivieren Sie das Add-on, gilt wieder das Standardmodell.</translation>
     </message>
     <message>
-        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
-        <translation>Eine eigene Modelldatei wird unter Android nicht unterstützt: Die Prüfung braucht einen zweiten Prozess des Programms. Das verwendete Modell bleibt.</translation>
-    </message>
-    <message>
         <source>%1 is not checked now: %2</source>
         <translation>%1 wird jetzt nicht geprüft: %2</translation>
     </message>
@@ -13392,10 +13388,6 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
         <translation>La&amp;yout</translation>
     </message>
     <message>
-        <source>S&amp;mall Interface</source>
-        <translation>&amp;Kleine Oberfläche</translation>
-    </message>
-    <message>
         <source>In &amp;Editor</source>
         <translation>Im &amp;Editor</translation>
     </message>
@@ -19047,6 +19039,10 @@ Fortfahren?</translation>
         <translation>Unterstreichungsstil:</translation>
     </message>
     <message>
+        <source>%1, no dictionary on this device</source>
+        <translation>%1, kein Wörterbuch auf diesem Gerät</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Keine Wörterbücher gefunden</translation>
     </message>
@@ -23961,6 +23957,18 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>The model wrote no text for the test recording.</source>
         <translation>Das Modell hat für die Testaufnahme keinen Text geschrieben.</translation>
     </message>
+    <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>Der Ordner für die Test-Transkription kann nicht angelegt werden.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>Der Auftrag für die Test-Transkription kann nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>Der Auftrag für die Test-Transkription ist nicht vorhanden.</translation>
+    </message>
 </context>
 <context>
     <name>qb::appmenu</name>
@@ -26962,8 +26970,20 @@ Zustand: %3</translation>
         <translation>keine Antwort</translation>
     </message>
     <message>
+        <source>The test transcription could not be started: its request could not be written into %1.</source>
+        <translation>Die Test-Transkription konnte nicht gestartet werden: Ihr Auftrag konnte nicht nach %1 geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started: it needs a newer version of %1 for Android.</source>
+        <translation>Die Test-Transkription konnte nicht gestartet werden: Sie braucht eine neuere Version von %1 für Android.</translation>
+    </message>
+    <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Das Programm konnte für die Test-Transkription nicht gestartet werden: %1</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>Die Test-Transkription konnte auf diesem Tablet nicht gestartet werden (ihr Dienst ist nicht angelaufen).</translation>
     </message>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>

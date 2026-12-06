@@ -250,6 +250,8 @@ void MindMapOverview::mousePressEvent(QMouseEvent *e)
     e->accept();
     if (gripRect().contains(e->position().toPoint())) {
         m_resizing = true;
+        m_gripPress = e->position();
+        m_gripMoved = false;
         return;
     }
     // the map keeps its scale while the view moves
@@ -269,6 +271,9 @@ void MindMapOverview::mouseMoveEvent(QMouseEvent *e)
 {
     e->accept();
     if (m_resizing) {
+        if (!m_gripMoved && (e->position() - m_gripPress).manhattanLength() < QApplication::startDragDistance())
+            return;   // not yet a drag: a tap on the grip moves the view (mouseReleaseEvent)
+        m_gripMoved = true;
         // the grip changes the width; the height follows
         m_chosenWidth = int(e->position().x()) + 2;
         const QSize sz = fittedSize(m_chosenWidth);
@@ -297,8 +302,14 @@ void MindMapOverview::mouseReleaseEvent(QMouseEvent *e)
     e->accept();
     if (m_resizing) {
         m_resizing = false;
-        overview::setStoredSize(m_kind, QSize(overview::sizeFor(m_view->viewport()->size(), QSize(m_chosenWidth, 60)).width(), height()));
-        emit resized(size());
+        if (m_gripMoved) {
+            overview::setStoredSize(m_kind, QSize(overview::sizeFor(m_view->viewport()->size(), QSize(m_chosenWidth, 60)).width(), height()));
+            emit resized(size());
+        } else if (m_view && !shownRectInOverview().contains(e->position())) {
+            // a tap on the grip that did not move: the view goes there, as for a tap anywhere else in the overview
+            moveViewTo(sceneAt(e->position()));
+        }
+        return;
     }
     if (m_dragging) {
         m_dragging = false;

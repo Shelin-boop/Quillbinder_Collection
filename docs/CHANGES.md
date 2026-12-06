@@ -25,6 +25,9 @@ Manual in the program) describes every function.
   test transcription runs in a service of the app in a process of its own (an app cannot start itself again, as the add-on
   does on Linux and Windows), so a damaged model file ends only that process and the app says why. A version of the app
   without that service (0.100.0) says that the check needs a newer one.
+- **The mind map's overview**: a click or a tap on the grip in its corner that does not drag moves the view there, as a click
+  anywhere else in the overview does; only a drag from the grip changes the size. On a tablet the grip is large, and a small
+  overview was mostly grip, so a tap there did nothing.
 - **Android: the mind map's Copy and Paste** keep the notes and the lines between them: Android's clipboard carries only
   text, so the app keeps its own last copy, as it already did for formatted text.
 - **File > Options**: the settings of the writing tools that sit on the General page (the Scratch Pad's folder and its kind of
@@ -49,8 +52,9 @@ Manual in the program) describes every function.
   are defined in one place (each suite on the tablet is a library of its own and had a copy of each); a check that needs a
   program an app cannot start (openssl, Python, a second process of itself) or a drag with the mouse says so on the tablet
   and leaves that part out. The system test's lock case (C-31) takes the app's own process as the running program on a
-  tablet (an app sees no other app's process), and its writing-tools case (S-A02) closes a tool's own window after its
-  picture. A suite now checks the system's own memory readers on every system (item 115: on Android, ActivityManager).
+  tablet (an app sees no other app's process), its writing-tools case (S-A02) closes a tool's own window after its
+  picture, and its cases of the upright small interface (S-S01, S-S03) turn the tablet's screen instead of resizing a window
+  that fills it. Every timing gate of v0605 takes the emulator's time factor on the tablet (its right-click menu's did). A suite now checks the system's own memory readers on every system (item 115: on Android, ActivityManager).
 - Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
   sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
   emulated tablet. Three checks that failed on Windows or the tablet only because of how they were set up were corrected

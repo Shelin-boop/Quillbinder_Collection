@@ -81,6 +81,10 @@ private:
     QString m_kind = QStringLiteral("inspector");
     bool m_shown = false;      // the last decision of "automatic" (it has a margin, so it must be remembered)
     bool m_dragging = false, m_resizing = false;
+    // F1 (item 158): a press on the grip resizes only once it moves; a tap on it moves the view as a tap elsewhere does (on a
+    // tablet the grip is 40 px, and a small overview is mostly grip)
+    QPointF m_gripPress;
+    bool m_gripMoved = false;
     QPointF m_grabOffset;
     bool m_haveFrozen = false;
     Map m_frozen;

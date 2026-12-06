@@ -9,7 +9,7 @@ target_compile_definitions(qb_ui_tests PRIVATE QB_TEST_PLUGIN_DIR="${CMAKE_BINAR
 
 # Page view and copyholders (QT_QPA_PLATFORM=offscreen ./qb_m6_tests <dir>)
 add_executable(qb_m6_tests m6_tests.cpp ${QB_RESOURCES_OBJECTS})
-target_link_libraries(qb_m6_tests PRIVATE qbui Qt6::Test)
+target_link_libraries(qb_m6_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (F1: QSystemLocale on Android, a private header of Qt Core)
 
 # Drag and drop, navigation, Quick Reference panels (QT_QPA_PLATFORM=offscreen ./qb_m7_tests <dir>;
 # under X11 also real mouse drags: xvfb-run -a -s "-screen 0 1920x1080x24" ./qb_m7_tests <dir>)

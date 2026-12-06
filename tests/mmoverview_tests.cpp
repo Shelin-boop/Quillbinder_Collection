@@ -384,6 +384,28 @@ int main(int argc, char **argv)
               QStringLiteral("A click in the overview centers the view on that point, the zoom stays"),
               QStringLiteral("center %1, wanted %2 (shown part %3 x %4 of the overview's %5 x %6)")
                   .arg(pt(view->visibleCenter()), pt(expect)).arg(shownNow.width()).arg(shownNow.height()).arg(ov->innerRect().width()).arg(ov->innerRect().height()));
+        // F1 (item 158): a tap on the grip moves the view as well (on a tablet the grip is 40 px, and a small overview is
+        // mostly grip: the run of a97a76a's click landed on it and did nothing); only a drag from it resizes
+        {
+            const QPointF keep = view->visibleCenter();
+            view->centerOn(QPointF(300, 150));
+            settle(300);
+            const QPointF at = QRectF(ov->gripRect()).center();
+            if (!ov->shownRectInOverview().adjusted(-3, -3, 3, 3).contains(at) && ov->innerRect().contains(at)) {
+                const QPointF want = ov->sceneAt(QPointF(at.toPoint()));
+                const QSize storedBefore = overview::storedSize(ov->kind());
+                QTest::mouseClick(ov, Qt::LeftButton, Qt::NoModifier, at.toPoint());
+                settle(300);
+                // (the overview's own size follows the area shown as ever; the size the writer chose stays)
+                check(near(view->visibleCenter(), want, 6) && overview::storedSize(ov->kind()) == storedBefore && qFuzzyCompare(view->zoom(), zoomBefore),
+                      QStringLiteral("a tap on the overview's grip moves the view there too; the chosen size stays"),
+                      QStringLiteral("center %1, wanted %2; grip %3 x %4").arg(pt(view->visibleCenter()), pt(want)).arg(ov->gripRect().width()).arg(ov->gripRect().height()));
+            } else {
+                std::printf("      (the grip lies in the shown part here: its tap is not checked)\n");
+            }
+            view->centerOn(keep);   // (the drag below starts where the click above left the view)
+            settle(300);
+        }
         // a drag of the rectangle
         const QRectF r = ov->shownRectInOverview();
         const double scale = r.width() / view->visibleRect().width();

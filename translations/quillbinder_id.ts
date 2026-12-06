@@ -5859,10 +5859,6 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Dipakai: model standar, Whisper large-v3-turbo (8 bit).</translation>
     </message>
     <message>
-        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
-        <translation>Berkas model sendiri tidak didukung di Android: pemeriksaannya memerlukan proses kedua dari program. Model yang sedang dipakai tetap.</translation>
-    </message>
-    <message>
         <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
         <translation>Rekaman uji Transkripsi Ucapan tidak ada: aktifkan Transkripsi Ucapan terlebih dahulu (Pengelola Pengaya). Model yang sedang dipakai tetap.</translation>
     </message>
@@ -13644,10 +13640,6 @@ Anda dapat melakukannya nanti dengan Bantuan &gt; Tambahkan ke Menu Aplikasi.</t
         <translation>&amp;Kartu Indeks</translation>
     </message>
     <message>
-        <source>S&amp;mall Interface</source>
-        <translation>&amp;Antarmuka Kecil</translation>
-    </message>
-    <message>
         <source>&amp;Navigate</source>
         <translation>Na&amp;vigasi</translation>
     </message>
@@ -19008,6 +19000,10 @@ Lanjutkan?</translation>
         <translation>%1 (%2), belum diunduh: %3</translation>
     </message>
     <message>
+        <source>%1, no dictionary on this device</source>
+        <translation>%1, tidak ada kamus di perangkat ini</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Kamus tidak ditemukan</translation>
     </message>
@@ -23820,6 +23816,18 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Model tidak menulis teks untuk rekaman uji.</translation>
     </message>
     <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>Folder untuk transkripsi uji tidak dapat dibuat.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>Permintaan transkripsi uji tidak dapat ditulis.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>Permintaan transkripsi uji tidak ada.</translation>
+    </message>
+    <message>
         <source>The Kokoro engine is not installed.</source>
         <translation>Mesin Kokoro belum terpasang.</translation>
     </message>
@@ -26832,8 +26840,20 @@ Keadaan: %3</translation>
         <translation>tidak ada jawaban</translation>
     </message>
     <message>
+        <source>The test transcription could not be started: its request could not be written into %1.</source>
+        <translation>Transkripsi uji tidak dapat dimulai: permintaannya tidak dapat ditulis ke %1.</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started: it needs a newer version of %1 for Android.</source>
+        <translation>Transkripsi uji tidak dapat dimulai: diperlukan versi %1 untuk Android yang lebih baru.</translation>
+    </message>
+    <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Program tidak dapat dimulai untuk transkripsi uji: %1</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>Transkripsi uji tidak dapat dimulai di tablet ini (layanannya tidak berjalan).</translation>
     </message>
 </context>
 </TS>

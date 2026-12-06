@@ -297,6 +297,13 @@ int main(int argc, char **argv)
           QStringLiteral("(the scene's file in the .scriv is found)"), editedUuid);
 
     // ================================================================ autosave after an edit
+    // F1 (item 169): every timing gate of this suite takes the emulator's time factor on an emulated tablet (QB_ST_TIME_FACTOR,
+    // which the Android runner passes on): the run of a97a76a measured 287 ms for the 250 ms one there; a real tablet's times
+    // are a check by hand
+    int timeFactor = 1;
+#ifdef Q_OS_ANDROID
+    timeFactor = qBound(1, qEnvironmentVariableIntValue("QB_ST_TIME_FACTOR"), 10);
+#endif
     const QByteArray otherBefore = readAll(dataDir + otherUuid + QLatin1String("/content.rtf"));
     const QByteArray indexBefore = readAll(scriv + QLatin1String("/Files/search.indexes"));
     QList<qint64> one;
@@ -323,8 +330,8 @@ int main(int argc, char **argv)
     }
     check(stateFingerprint(p) == scrivener::fingerprint(scriv),
           QStringLiteral("autosave: the fingerprint of the .scriv is kept right (the next opening does not read it again)"));
-    check(oneMs >= 0 && oneMs < 250, QStringLiteral("autosave after an edit takes less than 250 ms"),
-          QStringLiteral("%1 ms").arg(oneMs));
+    check(oneMs >= 0 && oneMs < 250 * timeFactor, QStringLiteral("autosave after an edit takes less than 250 ms (times the emulator's factor on Android)"),
+          QStringLiteral("%1 ms (gate %2 ms)").arg(oneMs).arg(250 * timeFactor));
 
     // the whole draft open (combined text of the draft)
     for (const QString &id : draftIds)
@@ -339,7 +346,7 @@ int main(int argc, char **argv)
     }
     const qint64 allMs = median(all);
     std::printf("      autosave after an edit, whole draft open: %lld ms (median of 5)\n", allMs);
-    check(allMs >= 0 && allMs < 300, QStringLiteral("autosave with the whole draft open takes less than 300 ms"),
+    check(allMs >= 0 && allMs < 300 * timeFactor, QStringLiteral("autosave with the whole draft open takes less than 300 ms (times the emulator's factor on Android)"),
           QStringLiteral("%1 ms").arg(allMs));
 
     // a full save (switching to another program, closing): the search index and the rest
@@ -476,10 +483,7 @@ int main(int argc, char **argv)
           QStringLiteral("the right-click menu still has Style and Appearance"), last.topEntries.join(QLatin1Char(',')));
     // on an emulated tablet the gate takes the emulator's time factor (QB_ST_TIME_FACTOR, which the Android runner passes on,
     // as the system test's time limits do there): the emulator measured 69 ms once; a real tablet's time is a check by hand
-    int menuGate = 60;
-#ifdef Q_OS_ANDROID
-    menuGate = 60 * qBound(1, qEnvironmentVariableIntValue("QB_ST_TIME_FACTOR"), 10);
-#endif
+    const int menuGate = 60 * timeFactor;
     check(menuMs >= 0 && menuMs < menuGate, QStringLiteral("the right-click menu shows in less than 60 ms (times the emulator's factor on Android)"),
           QStringLiteral("%1 ms (gate %2 ms)").arg(menuMs).arg(menuGate));
 
@@ -526,7 +530,7 @@ int main(int argc, char **argv)
                     spellTimes.first(), spellMs);
         check(r.topEntries.contains(QStringLiteral("spellingMore")), QStringLiteral("misspelled word: the short menu as before"),
               r.topEntries.join(QLatin1Char(',')));
-        check(spellMs >= 0 && spellMs < 120, QStringLiteral("the menu on a misspelled word shows in less than 120 ms"),
+        check(spellMs >= 0 && spellMs < 120 * timeFactor, QStringLiteral("the menu on a misspelled word shows in less than 120 ms (times the emulator's factor on Android)"),
               QStringLiteral("%1 ms").arg(spellMs));
         SpellChecker::setEnabled(false);
     } else {

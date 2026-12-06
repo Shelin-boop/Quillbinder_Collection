@@ -731,17 +731,20 @@ int main(int argc, char **argv)
         tick(3000);
         // (the text must be longer than the window to scroll: the tablet's window of 1,920 x 1,200 showed all of it, and the
         // scroll bar had nothing to move)
-        for (int i = 0; i < 40 && InkCanvas::scrollBarFor(ed)->maximum() < 400; ++i) {
+        // (F1: the run of a97a76a still had nothing to scroll after 40 paragraphs: five at a time now, up to 600)
+        for (int i = 0; i < 120 && InkCanvas::scrollBarFor(ed)->maximum() < 400; ++i) {
             QTextCursor more(ed->document());
             more.movePosition(QTextCursor::End);
-            more.insertText(QStringLiteral("\nA further paragraph, so that the text is longer than the window."));
+            for (int k = 0; k < 5; ++k)
+                more.insertText(QStringLiteral("\nA further paragraph, so that the text is longer than the window."));
             settle(20);
         }
         InkCanvas::scrollBarFor(ed)->setValue(0);
         const int before = InkCanvas::scrollBarFor(ed)->value();
         finger(canvas, 1, line(QPointF(300, 500), QPointF(300, 300), 8));
         check(InkCanvas::scrollBarFor(ed)->value() > before && canvas->strokeCount() == 0,
-              QStringLiteral("with a pen, a finger scrolls (and writes nothing)"), QString::number(InkCanvas::scrollBarFor(ed)->value()));
+              QStringLiteral("with a pen, a finger scrolls (and writes nothing)"),
+              QStringLiteral("value %1 of %2, ink %3").arg(InkCanvas::scrollBarFor(ed)->value()).arg(InkCanvas::scrollBarFor(ed)->maximum()).arg(canvas->strokeCount()));
         const int placed = canvas->placedCursors();
         const QPointF tp = canvasPointOf(canvas, ed, 10);
         finger(canvas, 2, {tp, tp});
@@ -793,7 +796,8 @@ int main(int argc, char **argv)
         }
         touch(canvas, QEvent::TouchEnd, {{6, QPointF(300, 300)}, {7, QPointF(340, 300)}}, {QEventPoint::Released, QEventPoint::Released});
         check(InkCanvas::scrollBarFor(ed)->value() > before && canvas->strokeCount() == 0,
-              QStringLiteral("two fingers scroll (and the first finger's dot of ink is dropped)"), QString::number(InkCanvas::scrollBarFor(ed)->value()));
+              QStringLiteral("two fingers scroll (and the first finger's dot of ink is dropped)"),
+              QStringLiteral("value %1 of %2, ink %3").arg(InkCanvas::scrollBarFor(ed)->value()).arg(InkCanvas::scrollBarFor(ed)->maximum()).arg(canvas->strokeCount()));
         InkCanvas::scrollBarFor(ed)->setValue(0);
     }
 

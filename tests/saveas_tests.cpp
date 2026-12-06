@@ -150,11 +150,18 @@ static void formatFirst(int delayMs, const QString &path)
 }
 #endif
 
+// (Android) the format's question comes before the file dialog: the file dialog and what follows it come this much later
+#ifdef Q_OS_ANDROID
+static constexpr int kFormatAsked = 700;
+#else
+static constexpr int kFormatAsked = 0;
+#endif
+
 static void saveDialog(int delayMs, const QString &path)
 {
 #ifdef Q_OS_ANDROID
     formatFirst(delayMs, path);
-    delayMs += 700;
+    delayMs += kFormatAsked;
 #endif
     withModal<QFileDialog>(delayMs, [path](QFileDialog *d) {
         g_filters = d->nameFilters().join(QLatin1String(" | "));
@@ -517,16 +524,18 @@ int main(int argc, char **argv)
             QFile plainFile(copies + QStringLiteral("/Plain.scriv"));
             plainFile.open(QIODevice::WriteOnly);
             plainFile.close();
-            withModal<QMessageBox>(1000, [](QMessageBox *b) {
+            // (F1, item 158: on Android the replace question and the refusal come after the format's question; at 1 s the file
+            // dialog was still open there, and the helper closed it)
+            withModal<QMessageBox>(1000 + kFormatAsked, [](QMessageBox *b) {
                 if (QAbstractButton *y = b->button(QMessageBox::Yes))
                     y->click();
                 else
                     b->accept();
             });
-            answerBox(2000, &seen);
+            answerBox(2000 + kFormatAsked, &seen);
             saveDialog(500, copies + QStringLiteral("/Plain.scriv"));
             byKey(&w, "saveAs")->trigger();
-            settle(2800);
+            settle(2800 + kFormatAsked);
             check(w.project() == p && placeOf(w.project()) == place && seen.contains(QLatin1String("There is a file or folder with this name already")),
                   QStringLiteral("a name that exists (.scriv) is refused"), seen);
             seen.clear();

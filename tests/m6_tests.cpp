@@ -30,6 +30,9 @@
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QApplication>
+#ifdef Q_OS_ANDROID
+#include <QtCore/private/qlocale_p.h>
+#endif
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -217,6 +220,16 @@ static void mouseDrag(QWidget *window, QWidget *source, const QPoint &from, QWid
     settle(1300);
 }
 
+#ifdef Q_OS_ANDROID
+// the system's locale as Germany's (every answer from its data): see main()
+class MetricSystemLocale : public QSystemLocale
+{
+public:
+    QVariant query(QueryType, QVariant &&) const override { return QVariant(); }
+    QLocale fallbackLocale() const override { return QLocale(QLocale::German, QLocale::Germany); }
+};
+#endif
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -228,6 +241,12 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     // (Android: Qt sets the system's locale when the application starts; this suite's own is set again after it)
     QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
+#ifdef Q_OS_ANDROID
+    // (F1, item 158) the program's English takes the system's locale for units and paper (language::applyNumbers, at every load
+    // and save of the settings), and the emulated tablet's is en_US (US Letter, inches: the run of a97a76a); the Linux runs
+    // have the C locale, which is metric. The suite stands in a metric system locale (Germany's) for the tablet's.
+    static MetricSystemLocale metric;
+#endif
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));

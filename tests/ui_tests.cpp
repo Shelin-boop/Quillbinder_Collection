@@ -2196,12 +2196,19 @@ int main(int argc, char **argv)
             settle(300);
             const QVariantMap mine = w.captureLayout(true);
             const QVariantMap paneState = mine.value(QStringLiteral("panes")).toList().value(0).toMap();
+#ifdef Q_OS_ANDROID
+            // (F1, item 158) an app's window fills the screen: the layout keeps the window's normal size (as of a maximized
+            // window elsewhere), which is not the screen's width (the run of a97a76a: 1440 of 1920)
+            const int wantWidth = w.normalGeometry().isValid() ? w.normalGeometry().width() : w.width();
+#else
+            const int wantWidth = w.width();
+#endif
             check(freeformNeedsCork && mine.value(QStringLiteral("split")).toString() == QLatin1String("horizontal")
                       && mine.value(QStringLiteral("inspector")).toBool() && mine.value(QStringLiteral("inspectorTab")).toInt() == 2
                       && !mine.value(QStringLiteral("formatBar")).toBool() && paneState.value(QStringLiteral("view")).toString() == QLatin1String("corkboard")
                       && paneState.value(QStringLiteral("cork")).toString() == QLatin1String("freeform")
                       && mine.value(QStringLiteral("binderAffects")).toString() == QLatin1String("first")
-                      && mine.value(QStringLiteral("window")).toMap().value(QStringLiteral("width")).toInt() == w.width()
+                      && mine.value(QStringLiteral("window")).toMap().value(QStringLiteral("width")).toInt() == wantWidth
                       && !w.captureLayout(false).contains(QStringLiteral("window")),
                   QStringLiteral("the window as it is can be described as a layout (window size only when asked for)"),
                   QStringLiteral("cork %1, split %2, inspector %3 tab %4, format bar %5, view %6 %7, binder %8, width %9 of %10, without: %11")

@@ -936,6 +936,7 @@ static const AuditEntry kAudit[] = {
     {"src/core/Addons.cpp", "outside", "add-ons are installed in the program's data folder"},
     {"src/core/AiCatalog.cpp", "outside", "the program's data folder"},
     {"src/core/AiModelInfo.cpp", "outside", "removes files of removed AI models in the data folder"},
+    {"src/core/AsrCheck.cpp", "outside", "the model check's request, process id and result in the app's own folder asr-check (Android, item 161)"},
     {"src/core/Backup.cpp", "outside", "backups go to the backup folder; a client makes none (the host does)"},
     {"src/core/CrashGuard.cpp", "outside", "crash reports in the program's data folder"},
     {"src/core/CrashGuardCommon.cpp", "outside", "crash reports"},

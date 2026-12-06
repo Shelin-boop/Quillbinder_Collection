@@ -1900,6 +1900,10 @@ int main(int argc, char **argv)
                   && readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("releases/tags/$tag") && !readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("Quillbinder_Translation_Addon"),
               QStringLiteral("Windows: the Windows build stages the add-on with its own scripts and leaves it out when its engine "
                              "libraries are not built; a release build fails without the add-on; a workflow checks the model files here"));
+#elif defined(Q_OS_ANDROID)
+        // (F1, item 158) the Linux build's packing script is a bash script, which an app cannot start; the workflows are checked
+        // on Linux and Windows
+        std::printf("SKIP  stage.sh: the Linux build's packing script (bash), which an app cannot start\n");
 #else
         // without its engine libraries it is left out of a local build (exit code 3), as the packing script expects
         QProcess stage;

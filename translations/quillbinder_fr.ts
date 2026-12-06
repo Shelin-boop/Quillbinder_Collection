@@ -5884,10 +5884,6 @@ Les reprendre aussi&#xa0;? Ne le faites que si vous avez créé le fichier vous-
         <translation>En cours d&apos;utilisation : le modèle standard, Whisper large-v3-turbo (8 bits).</translation>
     </message>
     <message>
-        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
-        <translation>Un fichier de modèle personnel n&apos;est pas pris en charge sur Android : la vérification nécessite un second processus du programme. Le modèle en cours d&apos;utilisation est conservé.</translation>
-    </message>
-    <message>
         <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
         <translation>L&apos;enregistrement de test de la transcription vocale n&apos;est pas là : activez d&apos;abord la transcription vocale (Gestionnaire de modules). Le modèle en cours d&apos;utilisation est conservé.</translation>
     </message>
@@ -13710,10 +13706,6 @@ Vous pourrez le faire plus tard avec Aide &gt; Ajouter au menu des applications.
         <translation>&amp;Fiches</translation>
     </message>
     <message>
-        <source>S&amp;mall Interface</source>
-        <translation>P&amp;etite interface</translation>
-    </message>
-    <message>
         <source>&amp;Navigate</source>
         <translation>&amp;Navigation</translation>
     </message>
@@ -19107,6 +19099,10 @@ Continuer&#xa0;?</translation>
         <translation>%1 (%2), non téléchargé : %3</translation>
     </message>
     <message>
+        <source>%1, no dictionary on this device</source>
+        <translation>%1, aucun dictionnaire sur cet appareil</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Aucun dictionnaire trouvé</translation>
     </message>
@@ -23946,6 +23942,18 @@ Ou télécharger la version actuelle depuis la page du projet.</translation>
         <translation>Le modèle n&apos;a écrit aucun texte pour l&apos;enregistrement de test.</translation>
     </message>
     <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>Le dossier de la transcription de test ne peut pas être créé.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>La demande de transcription de test ne peut pas être écrite.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>La demande de transcription de test est introuvable.</translation>
+    </message>
+    <message>
         <source>The Kokoro engine is not installed.</source>
         <translation>Le moteur Kokoro n&apos;est pas installé.</translation>
     </message>
@@ -26966,8 +26974,20 @@ Votre rôle&#xa0;: %2
         <translation>aucune réponse</translation>
     </message>
     <message>
+        <source>The test transcription could not be started: its request could not be written into %1.</source>
+        <translation>La transcription de test n&apos;a pas pu démarrer : sa demande n&apos;a pas pu être écrite dans %1.</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started: it needs a newer version of %1 for Android.</source>
+        <translation>La transcription de test n&apos;a pas pu démarrer : elle nécessite une version plus récente de %1 pour Android.</translation>
+    </message>
+    <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Le programme n&apos;a pas pu être lancé pour la transcription de test : %1</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>La transcription de test n&apos;a pas pu démarrer sur cette tablette (son service n&apos;a pas démarré).</translation>
     </message>
 </context>
 </TS>

@@ -36,6 +36,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QDomDocument>
@@ -1114,7 +1115,9 @@ static void unreadableFileChecks()
         made = ::bind(sock, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;
     }
     bool unreadable = made && QFileInfo::exists(path) && !QFileInfo(path).isFile();
+    bool byPermissions = false;   // (the file without read permission, below)
     if (!made && ::getuid() != 0) {
+        byPermissions = true;
         // (a socket's address holds 108 bytes: a longer path, as a tablet's app folder gives, cannot be bound) a file without
         // read permission, which a normal user cannot read either
         QFile f(path);
@@ -1147,13 +1150,25 @@ static void unreadableFileChecks()
           QStringLiteral("editor %1, read-only %2, unreadable %3").arg(ed ? 1 : 0).arg(ed && ed->isReadOnly()).arg(q && q->docs()->isUnreadable(id)));
     shot(w, QStringLiteral("v020-12-unreadable"));
     // even a change made by other means is not written over the file
+    const QFileInfo unreadableBefore(path);
+    const QDateTime unreadableTime = unreadableBefore.lastModified();
+    const qint64 unreadableSize = unreadableBefore.size();
+    const QFileDevice::Permissions unreadablePerms = unreadableBefore.permissions();
     if (q) {
         QTextCursor c(q->docs()->text(id));
         c.insertText(QStringLiteral("typed over "));
         q->save(&err);
     }
-    check(QFileInfo::exists(path) && !QFileInfo(path).isFile(),
-          QStringLiteral("... saving the project does not replace the file (before 0.20 the empty text was saved over it)"));
+    // (the file without read permission, F1 on a tablet: the same file, untouched: its size, time and permissions; a file put in
+    // its place would have the permissions of a new file)
+    QFileInfo unreadableAfter(path);
+    unreadableAfter.refresh();
+    check(byPermissions ? (unreadableAfter.exists() && unreadableAfter.size() == unreadableSize && unreadableAfter.lastModified() == unreadableTime
+                           && unreadableAfter.permissions() == unreadablePerms)
+                        : (QFileInfo::exists(path) && !QFileInfo(path).isFile()),
+          QStringLiteral("... saving the project does not replace the file (before 0.20 the empty text was saved over it)"),
+          QStringLiteral("size %1 -> %2, permissions %3 -> %4").arg(unreadableSize).arg(unreadableAfter.size())
+              .arg(int(unreadablePerms), 0, 16).arg(int(unreadableAfter.permissions()), 0, 16));
     // another document still saves
     BinderItem *road = q ? q->model()->createItem(q->draft(), -1, ItemType::Text, QStringLiteral("Road")) : nullptr;
     if (road) {

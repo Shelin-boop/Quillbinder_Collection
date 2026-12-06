@@ -5859,10 +5859,6 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Kullanımda: standart model, Whisper large-v3-turbo (8 bit).</translation>
     </message>
     <message>
-        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
-        <translation>Kendi model dosyanız Android&apos;de desteklenmiyor: denetim, programın ikinci bir sürecini gerektirir. Kullanımdaki model kalır.</translation>
-    </message>
-    <message>
         <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
         <translation>Konuşmayı Yazıya Dökme&apos;nin deneme kaydı yok: önce Konuşmayı Yazıya Dökme&apos;yi açın (Eklenti Yöneticisi). Kullanımdaki model kalır.</translation>
     </message>
@@ -13644,10 +13640,6 @@ Bunu sonradan Yardım &gt; Uygulama Menüsüne Ekle ile yapabilirsiniz.</transla
         <translation>&amp;Dizin Kartları</translation>
     </message>
     <message>
-        <source>S&amp;mall Interface</source>
-        <translation>&amp;Küçük Arayüz</translation>
-    </message>
-    <message>
         <source>&amp;Navigate</source>
         <translation>&amp;Gezin</translation>
     </message>
@@ -19008,6 +19000,10 @@ Devam edilsin mi?</translation>
         <translation>%1 (%2), indirilmedi: %3</translation>
     </message>
     <message>
+        <source>%1, no dictionary on this device</source>
+        <translation>%1, bu cihazda sözlük yok</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Sözlük bulunamadı</translation>
     </message>
@@ -23820,6 +23816,18 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Model, deneme kaydı için metin yazmadı.</translation>
     </message>
     <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>Deneme yazıya dökümü için klasör oluşturulamıyor.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>Deneme yazıya dökümü isteği yazılamıyor.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>Deneme yazıya dökümü isteği yok.</translation>
+    </message>
+    <message>
         <source>The Kokoro engine is not installed.</source>
         <translation>Kokoro motoru kurulu değil.</translation>
     </message>
@@ -26832,8 +26840,20 @@ Durum: %3</translation>
         <translation>yanıt yok</translation>
     </message>
     <message>
+        <source>The test transcription could not be started: its request could not be written into %1.</source>
+        <translation>Deneme yazıya dökümü başlatılamadı: isteği %1 içine yazılamadı.</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started: it needs a newer version of %1 for Android.</source>
+        <translation>Deneme yazıya dökümü başlatılamadı: Android için %1 uygulamasının daha yeni bir sürümü gerekiyor.</translation>
+    </message>
+    <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Program, deneme yazıya dökümü için başlatılamadı: %1</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>Deneme yazıya dökümü bu tablette başlatılamadı (hizmeti başlamadı).</translation>
     </message>
 </context>
 </TS>
