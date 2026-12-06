@@ -149,6 +149,17 @@ jobs:
             addons/translation-proofreading/source/deps
           key: translator-android-x86_64-${{ env.QB_NDK }}-${{ hashFiles('addons/translation-proofreading/source/packaging/build-deps-android.sh') }}
 
+      # 1.0 (item 164): libqbwan's crates, tools (cargo-ndk, cargo-about) and compiled files (tools/build-qbwan.sh; rustup is on
+      # the runner and installs the toolchain of rust-toolchain.toml and the Android targets)
+      - name: WAN library cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin
+            engines/qbwan/target
+          key: qbwan-android-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
       - name: Build the system test's program (x86_64)
         env:
           QB_ANDROID_BUILD: ${{ github.run_number }}
@@ -202,6 +213,7 @@ jobs:
           name: qb-system-test-apk
           path: |
             results/qb-system-test.apk
+            results/qbwan-testrelay
             results/addon/translation-proofreading-android-x86_64.qbpkg
             results/addons-dist/*.qbpkg
           retention-days: 3

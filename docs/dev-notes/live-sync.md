@@ -5,6 +5,50 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 1.0 (card N2, item 164): the WAN library libqbwan
+
+`engines/qbwan` (Rust workspace: `lib/` the library, `testrelay/` the checks' relay; `Cargo.lock` and
+`rust-toolchain.toml` pin everything; Rust 1.97.0), C table `src/tools/QbWan.h`, program side `src/core/WanEngine.*`,
+built by `tools/build-qbwan.sh` (Linux, Windows with MSVC, Android through cargo-ndk), suite `wan1`. Facts read in iroh
+1.6.0's source (2026-12-06) and checked by `wan1`:
+
+- **The server's secret**: `RelayConfig::with_auth_token(secret)` (iroh-relay's `relay_map.rs`); on native targets the
+  client sends it as `Authorization: Bearer <secret>` on the relay's upgrade request (`client.rs`), `?token=` only under
+  Wasm. No secret and a wrong secret look the same to the server ("not authorized"); the library tells them apart by
+  whether it sent one (`QBWAN_RELAY_NO_SECRET`, `QBWAN_RELAY_DENIED`), from `RelayStatus::auth_denied_reason()`.
+- **The pin**: `Builder::ca_tls_config(CaTlsConfig::custom_server_cert_verifier(..))` with qbwan's verifier (SHA-256 of the
+  certificate's SubjectPublicKeyInfo, DER; name, dates and issuer do not count; the handshake signatures through the crypto
+  provider). The endpoint builds one rustls client config from it and hands it to the relay connection, the net report's
+  HTTPS probe and the QUIC address discovery (`socket.rs`: `QuicConfig { client_config: tls_config }`), so the pin covers
+  the address discovery too. A refusal sets a flag that the relay state reports (`QBWAN_RELAY_PIN`; without a pin, the
+  compiled-in roots, `QBWAN_RELAY_CERT`).
+- **No n0 services**: `Endpoint::builder(presets::Minimal)` (only the crypto provider: no address lookup, relay off) and
+  `RelayMode::Custom` with the one relay (its QUIC port from the server code; 7842 by default). A peer is dialed as
+  `EndpointAddr::new(id).with_relay_url(url)`; iroh then finds the direct path itself (hole punching through the relay).
+- **The path**: `Connection::paths()` and `paths_stream()`; the selected path `is_ip()` is direct, `is_relay()` relayed.
+  The relay connection stays up after the direct path is found (keep-alives, a new path after an address change); data on
+  a direct path goes on when the relay stops (wan1).
+- **Port mapping**: the feature `portmapper` asks the router (UPnP, PCP, NAT-PMP). iroh 1.6.0's stable interface does not
+  say whether the router gave a mapping (`DirectAddrType::Portmapped` is internal), and its net report (UDP works, varying
+  mapping, captive portal) is behind `unstable-net-report`, outside iroh's 1.0 promise: not used. The library reports the
+  endpoint's direct addresses and whether one of them is a public IPv4 or IPv6 address (100.64.0.0/10, CGNAT, is not).
+- **Streams**: one bidirectional QUIC stream per connection; the side that connects writes `QBW1` first (a QUIC stream is
+  seen by the other side only with its first data). Edge-triggered events (`READABLE` when data reaches an empty buffer,
+  `WRITABLE` when a full send buffer of 4 MiB has room); the program takes them on its thread (`notify` posts a queued
+  call). `close` finishes the stream, waits until the peer has everything, then closes the connection.
+- **Size and links**: `libqbwan.so` about 16 MB (release, thin LTO, stripped); Linux: RUNPATH `$ORIGIN`, needs only glibc
+  and libgcc_s (`tools/check-engine-package.py`); Android: 16 KB pages (`-z max-page-size=16384`, checked in the APK by
+  `android-ci.sh`); one exported symbol, `qbwan_get_api`. Panics are caught at every entry of the table.
+- **Licenses**: cargo-about 0.9.3 (`engines/qbwan/about.toml`: the allowed licenses; `about.hbs`) writes
+  `THIRD-PARTY-qbwan.txt` for the library's crates only (not the test relay's) for the four targets; about 300 crates
+  under MIT, Apache-2.0, ISC, Unicode-3.0, BSD-3-Clause, Zlib, BSD-2-Clause, CDLA-Permissive-2.0. It goes into the part's
+  `engine/licenses` (Linux), `licenses\` beside `qbwan.dll` (Windows) and `assets/licenses` (Android).
+- **The test relay** (`qbwan-testrelay --secret <s> [--advertise <host>]`): iroh-relay's server with a self-signed
+  certificate (names localhost, 127.0.0.1, 10.0.2.2, ::1), the secret as a shared token, the install script's limits and the
+  QUIC address discovery; one JSON line (url, pin, secret, quic_port, control_port); its control port takes `stop`,
+  `start` (the same ports), `info`, `quit`. On Android the runner starts it (`android-tests.sh`) and the suite gets the line as
+  `QB_WAN_TEST_RELAY`.
+
 ## 1.0 (card N1, item 165): the sync server
 
 The server for Live Sync over the internet is n0's `iroh-relay` (1.x), set up by `packaging/server/install-relay.sh`

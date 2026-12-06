@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a finished engine package (0.99.0): "ai-engine", "handwriting-engine" or (0.100.0) "kokoro-engine" (addons/ai-engine, addons/handwriting-engine, addons/kokoro-engine).
+"""Checks a finished engine package (0.99.0): "ai-engine", "handwriting-engine", (0.100.0) "kokoro-engine" or (1.0) the part "wan-sync" (addons/ai-engine, addons/handwriting-engine, addons/kokoro-engine, addons/wan-sync).
 
   check-engine-package.py <package.qbpkg> ...
 
@@ -16,13 +16,16 @@ EXPECTED = {
                   "libqwentts.so.0", "libsonic.so.0", "libggml-cpu-*.so"],
     "handwriting-engine": ["libonnxruntime.so.1"],
     "kokoro-engine": ["libqbkokoro.so.1", "libonnxruntime.so.1"],
+    "wan-sync": ["libqbwan.so"],
 }
-OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": [], "kokoro-engine": []}
+OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": [], "kokoro-engine": [], "wan-sync": []}
 # the license text of each library's own project
 LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-qwentts.cpp.txt",
                           "LICENSE-sonic.txt", "miniaudio.txt", "llamafile-sgemm-MIT.txt"],
             "handwriting-engine": ["LICENSE-onnxruntime.txt"],
-            "kokoro-engine": ["LICENSE-onnxruntime.txt", "COPYING-espeak-ng.txt"]}
+            "kokoro-engine": ["LICENSE-onnxruntime.txt", "COPYING-espeak-ng.txt"],
+            # (1.0) every crate of libqbwan with its license, made by cargo-about (tools/build-qbwan.sh)
+            "wan-sync": ["THIRD-PARTY-qbwan.txt"]}
 # 0.100.0: the data of espeak-ng that the Kokoro engine needs (English and German)
 KOKORO_DATA = ["intonations", "phondata", "phonindex", "phontab", "en_dict", "de_dict", "lang/gmw/en-US", "lang/gmw/de"]
 # the base system: what every Linux with glibc has (the AppImage's own rule)
@@ -110,12 +113,12 @@ def check_package(pkg):
                     if target.startswith(libdir + os.sep):
                         continue
                     outside.append("%s needs %s (%s)" % (lib, needed, target))
-                if engine == "ai-engine" or lib == "libqbkokoro.so.1":
+                if engine == "ai-engine" or lib in ("libqbkokoro.so.1", "libqbwan.so"):
                     rp = runpath(full)
                     if rp is not None and rp != "$ORIGIN":
                         paths.append("%s: %r" % (lib, rp))
             check(not outside, "%s: every library needs nothing outside the package and the base system" % name, "; ".join(outside))
-            if engine in ("ai-engine", "kokoro-engine"):
+            if engine in ("ai-engine", "kokoro-engine", "wan-sync"):
                 check(not paths, "%s: every library of ours has RUNPATH $ORIGIN" % name, "; ".join(paths))
         if engine == "kokoro-engine":
             lacking = [d for d in KOKORO_DATA if "engine/espeak-ng-data/" + d not in listed]

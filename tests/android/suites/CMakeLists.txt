@@ -97,6 +97,10 @@ set(QB_SUITE_FILES "")
 foreach(s IN LISTS QB_SUITES_ALL)
   list(APPEND QB_SUITE_FILES "$<TARGET_FILE:${s}>")
 endforeach()
+# 1.0 (item 164): libqbwan for the suite wan1 (tools/build-qbwan.sh android x86_64 .qbwan/x86_64)
+if(EXISTS "${QB_QBWAN_DIR}/lib/libqbwan.so")
+  list(APPEND QB_SUITE_FILES "${QB_QBWAN_DIR}/lib/libqbwan.so")
+endif()
 add_dependencies(qb_suites ${QB_SUITES_ALL})
 set_target_properties(qb_suites PROPERTIES
   QT_ANDROID_PACKAGE_SOURCE_DIR "${QB_ANDROID_PACKAGE_DIR}"

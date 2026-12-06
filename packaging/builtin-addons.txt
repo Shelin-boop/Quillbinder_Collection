@@ -4,6 +4,8 @@
 # Not in it, on purpose: transcription-model (an add-on of its own), media-extra-formats (only the full AppImage has it),
 # ai-engine and handwriting-engine (the optional engine packages, downloaded or in the full AppImage) and the nine
 # dictionary-* packages (downloaded after the writer says yes, when the language is chosen).
+# wan-sync (1.0, item 164) is a part on Linux only: Windows has qbwan.dll beside the program, Android libqbwan.so in the APK
+# (packaging/windows/win-ci.sh and win-release.sh pass over it).
 format-paperback-a5
 import-web
 import-word97
@@ -17,3 +19,4 @@ tool-name-generator
 tool-scratch-pad
 tool-text-statistics
 translation-proofreading
+wan-sync

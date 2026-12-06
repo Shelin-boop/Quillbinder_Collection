@@ -5,6 +5,10 @@ Manual in the program) describes every function.
 
 ## Next version (not released yet)
 
+- **Live Sync over the internet, the groundwork**: the network library that will let Live Sync reach your devices outside
+  your local network, through your own sync server, is now part of the program (on Linux the part "Live Sync over the
+  Internet" in the Add-on Manager). It finds a direct connection between two devices and uses the server only to help them
+  find each other. Nothing of it is loaded or runs until you switch WAN sync on, which the next versions add.
 - **New: Sync server.** For Live Sync over the internet, a small connecting server of your own on a Linux server
   (Debian 13, Ubuntu 24.04 or 26.04) helps your devices find each other, and its install script sets it up in one step.
   Your text never goes through it, only your devices (with its secret) may use it, and its log keeps no addresses; it

@@ -344,6 +344,22 @@ jobs:
           path: /tmp/ccache
           key: ccache-linux-appimage-${{ github.sha }}
 
+      # 1.0 (item 164): libqbwan for the part "wan-sync" (the same cache as the job tests)
+      - name: The WAN library's crates and compiled files from the cache
+        if: needs.version.outputs.fresh != 'true'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo
+            ~/.rustup
+            engines/qbwan/target
+          key: qbwan-linux-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      - name: The WAN library for the part wan-sync (libqbwan)
+        run: |
+          apt-get install -y -qq --no-install-recommends rustup > /tmp/rustup.log 2>&1 || { tail -20 /tmp/rustup.log; exit 1; }
+          tools/build-qbwan.sh linux build-appimage/qbwan
+
       - name: Add-ons and program update (not signed yet)
         env:
           QB_FFMPEG_DIR: ${{ github.workspace }}/build/ffmpeg
@@ -368,6 +384,8 @@ jobs:
             [ -f "dist/$e.qbpkg" ] || { echo "::error::the package $e was not built (its libraries are missing)"; exit 1; }
             python3 -I tools/check-engine-package.py "dist/$e.qbpkg"
           done
+          # 1.0 (item 164): the part wan-sync is checked as an engine package (libqbwan, RUNPATH $ORIGIN, its crates' licenses)
+          python3 -I tools/check-engine-package.py dist/wan-sync.qbpkg
           mapfile -t NEWS < <(python3 -I tools/release-notes.py --whats-new)
           BUILD=build-appimage OUT=dist tools/ci-step.sh update packaging/linux/build-update.sh "${NEWS[@]}"
           # 0.100.0 (item 145): the parts of the program go into the AppImage (installed at its first start); the update carries
@@ -509,6 +527,24 @@ jobs:
         run: |
           tools/get-crypto.sh > /tmp/crypto.log 2>&1 && tools/get-ai-engine.sh > /tmp/ai-engine.log 2>&1 \
             && tools/get-onnxruntime.sh > /tmp/onnxruntime.log 2>&1 || { tail -40 /tmp/crypto.log /tmp/ai-engine.log /tmp/onnxruntime.log; exit 1; }
+
+      # 1.0 (item 164): libqbwan, the WAN library of Live Sync over the internet (engines/qbwan, Rust over iroh 1.x), and the
+      # test relay of its suite wan1 (tools/build-qbwan.sh); Ubuntu's rustup installs the toolchain rust-toolchain.toml pins;
+      # the crates, the tools (cargo-about) and the compiled files in GitHub's cache under the hash of Cargo.lock
+      - name: The WAN library's crates and compiled files from the cache
+        if: needs.version.outputs.fresh != 'true'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo
+            ~/.rustup
+            engines/qbwan/target
+          key: qbwan-linux-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      - name: The WAN library and its test relay (libqbwan)
+        run: |
+          apt-get install -y -qq --no-install-recommends rustup > /tmp/rustup.log 2>&1 || { tail -20 /tmp/rustup.log; exit 1; }
+          QB_QBWAN_TESTRELAY=1 tools/build-qbwan.sh linux build/qbwan
 
       - name: The compiled files of the last test build (ccache)
         if: needs.version.outputs.fresh != 'true'

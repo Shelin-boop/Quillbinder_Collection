@@ -490,6 +490,14 @@ if(QB_BUILD_MEDIA_PLUGIN)
   add_subdirectory(plugins/media)
 endif()
 
+# 1.0 (item 164): where tools/build-qbwan.sh put libqbwan, the WAN library of Live Sync over the internet (no link-time
+# dependency: core/WanEngine opens it while WAN sync is on): build/qbwan on Linux and Windows, .qbwan/<abi> on Android
+if(ANDROID)
+  set(QB_QBWAN_DIR "${CMAKE_SOURCE_DIR}/.qbwan/${ANDROID_ABI}" CACHE PATH "libqbwan's folder (tools/build-qbwan.sh)")
+else()
+  set(QB_QBWAN_DIR "${CMAKE_BINARY_DIR}/qbwan" CACHE PATH "libqbwan's folder (tools/build-qbwan.sh)")
+endif()
+
 if(ANDROID)
   # Android (2026-11-14): on Linux the writing tools, the importers and the Markdown exporter come as add-on
   # packages or in the program's folder. An APK is one full package: they are built into one folder, and Qt's
@@ -514,6 +522,11 @@ if(ANDROID)
     set_property(TARGET ${APP_ID} PROPERTY QT_ANDROID_EXTRA_LIBS
       "${QB_ANDROID_OPENSSL}/lib/libcrypto_3.so" "${QB_ANDROID_OPENSSL}/lib/libssl_3.so")
     message(STATUS "Android: OpenSSL inside the APK: ${QB_ANDROID_OPENSSL}")
+  endif()
+  # 1.0 (item 164): libqbwan inside the APK (tools/build-qbwan.sh android <abi> .qbwan/<abi>)
+  if(EXISTS "${QB_QBWAN_DIR}/lib/libqbwan.so")
+    set_property(TARGET ${APP_ID} APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "${QB_QBWAN_DIR}/lib/libqbwan.so")
+    message(STATUS "Android: libqbwan inside the APK: ${QB_QBWAN_DIR}")
   endif()
   target_link_libraries(${APP_ID} PRIVATE Qt6::Network) # (android/MobileStart.cpp tells in the log whether https works)
   # Android 0.100.0: Speech Transcription and Media Playback are parts (packages installed from assets/builtin-addons) whose

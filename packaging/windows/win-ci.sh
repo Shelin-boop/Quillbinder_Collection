@@ -130,6 +130,13 @@ else
 fi
 say "translator libraries: rc=$rc, $how, $(ls "$TPDEPS/install/lib" 2>/dev/null | grep -c '\.lib$') libraries ($(mins))"
 [ $rc -eq 0 ] && export QB_TRANSLATOR_DEPS="$TPDEPS"
+# ---- 1.0 (item 164): libqbwan, the WAN library of Live Sync over the internet (engines/qbwan, Rust over iroh 1.x;
+# tools/build-qbwan.sh with MSVC's linker), and the test relay of the suite wan1; the workflow keeps the crates and the compiled
+# files in a cache under the hash of Cargo.lock. qbwan.dll goes beside the program (the zip, the setup, the update).
+QB_QBWAN_TESTRELAY=1 bash tools/build-qbwan.sh windows build/qbwan > "$OUT/qbwan.log" 2>&1
+rc=$?
+say "qbwan: rc=$rc, $(grep -E '^(library|licenses|version):' "$OUT/qbwan.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
+[ $rc -eq 0 ] || { tail -30 "$OUT/qbwan.log" | sed 's/^/  qbwan: /' >> "$SUM"; MISSING_PACKS="$MISSING_PACKS qbwan"; }
 # ---- configure
 # (Windows 0.100.0) the compiler cache only where the workflow set it up (the release workflow uses none)
 LAUNCHER=""
@@ -232,6 +239,11 @@ for d in "$crt"/x64/Microsoft.VC*.CRT; do
   [ -d "$d" ] && cp "$d"/*.dll "$DIST/"
 done
 cp LICENSE "$DIST/LICENSE.txt"
+# 1.0 (item 164): the WAN library beside the program, with the license list of its crates (cargo-about)
+if [ -f build/qbwan/lib/qbwan.dll ]; then
+  cp build/qbwan/lib/qbwan.dll "$DIST/"
+  mkdir -p "$DIST/licenses" && cp build/qbwan/licenses/THIRD-PARTY-qbwan.txt "$DIST/licenses/"
+fi
 # W3: the exporter plugins that the AppImage carries in usr/lib/quillbinder/plugins (Markdown)
 mkdir -p "$DIST/plugins" && cp build/plugins/*.dll "$DIST/plugins/" 2>/dev/null
 # W3: what a Widgets program does not need (the C++ runtime DLLs are beside the program already;
@@ -310,7 +322,8 @@ is_part() { # <package file>: 0 when it is one of the program's parts
     grep -qxF "$id" <(tr -d '\r' < packaging/builtin-addons.txt)
 }
 while read -r id; do
-    case "$id" in ''|'#'*) continue ;; esac
+    # (1.0, item 164) wan-sync is a part on Linux only: here qbwan.dll is beside the program
+    case "$id" in ''|'#'*|wan-sync) continue ;; esac
     pkg=""
     for c in "$OUT/addons/$id-windows.qbpkg" "$OUT/addons/$id.qbpkg"; do [ -f "$c" ] && { pkg=$c; break; }; done
     if [ -n "$pkg" ]; then
@@ -321,7 +334,7 @@ while read -r id; do
         MISSING_PARTS="$MISSING_PARTS $id"
     fi
 done < <(tr -d '\r' < packaging/builtin-addons.txt)
-say "program parts: $(ls "$PARTS_DIR" | grep -c '\.qbpkg$') of $(grep -cvE '^(#|$)' packaging/builtin-addons.txt)${MISSING_PARTS:+, missing:$MISSING_PARTS}"
+say "program parts: $(ls "$PARTS_DIR" | grep -c '\.qbpkg$') of $(grep -cvE '^(#|$|wan-sync$)' packaging/builtin-addons.txt)${MISSING_PARTS:+, missing:$MISSING_PARTS}"
 # the main zip again, now with the parts
 rm -f "$ZIP" && ( cd dist && 7z a -tzip -mx=7 "$ZIP" Quillbinder > /dev/null )
 say "zip with the parts: $(du -k "$ZIP" | cut -f1) KiB"

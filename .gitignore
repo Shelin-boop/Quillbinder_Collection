@@ -4,3 +4,5 @@ packaging/tools/
 .whisper/
 .models/
 __pycache__/
+engines/qbwan/target/
+.qbwan/
