@@ -237,9 +237,11 @@ jobs:
             for d in "/c/Program Files/GnuPG/bin" "/c/Program Files (x86)/GnuPG/bin" "/c/Program Files (x86)/Gpg4win/../GnuPG/bin"; do [ -f "$d/gpg.exe" ] && export PATH="$d:$PATH"; done
             echo "gpg: $(command -v gpg) $(gpg --version | head -n 1)" ;;
           esac
-          [ -n "$ids" ] && bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
+          # a machine of a short run may get no case at all: that is no failure (the shell's pipefail ended it as one)
+          if [ -z "$ids" ]; then echo "no case for this machine in this run"; exit 0; fi
+          bash packaging/windows/win-run-crashsafe.sh build st-results $ids > shard.log 2>&1
           echo "runner rc=$?"
-          grep -E ' rc=.* time=|^system test' shard.log | tail -n 200
+          grep -E ' rc=.* time=|^system test' shard.log | tail -n 200 || true
       - name: Put this machine's results on the pre-release win-st
         if: always()
         run: |

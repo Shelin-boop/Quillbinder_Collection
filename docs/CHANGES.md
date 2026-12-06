@@ -8,6 +8,20 @@ Manual in the program) describes every function.
 - **Live Sync**: when a device ends a connection (for example the host stops sharing), it now waits a moment for the other
   device to close its side first. Before, the last messages could be lost on the way, and on Windows now and then they were:
   a device whose host had stopped sharing then did not learn of it and kept trying to connect.
+- **Profiles**: a profile renamed by a change of case only ("work" to "Work") could still be listed under its old name for a
+  moment, when the file was written again within one tick of the disk's clock (Qt reads such a settings file again only when
+  its size or its time changed). A profile file written again now always gets a later time.
+- **Handwriting** (Both): ink written over the editor at the same height as a row of the writing pad was taken into the pad's
+  line and read together with it as one picture; the two are now two lines, each read on its own.
+- **Android**: the notice that another computer opened the project (and the notices of a failed save) no longer takes the
+  typing keys on a tablet: it lies inside the main window, over its lower right corner, instead of coming up as a window of
+  its own, which the tablet brought forward with the keys. A Space meant for the text could press its button before.
+- Build side, no change for writers: the checks that failed now and then on GitHub's machines were made steady (Live Sync's
+  forged presence message waits for the links to settle on every system; the right-click menu's time on an emulated tablet
+  takes the emulator's time factor); a failing Windows suite's text is printed into the job's log; a machine of a short
+  Windows system test that gets no case ends as a success; the real-model checks give each suite a data folder of its own
+  (on Windows a Kokoro model installed by one suite made another's check find a usable model) and take a file's checksum
+  from standard input, and the Windows system test's build stage builds their four suites.
 - Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
   sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
   emulated tablet. Three checks that failed on Windows or the tablet only because of how they were set up were corrected

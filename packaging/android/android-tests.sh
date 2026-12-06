@@ -14,8 +14,9 @@
 # The suites (SUITES below): the C++ suites of tools/run-all-tests.sh that pass on the tablet, as their names are there.
 # Each gets the app's data cleared before it (a fresh home, as the Linux runner gives each suite), its shots folder on
 # the tablet's shared storage as its one argument (as on Linux), QB_SKIP_FIRST_START=1 and QB_NO_UPDATE_CHECK=1 (as the
-# Linux runner exports them). The source folder the suites read (tests/import, docs, resources ...) is on the tablet's
-# shared storage (/sdcard/Download/qbsuites/source; tests/android/suites/CMakeLists.txt names it to the suites).
+# Linux runner exports them), and QB_ST_TIME_FACTOR when the workflow sets it (timing gates on the emulator take it). The
+# source folder the suites read (tests/import, docs, resources ...) is on the tablet's shared storage
+# (/sdcard/Download/qbsuites/source; tests/android/suites/CMakeLists.txt names it to the suites).
 #
 # Not on Android, and why (the Linux full test runs them; they are counted there):
 #   secwatch, deps, verlines, addonentry, stshard, models5, models6, models7, v0100q  Python checks of the repository's
@@ -64,6 +65,11 @@ W=${QB_EMU_WIDTH:-1920}; H=${QB_EMU_HEIGHT:-1200}; DPI=${QB_EMU_DPI:-160}
 SUITES="m8 m9 fixes v018 v021 v0211 v0212 v0403 v0603 v0604 v0605 v0611 v064 v0812 v0813 v0900 v0910 v0911 v0930b v0930c
 v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v0100f v0100k v0100n v0100s v0100t v0100u
 ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain"
+# EXAMINE: the suites not examined yet run as well while they are examined (their failures fail the run until each is
+# fixed, given its Android form, or listed above with its reason)
+EXAMINE="qb_tests v017 v0990k v0100o m6 v0602 v0920 saveas v0940d v0990f ls8 ui v0601 v0901 v0940c v0990l m7 m13 v020 v0402
+v0811 v0930f v0940e v0930e v0641 mmoverview v0642 v0950b v0990j v062"
+SUITES="$SUITES $EXAMINE"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -257,6 +263,7 @@ for s in $list; do
   { echo "$lib"
     echo "--env"; echo "QB_SKIP_FIRST_START=1"
     echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
+    [ -n "${QB_ST_TIME_FACTOR:-}" ] && { echo "--env"; echo "QB_ST_TIME_FACTOR=$QB_ST_TIME_FACTOR"; }
     [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
   "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   start=$(date +%s)

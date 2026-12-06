@@ -596,12 +596,22 @@ int InkCanvas::rowOf(double y) const
     return int((y - r.top()) / g.pitch());
 }
 
+int InkCanvas::rowOf(const QPointF &p) const
+{
+    // only ink over the grid has a row: in Both mode the grid lies over the inspector part alone, and ink over the editor
+    // part at the same height is a line of its own (it was taken into the pad's row and read as one picture with it)
+    const QRectF r = gridRect();
+    if (r.isNull() || p.x() < r.left() || p.x() > r.right())
+        return -1;
+    return rowOf(p.y());
+}
+
 void InkCanvas::addStroke(const InkStroke &s)
 {
     if (s.pts.isEmpty())
         return;
     const QRectF b = s.bounds();
-    const int row = rowOf(b.center().y());
+    const int row = rowOf(b.center());
     const qint64 now = PenInput::instance().now();
     Line *target = nullptr;
     for (Line &l : m_lines) {

@@ -829,11 +829,16 @@ int main(int argc, char **argv)
             settle(100);
             wp->save(&err);   // every save looks at the lock
             settle(400);
-            QMessageBox *taken = nullptr;
-            for (QWidget *tl : QApplication::topLevelWidgets())
-                if (auto *b = qobject_cast<QMessageBox *>(tl); b && b->isVisible() && b->objectName() == QLatin1String("lockTakenNotice"))
-                    taken = b;
+            // (the notice is the main window's child: a window of its own on the desktops, a part inside the main window on
+            // Android, where every window shown is brought forward and takes the keys)
+            QMessageBox *taken = w.findChild<QMessageBox *>(QStringLiteral("lockTakenNotice"));
+            if (taken && !taken->isVisible())
+                taken = nullptr;
             QAbstractButton *def = taken ? taken->defaultButton() : nullptr;
+            check(QApplication::focusWidget() == e, QStringLiteral("the notice that another computer opened the project leaves the typing keys in the editor"),
+                  QApplication::focusWidget() ? QString::fromLatin1(QApplication::focusWidget()->metaObject()->className()) + QLatin1Char(' ')
+                                                    + QApplication::focusWidget()->objectName()
+                                              : QStringLiteral("no focus widget"));
             check(taken && !taken->isModal() && QApplication::activeWindow() == &w && def && def->text().contains(QLatin1String("Keep")),
                   QStringLiteral("the notice that another computer opened the project does not take the keys of the writer who is "
                                  "typing (not modal, the window stays active; Keep Working is the default): a Space meant for the text "

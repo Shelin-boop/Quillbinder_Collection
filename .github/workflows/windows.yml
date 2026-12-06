@@ -249,6 +249,18 @@ jobs:
             7z a -tzip results/check-files.zip results/c-*.txt results/c-*.clean > /dev/null && rm -f results/c-*.txt results/c-*.clean
           fi
           find results -type f -empty -delete
+          # a failing suite's text goes into this job's log as well (its FAIL lines with the lines around them, then its end):
+          # the job logs can be read through GitHub's API where the files of the pre-release cannot be fetched
+          for f in results/tests/*.txt; do
+            [ -f "$f" ] || continue
+            if grep -q '^FAIL' "$f" || ! grep -qE '(^|[^0-9])0 failure\(s\)' "$f"; then
+              echo "::group::the text of the suite $(basename "$f" .txt)"
+              tr -d '\r' < "$f" | grep -n -B 4 -A 4 '^FAIL' | head -150 | cut -c1-400
+              echo "-- its last lines:"
+              tr -d '\r' < "$f" | tail -25 | cut -c1-400
+              echo "::endgroup::"
+            fi
+          done
       # (Windows 0.100.0, audit WINwinflow-4) the results go to the job "results" as an artifact: this job's token only reads
       - name: Hand the results on
         if: always() && github.ref != 'refs/heads/main'

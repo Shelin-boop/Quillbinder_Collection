@@ -389,9 +389,26 @@ void MainWindow::showWithoutTakingKeys(QMessageBox *box, QAbstractButton *safe)
 {
     box->setWindowModality(Qt::NonModal);
     box->setAttribute(Qt::WA_ShowWithoutActivating);
+#ifdef Q_OS_ANDROID
+    // an app's windows share its one screen there, and a window shown is brought forward and takes the keys (the tablet's
+    // care for windows does so, so that no window stays hidden behind the main window): a Space meant for the text pressed
+    // the notice's button. The notice lies inside the main window instead, over the lower right corner of its window parts;
+    // the keys stay where the writer types, and a tap on its buttons works as before
+    Q_UNUSED(safe)
+    box->setOption(QMessageBox::Option::DontUseNativeDialog);
+    box->setWindowFlags(Qt::Widget);
+    box->setAutoFillBackground(true);
+    box->setStyleSheet(QStringLiteral("QMessageBox { border: 1px solid palette(mid); }"));
+    box->adjustSize();
+    const QRect area = centralWidget() ? centralWidget()->geometry() : rect();
+    box->move(qMax(area.left(), area.right() - box->width() - 16), qMax(area.top(), area.bottom() - box->height() - 16));
+    box->show();
+    box->raise();
+#else
     box->show();
     if (safe)
         safe->setFocus(Qt::OtherFocusReason);   // when the writer does go to the notice
+#endif
 }
 
 } // namespace qb

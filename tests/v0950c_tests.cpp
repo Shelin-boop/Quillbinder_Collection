@@ -18,14 +18,17 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 #include <cstdio>
 
@@ -544,6 +547,30 @@ int main(int argc, char **argv)
                       && profiles::exists(QStringLiteral("Office")) && QDir(profiles::userDir()).entryList({QStringLiteral("*.qbprofile")}, QDir::Files).size() == files.size(),
                   QStringLiteral("(a real rename still moves the file)"), err);
             profiles::remove(QStringLiteral("Office"));
+        }
+        // ---- 1b's rare failure (GitHub's machines, an emulated tablet): Qt keeps the INI files it has read and reads one again
+        //      only when its size or its time of change differs, so a profile written again with the same size within one tick
+        //      of the file system's clock gave its old name; a rewritten profile's time now moves past the old one's
+        {
+            check(profiles::duplicate(QStringLiteral("Default"), QStringLiteral("tick"), &err), QStringLiteral("(a profile 'tick')"), err);
+            QString file;
+            for (const QFileInfo &fi : QDir(profiles::userDir()).entryInfoList({QStringLiteral("*.qbprofile")}, QDir::Files))
+                if (QSettings(fi.absoluteFilePath(), QSettings::IniFormat).value(QStringLiteral("profile/name")).toString() == QLatin1String("tick"))
+                    file = fi.absoluteFilePath();
+            // the old file's time a minute ahead: the new file, written now, would lie before it without the move
+            const QDateTime ahead = QDateTime::currentDateTimeUtc().addSecs(60);
+            {
+                QFile f(file);
+                check(!file.isEmpty() && f.open(QIODevice::ReadWrite) && f.setFileTime(ahead, QFileDevice::FileModificationTime),
+                      QStringLiteral("(the profile's file dated a minute ahead)"), file);
+            }
+            check(profiles::names().contains(QStringLiteral("tick")), QStringLiteral("(its name read once: Qt keeps the file)"));
+            check(profiles::rename(QStringLiteral("tick"), QStringLiteral("Tick"), &err), QStringLiteral("(renamed by case)"), err);
+            const QDateTime now = QFileInfo(file).lastModified(QTimeZone::UTC);
+            check(now > ahead && profiles::names().contains(QStringLiteral("Tick")) && !profiles::names().contains(QStringLiteral("tick")),
+                  QStringLiteral("review 1b: a profile written again gets a later time of change than the file before it, and its new name is read"),
+                  now.toString(Qt::ISODateWithMs) + QStringLiteral(" after ") + ahead.toString(Qt::ISODateWithMs));
+            profiles::remove(QStringLiteral("Tick"));
         }
         // ---- 1a: a project with its own settings is open during a switch
         {

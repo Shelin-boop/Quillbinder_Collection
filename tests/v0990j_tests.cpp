@@ -895,6 +895,25 @@ int main(int argc, char **argv)
               QStringLiteral("... both lines were read"), strip->text());
         strip->clear();
         canvas->clearInk();
+        // the same height over the editor part and over a row of the pad part: two lines, each read as its own picture (a row
+        // of the grid is the pad's alone; before, the editor's ink was taken into the pad's row, which this check met only
+        // when the editor's text happened to lie at that height)
+        {
+            fake.setLines({QStringLiteral("left part"), QStringLiteral("right part")});
+            const int asked = fake.requests();
+            const QPointF padAt = canvas->gridRect().topLeft() + QPointF(40, 60);
+            const QPointF editorAt(inEditor.x(), padAt.y());
+            check(editorAt.x() + 120 < canvas->gridRect().left() && canvas->rowOf(editorAt) == -1 && canvas->rowOf(padAt) >= 0,
+                  QStringLiteral("Both: ink beside the grid has no row of it, ink on the grid has one"));
+            penStroke(canvas, wave(editorAt, 120));
+            penStroke(canvas, wave(padAt, 100));
+            readAndFade();
+            check(fake.requests() - asked == 2 && strip->text().contains(QLatin1String("left part")) && strip->text().contains(QLatin1String("right part")),
+                  QStringLiteral("Both: ink over the editor and over the pad at the same height is read as two lines"),
+                  QStringLiteral("%1 read: %2").arg(fake.requests() - asked).arg(strip->text()));
+            strip->clear();
+            canvas->clearInk();
+        }
         // a tap in the pad part puts no cursor (nothing to point at); over the text it does
         const int placed = canvas->placedCursors();
         tablet(canvas, QEvent::TabletPress, inPad);
