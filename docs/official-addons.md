@@ -137,3 +137,8 @@ Its whole text (from `-----BEGIN PRIVATE KEY-----` to `-----END PRIVATE KEY-----
 certificate themselves: the signing job signs it with the release key each time ("Quillbinder official add-ons"), so
 nothing else has to be kept. Without the secret, "Official add-on" builds and checks but does not publish, and the
 program's release signs the project's own add-ons with the release key, as before 0.91.3.
+
+The signing job runs in the environment "release" (in GitHub's settings it can keep the keys and be limited to the main
+branch). It deletes the release key as soon as the certificate is made, before it opens any package of the author, and it
+checks every package with the project's own tools first (one add-on of the entry's id, nothing but its manifest and
+`payload/`, no package inside it, and `tools/addon-entry.py check-package`). The same holds for Linux, Windows and Android.

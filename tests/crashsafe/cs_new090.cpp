@@ -49,7 +49,8 @@ QLabel *saveStateOf(MainWindow *w)
 
 QWidget *visibleNamed(const QString &name)
 {
-    for (QWidget *tl : QApplication::topLevelWidgets())
+    // (a notice that must not take the keys is a part inside the main window on Android: every widget is looked at)
+    for (QWidget *tl : QApplication::allWidgets())
         if (tl->isVisible() && tl->objectName() == name)
             return tl;
     return nullptr;

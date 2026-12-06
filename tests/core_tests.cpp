@@ -456,6 +456,25 @@ int main(int argc, char **argv)
         check(!inspect(makePackage(old, {{QStringLiteral("quillbinder"), binary}})).isValid(),
               QStringLiteral("program update older than the AppImage is rejected"));
         const QByteArray corePkg = makePackage(cm, {{QStringLiteral("quillbinder"), binary}});
+#ifdef Q_OS_ANDROID
+        // (Android) a new version of the program comes as a new APK: a program update, also inside a bundle, is refused with
+        // that reason, and nothing of it is installed (the program versions are checked on Linux and Windows)
+        {
+            const PackageInfo ci = inspect(corePkg);
+            check(!ci.isValid() && ci.error.contains(QLatin1String("APK")),
+                  QStringLiteral("program update is refused on Android: a new version comes as a new APK"), ci.error);
+            QJsonObject needsNew = manifestOf("test-format", "addon", "2.0", "Needs new version");
+            needsNew.insert(QStringLiteral("minApp"), QStringLiteral("99.1.0"));
+            const QByteArray needsPkg = makePackage(needsNew, {{QStringLiteral("compile-formats/x.json"), "{\"name\":\"X Format\"}"}});
+            const QByteArray bundle = makePackage(manifestOf("update-99", "bundle", "99.1", "Update 99.1"), {},
+                                                  {{QStringLiteral("core.qbpkg"), corePkg}, {QStringLiteral("fmt.qbpkg"), needsPkg}});
+            log.clear();
+            check(!install(writeFile(QStringLiteral("b.qbpkg"), bundle), &log, &perr, &restart) && installedAddons().size() == 1
+                      && coreVersions().size() <= 1,
+                  QStringLiteral("... a bundle with a program update installs none of its parts"), perr);
+            check(removeAddon(QStringLiteral("test-themes"), &perr) && installedAddons().isEmpty(), QStringLiteral("add-ons can be removed"), perr);
+        }
+#else
         check(inspect(corePkg).isValid(), QStringLiteral("program update is accepted"), inspect(corePkg).error);
 
         // bundle: add-on that needs the new program version + the program update
@@ -495,6 +514,7 @@ int main(int argc, char **argv)
         check(removeAddon(QStringLiteral("test-themes"), &perr) && removeAddon(QStringLiteral("test-format"), &perr)
                   && installedAddons().isEmpty(),
               QStringLiteral("add-ons can be removed"), perr);
+#endif
     }
 
     // ---------------------------------------------------------------- fonts and paragraph formatting (0.3.0)

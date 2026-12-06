@@ -9,6 +9,7 @@
 //  - Resume: a local HTTP server that does ranges, one that ignores them (200) and one that answers 416; a file in parts.
 //  - The Options page General > AI Models has the button; the Handwriting install dialog has the menus.
 // (xvfb-run -a ./qb_v0100f_tests /tmp/shots)
+#include "AppInfo.h"
 #include "core/AiCatalog.h"
 #include "core/AiModelInfo.h"
 #include "core/SystemMemory.h"
@@ -294,6 +295,38 @@ int main(int argc, char **argv)
     server.files = g_data;
     server.listen(QHostAddress::LocalHost);
     qputenv("QB_AI_MODEL_SOURCE", QStringLiteral("http://127.0.0.1:%1/").arg(server.serverPort()).toUtf8());
+
+    // ---------------------------------------------------------------- the release of this system's parts
+    // (the engines and dictionaries of each system are in its own release: release.yml, release-windows.yml and
+    // release-android.yml name their tags so; a tablet's must end in -android, its engine files in -android-<processor>)
+    {
+        const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
+#if defined(Q_OS_ANDROID)
+        const QString want = QStringLiteral("v" QB_APP_VERSION "-android") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
+#if defined(Q_PROCESSOR_X86_64)
+        const QString asset = QStringLiteral("ai-engine-android-x86_64.qbpkg");
+#else
+        const QString asset = QStringLiteral("ai-engine-android-arm64.qbpkg");
+#endif
+        const QString dict = QStringLiteral("dictionary-fr-android.qbpkg");
+#elif defined(Q_OS_WIN)
+        const QString want = QStringLiteral("v" QB_APP_VERSION "-windows") + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
+        const QString asset = QStringLiteral("ai-engine-windows.qbpkg");
+        const QString dict = QStringLiteral("dictionary-fr.qbpkg");
+#else
+        const QString want = QStringLiteral("v" QB_APP_VERSION) + (label.isEmpty() ? QString() : QLatin1Char('-') + label);
+        const QString asset = QStringLiteral("ai-engine.qbpkg");
+        const QString dict = QStringLiteral("dictionary-fr.qbpkg");
+#endif
+        const QByteArray source = qgetenv("QB_AI_ENGINE_SOURCE");
+        qunsetenv("QB_AI_ENGINE_SOURCE");
+        const QString address = ai::engineAddress(ai::aiEngineId());
+        if (!source.isEmpty())
+            qputenv("QB_AI_ENGINE_SOURCE", source);
+        check(ai::releaseTag() == want && address == QStringLiteral(QB_APP_HOMEPAGE "/releases/download/") + want + QLatin1Char('/') + asset
+                  && ai::engineAsset(QStringLiteral("dictionary-fr")) == dict,
+              QStringLiteral("this system's engines and dictionaries come from its own release (the release workflow's tag)"), address);
+    }
 
     // ---------------------------------------------------------------- the figures
     std::printf("---- fits this computer, sizes\n");

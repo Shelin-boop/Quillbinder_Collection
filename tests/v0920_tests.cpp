@@ -161,7 +161,8 @@ static void shot(QWidget *w, const QString &name)
 
 static QMessageBox *visibleBox(const QString &name)
 {
-    for (QWidget *tl : QApplication::topLevelWidgets())
+    // (a notice that must not take the keys is a part inside the main window on Android: every widget is looked at)
+    for (QWidget *tl : QApplication::allWidgets())
         if (auto *b = qobject_cast<QMessageBox *>(tl))
             if (b->isVisible() && b->objectName() == name)
                 return b;

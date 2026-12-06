@@ -3451,6 +3451,9 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
         takeLocks();         // 0.64: names this computer, renewed every few minutes
     connectSyncSafety(proj); // versions kept on conflicts, texts not arrived yet
     proj->setAutosaveDelay(qMax(1, AppSettings::instance().autosaveSeconds) * 1000);
+    // the automatic save writes in a thread of its own, so a slow disk does not hold up typing (design decision 10; the
+    // project itself leaves it out for a shared project and one in Scrivener format)
+    proj->setBackgroundWrites(true);
     // a project imported from Scrivener by a version before 0.14.0 still has Scrivener's style
     // marks ("<$Scr_H::1>Title<!$Scr_H::1>") as text: taken out before anything shows it (0.21.2)
     if (const int fixed = ScrivenerImporter::removeLeftoverMarkers(proj); fixed > 0) {

@@ -35,6 +35,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QTextStream>
+#include <QThread>
 #include <QTimer>
 #include <QXmlStreamReader>
 #include <cmath>
@@ -120,29 +121,39 @@ bool isAudioSuffix(const QString &suffix)
 
 // ---------------------------------------------------------------- project
 
+// the write of an automatic save that runs in a thread of its own (design decision 10)
+struct Project::WriteJob {
+    std::unique_ptr<savebatch::Batch> batch;
+    QThread *thread = nullptr;
+    timing::Laps laps;
+    bool writersChanges = false;
+    quint64 serial = 0; // m_changeSerial when the bytes were made
+};
+
 Project::Project(QObject *parent) : QObject(parent)
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(2000);
-    connect(&m_saveTimer, &QTimer::timeout, this, [this] {
-        QString err;
-        if (!autosave(&err))
-            emit saveFailed(err);
-    });
+    connect(&m_saveTimer, &QTimer::timeout, this, [this] { autosaveFromTimer(); });
     // 0.64: changes that keep coming are saved at their first short gap after 5 s
     m_gapTimer.setSingleShot(true);
     m_gapTimer.setInterval(300);
     connect(&m_gapTimer, &QTimer::timeout, this, [this] {
         if (!hasUnsavedChanges())
             return;
-        QString err;
-        if (!autosave(&err))
-            emit saveFailed(err);
+        autosaveFromTimer();
     });
 }
 
 Project::~Project()
 {
+    // a write of the automatic save that still runs ends first (its files are its own; nothing is told any more)
+    if (m_write) {
+        savebatch::removeWriter(this);
+        m_write->thread->wait();
+        delete m_write->thread;
+        m_write.reset();
+    }
     if (m_follower)
         collab::gate().detach(m_follower);
     delete m_docs;
@@ -890,6 +901,7 @@ void Project::markIndexDirty()
 
 void Project::scheduleSave()
 {
+    ++m_changeSerial; // (a write of the automatic save that runs now does not mark what it wrote as saved)
     if (!m_dirtySince.isValid())
         m_dirtySince.start();
     const qint64 age = m_dirtySince.elapsed();
@@ -902,9 +914,7 @@ void Project::scheduleSave()
                 m_forcedSave = false;
                 if (!hasUnsavedChanges())
                     return;
-                QString err;
-                if (!autosave(&err))
-                    emit saveFailed(err);
+                autosaveFromTimer();
             });
         }
         return;
@@ -1249,6 +1259,7 @@ int Project::recoverUnlistedDocuments(QString *folderTitle)
 
 bool Project::writeUnsavedInto(const QString &folder, const QString &indexFileName, QString *error)
 {
+    waitForWrite();
     // 0.99.0: the copy of an encrypted project's folder is encrypted (its marker came with the copy)
     vault::Scope encrypted(folder);
     bool ok = true;
@@ -1279,6 +1290,7 @@ bool Project::writeUnsavedInto(const QString &folder, const QString &indexFileNa
 
 void Project::setLeaving(bool leaving)
 {
+    waitForWrite();
     m_leaving = leaving;
     if (!leaving && hasUnsavedChanges())
         scheduleSave();
@@ -1332,9 +1344,11 @@ bool Project::save(QString *error)
     return ok;
 }
 
-// Why a save runs in the window's thread: docs/design-decisions.md, entry 10.
-bool Project::saveImpl(QString *error, bool quick)
+// Where a save runs: docs/design-decisions.md, entry 10. `background`: the automatic save of the timers, whose files are
+// written by a thread of its own (finishWrite() then does the rest here)
+bool Project::saveImpl(QString *error, bool quick, bool background)
 {
+    waitForWrite();     // a save waits for the write of the automatic save that runs, and then takes the newest state
     failure::clear();   // 0.92.0: the kind of a failure belongs to the save it happens in (FailureKind.h)
     if (m_leaving) {    // 0.93.0 (File > Save As): the changes went into the new project; this one stays as it was
         m_saveTimer.stop();
@@ -1371,9 +1385,11 @@ bool Project::saveImpl(QString *error, bool quick)
     // 0.65.0 (audit F19): every file of this save lands together (see core/SaveBatch.h); a file that cannot be
     // written stops the whole save, and everything stays unsaved in memory for the next try
     bool ok = true;
-    savebatch::Batch batch(m_folder, journalFile());
+    auto batch = std::make_unique<savebatch::Batch>(m_folder, journalFile());
+    if (background)
+        batch->setInMemory(true);
     {
-        savebatch::Scope scope(&batch);
+        savebatch::Scope scope(batch.get());
         if (m_docs && !m_docs->saveDirty(error))
             ok = false;
         laps.lap("texts");
@@ -1407,13 +1423,39 @@ bool Project::saveImpl(QString *error, bool quick)
             });
         }
         // 0.99.0 (Live Sync): the authority's own files of this commit (its state and log) go into the same batch
-        if (ok && extraBatchFiles && !extraBatchFiles(batch, error))
+        if (ok && extraBatchFiles && !extraBatchFiles(*batch, error))
             ok = false;
     }
-    if (!ok)
-        batch.drop();
-    else if (!batch.commit(error))
+    if (!ok) {
+        batch->drop();
+    } else if (background && batch->canWriteElsewhere() && batch->size() > 0) {
+        // the writing leaves the window's thread (design decision 10): the rest follows in finishWrite()
+        laps.lap("bytes");
+        auto job = std::make_unique<WriteJob>();
+        job->laps = laps;
+        job->writersChanges = writersChanges;
+        job->serial = m_changeSerial;
+        savebatch::Batch *b = batch.get();
+        job->batch = std::move(batch);
+        job->thread = QThread::create([b] {
+            failure::clear();
+            b->writeFiles();
+        });
+        job->thread->setObjectName(QStringLiteral("qb-save-writer"));
+        connect(job->thread, &QThread::finished, this, [this] { finishWrite(); });
+        m_write = std::move(job);
+        m_saveAgain = false;
+        savebatch::addWriter(this, m_folder, [this] { waitForWrite(); });
+        m_write->thread->start();
+        return true;
+    } else if (!batch->commit(error)) {
         ok = false;
+    }
+    return afterCommit(ok, quick, writersChanges, laps, error);
+}
+
+bool Project::afterCommit(bool ok, bool quick, bool writersChanges, timing::Laps &laps, QString *error)
+{
     for (const QString &kept : savebatch::takeKeptAside())
         emit conflictKept(QString(), tr("temporary file of an earlier save"), kept, false);
     if (m_uiDirty)
@@ -1429,6 +1471,65 @@ bool Project::saveImpl(QString *error, bool quick)
     if (ok)
         emit saved();
     return ok;
+}
+
+void Project::setBackgroundWrites(bool on)
+{
+    if (!on)
+        waitForWrite();
+    m_backgroundWrites = on;
+}
+
+void Project::waitForWrite()
+{
+    if (m_write)
+        finishWrite();
+}
+
+void Project::autosaveFromTimer()
+{
+    if (m_write) {
+        // a save came due while the last one still writes: it follows that one with the newest state
+        m_saveAgain = true;
+        m_saveTimer.stop();
+        m_gapTimer.stop();
+        return;
+    }
+    // not for a shared project (its files are the service's), one in Scrivener format (the .scriv follows the save) or one
+    // whose journal would be encrypted (the writer thread writes it plain)
+    const bool background = m_backgroundWrites && !m_follower && scrivenerPath.isEmpty() && m_remoteApply == 0 && !m_leaving
+                            && !collab::gate().active() && !vault::seals(journalFile());
+    QString err;
+    if (!saveImpl(&err, true, background))
+        emit saveFailed(err);
+}
+
+void Project::finishWrite()
+{
+    if (!m_write)
+        return;
+    std::unique_ptr<WriteJob> job = std::move(m_write);
+    savebatch::removeWriter(this);
+    job->thread->wait();
+    job->thread->deleteLater();
+    job->laps.lap("written");
+    // what was written counts as saved only when nothing changed while it was written (else its marks stay, and the next
+    // save writes the newest state; what it finds on the disk unchanged it marks as saved without writing it again)
+    const bool counts = job->serial == m_changeSerial;
+    QString err;
+    const bool ok = afterCommit(job->batch->finishCommit(&err, counts), true, job->writersChanges, job->laps, &err);
+    job.reset();
+    if (!ok) {
+        emit saveFailed(err);
+        return;
+    }
+    if (m_saveAgain) {
+        m_saveAgain = false;
+        QTimer::singleShot(0, this, [this] {
+            if (hasUnsavedChanges())
+                autosaveFromTimer();
+        });
+    }
 }
 
 QString Project::displayFile() const
@@ -2649,6 +2750,7 @@ bool Project::applySectionsFromIndex(const QByteArray &indexXml, QString *error)
 
 void Project::setFollower(collab::Follower *follower)
 {
+    waitForWrite();
     if (m_follower && m_follower != follower)
         collab::gate().detach(m_follower);
     m_follower = follower;

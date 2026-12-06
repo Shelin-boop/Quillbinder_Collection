@@ -14,7 +14,14 @@
 // before it was complete: they are removed, and the project stays as it was at the save before.
 //
 // A save of one file needs no journal: the rename alone is all or nothing.
+//
+// The autosave writes in another thread (design decision 10): its batch keeps the new contents in memory
+// (setInMemory), the writer thread runs writeFiles() (the waiting files, the journal, the renames, the folders'
+// syncs), and finishCommit() then runs the follow-up steps in the window's thread.
+#include "core/FailureKind.h"
 #include "core/collab/Capture.h"
+
+#include <QFileDevice>
 
 #include <QByteArray>
 #include <QString>
@@ -73,8 +80,28 @@ public:
 
     // Journal (2 files or more), renames, journal removed, the `after` steps. False: nothing was renamed when
     // the journal could not be written; when a rename failed, the journal stays for the next opening.
+    // (writeFiles() and then finishCommit())
     bool commit(QString *error);
     void drop();
+
+    // ---- the writing in another thread (the autosave; design decision 10)
+    // Before the first stage(): the new contents stay in memory and stage() writes nothing (stageFile, a file encrypted
+    // from a file and a follower's capture still write or capture at once).
+    void setInMemory(bool on) { m_inMemory = on; }
+    // The whole commit can run in another thread: nothing captured for a follower (its capture belongs to the window's
+    // thread)
+    bool canWriteElsewhere() const { return m_captured.empty(); }
+    // The part of the commit that only touches files, in any one thread (no object of the window's thread, no signal):
+    // the waiting files written and synced, the journal, the renames, the folders' syncs, the journal removed. Its
+    // result is kept for finishCommit().
+    void writeFiles();
+    // The rest, in the window's thread: a follower's capture handed over, the `afterPlaced` steps (when the files are in
+    // place), the `after` steps (when everything worked and `counts` is true: the caller says false when the saved
+    // things changed again meanwhile, so that they stay marked as not saved); the result, its reason and the kind of a
+    // failure (noted for the save).
+    bool finishCommit(QString *error, bool counts = true);
+    // (for the checks) runs at the start of every writeFiles(): a check holds the writer thread there
+    static void setWriteHold(std::function<void()> hold);
 
 private:
     bool stageImpl(const QString &target, const QByteArray &data, const QString &source, const QString &title, const QString &place, QString *error,
@@ -83,6 +110,10 @@ private:
         QString target, staged, title, place;
         QByteArray sha, before;
         qint64 size = 0;
+        QByteArray data;                  // the content still to be written (setInMemory)
+        bool pending = false;             // ... and not written yet
+        bool existed = false;             // the target was there: the waiting file gets its permissions
+        QFileDevice::Permissions perms;
     };
     QString m_folder, m_journal;
     QVector<Item> m_items;
@@ -94,6 +125,11 @@ private:
     bool m_placedAll = false;
     bool m_done = false;
     bool m_journalWritten = false; // its temporary files belong to the journal now: recover() handles them
+    bool m_inMemory = false;
+    // the result of writeFiles() for finishCommit()
+    bool m_wrote = false, m_writeOk = false;
+    QString m_writeError;
+    failure::Kind m_writeKind = failure::Kind::None;
 };
 
 // The batch of the save that runs now (nullptr outside a save; one at a time, main thread only)
@@ -109,8 +145,15 @@ private:
     Batch *m_prev;
 };
 
-// Writes `data` to `path`: into the running batch when there is one, else at once (QSaveFile, checked).
-// `done` runs once the file is in place (at once, or after the batch's commit).
+// The automatic saves whose files a thread of their own writes now (Project): a write outside a save into their folder (put
+// without a batch) first waits for such a write and lets it finish (window's thread only)
+void addWriter(const void *key, const QString &folder, std::function<void()> wait);
+void removeWriter(const void *key);
+void waitForWrites(const QString &path);
+
+// Writes `data` to `path`: into the running batch when there is one, else at once (QSaveFile, checked; after a write of the
+// automatic save into the same folder has finished). `done` runs once the file is in place (at once, or after the batch's
+// commit).
 bool put(const QString &path, const QByteArray &data, QString *error, const QString &title = QString(),
          const QString &place = QString(), std::function<void()> done = nullptr,
          std::function<void()> placed = nullptr);

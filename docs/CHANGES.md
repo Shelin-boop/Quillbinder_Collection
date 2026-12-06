@@ -8,6 +8,11 @@ Manual in the program) describes every function.
 - **Live Sync**: when a device ends a connection (for example the host stops sharing), it now waits a moment for the other
   device to close its side first. Before, the last messages could be lost on the way, and on Windows now and then they were:
   a device whose host had stopped sharing then did not learn of it and kept trying to connect.
+- **The automatic save no longer holds up typing**: it takes what you changed at that moment and writes it to the disk
+  beside your work, so a slow or busy drive does not make the keys wait (on test machines a save waited up to 2 s on a busy
+  disk, and up to 10 s now and then on GitHub's Windows machines). "Saved" shows once the files are on the disk; what you
+  type meanwhile goes into the next save, which follows at once. File > Save, closing, quitting, a backup and Save As wait for
+  a save still being written. A project in Scrivener format and a shared project save as before.
 - **Profiles**: a profile renamed by a change of case only ("work" to "Work") could still be listed under its old name for a
   moment, when the file was written again within one tick of the disk's clock (Qt reads such a settings file again only when
   its size or its time changed). A profile file written again now always gets a later time.
@@ -22,6 +27,12 @@ Manual in the program) describes every function.
   Windows system test that gets no case ends as a success; the real-model checks give each suite a data folder of its own
   (on Windows a Kokoro model installed by one suite made another's check find a usable model) and take a file's checksum
   from standard input, and the Windows system test's build stage builds their four suites.
+- Build side, no change for writers: the audit's rules for the Windows release reach the Linux and Android releases and
+  the official add-ons too: every job that holds a signing key runs in the environment "release" (limited to the main
+  branch); an add-on's signing job drops the release key once it has vouched for the add-on key, and checks the author's
+  packages with the project's own tools before it signs them; `tools/addon-entry.py` refuses a line break in a build step
+  and a backslash or a drive letter in a path for every system (it did for Windows only). A check on every system makes
+  sure that its engines and dictionaries come from its own release.
 - Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
   sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
   emulated tablet. Three checks that failed on Windows or the tablet only because of how they were set up were corrected

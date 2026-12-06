@@ -9,6 +9,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include "core/Timing.h"
 #include <QTimer>
 #include <QVariantMap>
 #include <functional>
@@ -95,6 +96,17 @@ public:
     void setMaxSaveWait(int ms) { m_maxSaveWait = ms; }
     void setGapSave(int afterMs, int pauseMs) { m_gapSaveAfter = afterMs; m_gapTimer.setInterval(pauseMs); }
     int autosaveCount() const { return m_autosaves; }   // tests
+    // The automatic save writes in another thread (design decision 10; a window's own project, switched on by the window):
+    // the changed documents and the project file are turned into bytes in the window's thread, and the writing (write, sync,
+    // put in place) runs in a thread of its own, so a slow disk does not hold up typing. "Saved" comes when the files are on
+    // the disk; a save due meanwhile waits and then takes the newest state. Every other save (File > Save, closing,
+    // quitting, a backup, Save As) and every write outside a save wait for the write that runs first. Off for a shared
+    // project and a project in Scrivener format.
+    void setBackgroundWrites(bool on);
+    bool backgroundWrites() const { return m_backgroundWrites; }
+    bool writing() const { return m_write != nullptr; }   // a write of the automatic save runs now
+    // Waits for the write that runs (if any) and finishes it here, as the save would have: "Saved" or the failure.
+    void waitForWrite();
     // The editor layout, open documents, places ... (uiState) changed, nothing else (0.64): written
     // with the next save into this computer's own file, without touching the project file, so
     // opening and closing a project on two computers does not make two versions of it.
@@ -412,7 +424,18 @@ private:
     bool m_keptFailedTold = false; // an unreadable journal that could not be set aside was told (0.93.0)
     bool m_countsDirty = false;     // counts and modification times only (0.60.5)
     QElapsedTimer m_lastIndexWrite; // the last write of the project file
-    bool saveImpl(QString *error, bool quick);
+    bool saveImpl(QString *error, bool quick, bool background = false);
+    // the steps after a save's commit (in the window's thread): kept-aside files told, this computer's file, the .scriv,
+    // the result
+    bool afterCommit(bool ok, bool quick, bool writersChanges, timing::Laps &laps, QString *error);
+    // the automatic save of the timers: in the writer thread when it can, else as before
+    void autosaveFromTimer();
+    struct WriteJob;
+    std::unique_ptr<WriteJob> m_write;    // the write of the automatic save that runs now
+    void finishWrite();
+    bool m_backgroundWrites = false;
+    bool m_saveAgain = false;   // a save came due while a write ran
+    quint64 m_changeSerial = 0; // counts every change that schedules a save (a write's marks go only when none came)
 
     friend class ProjectIO;
 };

@@ -127,17 +127,18 @@ Since 0.93.0 the same is asked of the folder's entry after the files of a save a
 
 **What would change it.** A packaging that the system itself confines (Flatpak with portals, for example).
 
-## 10. A save runs in the window's thread
+## 10. The automatic save makes its bytes in the window's thread and writes them in another
 
-**What.** The automatic save turns the changed documents into files, writes them and puts them in place before the window takes the next key (`Project::saveImpl`). It writes only what changed. Backups are packed in a thread of their own.
+**What.** The automatic save turns the changed documents and the project file into bytes in the window's thread, as before (`Project::saveImpl`); the writing of those bytes (each file written beside its place and synced, the journal, the renames, the folders' syncs: `savebatch::Batch::writeFiles`) runs in a thread of its own, and the steps that count the save as done (the marks "not saved" cleared, "Saved", or the failure told) follow in the window's thread (`Project::finishWrite`). Only what changed is written. One write runs at a time: a save that comes due meanwhile waits and then takes the newest state; File > Save, closing, quitting, a backup, Save As and every write outside a save into the project's folder wait for the write that runs. Backups are packed in a thread of their own. A project in Scrivener format and a shared project (Live Sync) save in the window's thread as before.
 
 **Why.**
-- During a save nothing can change, so what lands on the disk is one consistent state, without a copy of every document and without locks around every edit. The texts are Qt documents that belong to the window's thread; a save in another thread would first need a copy of each changed document, made in the window's thread. [reasoning; not measured against the alternative]
-- The automatic save of the test project took 30 to 40 ms on a two-core machine after the work of 0.60.5. [recorded: `docs/dev-notes/saving-and-safety.md`]
+- During the making of the bytes nothing can change, so what is written is one consistent state, without a copy of every document and without locks around every edit. The texts are Qt documents that belong to the window's thread; the bytes are the copy, and the writer thread touches nothing else. [reasoning]
+- The writing is what waits for the disk: measured on 2026-12-03 (0.100.0, system test S-R02, a test VM whose disk was shared with another busy VM): automatic saves of up to 2.1 s (the texts 0.4 s, the project file 1.7 s, nearly all of it waiting for the disk), and typing held up for up to 1.8 s; on GitHub's Windows machines a save waited up to 10 s now and then in the write to disk (`_commit`, `MoveFileExW` with write-through), with freeze reports in 4 system-test cases and typing-gate peaks of 0.2 to 0.8 s in 4 more. [recorded: the runs' timing lines]
+- What was written counts as saved only when nothing changed while it was written: a change during the write keeps every mark of that save, and the next save writes the newest state (what it finds on the disk unchanged it marks as saved without writing it again). So no change can be marked as saved by a write that did not hold it. [reasoning; checked by `qb_v064_tests` with a held write]
 
-**Cost.** On a slow drive (a network or FUSE folder, a nearly full disk) a save can hold up typing. No figures exist for a very large project on such a drive. Measured on 2026-12-03 (0.100.0, system test S-R02, a test VM whose disk was shared with another busy VM, while Speech Transcription ran its large model): automatic saves of up to 2.1 s (the texts 0.4 s, the project file 1.7 s, nearly all of it waiting for the disk), and typing held up for up to 1.8 s; the same run with the other VM idle: at most 53 ms per save and 34 ms per key. [recorded: the run's timing lines] Help > System Information lists a long automatic-save time under "Things to look at".
+**Cost.** A save's bytes are held in memory until they are written (the changed texts, not the whole project). The window's thread still reads the files it compares with (a text changed elsewhere) and makes the bytes; on a very large project that part stays in the window's thread. The kind of a failure is noted in the writer thread and carried over. A project in Scrivener format still writes in the window's thread (the .scriv follows the save, and its writing was not moved). [reasoning]
 
-**What would change it.** Measured stalls in real use. Then the writing of the files, not the turning of documents into files, would move to a thread.
+**What would change it.** Typing held up by the making of the bytes on very large projects (then the documents would be copied and turned into bytes elsewhere too), or a fault of the writer thread that the checks do not catch.
 
 ## 11. The program is under the GNU GPL from 0.100.0
 

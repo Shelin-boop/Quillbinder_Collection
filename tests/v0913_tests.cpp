@@ -394,6 +394,46 @@ int main(int argc, char **argv)
                              "signs and then checks every package by the program's rule"));
     }
 
+    // (audits WINwinflow-1, -2, -6, for every system since 1.0) every job that holds a key runs in the environment "release"
+    // (limited to main in GitHub's settings); an add-on's signing job shreds the release key after the certificate and checks
+    // the packages with the project's own tools before it signs them
+    {
+        QStringList missing;
+        auto jobOf = [](const QString &wf, const QString &job) {
+            const qsizetype a = wf.indexOf(QStringLiteral("\n  ") + job + QStringLiteral(":\n"));
+            if (a < 0)
+                return QString();
+            static const QRegularExpression next(QStringLiteral("\n  [a-z][a-z0-9-]*:\n"));
+            const QRegularExpressionMatch m = next.match(wf, a + 1);
+            return wf.mid(a, (m.hasMatch() ? m.capturedStart() : wf.size()) - a);
+        };
+        const QList<QPair<QString, QStringList>> keyed = {
+            {QStringLiteral("release.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-checksums")}},
+            {QStringLiteral("release-windows.yml"), {QStringLiteral("sign-packages")}},
+            {QStringLiteral("release-android.yml"), {QStringLiteral("sign-packages"), QStringLiteral("sign-apk"), QStringLiteral("sign-checksums")}},
+            {QStringLiteral("addon-release.yml"), {QStringLiteral("sign")}},
+            {QStringLiteral("addon-release-windows.yml"), {QStringLiteral("sign")}},
+            {QStringLiteral("addon-release-android.yml"), {QStringLiteral("sign")}}};
+        for (const auto &k : keyed) {
+            const QString wf = QString::fromUtf8(readAll(src + QStringLiteral("/.github/workflows/") + k.first)).remove(QLatin1Char('\r'));
+            for (const QString &j : k.second) {
+                const QString body = jobOf(wf, j);
+                if (body.isEmpty() || !body.contains(QLatin1String("\n    environment: release\n")))
+                    missing << k.first + QLatin1Char(':') + j;
+                if (k.first.startsWith(QLatin1String("addon-"))) {
+                    const qsizetype shred = body.indexOf(QLatin1String("shred -u /tmp/qb-signing/key.pem"));
+                    const qsizetype own = body.indexOf(QLatin1String("Check the packages with the project's own tools"));
+                    const qsizetype sign = body.indexOf(QLatin1String("make-package.py sign "));
+                    if (shred < 0 || own < shred || sign < own || !body.mid(own, sign - own).contains(QLatin1String("addon-entry.py check-package")))
+                        missing << k.first + QStringLiteral(": the order shred, own check, sign");
+                }
+            }
+        }
+        check(missing.isEmpty(), QStringLiteral("every signing job runs in the environment \"release\"; an add-on's signing job drops the release "
+                                                "key after the certificate and checks the packages with the project's own tools before it signs"),
+              missing.join(QStringLiteral(", ")));
+    }
+
     // the official add-ons' workflow and its tool (tools/addon-entry.py, .github/workflows/addon-release.yml)
     {
         const QString entryTool = src + QStringLiteral("/tools/addon-entry.py");
@@ -465,6 +505,35 @@ int main(int argc, char **argv)
         }
         check(okRc == 0 && allRefused,
               QStringLiteral("an entry is refused with a short commit id, a folder outside the source, or a file not named after its id"), why);
+        // (audits WINwinflow-9, -12, for every system since 1.0) a line break in a step, a backslash or a drive letter in a path
+        // is refused for the Linux build too: each could write lines of its own into the workflow's outputs or leave the source
+        {
+            QStringList more;
+            QJsonObject e2 = entry;
+            QJsonObject b2 = e2.value(QStringLiteral("build")).toObject();
+            b2.insert(QStringLiteral("steps"), QJsonArray{QStringLiteral("echo one\necho two")});
+            e2.insert(QStringLiteral("build"), b2);
+            more << writeEntry(QStringLiteral("linebreak/check-official.json"), e2);
+            e2 = entry;
+            b2 = e2.value(QStringLiteral("build")).toObject();
+            b2.insert(QStringLiteral("cachePaths"), QJsonArray{QStringLiteral("deps\\..\\..\\outside")});
+            e2.insert(QStringLiteral("build"), b2);
+            more << writeEntry(QStringLiteral("backslash/check-official.json"), e2);
+            e2 = entry;
+            b2 = e2.value(QStringLiteral("build")).toObject();
+            b2.insert(QStringLiteral("cachePaths"), QJsonArray{QStringLiteral("C:/outside")});
+            e2.insert(QStringLiteral("build"), b2);
+            more << writeEntry(QStringLiteral("drive/check-official.json"), e2);
+            QString why2;
+            bool all = true;
+            for (const QString &f : more) {
+                int r = 0;
+                why2 += run(py, {QStringLiteral("-I"), entryTool, QStringLiteral("check"), f}, &r);
+                all = all && r == 2;
+            }
+            check(all, QStringLiteral("... and, for the Linux build too, one with a line break in a step, or a backslash or a drive letter "
+                                      "in a path"), why2);
+        }
 
         // test data from several releases (1.1 of the translation add-on): its own cache key; a bad pattern is refused
         {
