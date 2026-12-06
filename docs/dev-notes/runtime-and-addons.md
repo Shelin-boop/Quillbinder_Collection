@@ -36,6 +36,13 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   leaves its folder out), the Add-on Manager says why, nothing is deleted. Its notes are taken over once (setting
   `tools/sticky-notes/takenOver`): the program's at the part's start, the others when the project the add-on named by its
   file (`ProjectInfo::file`) is opened. The add-on's `notes.ini` is in `<data>/tools/private-sticky-notes/`.
+- **A part's `minApp`** is at most the lowest of the three version lines (`APP_VERSION`, `APP_VERSION_WINDOWS`,
+  `APP_VERSION_ANDROID`): the Windows program (0.100.0) refused the part while its manifest named Linux's 0.100.1 (Windows'
+  checks `install-sticky-notes-windows`, `full-first-start`, `full-once`). The interface's number is checked exactly by
+  `v061` and `v0990b`: raise them with it.
+- **The editor a tool follows**: the text view's active editor is set without a signal when no editor has the focus (the
+  emulated tablet); the program follows the shown document's editor at each `currentItemChanged` and `viewChanged`, and the
+  part listens to its document's `contentsChanged` itself.
 - **The suite** `sticky` compiles the part into itself and hands it to the program (`PluginManager::addToolForTests`), the
   same on Linux, Windows and the Android suites' app; `ls3` (the path class) and `lsx` (a note between two devices) check
   the Live Sync side.
