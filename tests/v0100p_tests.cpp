@@ -31,6 +31,7 @@
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 #include <QToolButton>
 #include <QtEndian>
 #include <cmath>
@@ -302,8 +303,8 @@ int main(int argc, char **argv)
         const QString sources = readAll(src + QStringLiteral("/tools/models/models-6-sources.json"));
         check(sources.contains(commit), QStringLiteral("... the commit of the models-6 pins"));
         const QJsonObject offi = QJsonDocument::fromJson(readBytes(src + QStringLiteral("/official-addons/transcription-model.json"))).object();
-        check(!offi.contains(QStringLiteral("android")) && !readAll(src + QStringLiteral("/addons/transcription-model/manifest.json")).contains(QLatin1String("\"android\"")),
-              QStringLiteral("Transcription Model is not offered for Android"));
+        check(readAll(src + QStringLiteral("/addons/transcription-model/manifest.json")).contains(QLatin1String("\"android\"")),
+              QStringLiteral("Transcription Model is offered for Android too (1.0, item 161)"));
     }
 
     // ================================================================ the tool at work (the fake AI engine)
@@ -359,6 +360,29 @@ int main(int argc, char **argv)
         return started;
     };
     auto textOf = [](const QString &wav) { return wav.left(wav.size() - 4) + QStringLiteral(".txt"); };
+
+    // ---- F1 (the tablet case A-S01): Record only goes on while the window's thread stands still, as Android's Qt stops it
+    // while the app is away (the screen off); the recording runs in a thread of its own
+    {
+        const QString longer = home.path() + QStringLiteral("/longer.wav");
+        writeWav(longer, 2);   // 6 s
+        qunsetenv("QB_SPEECH_FAST");   // in real time, as from the microphone
+        bool started = false;
+        QMetaObject::invokeMethod(tool, "startRecording", Qt::DirectConnection, Q_RETURN_ARG(bool, started), Q_ARG(QString, longer));
+        const QString text = callString(tool, "recordingFile");
+        const QString wav = text.left(text.size() - 4) + QStringLiteral(".wav");
+        settle(600);
+        const qint64 before = QFileInfo(wav).size();
+        QThread::msleep(2500);   // the window's thread does nothing, not even its events
+        const qint64 after = QFileInfo(wav).size();
+        check(started && after - before >= 48000,
+              QStringLiteral("F1: Record only goes on while the window's thread stands still (2.5 s: at least 1.5 s of sound written)"),
+              QStringLiteral("%1 bytes, then %2").arg(before).arg(after));
+        waitFor([tool] { return !callBool(tool, "isBusy"); }, 30000);
+        settle(300);
+        check(QFileInfo(wav).size() >= 44 + 32000 * 5, QStringLiteral("... and the recording has the whole 6 s"), QString::number(QFileInfo(wav).size()));
+        qputenv("QB_SPEECH_FAST", "1");
+    }
     const QString standard = speechtest::installCatalogModel();
     settle(300);
 

@@ -360,19 +360,67 @@ int main(int argc, char **argv)
         view->centerOn(QPointF(300, 150));
         settle(300);
         const double zoomBefore = view->zoom();
-        const QPointF target = ov->innerRect().center() + QPointF(ov->innerRect().width() * 0.2, 0);
+        QPointF target = ov->innerRect().center() + QPointF(ov->innerRect().width() * 0.2, 0);
+        // (F1, item 158: a larger window, as the tablet's full screen, shows more of the board, and the shown rectangle can
+        // cover that point; a press inside the rectangle grabs it instead of moving the view: a point beside it is taken)
+        const QRectF shownNow = ov->shownRectInOverview();
+        if (shownNow.adjusted(-3, -3, 3, 3).contains(target)) {
+            const QRectF in = ov->innerRect();
+            const QList<QPointF> beside = {QPointF((shownNow.right() + in.right()) / 2, in.center().y()),
+                                           QPointF((in.left() + shownNow.left()) / 2, in.center().y()),
+                                           QPointF(in.center().x(), (shownNow.bottom() + in.bottom()) / 2),
+                                           QPointF(in.center().x(), (in.top() + shownNow.top()) / 2)};
+            for (const QPointF &b : beside)
+                if (in.adjusted(2, 2, -2, -2).contains(b) && !shownNow.adjusted(-3, -3, 3, 3).contains(b)) {
+                    target = b;
+                    break;
+                }
+        }
         // (a click lands on a whole pixel of the overview, which is several board units: the point wanted is that pixel's)
         const QPointF expect = ov->sceneAt(QPointF(target.toPoint()));
         QTest::mouseClick(ov, Qt::LeftButton, Qt::NoModifier, target.toPoint());
         settle(300);
         check(near(view->visibleCenter(), expect, 6) && qFuzzyCompare(view->zoom(), zoomBefore),
               QStringLiteral("A click in the overview centers the view on that point, the zoom stays"),
-              QStringLiteral("center %1, wanted %2").arg(pt(view->visibleCenter()), pt(expect)));
+              QStringLiteral("center %1, wanted %2 (shown part %3 x %4 of the overview's %5 x %6)")
+                  .arg(pt(view->visibleCenter()), pt(expect)).arg(shownNow.width()).arg(shownNow.height()).arg(ov->innerRect().width()).arg(ov->innerRect().height()));
+        // F1 (item 158): a tap on the grip moves the view as well (on a tablet the grip is 40 px, and a small overview is
+        // mostly grip: the run of a97a76a's click landed on it and did nothing); only a drag from it resizes
+        {
+            const QPointF keep = view->visibleCenter();
+            view->centerOn(QPointF(300, 150));
+            settle(300);
+            const QPointF at = QRectF(ov->gripRect()).center();
+            if (!ov->shownRectInOverview().adjusted(-3, -3, 3, 3).contains(at) && ov->innerRect().contains(at)) {
+                const QPointF want = ov->sceneAt(QPointF(at.toPoint()));
+                const QSize storedBefore = overview::storedSize(ov->kind());
+                const QPointF centerBefore = view->visibleCenter();
+                QTest::mouseClick(ov, Qt::LeftButton, Qt::NoModifier, at.toPoint());
+                settle(300);
+                // (the overview's own size follows the area shown as ever; the size the writer chose stays. The grip lies in
+                // the corner, whose point the view may not reach when the board ends there (the tablet's run of d323bdf): the
+                // view goes there as far as it can)
+                const QPointF now = view->visibleCenter();
+                const bool there = near(now, want, 6)
+                                   || (qAbs(now.x() - want.x()) <= 6 && qAbs(now.y() - want.y()) < qAbs(centerBefore.y() - want.y()))
+                                   || (qAbs(now.y() - want.y()) <= 6 && qAbs(now.x() - want.x()) < qAbs(centerBefore.x() - want.x()));
+                check(there && overview::storedSize(ov->kind()) == storedBefore && qFuzzyCompare(view->zoom(), zoomBefore),
+                      QStringLiteral("a tap on the overview's grip moves the view there too; the chosen size stays"),
+                      QStringLiteral("center %1, wanted %2; grip %3 x %4").arg(pt(view->visibleCenter()), pt(want)).arg(ov->gripRect().width()).arg(ov->gripRect().height()));
+            } else {
+                std::printf("      (the grip lies in the shown part here: its tap is not checked)\n");
+            }
+            view->centerOn(keep);   // (the drag below starts where the click above left the view)
+            settle(300);
+        }
         // a drag of the rectangle
         const QRectF r = ov->shownRectInOverview();
         const double scale = r.width() / view->visibleRect().width();
         const QPointF before = view->visibleCenter();
-        const QPoint from = r.center().toPoint();
+        // (the frame's middle, or a point of it beside the grip when the grip lies over the middle, as on a tablet)
+        QPoint from = r.center().toPoint();
+        if (ov->gripRect().adjusted(-2, -2, 2, 2).contains(from))
+            from = QPointF(r.left() + r.width() / 4, r.top() + r.height() / 4).toPoint();
         QTest::mousePress(ov, Qt::LeftButton, Qt::NoModifier, from);
         QTest::mouseMove(ov, from + QPoint(6, 3));
         QTest::mouseMove(ov, from + QPoint(12, 6));
@@ -424,8 +472,9 @@ int main(int argc, char **argv)
         check(s1.width() > s0.width() && s1.height() > s0.height() && stored.width() >= s1.width() && stored.height() == s1.height(),
               QStringLiteral("Dragging the grip in the lower right corner makes the overview larger; the size is kept"),
               QStringLiteral("%1x%2 -> %3x%4, kept %5x%6").arg(s0.width()).arg(s0.height()).arg(s1.width()).arg(s1.height()).arg(stored.width()).arg(stored.height()));
-        check(o->gripRect().width() >= 20 && o->gripRect().right() == o->width() - 1 && o->gripRect().bottom() == o->height() - 1,
-              QStringLiteral("... the grip stands in the lower right corner and is large enough to take with a finger"),
+        check(o->gripRect().width() >= 20 && o->gripRect().width() <= std::max(20, std::min(o->width(), o->height()) / 3)
+                  && o->gripRect().right() == o->width() - 1 && o->gripRect().bottom() == o->height() - 1,
+              QStringLiteral("... the grip stands in the lower right corner, is large enough to take with a finger and takes at most a third of the overview's shorter side"),
               QStringLiteral("%1x%2").arg(o->gripRect().width()).arg(o->gripRect().height()));
         shot(&w, QStringLiteral("mmov-07-larger"));
         // smaller than the lowest size, and larger than half of the view

@@ -5884,10 +5884,6 @@ Accettarli anche? Accettali solo se hai creato tu il file o ti fidi della sua pr
         <translation>In uso: il modello standard, Whisper large-v3-turbo (8 bit).</translation>
     </message>
     <message>
-        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
-        <translation>Un file di modello tuo non è supportato su Android: il controllo richiede un secondo processo del programma. Resta il modello in uso.</translation>
-    </message>
-    <message>
         <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
         <translation>La registrazione di prova di Trascrizione vocale non c&apos;è: attiva prima Trascrizione vocale (Gestione componenti aggiuntivi). Resta il modello in uso.</translation>
     </message>
@@ -13710,10 +13706,6 @@ Puoi farlo anche più tardi con Aiuto &gt; Aggiungi al menu delle applicazioni.<
         <translation>&amp;Schede</translation>
     </message>
     <message>
-        <source>S&amp;mall Interface</source>
-        <translation>I&amp;nterfaccia ridotta</translation>
-    </message>
-    <message>
         <source>&amp;Navigate</source>
         <translation>&amp;Naviga</translation>
     </message>
@@ -19107,6 +19099,10 @@ Continuare?</translation>
         <translation>%1 (%2), non scaricato: %3</translation>
     </message>
     <message>
+        <source>%1, no dictionary on this device</source>
+        <translation>%1, nessun dizionario su questo dispositivo</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Nessun dizionario trovato</translation>
     </message>
@@ -23946,6 +23942,18 @@ Oppure scarica la versione attuale dalla pagina del progetto.</translation>
         <translation>Il modello non ha scritto alcun testo per la registrazione di prova.</translation>
     </message>
     <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>Impossibile creare la cartella per la trascrizione di prova.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>Impossibile scrivere la richiesta per la trascrizione di prova.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>La richiesta per la trascrizione di prova non c&apos;è.</translation>
+    </message>
+    <message>
         <source>The Kokoro engine is not installed.</source>
         <translation>Il motore Kokoro non è installato.</translation>
     </message>
@@ -26966,8 +26974,20 @@ Stato: %3</translation>
         <translation>nessuna risposta</translation>
     </message>
     <message>
+        <source>The test transcription could not be started: its request could not be written into %1.</source>
+        <translation>Impossibile avviare la trascrizione di prova: non è stato possibile scrivere la richiesta in %1.</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started: it needs a newer version of %1 for Android.</source>
+        <translation>Impossibile avviare la trascrizione di prova: serve una versione più recente di %1 per Android.</translation>
+    </message>
+    <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Impossibile avviare il programma per la trascrizione di prova: %1</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>Impossibile avviare la trascrizione di prova su questo tablet (il suo servizio non si è avviato).</translation>
     </message>
 </context>
 </TS>

@@ -290,6 +290,19 @@ int main(int argc, char **argv)
         const bool pasted = b.text().startsWith(QLatin1String("Red serif words"));
         const QString fam = familyAt(d, QStringLiteral("Red serif"));
         const bool centered = b.blockFormat().alignment() & Qt::AlignHCenter;
+        // (a tablet's clipboard carries plain text, HTML and links, no RTF: the font and the centered line of the RTF are not
+        // there to keep; Linux and Windows check them)
+        const QMimeData *on = QApplication::clipboard()->mimeData();
+        const bool rtfThere = on && on->hasFormat(QStringLiteral("text/rtf"));
+        if (way.keepsFont && !rtfThere) {
+            check(found && pasted, QStringLiteral("right-click Paste with Formatting pastes (no RTF on this system's clipboard: its look "
+                                                  "is checked on Linux and Windows)"),
+                  QStringLiteral("text '%1'").arg(b.text()));
+            e->undo();
+            settle(80);
+            check(d->toPlainText() == before, QStringLiteral("... and one Undo takes it back"));
+            continue;
+        }
         check(found && pasted && (way.keepsFont ? (fam == g_serif && centered) : (fam.isEmpty() && !centered)),
               way.keepsFont ? QStringLiteral("right-click Paste with Formatting keeps the font and the centered paragraph")
                             : QStringLiteral("right-click %1 pastes in the look of the text").arg(label),

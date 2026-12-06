@@ -2,6 +2,58 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## F1: the Scrivener format in threads too (item 155's rest; suite `v064`, "a project in Scrivener format")
+
+- **Found**: with the working copy's write moved, Windows' system test (win-st/f1-155) still had 18 freeze reports, all in the
+  Scrivener format: the first save of a large .scriv read again at its opening (`ScrivenerImporter::importProject` ->
+  `Project::save`: `Batch::stageImpl` and `savebatch::replace` in the window's thread; S-E05, C-11, C-24) and one key 288 ms
+  late in S-D01's project in Scrivener format (its automatic save was not moved at all).
+- **The opening**: `Project::saveInThread` runs `saveImpl(.., background=true)` and waits for the writer thread in a local
+  `QEventLoop` with `ExcludeUserInputEvents` (timers, painting and the freeze watch's beat go on; no input), then
+  `waitForWrite()`. Only in the window's thread; otherwise, or while a write runs, it is `save()`.
+- **The automatic save of a project in Scrivener format**: `autosaveFromTimer` no longer leaves such a project out. After the
+  working copy's write, `finishWrite` -> `afterCommit(.., deferScriv)` -> `scrivener::planSync`: `write()` runs with a
+  `thread_local` `SyncPlan` whose `writeFile` keeps the bytes back (`Op`: path, data, the `theirs` key; a remove op for
+  `binder.autosave`), the .scrivx's stamp and the fingerprint wait; a `ScrivWriteJob` thread ("qb-scriv-writer") runs
+  `runPlan` (the writes in order, the .scrivx's stamp, `updatedFingerprint` under a mutex now, the state file), and
+  `finishScrivWrite` ends the save ("Saved" or `saveFailed`). `writing()`, `waitForWrite()`, `autosaveFromTimer()` and the
+  destructor know both jobs; `savebatch::addWriter` also for the .scriv folder.
+- **Needing the disk while deciding** (`needDisk()` before every copy, remove and folder removal of `write()`): what was kept
+  back is written at once, in order, and the rest of that sync writes at once, as before. A quick sync for typing needs none.
+- **A failed write**: in `runPlan` the state saved is the one before the sync, with the `theirs` entries of the files that were
+  written (and the .scrivx's stamp when it was written) and no fingerprint (the next opening reads the .scriv again); in
+  `needDisk` the live state's entries of the unwritten files go back. `binderChangedSinceSync` is set again.
+  `v064` holds the thread (`setPlanHold`), checks that the window's thread goes on and that a write that fails (the text's
+  folder made a file) is told, leaves the file as it was, and that the next save writes it without a conflict copy.
+
+## The automatic save's writer thread (design decision 10; suite `v064`, "a held write")
+
+- **Split**: `Project::saveImpl(error, quick, background)` makes the bytes in the window's thread as before; with `background`
+  (only `Project::autosaveFromTimer`, the three timers' save) its batch is `setInMemory(true)`: `Batch::stage` keeps the
+  bytes (encrypted already when the project is) instead of writing the waiting file. A `QThread` ("qb-save-writer") runs
+  `Batch::writeFiles()` (the waiting files written and synced, the journal, the renames, the folders' syncs, the journal
+  removed); its `finished` brings `Project::finishWrite()` to the window's thread: `Batch::finishCommit` (a follower's
+  capture, the `afterPlaced` steps, the `after` steps), then `afterCommit` (kept-aside files, this computer's file, the
+  result, `saved()` or `saveFailed()`). `commit()` is `writeFiles()` then `finishCommit()` in one thread.
+- **No mark cleared by an older write**: `scheduleSave()` counts every change (`m_changeSerial`); `finishWrite` runs the
+  batch's `after` steps (the marks "not saved" cleared) only when the count is still the one of the bytes. Otherwise the
+  marks stay; the next save writes what changed and marks the rest as saved by the texts' and the project file's compare
+  with the disk, without writing it.
+- **One write at a time**: a timer that fires while a write runs sets `m_saveAgain`; `finishWrite` starts the next save then.
+  `saveImpl` (every save) begins with `waitForWrite()`, and so do `writeUnsavedInto` (Save As), `setLeaving`,
+  `setFollower` and the destructor. `savebatch::put` without a batch (a write outside a save) calls
+  `savebatch::waitForWrites(path)`: the project registers itself with `addWriter` while its write runs.
+- **Not in the writer thread**: a follower's capture (Live Sync), a project in Scrivener format (the .scriv follows the
+  save), a journal the vault would encrypt; `MainWindow` switches it on for its project (`setBackgroundWrites`).
+- **Shared state**: the kind of a failure (`failure::slot`) is per thread; the writer notes its own, and `finishCommit`
+  carries it over. `g_unsynced` (folders whose checked sync failed) has a lock now. The journal is written plain in the
+  writer thread (`writeJournalPlain`: `QSaveFile`, synced), as `safesave::writeFile` writes a file that is neither captured
+  nor encrypted.
+- **Checks**: `savebatch::Batch::setWriteHold` holds the writer thread at its start; `v064` types while a write is held
+  (the keys reach the text, a timer fires, the file on the disk is unchanged), lets a due save wait, lets go (the newest
+  state follows), saves with File > Save during a held write (it waits), fails a write in its thread with
+  `QB_TEST_WRITE_FAILS` (told, with the kind "disk full"), and finds no waiting file or journal left.
+
 ## The rest of the audit (0.100.0, REST-1 to 12, suite `v0100t`)
 
 - `Passphrase.cpp`: a letter run of 3 or more is "in a word" (2.3 bits a letter) when two or more such runs exist, or when it alone looks like a word

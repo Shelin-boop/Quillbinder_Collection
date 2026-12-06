@@ -1,4 +1,5 @@
 #include "ui/MindMapController.h"
+#include "ui/OwnClipboard.h"
 #include "ui/Commands.h"
 #include "ui/KeyboardLayout.h"
 #include "ui/WindowCare.h"
@@ -2363,6 +2364,8 @@ void MindMapController::copy(bool cut)
     if (ids.size() == 1)
         if (const Note *n = board().note(ids.first()); n && n->isImage())
             md->setImageData(n->image);
+    // (Android: the tablet's clipboard keeps only the text: the program keeps this copy with the notes and their lines)
+    ownclip::keep(md);
     QApplication::clipboard()->setMimeData(md);
     if (cut)
         deleteSelection();
@@ -2373,7 +2376,8 @@ void MindMapController::paste(const QPointF &scenePos, bool atPoint)
 {
     if (m_doc->locked())
         return;
-    const QMimeData *md = QApplication::clipboard()->mimeData();
+    // (Android: the program's own copy while the clipboard still holds its text; ui/OwnClipboard.h)
+    const QMimeData *md = ownclip::with(QApplication::clipboard()->mimeData(), true);
     if (!md)
         return;
     if (NoteItem *ni = scene()->editingNote()) {

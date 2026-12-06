@@ -30,6 +30,9 @@
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
 #include <QApplication>
+#ifdef Q_OS_ANDROID
+#include <QtCore/private/qlocale_p.h>
+#endif
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -60,6 +63,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 using namespace qb;
@@ -217,6 +221,16 @@ static void mouseDrag(QWidget *window, QWidget *source, const QPoint &from, QWid
     settle(1300);
 }
 
+#ifdef Q_OS_ANDROID
+// the system's locale as Germany's (every answer from its data): see main()
+class MetricSystemLocale : public QSystemLocale
+{
+public:
+    QVariant query(QueryType, QVariant &&) const override { return QVariant(); }
+    QLocale fallbackLocale() const override { return QLocale(QLocale::German, QLocale::Germany); }
+};
+#endif
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -226,6 +240,14 @@ int main(int argc, char **argv)
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderM6Test"));
     QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany)); // metric: A4, centimetres
     QApplication app(argc, argv);
+    // (Android: Qt sets the system's locale when the application starts; this suite's own is set again after it)
+    QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
+#ifdef Q_OS_ANDROID
+    // (F1, item 158) the program's English takes the system's locale for units and paper (language::applyNumbers, at every load
+    // and save of the settings), and the emulated tablet's is en_US (US Letter, inches: the run of a97a76a); the Linux runs
+    // have the C locale, which is metric. The suite stands in a metric system locale (Germany's) for the tablet's.
+    static MetricSystemLocale metric;
+#endif
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
@@ -276,7 +298,9 @@ int main(int argc, char **argv)
         // layout of a bare document: pages, and no trace in the undo history
         QTextDocument doc;
         doc.setDocumentMargin(6);
-        doc.setPlainText(longText(60, QStringLiteral("Bare")));
+        // (100 paragraphs: at least three sheets also where a point is fewer pixels, as on the emulated tablet, whose 60
+        // paragraphs filled two: the run of a48b1ce)
+        doc.setPlainText(longText(100, QStringLiteral("Bare")));
         doc.setTextWidth(600);
         doc.clearUndoRedoStacks();
         doc.setModified(false);
@@ -502,9 +526,21 @@ int main(int argc, char **argv)
                   QStringLiteral("zoom 150 %: sheets, margins and text grow together; still no editing step"),
                   QStringLiteral("w %1 h %2 pages %3 %4 undo %5/%6").arg(ed->width()).arg(ed->height()).arg(zp).arg(w2)
                       .arg(ed->document()->availableUndoSteps()).arg(undoSteps));
-            // the sheet is wider than the editor now: it can be scrolled sideways
+            // the sheet is wider than the editor now: it can be scrolled sideways. (F1: a wide window, as the tablet's full
+            // screen, shows a sheet of 150 % whole: the check takes a zoom whose sheet is wider than the view, and goes back)
             QScrollBar *hb = pane0->textView()->horizontalScrollBar();
-            check(hb->maximum() > 0, QStringLiteral("a sheet wider than the editor can be scrolled sideways"), QString::number(hb->maximum()));
+            const int viewW = pane0->textView()->viewport()->width();
+            const bool wider = viewW >= z.paperW;
+            if (wider) {
+                docs->setZoom(std::ceil(10.0 * (viewW + 200) / PageMetrics::from(docs->pageSetup(), 1.0).paperW) / 10.0);
+                settle(400);
+            }
+            check(hb->maximum() > 0, QStringLiteral("a sheet wider than the editor can be scrolled sideways"),
+                  QStringLiteral("%1 (view %2, sheet %3)").arg(hb->maximum()).arg(viewW).arg(docs->pageMetrics().paperW));
+            if (wider) {
+                docs->setZoom(1.5);
+                settle(400);
+            }
             shot(&w, QStringLiteral("m6-03-page-view-zoom-150"));
             docs->setZoom(0.75);
             settle(300);

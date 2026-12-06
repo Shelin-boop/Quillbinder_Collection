@@ -50,7 +50,8 @@ namespace {
 
 QMessageBox *visibleBox(const QString &name)
 {
-    for (QWidget *tl : QApplication::topLevelWidgets())
+    // (a notice that must not take the keys is a part inside the main window on Android: every widget is looked at)
+    for (QWidget *tl : QApplication::allWidgets())
         if (auto *b = qobject_cast<QMessageBox *>(tl))
             if (b->isVisible() && b->objectName() == name)
                 return b;
@@ -489,7 +490,7 @@ QObject *speechObject()
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("speech-transcription"))
-            return dynamic_cast<QObject *>(t);
+            return toolObjectOf(t);
     return nullptr;
 }
 bool boolOf(QObject *o, const char *slot)

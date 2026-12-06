@@ -32,6 +32,9 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QListWidget>
 #include <QProgressBar>
@@ -289,11 +292,33 @@ int main(int argc, char **argv)
     {
         QFile mf(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/manifest.json"));
         const QByteArray m = mf.open(QIODevice::ReadOnly) ? mf.readAll() : QByteArray();
-        check(m.contains("linux") && m.contains("windows") && !m.contains("android"),
-              QStringLiteral("the add-on's manifest names Linux and Windows, not Android (its check starts a second process of the program)"));
+        check(m.contains("\"linux\"") && m.contains("\"windows\"") && m.contains("\"android\""),
+              QStringLiteral("the add-on's manifest names Linux, Windows and Android (1.0, item 161: on Android the check runs in the program's service)"));
+        // 161: the service of a process of its own, declared with the program's library and the argument main() handles first
+        const QString manifest = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/android/package/AndroidManifest.xml"));
+        const int at = manifest.indexOf(QLatin1String("quillbinder.ModelCheckService\""));
+        const QString service = at < 0 ? QString() : manifest.mid(at, manifest.indexOf(QLatin1String("</service>"), at) - at);
+        check(service.contains(QLatin1String("android:process=\":modelcheck\"")) && service.contains(QLatin1String("android.app.lib_name"))
+                  && service.contains(QLatin1String("--check-asr-model-service")) && service.contains(QLatin1String("android:exported=\"false\"")),
+              QStringLiteral("161: the app declares the check's service in a process of its own, not open to other apps"), service.left(300));
+        const QString java = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/packaging/android/package/src/io/github/shelin_boop/quillbinder/ModelCheckService.java"));
+        check(java.contains(QLatin1String("extends QtService")) && java.contains(QLatin1String("START_NOT_STICKY")),
+              QStringLiteral("... a Qt service that Android does not start again after its process ended"));
+        const QString mainSrc = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/src/main.cpp"));
+        const int svc = mainSrc.indexOf(QLatin1String("kAsrCheckServiceArgument"));
+        check(svc > 0 && svc < mainSrc.indexOf(QLatin1String("maybeRunInstalledCore")) && svc < mainSrc.indexOf(QLatin1String("QApplication app(")),
+              QStringLiteral("... and main() runs the check there before the loader and the window"));
+        const QString plugin = readAll(QStringLiteral(QB_TEST_SOURCE_DIR "/plugins/tools/transcription-model/TranscriptionModel.cpp"));
+        check(!plugin.contains(QLatin1String("not supported on Android")) && plugin.contains(QLatin1String("ModelCheckService")),
+              QStringLiteral("... the add-on uses it on Android instead of refusing a file of one's own"));
         QFile e(QStringLiteral(QB_TEST_SOURCE_DIR "/official-addons/transcription-model.json"));
         const QByteArray em = e.open(QIODevice::ReadOnly) ? e.readAll() : QByteArray();
-        check(em.contains("\"windows\"") && !em.contains("\"android\""), QStringLiteral("the add-on is registered like the other official add-ons"));
+        const QJsonObject entry = QJsonDocument::fromJson(em).object();
+        const QJsonObject android = entry.value(QStringLiteral("android")).toObject();
+        const QString androidSteps = QJsonDocument(android.value(QStringLiteral("build")).toObject().value(QStringLiteral("steps")).toArray()).toJson();
+        check(em.contains("\"windows\"") && android.value(QStringLiteral("commit")).toString().size() == 40
+                  && androidSteps.contains(QLatin1String("qb-transcription-model")) && androidSteps.contains(QLatin1String("android-arm64")),
+              QStringLiteral("the add-on is registered like the other official add-ons, for Android too (its own reviewed commit and build)"));
         QString missing;
         // (the Linux and Windows scripts take every folder of addons/ that has a plugins.txt)
         if (!QFileInfo::exists(QStringLiteral(QB_TEST_SOURCE_DIR "/addons/transcription-model/plugins.txt")))

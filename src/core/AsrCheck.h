@@ -30,5 +30,20 @@ int runCheckAsrModelCommand(const QString &modelFile, const QString &wavFile);
 // A WAV file (PCM 8/16/24/32 bit or float) as 16 kHz mono; false with the reason
 bool readWav16k(const QString &file, QVector<float> *out, QString *error);
 
+// Android (1.0): an app cannot start its own program again, so the check runs in a service of the program in a process of
+// its own (ModelCheckService, android:process=":modelcheck" in AndroidManifest.xml). Qt starts the program's main() there with
+// the argument below; the add-on writes the request into the folder below first, and the service process writes "pid" (its
+// process id) and then "result.json" ({"line": "OK <text>" or "ERROR <reason>"}) there, and ends.
+constexpr const char *kAsrCheckServiceArgument = "--check-asr-model-service";
+// the folder of the request and the result: "asr-check" in the app's own data folder (the same for both processes)
+QString asrCheckFolder();
+// writes request.json for the service; false with the reason
+bool writeAsrCheckRequest(const QString &modelFile, const QString &wavFile, QString *error);
+// the service's work in the folder dir: "pid" written, the request read (and removed), the check run, "result.json" written;
+// the result's line, and in *code 0 (passed) or 1
+QString asrCheckServiceWork(const QString &dir, int *code);
+// main() of the service process: low priority, asrCheckServiceWork in asrCheckFolder(), and the process ended (_Exit)
+int runAsrCheckService();
+
 } // namespace ai
 } // namespace qb

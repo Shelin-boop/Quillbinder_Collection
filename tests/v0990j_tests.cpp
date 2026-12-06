@@ -198,6 +198,17 @@ static QPointF canvasPointOf(InkCanvas *c, TextEditor *ed, int position)
     return QPointF(c->mapFromGlobal(ed->viewport()->mapToGlobal(r.center())));
 }
 
+// a point of the canvas over the editor's view, at the given share of its width and height (F1: the fixed points (300, 500)
+// lay beside the editor in the tablet's full-screen window, and a finger there scrolled nothing)
+static QPointF canvasPointInView(InkCanvas *c, TextEditor *ed, double fx, double fy)
+{
+    // (the part of the view that is on the screen: in page view the editor is as tall as its text, inside a scroll area)
+    QRect v = ed->viewport()->visibleRegion().boundingRect();
+    if (v.isEmpty())
+        v = ed->viewport()->rect();
+    return QPointF(c->mapFromGlobal(ed->viewport()->mapToGlobal(QPoint(v.left() + int(v.width() * fx), v.top() + int(v.height() * fy)))));
+}
+
 static int penUpFor(PenInput &pen)
 {
     PenInput::Sample s;
@@ -729,11 +740,22 @@ int main(int argc, char **argv)
         s.inRange = true;
         pen.feed(s);   // the pen hovers: it is in use
         tick(3000);
+        // (the text must be longer than the window to scroll: the tablet's window of 1,920 x 1,200 showed all of it, and the
+        // scroll bar had nothing to move)
+        // (F1: the run of a97a76a still had nothing to scroll after 40 paragraphs: five at a time now, up to 600)
+        for (int i = 0; i < 120 && InkCanvas::scrollBarFor(ed)->maximum() < 400; ++i) {
+            QTextCursor more(ed->document());
+            more.movePosition(QTextCursor::End);
+            for (int k = 0; k < 5; ++k)
+                more.insertText(QStringLiteral("\nA further paragraph, so that the text is longer than the window."));
+            settle(20);
+        }
         InkCanvas::scrollBarFor(ed)->setValue(0);
         const int before = InkCanvas::scrollBarFor(ed)->value();
-        finger(canvas, 1, line(QPointF(300, 500), QPointF(300, 300), 8));
+        finger(canvas, 1, line(canvasPointInView(canvas, ed, 0.5, 0.7), canvasPointInView(canvas, ed, 0.5, 0.35), 8));
         check(InkCanvas::scrollBarFor(ed)->value() > before && canvas->strokeCount() == 0,
-              QStringLiteral("with a pen, a finger scrolls (and writes nothing)"), QString::number(InkCanvas::scrollBarFor(ed)->value()));
+              QStringLiteral("with a pen, a finger scrolls (and writes nothing)"),
+              QStringLiteral("value %1 of %2, ink %3").arg(InkCanvas::scrollBarFor(ed)->value()).arg(InkCanvas::scrollBarFor(ed)->maximum()).arg(canvas->strokeCount()));
         const int placed = canvas->placedCursors();
         const QPointF tp = canvasPointOf(canvas, ed, 10);
         finger(canvas, 2, {tp, tp});
@@ -775,17 +797,22 @@ int main(int argc, char **argv)
 
         // two fingers scroll
         const int before = InkCanvas::scrollBarFor(ed)->value();
-        touch(canvas, QEvent::TouchBegin, {{6, QPointF(300, 500)}}, {QEventPoint::Pressed});
+        // (two fingers over the editor's view, 40 px apart, moving up by 200 px)
+        const QPointF f1 = canvasPointInView(canvas, ed, 0.4, 0.55), f2 = f1 + QPointF(40, 0);
+        touch(canvas, QEvent::TouchBegin, {{6, f1}}, {QEventPoint::Pressed});
         tick(10);
-        touch(canvas, QEvent::TouchUpdate, {{6, QPointF(300, 500)}, {7, QPointF(340, 500)}}, {QEventPoint::Stationary, QEventPoint::Pressed});
+        touch(canvas, QEvent::TouchUpdate, {{6, f1}, {7, f2}}, {QEventPoint::Stationary, QEventPoint::Pressed});
+        const int act6 = int(canvas->pointerAction(6)), act7 = int(canvas->pointerAction(7));
         for (int i = 1; i <= 8; ++i) {
             tick(10);
-            touch(canvas, QEvent::TouchUpdate, {{6, QPointF(300, 500 - 25 * i)}, {7, QPointF(340, 500 - 25 * i)}},
+            touch(canvas, QEvent::TouchUpdate, {{6, f1 - QPointF(0, 25 * i)}, {7, f2 - QPointF(0, 25 * i)}},
                   {QEventPoint::Updated, QEventPoint::Updated});
         }
-        touch(canvas, QEvent::TouchEnd, {{6, QPointF(300, 300)}, {7, QPointF(340, 300)}}, {QEventPoint::Released, QEventPoint::Released});
+        touch(canvas, QEvent::TouchEnd, {{6, f1 - QPointF(0, 200)}, {7, f2 - QPointF(0, 200)}}, {QEventPoint::Released, QEventPoint::Released});
         check(InkCanvas::scrollBarFor(ed)->value() > before && canvas->strokeCount() == 0,
-              QStringLiteral("two fingers scroll (and the first finger's dot of ink is dropped)"), QString::number(InkCanvas::scrollBarFor(ed)->value()));
+              QStringLiteral("two fingers scroll (and the first finger's dot of ink is dropped)"),
+              QStringLiteral("value %1 of %2, ink %3, actions %4 %5, at %6,%7").arg(InkCanvas::scrollBarFor(ed)->value()).arg(InkCanvas::scrollBarFor(ed)->maximum())
+                  .arg(canvas->strokeCount()).arg(act6).arg(act7).arg(f1.x()).arg(f1.y()));
         InkCanvas::scrollBarFor(ed)->setValue(0);
     }
 
@@ -895,6 +922,25 @@ int main(int argc, char **argv)
               QStringLiteral("... both lines were read"), strip->text());
         strip->clear();
         canvas->clearInk();
+        // the same height over the editor part and over a row of the pad part: two lines, each read as its own picture (a row
+        // of the grid is the pad's alone; before, the editor's ink was taken into the pad's row, which this check met only
+        // when the editor's text happened to lie at that height)
+        {
+            fake.setLines({QStringLiteral("left part"), QStringLiteral("right part")});
+            const int asked = fake.requests();
+            const QPointF padAt = canvas->gridRect().topLeft() + QPointF(40, 60);
+            const QPointF editorAt(inEditor.x(), padAt.y());
+            check(editorAt.x() + 120 < canvas->gridRect().left() && canvas->rowOf(editorAt) == -1 && canvas->rowOf(padAt) >= 0,
+                  QStringLiteral("Both: ink beside the grid has no row of it, ink on the grid has one"));
+            penStroke(canvas, wave(editorAt, 120));
+            penStroke(canvas, wave(padAt, 100));
+            readAndFade();
+            check(fake.requests() - asked == 2 && strip->text().contains(QLatin1String("left part")) && strip->text().contains(QLatin1String("right part")),
+                  QStringLiteral("Both: ink over the editor and over the pad at the same height is read as two lines"),
+                  QStringLiteral("%1 read: %2").arg(fake.requests() - asked).arg(strip->text()));
+            strip->clear();
+            canvas->clearInk();
+        }
         // a tap in the pad part puts no cursor (nothing to point at); over the text it does
         const int placed = canvas->placedCursors();
         tablet(canvas, QEvent::TabletPress, inPad);

@@ -120,7 +120,9 @@ QRectF MindMapOverview::innerRect() const { return QRectF(rect()).adjusted(4, 4,
 
 QRect MindMapOverview::gripRect() const
 {
-    const int g = gripSize();
+    // F1 (item 158): at most a third of a small overview's shorter side (never below 20 px): the tablet's 40 px grip took most
+    // of an overview of 80 x 58 px, over the shown part's frame
+    const int g = std::max(20, std::min(gripSize(), std::min(width(), height()) / 3));
     return QRect(width() - g, height() - g, g, g);
 }
 
@@ -250,6 +252,8 @@ void MindMapOverview::mousePressEvent(QMouseEvent *e)
     e->accept();
     if (gripRect().contains(e->position().toPoint())) {
         m_resizing = true;
+        m_gripPress = e->position();
+        m_gripMoved = false;
         return;
     }
     // the map keeps its scale while the view moves
@@ -269,6 +273,9 @@ void MindMapOverview::mouseMoveEvent(QMouseEvent *e)
 {
     e->accept();
     if (m_resizing) {
+        if (!m_gripMoved && (e->position() - m_gripPress).manhattanLength() < QApplication::startDragDistance())
+            return;   // not yet a drag: a tap on the grip moves the view (mouseReleaseEvent)
+        m_gripMoved = true;
         // the grip changes the width; the height follows
         m_chosenWidth = int(e->position().x()) + 2;
         const QSize sz = fittedSize(m_chosenWidth);
@@ -297,8 +304,14 @@ void MindMapOverview::mouseReleaseEvent(QMouseEvent *e)
     e->accept();
     if (m_resizing) {
         m_resizing = false;
-        overview::setStoredSize(m_kind, QSize(overview::sizeFor(m_view->viewport()->size(), QSize(m_chosenWidth, 60)).width(), height()));
-        emit resized(size());
+        if (m_gripMoved) {
+            overview::setStoredSize(m_kind, QSize(overview::sizeFor(m_view->viewport()->size(), QSize(m_chosenWidth, 60)).width(), height()));
+            emit resized(size());
+        } else if (m_view && !shownRectInOverview().contains(e->position())) {
+            // a tap on the grip that did not move: the view goes there, as for a tap anywhere else in the overview
+            moveViewTo(sceneAt(e->position()));
+        }
+        return;
     }
     if (m_dragging) {
         m_dragging = false;

@@ -1046,6 +1046,11 @@ int main(int argc, char **argv)
     windowChecks(w);
     compileChecks(w.project(), QString());
     usabilityChecks(w);
+#ifdef Q_OS_ANDROID
+    // (Android: an app cannot start its own program as a second process; the scale-2 run is checked on Linux and Windows)
+    std::printf("SKIP  UR-19 at scale 2: a child run of the program (checked on Linux and Windows)\n");
+    if (false)
+#endif
     {
         // the same at scale 2, in a child run (the scale is read when the program starts)
         QProcess child;

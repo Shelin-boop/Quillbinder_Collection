@@ -86,7 +86,7 @@ QObject *toolOf(const QString &id)
 {
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == id)
-            return dynamic_cast<QObject *>(t);
+            return toolObjectOf(t);
     return nullptr;
 }
 
@@ -256,7 +256,8 @@ void caseSR06()
     };
     step(QStringLiteral("record without the model"));
     const QString wav1 = record();
-    check(!wav1.isEmpty() && QFileInfo::exists(wav1) && callBool(tool, "modelMissing"), QStringLiteral("recording works without the model"), wav1);
+    check(!wav1.isEmpty() && QFileInfo::exists(wav1) && callBool(tool, "modelMissing"), QStringLiteral("recording works without the model"),
+          wav1 + QStringLiteral(" (") + callString(tool, "lastError") + QLatin1Char(')'));
     QToolButton *tb = transcribeButton();
     check(tb && tb->font().strikeOut() && tb->isEnabled(), QStringLiteral("Transcribe is struck through while the model is missing"));
     shot(w, QStringLiteral("r06-struck-through"));

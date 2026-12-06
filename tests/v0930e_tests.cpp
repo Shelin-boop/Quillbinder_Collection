@@ -71,7 +71,7 @@ static QString readText(const QString &path)
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
 
-static const QString kRoot = QStringLiteral(QT_TESTCASE_SOURCEDIR "/..");
+static const QString kRoot = QStringLiteral(QB_TEST_SOURCE_DIR "/..");
 
 static BinderItem *textDoc(Project *p, BinderItem *parent, const QString &title, const QString &text)
 {
@@ -285,6 +285,10 @@ static void labelChecks(MainWindow &w)
     // (Windows 0.100.0) Windows' own version and label: the README's Windows download names them; its Linux links are Linux's check
     check(readme.contains(QStringLiteral("Quillbinder-%1-full-%2-windows-x64").arg(QLatin1String(QB_APP_VERSION), label)),
           QStringLiteral("the README names Windows' version and label in its Windows download"));
+#elif defined(Q_OS_ANDROID)
+    // (F1, item 158) Android's own version and label: the README's APK names them; its Linux links are Linux's check
+    check(readme.contains(QStringLiteral("Quillbinder-%1-%2-android-arm64.apk").arg(QLatin1String(QB_APP_VERSION), label)),
+          QStringLiteral("the README names Android's version and label in its APK's name"));
 #else
     check((label.isEmpty() || readme.contains(QStringLiteral("Quillbinder is %1 software").arg(label)))
               && readme.contains(QStringLiteral("-%1-full%2-x86_64.AppImage").arg(QLatin1String(QB_APP_VERSION), dashLabel)),

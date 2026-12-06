@@ -14,8 +14,9 @@
 # The suites (SUITES below): the C++ suites of tools/run-all-tests.sh that pass on the tablet, as their names are there.
 # Each gets the app's data cleared before it (a fresh home, as the Linux runner gives each suite), its shots folder on
 # the tablet's shared storage as its one argument (as on Linux), QB_SKIP_FIRST_START=1 and QB_NO_UPDATE_CHECK=1 (as the
-# Linux runner exports them). The source folder the suites read (tests/import, docs, resources ...) is on the tablet's
-# shared storage (/sdcard/Download/qbsuites/source; tests/android/suites/CMakeLists.txt names it to the suites).
+# Linux runner exports them), and QB_ST_TIME_FACTOR when the workflow sets it (timing gates on the emulator take it). The
+# source folder the suites read (tests/import, docs, resources ...) is on the tablet's shared storage
+# (/sdcard/Download/qbsuites/source; tests/android/suites/CMakeLists.txt names it to the suites).
 #
 # Not on Android, and why (the Linux full test runs them; they are counted there):
 #   secwatch, deps, verlines, addonentry, stshard, models5, models6, models7, v0100q  Python checks of the repository's
@@ -37,10 +38,13 @@
 #          the session bus: m10 m12 v061 v0100c v0100g v0100i v0100j v0100l v0990b v0990h v0990m v0990n w4c v0100d
 #   printing into PDF files read with poppler's tools: m14
 #   the far device of Live Sync between Linux and the tablet (1.0): lsx, run by android-lsx.sh in its own job, not here
-#   not examined yet (to-do item 157: differences of the tablet in the window, input, clipboard, paper and files, or a test
-#          that assumes Linux; each is examined in Android's next run and either fixed or given its reason here):
-#          qb_tests v017 v0990k v0100o m6 v0602 v0920 saveas v0940d v0990f ls8 ui v0601 v0901 v0940c v0990l m7 m13 v020 v0402
-#          v0811 v0930f v0940e v0930e v0641 mmoverview v0642 v0950b v0990j v062
+#   View > Small Interface: on Linux and Windows a check item, which this suite drives; on the tablet the choices Full,
+#          Small and Automatic, which the system test's cases drive (S-S01, S-S03 and the A cases): v0990l
+#   (1.0, F1: the 30 suites of 0.100.0 not examined then were examined in the run of F1: 29 are counted, with fixes of the
+#          program (the notices inside the main window, Options' marks and spelling language, the mind map's own copy and its
+#          overview's grip, the commands of the writing tools, three objects each library had its own copy of) or with their
+#          Android forms (the format question of Save As, no RTF on the clipboard, no Python, bash or pdftotext, no child runs,
+#          a metric system locale for m6, a drag that a test cannot drive, the copy without hard links); v0990l is listed above)
 set -u
 MODE=${1:?build or run}
 OUT=${2:?results dir}
@@ -60,10 +64,12 @@ LIMIT=${QB_SUITE_SECONDS:-600}
 # (the third run's tablet of 1,472 x 920 got the small one, View > Small Interface > Automatic, and its inspector hidden)
 W=${QB_EMU_WIDTH:-1920}; H=${QB_EMU_HEIGHT:-1200}; DPI=${QB_EMU_DPI:-160}
 
-# the counted suites (50 suites, 3,171 checks in run 5 of android-st/0.100.0, 70f95ee; the rest above)
+# the counted suites (50 suites, 3,171 checks in run 5 of android-st/0.100.0, 70f95ee; 29 more since F1; the rest above)
 SUITES="m8 m9 fixes v018 v021 v0211 v0212 v0403 v0603 v0604 v0605 v0611 v064 v0812 v0813 v0900 v0910 v0911 v0930b v0930c
 v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v0100f v0100k v0100n v0100s v0100t v0100u
-ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain"
+ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain
+qb_tests v017 v0990k v0100o v0602 saveas v0940d v0990f ls8 v0601 v0901 v0940c m7 m13 v0811 v0930f v0940e v0930e v0641
+v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -257,12 +263,17 @@ for s in $list; do
   { echo "$lib"
     echo "--env"; echo "QB_SKIP_FIRST_START=1"
     echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
+    [ -n "${QB_ST_TIME_FACTOR:-}" ] && { echo "--env"; echo "QB_ST_TIME_FACTOR=$QB_ST_TIME_FACTOR"; }
     [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
   "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   start=$(date +%s)
   "$ADB" shell am start -W -n "$ACT" > /tmp/qbsuite-start.txt 2>&1
   t=0; seen=0
-  while [ $t -lt "$LIMIT" ]; do
+  # (F1) a suite that needs longer on an emulated tablet than the others: v0641 (the compile of a long text with a long table,
+  # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
+  limit=$LIMIT
+  case "$s" in v0641) limit=$((LIMIT * 2)) ;; esac
+  while [ $t -lt "$limit" ]; do
     [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
     if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then break; fi
     sleep 3; t=$((t + 3))
@@ -275,7 +286,7 @@ for s in $list; do
       "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
       # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
       "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
-      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $LIMIT s)"; rc=124
+      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $limit s)"; rc=124
     else
       "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
       note="(the app ended without a result: see $s-logcat.txt)"; rc=134

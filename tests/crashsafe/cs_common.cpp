@@ -390,6 +390,17 @@ void finishMessages()
 }
 
 // ================================================================ G5
+QObject *toolObjectOf(tools::ToolInterface *t)
+{
+    if (!t)
+        return nullptr;
+#ifdef Q_OS_ANDROID
+    if (QObject *o = compile::PluginManager::instance().toolObject(t))
+        return o;
+#endif
+    return dynamic_cast<QObject *>(t);
+}
+
 void checkCleanWindows(QWidget *main)
 {
     QStringList open;
@@ -747,7 +758,7 @@ private:
 
 #endif
 
-GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const QString &label)
+GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const QString &label, bool asCheck)
 {
     GateResult res;
     res.label = label;
@@ -979,8 +990,11 @@ GateResult typingGate(TextEditor *e, const QString &profile, int seconds, const 
                   {QStringLiteral("throughputKeysPerS"), res.throughput}, {QStringLiteral("largestAtS"), largestAtS},
                   {QStringLiteral("windowPauseMs"), pauseMs}, {QStringLiteral("windowPauseAtS"), pauseAtMs / 1000.0}};
     ctx().facts.insert(QStringLiteral("G7 ") + label + QLatin1Char(' ') + profile, o);
-    check(res.result != QLatin1String("Fail"), QStringLiteral("G7 typing gate, %1, %2 writer: %3").arg(label, profile, res.result),
-          diff.isEmpty() ? res.line : diff + QLatin1Char('\n') + res.line);
+    if (asCheck)
+        check(res.result != QLatin1String("Fail"), QStringLiteral("G7 typing gate, %1, %2 writer: %3").arg(label, profile, res.result),
+              diff.isEmpty() ? res.line : diff + QLatin1Char('\n') + res.line);
+    else if (!diff.isEmpty())
+        note(diff);
     return res;
 }
 
@@ -2139,6 +2153,8 @@ int verifyCase(const QString &caseDir)
 {
     ctx().dir = caseDir;
     int before = ctx().failures;
+    // F1 (item 159, A-C01): after a planned crash this is the app's next start (the crash guard reads Android's record)
+    plannedCrashStart(caseDir);
     // G1, G2: reports in this home
     QStringList reports;
     for (const QFileInfo &fi : QDir(crash::reportDir()).entryInfoList(QDir::Files))
@@ -2173,6 +2189,8 @@ int verifyCase(const QString &caseDir)
 #endif
     for (const QString &r : reports)
         (QFileInfo(r).fileName().startsWith(QLatin1String("freeze")) ? freezes : crashes) << r;
+    // the one report of a planned crash is checked and is no fault (A-C01)
+    plannedCrashChecks(caseDir, &crashes);
     check(crashes.isEmpty(), QStringLiteral("G1: no crash report"), crashes.join(QLatin1Char('\n')));
     check(freezes.isEmpty(), QStringLiteral("G2: no freeze report"), freezes.join(QLatin1Char('\n')));
     const QString modelFile = caseDir + QStringLiteral("/model.json");

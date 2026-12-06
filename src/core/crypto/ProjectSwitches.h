@@ -20,11 +20,9 @@ struct ProjectSwitches {
     std::function<QStringList()> projectFolders;         // the open project's folder (keys must not be written there)
 };
 
-inline ProjectSwitches &projectSwitches()
-{
-    static ProjectSwitches s;
-    return s;
-}
+// (defined once in ProjectSwitches.cpp: a library that includes this file sees the program's switches; the suites on Android
+// are libraries of their own, and an inline function's object was each library's own there)
+ProjectSwitches &projectSwitches();
 
 } // namespace crypto
 } // namespace qb

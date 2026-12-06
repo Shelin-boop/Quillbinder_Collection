@@ -161,7 +161,8 @@ static void shot(QWidget *w, const QString &name)
 
 static QMessageBox *visibleBox(const QString &name)
 {
-    for (QWidget *tl : QApplication::topLevelWidgets())
+    // (a notice that must not take the keys is a part inside the main window on Android: every widget is looked at)
+    for (QWidget *tl : QApplication::allWidgets())
         if (auto *b = qobject_cast<QMessageBox *>(tl))
             if (b->isVisible() && b->objectName() == name)
                 return b;
@@ -765,10 +766,11 @@ int main(int argc, char **argv)
             settle(100);
             QTest::mouseMove(tree->viewport(), tree->visualRect(otherRow).center());
             settle(200);
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
             // Windows: QTest's move also sets the real pointer, and on the build machine's desktop the binder is then
             // told that the mouse left (run of f7bb321: the click fixed the item, but no row counted as under the
             // mouse). The move is handed to the binder itself once more and looked at before the desktop answers.
+            // Android (F1, item 158): the tablet has no pointer to set, and QTest's move reached no row (hovered 0).
             if (tree->hoverIndex() != otherRow) {
                 const QPoint at = tree->visualRect(otherRow).center();
                 QMouseEvent move(QEvent::MouseMove, at, tree->viewport()->mapToGlobal(at), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
@@ -1082,6 +1084,12 @@ int main(int argc, char **argv)
     }
 
     // ================================================================ the check for updates (to-do item 7)
+#ifdef Q_OS_ANDROID
+    // F1 (item 158): the part signs its update files with openssl and writes them with tools/update-feed.py (python3), and an
+    // app cannot start such programs (on the tablet each try waited until the suite's time ran out); the same code is checked
+    // on Linux and Windows
+    std::printf("SKIP  the check for updates: its test needs the programs openssl and python3, which an app cannot start\n");
+#else
     {
         using namespace updates;
         const QString src = QStringLiteral(QB_TEST_SOURCE_DIR "/..");
@@ -1846,6 +1854,7 @@ int main(int argc, char **argv)
         qunsetenv("QB_TEST_UPDATE_NOW");
         setState(false, true);
     }
+#endif
 
     // ================================================================ the translator as one of the project's own add-ons (item 6)
     {
@@ -1891,6 +1900,10 @@ int main(int argc, char **argv)
                   && readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("releases/tags/$tag") && !readAll(src + QStringLiteral("/.github/workflows/models-check.yml")).contains("Quillbinder_Translation_Addon"),
               QStringLiteral("Windows: the Windows build stages the add-on with its own scripts and leaves it out when its engine "
                              "libraries are not built; a release build fails without the add-on; a workflow checks the model files here"));
+#elif defined(Q_OS_ANDROID)
+        // (F1, item 158) the Linux build's packing script is a bash script, which an app cannot start; the workflows are checked
+        // on Linux and Windows
+        std::printf("SKIP  stage.sh: the Linux build's packing script (bash), which an app cannot start\n");
 #else
         // without its engine libraries it is left out of a local build (exit code 3), as the packing script expects
         QProcess stage;

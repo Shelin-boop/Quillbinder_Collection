@@ -20,6 +20,7 @@
 #include <QProcess>
 
 class QLabel;
+class QTimer;
 class QProgressBar;
 class QPushButton;
 
@@ -57,15 +58,30 @@ public:
     // timeoutSeconds: the test clip is 11 seconds long, so a few minutes are plenty even on a slow processor
     void start(const QString &program, const QString &modelFile, const QString &wavFile, int timeoutSeconds = 300);
     void cancel();
-    bool isRunning() const { return m_process != nullptr; }
+    bool isRunning() const { return m_process != nullptr || m_service; }
+    // Android (1.0): where the check in the program's service stands, from the files of its folder dir (core/AsrCheck.h):
+    // Result (the result's line in *line), Ended (its process is gone without a result: it ended on the file), NotStarted (no
+    // process id after a minute), or Running
+    enum class ServiceState { Running, Result, Ended, NotStarted };
+    static ServiceState serviceState(const QString &dir, qint64 waitedMs, QString *line);
 signals:
     void finished(const transcriptionmodel::Outcome &outcome);
 
 private:
     void end(const Outcome &outcome);
+    // the outcome of the check's line ("OK <text>", "ERROR <reason>"; empty: no answer, the process ended on the file)
+    Outcome outcomeOf(const QString &line, bool ended) const;
     QProcess *m_process = nullptr;
     bool m_cancelled = false;
     bool m_timedOut = false;
+    // Android (1.0): the check in the program's service of a process of its own (ModelCheckService, core/AsrCheck.h)
+    bool m_service = false;
+    QString m_dir;            // the folder of the request and the result
+    QTimer *m_poll = nullptr; // looks for the result and for the service's process
+    qint64 m_waited = 0;      // ms since the start (a service that never starts is told)
+    void pollService();
+    void stopService();
+    void finishService(const QString &line, bool ended);
 };
 
 } // namespace transcriptionmodel

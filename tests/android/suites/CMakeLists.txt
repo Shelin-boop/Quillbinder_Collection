@@ -109,6 +109,10 @@ set_target_properties(qb_suites PROPERTIES
   QT_ANDROID_TARGET_SDK_VERSION 36
   QT_ANDROID_COMPILE_SDK_VERSION 36
   QT_ANDROID_EXTRA_LIBS "${QB_SUITE_FILES}")
+# Qt Multimedia, as the program's APK carries it (root CMakeLists.txt): the parts Speech Transcription and Media Playback need it
+if(TARGET Qt6::Multimedia)
+  _target_link_libraries(qb_suites PRIVATE Qt6::Multimedia)
+endif()
 if(QB_APK_PLUGINS)
   add_dependencies(qb_suites ${QB_APK_PLUGINS})
   set_property(TARGET qb_suites PROPERTY QT_ANDROID_EXTRA_PLUGINS "${CMAKE_BINARY_DIR}/apk-plugins")

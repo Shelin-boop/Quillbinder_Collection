@@ -12,11 +12,10 @@ namespace failure {
 
 enum class Kind { None, DiskFull, ReadOnly, NoRights, DriveError, FolderGone, JournalInTheWay };
 
-inline Kind &slot()
-{
-    static Kind k = Kind::None;
-    return k;
-}
+// (one slot per thread: the writer thread of a background save notes its own kind, which the save then carries over;
+// defined once in FailureKind.cpp, so that a library that includes this file sees the program's slot: the suites on Android
+// are libraries of their own)
+Kind &slot();
 inline void clear() { slot() = Kind::None; }
 inline Kind last() { return slot(); }
 inline void note(Kind k)

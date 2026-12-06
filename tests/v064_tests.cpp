@@ -14,8 +14,10 @@
 #include "core/BinderItem.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
+#include "core/FailureKind.h"
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
+#include "core/SaveBatch.h"
 #include "core/Snapshots.h"
 #include "core/SyncSafety.h"
 #include "compile/PluginManager.h"
@@ -42,6 +44,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSemaphore>
 #include <QSlider>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -51,8 +54,11 @@
 #include <QTimer>
 #include <QUuid>
 
+#include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <functional>
+#include <thread>
 
 using namespace qb;
 
@@ -107,7 +113,8 @@ static void answerBox(int delayMs, std::function<void(QMessageBox *)> fn)
 
 static QMessageBox *visibleBox(const QString &name)
 {
-    for (QWidget *tl : QApplication::topLevelWidgets())
+    // (a notice that must not take the keys is a part inside the main window on Android: every widget is looked at)
+    for (QWidget *tl : QApplication::allWidgets())
         if (auto *b = qobject_cast<QMessageBox *>(tl))
             if (b->isVisible() && b->objectName() == name)
                 return b;
@@ -467,6 +474,227 @@ int main(int argc, char **argv)
         check(c.size() == 1 && c.first() >= 9700 && c.first() <= 11000,
               QStringLiteral("typing without any pause: saved after 10 s at the latest"), QStringLiteral("saves at %1 ms").arg(joinMs(c)));
         settle(2500);
+    }
+
+    // ================================================================ the automatic save writes in a thread of its own
+    // (design decision 10, item 155: on a slow disk the save held up typing; now the writing leaves the window's thread)
+    if (pane) {
+        std::printf("== the automatic save writes in a thread of its own: a held write\n");
+        pane->showItems({third}, false, int(ViewMode::Single));
+        settle(500);
+        TextEditor *ed = pane->currentEditor();
+        QString why;
+        p->save(&why);
+        settle(300);
+        const QString file = p->docs()->textPath(third->id);
+        check(p->backgroundWrites() && ed && ed->document() == p->docs()->text(third->id),
+              QStringLiteral("a window's project writes its automatic saves in a thread of their own"));
+        // the writer thread is held at the start of its work until the check lets it go
+        QSemaphore entered, letGo;
+        std::atomic<bool> hold{true};
+        savebatch::Batch::setWriteHold([&] {
+            if (!hold.load())
+                return;
+            entered.release();
+            letGo.acquire();
+        });
+        const int savesBefore = p->autosaveCount();
+        QTextCursor c(p->docs()->text(third->id));
+        c.movePosition(QTextCursor::End);
+        c.insertText(QStringLiteral(" Held."));
+        QElapsedTimer t;
+        t.start();
+        while (!entered.tryAcquire() && t.elapsed() < 20000)
+            QTest::qWait(20);
+        const bool started = t.elapsed() < 20000;
+        check(started && p->writing() && p->autosaveCount() == savesBefore + 1,
+              QStringLiteral("the automatic save came, and its write is held"), QStringLiteral("%1 ms").arg(t.elapsed()));
+        // while it is held: the typing goes on and the window answers; nothing is "saved" yet
+        if (ed) {
+            ed->setFocus();
+            ed->moveCursor(QTextCursor::End);
+            QElapsedTimer k;
+            k.start();
+            QTest::keyClicks(ed, QStringLiteral(" Typed on"));
+            bool fired = false;
+            QTimer::singleShot(30, &w, [&] { fired = true; });
+            QTest::qWait(300);
+            check(ed->document()->toPlainText().endsWith(QLatin1String("Held. Typed on")) && fired && k.elapsed() < 2000,
+                  QStringLiteral("the typing goes on while the save's write is held (the keys reach the text, a timer fires)"),
+                  QStringLiteral("%1 ms").arg(k.elapsed()));
+        }
+        check(p->hasUnsavedChanges() && !readAll(file).contains("Held"),
+              QStringLiteral("... and nothing counts as saved: the file on the disk is still the one before"));
+        // a save that comes due meanwhile waits for the write that runs
+        settle(3500);
+        check(p->writing() && p->autosaveCount() == savesBefore + 1,
+              QStringLiteral("a save due while the write is held waits (no second save starts)"),
+              QStringLiteral("%1 save(s) since").arg(p->autosaveCount() - savesBefore));
+        hold = false;
+        letGo.release();
+        t.restart();
+        while ((p->writing() || p->hasUnsavedChanges()) && t.elapsed() < 20000)
+            QTest::qWait(20);
+        const QByteArray now = readAll(file);
+        check(!p->writing() && !p->hasUnsavedChanges() && now.contains("Held") && now.contains("Typed on"),
+              QStringLiteral("let go: the held write ends, and the save that came due follows with the newest state"),
+              QStringLiteral("%1 ms, %2 save(s) since").arg(t.elapsed()).arg(p->autosaveCount() - savesBefore));
+        check(p->autosaveCount() >= savesBefore + 2, QStringLiteral("... (two saves: the held one and the one after it)"));
+        // File > Save (and closing, quitting, a backup) while a write is held: it waits for that write and then saves
+        hold = true;
+        c.movePosition(QTextCursor::End);
+        c.insertText(QStringLiteral(" Again."));
+        t.restart();
+        while (!entered.tryAcquire() && t.elapsed() < 20000)
+            QTest::qWait(20);
+        check(p->writing(), QStringLiteral("(a second automatic save is held)"));
+        c.insertText(QStringLiteral(" Last words."));
+        hold = false;
+        std::thread later([&] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(600));
+            letGo.release();
+        });
+        t.restart();
+        const bool saved = p->save(&why);
+        const qint64 waited = t.elapsed();
+        later.join();
+        check(saved && waited >= 450 && !p->writing() && !p->hasUnsavedChanges() && readAll(file).contains("Last words."),
+              QStringLiteral("a save while the write is held waits for it, then writes the newest state"),
+              QStringLiteral("waited %1 ms; %2").arg(waited).arg(why));
+        // a write that fails in its thread is told as the automatic save's failures are, with its kind
+        {
+            int failed = 0;
+            const auto conn = QObject::connect(p, &Project::saveFailed, p, [&](const QString &) { ++failed; });
+            qputenv("QB_TEST_WRITE_FAILS", QByteArray("28|No space left on device|") + QFileInfo(file).fileName().toUtf8());
+            c.movePosition(QTextCursor::End);
+            c.insertText(QStringLiteral(" Full disk."));
+            t.restart();
+            while (failed == 0 && t.elapsed() < 20000)
+                QTest::qWait(20);
+            check(failed > 0 && failure::last() == failure::Kind::DiskFull && p->hasUnsavedChanges() && !readAll(file).contains("Full disk"),
+                  QStringLiteral("a write that fails in its thread is told, with its kind (the disk is full), and the text stays unsaved"),
+                  QStringLiteral("%1 failure(s), kind %2").arg(failed).arg(int(failure::last())));
+            qunsetenv("QB_TEST_WRITE_FAILS");
+            QObject::disconnect(conn);
+            check(p->save(&why) && readAll(file).contains("Full disk."), QStringLiteral("... and the next save writes it"), why);
+        }
+        savebatch::Batch::setWriteHold(nullptr);
+        QStringList staged;
+        QDirIterator it(projFolder, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            if (savebatch::isStaged(it.next()))
+                staged << it.filePath();
+        check(staged.isEmpty() && !QFileInfo::exists(projFolder + QStringLiteral("/settings/journal.json")),
+              QStringLiteral("no waiting file and no journal is left"), staged.join(QLatin1Char(',')));
+        settle(300);
+    }
+
+    // ================================================================ F1 (item 155): a project in Scrivener format
+    // its working copy is written by the automatic save's thread, and then the .scriv's files by a thread of their own
+    {
+        std::printf("== a project in Scrivener format: the working copy and the .scriv written by threads of their own\n");
+        QString err;
+        const QString scrivDir = work.path() + QStringLiteral("/Held.scriv");
+        std::unique_ptr<Project> wc = scrivener::convertToScrivener(p, scrivDir, &err, true);
+        check(wc != nullptr, QStringLiteral("(a working copy in Scrivener format)"), err);
+        BinderItem *doc = wc ? wc->item(third->id) : nullptr;
+        auto contentFile = [&]() -> QString {
+            QDirIterator it(scrivDir + QStringLiteral("/Files/Data"), {QStringLiteral("content.rtf")}, QDir::Files, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                const QString f = it.next();
+                if (readAll(f).contains("Joey"))
+                    return f;
+            }
+            return QString();
+        };
+        const QString rtf = contentFile();
+        check(doc && !rtf.isEmpty(), QStringLiteral("(the text's file in the .scriv)"), rtf);
+        if (wc && doc && !rtf.isEmpty()) {
+            wc->setBackgroundWrites(true);
+            QSemaphore entered, letGo;
+            std::atomic<bool> hold{true};
+            scrivener::setPlanHold([&] {
+                if (!hold.load())
+                    return;
+                entered.release();
+                letGo.acquire();
+            });
+            QTextCursor c(wc->docs()->text(doc->id));
+            c.movePosition(QTextCursor::End);
+            c.insertText(QStringLiteral(" Scrivener held."));
+            QElapsedTimer t;
+            t.start();
+            while (!entered.tryAcquire() && t.elapsed() < 20000)
+                QTest::qWait(20);
+            check(t.elapsed() < 20000 && wc->writing(), QStringLiteral("the automatic save came, and the write of its .scriv files is held"),
+                  QStringLiteral("%1 ms").arg(t.elapsed()));
+            bool fired = false;
+            QTimer::singleShot(30, &w, [&] { fired = true; });
+            QTest::qWait(300);
+            check(fired && !readAll(rtf).contains("Scrivener held"),
+                  QStringLiteral("while it is held the window's thread goes on (a timer fires), and the .scriv still has the text before"));
+            hold = false;
+            letGo.release();
+            t.restart();
+            while ((wc->writing() || wc->hasUnsavedChanges()) && t.elapsed() < 20000)
+                QTest::qWait(20);
+            check(!wc->writing() && readAll(rtf).contains("Scrivener held."), QStringLiteral("let go: the .scriv gets the text"),
+                  QStringLiteral("%1 ms").arg(t.elapsed()));
+            // a write of the .scriv that fails in its thread (the text's folder is a file meanwhile)
+            const QString folder = QFileInfo(rtf).absolutePath();
+            int failed = 0;
+            const auto conn = QObject::connect(wc.get(), &Project::saveFailed, wc.get(), [&](const QString &) { ++failed; });
+            scrivener::setPlanHold([&] {
+                QDir().rename(folder, folder + QStringLiteral(".away"));
+                QFile f(folder);
+                if (f.open(QIODevice::WriteOnly))
+                    f.write("in the way");
+            });
+            c.movePosition(QTextCursor::End);
+            c.insertText(QStringLiteral(" Failed once."));
+            t.restart();
+            while (failed == 0 && t.elapsed() < 20000)
+                QTest::qWait(20);
+            QTest::qWait(200);
+            scrivener::setPlanHold(nullptr);
+            QFile::remove(folder);
+            QDir().rename(folder + QStringLiteral(".away"), folder);
+            QObject::disconnect(conn);
+            check(failed > 0 && !wc->writing() && !readAll(rtf).contains("Failed once"),
+                  QStringLiteral("a write of the .scriv that fails in its thread is told, and the file stays as it was"),
+                  QStringLiteral("%1 failure(s)").arg(failed));
+            check(wc->save(&err) && readAll(rtf).contains("Failed once."), QStringLiteral("... and the next save writes it"), err);
+            const QStringList conflicts = QDir(wc->settingsDir() + QStringLiteral("/conflicts")).entryList(QDir::Files);
+            check(conflicts.isEmpty(), QStringLiteral("... and takes the file it wrote before for its own (no copy of a version changed elsewhere)"),
+                  conflicts.join(QLatin1String(", ")));
+            wc->setBackgroundWrites(false);
+        }
+    }
+
+    // ================================================================ F1 (item 155): a save that waits with the events going on
+    // (Project::saveInThread: the first save of a .scriv read again at its opening; it took more than 10 s on GitHub's Windows)
+    {
+        std::printf("== a save written by its thread while the window's thread waits with its events going on\n");
+        QTextCursor c(p->docs()->text(third->id));
+        c.movePosition(QTextCursor::End);
+        c.insertText(QStringLiteral(" Waited for."));
+        savebatch::Batch::setWriteHold([] { std::this_thread::sleep_for(std::chrono::milliseconds(1200)); });
+        int ticks = 0;
+        QTimer tick;
+        tick.setInterval(50);
+        QObject::connect(&tick, &QTimer::timeout, [&ticks] { ++ticks; });
+        tick.start();
+        QString err;
+        QElapsedTimer t;
+        t.start();
+        const bool ok = p->saveInThread(&err);
+        const qint64 took = t.elapsed();
+        tick.stop();
+        savebatch::Batch::setWriteHold(nullptr);
+        check(ok && took >= 1100 && ticks >= 10, QStringLiteral("the save waits for its thread, and the window's timers go on meanwhile"),
+              QStringLiteral("%1 ms, %2 tick(s); %3").arg(took).arg(ticks).arg(err));
+        check(!p->writing() && !p->hasUnsavedChanges() && readAll(p->docs()->textPath(third->id)).contains("Waited for."),
+              QStringLiteral("... and when it returns, the text is on the disk and saved"));
     }
 
     // ================================================================ the lock

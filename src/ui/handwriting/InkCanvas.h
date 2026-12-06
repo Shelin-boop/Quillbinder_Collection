@@ -70,7 +70,8 @@ public:
     void advance();                      // the timers' work: the pause, the reading, the stay and the fade
     void clearInk();
     // Numbers of the one grid: the row of a y (ruled, writing lines, squares), -1 for the styles without rows
-    int rowOf(double y) const;
+    int rowOf(double y) const;           // the grid's row at a height (-1: none)
+    int rowOf(const QPointF &p) const;   // the row of ink at a point: -1 beside the grid too
     // the scroll bar that moves an editor's text: the editor's own, else the one of the scroll area it lies in (the text column)
     static QScrollBar *scrollBarFor(QTextEdit *ed);
     static void paintGrid(QPainter &p, const QRectF &area, const GridSettings &g, const QColor &themeText);

@@ -454,6 +454,7 @@ static void compileChecks()
           QStringLiteral("compile: the picture beside the text with its caption"));
     check(desc == QLatin1String("A brass lamp [lit] on a table"), QStringLiteral("compile: the picture's description comes along"), desc);
 
+#ifndef Q_OS_ANDROID // (the tablet has no pdftotext, and its unzip does not list entries: Linux's full test reads the PDF and the e-book)
     // PDF
     {
         const QString pdf = work.path() + QStringLiteral("/out.pdf");
@@ -487,6 +488,9 @@ static void compileChecks()
         runTool(QStringLiteral("pdftoppm"), {QStringLiteral("-png"), QStringLiteral("-r"), QStringLiteral("60"), QStringLiteral("-f"),
                                              QStringLiteral("1"), QStringLiteral("-l"), QStringLiteral("3"), pdf, outDir + QStringLiteral("/v062-pdf")});
     }
+#else
+    std::printf("SKIP  PDF and e-book: read with pdftotext and unzip -Z1, which the tablet does not have (checked on Linux)\n");
+#endif
     // Word
     QString docxFile = work.path() + QStringLiteral("/out.docx");
     {
@@ -501,6 +505,7 @@ static void compileChecks()
         check(xml.contains(QLatin1String("w:tblpXSpec=\"left\"")) && xml.contains(QLatin1String("descr=\"A brass lamp [lit] on a table\"")),
               QStringLiteral("Word: the picture floats left with its caption, its description is the alt text"));
     }
+#ifndef Q_OS_ANDROID // (the tablet has no pdftotext, and its unzip does not list entries: Linux's full test reads the PDF and the e-book)
     // e-book
     {
         const QString epub = work.path() + QStringLiteral("/out.epub");
@@ -522,6 +527,7 @@ static void compileChecks()
                   && all.contains(QLatin1String("alt=\"A brass lamp [lit] on a table\"")),
               QStringLiteral("e-book: the picture is a figure on the left with its caption and alt text"));
     }
+#endif
     // Markdown (the plugin)
     {
         ExporterInterface *md = compile::PluginManager::instance().exporter(QStringLiteral("markdown"));

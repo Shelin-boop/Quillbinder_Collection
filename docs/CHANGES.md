@@ -8,6 +8,90 @@ Manual in the program) describes every function.
 - **Live Sync**: when a device ends a connection (for example the host stops sharing), it now waits a moment for the other
   device to close its side first. Before, the last messages could be lost on the way, and on Windows now and then they were:
   a device whose host had stopped sharing then did not learn of it and kept trying to connect.
+- **The automatic save no longer holds up typing**: it takes what you changed at that moment and writes it to the disk
+  beside your work, so a slow or busy drive does not make the keys wait (on test machines a save waited up to 2 s on a busy
+  disk, and up to 10 s now and then on GitHub's Windows machines). "Saved" shows once the files are on the disk; what you
+  type meanwhile goes into the next save, which follows at once. File > Save, closing, quitting, a backup and Save As wait for
+  a save still being written. A project shared with Live Sync saves as before, in one step.
+- **Projects in Scrivener format** are now written as projects in Quillbinder format are: the automatic save writes the
+  working copy and then the files of the .scriv in threads of their own, so a slow disk no longer holds up typing; and opening
+  a large Scrivener project whose .scriv changed elsewhere writes its working copy while the window keeps answering (on
+  GitHub's Windows machines this took more than 10 s and showed as a program that does not respond). File > Save and closing
+  still write the .scriv at once.
+- **Profiles**: a profile renamed by a change of case only ("work" to "Work") could still be listed under its old name for a
+  moment, when the file was written again within one tick of the disk's clock (Qt reads such a settings file again only when
+  its size or its time changed). A profile file written again now always gets a later time.
+- **Handwriting** (Both): ink written over the editor at the same height as a row of the writing pad was taken into the pad's
+  line and read together with it as one picture; the two are now two lines, each read on its own.
+- **Android**: the notice that another computer opened the project (and the notices of a failed save) no longer takes the
+  typing keys on a tablet: it lies inside the main window, over its lower right corner, instead of coming up as a window of
+  its own, which the tablet brought forward with the keys. A Space meant for the text could press its button before.
+- **Android: a model file of your own for Speech Transcription.** The add-on Transcription Model now works on a tablet too: its
+  test transcription runs in a service of the app in a process of its own (an app cannot start itself again, as the add-on
+  does on Linux and Windows), so a damaged model file ends only that process and the app says why. A version of the app
+  without that service (0.100.0) says that the check needs a newer one.
+- **The mind map's overview**: a click or a tap on the grip in its corner that does not drag moves the view there, as a click
+  anywhere else in the overview does; only a drag from the grip changes the size. On a tablet the grip is large, and a small
+  overview was mostly grip, so a tap there did nothing. The grip now takes at most a third of a small overview's shorter side
+  (at least 20 px), so it no longer covers the frame of the part shown.
+- **Android: audio and video in the editor** play now: the player looked for Qt's FFmpeg part where Linux keeps it, and on
+  Android Qt keeps its parts under other names in the app's own library folder, so every audio or video document said that
+  this part is missing. Found by a new case of the tablet test (A-M01).
+- **Android: Record only with the screen off** really goes on now. The recording ran in the window's part of the app, which
+  Android's Qt stops while the app is away, even with the recording's notification shown: the sound of that time was lost
+  (on the test tablet 8.5 s of 23.6 s were kept), and after 8 s without sound the recording could end as if the microphone
+  were gone. The recording now runs in a part of its own that keeps going; found by a new case of the tablet test (A-S01).
+- **Compile to PDF**: the compile window also gets its turn to be drawn between the PDF's long steps (the layout of the
+  whole text, the pages written with their fonts, the bookmarks), not only between paragraphs and pages. (On Windows a
+  session's first PDF of a large project can still stand still for a few seconds at its start; to be looked into.)
+- **Android: crash reports from Android's record.** A crash whose record Android keeps only after the next start (a
+  crash in the program's code can come in late) is now reported at a later start; before, the app remembered only the
+  time of the newest end it had looked at, and such a record, with an earlier time, was never reported. Found by the tablet
+  test (A-C01).
+- **Android, a tablet held upright**: switching the small interface off gives the side row (binder and inspector) its height
+  back exactly; it came back a little taller (17 px on the test tablet), because the toolbars took their rows only after
+  the sizes had been set.
+- **Android: the mind map's Copy and Paste** keep the notes and the lines between them: Android's clipboard carries only
+  text, so the app keeps its own last copy, as it already did for formatted text.
+- **File > Options**: the settings of the writing tools that sit on the General page (the Scratch Pad's folder and its kind of
+  notes) say in their tool tips where they are kept, as every other option does; a spelling language in use whose dictionary
+  is not on this device is shown as such in the list instead of another language; and File > Options > Keyboard lists the
+  writing tools' commands under their menu (Edit > Writing Tools), not under "Other".
+- Build side, no change for writers: the checks that failed now and then on GitHub's machines were made steady (Live Sync's
+  forged presence message waits for the links to settle on every system; the right-click menu's time on an emulated tablet
+  takes the emulator's time factor); a failing Windows suite's text is printed into the job's log; a machine of a short
+  Windows system test that gets no case ends as a success; the real-model checks give each suite a data folder of its own
+  (on Windows a Kokoro model installed by one suite made another's check find a usable model) and take a file's checksum
+  from standard input, and the Windows system test's build stage builds their four suites.
+- Build side, no change for writers: the audit's rules for the Windows release reach the Linux and Android releases and
+  the official add-ons too: every job that holds a signing key runs in the environment "release" (limited to the main
+  branch); an add-on's signing job drops the release key once it has vouched for the add-on key, and checks the author's
+  packages with the project's own tools before it signs them; `tools/addon-entry.py` refuses a line break in a build step
+  and a backslash or a drive letter in a path for every system (it did for Windows only). A check on every system makes
+  sure that its engines and dictionaries come from its own release.
+- Build side, no change for writers: the full test on the emulated tablets runs 29 more suites; one (v0990l, the small
+  interface of Linux and Windows) is listed with its reason in `packaging/android/android-tests.sh`. The test apps link Qt
+  Multimedia (Speech Transcription's part did not load in them, item 160); values the program keeps once for all its parts
+  are defined in one place (each suite on the tablet is a library of its own and had a copy of each); a check that needs a
+  program an app cannot start (openssl, Python, a second process of itself) or a drag with the mouse says so on the tablet
+  and leaves that part out. The system test's lock case (C-31) takes the app's own process as the running program on a
+  tablet (an app sees no other app's process), its writing-tools case (S-A02) closes a tool's own window after its
+  picture, and its cases of the upright small interface (S-S01, S-S03) turn the tablet's screen instead of resizing a window
+  that fills it. Every timing gate of v0605 takes the emulator's time factor on the tablet (its right-click menu's did).
+  The system test's cases find a writing tool's object as the program does on Android (the speech cases S-R01, S-R05,
+  S-R06 and U-23 did not find the loaded tool there); the speed ramp S-D05 no longer counts the step that ends it as a failed
+  check; A-A01 checks Translation Helper 2.0 (its models, its panel in the inspector) instead of 1.x. A failing Windows
+  suite's text is now really printed into the job's log (it was read from a folder that had been packed away). A suite now checks the system's own memory readers on every system (item 115: on Android, ActivityManager).
+- Build side, no change for writers: seven new cases of the system test on the emulated tablet (item 159): the small
+  interface's three choices and the choice kept at a new start (A-U01), a passphrase in the Android Keystore read back after
+  a new start and never kept as plain text (A-E01), a sound file played, paused and stopped (A-M01), Read Aloud on a tablet
+  without the AI engine (A-R01; the reading itself on the tablet's processor comes with item 162), Record only while the
+  screen is off (A-S01), handwriting with Android's own stylus events and a finger that scrolls (A-H02), and a crash with
+  its report at the next start, of the program's code and of Android's part of the app (A-C01). The tablet script does steps
+  from outside for them (Android's input command, the screen off and on, Android's own crash of the app), counts a planned
+  crash as planned, gives the app the microphone and the notifications (Android's question about them is a window of its own
+  that no case can answer, and it covered the app at the next start: the speech cases' check afterwards did not start), and
+  puts Media Playback's part on the tablet beside Speech Transcription's.
 - Build side, no change for writers: a new check (suite `lsx`) runs Live Sync between two separate programs, pairing,
   sharing, joining and editing in both directions; on every push it runs between the Linux program and the Android app on an
   emulated tablet. Three checks that failed on Windows or the tablet only because of how they were set up were corrected

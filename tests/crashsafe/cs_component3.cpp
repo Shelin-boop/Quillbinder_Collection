@@ -710,8 +710,15 @@ void caseC25()
             if (QFileInfo::exists(p->contentDir(id)) && !p->item(id))
                 problems << QStringLiteral("round %1: the files of a removed item are still there (%2)").arg(round).arg(id);
     };
-    BinderItem *deepest = p->draft();
+    // (F1: the deepest folder by its id: a folder whose parent went to the trash, which was emptied, is gone, and its pointer
+    // dangled: the seed 5272 crashed in createItem)
+    QString deepestId = p->draft()->id;
     for (int op = 0; op < 200; ++op) {
+        BinderItem *deepest = p->item(deepestId);
+        if (!deepest || p->isInTrash(deepest)) {
+            deepest = p->draft();
+            deepestId = deepest->id;
+        }
         QList<BinderItem *> items = allItems();
         QList<BinderItem *> movable;
         for (BinderItem *it : items)
@@ -726,7 +733,8 @@ void caseC25()
             break;
         case 2:
             if (deepest && deepest->type != ItemType::Trash)
-                deepest = p->model()->createItem(deepest, -1, ItemType::Folder, QStringLiteral("Level %1").arg(op));
+                if (BinderItem *made = p->model()->createItem(deepest, -1, ItemType::Folder, QStringLiteral("Level %1").arg(op)))
+                    deepestId = made->id;
             break;
         case 3:
             if (any && any->parent && p->model()->canMoveInto(any, p->draft()))
@@ -1211,7 +1219,16 @@ void caseC31()
     const QString dir = ctx().work + QStringLiteral("/locks");
     QDir().mkpath(dir);
     const qint64 stale = 60;
+    // a running program here: the process that started this one. On Android an app sees no process of another app (its parent
+    // is the system's zygote, which kill() and /proc do not show it), and its own process is "ours" by the rule (the run of
+    // ba20b9a): a stand-in id that this case's look at processes counts as running
+#ifdef Q_OS_ANDROID
+    const qint64 running = 424242;
+    auto alive = [running](qint64 pid) { return pid == running || plat::alive(pid); };
+#else
+    const qint64 running = ::getppid();
     auto alive = [](qint64 pid) { return plat::alive(pid); };
+#endif
     auto lockText = [](const QString &device, qint64 pid, const QString &instance, const QDateTime &aliveAt) {
         return QStringLiteral("%1 %2\ndevice=%1\nuser=writer\ninstance=%3\nprogram=Quillbinder test\nopened=%4\nalive=%5\n")
             .arg(device)
@@ -1228,7 +1245,7 @@ void caseC31()
     const QString here = deviceName();
     const QList<Row> rows = {
         {QStringLiteral("no lock"), QByteArray(), LockState::None},
-        {QStringLiteral("another window here (a running program)"), lockText(here, ::getppid(), QStringLiteral("other-instance"), now), LockState::OtherWindow},
+        {QStringLiteral("another window here (a running program)"), lockText(here, running, QStringLiteral("other-instance"), now), LockState::OtherWindow},
         {QStringLiteral("left over here (the program is gone)"), lockText(here, 999999, QStringLiteral("gone-instance"), now), LockState::LeftOverHere},
         {QStringLiteral("another computer, renewed"), lockText(QStringLiteral("laptop"), 1234, QStringLiteral("x1"), now.addSecs(-30)), LockState::OtherDevice},
         {QStringLiteral("another computer, one second inside the limit"), lockText(QStringLiteral("laptop"), 1234, QStringLiteral("x2"), now.addSecs(-(stale - 1))), LockState::OtherDevice},
@@ -1237,7 +1254,7 @@ void caseC31()
         // renewed it): written just now it is a sign of life, older than the limit it is left over
         {QStringLiteral("the one-line lock of versions before 0.64, another computer, written just now"), QStringLiteral("laptop 1234\n").toUtf8(), LockState::OtherDevice},
         {QStringLiteral("the one-line lock of versions before 0.64, another computer, older than the limit"), QStringLiteral("laptop 1235\n").toUtf8(), LockState::OtherDeviceStale},
-        {QStringLiteral("the one-line lock of versions before 0.64, a running program here"), QStringLiteral("%1 %2\n").arg(here).arg(::getppid()).toUtf8(), LockState::OtherWindow},
+        {QStringLiteral("the one-line lock of versions before 0.64, a running program here"), QStringLiteral("%1 %2\n").arg(here).arg(running).toUtf8(), LockState::OtherWindow},
     };
     QStringList wrong;
     for (const Row &row : rows) {

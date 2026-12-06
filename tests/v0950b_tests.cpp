@@ -249,8 +249,14 @@ static void negativeTargets(const QString &dir)
     Project *p = proj.get();
     BinderItem *ch = p->model()->createItem(p->draft(), -1, ItemType::Text, QStringLiteral("Chapter"));
     {
-        QTextCursor c(p->docs()->text(ch->id));
-        c.insertText(QStringLiteral("Ships came in at dawn and the harbor woke."));
+        QTextDocument *d = p->docs()->text(ch->id);
+        QTextCursor c(d);
+        // (600 words: the count the session checks below set by hand. With a short text, a recount of the shown text after
+        // the window opened (the editor counts the text it shows) gave its real 9 words for the 600: -991 for -400 on a tablet
+        // now and then, where that recount came later)
+        c.insertText(QStringLiteral("Ships came in at dawn and the harbor woke. ").repeated(66) + QStringLiteral("Then the gulls rose and cried."));
+        d->clearUndoRedoStacks();
+        d->setModified(false);
     }
     p->docs()->recountAll();
     ch->wordCount = 6000;
@@ -303,18 +309,10 @@ static void negativeTargets(const QString &dir)
     (void)QTest::qWaitForWindowActive(w, 2000);
     w->adoptProject(std::move(proj));
     settle(300);
-#ifdef Q_OS_ANDROID
-    // (Android 0.100.0, a note for the diagnosis) the tablet's fourth run counted the text anew after this point (-991 for
-    // -400): was the shown text edited without typing?
-    if (TextEditor *ed = w->editorPane(0)->currentEditor())
-        std::printf("note: the shown text: modified %d, undo %d, redo %d, focus %d, input method visible %d\n",
-                    int(ed->document()->isModified()), int(ed->document()->isUndoAvailable()),
-                    int(ed->document()->isRedoAvailable()), int(ed->hasFocus()), int(QGuiApplication::inputMethod()->isVisible()));
-    settle(1000);
-    if (TextEditor *ed = w->editorPane(0)->currentEditor())
-        std::printf("note: a second later: modified %d, undo %d\n", int(ed->document()->isModified()),
-                    int(ed->document()->isUndoAvailable()));
-#endif
+    // the shown text is counted by the editor that shows it: its real count is the one set by hand (600 words)
+    settle(800);
+    check(ch->wordCount == 600 && p->sessionWords() == -400, QStringLiteral("(the shown text's real count is the 600 words of the session)"),
+          QStringLiteral("words %1, session %2").arg(ch->wordCount).arg(p->sessionWords()));
     p->targets.draftTarget = -80000;
     ch->wordCount = 600;
     Q_EMIT p->countsChanged();

@@ -5909,10 +5909,6 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <translation>Используется стандартная модель Whisper large-v3-turbo (8 бит).</translation>
     </message>
     <message>
-        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
-        <translation>Собственный файл модели на Android не поддерживается: для проверки нужен второй процесс программы. Используемая модель остаётся.</translation>
-    </message>
-    <message>
         <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
         <translation>Проверочной записи для расшифровки речи нет: сначала включите «Расшифровка речи» (Менеджер дополнений). Используемая модель остаётся.</translation>
     </message>
@@ -13776,10 +13772,6 @@ You can do this later with Help &gt; Add to Application Menu.</source>
         <translation>&amp;Карточках</translation>
     </message>
     <message>
-        <source>S&amp;mall Interface</source>
-        <translation>Ко&amp;мпактный интерфейс</translation>
-    </message>
-    <message>
         <source>&amp;Navigate</source>
         <translation>&amp;Навигация</translation>
     </message>
@@ -19206,6 +19198,10 @@ Go on?</source>
         <translation>%1 (%2), не загружено: %3</translation>
     </message>
     <message>
+        <source>%1, no dictionary on this device</source>
+        <translation>%1, нет словаря на этом устройстве</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Словари не найдены</translation>
     </message>
@@ -24072,6 +24068,18 @@ Or download the current version from the project&apos;s page.</source>
         <translation>Модель не записала текст для тестовой записи.</translation>
     </message>
     <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>Не удаётся создать папку для пробной транскрипции.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>Не удаётся записать запрос на пробную транскрипцию.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>Запрос на пробную транскрипцию отсутствует.</translation>
+    </message>
+    <message>
         <source>The Kokoro engine is not installed.</source>
         <translation>Движок Kokoro не установлен.</translation>
     </message>
@@ -27100,8 +27108,20 @@ State: %3</source>
         <translation>нет ответа</translation>
     </message>
     <message>
+        <source>The test transcription could not be started: its request could not be written into %1.</source>
+        <translation>Не удалось запустить пробную транскрипцию: не удалось записать запрос в %1.</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started: it needs a newer version of %1 for Android.</source>
+        <translation>Не удалось запустить пробную транскрипцию: нужна более новая версия %1 для Android.</translation>
+    </message>
+    <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Не удалось запустить программу для пробной транскрипции: %1</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>Не удалось запустить пробную транскрипцию на этом планшете (её служба не запустилась).</translation>
     </message>
 </context>
 </TS>

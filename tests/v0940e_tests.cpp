@@ -257,7 +257,14 @@ static void missingAddons(MainWindow &w)
     // Speech Transcription: the notice only where the add-on is not loaded
     const bool speechThere = compile::PluginManager::instance().tool(QStringLiteral("speech-transcription")) != nullptr;
     QAction *sp = byKey(&w, QStringLiteral("missingSpeech"));
+#ifdef Q_OS_ANDROID
+    // (Android: Speech Transcription is a part of the program, installed from its own package; the tablet has no entry for a
+    // missing one)
+    (void)speechThere;
+    check(sp == nullptr, QStringLiteral("Speech Transcription has no notice entry on Android (a part of the program there)"));
+#else
     check(speechThere ? sp == nullptr : sp != nullptr, QStringLiteral("the same for Speech Transcription: a notice only while the add-on is missing"));
+#endif
 }
 
 // ---------------------------------------------------------------- item 74
@@ -298,10 +305,9 @@ static void footerProgress(MainWindow &w, Project *p, const QString &work)
     for (TargetsDialog *d : dialogs)
         d->close();
     // the lines under the search field are an option
-    TargetLineEdit *quick = nullptr;
-    for (QLineEdit *le : w.findChildren<QLineEdit *>())
-        if (auto *t = dynamic_cast<TargetLineEdit *>(le))
-            quick = t;
+    // (by its name: the class is defined in its header, and on Android, where the suites are libraries of their own, a
+    // dynamic_cast across the libraries did not find it)
+    auto *quick = static_cast<TargetLineEdit *>(w.findChild<QLineEdit *>(QStringLiteral("quickSearch")));
     AppSettings &as = AppSettings::instance();
     check(as.progressUnderSearch, QStringLiteral("the lines under the search field are on at first"));
     Q_EMIT p->countsChanged();

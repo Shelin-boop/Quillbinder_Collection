@@ -30,6 +30,10 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <QFont>
+#include <QFontDatabase>
+#include <QFontInfo>
+#include <QFontMetricsF>
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
@@ -98,6 +102,16 @@ QString makePackage(const QString &file, addons::Manifest m, const QList<QPair<Q
 // ================================================================ C-11 compile of the large project
 void caseC11()
 {
+    // F1 (win-st/f1-155b): fx2-qb's PDF stood still for 3.5 s on Windows (0.16 s on Linux), fx2-scriv's right after it
+    // did not. The program's window has listed the system's fonts long before a compile; this process has not: they are
+    // listed first, and the time it took is told
+    {
+        QElapsedTimer ft;
+        ft.start();
+        const qsizetype families = QFontDatabase::families().size();
+        fact(QStringLiteral("C-11: the system's fonts listed before the compiles (ms / families)"),
+             QStringLiteral("%1 / %2").arg(ft.elapsed()).arg(families));
+    }
     for (const QString &fx : {QStringLiteral("fx2-qb"), QStringLiteral("fx2-scriv")}) {
         QString openErr;
         std::unique_ptr<Project> p;
@@ -112,18 +126,39 @@ void caseC11()
         // the program's window would not be drawn (the compile window lets events through at each report)
         QElapsedTimer pt;
         pt.start();
-        qint64 lastTick = 0, largestGap = 0;
+        qint64 lastTick = 0, largestGap = 0, gapFrom = 0, gapTo = 0;
         qb::compile::progress::Scope scope([&](double) {
             const qint64 n = pt.elapsed();
-            largestGap = std::max(largestGap, n - lastTick);
+            if (n - lastTick > largestGap) {
+                largestGap = n - lastTick;
+                gapFrom = lastTick;
+                gapTo = n;
+            }
             lastTick = n;
         });
         QElapsedTimer t;
         t.start();
         const Manuscript m = manuscriptOf(p.get());
         fact(QStringLiteral("C-11 %1: the manuscript built (ms)").arg(fx), int(t.elapsed()));
+        // the manuscript's fonts found before the PDF (still counted in the gap, as in a session's first compile)
+        t.restart();
+        QSet<QString> families{m.fontFamily, m.headingFontFamily};
+        for (const qb::compile::Paragraph &par : m.paragraphs)
+            for (const qb::compile::Run &r : par.runs)
+                families.insert(r.fontFamily);
+        families.remove(QString());
+        QStringList found;
+        for (const QString &f : std::as_const(families)) {
+            const QFont font(f);
+            found << f + QStringLiteral(" -> ") + QFontInfo(font).family();
+            (void)QFontMetricsF(font).height();
+        }
+        found.sort();
+        fact(QStringLiteral("C-11 %1: the manuscript's fonts found (ms; fonts)").arg(fx),
+             QStringLiteral("%1; %2").arg(t.elapsed()).arg(found.join(QStringLiteral(", "))));
         QString err;
         t.restart();
+        const qint64 pdfAt = pt.elapsed();
         PdfExporter pdf;
         const bool okPdf = pdf.exportManuscript(m, ctx().dir + QStringLiteral("/c11-") + fx + QStringLiteral(".pdf"), &err);
         const qint64 pdfMs = t.elapsed();
@@ -132,8 +167,15 @@ void caseC11()
         const bool okDocx = docx.exportManuscript(m, ctx().dir + QStringLiteral("/c11-") + fx + QStringLiteral(".docx"), &err);
         const qint64 docxMs = t.elapsed();
         fact(QStringLiteral("C-11 %1: PDF and Word (ms)").arg(fx), QStringLiteral("%1 / %2").arg(pdfMs).arg(docxMs));
-        largestGap = std::max(largestGap, pt.elapsed() - lastTick);
+        if (pt.elapsed() - lastTick > largestGap) {
+            largestGap = pt.elapsed() - lastTick;
+            gapFrom = lastTick;
+            gapTo = pt.elapsed();
+        }
         fact(QStringLiteral("C-11 %1: the largest gap between two progress reports (ms)").arg(fx), int(largestGap));
+        // F1: where it was, counted from the PDF's start (the PDF took pdfMs, the Word file came after it)
+        fact(QStringLiteral("C-11 %1: the largest gap, ms after the PDF began (from / to)").arg(fx),
+             QStringLiteral("%1 / %2").arg(gapFrom - pdfAt).arg(gapTo - pdfAt));
         check(largestGap <= 1000, QStringLiteral("%1: the compile reports progress at least every second (0.64.1; proposed limit)").arg(fx),
               QStringLiteral("%1 ms").arg(largestGap));
         check(okPdf && okDocx && pdfMs + docxMs < 600000, QStringLiteral("%1: PDF and Word written within 10 minutes").arg(fx), err);

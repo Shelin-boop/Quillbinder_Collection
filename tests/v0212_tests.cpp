@@ -521,11 +521,23 @@ static void windowImportChecks(MainWindow &w)
         for (QLineEdit *e : d->findChildren<QLineEdit *>())
             if (e->text().startsWith(QLatin1Char('/')))
                 e->setText(into);
-        d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
-        QTimer::singleShot(1200, qApp, [] {
-            if (auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+        // the message after the import, answered when it comes (F1: on the emulated tablet of a48b1ce the import took longer
+        // than the 1.2 s this waited, and the message was left open until the suite's time ran out)
+        auto *poll = new QTimer(qApp);
+        auto *started = new QElapsedTimer;
+        started->start();
+        QObject::connect(poll, &QTimer::timeout, qApp, [poll, started] {
+            auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (m)
                 m->accept();
+            if (m || started->elapsed() > 30000) {
+                poll->stop();
+                poll->deleteLater();
+                delete started;
+            }
         });
+        poll->start(100);
+        d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
     });
     QAction *imp = byKey(&w, QStringLiteral("importScrivener"));
     imp->setData(scriv);

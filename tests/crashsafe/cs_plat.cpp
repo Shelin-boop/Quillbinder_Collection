@@ -14,6 +14,12 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QThread>
+#include <QWidget>
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QtCore/qcoreapplication_platform.h>
+#endif
 
 #ifdef Q_OS_WIN
 #include <QGuiApplication>
@@ -521,15 +527,22 @@ QString notOnThisPlatform(const QString &caseId)
         // (Android 0.100.0, the first full runs on the tablets)
         {QStringLiteral("S-A10"), QStringLiteral("the dictionary's package is made with tools/make-package.py (no Python on a tablet)")},
         {QStringLiteral("S-Z05"), QStringLiteral("GnuPG (gpg) makes the keys of other kinds; there is none on a tablet")},
-        {QStringLiteral("S-R07"), QStringLiteral("the Transcription Model checks a model file in a second process of the program, which an app cannot start (to-do 161)")},
-        {QStringLiteral("S-S03"), QStringLiteral("an upright window needs the tablet turned: an app's window fills the screen (the small interface's sizes: qb_mobile_fit_tests)")},
+        // (F1, item 161: on Android the check runs in the app's service of a process of its own; its files and states are
+        // checked by v0100x on every system)
+        {QStringLiteral("S-R07"), QStringLiteral("the model files of the case are read by the fake AI engine, a test library of the Linux build, which the tablet's app does not carry")},
+        // (F1) the build's own Speech Transcription folder and the fake AI engine (QB_SPEECH_DIR, tests/crashsafe_tests.cpp): item 162
+        {QStringLiteral("S-R06"), QStringLiteral("it runs Speech Transcription of the Linux build's folder with the fake AI engine, which the tablet's app does not carry (item 162)")},
+        // (S-S03 runs since F1: the case turns the tablet's screen, plat::turnScreen)
     };
     // (Android 0.100.0) the Read Aloud and model cases rest on the fake AI engine, a test library of the Linux build
     // (tests/fake-ai-engine) that the tablet's app does not carry (to-do 160); the AI functions on a tablet: the user's check
     static const QStringList fakeEngine = {QStringLiteral("S-J01"), QStringLiteral("S-J03"),
                                            QStringLiteral("S-J04"), QStringLiteral("S-J05"), QStringLiteral("S-J07"),
                                            QStringLiteral("S-J08"), QStringLiteral("S-J09"), QStringLiteral("S-J10"),
-                                           QStringLiteral("S-G05")};
+                                           QStringLiteral("S-G05"),
+                                           // (F1) its text comes from the fake engine's reading of the build's own test
+                                           // recording (tool-plugins/speech/samples): item 162
+                                           QStringLiteral("U-23")};
     // (S-J10 found a crash on the tablet without the engine, fixed in AiModelWindow::open and checked by v0100f on every
     // system; its other checks need the fake engine)
     if (fakeEngine.contains(caseId))
@@ -551,6 +564,40 @@ QString notOnThisPlatform(const QString &caseId)
     if (caseId.startsWith(QLatin1String("A-")))
         return QStringLiteral("a case of Android's own");
     return QString();
+#endif
+}
+
+bool turnScreen(QWidget *w, bool upright)
+{
+#ifdef Q_OS_ANDROID
+    if (!w)
+        return false;
+    // ActivityInfo.SCREEN_ORIENTATION_PORTRAIT (1) or _LANDSCAPE (0), asked for in Android's own thread
+    const int orientation = upright ? 1 : 0;
+    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([orientation]() -> QVariant {
+        const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+        if (activity.isValid())
+            activity.callMethod<void>("setRequestedOrientation", "(I)V", jint(orientation));
+        return {};
+    }).waitForFinished();
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < 15000) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        if ((w->height() > w->width()) == upright)
+            break;
+        QThread::msleep(20);
+    }
+    // (the layouts follow the new size a moment later)
+    for (int i = 0; i < 20; ++i) {
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        QThread::msleep(20);
+    }
+    return (w->height() > w->width()) == upright;
+#else
+    Q_UNUSED(w)
+    Q_UNUSED(upright)
+    return false;
 #endif
 }
 

@@ -169,7 +169,11 @@ grep -c ': warning C' "$OUT/build.log" | sed 's/^/compiler warnings: /' >> "$SUM
 # ---- the system test's program (Windows 0.100.0): built on its own, so that its faults do not stop the rest; the stage
 # "systemtest" (windows-system-test.yml) needs it and ends here
 if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
-  cmake --build build --target qb_crashsafe_tests -- -k 0 > "$OUT/systemtest-build.log" 2>&1
+  # (Windows 0.100.0) with the four suites of the real-model checks (tools/real-model-checks.sh, the system test's job
+  # "real-models"), which the stage "systemtest" builds for nothing else
+  tgts="qb_crashsafe_tests"
+  [ "$STAGE" = systemtest ] && tgts="$tgts qb_v0100i_tests qb_v0100s_tests qb_v0100c_tests qb_v0990m_tests"
+  cmake --build build --target $tgts -- -k 0 > "$OUT/systemtest-build.log" 2>&1
   strc=$?
   grep -E ': (fatal )?error [A-Z]+[0-9]+|error LNK|FAILED:' "$OUT/systemtest-build.log" | sort -u > "$OUT/systemtest-errors.txt"
   say "system test program: rc=$strc, error lines $(grep -c 'error' "$OUT/systemtest-errors.txt") ($(mins))"

@@ -16,6 +16,7 @@
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QCheckBox>
+#include <QGroupBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFontComboBox>
@@ -182,6 +183,20 @@ void OptionsDialog::markStorage()
                 if (input && !part)
                     optstore::mark(w, QStringLiteral("tools/") + m_toolSectionIds.at(i) + QStringLiteral("/*"));
             }
+    // the tools whose options lie on a page of General (the Scratch Pad's folder and its kind of notes): the same; they were
+    // left unmarked (found by v0901 on a tablet, whose app has the tools built in)
+    for (QGroupBox *box : findChildren<QGroupBox *>()) {
+        if (!box->objectName().startsWith(QLatin1String("toolOptions:")))
+            continue;
+        const QString id = box->objectName().mid(int(qstrlen("toolOptions:")));
+        for (QWidget *w : box->findChildren<QWidget *>()) {
+            const bool input = qobject_cast<QCheckBox *>(w) || qobject_cast<QComboBox *>(w)
+                               || qobject_cast<QAbstractSpinBox *>(w) || qobject_cast<QLineEdit *>(w);
+            const bool part = qobject_cast<QAbstractSpinBox *>(w->parentWidget()) || qobject_cast<QComboBox *>(w->parentWidget());
+            if (input && !part && optstore::keyOf(w).isEmpty())
+                optstore::mark(w, QStringLiteral("tools/") + id + QStringLiteral("/*"));
+        }
+    }
     // 0.90.4: General > This Computer (the portable program, Windows): the place of Scratch Pad notes and transcriptions
     // is the program's own setting (a folder on this computer is never a project's). Found by v0901 on Windows.
     if (m_portableSetup) {

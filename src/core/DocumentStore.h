@@ -255,7 +255,7 @@ private:
     ShownProbe m_probe;
     QTimer m_unloadTimer;
     quint64 m_useTick = 0;
-    static inline int s_hold = 0;
+    static int s_hold; // (defined once in DocumentStore.cpp: an inline member was each library's own on Android, where the suites are libraries)
     QSet<QString> m_unreadable; // keys of files that are there but could not be read
     QString m_serializeFolder;  // writeDirtyInto: pictures of a text go into this project folder
     QString m_serializeError;   // set by serialize when a picture could not be written (0.65.0)

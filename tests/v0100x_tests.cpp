@@ -2,9 +2,12 @@
 //   - TRANSCRIPTION-6: the checked WAV reader stops when asked (the worker thread's Cancel), without a message
 //   - TRANSCRIPTION-13: the process that checks a model of one's own runs with limits (address space, processor time) that follow
 //     the model's size and the time allowed
+//   - 1.0 (item 161): on Android the check runs in the program's service of a process of its own; the service's work (the request
+//     read, the result written) and how the add-on reads where the service stands (result, process gone, never started)
 // The other parts have their checks where their neighbors are: Cancel and the file read in the engine's worker (v0100g), the vault's
 // streaming seal and the save batch (v0990f), the hashing of kept downloads (v0100f), the key store's calls without waiting (v0100d).
 // (./qb_v0100x_tests; exit code = number of failed checks)
+#include "core/AsrCheck.h"
 #include "core/WavRead.h"
 #include "transcription-model/TranscriptionModel.h"
 
@@ -13,6 +16,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLocale>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtEndian>
@@ -110,6 +114,58 @@ int main(int argc, char **argv)
         check(done && got.text.contains(QStringLiteral("nice=19")), QStringLiteral("... and at the lowest priority"), got.text);
     }
 #endif
+
+    // ---- 1.0 (item 161): the check in the program's service (Android); the files of its folder are the same on every system
+    {
+        const QString dir = tmp.path() + QStringLiteral("/asr-check");
+        QDir().mkpath(dir);
+        QFile r(dir + QStringLiteral("/request.json"));
+        r.open(QIODevice::WriteOnly);
+        r.write(QByteArray("{\"model\": \"") + (tmp.path() + QStringLiteral("/no-such-model.bin")).toUtf8() + "\", \"wav\": \"" + wav.toUtf8() + "\"}");
+        r.close();
+        int code = -1;
+        const QString line = qb::ai::asrCheckServiceWork(dir, &code);
+        QFile pid(dir + QStringLiteral("/pid"));
+        check(pid.open(QIODevice::ReadOnly) && pid.readAll().trimmed().toLongLong() == QCoreApplication::applicationPid(),
+              QStringLiteral("161: the service's process writes its process id first"));
+        pid.close();   // (Windows cannot remove a file that is open: the folder is emptied below)
+        check(line.startsWith(QLatin1String("ERROR ")) && code == 1 && !QFile::exists(r.fileName()),
+              QStringLiteral("... runs the check of the request once (the request is gone) and answers with its reason"), line);
+        QString got;
+        check(Check::serviceState(dir, 0, &got) == Check::ServiceState::Result && got == line,
+              QStringLiteral("... and the add-on reads the result's line"), got);
+        check(qb::ai::asrCheckServiceWork(dir, &code).startsWith(QLatin1String("ERROR ")) && code == 1,
+              QStringLiteral("... a service started again without a request answers with an error, never an old result"));
+        QDir(dir).removeRecursively();
+        QDir().mkpath(dir);
+        check(Check::serviceState(dir, 1000, &got) == Check::ServiceState::Running,
+              QStringLiteral("... no process id yet: the service is starting"));
+        check(Check::serviceState(dir, 61000, &got) == Check::ServiceState::NotStarted,
+              QStringLiteral("... no process id after a minute: the service did not start"));
+        pid.open(QIODevice::WriteOnly);
+        pid.write(QByteArray::number(QCoreApplication::applicationPid()));
+        pid.close();
+        check(Check::serviceState(dir, 61000, &got) == Check::ServiceState::Running,
+              QStringLiteral("... its process is there: the check runs"));
+#ifdef Q_OS_UNIX
+        // a process that is gone (it ended on the file: a crash, or the system stopped it): a shell that told its id and ended
+        QProcess sh;
+        sh.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("echo $$")});
+        sh.waitForFinished(10000);
+        const qint64 deadPid = sh.readAllStandardOutput().trimmed().toLongLong();
+        pid.open(QIODevice::WriteOnly);
+        pid.write(QByteArray::number(deadPid));
+        pid.close();
+        check(deadPid > 0 && Check::serviceState(dir, 1000, &got) == Check::ServiceState::Ended,
+              QStringLiteral("... its process is gone without a result: it ended on the file"), QString::number(deadPid));
+        QFile res(dir + QStringLiteral("/result.json"));
+        res.open(QIODevice::WriteOnly);
+        res.write("{\"line\": \"OK a b c\"}");
+        res.close();
+        check(Check::serviceState(dir, 1000, &got) == Check::ServiceState::Result && got == QLatin1String("OK a b c"),
+              QStringLiteral("... a result written in the last moment is taken all the same"), got);
+#endif
+    }
     std::printf("\n%d failure(s)\n", failures);
     return failures;
 }

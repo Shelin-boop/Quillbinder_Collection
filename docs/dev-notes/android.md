@@ -2,6 +2,75 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 1.0, F1: the suites and the system test on the tablets, the model check's service (2026-12-06)
+
+- **One copy per suite library**: on the tablet each suite is a shared library of the launcher app, so an inline function's
+  static, a `static inline` member or a header-only class's type information exists once per library. Found: the project's
+  switches, the failure kind's slot, `DocumentStore::s_hold`, `pluralLanguage()` (moved into .cpp files), and the cast from a
+  tool's interface to its QObject (`dynamic_cast<QObject *>` fails across the libraries; the program and the system test take
+  the object the plug-in loader gave: `PluginManager::toolObject`, `cs::toolObjectOf`).
+- **What the emulator differs in**: the system locale is en_US (US Letter, inches: m6 stands in Germany's through a
+  `QSystemLocale` of its own, a private Qt header); a point is fewer pixels than at 96 dpi; the window fills the screen
+  (1,920 x 1,200: a layout keeps the window's normal size; an upright window is the screen turned with
+  `Activity.setRequestedOrientation`, `cs::plat::turnScreen`, which the emulator follows); a drag is not driven by a test's
+  mouse events (v020's list, v0402's selection: the latter is the user's check with a real mouse, item 34); an app sees no
+  process of another app (`/proc` and `kill(pid, 0)`), and its own process is "ours" for the lock's rule (C-31 takes a stand-in);
+  no Python, bash, openssl or second process of the program (Android forms skip those parts with the reason); Android's
+  clipboard keeps text and HTML only (the program keeps its own last copy, `ui/OwnClipboard.h`, for the editor and the mind map).
+- **Qt Multimedia in the test apps**: Speech Transcription's part needs it; without the link it was installed but not loaded.
+- **The model check's service** (item 161): `ModelCheckService` (a `QtService`, `android:process=":modelcheck"`, the program's
+  library, the argument `--check-asr-model-service`); `main()` handles the argument first, reads `asr-check/request.json` in
+  the app's data folder, writes `pid`, runs the check, writes `result.json` and ends with `_Exit`. The add-on starts it through
+  JNI (an older APK without the class answers false and the add-on says that it needs a newer version), polls the folder every
+  300 ms, and counts a process that is gone without a result as a crash (`Check::serviceState`, v0100x on every system). Not
+  run on an emulator yet: the add-on's check needs a model file, which is item 162's real-model checks.
+- **Timing on the emulator**: v0605's gates take `QB_ST_TIME_FACTOR`; v0641 has twice the suite time; S-D05's ramp counts only
+  lost keys at its first speed (the emulator keeps pace up to 120 to 200 WPM).
+- **Seven new A- cases** (item 159, `tests/crashsafe/cs_android2.cpp`): A-U01, A-E01, A-M01, A-R01, A-S01, A-H02, A-C01. Two new
+  needs of the tablet script: **O** (the case writes `outside-<n>.txt`, one step a line: `input <arguments>` for Android's
+  `input` command, letters, digits and spaces only; `sleep <s>`, at most 60; `wake`, the screen on and `wm dismiss-keyguard`;
+  `crash`, `am crash` of the package; the script answers `outside-<n>.done`, and every adb call there reads `/dev/null`) and
+  **C** (the case writes `crash-now`, "native <pid>" or "java <pid>", before it ends by a crash: the end counts as planned; the
+  check afterwards installs the crash guard first, so that it reads Android's record as the next start does, then
+  `plannedCrashChecks` takes the one report of that process out of G1 after checking it and Help > Crash Reports).
+  After a planned end the script waits up to 20 s for Android's record of that process (`dumpsys activity exit-info`) before
+  the check afterwards, and writes what it saw into `st-outside.log`: once (android-st/f1-159c) A-C01@java found no report
+  of its Java crash. The app now remembers the ends it has looked at by process and time (`.exits-seen`, one key a line;
+  `crash::newExitRecords`, checked in v019) instead of the newest time: a native crash's record can come in after the next
+  start, with an earlier time than that start's own end, and was skipped for good (that run's java start wrote the report
+  of the native case's crash, which its own check had not seen yet). Then f1-159d showed what happened to the Java crash:
+  after `am crash` the app was held, and about 15 s later Android ended it for "excessive binder traffic during cached"
+  (reason 9), so no crash was recorded and rightly no report was written (f1-159b, with the same order and timing, had
+  passed). A case with need C now runs with `settings put global hide_error_dialogs 1` (taken away after its check
+  afterwards): Android then shows no crash message for the app to wait for (from memory of Android's sources, not checked
+  there: the crashing app waits in `handleApplicationCrash` until a shown message is answered). An app still there 4 s
+  after the crash step gets a screenshot (`st-shots/crash-alive-<case>.png`), and the crash step writes Android's crash
+  lines of all logs (`logcat -b all`) into `st-outside.log`. With it (f1-159e) the Java crash ended the app at once with
+  reason 4, and the next start's new line "crash guard: Android's record of the last ends: n, new: ..." named it. (The
+  sub-run starts without the app's data, so its first start takes every end of the list for new; the check afterwards
+  counts only the ends since the case's start.)
+  A-H02 sends Android's own stylus events (`input stylus swipe`, through `PenActivity`) and a finger's (`input touchscreen
+  swipe`) at the canvas's place in physical pixels. A-S01 records a 60 s file in real time (`QB_SPEECH_FAST` unset) and
+  switches the screen off for 15 s: Qt stops the window thread's event loop while the app is away (`android.app.background_running`
+  is not set for the activity; Qt's documentation warns that drawing after `ApplicationSuspended` may crash with it set), and the
+  first run found 8.5 s recorded in 23.6 s. Record only now runs in a thread of its own (`Recorder` in the speech engine:
+  `QAudioSource` or the test's file feed, the WAV writer, the microphone watch), started and ended with blocking calls, its
+  level and its own end sent back queued; v0100p checks on every system that a recording goes on while the window's thread
+  sleeps. A-R01 checks the way to the engine only (no engine on the emulator); the reading on the processor is item 162 (F2).
+  U-23 is on the platform list (its text is the fake engine's reading of the build's own test recording: item 162).
+- **Qt's media back end on Android** (A-M01): `QtPlayer::start` looked for `multimedia/libffmpegmediaplugin.so` in the library
+  paths; Qt for Android keeps its plug-ins flat in the app's library folder as `libplugins_multimedia_ffmpegmediaplugin_<ABI>.so`,
+  so audio and video never played on a tablet ("Qt's ffmpeg backend is missing"). It now looks for that name in the library
+  paths and in `ApplicationInfo.nativeLibraryDir`. The system test builds Media Playback's part (`QB_BUILD_MEDIA_PLUGIN=ON`,
+  `android-media.sh` into `addons-dist`). S-R06 is on the platform list with S-R07 (the build's speech folder and the fake engine).
+- **Android's permission questions**: `pm clear` takes the microphone and the notifications away, and Android's question
+  about them is an activity of the permission controller over the app's task: the speech cases ran on with it shown, and the
+  check afterwards then did not start (`am start` brought the question to the front, not the app; "no start"). The script
+  grants both after `pm clear`.
+- **The upright window after the small interface** (S-S01): the panes' sizes were set as shares before the tablet's toolbar
+  rows were fitted (a timer of `MobileBars`), which then took 45 px from the editor's row; the side row came back 17 px
+  taller. `applyPaneSizes` gives the side row its own height back in a window of the size it was taken in.
+
 ## Android 0.100.0: Linux 0.100.1's functions on a tablet, the packs, FFmpeg 9.1, one system-test harness
 
 - **The packs** (`packaging/android/android-deps-pack.sh`, one per recipe and ABI, pinned in `android.yml` and

@@ -8,6 +8,10 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QProgressBar>
@@ -17,7 +21,13 @@
 #include <QVBoxLayout>
 #include <QtEndian>
 
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QtCore/qcoreapplication_platform.h>
+#endif
 #ifdef Q_OS_UNIX
+#include <cerrno>
+#include <csignal>
 #include <fcntl.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -133,11 +143,75 @@ Check::Check(QObject *parent) : QObject(parent)
     qRegisterMetaType<transcriptionmodel::Outcome>();
 }
 
+Outcome Check::outcomeOf(const QString &line, bool ended) const
+{
+    Outcome o;
+    if (m_cancelled) {
+        o.error = tr("The check was stopped.");
+    } else if (m_timedOut) {
+        o.error = tr("The test transcription took too long: the model is not used.");
+    } else if (ended) {
+        // no answer: the process ended on the file (a crash, or the system stopped it for lack of memory)
+        o.crashed = true;
+        o.error = tr("The test transcription ended without an answer: the file is damaged, or this computer cannot run it. "
+                     "The model is not used.");
+    } else if (line.startsWith(QLatin1String("OK "))) {
+        o.ok = true;
+        o.text = line.mid(3);
+    } else {
+        o.error = tr("The model did not pass the test transcription: %1")
+                      .arg(line.startsWith(QLatin1String("ERROR ")) ? line.mid(6) : tr("no answer"));
+    }
+    return o;
+}
+
 void Check::start(const QString &program, const QString &modelFile, const QString &wavFile, int timeoutSeconds)
 {
-    if (m_process)
+    if (isRunning())
         return;
     m_cancelled = m_timedOut = false;
+#ifdef Q_OS_ANDROID
+    // Android (1.0): an app cannot start its own program again: the check runs in the program's service of a process of its
+    // own (ModelCheckService in AndroidManifest.xml, core/AsrCheck.h). The request goes into the app's folder "asr-check"; the
+    // service's process writes its process id ("pid") there, then the result ("result.json"), and ends.
+    Q_UNUSED(program)
+    m_service = true;
+    m_waited = 0;
+    m_dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/asr-check");
+    QDir(m_dir).removeRecursively();
+    QSaveFile req(m_dir + QStringLiteral("/request.json"));
+    const QByteArray bytes = QJsonDocument(QJsonObject{{QStringLiteral("model"), modelFile}, {QStringLiteral("wav"), wavFile}}).toJson();
+    if (!QDir().mkpath(m_dir) || !req.open(QIODevice::WriteOnly) || req.write(bytes) != bytes.size() || !req.commit()) {
+        Outcome o;
+        o.error = tr("The test transcription could not be started: its request could not be written into %1.").arg(m_dir);
+        QTimer::singleShot(0, this, [this, o] { end(o); });
+        return;
+    }
+    // (an older program for Android, without the service, has no such class: the call answers false)
+    const jboolean started = QJniObject::callStaticMethod<jboolean>("io/github/shelin_boop/quillbinder/ModelCheckService", "start",
+                                                                    "(Landroid/content/Context;)Z",
+                                                                    QNativeInterface::QAndroidApplication::context().object());
+    if (!started) {
+        m_service = false;
+        Outcome o;
+        o.error = tr("The test transcription could not be started: it needs a newer version of %1 for Android.")
+                      .arg(QCoreApplication::applicationName());
+        QTimer::singleShot(0, this, [this, o] { end(o); });
+        return;
+    }
+    m_poll = new QTimer(this);
+    m_poll->setInterval(300);
+    connect(m_poll, &QTimer::timeout, this, [this] { pollService(); });
+    m_poll->start();
+    QTimer::singleShot(timeoutSeconds * 1000, m_poll, [this] {
+        if (m_service) {
+            m_timedOut = true;
+            stopService();
+            finishService(QString(), true);
+        }
+    });
+    return;
+#endif
     m_process = new QProcess(this);
     m_process->setProcessChannelMode(QProcess::SeparateChannels);
     // TRANSCRIPTION-13: what the engine writes to the error output is of no use here (a crafted file can make it very long)
@@ -168,29 +242,12 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
     m_process->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= BELOW_NORMAL_PRIORITY_CLASS; });
 #endif
     connect(m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
-        Outcome o;
         const QString out = QString::fromUtf8(m_process->readAllStandardOutput());
         QString line;
         for (const QString &l : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
             if (l.startsWith(QLatin1String("OK ")) || l.startsWith(QLatin1String("ERROR ")))
                 line = l.trimmed();
-        if (m_cancelled) {
-            o.error = tr("The check was stopped.");
-        } else if (m_timedOut) {
-            o.error = tr("The test transcription took too long: the model is not used.");
-        } else if (status != QProcess::NormalExit || (line.isEmpty() && code != 0)) {
-            // no answer: the process ended on the file (a crash, or the system stopped it for lack of memory)
-            o.crashed = true;
-            o.error = tr("The test transcription ended without an answer: the file is damaged, or this computer cannot run it. "
-                         "The model is not used.");
-        } else if (line.startsWith(QLatin1String("OK "))) {
-            o.ok = true;
-            o.text = line.mid(3);
-        } else {
-            o.error = tr("The model did not pass the test transcription: %1")
-                          .arg(line.startsWith(QLatin1String("ERROR ")) ? line.mid(6) : tr("no answer"));
-        }
-        end(o);
+        end(outcomeOf(line, status != QProcess::NormalExit || (line.isEmpty() && code != 0)));
     });
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
         if (e != QProcess::FailedToStart)
@@ -211,10 +268,86 @@ void Check::start(const QString &program, const QString &modelFile, const QStrin
 
 void Check::cancel()
 {
+    if (m_service) {
+        m_cancelled = true;
+        stopService();
+        finishService(QString(), true);
+        return;
+    }
     if (m_process && m_process->state() != QProcess::NotRunning) {
         m_cancelled = true;
         m_process->kill();
     }
+}
+
+Check::ServiceState Check::serviceState(const QString &dir, qint64 waitedMs, QString *line)
+{
+    const auto result = [&]() -> bool {
+        QFile f(dir + QStringLiteral("/result.json"));
+        if (!f.open(QIODevice::ReadOnly))
+            return false;
+        if (line)
+            *line = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("line")).toString();
+        return true;
+    };
+    if (result())
+        return ServiceState::Result;
+    QFile pidFile(dir + QStringLiteral("/pid"));
+    if (!pidFile.open(QIODevice::ReadOnly))
+        return waitedMs > 60000 ? ServiceState::NotStarted : ServiceState::Running;
+    const qint64 pid = pidFile.readAll().trimmed().toLongLong();
+#ifdef Q_OS_UNIX
+    if (pid > 0 && ::kill(pid_t(pid), 0) != 0 && errno == ESRCH)
+        // (a result written in the last moment is taken all the same)
+        return result() ? ServiceState::Result : ServiceState::Ended;
+#else
+    Q_UNUSED(pid)
+#endif
+    return ServiceState::Running;
+}
+
+void Check::pollService()
+{
+    m_waited += m_poll ? m_poll->interval() : 300;
+    QString line;
+    switch (serviceState(m_dir, m_waited, &line)) {
+    case ServiceState::Running:
+        return;
+    case ServiceState::Result:
+        stopService();
+        finishService(line, line.isEmpty());
+        return;
+    case ServiceState::Ended:
+        stopService();
+        finishService(QString(), true);
+        return;
+    case ServiceState::NotStarted: {
+        stopService();
+        Outcome o;
+        o.error = tr("The test transcription could not be started on this tablet (its service did not start).");
+        end(o);
+        return;
+    }
+    }
+}
+
+void Check::stopService()
+{
+#ifdef Q_OS_ANDROID
+    QFile pidFile(m_dir + QStringLiteral("/pid"));
+    if (pidFile.open(QIODevice::ReadOnly)) {
+        const qint64 pid = pidFile.readAll().trimmed().toLongLong();
+        if (pid > 0 && pid != QCoreApplication::applicationPid())
+            ::kill(pid_t(pid), SIGKILL);   // (a process of the same app: allowed)
+    }
+    QJniObject::callStaticMethod<void>("io/github/shelin_boop/quillbinder/ModelCheckService", "stop",
+                                       "(Landroid/content/Context;)V", QNativeInterface::QAndroidApplication::context().object());
+#endif
+}
+
+void Check::finishService(const QString &line, bool ended)
+{
+    end(outcomeOf(line, ended));
 }
 
 void Check::end(const Outcome &outcome)
@@ -223,6 +356,12 @@ void Check::end(const Outcome &outcome)
     m_process = nullptr;
     if (p)
         p->deleteLater();
+    m_service = false;
+    if (m_poll) {
+        m_poll->stop();
+        m_poll->deleteLater();
+        m_poll = nullptr;
+    }
     emit finished(outcome);
 }
 
@@ -342,16 +481,6 @@ void TranscriptionModelWindow::chooseFile(const QString &file)
     if (m_check->isRunning())
         return;
     m_candidate = file;
-#ifdef Q_OS_ANDROID
-    // the Android program cannot start a second process of itself: no check, so no model of one's own
-    {
-        const QString msg = tr("A model file of your own is not supported on Android: the check needs a second process of the program. "
-                               "The model in use stays.");
-        m_message->setText(msg);
-        emit checkFinished(false, msg);
-        return;
-    }
-#endif
     const transcriptionmodel::Header h = transcriptionmodel::readHeader(file);
     if (!h.ok) {
         const QString msg = tr("%1 is not used: %2").arg(QFileInfo(file).fileName(), h.error) + QLatin1Char(' ') + tr("The model in use stays.");

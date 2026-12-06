@@ -123,8 +123,11 @@ void MainWindow::capturePaneSizes()
     }
     if (main.size() == 2 && !m_sideSplit->isHidden()) {
         const int ei = m_uprightEditorFirst ? 0 : 1, si = 1 - ei;
-        if (main[ei] > 0 && main[si] > 0)
+        if (main[ei] > 0 && main[si] > 0) {
             m_uprightEditorShare = qBound(0.1, double(main[ei]) / (main[ei] + main[si]), 0.9);
+            m_uprightSideHeight = main[si];
+            m_uprightSizeAt = size();
+        }
     }
     const QList<int> side = m_sideSplit->sizes();
     if (side.size() == 2 && !m_binder->isHidden() && !m_inspector->isHidden() && side[0] > 0 && side[1] > 0) {
@@ -148,7 +151,13 @@ void MainWindow::applyPaneSizes()
     }
     // pixels of the splitters' present size (a size that does not add up to the splitter's is not taken as shares)
     const int h = m_mainSplit->height() > 200 ? m_mainSplit->height() - m_mainSplit->handleWidth() : 1000;
-    const int ew = int(m_uprightEditorShare * h), sw = h - ew;
+    int sw = h - int(m_uprightEditorShare * h);
+    // F1 (S-S01 on the tablet): the window as it was when the sizes were taken (the small interface switched off again): the
+    // side row's own height. The toolbars come back after this (on a tablet a row of them is fitted later) and take their
+    // height from the editor's row, which stretches; a share of the height before them gave the side row 17 px too many.
+    if (m_uprightSideHeight > 0 && size() == m_uprightSizeAt && m_uprightSideHeight < h - 100)
+        sw = m_uprightSideHeight;
+    const int ew = h - sw;
     m_mainSplit->setSizes(m_uprightEditorFirst ? QList<int>{ew, sw} : QList<int>{sw, ew});
     const int total = m_sideSplit->width() > 200 ? m_sideSplit->width() - m_sideSplit->handleWidth() : 1000;
     const int bw = int(m_uprightBinderShare * total), iw = total - bw;

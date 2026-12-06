@@ -28,6 +28,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileDialog>
+#include <QInputDialog>
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QMenu>
@@ -132,8 +133,36 @@ static QString g_dialogShot;         // a screenshot name for the next dialog
 static QString g_filterToSelect;     // the file type to choose before accepting (a part of its name)
 
 // a save dialog of Qt: name it and accept
+#ifdef Q_OS_ANDROID
+// (Android: Save As asks for the format in a list of its own before its file dialog, as the tablet's file picker may offer no
+// file types: the format of the path is chosen there; a file dialog that comes without it is answered as before)
+static void formatFirst(int delayMs, const QString &path)
+{
+    QTimer::singleShot(delayMs, qApp, [path] {
+        if (auto *q = qobject_cast<QInputDialog *>(QApplication::activeModalWidget())) {
+            const bool scriv = path.endsWith(QLatin1String(".scriv"), Qt::CaseInsensitive);
+            for (const QString &item : q->comboBoxItems())
+                if (item.contains(scriv ? QLatin1String("*.scriv") : QLatin1String("*.qbx")))
+                    q->setTextValue(item);
+            q->accept();
+        }
+    });
+}
+#endif
+
+// (Android) the format's question comes before the file dialog: the file dialog and what follows it come this much later
+#ifdef Q_OS_ANDROID
+static constexpr int kFormatAsked = 700;
+#else
+static constexpr int kFormatAsked = 0;
+#endif
+
 static void saveDialog(int delayMs, const QString &path)
 {
+#ifdef Q_OS_ANDROID
+    formatFirst(delayMs, path);
+    delayMs += kFormatAsked;
+#endif
     withModal<QFileDialog>(delayMs, [path](QFileDialog *d) {
         g_filters = d->nameFilters().join(QLatin1String(" | "));
         auto *name = d->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"));
@@ -416,13 +445,19 @@ int main(int argc, char **argv)
         {
             const QString here = w.project()->folderPath();
             g_dialogShot = QStringLiteral("saveas-dialog");
-            withModal<QFileDialog>(400, [](QFileDialog *d) {
+#ifdef Q_OS_ANDROID
+            formatFirst(400, here + QStringLiteral(".qbx"));
+            const int at = 1100;
+#else
+            const int at = 400;
+#endif
+            withModal<QFileDialog>(at, [](QFileDialog *d) {
                 g_filters = d->nameFilters().join(QLatin1String(" | "));
                 shot(d, QStringLiteral("saveas-dialog"));
                 d->reject();
             });
             byKey(&w, "saveAs")->trigger();
-            settle(900);
+            settle(at + 500);
             g_dialogShot.clear();
             check(g_filters.contains(QStringLiteral("Scrivener 3 Project")) && g_filters.contains(QStringLiteral(".scriv"))
                       && g_filters.contains(QStringLiteral("Quillbinder Project")) && g_filters.contains(QStringLiteral(".qbx")),
@@ -489,16 +524,18 @@ int main(int argc, char **argv)
             QFile plainFile(copies + QStringLiteral("/Plain.scriv"));
             plainFile.open(QIODevice::WriteOnly);
             plainFile.close();
-            withModal<QMessageBox>(1000, [](QMessageBox *b) {
+            // (F1, item 158: on Android the replace question and the refusal come after the format's question; at 1 s the file
+            // dialog was still open there, and the helper closed it)
+            withModal<QMessageBox>(1000 + kFormatAsked, [](QMessageBox *b) {
                 if (QAbstractButton *y = b->button(QMessageBox::Yes))
                     y->click();
                 else
                     b->accept();
             });
-            answerBox(2000, &seen);
+            answerBox(2000 + kFormatAsked, &seen);
             saveDialog(500, copies + QStringLiteral("/Plain.scriv"));
             byKey(&w, "saveAs")->trigger();
-            settle(2800);
+            settle(2800 + kFormatAsked);
             check(w.project() == p && placeOf(w.project()) == place && seen.contains(QLatin1String("There is a file or folder with this name already")),
                   QStringLiteral("a name that exists (.scriv) is refused"), seen);
             seen.clear();

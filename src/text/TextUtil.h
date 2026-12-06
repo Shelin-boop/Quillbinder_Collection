@@ -17,11 +17,8 @@ namespace text {
 // number (the singular is used); Russian and Polish have a third form for 2 to 4 (22, 23 ... too): the translation of the
 // plural word may then carry two forms, "few|many" (Russian: "документа|документов"); with one form it is used for both.
 // the language code of the program ("en", "ru" ...), set by ui/Language.cpp: the rules follow it, not the system's locale
-inline QString &pluralLanguage()
-{
-    static QString code = QStringLiteral("en");
-    return code;
-}
+// (defined once in TextUtil.cpp: an inline function's object was each library's own on Android, where the suites are libraries)
+QString &pluralLanguage();
 
 inline QString pluralForm(int n, const QString &one, const QString &many)
 {

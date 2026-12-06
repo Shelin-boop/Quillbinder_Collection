@@ -9,7 +9,7 @@ target_compile_definitions(qb_ui_tests PRIVATE QB_TEST_PLUGIN_DIR="${CMAKE_BINAR
 
 # Page view and copyholders (QT_QPA_PLATFORM=offscreen ./qb_m6_tests <dir>)
 add_executable(qb_m6_tests m6_tests.cpp ${QB_RESOURCES_OBJECTS})
-target_link_libraries(qb_m6_tests PRIVATE qbui Qt6::Test)
+target_link_libraries(qb_m6_tests PRIVATE qbui Qt6::Test Qt6::GuiPrivate)   # (F1: QSystemLocale on Android, a private header of Qt Core)
 
 # Drag and drop, navigation, Quick Reference panels (QT_QPA_PLATFORM=offscreen ./qb_m7_tests <dir>;
 # under X11 also real mouse drags: xvfb-run -a -s "-screen 0 1920x1080x24" ./qb_m7_tests <dir>)
@@ -354,6 +354,9 @@ target_link_libraries(qb_v0930d_tests PRIVATE qbui Qt6::Test)
 # QB_README_SHOT=<file.png> makes the README picture of the welcome project)
 add_executable(qb_v0930e_tests v0930e_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0930e_tests PRIVATE qbui Qt6::Test)
+# (the repository's files from QB_TEST_SOURCE_DIR, which the Android suites' build points at the tablet's copy; Qt's
+# QT_TESTCASE_SOURCEDIR named the build machine's folder there)
+target_compile_definitions(qb_v0930e_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
 # 0.93.0, to-do item 25: File > Save As (the file type chooses the format) and the copies in File > Export
 # (xvfb-run -a ./qb_saveas_tests /tmp/shots)
@@ -463,7 +466,7 @@ add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe
                crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp crashsafe/cs_win0100.cpp
                crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp
                crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp
-               crashsafe/cs_android.cpp crashsafe/cs_zip.cpp
+               crashsafe/cs_android.cpp crashsafe/cs_android2.cpp crashsafe/cs_zip.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_include_directories(qb_crashsafe_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools)

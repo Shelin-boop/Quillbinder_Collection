@@ -30,10 +30,12 @@ EOF
 }
 fetch() {  # <url> <file> <sha256>
     local url=$1 file=$M/$2 sha=$3
-    if [ -f "$file" ] && [ "$(sha256sum "$file" | cut -d' ' -f1)" = "$sha" ]; then return 0; fi
+    # (Windows 0.100.0) the file on standard input: GNU sha256sum marks a name with backslashes (a Windows path) with a
+    # leading "\" in front of the checksum
+    if [ -f "$file" ] && [ "$(sha256sum < "$file" | cut -d' ' -f1)" = "$sha" ]; then return 0; fi
     rm -f "$file.part"
     curl -fsSL --retry 3 -o "$file.part" "$url" || { echo "DOWNLOAD FAILED $2 ($url)"; rm -f "$file.part"; exit 2; }
-    [ "$(sha256sum "$file.part" | cut -d' ' -f1)" = "$sha" ] || { echo "CHECKSUM FAILED $2"; rm -f "$file.part"; exit 2; }
+    [ "$(sha256sum < "$file.part" | cut -d' ' -f1)" = "$sha" ] || { echo "CHECKSUM FAILED $2"; rm -f "$file.part"; exit 2; }
     mv "$file.part" "$file"
 }
 for spec in "kokoro-en kokoro-en" "kokoro-de-victoria kokoro-de" "kokoro-de-martin kokoro-de" "qwen3-tts-1.7b-q8 qwen" \
@@ -59,7 +61,15 @@ run() {  # <suite> <env ...>
     local exe=$B/tests/qb_${s}_tests log=$SHOTS/$s.log
     [ -f "$exe.exe" ] && exe=$exe.exe   # (Windows 0.100.0: the same checks on a Windows machine, windows-system-test.yml)
     [ -x "$exe" ] || { echo "$s: no test program $exe"; failed=$((failed + 1)); return; }
-    env QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 "$@" timeout 3600 "$exe" "$SHOTS/$s" > "$log" 2>&1
+    # each suite with a data folder and a home of its own, as the full test gives them: on Windows the test programs are
+    # portable and shared their data folder beside them, so the Kokoro model that v0100i installs made v0100c's check
+    # "the engine but not the model" find a usable model
+    local h d
+    h=$(mktemp -d "${TMPDIR:-/tmp}/qbreal.XXXX")
+    d=$h/data
+    command -v cygpath > /dev/null && d=$(cygpath -m "$d")   # (a Windows program reads a Windows path)
+    env QT_QPA_PLATFORM=offscreen QB_NO_UPDATE_CHECK=1 QB_DATA_DIR="$d" HOME="$h" XDG_RUNTIME_DIR="$h" "$@" \
+        timeout 3600 "$exe" "$SHOTS/$s" > "$log" 2>&1
     local rc=$?
     echo "$s: rc=$rc, $(grep -c '^PASS' "$log") PASS, $(grep -c '^FAIL' "$log") FAIL, $(grep -c '^SKIP' "$log") SKIP; $(tail -n 1 "$log" | cut -c1-80)"
     grep -E '^(FAIL|SKIP)' "$log" | cut -c1-200 | head -12

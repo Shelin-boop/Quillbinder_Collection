@@ -7,6 +7,7 @@
 #include "ui/Layouts.h"
 #include "ui/Theme.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -19,6 +20,7 @@
 #include <QTemporaryDir>
 #endif
 #include <QTemporaryFile>
+#include <QTimeZone>
 #include <QUuid>
 
 #include <algorithm>
@@ -193,10 +195,20 @@ bool writeFileFor(const QString &file, const QString &name, const Content &c, QS
     if (bytes.isEmpty())
         return false;
     QDir().mkpath(QFileInfo(file).absolutePath());
+    const QFileInfo was(file);
+    const QDateTime wasChanged = was.exists() ? was.lastModified(QTimeZone::UTC) : QDateTime();
     if (!safesave::writeFile(file, bytes, &why)) {
         if (error)
             *error = QObject::tr("The file could not be written (%1). The file that was there is unchanged.").arg(why);
         return false;
+    }
+    // Qt keeps the INI files it has read and reads one again only when its size or its time of change differs: a file
+    // written again with the same size within one tick of the file system's clock (a rename by case, "work" to "Work")
+    // still gave the old content, so the new file's time is moved past the old one's
+    if (wasChanged.isValid() && QFileInfo(file).lastModified(QTimeZone::UTC) <= wasChanged) {
+        QFile f(file);
+        if (f.open(QIODevice::ReadWrite))
+            f.setFileTime(wasChanged.addMSecs(1), QFileDevice::FileModificationTime);
     }
     return true;
 }

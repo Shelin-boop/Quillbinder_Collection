@@ -132,7 +132,7 @@ void caseSA08()
     QObject *tool = nullptr;
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools())
         if (t->id() == QLatin1String("translation-proofreading"))
-            tool = dynamic_cast<QObject *>(t);
+            tool = toolObjectOf(t);
     if (!tool || !QFileInfo::exists(engineLib)) {
         note(QStringLiteral("SKIP  S-A08: the Translation Helper's plug-in or its stand-in engine is not built (tools/run-crashsafe.sh builds <build>/tp-st)"));
         return;

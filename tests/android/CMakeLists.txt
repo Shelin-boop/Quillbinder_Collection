@@ -19,7 +19,7 @@ set(QB_ST_SOURCES ${CMAKE_SOURCE_DIR}/tests/crashsafe_tests.cpp ${CS}/cs_plat.cp
   ${CS}/cs_sys_views.cpp ${CS}/cs_sys_more.cpp ${CS}/cs_sys_rest.cpp ${CS}/cs_usability.cpp ${CS}/cs_faults.cpp
   ${CS}/cs_roundtrip.cpp ${CS}/cs_audit.cpp ${CS}/cs_new090.cpp ${CS}/cs_enc099.cpp ${CS}/cs_new099.cpp ${CS}/cs_new099b.cpp
   ${CS}/cs_new099c.cpp ${CS}/cs_win0100.cpp ${CS}/cs_new099d.cpp ${CS}/cs_livesync.cpp ${CS}/cs_new0100.cpp
-  ${CS}/cs_new0100b.cpp ${CS}/cs_new0100c.cpp ${CS}/cs_android.cpp ${CS}/cs_zip.cpp)
+  ${CS}/cs_new0100b.cpp ${CS}/cs_new0100c.cpp ${CS}/cs_android.cpp ${CS}/cs_android2.cpp ${CS}/cs_zip.cpp)
 qt_add_executable(${QB_ST_APP}
   ${QB_ST_SOURCES} ${CS}/cs.h ${CS}/cs_plat.h
   ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp
@@ -46,6 +46,12 @@ set_target_properties(${QB_ST_APP} PROPERTIES
   QT_ANDROID_MIN_SDK_VERSION 28
   QT_ANDROID_TARGET_SDK_VERSION 36
   QT_ANDROID_COMPILE_SDK_VERSION 36)
+# Qt Multimedia, as the program's APK carries it (root CMakeLists.txt): the parts Speech Transcription and Media Playback need
+# it, and a part cannot bring Qt's own libraries into the app's library folder (without it the speech part installed but its
+# library did not load: S-R01, S-R05, S-R06, U-23)
+if(TARGET Qt6::Multimedia)
+  target_link_libraries(${QB_ST_APP} PRIVATE Qt6::Multimedia)
+endif()
 # the plug-ins the program's APK carries (root CMakeLists.txt, QB_APK_PLUGINS): the cases meet the same program
 if(QB_APK_PLUGINS)
   add_dependencies(${QB_ST_APP} ${QB_APK_PLUGINS})

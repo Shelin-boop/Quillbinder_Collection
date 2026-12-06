@@ -403,22 +403,16 @@ static void testMesh(const QString &tmp)
         // the higher one): the forged message is sent that way, so that it is read and not dropped as a duplicate
         Dev &to = t.B->deviceId() > t.C->deviceId() ? *t.B : *t.C;
         Dev &as = &to == t.B.get() ? *t.C : *t.B;
-#ifdef Q_OS_WIN
-        // (Windows 0.100.0) the mesh first settles there: a direct link that the checks above closed is dialled again, and a
-        // forged link that met that dial was closed as DUPLICATE before its message was read (Linux's timing is the other
-        // way round: there the wait made the forged link the duplicate)
+        // the mesh first settles: a direct link that the checks above closed is dialled again, and a forged link that met
+        // that dial was closed as DUPLICATE before its message was read (seen on Windows 0.100.0, and on GitHub's Linux
+        // machines now and then)
         waitFor([] { return false; }, 2000);
         waitFor([&] { return to.svc->directLinks(t.uuid).contains(as.deviceId()) && as.svc->directLinks(t.uuid).contains(to.deviceId()); }, 8000);
-#endif
         const auto before = to.svc->addressesOf(as.deviceId());
         QJsonObject rec{{"device", as.deviceId()}, {"name", as.name}, {"port", 9}, {"addrs", QJsonArray{"10.9.9.9"}}, {"at", double(QDateTime::currentSecsSinceEpoch() + 5000)}, {"sig", "AAAA"}};
-#ifdef Q_OS_WIN
-        // (Windows 0.100.0, full run 8) even after the settling a re-dial could still meet the forged link there: a forged
-        // link closed as DUPLICATE before its message was read is sent again (its message was not read, so it proves nothing)
+        // even after the settling a re-dial can still meet the forged link: a forged link closed as DUPLICATE before its
+        // message was read is sent again (its message was not read, so it proves nothing)
         const int tries = 4;
-#else
-        const int tries = 1;
-#endif
         TlsLink *l = nullptr;
         bool read = false;
         for (int attempt = 0; attempt < tries && !read; ++attempt) {
@@ -437,7 +431,7 @@ static void testMesh(const QString &tmp)
         for (const auto &a : after)
             bogus = bogus || a.first == QLatin1String("10.9.9.9") || a.second == 9;
         check(read && !bogus && after.size() >= before.size(), QStringLiteral("a presence message with a wrong signature teaches no address"),
-              QStringLiteral("read=%1 bogus=%2").arg(read).arg(bogus));
+              QStringLiteral("read=%1 bogus=%2 addresses %3 -> %4").arg(read).arg(bogus).arg(before.size()).arg(after.size()));
         delete l;
     }
     // member trust holds for the project whose signed list names the device: C hosts a second project that only the host shares

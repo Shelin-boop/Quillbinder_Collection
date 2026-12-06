@@ -5884,10 +5884,6 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>In gebruik: het standaardmodel, Whisper large-v3-turbo (8 bit).</translation>
     </message>
     <message>
-        <source>A model file of your own is not supported on Android: the check needs a second process of the program. The model in use stays.</source>
-        <translation>Een eigen modelbestand wordt op Android niet ondersteund: de controle heeft een tweede proces van het programma nodig. Het model dat in gebruik is, blijft.</translation>
-    </message>
-    <message>
         <source>The test recording of Speech Transcription is not there: switch on Speech Transcription first (Add-on Manager). The model in use stays.</source>
         <translation>De testopname van Spraaktranscriptie is er niet: zet eerst Spraaktranscriptie aan (Add-onbeheer). Het model dat in gebruik is, blijft.</translation>
     </message>
@@ -13710,10 +13706,6 @@ Je kunt dit later doen met Help &gt; Aan toepassingsmenu toevoegen.</translation
         <translation>&amp;Indexkaarten</translation>
     </message>
     <message>
-        <source>S&amp;mall Interface</source>
-        <translation>K&amp;leine interface</translation>
-    </message>
-    <message>
         <source>&amp;Navigate</source>
         <translation>&amp;Navigeren</translation>
     </message>
@@ -19107,6 +19099,10 @@ Doorgaan?</translation>
         <translation>%1 (%2), niet gedownload: %3</translation>
     </message>
     <message>
+        <source>%1, no dictionary on this device</source>
+        <translation>%1, geen woordenboek op dit apparaat</translation>
+    </message>
+    <message>
         <source>No dictionaries found</source>
         <translation>Geen woordenboeken gevonden</translation>
     </message>
@@ -23946,6 +23942,18 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>Het model schreef geen tekst voor de testopname.</translation>
     </message>
     <message>
+        <source>The folder for the test transcription cannot be made.</source>
+        <translation>De map voor de testtranscriptie kan niet worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription cannot be written.</source>
+        <translation>De opdracht voor de testtranscriptie kan niet worden geschreven.</translation>
+    </message>
+    <message>
+        <source>The request for the test transcription is not there.</source>
+        <translation>De opdracht voor de testtranscriptie is er niet.</translation>
+    </message>
+    <message>
         <source>The Kokoro engine is not installed.</source>
         <translation>De Kokoro-engine is niet geïnstalleerd.</translation>
     </message>
@@ -26966,8 +26974,20 @@ Status: %3</translation>
         <translation>geen antwoord</translation>
     </message>
     <message>
+        <source>The test transcription could not be started: its request could not be written into %1.</source>
+        <translation>De testtranscriptie kon niet worden gestart: de opdracht kon niet in %1 worden geschreven.</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started: it needs a newer version of %1 for Android.</source>
+        <translation>De testtranscriptie kon niet worden gestart: daarvoor is een nieuwere versie van %1 voor Android nodig.</translation>
+    </message>
+    <message>
         <source>The program could not be started for the test transcription: %1</source>
         <translation>Het programma kon niet worden gestart voor de testtranscriptie: %1</translation>
+    </message>
+    <message>
+        <source>The test transcription could not be started on this tablet (its service did not start).</source>
+        <translation>De testtranscriptie kon op deze tablet niet worden gestart (de dienst ervan startte niet).</translation>
     </message>
 </context>
 </TS>

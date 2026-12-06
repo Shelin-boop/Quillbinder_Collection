@@ -247,21 +247,33 @@ void reportPreviousEnds()
                                                 pkg.object<jstring>(), jint(0), jint(5));
     if (!list.isValid())
         return;
-    // the newest end already looked at
+    // the ends already looked at (F1: by their keys, not by the newest time: a record that came in late was lost)
     const QString seenFile = QDir(QString::fromLocal8Bit(g_dir)).filePath(QStringLiteral(".exits-seen"));
     QFile seen(seenFile);
-    const qint64 seenUntil = seen.open(QIODevice::ReadOnly) ? seen.readAll().trimmed().toLongLong() : 0;
+    QStringList seenKeys = seen.open(QIODevice::ReadOnly) ? QString::fromUtf8(seen.readAll()).split(QLatin1Char('\n')) : QStringList();
     seen.close();
-    qint64 newest = seenUntil;
+    const QStringList before = seenKeys;
     const int n = list.callMethod<jint>("size");
+    QList<QJniObject> infos;
+    QList<ExitRecord> records;
     for (int i = 0; i < n; ++i) {
         const QJniObject info = list.callObjectMethod("get", "(I)Ljava/lang/Object;", jint(i));
+        ExitRecord r;
+        r.pid = info.callMethod<jint>("getPid");
+        r.timestamp = info.callMethod<jlong>("getTimestamp");
+        infos << info;
+        records << r;
+    }
+    const QList<int> fresh = newExitRecords(records, &seenKeys);
+    QStringList told;
+    for (int i : fresh) {
+        const QJniObject &info = infos.at(i);
         const jint reason = info.callMethod<jint>("getReason");
-        const qint64 when = info.callMethod<jlong>("getTimestamp");
-        const jint pid = info.callMethod<jint>("getPid");
-        newest = qMax(newest, when);
+        const qint64 when = records.at(i).timestamp;
+        const jint pid = jint(records.at(i).pid);
+        told << QStringLiteral("%1 (reason %2)").arg(pid).arg(reason);
         // REASON_CRASH 4 (Java), REASON_CRASH_NATIVE 5, REASON_ANR 6
-        if (when <= seenUntil || (reason != 4 && reason != 5 && reason != 6))
+        if (reason != 4 && reason != 5 && reason != 6)
             continue;
         const qint64 secs = when / 1000;
         bool named = false;
@@ -302,8 +314,10 @@ void reportPreviousEnds()
         }
         out.write(text);
     }
-    if (newest > seenUntil && seen.open(QIODevice::WriteOnly | QIODevice::Truncate))
-        seen.write(QByteArray::number(newest));
+    qInfo("crash guard: Android's record of the last ends: %d, new: %s", int(n),
+          told.isEmpty() ? "none" : qPrintable(told.join(QStringLiteral(", "))));
+    if (seenKeys != before && seen.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        seen.write(seenKeys.join(QLatin1Char('\n')).toUtf8());
 }
 
 } // namespace

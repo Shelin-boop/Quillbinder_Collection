@@ -36,6 +36,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QDomDocument>
@@ -724,6 +725,10 @@ static void uiChecks()
     // platform has no drag and drop, so this runs in the X11 run)
     if (QGuiApplication::platformName() == QLatin1String("offscreen")) {
         info(QStringLiteral("(drag and drop in the list: checked in the X11 run)"));
+    } else if (QGuiApplication::platformName() == QLatin1String("android")) {
+        // F1 (item 158): a drag on the tablet is not driven by the test's mouse events (the run of 4e24a5b: nothing moved), as
+        // the offscreen platform has none; the move itself is the same code as above
+        std::printf("SKIP  drag and drop in the list: a drag on Android is not driven by a test's mouse events\n");
     } else if (QTreeWidgetItem *bi = treeItem(panel->tree(), QStringLiteral("Brookmere")); bi && ai) {
         QWidget *vp = panel->tree()->viewport();
         const QPoint from = panel->tree()->visualItemRect(bi).center();
@@ -1109,8 +1114,19 @@ static void unreadableFileChecks()
         std::memcpy(addr.sun_path, pb.constData(), size_t(pb.size()));
         made = ::bind(sock, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;
     }
-    check(made && QFileInfo::exists(path) && !QFileInfo(path).isFile(), QStringLiteral("(the text file was replaced by one that cannot be read)"),
-          path);
+    bool unreadable = made && QFileInfo::exists(path) && !QFileInfo(path).isFile();
+    bool byPermissions = false;   // (the file without read permission, below)
+    if (!made && ::getuid() != 0) {
+        byPermissions = true;
+        // (a socket's address holds 108 bytes: a longer path, as a tablet's app folder gives, cannot be bound) a file without
+        // read permission, which a normal user cannot read either
+        QFile f(path);
+        made = f.open(QIODevice::WriteOnly) && f.write("A text that cannot be read.") > 0;
+        f.close();
+        made = made && QFile::setPermissions(path, QFileDevice::WriteOwner);
+        unreadable = made && QFileInfo::exists(path) && !QFile(path).open(QIODevice::ReadOnly);
+    }
+    check(unreadable, QStringLiteral("(the text file was replaced by one that cannot be read)"), path);
 
     auto *w = new MainWindow;
     w->resize(1200, 800);
@@ -1134,13 +1150,25 @@ static void unreadableFileChecks()
           QStringLiteral("editor %1, read-only %2, unreadable %3").arg(ed ? 1 : 0).arg(ed && ed->isReadOnly()).arg(q && q->docs()->isUnreadable(id)));
     shot(w, QStringLiteral("v020-12-unreadable"));
     // even a change made by other means is not written over the file
+    const QFileInfo unreadableBefore(path);
+    const QDateTime unreadableTime = unreadableBefore.lastModified();
+    const qint64 unreadableSize = unreadableBefore.size();
+    const QFileDevice::Permissions unreadablePerms = unreadableBefore.permissions();
     if (q) {
         QTextCursor c(q->docs()->text(id));
         c.insertText(QStringLiteral("typed over "));
         q->save(&err);
     }
-    check(QFileInfo::exists(path) && !QFileInfo(path).isFile(),
-          QStringLiteral("... saving the project does not replace the file (before 0.20 the empty text was saved over it)"));
+    // (the file without read permission, F1 on a tablet: the same file, untouched: its size, time and permissions; a file put in
+    // its place would have the permissions of a new file)
+    QFileInfo unreadableAfter(path);
+    unreadableAfter.refresh();
+    check(byPermissions ? (unreadableAfter.exists() && unreadableAfter.size() == unreadableSize && unreadableAfter.lastModified() == unreadableTime
+                           && unreadableAfter.permissions() == unreadablePerms)
+                        : (QFileInfo::exists(path) && !QFileInfo(path).isFile()),
+          QStringLiteral("... saving the project does not replace the file (before 0.20 the empty text was saved over it)"),
+          QStringLiteral("size %1 -> %2, permissions %3 -> %4").arg(unreadableSize).arg(unreadableAfter.size())
+              .arg(int(unreadablePerms), 0, 16).arg(int(unreadableAfter.permissions()), 0, 16));
     // another document still saves
     BinderItem *road = q ? q->model()->createItem(q->draft(), -1, ItemType::Text, QStringLiteral("Road")) : nullptr;
     if (road) {
@@ -1196,6 +1224,10 @@ static void backupChecks()
         info(QStringLiteral("(backup of 4.3 GB: %1 s, %2 MB)").arg(t.elapsed() / 1000.0, 0, 'f', 1).arg(QFileInfo(out).size() / 1e6, 0, 'f', 1));
         check(ok && QFile::exists(out) && ZipWriter::verify(out, &err) >= 0,
               QStringLiteral("a backup with a file over 4 GiB is written and checked (Zip64)"), err);
+#ifdef Q_OS_ANDROID
+        // (F1, item 158) a second, independent reader of the Zip64 file is Python's, which an app cannot start
+        std::printf("SKIP  Python's zipfile cannot be started by an app (the program's own check above read the file)\n");
+#else
         QProcess py;
         py.start(QStringLiteral("python3"),
                  {QStringLiteral("-I"), QStringLiteral("-c"),
@@ -1209,6 +1241,7 @@ static void backupChecks()
         check(res == QLatin1String("4300000000 start end None"),
               QStringLiteral("... Python's zipfile reads it: size 4,300,000,000 bytes, first and last bytes right, no CRC error"),
               res + QLatin1Char(' ') + QString::fromUtf8(py.readAllStandardError()).right(400));
+#endif
         QFile::remove(big);
         QFile::remove(out);
     }
@@ -1325,11 +1358,16 @@ static void scrivenerChecks()
     // the backup holds the working copy (objects, keywords ...) next to the .scriv
     QString out;
     const bool bok = backup::backupProject(p, dir.path() + QLatin1String("/bak"), 0, &out, &err);
+#ifdef Q_OS_ANDROID
+    // (F1, item 158: an app cannot start Python; the program's own reader lists the entries there)
+    const QString listing = ZipReader(out).fileNames().join(QLatin1Char('\n'));
+#else
     QProcess py;
     py.start(QStringLiteral("python3"), {QStringLiteral("-I"), QStringLiteral("-c"),
                                          QStringLiteral("import sys,zipfile\nfor n in zipfile.ZipFile(sys.argv[1]).namelist(): print(n)"), out});
     py.waitForFinished(60000);
     const QString listing = QString::fromUtf8(py.readAllStandardOutput());
+#endif
     check(bok && listing.contains(QLatin1String("Harbor.scriv/")) && listing.contains(QLatin1String(" - working copy of Quillbinder/"))
               && listing.contains(QLatin1String("/objects/characters/")),
           QStringLiteral("a backup of a Scrivener-format project has the .scriv and the working copy (with its objects)"),

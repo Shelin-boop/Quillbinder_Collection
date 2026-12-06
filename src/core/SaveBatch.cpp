@@ -22,6 +22,7 @@
 #include <QMutexLocker>
 #include <QObject>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSet>
 
 #ifdef Q_OS_UNIX
@@ -65,6 +66,8 @@ QByteArray shaOf(const QByteArray &data) { return QCryptographicHash::hash(data,
 QSet<quint64> g_noFolderSync;  // devices whose folders cannot be synced (probeFolderSync)
 QMutex g_noFolderSyncLock;     // read by a backup's worker thread (syncDir), written by a project that opens meanwhile
 QSet<QString> g_unsynced;      // folders whose checked sync failed and has not worked since
+QMutex g_unsyncedLock;         // (the autosave's writer thread and a save in the window's thread)
+std::function<void()> g_writeHold; // (for the checks) Batch::setWriteHold
 
 // Why "cannot sync" counts as success and a real error does not: docs/design-decisions.md, entry 2.
 bool cannotSync(int e)
@@ -171,6 +174,38 @@ bool writeSyncedImpl(const QString &path, const QByteArray &data, const QString 
             *error = QObject::tr("Cannot write %1: %2")
                          .arg(QDir::toNativeSeparators(path),
                               why.isEmpty() || why == QLatin1String("Unknown error") ? QObject::tr("the disk may be full") : why);
+        return false;
+    }
+    return true;
+}
+
+// the journal written in the writer thread: replaced in one step and synced, as safesave::writeFile does for a file that is
+// neither captured nor encrypted (the save checked both in the window's thread before it started the writer)
+bool writeJournalPlain(const QString &path, const QByteArray &data, QString *error)
+{
+    QSaveFile f(path);
+    errno = 0;
+    bool ok = f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.flush();
+    int number = ok ? 0 : errno;
+#ifdef Q_OS_UNIX
+    if (ok && ::fsync(f.handle()) != 0 && errno != EINVAL && errno != ENOTSUP && errno != EOPNOTSUPP && errno != ENOSYS) {
+        number = errno;
+        ok = false;
+    }
+#elif defined(Q_OS_WIN)
+    if (ok && ::_commit(f.handle()) != 0)
+        ok = false;
+#endif
+    if (!ok) {
+        failure::noteErrno(number);
+        if (error)
+            *error = f.errorString();
+        f.cancelWriting();
+        return false;
+    }
+    if (!f.commit()) {
+        if (error)
+            *error = f.errorString();
         return false;
     }
     return true;
@@ -388,10 +423,17 @@ bool Batch::stageImpl(const QString &target, const QByteArray &data, const QStri
         }
         item.sha = shaOfFile(item.staged);
         item.size = QFileInfo(item.staged).size();
+    } else if (m_inMemory && source.isEmpty()) {
+        // (the autosave: written by writeFiles(), in the writer thread)
+        item.data = onDisk;
+        item.pending = true;
+        item.existed = exists;
+        if (exists)
+            item.perms = QFile::permissions(target);
     } else if (!writeSyncedImpl(item.staged, onDisk, source, error)) {
         return false;
     }
-    if (exists)
+    if (exists && !item.pending)
         QFile::setPermissions(item.staged, QFile::permissions(target));
     for (Item &i : m_items)
         if (i.target == target) {
@@ -416,8 +458,45 @@ void Batch::afterPlaced(std::function<void()> placed)
 
 bool Batch::commit(QString *error)
 {
-    if (m_done)
-        return true;
+    writeFiles();
+    return finishCommit(error);
+}
+
+void Batch::setWriteHold(std::function<void()> hold) { g_writeHold = std::move(hold); }
+
+// Everything here touches files only: it runs in the window's thread (commit) or in the autosave's writer thread
+// (design decision 10). Its result goes to finishCommit() through the members.
+void Batch::writeFiles()
+{
+    m_wrote = true;
+    m_writeOk = false;
+    m_writeError.clear();
+    auto failed = [this](const QString &why) {
+        m_writeError = why;
+        m_writeKind = failure::last();
+    };
+    if (m_done) {
+        m_writeOk = true;
+        return;
+    }
+    if (g_writeHold)
+        g_writeHold();
+    // the waiting files kept in memory (setInMemory) are written and synced first
+    for (Item &i : m_items) {
+        if (!i.pending)
+            continue;
+        QString why;
+        QDir().mkpath(QFileInfo(i.target).absolutePath());
+        if (!writeSyncedImpl(i.staged, i.data, QString(), &why)) {
+            drop();
+            failed(why);
+            return;
+        }
+        if (i.existed)
+            QFile::setPermissions(i.staged, i.perms);
+        i.pending = false;
+        i.data = QByteArray();
+    }
     bool journal = false;
     if (m_items.size() >= 2) {
         QJsonArray files;
@@ -453,33 +532,32 @@ bool Batch::commit(QString *error)
                 int n = 0;
                 if (!syncFolder(d, &n)) { // 0.93.0: nothing is replaced yet: a clean failure
                     failure::noteErrno(n);
-                    if (error)
-                        *error = QObject::tr("The drive reported an error when the folder %1 was synced (%2). Nothing was "
-                                             "changed.")
-                                     .arg(QDir::toNativeSeparators(d), QString::fromLocal8Bit(std::strerror(n)));
                     drop();
-                    return false;
+                    failed(QObject::tr("The drive reported an error when the folder %1 was synced (%2). Nothing was "
+                                       "changed.")
+                               .arg(QDir::toNativeSeparators(d), QString::fromLocal8Bit(std::strerror(n))));
+                    return;
                 }
             }
         }
         QString why;
-        if (!safesave::writeFile(m_journal, QJsonDocument(root).toJson(), &why)) {
-            if (error)
-                *error = QObject::tr("The save could not be started (its journal was not written): %1").arg(why);
+        // (in the writer thread: no capture and no encryption apply to the journal, which the save checked)
+        const QByteArray journalBytes = QJsonDocument(root).toJson();
+        if (!(m_inMemory ? writeJournalPlain(m_journal, journalBytes, &why) : safesave::writeFile(m_journal, journalBytes, &why))) {
             drop();
-            return false;
+            failed(QObject::tr("The save could not be started (its journal was not written): %1").arg(why));
+            return;
         }
         {
             int n = 0;
             if (!syncFolder(QFileInfo(m_journal).absolutePath(), &n)) {
                 QFile::remove(m_journal);
                 failure::noteErrno(n);
-                if (error)
-                    *error = QObject::tr("The drive reported an error when the folder %1 was synced (%2). Nothing was "
-                                         "changed.")
-                                 .arg(QDir::toNativeSeparators(QFileInfo(m_journal).absolutePath()), QString::fromLocal8Bit(std::strerror(n)));
                 drop();
-                return false;
+                failed(QObject::tr("The drive reported an error when the folder %1 was synced (%2). Nothing was "
+                                   "changed.")
+                           .arg(QDir::toNativeSeparators(QFileInfo(m_journal).absolutePath()), QString::fromLocal8Bit(std::strerror(n))));
+                return;
             }
         }
         journal = true;
@@ -488,57 +566,41 @@ bool Batch::commit(QString *error)
     QSet<QString> dirs;
     for (const Item &i : std::as_const(m_items)) {
         if (!replace(i.staged, i.target)) {
-            if (error)
-                *error = journal ? QObject::tr("%1 could not be put in place; the journal of the save keeps it, and the "
-                                               "next save or opening finishes it.")
-                                       .arg(QDir::toNativeSeparators(i.target))
-                                 : QObject::tr("%1 could not be put in place.").arg(QDir::toNativeSeparators(i.target));
+            const QString why = journal ? QObject::tr("%1 could not be put in place; the journal of the save keeps it, and the "
+                                                      "next save or opening finishes it.")
+                                              .arg(QDir::toNativeSeparators(i.target))
+                                        : QObject::tr("%1 could not be put in place.").arg(QDir::toNativeSeparators(i.target));
             if (!journal)
                 drop();
             else
                 m_done = true; // the temporary files stay for recover()
-            return false;
+            failed(why);
+            return;
         }
         dirs.insert(QFileInfo(i.target).absolutePath());
     }
-    // 0.99.0 (Live Sync): the files captured for a follower become one change set now that the save is complete
-    // (closed when this commit ends, after the follow-up steps, which may remove a file of the other storage format)
-    struct CloseSet {
-        collab::Follower *f;
-        ~CloseSet()
-        {
-            if (f)
-                f->capture().flush();
-        }
-    } closeSet{nullptr};
-    if (m_follower && !m_captured.isEmpty()) {
-        const QList<collab::FileChange> files = m_captured;
-        m_captured.clear();
-        m_follower->capture().add(files);
-        closeSet.f = m_follower;
-    }
-    // 0.93.0: every file is in place: what records that (stamps, what was read, sha) runs now, whatever the sync says
+    // 0.93.0: every file is in place: what records that (stamps, what was read, sha) runs in finishCommit(), whatever
+    // the sync says
     m_placedAll = true;
-    {
-        const auto steps = m_placedSteps;
-        m_placedSteps.clear();
-        for (const auto &f : steps)
-            f();
-    }
     // 0.93.0: a folder that the drive could not sync (EIO and the like) keeps the journal: the files are in place, but
     // the drive has not said that they are safe. The save counts as failed (the changes stay marked as not saved) and
     // the next save or opening finishes it from the journal. Folders whose sync failed before are synced again at every
     // commit, also one with nothing to write: no "saved" without a checked sync.
     QSet<QString> toSync = dirs;
     const QString root = QDir::cleanPath(QFileInfo(m_folder).absoluteFilePath());
-    for (const QString &d : std::as_const(g_unsynced))
-        if (QDir::cleanPath(d) == root || QDir::cleanPath(d).startsWith(root + QLatin1Char('/')))
-            toSync.insert(d);
+    {
+        QMutexLocker lock(&g_unsyncedLock);
+        for (const QString &d : std::as_const(g_unsynced))
+            if (QDir::cleanPath(d) == root || QDir::cleanPath(d).startsWith(root + QLatin1Char('/')))
+                toSync.insert(d);
+    }
     int syncNumber = 0;
     QString syncedFolder;
     for (const QString &d : std::as_const(toSync)) {
         int n = 0;
-        if (syncFolder(d, &n)) {
+        const bool synced = syncFolder(d, &n);
+        QMutexLocker lock(&g_unsyncedLock);
+        if (synced) {
             g_unsynced.remove(d);
         } else {
             g_unsynced.insert(d);
@@ -550,16 +612,14 @@ bool Batch::commit(QString *error)
     }
     if (!syncedFolder.isEmpty()) {
         failure::noteErrno(syncNumber);
-        if (error)
-            *error = QObject::tr("The drive reported an error when the folder %1 was synced (%2). The files of this save may "
-                                 "not have reached the disk safely.%3")
-                         .arg(QDir::toNativeSeparators(syncedFolder), QString::fromLocal8Bit(std::strerror(syncNumber)),
-                              journal ? QLatin1Char(' ') + QObject::tr("The journal of the save is kept, and the next save or "
-                                                                       "opening finishes it.")
-                                      : QString());
-        m_after.clear();
         m_done = true; // the journal (if any) and nothing else stays
-        return false;
+        failed(QObject::tr("The drive reported an error when the folder %1 was synced (%2). The files of this save may "
+                           "not have reached the disk safely.%3")
+                   .arg(QDir::toNativeSeparators(syncedFolder), QString::fromLocal8Bit(std::strerror(syncNumber)),
+                        journal ? QLatin1Char(' ') + QObject::tr("The journal of the save is kept, and the next save or "
+                                                                 "opening finishes it.")
+                                : QString()));
+        return;
     }
     if (journal) {
         QFile::remove(m_journal);
@@ -567,10 +627,50 @@ bool Batch::commit(QString *error)
         m_journalWritten = false;
     }
     m_done = true;
+    m_writeOk = true;
+    m_writeKind = failure::last();
+}
+
+bool Batch::finishCommit(QString *error, bool counts)
+{
+    if (!m_wrote)
+        writeFiles();
+    m_wrote = false;
+    failure::note(m_writeKind); // (the kind the writer thread noted, for the save that tells the failure)
+    // 0.99.0 (Live Sync): the files captured for a follower become one change set now that the save is complete
+    // (closed when this commit ends, after the follow-up steps, which may remove a file of the other storage format)
+    struct CloseSet {
+        collab::Follower *f;
+        ~CloseSet()
+        {
+            if (f)
+                f->capture().flush();
+        }
+    } closeSet{nullptr};
+    if (m_placedAll && m_follower && !m_captured.isEmpty()) {
+        const QList<collab::FileChange> files = m_captured;
+        m_captured.clear();
+        m_follower->capture().add(files);
+        closeSet.f = m_follower;
+    }
+    // 0.93.0: every file is in place: what records that (stamps, what was read, sha) runs now, whatever the sync said
+    if (m_placedAll) {
+        const auto steps = m_placedSteps;
+        m_placedSteps.clear();
+        for (const auto &f : steps)
+            f();
+    }
+    if (!m_writeOk) {
+        if (error)
+            *error = m_writeError;
+        m_after.clear();
+        return false;
+    }
     const auto steps = m_after;
     m_after.clear();
-    for (const auto &f : steps)
-        f();
+    if (counts)
+        for (const auto &f : steps)
+            f();
     return true;
 }
 
@@ -587,6 +687,39 @@ void Batch::drop()
 }
 
 Batch *current() { return g_current; }
+
+namespace {
+struct Writer {
+    const void *key;
+    QString folder;
+    std::function<void()> wait;
+};
+QList<Writer> g_writers; // (window's thread only)
+} // namespace
+
+void addWriter(const void *key, const QString &folder, std::function<void()> wait)
+{
+    removeWriter(key);
+    g_writers << Writer{key, QDir::cleanPath(QFileInfo(folder).absoluteFilePath()), std::move(wait)};
+}
+
+void removeWriter(const void *key)
+{
+    for (int i = g_writers.size() - 1; i >= 0; --i)
+        if (g_writers.at(i).key == key)
+            g_writers.removeAt(i);
+}
+
+void waitForWrites(const QString &path)
+{
+    if (g_writers.isEmpty())
+        return;
+    const QString p = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+    const QList<Writer> now = g_writers;
+    for (const Writer &w : now)
+        if (p == w.folder || p.startsWith(w.folder + QLatin1Char('/')))
+            w.wait(); // (finishes that save; it removes itself)
+}
 
 Scope::Scope(Batch *b) : m_prev(g_current) { g_current = b; }
 Scope::~Scope() { g_current = m_prev; }
@@ -605,6 +738,9 @@ bool put(const QString &path, const QByteArray &data, QString *error, const QStr
         b->after(std::move(done));
         return true;
     }
+    // a file of a project whose automatic save writes in its own thread now: that write ends first, so that this newer
+    // content is not put in place before the older one
+    waitForWrites(path);
     QDir().mkpath(QFileInfo(path).absolutePath());
     QString why;
     if (!safesave::writeFile(path, data, &why)) {
@@ -856,11 +992,17 @@ Recovery recover(const QString &folder, const QString &journal, const QString &s
         // 0.93.0: while a folder still fails the checked sync, the journal stays (the files are in place, not yet safe)
         {
             const QString rootDir = QDir::cleanPath(QFileInfo(folder).absoluteFilePath());
-            for (const QString &d : QSet<QString>(g_unsynced)) {
+            QSet<QString> unsynced;
+            {
+                QMutexLocker lock(&g_unsyncedLock);
+                unsynced = g_unsynced;
+            }
+            for (const QString &d : std::as_const(unsynced)) {
                 if (!(QDir::cleanPath(d) == rootDir || QDir::cleanPath(d).startsWith(rootDir + QLatin1Char('/'))))
                     continue;
                 int n = 0;
                 if (syncFolder(d, &n)) {
+                    QMutexLocker lock(&g_unsyncedLock);
                     g_unsynced.remove(d);
                 } else {
                     r.syncFailed = QObject::tr("The drive still reports an error for the folder %1 (%2).")

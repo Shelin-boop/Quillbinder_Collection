@@ -592,6 +592,9 @@ jobs:
     # 0.70.0 (audit A S-03): the key is only here and in "sign-checksums": no third-party code runs in either
     needs: [version, build]
     runs-on: ubuntu-24.04
+    # (audit WINwinflow-1, for every system since 1.0) the keys can be kept in this environment, limited to main
+    # (GitHub's settings), as in the Windows workflows
+    environment: release
     timeout-minutes: 30
     defaults:
       run:
@@ -749,6 +752,9 @@ jobs:
     # end; the job "tests" runs beside it and reports)
     needs: [version, assemble]
     runs-on: ubuntu-24.04
+    # (audit WINwinflow-1, for every system since 1.0) the keys can be kept in this environment, limited to main
+    # (GitHub's settings), as in the Windows workflows
+    environment: release
     timeout-minutes: 30
     defaults:
       run:

@@ -580,7 +580,9 @@ struct Builder {
             flushEndnotes(c, m.options.footnotePlacement == 2 || m.options.footnotePlacement == 1);
         progress::tick();
         doc.documentLayout()->documentSize(); // lays out every block
+        progress::tick(); // (F1: a report after each step that takes long in one call: C-11 found 2.6 s without one on Windows)
         notes.documentLayout()->documentSize();
+        progress::tick();
     }
 };
 
@@ -857,6 +859,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
 
     Builder b(m, layoutDev, textW, textH);
     b.build();
+    progress::tick();
 
     // ------------------------------------------------ contents: how many pages
     QFont tocFont(m.fontFamily);
@@ -1255,7 +1258,8 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
         }
     }
     }
-    painter.end();
+    painter.end(); // the fonts go into the file, and it is written
+    progress::tick();
 
     // bookmarks of every heading
     int bi2 = 0;
@@ -1320,12 +1324,14 @@ bool writePdf(const Manuscript &m, const QString &path, QString *error, PdfRepor
     info.insert(QStringLiteral("Subject"), m.metadata.value(QStringLiteral("subject")));
     info.insert(QStringLiteral("Keywords"), m.metadata.value(QStringLiteral("keywords")));
     QString err;
+    progress::tick();
     if (!addPdfNavigationEx(path, pg.heightMm / 25.4 * 72.0, m.options.pdfBookmarks ? outline : QList<PdfOutlineItem>(), links,
                             info, &err)) {
         if (error)
             *error = err;
         return false;
     }
+    progress::tick();
     return true;
 }
 
