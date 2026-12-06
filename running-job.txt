@@ -1,8 +1,8 @@
-state: running
-system: all
-job: N1 the sync server script and its download button, the toolbar words (items 163, 165)
-branch: all/n1-server-toolbar
-chat: 2026-12-06 20:25
-started: 2026-12-06 20:31
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note:
+note: N1 ended 2026-12-06 22:33, merged as #43 (main 796ba46)
