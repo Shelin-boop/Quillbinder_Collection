@@ -23,6 +23,7 @@
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/SafeSave.h"
 #include "core/collab/ClientSession.h"
 #include "core/collab/HostSession.h"
 #include "core/collab/Manifest.h"
@@ -141,6 +142,18 @@ struct Win { // a window of the device's own service: a follower project and its
         project->docs()->text(docId)->setPlainText(text);
         QString err;
         return project->save(&err);
+    }
+    // item 170: a writing tool's data (ToolHost::setProjectData's file, a sticky note) written or removed as the program does it
+    bool setToolData(const QString &name, const QByteArray &json)
+    {
+        const QString path = project->folderPath() + QStringLiteral("/tooldata/sticky-notes/") + name + QStringLiteral(".json");
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QString err;
+        const bool ok = json.isEmpty() ? safesave::removeFile(path) : safesave::writeFile(path, json, &err);
+        if (!ok)
+            error = err.isEmpty() ? QStringLiteral("not removed") : err;
+        client->follower()->capture().flush();
+        return ok;
     }
 };
 
@@ -302,6 +315,12 @@ static QJsonObject obey(Device &d, const QString &tmp, const QJsonObject &o, boo
             return fail(QStringLiteral("the lock was not given"));
         if (!w->setText(doc, o.value(QStringLiteral("text")).toString()))
             return fail(QStringLiteral("the save failed"));
+    } else if (cmd == QLatin1String("tooldata")) {
+        Win *w = d.win(o.value(QStringLiteral("folder")).toString());
+        if (!w)
+            return fail(QStringLiteral("no window: ") + d.error);
+        if (!w->setToolData(o.value(QStringLiteral("name")).toString(), o.value(QStringLiteral("json")).toString().toUtf8()))
+            return fail(QStringLiteral("the tool's data was not written: ") + w->error);
     } else if (cmd == QLatin1String("quit")) {
         *quit = true;
     } else {
@@ -525,6 +544,26 @@ static int runConductor(const QString &tmp, bool local)
                   return got.contains(QStringLiteral("six seven eight"));
               }, 30000 * slow),
               QStringLiteral("this device's text reaches the far device's replica"), got.left(200));
+        // item 170: a sticky note (a writing tool's data in the project) goes both ways, and so does its removal
+        const QString note = QStringLiteral("0a1b2c3d-4e5f-6789-abcd-ef0123456789");
+        const QString notePath = QStringLiteral("/tooldata/sticky-notes/") + note + QStringLiteral(".json");
+        check(far.ok(order("tooldata", {{QStringLiteral("folder"), farReplica}, {QStringLiteral("name"), note},
+                                        {QStringLiteral("json"), QStringLiteral("{\"text\":\"a note from far away\"}")}}), 60000 * slow),
+              QStringLiteral("a window of the far device writes a sticky note"), far.lastError);
+        check(waitFor([&] { return readText(m.folder + notePath).contains(QStringLiteral("from far away")); }, 30000 * slow),
+              QStringLiteral("the far device's sticky note reaches the host's folder"), readText(m.folder + notePath).left(200));
+        check(mine->setToolData(note, "{\"text\":\"changed here\"}"), QStringLiteral("this device's window changes the note"), mine->error);
+        QString seen;
+        check(waitFor([&] {
+                  seen = far.call(order("read", {{QStringLiteral("path"), farReplica + notePath}})).value(QStringLiteral("text")).toString();
+                  return seen.contains(QStringLiteral("changed here"));
+              }, 30000 * slow),
+              QStringLiteral("the change reaches the far device's replica"), seen.left(200));
+        check(far.ok(order("tooldata", {{QStringLiteral("folder"), farReplica}, {QStringLiteral("name"), note}, {QStringLiteral("json"), QString()}}),
+                     60000 * slow),
+              QStringLiteral("a window of the far device removes the note"), far.lastError);
+        check(waitFor([&] { return !QFileInfo::exists(m.folder + notePath); }, 30000 * slow),
+              QStringLiteral("the removal reaches the host's folder"));
     }
 
     // ---- 3. the far device hosts, this one joins (this device's TLS client to the far device's server) and edits

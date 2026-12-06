@@ -483,6 +483,22 @@ Klik op een opmerking in de inspector om ernaartoe te springen. Klik er met de r
 
 Een klik op tekst met een opmerking opent de inspector met die opmerking. **Alt+klik** opent de opmerking of voetnoot in plaats daarvan in een klein venster bij de muis, waar je hem kunt lezen en wijzigen zonder de inspector; klik elders of druk op **Esc** om het te sluiten.
 
+### Plaknotities
+
+Plaknotities staan aan de linker- of rechterrand van de editor, naast je tekst: herinneringen, vragen aan jezelf, dingen om na te kijken. Je kunt nooit genoeg plaknotities hebben, dus alsjeblieft.
+
+- **Een nieuwe notitie**: **Invoegen > Plaknotitie...** (**Ctrl+Alt+J**) of de notitieknop in de kop van de editor, tussen terug en vooruit. Een kleine notitie volgt de aanwijzer aan de dichtstbijzijnde rand; klik waar ze moet komen. **Esc**, een rechtsklik of een klik buiten de editor beëindigt het plaatsen. Kies daarna in het kleine menu waar de notitie bij hoort:
+  - **Dit document**: de notitie is er zolang dit document alleen wordt getoond.
+  - **Het hele project**: de notitie is er naast elk document van het project.
+  - **Het programma (elk project)**: de notitie is er in elk project dat je op deze computer opent.
+  - **Een plek in de tekst**: de notitie blijft naast de regel waarnaast je klikte en volgt die terwijl je schrijft. Is de tekst rond die plek verdwenen, dan wacht de notitie bovenaan haar rand; de knopinfo zegt het.
+- **Lezen en schrijven**: laat de aanwijzer op een notitie rusten om haar te openen; klik erin om te schrijven. Tik op een tablet op een notitie om haar te openen en tik ergens anders om haar te sluiten. De vijf gekleurde vierkantjes geven de notitie haar kleur; het tandwiel wijzigt waar de notitie bij hoort, haar rand en haar hoogte; de prullenbak verwijdert haar.
+- **Weergave > Plaknotities tonen** verbergt alle notities een tijdje en toont ze weer.
+- **Venster > Plaknotities...** (of de lijstknop naast de notitieknop) toont de notities van het programma en die van het project met hun plek; **Document openen** toont het document waar een notitie bij hoort.
+- **Waar ze bewaard worden**: de notities van een document, van het project en van een plek in de tekst horen bij het project. Ze verhuizen en worden gekopieerd met het project, zitten in de back-ups, gaan met Live Sync naar de andere apparaten en worden versleuteld als het project versleuteld is. Een project in Scrivener-formaat bewaart ze bij de eigen gegevens van het programma voor dat project, zoals de Objecten. De notities van het programma staan in de instellingen van het programma op deze computer.
+- Plaknotities worden nooit gecompileerd of geëxporteerd.
+- Plaknotities zijn een onderdeel van het programma: **Help > Add-ons en updates > Add-onbeheer** kan ze uitschakelen. Ze nemen eenmaal de notities van de vroegere add-on Sticky Notes 1.2.1 over: die van het programma bij de eerste start, de andere wanneer hun project wordt geopend vanaf de plek waar de add-on het kende. Die add-on wordt niet meer geladen.
+
 ### Afbeeldingen en koppelingen
 
 - **Invoegen > Afbeelding uit bestand…** zet een afbeelding in de tekst; je kunt ook een afbeelding in de tekst slepen of er een plakken. Klik met de rechtermuisknop op de afbeelding en kies **Afbeeldingsgrootte…** om te wijzigen hoe groot ze verschijnt.
@@ -678,7 +694,7 @@ De kopijhouder, zijn plaats en zijn document worden met het project onthouden.
 
 ### De editorkop
 
-De kop boven elke editor toont de documenttitel en bevat de knoppen **terug** en **vooruit** (**Ctrl+[** en **Ctrl+]**), een menu met de secties van het document en knoppen voor het vorige en volgende document (**Alt+Shift+Omhoog / Omlaag**).
+De kop boven elke editor toont de documenttitel en bevat de knoppen **terug** en **vooruit** (**Ctrl+[** en **Ctrl+]**), een menu met de secties van het document en knoppen voor het vorige en volgende document (**Alt+Shift+Omhoog / Omlaag**); tussen terug en vooruit staan de twee knoppen van de plaknotities (een nieuwe notitie en hun lijst; hoofdstuk 4, Plaknotities).
 
 - **Geschiedenis**: elke editor onthoudt de documenten die hij heeft getoond. Houd de knop terug of vooruit ingedrukt (of klik er met de rechtermuisknop op) voor een lijst en kies een document om er direct heen te gaan; **Navigeren > Terug naar** en **Vooruit naar** tonen dezelfde lijsten. De geschiedenis wordt met het project bewaard.
 - **Het pictogram** naast de titel staat voor het document. Klik erop voor een menu (Vastzetten, In de Binder tonen ...). Sleep het zoals een document in de binder: naar de kopbalk van de andere editor, naar de binder, naar een tabblad van een verzameling, naar de knop Snelle naslag of Bladwijzers van de werkbalk, of naar tekst om een koppeling te maken.

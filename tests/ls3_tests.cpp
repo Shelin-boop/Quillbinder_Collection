@@ -173,6 +173,13 @@ static void testPathClasses()
         {"/etc/passwd", PathKind::Unknown, "", false},
         {"objects/x/y/z.json", PathKind::Unknown, "", false},
         {"settings/deep/x.json", PathKind::Unknown, "", false},
+        // item 170: a writing tool's data (the sticky notes): one file, one unit
+        {"tooldata/sticky-notes/0a1b2c3d-4e5f-6789-abcd-ef0123456789.json", PathKind::ToolData,
+         "object:sticky-notes_0a1b2c3d-4e5f-6789-abcd-ef0123456789", true},
+        {"tooldata/sticky-notes/x.txt", PathKind::Unknown, "", false},
+        {"tooldata/sticky-notes/a/b.json", PathKind::Unknown, "", false},
+        {"tooldata/sticky notes/a.json", PathKind::Unknown, "", false},
+        {"tooldata/a.json", PathKind::Unknown, "", false},
     };
     int bad = 0;
     for (const Row &r : rows) {

@@ -867,6 +867,19 @@ if(NOT WIN32 AND NOT ANDROID)
   target_link_libraries(qb_v0100d_tests PRIVATE qbcore Qt6::DBus)
 endif()
 
+# item 170: Sticky Notes, a part of the program: the part compiled into the suite and taken as a loaded writing tool (the
+# same on Linux, Windows and the Android suites' app); the scopes, the placing, a text note, the project's files, encryption,
+# a moved project, a backup, the old add-on's notes, light and dark (xvfb-run -a ./qb_sticky_tests /tmp/shots)
+add_executable(qb_sticky_tests sticky_tests.cpp ${CMAKE_SOURCE_DIR}/plugins/tools/sticky-notes/StickyNotes.cpp
+  ${CMAKE_SOURCE_DIR}/plugins/tools/sticky-notes/StickyNotes.h ${CMAKE_SOURCE_DIR}/plugins/tools/sticky-notes/NoteModel.cpp
+  ${QB_RESOURCES_OBJECTS})
+target_include_directories(qb_sticky_tests PRIVATE ${CMAKE_SOURCE_DIR}/plugins/tools/sticky-notes ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(qb_sticky_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_sticky_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
+if(TARGET qb-sticky-notes)
+  add_dependencies(qb_sticky_tests qb-sticky-notes)
+endif()
+
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
 get_property(QB_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)

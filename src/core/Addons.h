@@ -22,6 +22,7 @@
 #include <QByteArray>
 #include <QJsonObject>
 #include <QList>
+#include <QHash>
 #include <QString>
 #include <functional>
 #include <QStringList>
@@ -156,7 +157,12 @@ struct Installed {
     bool otherRuntime = false;
     // 0.100.0 (item 145): one of the program's own parts (builtinIds()): it can be switched off, but not removed
     bool builtIn = false;
+    // item 170: an add-on whose function is a part of the program now (replacedIds()): its plug-ins are not loaded; the
+    // part that replaces it takes over its data. It stays installed (nothing deleted) and can be removed.
+    bool replaced = false;
 };
+// item 170: add-ons whose function became a part of the program, and the part's id ("private-sticky-notes": "sticky-notes")
+QHash<QString, QString> replacedIds();
 // 0.80.0: does an add-on's native code fit this program? Linux add-ons with libraries name the runtime they
 // were built for ("runtime" in manifest.json); one without it was made before 0.80.0 (Qt 6.4).
 bool fitsRuntime(const Manifest &m);

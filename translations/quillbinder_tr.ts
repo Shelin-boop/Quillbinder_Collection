@@ -6139,6 +6139,10 @@ Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi &gt; Parçala
         <translation>bu AppImage&apos;a uymuyor</translation>
     </message>
     <message>
+        <source>A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)</source>
+        <translation>Artık programın bir parçası: bu eklenti artık yüklenmiyor ve notlarını program devralıyor (kaldırılabilir)</translation>
+    </message>
+    <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
         <translation>Daha eski bir program için derlenmiş: yeni sürümünü kurun (kodu yüklenmiyor)</translation>
     </message>
@@ -26437,6 +26441,218 @@ Durum: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::stickynotes::Card</name>
+    <message>
+        <source>Yellow</source>
+        <translation>Sarı</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Pembe</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Mavi</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Yeşil</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Mor</translation>
+    </message>
+    <message>
+        <source>Write a note…</source>
+        <translation>Bir not yazın…</translation>
+    </message>
+    <message>
+        <source>Sticky note</source>
+        <translation>Yapışkan not</translation>
+    </message>
+    <message>
+        <source>Where the note belongs and where it sits</source>
+        <translation>Notun neye ait olduğu ve nerede durduğu</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Notu sil</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>Yeni not</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Boş not</translation>
+    </message>
+</context>
+<context>
+    <name>qb::stickynotes::StickyNotes</name>
+    <message>
+        <source>Sticky Notes</source>
+        <translation>Yapışkan Notlar</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Note…</source>
+        <translation>Yapışkan n&amp;ot…</translation>
+    </message>
+    <message>
+        <source>Place a sticky note beside the text</source>
+        <translation>Metnin yanına yapışkan not koy</translation>
+    </message>
+    <message>
+        <source>Show Sticky Notes</source>
+        <translation>Yapışkan Notları Göster</translation>
+    </message>
+    <message>
+        <source>Show or hide the sticky notes beside the text</source>
+        <translation>Metnin yanındaki yapışkan notları göster veya gizle</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Notes…</source>
+        <translation>Yapışkan N&amp;otlar…</translation>
+    </message>
+    <message>
+        <source>The sticky notes of the program and of this project</source>
+        <translation>Programın ve bu projenin yapışkan notları</translation>
+    </message>
+    <message>
+        <source>A sticky note needs an editor with some room: show a text, a corkboard or an outliner.</source>
+        <translation>Yapışkan not, biraz yeri olan bir düzenleyici ister: bir metin, mantar pano veya anahat gösterin.</translation>
+    </message>
+    <message>
+        <source>New Sticky Note</source>
+        <translation>Yeni Yapışkan Not</translation>
+    </message>
+    <message>
+        <source>Sticky Note</source>
+        <translation>Yapışkan Not</translation>
+    </message>
+    <message>
+        <source>This document</source>
+        <translation>Bu belge</translation>
+    </message>
+    <message>
+        <source>The whole project</source>
+        <translation>Projenin tamamı</translation>
+    </message>
+    <message>
+        <source>The program (every project)</source>
+        <translation>Program (her proje)</translation>
+    </message>
+    <message>
+        <source>A place in the text (the note follows it)</source>
+        <translation>Metinde bir yer (not onu izler)</translation>
+    </message>
+    <message>
+        <source>Belongs to:</source>
+        <translation>Ait olduğu yer:</translation>
+    </message>
+    <message>
+        <source>Left edge</source>
+        <translation>Sol kenar</translation>
+    </message>
+    <message>
+        <source>Right edge</source>
+        <translation>Sağ kenar</translation>
+    </message>
+    <message>
+        <source>Side:</source>
+        <translation>Taraf:</translation>
+    </message>
+    <message>
+        <source>From the top of the editor (0 %) to its bottom (100 %)</source>
+        <translation>Düzenleyicinin üstünden (yüzde 0) altına (yüzde 100)</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Yükseklik:</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sticky Notes: %n note(s) of the add-on Sticky Notes 1.2.1 taken over.</source>
+        <translation>
+            <numerusform>Yapışkan Notlar: Sticky Notes 1.2.1 eklentisinden %n not alındı.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A sticky note could not be saved: %1</source>
+        <translation>Bir yapışkan not kaydedilemedi: %1</translation>
+    </message>
+    <message>
+        <source>The place in the text this note belongs to was not found; the note waits at the top.</source>
+        <translation>Bu notun ait olduğu metindeki yer bulunamadı; not en üstte bekliyor.</translation>
+    </message>
+    <message>
+        <source>Delete Sticky Note</source>
+        <translation>Yapışkan Notu Sil</translation>
+    </message>
+    <message>
+        <source>Delete this note? This cannot be undone.</source>
+        <translation>Bu not silinsin mi? Bu geri alınamaz.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Not</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Yer</translation>
+    </message>
+    <message>
+        <source>right edge</source>
+        <translation>sağ kenar</translation>
+    </message>
+    <message>
+        <source>left edge</source>
+        <translation>sol kenar</translation>
+    </message>
+    <message>
+        <source>%1, at “%2”</source>
+        <translation>%1, “%2” yanında</translation>
+    </message>
+    <message>
+        <source>%1, %2 % from the top</source>
+        <translation>%1, üstten %%2</translation>
+    </message>
+    <message>
+        <source>a document not found</source>
+        <translation>bulunamayan bir belge</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>projenin tamamı</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Boş not</translation>
+    </message>
+    <message>
+        <source>Program (%1)</source>
+        <translation>Program (%1)</translation>
+    </message>
+    <message>
+        <source>Project (%1)</source>
+        <translation>Proje (%1)</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Proje</translation>
+    </message>
+    <message>
+        <source>Notes shown in every project</source>
+        <translation>Her projede gösterilen notlar</translation>
+    </message>
+    <message>
+        <source>Open a project to see its notes</source>
+        <translation>Notlarını görmek için bir proje açın</translation>
+    </message>
+    <message>
+        <source>Open Document</source>
+        <translation>Belgeyi Aç</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -26449,6 +26665,22 @@ Durum: %3</translation>
     <message>
         <source>Checking ...</source>
         <translation>Denetleniyor ...</translation>
+    </message>
+    <message>
+        <source>No project is open.</source>
+        <translation>Açık bir proje yok.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is no name for a tool&apos;s data.</source>
+        <translation>“%1” bir aracın verisi için ad olamaz.</translation>
+    </message>
+    <message>
+        <source>The data is larger than 256 KiB.</source>
+        <translation>Veri 256 KiB&apos;tan büyük.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 kaldırılamadı.</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

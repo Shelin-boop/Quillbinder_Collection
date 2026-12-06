@@ -481,6 +481,22 @@ Click a comment in the inspector to jump to it. Right-click it to change its col
 
 A click on commented text opens the inspector with that comment. **Alt+click** opens the comment or footnote in a small window at the mouse instead, where you can read and change it without the inspector; click elsewhere or press **Esc** to close it.
 
+### Sticky notes
+
+Sticky notes sit at the left or right edge of the editor, beside your text: reminders, questions to yourself, things to check. You can never have too many sticky notes, so here you go.
+
+- **A new note**: **Insert > Sticky Note...** (**Ctrl+Alt+J**) or the note button in the editor's header, between back and forward. A small note follows the pointer at the nearer edge; click where it should go. **Esc**, a right-click or a click outside the editor ends the placing. Then choose what the note belongs to:
+  - **This document**: the note is there while this document is shown alone.
+  - **The whole project**: the note is there beside every document of the project.
+  - **The program (every project)**: the note is there in every project you open on this computer.
+  - **A place in the text**: the note stays beside the line you clicked next to and follows it as you write. When the text around that place is gone, the note waits at the top of its edge; its tool tip says so.
+- **Reading and writing**: rest the pointer on a note to open it; click into it to write. On a tablet, tap a note to open it and tap elsewhere to close it. The five colored squares give the note its color; the gear button changes what the note belongs to, its edge and its height; the bin deletes it.
+- **View > Show Sticky Notes** hides all notes for a while and shows them again.
+- **Window > Sticky Notes...** (or the list button beside the note button) lists the program's notes and the project's notes with where they are; **Open Document** shows the document a note belongs to.
+- **Where they are kept**: the notes of a document, of the project and of a place in the text are part of the project. They move and are copied with it, are in its backups, go to the other devices with Live Sync, and are encrypted when the project is encrypted. A project in Scrivener format keeps them with the program's own data of that project, like its Objects. The program's notes are kept in the program's settings on this computer.
+- Sticky notes are never compiled or exported.
+- Sticky Notes is a part of the program: **Help > Add-ons and Updates > Add-on Manager** can switch it off. It takes over the notes of the earlier add-on Sticky Notes 1.2.1 once: the program's notes at the first start, the others when their project is opened from the place where the add-on knew it. That add-on is no longer loaded.
+
 ### Images and links
 
 - **Insert > Picture From File…** puts a picture into the text; you can also drag a picture into the text or paste one. Right-click the picture and choose **Image Size…** to change how large it appears.
@@ -676,7 +692,7 @@ The copyholder, its place, and its document are remembered with the project.
 
 ### The editor header
 
-The header above each editor shows the document title and holds the **back** and **forward** buttons (**Ctrl+[** and **Ctrl+]**), a menu of the document's sections, and buttons for the previous and next document (**Alt+Shift+Up / Down**).
+The header above each editor shows the document title and holds the **back** and **forward** buttons (**Ctrl+[** and **Ctrl+]**), a menu of the document's sections, and buttons for the previous and next document (**Alt+Shift+Up / Down**); between back and forward sit the two buttons of the sticky notes (a new note and their list; section 4, Sticky notes).
 
 - **History**: each editor remembers the documents it has shown. Hold the back or forward button down (or right-click it) for a list and pick a document to go straight to it; **Navigate > Back To** and **Forward To** show the same lists. The history is kept with the project.
 - **The icon** beside the title stands for the document. Click it for a menu (Lock in Place, Reveal in Binder ...). Drag it like a document in the binder: onto the other editor's header bar, into the binder, onto a collection tab, onto the Quick Reference or Bookmarks button of the toolbar, or onto text to make a link.

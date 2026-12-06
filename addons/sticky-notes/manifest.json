@@ -1,0 +1,14 @@
+{
+  "id": "sticky-notes",
+  "name": "Sticky Notes",
+  "version": "2.0",
+  "description": "Notes at the left or right edge of the editor, beside your text: Insert > Sticky Note (Ctrl+Alt+J) or the note button in the editor's header, then a click where the note goes. A note belongs to one document, to the whole project, to the program (every project) or to a place in the text, which it follows as you write. The notes of a project are kept in the project itself: they move, are backed up and synced with it, and are encrypted with an encrypted project. View > Show Sticky Notes hides them for a while; Window > Sticky Notes lists them all.",
+  "author": "Quillbinder",
+  "minApp": "0.100.1",
+  "whatsNew": [
+    "A part of the program: the notes of a document, of the project and of a place in the text are kept in the project (backups, Live Sync, encryption); the program's own notes in its settings",
+    "The look of the program: the theme's colors in light and dark, its icons and fonts; every text in the program's languages",
+    "On a tablet a tap opens a note and a tap outside closes it",
+    "Takes over the notes of the add-on Sticky Notes 1.2.1"
+  ]
+}

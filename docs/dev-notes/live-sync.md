@@ -5,6 +5,14 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 1.0 (card S1, item 170): a writing tool's data
+
+- `tooldata/<tool>/<name>.json` is a class of its own (`PathKind::ToolData`, `PathClass.cpp`): replicated, resource
+  `object:<tool>_<name>` (an object lock, one file one unit), refused for any other shape below `tooldata/`. A window that
+  receives such a file tells the tools (`ToolHost` signal `projectDataChanged(<tool>)`, `MainWindowLiveSync.cpp`); the host's
+  backend needs nothing (no model). The sticky notes use it. Checks: `ls3` (the classes), `lsx` (a note written, changed and
+  removed between two devices).
+
 ## 1.0 (card L): Live Sync on three systems; a close that loses nothing
 
 - **One protocol**: Linux, Windows and Android build the same `src/core/collab` (protocol, HELLO and discovery version 2;

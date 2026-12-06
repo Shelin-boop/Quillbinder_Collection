@@ -282,7 +282,10 @@ void MainWindow::createMenus()
     // ---- Insert
     QMenu *insert = mb->addMenu(tr("&Insert"));
     insert->setProperty("qbNeedsProject", true);
-    add(insert, {"image", "insertTable", "", "docLink", "objectLink", "hyperlink", "", "comment", "footnote", "annotation", "inlineFootnote", ""});
+    add(insert, {"image", "insertTable", "", "docLink", "objectLink", "hyperlink", "", "comment", "footnote", "annotation", "inlineFootnote"});
+    for (QAction *ac : toolActionsAt(QStringLiteral("insert"))) // item 170 (tool interface 1.5): Sticky Note...
+        insert->addAction(ac);
+    insert->addSeparator();
     menuAlias(insert, QStringLiteral("mediaTimestamp"), tr("Insert &Media Timestamp"));
     insert->addSeparator();
     QMenu *autoNum = insert->addMenu(tr("Auto &Number"));
@@ -335,7 +338,10 @@ void MainWindow::createMenus()
     m_layoutMenu = view->addMenu(icons::action(QStringLiteral("view-split-left-right")), tr("La&yout"));
     m_layoutMenu->setObjectName(QStringLiteral("paneLayoutMenu"));
     rebuildLayoutActions(); // (the commands are in the menu before the list of commands is made; made again after the toolbars)
-    add(view, {"", "showBinder", "showCollections", "showInspector", "binderScrivenerKeys", ""});
+    add(view, {"", "showBinder", "showCollections", "showInspector", "binderScrivenerKeys"});
+    for (QAction *ac : toolActionsAt(QStringLiteral("view"))) // item 170 (tool interface 1.5): Show Sticky Notes
+        view->addAction(ac);
+    view->addSeparator();
     QMenu *bars = view->addMenu(tr("Tool&bars"));
     m_barsMenuBar = bars;
     // 0.99.0 (P13): grouped by the row they belong to; Show Toolbar with its bars, Show Format Bar with its bars, then the

@@ -505,8 +505,9 @@ void AddonManagerDialog::refresh()
         it->setCheckState(0, in.enabled ? Qt::Checked : Qt::Unchecked);
         it->setText(0, in.manifest.name);
         it->setText(1, in.manifest.version);
-        it->setText(2, in.otherRuntime ? tr("Built for an older program: install its new version (its code is not loaded)")
-                                       : in.provides.join(QLatin1String(", ")));
+        it->setText(2, in.replaced       ? tr("A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)")
+                       : in.otherRuntime ? tr("Built for an older program: install its new version (its code is not loaded)")
+                                         : in.provides.join(QLatin1String(", ")));
         it->setData(0, Qt::UserRole, in.manifest.id);
         it->setData(0, Qt::UserRole + 3, in.builtIn); // a part of the program: cannot be removed
         bool plugins = false;

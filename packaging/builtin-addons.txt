@@ -10,6 +10,7 @@ import-word97
 media-playback
 scriptwriting-pack
 speech-transcription
+sticky-notes
 template-memoir
 themes-extra
 tool-name-generator

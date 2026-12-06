@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## sticky: Sticky Notes (1.0, card S1, item 170)
+
+`qb_sticky_tests` (Linux's full test, Windows' suites, the Android suites' app; `xvfb-run -a ./qb_sticky_tests <shots>`): the part
+compiled into the suite (`PluginManager::addToolForTests`). The interface 1.5 (the editor view, the header buttons, the menu
+places, Ctrl+Alt+J, the commands off without a project); placing (Esc, a right-click, a click with the scope menu answered, the
+marker at the edge); every scope and where it is kept; another document; a text note that follows a line written above it,
+one whose line is rewritten, one whose text is gone (`lost`, at the top, a tool tip); typing and the color written; Show
+Sticky Notes; a resting pointer, a click (a tap) and a click elsewhere; the list window; a change of scope moving the note
+between the project and the settings; deleting; a write as the project closes; a moved project; a restored backup; the old
+add-on's notes taken over once (and not again after a delete); an encrypted project (the note's file sealed, no plain text
+in any file); a bad name refused; the plug-in file built (not on Android). Screenshots `sticky-light*.png`, `sticky-dark*.png`,
+`sticky-light-list.png`. The program's own window has no window manager in the suite: it is made active again after a menu.
+
 ## Every push builds and tests the three systems (S0 of the 1.0 process, 2026-12-05)
 
 A push to a work branch (`linux/...`, `win/...`, `android/...`, `all/...`) starts four workflows on GitHub's machines

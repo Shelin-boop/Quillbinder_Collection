@@ -1101,8 +1101,14 @@ QStringList builtinIds()
 {
     return {QStringLiteral("format-paperback-a5"), QStringLiteral("import-web"), QStringLiteral("import-word97"),
             QStringLiteral("media-playback"), QStringLiteral("scriptwriting-pack"), QStringLiteral("speech-transcription"),
-            QStringLiteral("template-memoir"), QStringLiteral("themes-extra"), QStringLiteral("tool-name-generator"),
-            QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics"), QStringLiteral("translation-proofreading")};
+            QStringLiteral("sticky-notes"), QStringLiteral("template-memoir"), QStringLiteral("themes-extra"),
+            QStringLiteral("tool-name-generator"), QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics"),
+            QStringLiteral("translation-proofreading")};
+}
+
+QHash<QString, QString> replacedIds()
+{
+    return {{QStringLiteral("private-sticky-notes"), QStringLiteral("sticky-notes")}};
 }
 
 bool isBuiltin(const QString &id) { return builtinIds().contains(id); }
@@ -1292,6 +1298,7 @@ QList<Installed> installedAddons()
         in.provides = summarize(in.manifest.files);
         in.otherRuntime = !fitsRuntime(in.manifest);
         in.builtIn = isPart(in.manifest.id);
+        in.replaced = replacedIds().contains(in.manifest.id);
         out << in;
     }
     return out;
@@ -1357,8 +1364,8 @@ QStringList contentDirs(const QString &kind)
     for (const Installed &in : installedAddons()) {
         if (!in.enabled)
             continue;
-        if (in.otherRuntime && kind == QLatin1String("plugins"))
-            continue; // 0.80.0: native code of another Qt is never loaded
+        if ((in.otherRuntime || in.replaced) && kind == QLatin1String("plugins"))
+            continue; // 0.80.0: native code of another Qt is never loaded; item 170: nor that of an add-on the program replaced
         // 0.100.0 (audit BUILTIN-11): an add-on made for a newer program (the parts of a program update, after the way back to an
         // older version) is not loaded by this one
         if (!in.manifest.minApp.isEmpty() && compareVersions(in.manifest.minApp, QStringLiteral(QB_APP_VERSION)) > 0)

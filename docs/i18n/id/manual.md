@@ -483,6 +483,22 @@ Klik komentar di inspektor untuk melompat ke sana. Klik kanan untuk mengubah war
 
 Klik pada teks yang berkomentar membuka inspektor dengan komentar itu. **Alt+klik** sebaliknya membuka komentar atau catatan kaki di jendela kecil pada mouse, tempat Anda dapat membaca dan mengubahnya tanpa inspektor; klik di tempat lain atau tekan **Esc** untuk menutupnya.
 
+### Catatan tempel
+
+Catatan tempel berada di tepi kiri atau kanan editor, di samping teks Anda: pengingat, pertanyaan untuk diri sendiri, hal yang perlu diperiksa. Catatan tempel tidak pernah terlalu banyak, jadi silakan.
+
+- **Catatan baru**: **Sisipkan > Catatan tempel...** (**Ctrl+Alt+J**) atau tombol catatan di kepala editor, di antara kembali dan maju. Catatan kecil mengikuti penunjuk di tepi yang lebih dekat; klik di tempat catatan itu harus berada. **Esc**, klik kanan, atau klik di luar editor mengakhiri penempatan. Lalu pilih di menu kecil milik apa catatan itu:
+  - **Dokumen ini**: catatan ada selama dokumen ini ditampilkan sendiri.
+  - **Seluruh proyek**: catatan ada di samping setiap dokumen proyek.
+  - **Program (setiap proyek)**: catatan ada di setiap proyek yang Anda buka di komputer ini.
+  - **Suatu tempat dalam teks**: catatan tetap di samping baris tempat Anda mengklik dan mengikutinya saat Anda menulis. Bila teks di sekitar tempat itu hilang, catatan menunggu di atas tepinya; tooltip-nya memberi tahu.
+- **Membaca dan menulis**: diamkan penunjuk di atas catatan untuk membukanya; klik di dalamnya untuk menulis. Di tablet, ketuk catatan untuk membukanya dan ketuk di tempat lain untuk menutupnya. Lima kotak berwarna memberi catatan warnanya; roda gigi mengubah milik apa catatan itu, tepinya, dan tingginya; tempat sampah menghapusnya.
+- **Tampilan > Tampilkan Catatan Tempel** menyembunyikan semua catatan untuk sementara dan menampilkannya lagi.
+- **Jendela > Catatan Tempel...** (atau tombol daftar di samping tombol catatan) mendaftar catatan program dan catatan proyek beserta letaknya; **Buka Dokumen** menampilkan dokumen milik suatu catatan.
+- **Tempat penyimpanannya**: catatan milik dokumen, proyek, dan tempat dalam teks adalah bagian dari proyek. Catatan itu dipindahkan dan disalin bersama proyek, ada di cadangannya, sampai ke perangkat lain dengan Live Sync, dan dienkripsi bila proyek dienkripsi. Proyek berformat Scrivener menyimpannya bersama data program sendiri untuk proyek itu, seperti Objek-nya. Catatan program disimpan di pengaturan program di komputer ini.
+- Catatan tempel tidak pernah dikompilasi atau diekspor.
+- Catatan Tempel adalah bagian dari program: **Bantuan > Pengaya dan Pembaruan > Pengelola Pengaya** dapat mematikannya. Bagian ini sekali mengambil alih catatan dari pengaya lama Sticky Notes 1.2.1: catatan program saat mulai pertama, yang lain saat proyeknya dibuka dari tempat yang dikenal pengaya itu. Pengaya itu tidak dimuat lagi.
+
 ### Gambar dan tautan
 
 - **Sisipkan > Gambar dari Berkas…** menaruh gambar ke dalam teks; Anda juga dapat menyeret gambar ke dalam teks atau menempelkannya. Klik kanan gambar dan pilih **Ukuran Gambar…** untuk mengubah seberapa besar gambar tampil.
@@ -678,7 +694,7 @@ Pemegang salinan, tempatnya, dan dokumennya diingat bersama proyek.
 
 ### Header editor
 
-Header di atas setiap editor menampilkan judul dokumen dan memuat tombol **kembali** dan **maju** (**Ctrl+[** dan **Ctrl+]**), menu bagian-bagian dokumen, dan tombol untuk dokumen sebelumnya dan berikutnya (**Alt+Shift+Atas / Bawah**).
+Header di atas setiap editor menampilkan judul dokumen dan memuat tombol **kembali** dan **maju** (**Ctrl+[** dan **Ctrl+]**), menu bagian-bagian dokumen, dan tombol untuk dokumen sebelumnya dan berikutnya (**Alt+Shift+Atas / Bawah**); di antara kembali dan maju ada dua tombol catatan tempel (catatan baru dan daftarnya; bagian 4, Catatan tempel).
 
 - **Riwayat**: setiap editor mengingat dokumen yang pernah ditampilkannya. Tahan tombol kembali atau maju (atau klik kanan) untuk melihat daftar dan pilih dokumen untuk langsung menuju ke sana; **Navigasi > Mundur ke** dan **Maju ke** menampilkan daftar yang sama. Riwayat disimpan bersama proyek.
 - **Ikon** di samping judul mewakili dokumen. Klik untuk menu (Kunci di Tempat, Tunjukkan di Binder ...). Seret seperti dokumen di binder: ke bilah header editor lain, ke binder, ke tab koleksi, ke tombol Referensi Cepat atau Penanda pada bilah alat, atau ke teks untuk membuat tautan.

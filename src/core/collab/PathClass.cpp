@@ -111,6 +111,16 @@ PathInfo classify(const QString &rel)
         }
         return make(PathKind::Unknown);
     }
+    // item 170: a writing tool's data (ToolHost::setProjectData): one file is one unit, so two devices that change two
+    // different files never meet; the tool's id and the name are ids of at most 40 characters
+    if (top == QLatin1String("tooldata")) {
+        if (parts.size() == 3 && parts.at(2).endsWith(QLatin1String(".json"))) {
+            const QString tool = parts.at(1), name = parts.at(2).left(parts.at(2).size() - 5);
+            if (tool.size() <= 40 && name.size() <= 40 && pathsafety::isSafeId(tool) && pathsafety::isSafeId(name))
+                return make(PathKind::ToolData, QStringLiteral("object:") + tool + QLatin1Char('_') + name, tool);
+        }
+        return make(PathKind::Unknown);
+    }
     return make(PathKind::Unknown);
 }
 

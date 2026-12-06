@@ -65,9 +65,17 @@ public:
     // signals for the tools (ToolHost::events)
     void notifyProjectChanged() { emit projectChanged(); }
     void notifySettingsChanged() { emit settingsChanged(); }
+    // 1.5: once for a burst of calls (a queued signal)
+    void notifyEditorChanged();
+    void notifyProjectDataChanged(const QString &toolId) { emit projectDataChanged(toolId); }
+    void notifyProjectClosing() { emit projectClosing(); }
+    // 1.5: the commands that have a button in every editor's header (addEditorButton), in their order
+    QStringList editorButtons() const { return m_editorButtons; }
+    // 1.5: "tooldata/<toolId>/<name>.json" when both parts are allowed, else ""
+    static QString projectDataPath(const QString &toolId, const QString &name);
 
     // ---- tools::ToolHost
-    int apiVersion() const override { return 140; }   // 1.4 (0.100.0); 1.3 (0.99.0)
+    int apiVersion() const override { return 150; }   // 1.5 (item 170); 1.4 (0.100.0); 1.3 (0.99.0)
     QString appName() const override;
     QString appVersion() const override;
     QWidget *window() const override;
@@ -110,6 +118,11 @@ public:
     QWidget *aiPanel(const QStringList &kinds, QWidget *parent) override;
     QString aiModelFile(const QString &modelId, const QString &role) const override;
     void showAiModels(const QStringList &kinds, const QString &select) override;
+    QStringList projectDataNames(const QString &toolId) const override;
+    QByteArray projectData(const QString &toolId, const QString &name) const override;
+    bool setProjectData(const QString &toolId, const QString &name, const QByteArray &json, QString *error) override;
+    tools::EditorView editorView() const override;
+    void addEditorButton(const QString &commandKey) override;
 
     // The 1.1 side of a tool (inspector tabs, toolbar buttons, an options section); null for 1.0 tools.
     static tools::ToolExtension *extension(tools::ToolInterface *tool);
@@ -123,6 +136,9 @@ public:
 signals:
     void projectChanged();
     void settingsChanged();
+    void editorChanged();
+    void projectDataChanged(const QString &toolId);
+    void projectClosing();
 
 private:
     Host() = default;
@@ -131,6 +147,8 @@ private:
     QLocalServer *m_server = nullptr;
     QString m_standalone;
     bool m_attached = false;
+    bool m_editorPending = false;
+    QStringList m_editorButtons;
 };
 
 inline Host &host() { return Host::instance(); }

@@ -483,6 +483,22 @@ Atlamak için denetçide bir yoruma tıklayın. Rengini değiştirmek, onu başk
 
 Yorumlu metne tıklamak denetçiyi o yorumla açar. **Alt+tıklama** ise yorumu ya da dipnotu bunun yerine farenin yanında küçük bir pencerede açar; orada denetçi olmadan okuyabilir ve değiştirebilirsiniz; kapatmak için başka bir yere tıklayın ya da **Esc** tuşuna basın.
 
+### Yapışkan notlar
+
+Yapışkan notlar düzenleyicinin sol veya sağ kenarında, metninizin yanında durur: hatırlatmalar, kendinize sorular, kontrol edilecek şeyler. Yapışkan not asla fazla gelmez, buyurun.
+
+- **Yeni bir not**: **Ekle > Yapışkan not...** (**Ctrl+Alt+J**) veya düzenleyici başlığındaki not düğmesi, geri ile ileri arasında. Küçük bir not, işaretçiyi yakın kenarda izler; notun gideceği yere tıklayın. **Esc**, sağ tıklama veya düzenleyicinin dışına tıklama yerleştirmeyi bitirir. Ardından küçük menüde notun neye ait olduğunu seçin:
+  - **Bu belge**: not, bu belge tek başına gösterildiği sürece oradadır.
+  - **Projenin tamamı**: not, projenin her belgesinin yanında oradadır.
+  - **Program (her proje)**: not, bu bilgisayarda açtığınız her projede oradadır.
+  - **Metinde bir yer**: not, yanına tıkladığınız satırın yanında kalır ve siz yazdıkça onu izler. O yerin çevresindeki metin kaybolduğunda not, kenarının en üstünde bekler; araç ipucu bunu söyler.
+- **Okumak ve yazmak**: bir notu açmak için işaretçiyi üzerinde bekletin; yazmak için içine tıklayın. Tablette bir notu açmak için ona dokunun, kapatmak için başka bir yere dokunun. Beş renkli kare notun rengini belirler; dişli çark notun neye ait olduğunu, kenarını ve yüksekliğini değiştirir; çöp kutusu onu siler.
+- **Görünüm > Yapışkan Notları Göster** tüm notları bir süre gizler ve yeniden gösterir.
+- **Pencere > Yapışkan Notlar...** (veya not düğmesinin yanındaki liste düğmesi) programın ve projenin notlarını yerleriyle listeler; **Belgeyi Aç** bir notun ait olduğu belgeyi gösterir.
+- **Nerede saklanırlar**: bir belgenin, projenin ve metindeki bir yerin notları projenin parçasıdır. Projeyle birlikte taşınır ve kopyalanır, yedeklerinde bulunur, Live Sync ile diğer cihazlara gider ve proje şifrelendiğinde şifrelenir. Scrivener biçimindeki bir proje onları, Nesneleri gibi, programın o projeye ait kendi verileriyle saklar. Programın notları bu bilgisayarda programın ayarlarında saklanır.
+- Yapışkan notlar asla derlenmez veya dışa aktarılmaz.
+- Yapışkan Notlar programın bir parçasıdır: **Yardım > Eklentiler ve Güncellemeler > Eklenti Yöneticisi** onu kapatabilir. Eski Sticky Notes 1.2.1 eklentisinin notlarını bir kez devralır: programın notlarını ilk başlangıçta, diğerlerini ise projeleri, eklentinin bildiği yerden açıldığında. O eklenti artık yüklenmez.
+
 ### Resimler ve bağlantılar
 
 - **Ekle > Dosyadan Resim…** metne bir resim koyar; bir resmi metne sürükleyebilir ya da yapıştırabilirsiniz de. Ne kadar büyük görüneceğini değiştirmek için resme sağ tıklayın ve **Resim Boyutu…** seçin.
@@ -678,7 +694,7 @@ Referans bölmesi, yeri ve belgesi projeyle birlikte hatırlanır.
 
 ### Düzenleyici başlığı
 
-Her düzenleyicinin üstündeki başlık belgenin başlığını gösterir ve **geri** ve **ileri** düğmelerini (**Ctrl+[** ve **Ctrl+]**), belgenin bölümlerinin bir menüsünü ve önceki ve sonraki belge için düğmeleri (**Alt+Shift+Yukarı / Aşağı**) içerir.
+Her düzenleyicinin üstündeki başlık belgenin başlığını gösterir ve **geri** ve **ileri** düğmelerini (**Ctrl+[** ve **Ctrl+]**), belgenin bölümlerinin bir menüsünü ve önceki ve sonraki belge için düğmeleri (**Alt+Shift+Yukarı / Aşağı**) içerir; geri ile ileri arasında yapışkan notların iki düğmesi durur (yeni bir not ve listeleri; bölüm 4, Yapışkan notlar).
 
 - **Geçmiş**: her düzenleyici gösterdiği belgeleri hatırlar. Bir liste için geri ya da ileri düğmesini basılı tutun (ya da sağ tıklayın) ve doğrudan gitmek için bir belge seçin; **Gezin > Şuraya Geri** ve **Şuraya İleri** aynı listeleri gösterir. Geçmiş projeyle birlikte saklanır.
 - Başlığın yanındaki **simge** belgeyi temsil eder. Bir menü için ona tıklayın (Yerine Kilitle, Binder'da Göster ...). Onu binder'daki bir belge gibi sürükleyin: diğer düzenleyicinin başlık çubuğuna, binder'a, bir koleksiyon sekmesine, araç çubuğunun Hızlı Başvuru ya da Yer İmleri düğmesine ya da bir bağlantı yapmak için metne.

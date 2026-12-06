@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs id="defs3051">
+    <style type="text/css" id="current-color-scheme">
+      .ColorScheme-Text {
+        color:#232629;
+      }
+      </style>
+  </defs>
+  <g class="ColorScheme-Text" style="fill:currentColor;fill-rule:evenodd;stroke:none;color:#232629">
+    <path d="M 4 4 L 28 4 L 28 20 L 20 28 L 4 28 Z M 5 5 L 27 5 L 27 19 L 19 19 L 19 27 L 5 27 Z"/>
+    <path d="M 8 9 L 24 9 L 24 10 L 8 10 Z"/>
+    <path d="M 8 13 L 24 13 L 24 14 L 8 14 Z"/>
+    <path d="M 8 17 L 17 17 L 17 18 L 8 18 Z"/>
+  </g>
+</svg>

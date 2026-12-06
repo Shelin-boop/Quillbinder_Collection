@@ -483,6 +483,22 @@ Klicken Sie im Inspektor auf einen Kommentar, um dorthin zu springen. Klicken Si
 
 Ein Klick auf kommentierten Text öffnet den Inspektor mit diesem Kommentar. **Alt+Klick** öffnet stattdessen den Kommentar oder die Fußnote in einem kleinen Fenster an der Maus, wo Sie ihn ohne den Inspektor lesen und ändern können; klicken Sie woanders hin oder drücken Sie **Esc**, um es zu schließen.
 
+### Haftnotizen
+
+Haftnotizen sitzen am linken oder rechten Rand des Editors, neben Ihrem Text: Erinnerungen, Fragen an sich selbst, Dinge, die zu prüfen sind. Man kann nie genug Haftnotizen haben, also bitte sehr.
+
+- **Eine neue Notiz**: **Einfügen > Haftnotiz...** (**Ctrl+Alt+J**) oder die Notiz-Schaltfläche in der Kopfzeile des Editors, zwischen Zurück und Vorwärts. Eine kleine Notiz folgt dem Mauszeiger am näheren Rand; klicken Sie dorthin, wo sie hin soll. **Esc**, ein Rechtsklick oder ein Klick außerhalb des Editors beendet das Platzieren. Wählen Sie dann im kleinen Menü, wozu die Notiz gehört:
+  - **Dieses Dokument**: Die Notiz ist da, solange dieses Dokument allein angezeigt wird.
+  - **Das ganze Projekt**: Die Notiz ist neben jedem Dokument des Projekts da.
+  - **Das Programm (jedes Projekt)**: Die Notiz ist in jedem Projekt da, das Sie auf diesem Computer öffnen.
+  - **Eine Stelle im Text**: Die Notiz bleibt neben der Zeile, neben die Sie geklickt haben, und folgt ihr beim Schreiben. Ist der Text um diese Stelle verschwunden, wartet die Notiz oben an ihrem Rand; ihr Tooltip sagt es.
+- **Lesen und schreiben**: Lassen Sie den Mauszeiger auf einer Notiz ruhen, um sie zu öffnen; klicken Sie hinein, um zu schreiben. Auf einem Tablet öffnet ein Tippen die Notiz, ein Tippen anderswohin schließt sie. Die fünf farbigen Quadrate geben der Notiz ihre Farbe; das Zahnrad ändert, wozu die Notiz gehört, ihren Rand und ihre Höhe; der Papierkorb löscht sie.
+- **Ansicht > Haftnotizen anzeigen** blendet alle Notizen eine Weile aus und wieder ein.
+- **Fenster > Haftnotizen...** (oder die Listen-Schaltfläche neben der Notiz-Schaltfläche) listet die Notizen des Programms und des Projekts mit ihrem Ort auf; **Dokument öffnen** zeigt das Dokument, zu dem eine Notiz gehört.
+- **Wo sie aufbewahrt werden**: Die Notizen eines Dokuments, des Projekts und einer Stelle im Text sind Teil des Projekts. Sie werden mit ihm verschoben und kopiert, sind in seinen Sicherungen, gehen mit Live Sync auf die anderen Geräte und werden verschlüsselt, wenn das Projekt verschlüsselt ist. Ein Projekt im Scrivener-Format behält sie bei den eigenen Daten des Programms zu diesem Projekt, wie seine Objekte. Die Notizen des Programms stehen in den Einstellungen des Programms auf diesem Computer.
+- Haftnotizen werden nie kompiliert oder exportiert.
+- Haftnotizen sind ein Teil des Programms: **Hilfe > Erweiterungen und Updates > Erweiterungsverwaltung** kann sie ausschalten. Sie übernehmen einmal die Notizen der früheren Erweiterung Sticky Notes 1.2.1: die Notizen des Programms beim ersten Start, die anderen, wenn ihr Projekt von dem Ort geöffnet wird, an dem die Erweiterung es kannte. Diese Erweiterung wird nicht mehr geladen.
+
 ### Bilder und Links
 
 - **Einfügen > Bild aus Datei…** setzt ein Bild in den Text; Sie können ein Bild auch in den Text ziehen oder eines einfügen. Klicken Sie das Bild mit der rechten Maustaste an und wählen Sie **Bildgröße…**, um zu ändern, wie groß es erscheint.
@@ -677,7 +693,7 @@ Der Manuskripthalter, sein Platz und sein Dokument werden mit dem Projekt gemerk
 
 ### Die Kopfleiste des Editors
 
-Die Kopfleiste über jedem Editor zeigt den Dokumenttitel und enthält die Schaltflächen **Zurück** und **Vorwärts** (**Ctrl+[** und **Ctrl+]**), ein Menü der Abschnitte des Dokuments und Schaltflächen für das vorherige und das nächste Dokument (**Alt+Shift+Nach oben / Nach unten**).
+Die Kopfleiste über jedem Editor zeigt den Dokumenttitel und enthält die Schaltflächen **Zurück** und **Vorwärts** (**Ctrl+[** und **Ctrl+]**), ein Menü der Abschnitte des Dokuments und Schaltflächen für das vorherige und das nächste Dokument (**Alt+Shift+Nach oben / Nach unten**); zwischen Zurück und Vorwärts sitzen die beiden Schaltflächen der Haftnotizen (eine neue Notiz und ihre Liste; Abschnitt 4, Haftnotizen).
 
 - **Verlauf**: Jeder Editor merkt sich die Dokumente, die er gezeigt hat. Halten Sie die Schaltfläche Zurück oder Vorwärts gedrückt (oder klicken Sie sie mit der rechten Maustaste an), um eine Liste zu sehen, und wählen Sie ein Dokument, um direkt dorthin zu gehen; **Navigieren > Zurück zu** und **Vorwärts zu** zeigen dieselben Listen. Der Verlauf wird mit dem Projekt aufbewahrt.
 - **Das Symbol** neben dem Titel steht für das Dokument. Klicken Sie darauf für ein Menü (An Ort und Stelle sperren, Im Binder anzeigen ...). Ziehen Sie es wie ein Dokument im Binder: auf die Kopfleiste des anderen Editors, in den Binder, auf einen Sammlungsreiter, auf die Schaltfläche Schnellansicht oder Lesezeichen der Symbolleiste oder auf Text, um einen Link anzulegen.

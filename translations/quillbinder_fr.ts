@@ -6164,6 +6164,10 @@ Aide &gt; Modules complémentaires et mises à jour &gt; Gestionnaire de modules
         <translation>ne convient pas à cette AppImage</translation>
     </message>
     <message>
+        <source>A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)</source>
+        <translation>Fait désormais partie du programme : ce module n&apos;est plus chargé et le programme reprend ses notes (il peut être retiré)</translation>
+    </message>
+    <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
         <translation>Conçu pour un programme plus ancien&#xa0;: installez sa nouvelle version (son code n&apos;est pas chargé)</translation>
     </message>
@@ -26566,6 +26570,219 @@ Votre rôle&#xa0;: %2
     </message>
 </context>
 <context>
+    <name>qb::stickynotes::Card</name>
+    <message>
+        <source>Yellow</source>
+        <translation>Jaune</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Rose</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Bleu</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Vert</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Violet</translation>
+    </message>
+    <message>
+        <source>Write a note…</source>
+        <translation>Écrire une note…</translation>
+    </message>
+    <message>
+        <source>Sticky note</source>
+        <translation>Note adhésive</translation>
+    </message>
+    <message>
+        <source>Where the note belongs and where it sits</source>
+        <translation>À quoi appartient la note et où elle se place</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Supprimer la note</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>Nouvelle note</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Note vide</translation>
+    </message>
+</context>
+<context>
+    <name>qb::stickynotes::StickyNotes</name>
+    <message>
+        <source>Sticky Notes</source>
+        <translation>Notes adhésives</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Note…</source>
+        <translation>Note adhési&amp;ve…</translation>
+    </message>
+    <message>
+        <source>Place a sticky note beside the text</source>
+        <translation>Placer une note adhésive à côté du texte</translation>
+    </message>
+    <message>
+        <source>Show Sticky Notes</source>
+        <translation>Afficher les notes adhésives</translation>
+    </message>
+    <message>
+        <source>Show or hide the sticky notes beside the text</source>
+        <translation>Afficher ou masquer les notes adhésives à côté du texte</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Notes…</source>
+        <translation>Notes adhési&amp;ves…</translation>
+    </message>
+    <message>
+        <source>The sticky notes of the program and of this project</source>
+        <translation>Les notes adhésives du programme et de ce projet</translation>
+    </message>
+    <message>
+        <source>A sticky note needs an editor with some room: show a text, a corkboard or an outliner.</source>
+        <translation>Une note adhésive a besoin d&apos;un éditeur avec un peu de place : affichez un texte, le tableau en liège ou le plan.</translation>
+    </message>
+    <message>
+        <source>New Sticky Note</source>
+        <translation>Nouvelle note adhésive</translation>
+    </message>
+    <message>
+        <source>Sticky Note</source>
+        <translation>Note adhésive</translation>
+    </message>
+    <message>
+        <source>This document</source>
+        <translation>Ce document</translation>
+    </message>
+    <message>
+        <source>The whole project</source>
+        <translation>Tout le projet</translation>
+    </message>
+    <message>
+        <source>The program (every project)</source>
+        <translation>Le programme (tous les projets)</translation>
+    </message>
+    <message>
+        <source>A place in the text (the note follows it)</source>
+        <translation>Un endroit du texte (la note le suit)</translation>
+    </message>
+    <message>
+        <source>Belongs to:</source>
+        <translation>Appartient à :</translation>
+    </message>
+    <message>
+        <source>Left edge</source>
+        <translation>Bord gauche</translation>
+    </message>
+    <message>
+        <source>Right edge</source>
+        <translation>Bord droit</translation>
+    </message>
+    <message>
+        <source>Side:</source>
+        <translation>Côté :</translation>
+    </message>
+    <message>
+        <source>From the top of the editor (0 %) to its bottom (100 %)</source>
+        <translation>Du haut de l&apos;éditeur (0 %) jusqu&apos;en bas (100 %)</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Hauteur :</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sticky Notes: %n note(s) of the add-on Sticky Notes 1.2.1 taken over.</source>
+        <translation>
+            <numerusform>Notes adhésives : %n note du module Sticky Notes 1.2.1 reprise.</numerusform>
+            <numerusform>Notes adhésives : %n notes du module Sticky Notes 1.2.1 reprises.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A sticky note could not be saved: %1</source>
+        <translation>Une note adhésive n&apos;a pas pu être enregistrée : %1</translation>
+    </message>
+    <message>
+        <source>The place in the text this note belongs to was not found; the note waits at the top.</source>
+        <translation>L&apos;endroit du texte auquel appartient cette note est introuvable ; la note attend en haut.</translation>
+    </message>
+    <message>
+        <source>Delete Sticky Note</source>
+        <translation>Supprimer la note adhésive</translation>
+    </message>
+    <message>
+        <source>Delete this note? This cannot be undone.</source>
+        <translation>Supprimer cette note ? Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Note</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Où</translation>
+    </message>
+    <message>
+        <source>right edge</source>
+        <translation>bord droit</translation>
+    </message>
+    <message>
+        <source>left edge</source>
+        <translation>bord gauche</translation>
+    </message>
+    <message>
+        <source>%1, at “%2”</source>
+        <translation>%1, à « %2 »</translation>
+    </message>
+    <message>
+        <source>%1, %2 % from the top</source>
+        <translation>%1, à %2 % du haut</translation>
+    </message>
+    <message>
+        <source>a document not found</source>
+        <translation>un document introuvable</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>tout le projet</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Note vide</translation>
+    </message>
+    <message>
+        <source>Program (%1)</source>
+        <translation>Programme (%1)</translation>
+    </message>
+    <message>
+        <source>Project (%1)</source>
+        <translation>Projet (%1)</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Projet</translation>
+    </message>
+    <message>
+        <source>Notes shown in every project</source>
+        <translation>Notes affichées dans tous les projets</translation>
+    </message>
+    <message>
+        <source>Open a project to see its notes</source>
+        <translation>Ouvrez un projet pour voir ses notes</translation>
+    </message>
+    <message>
+        <source>Open Document</source>
+        <translation>Ouvrir le document</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -26578,6 +26795,22 @@ Votre rôle&#xa0;: %2
     <message>
         <source>Checking ...</source>
         <translation>Vérification ...</translation>
+    </message>
+    <message>
+        <source>No project is open.</source>
+        <translation>Aucun projet n&apos;est ouvert.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is no name for a tool&apos;s data.</source>
+        <translation>« %1 » n&apos;est pas un nom valable pour les données d&apos;un outil.</translation>
+    </message>
+    <message>
+        <source>The data is larger than 256 KiB.</source>
+        <translation>Les données dépassent 256 Kio.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 n&apos;a pas pu être supprimé.</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

@@ -6189,6 +6189,10 @@ Pomoc &gt; Dodatki i aktualizacje &gt; Menedżer dodatków &gt; Napraw części 
         <translation>nie pasuje do tego AppImage</translation>
     </message>
     <message>
+        <source>A part of the program now: this add-on is no longer loaded, and the program takes over its notes (it can be removed)</source>
+        <translation>Teraz część programu: ten dodatek nie jest już wczytywany, a program przejmuje jego notatki (można go usunąć)</translation>
+    </message>
+    <message>
         <source>Built for an older program: install its new version (its code is not loaded)</source>
         <translation>Zbudowany dla starszego programu: zainstaluj jego nową wersję (jego kod nie jest wczytywany)</translation>
     </message>
@@ -26695,6 +26699,220 @@ Stan: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::stickynotes::Card</name>
+    <message>
+        <source>Yellow</source>
+        <translation>Żółty</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Różowy</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Niebieski</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Zielony</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Fioletowy</translation>
+    </message>
+    <message>
+        <source>Write a note…</source>
+        <translation>Napisz notatkę…</translation>
+    </message>
+    <message>
+        <source>Sticky note</source>
+        <translation>Karteczka</translation>
+    </message>
+    <message>
+        <source>Where the note belongs and where it sits</source>
+        <translation>Do czego należy karteczka i gdzie się znajduje</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Usuń karteczkę</translation>
+    </message>
+    <message>
+        <source>New note</source>
+        <translation>Nowa karteczka</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Pusta karteczka</translation>
+    </message>
+</context>
+<context>
+    <name>qb::stickynotes::StickyNotes</name>
+    <message>
+        <source>Sticky Notes</source>
+        <translation>Karteczki</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Note…</source>
+        <translation>Kartecz&amp;ka…</translation>
+    </message>
+    <message>
+        <source>Place a sticky note beside the text</source>
+        <translation>Umieść karteczkę obok tekstu</translation>
+    </message>
+    <message>
+        <source>Show Sticky Notes</source>
+        <translation>Pokaż karteczki</translation>
+    </message>
+    <message>
+        <source>Show or hide the sticky notes beside the text</source>
+        <translation>Pokaż lub ukryj karteczki obok tekstu</translation>
+    </message>
+    <message>
+        <source>Stic&amp;ky Notes…</source>
+        <translation>Kartecz&amp;ki…</translation>
+    </message>
+    <message>
+        <source>The sticky notes of the program and of this project</source>
+        <translation>Karteczki programu i tego projektu</translation>
+    </message>
+    <message>
+        <source>A sticky note needs an editor with some room: show a text, a corkboard or an outliner.</source>
+        <translation>Karteczka potrzebuje edytora z odrobiną miejsca: pokaż tekst, tablicę korkową lub konspekt.</translation>
+    </message>
+    <message>
+        <source>New Sticky Note</source>
+        <translation>Nowa karteczka</translation>
+    </message>
+    <message>
+        <source>Sticky Note</source>
+        <translation>Karteczka</translation>
+    </message>
+    <message>
+        <source>This document</source>
+        <translation>Ten dokument</translation>
+    </message>
+    <message>
+        <source>The whole project</source>
+        <translation>Cały projekt</translation>
+    </message>
+    <message>
+        <source>The program (every project)</source>
+        <translation>Program (każdy projekt)</translation>
+    </message>
+    <message>
+        <source>A place in the text (the note follows it)</source>
+        <translation>Miejsce w tekście (karteczka podąża za nim)</translation>
+    </message>
+    <message>
+        <source>Belongs to:</source>
+        <translation>Należy do:</translation>
+    </message>
+    <message>
+        <source>Left edge</source>
+        <translation>Lewa krawędź</translation>
+    </message>
+    <message>
+        <source>Right edge</source>
+        <translation>Prawa krawędź</translation>
+    </message>
+    <message>
+        <source>Side:</source>
+        <translation>Strona:</translation>
+    </message>
+    <message>
+        <source>From the top of the editor (0 %) to its bottom (100 %)</source>
+        <translation>Od góry edytora (0 %) do jego dołu (100 %)</translation>
+    </message>
+    <message>
+        <source>Height:</source>
+        <translation>Wysokość:</translation>
+    </message>
+    <message numerus="yes">
+        <source>Sticky Notes: %n note(s) of the add-on Sticky Notes 1.2.1 taken over.</source>
+        <translation>
+            <numerusform>Karteczki: przejęto %n karteczkę z dodatku Sticky Notes 1.2.1.</numerusform>
+            <numerusform>Karteczki: przejęto %n karteczki z dodatku Sticky Notes 1.2.1.</numerusform>
+            <numerusform>Karteczki: przejęto %n karteczek z dodatku Sticky Notes 1.2.1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>A sticky note could not be saved: %1</source>
+        <translation>Nie udało się zapisać karteczki: %1</translation>
+    </message>
+    <message>
+        <source>The place in the text this note belongs to was not found; the note waits at the top.</source>
+        <translation>Nie znaleziono miejsca w tekście, do którego należy ta karteczka; karteczka czeka na górze.</translation>
+    </message>
+    <message>
+        <source>Delete Sticky Note</source>
+        <translation>Usuń karteczkę</translation>
+    </message>
+    <message>
+        <source>Delete this note? This cannot be undone.</source>
+        <translation>Usunąć tę karteczkę? Nie można tego cofnąć.</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>Karteczka</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Gdzie</translation>
+    </message>
+    <message>
+        <source>right edge</source>
+        <translation>prawa krawędź</translation>
+    </message>
+    <message>
+        <source>left edge</source>
+        <translation>lewa krawędź</translation>
+    </message>
+    <message>
+        <source>%1, at “%2”</source>
+        <translation>%1, przy „%2”</translation>
+    </message>
+    <message>
+        <source>%1, %2 % from the top</source>
+        <translation>%1, %2 % od góry</translation>
+    </message>
+    <message>
+        <source>a document not found</source>
+        <translation>nieznaleziony dokument</translation>
+    </message>
+    <message>
+        <source>the whole project</source>
+        <translation>cały projekt</translation>
+    </message>
+    <message>
+        <source>Empty note</source>
+        <translation>Pusta karteczka</translation>
+    </message>
+    <message>
+        <source>Program (%1)</source>
+        <translation>Program (%1)</translation>
+    </message>
+    <message>
+        <source>Project (%1)</source>
+        <translation>Projekt (%1)</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+    <message>
+        <source>Notes shown in every project</source>
+        <translation>Karteczki widoczne w każdym projekcie</translation>
+    </message>
+    <message>
+        <source>Open a project to see its notes</source>
+        <translation>Otwórz projekt, aby zobaczyć jego karteczki</translation>
+    </message>
+    <message>
+        <source>Open Document</source>
+        <translation>Otwórz dokument</translation>
+    </message>
+</context>
+<context>
     <name>qb::toolhost::Host</name>
     <message>
         <source>No project is open in this window.</source>
@@ -26707,6 +26925,22 @@ Stan: %3</translation>
     <message>
         <source>Checking ...</source>
         <translation>Sprawdzanie ...</translation>
+    </message>
+    <message>
+        <source>No project is open.</source>
+        <translation>Żaden projekt nie jest otwarty.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is no name for a tool&apos;s data.</source>
+        <translation>„%1” nie jest nazwą danych narzędzia.</translation>
+    </message>
+    <message>
+        <source>The data is larger than 256 KiB.</source>
+        <translation>Dane są większe niż 256 KiB.</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>Nie udało się usunąć %1.</translation>
     </message>
     <message>
         <source>That window has no project open any more.</source>

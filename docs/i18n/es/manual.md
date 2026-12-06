@@ -483,6 +483,22 @@ Haz clic en un comentario del inspector para saltar a él. Haz clic derecho en �
 
 Un clic en texto comentado abre el inspector con ese comentario. **Alt+clic** abre en cambio el comentario o la nota al pie en una pequeña ventana junto al ratón, donde puedes leerlo y modificarlo sin el inspector; haz clic en otro sitio o pulsa **Esc** para cerrarla.
 
+### Notas adhesivas
+
+Las notas adhesivas están en el borde izquierdo o derecho del editor, junto a tu texto: recordatorios, preguntas para ti, cosas que comprobar. Nunca hay demasiadas notas adhesivas, así que aquí las tienes.
+
+- **Una nota nueva**: **Insertar > Nota adhesiva...** (**Ctrl+Alt+J**) o el botón de nota de la cabecera del editor, entre atrás y adelante. Una nota pequeña sigue al puntero en el borde más cercano; haz clic donde deba ir. **Esc**, un clic derecho o un clic fuera del editor terminan la colocación. Después elige en el pequeño menú a qué pertenece la nota:
+  - **Este documento**: la nota está ahí mientras este documento se muestra solo.
+  - **Todo el proyecto**: la nota está junto a cada documento del proyecto.
+  - **El programa (todos los proyectos)**: la nota está en cada proyecto que abras en este ordenador.
+  - **Un lugar del texto**: la nota se queda junto a la línea al lado de la que hiciste clic y la sigue mientras escribes. Si el texto de alrededor desaparece, la nota espera arriba en su borde; su información emergente lo dice.
+- **Leer y escribir**: deja el puntero sobre una nota para abrirla; haz clic dentro para escribir. En una tableta, toca una nota para abrirla y toca en otro sitio para cerrarla. Los cinco cuadrados de colores dan su color a la nota; el engranaje cambia a qué pertenece la nota, su borde y su altura; la papelera la elimina.
+- **Ver > Mostrar las notas adhesivas** oculta todas las notas por un tiempo y las vuelve a mostrar.
+- **Ventana > Notas adhesivas...** (o el botón de lista junto al botón de nota) lista las notas del programa y las del proyecto con su lugar; **Abrir el documento** muestra el documento al que pertenece una nota.
+- **Dónde se guardan**: las notas de un documento, del proyecto y de un lugar del texto forman parte del proyecto. Se mueven y se copian con él, están en sus copias de seguridad, llegan a los otros dispositivos con Live Sync y se cifran cuando el proyecto está cifrado. Un proyecto en formato Scrivener las guarda con los datos propios del programa para ese proyecto, como sus Objetos. Las notas del programa se guardan en la configuración del programa en este ordenador.
+- Las notas adhesivas nunca se compilan ni se exportan.
+- Las notas adhesivas son parte del programa: **Ayuda > Complementos y actualizaciones > Gestor de complementos** puede desactivarlas. Toman una vez las notas del antiguo complemento Sticky Notes 1.2.1: las del programa en el primer inicio, las demás cuando su proyecto se abre desde el lugar donde el complemento lo conocía. Ese complemento ya no se carga.
+
 ### Imágenes y enlaces
 
 - **Insertar > Imagen desde archivo…** coloca una imagen en el texto; también puedes arrastrar una imagen al texto o pegarla. Haz clic derecho en la imagen y elige **Tamaño de la imagen…** para cambiar el tamaño con que aparece.
@@ -678,7 +694,7 @@ El documento de apoyo, su posición y su documento se recuerdan con el proyecto.
 
 ### El encabezado del editor
 
-El encabezado sobre cada editor muestra el título del documento y contiene los botones **atrás** y **adelante** (**Ctrl+[** y **Ctrl+]**), un menú de las secciones del documento y botones para el documento anterior y el siguiente (**Alt+Shift+Arriba / Abajo**).
+El encabezado sobre cada editor muestra el título del documento y contiene los botones **atrás** y **adelante** (**Ctrl+[** y **Ctrl+]**), un menú de las secciones del documento y botones para el documento anterior y el siguiente (**Alt+Shift+Arriba / Abajo**); entre atrás y adelante están los dos botones de las notas adhesivas (una nota nueva y su lista; sección 4, Notas adhesivas).
 
 - **Historial**: cada editor recuerda los documentos que ha mostrado. Mantén pulsado el botón de atrás o adelante (o haz clic derecho en él) para ver una lista y elige un documento para ir directamente a él; **Navegar > Atrás a** y **Adelante a** muestran las mismas listas. El historial se conserva con el proyecto.
 - **El icono** junto al título representa el documento. Haz clic en él para ver un menú (Fijar en su lugar, Mostrar en el archivador...). Arrástralo como un documento del archivador: a la barra de encabezado del otro editor, al archivador, a la pestaña de una colección, al botón Referencia rápida o Marcadores de la barra de herramientas, o al texto para crear un enlace.

@@ -297,6 +297,7 @@ runx v0990f $B/tests/qb_v0990f_tests $B/tests/qb_v0990f_tests "$OUT/shots-v0990f
 runx welcdark $B/tests/qb_welcdark_tests $B/tests/qb_welcdark_tests "$OUT/shots-welcdark"
 runx v0990n $B/tests/qb_v0990n_tests $B/tests/qb_v0990n_tests "$OUT/shots-v0990n"
 runx v0990m $B/tests/qb_v0990m_tests $B/tests/qb_v0990m_tests "$OUT/shots-v0990m"
+runx sticky $B/tests/qb_sticky_tests $B/tests/qb_sticky_tests "$OUT/shots-sticky"
 runx v0100c $B/tests/qb_v0100c_tests $B/tests/qb_v0100c_tests "$OUT/shots-v0100c"
 runx v0100j $B/tests/qb_v0100j_tests $B/tests/qb_v0100j_tests "$OUT/shots-v0100j"
 runx v0100s $B/tests/qb_v0100s_tests $B/tests/qb_v0100s_tests "$OUT/shots-v0100s"
