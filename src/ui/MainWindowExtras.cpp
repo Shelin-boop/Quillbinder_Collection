@@ -278,6 +278,7 @@ void MainWindow::createIconBar()
     m_iconBar->setFloatable(false);
     m_iconBar->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
     m_iconBar->setIconSize(QSize(20, 20));
+    m_iconBar->setToolTip(tr("Icon Bar"));
     addToolBar(Qt::TopToolBarArea, m_iconBar);
     connect(a[QStringLiteral("showIconBar")], &QAction::toggled, m_iconBar, &QWidget::setVisible);
     m_iconBar->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -298,11 +299,7 @@ void MainWindow::rebuildIconBar()
         return;
     m_iconBar->clear();
     const Project *p = m_project.get();
-    auto *label = new QWidgetAction(m_iconBar);
-    auto *l = new QLabel(tr("Icon:"));
-    l->setContentsMargins(6, 0, 4, 0);
-    label->setDefaultWidget(l);
-    m_iconBar->addAction(label);
+    // 1.0 (item 163): no word in front of the icons any more; the bar's tool tip names it (set in createIconBar)
     int n = 0;
     for (const QString &id : iconBarIcons()) {
         QAction *ac = m_iconBar->addAction(icons::iconFor(p, id), icons::label(id));

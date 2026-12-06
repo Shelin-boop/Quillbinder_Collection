@@ -128,6 +128,14 @@ The APK is signed with the project's Android key (its certificate's SHA-256 is i
 the checksums of the Android files are in `SHA256SUMS-android.txt` (signed, `SHA256SUMS-android.txt.sig`). Not in the
 Android version yet: a model file of your own for Speech Transcription (the add-on Transcription Model).
 
+### Sync server
+
+For Live Sync over the internet, a small connecting server of your own on a Linux server (Debian 13, Ubuntu 24.04 or
+Ubuntu 26.04) helps your devices find each other: from the first release candidate of 1.0 on, every release carries
+`quillbinder-sync-server-<version>.tar.gz` with its install script, and the download page has a button for it. Your
+text never goes through the server, and it keeps no addresses in its log. What it does and how to set it up:
+[packaging/server/README.md](packaging/server/README.md).
+
 ### How the downloads are made
 
 Everything on the Releases page is built by GitHub from this source code (`.github/workflows/release.yml`). Since 0.65.0 every package and the checksum list

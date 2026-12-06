@@ -644,6 +644,18 @@ int main(int argc, char **argv)
                 if (a->objectName().startsWith(QLatin1String("iconBar_")) && a->objectName() != QLatin1String("iconBar_reset"))
                     ids << a->data().toString();
             check(ids == standardIconBar() && ids.size() == 10, QStringLiteral("Icon bar: ten icons to begin with"), ids.join(QStringLiteral(", ")));
+            // 1.0 (item 163): no word in front of the icons; the bar's tool tip names it, each button keeps its own
+            int words = 0;
+            for (QLabel *l : bar->findChildren<QLabel *>())
+                if (l->isVisible())
+                    ++words;
+            bool tips = true;
+            for (QAction *a : bar->actions())
+                if (a->objectName().startsWith(QLatin1String("iconBar_")))
+                    tips = tips && !a->toolTip().isEmpty();
+            check(words == 0 && bar->toolTip() == QLatin1String("Icon Bar") && tips,
+                  QStringLiteral("Icon bar: no word in front of the icons; the bar and its buttons have tool tips (item 163)"),
+                  QStringLiteral("%1 word(s), tip \"%2\"").arg(words).arg(bar->toolTip()));
             binder->select({d1, d2}, true);
             settle(100);
             tree->setFocus();

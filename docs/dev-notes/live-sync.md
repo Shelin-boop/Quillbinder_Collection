@@ -5,6 +5,32 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 1.0 (card N1, item 165): the sync server
+
+The server for Live Sync over the internet is n0's `iroh-relay` (1.x), set up by `packaging/server/install-relay.sh`
+(its README says what it does for the server's owner). Facts read in iroh-relay 1.6.0's source (`iroh-relay/src/main.rs`,
+`server.rs`, `server/http_server.rs`, `protos/handshake.rs`, 2026-12-06) that N2 to N4 build on:
+
+- **The server code** the script prints and the host pastes once (N3 parses it): `qbserver1~<host>~<fingerprint>~<secret>`.
+  `<host>`: a domain name or an IP address (IPv6 without brackets); `<fingerprint>`: the SHA-256 of the certificate's
+  SubjectPublicKeyInfo (DER) as 64 lowercase hex digits, `-` with a domain (Let's Encrypt; the ordinary roots); `<secret>`:
+  32 random bytes as base64url without padding (43 characters). The relay's address is `https://<host>` (IPv6 in brackets),
+  ports fixed: 443/tcp, 80/tcp, 7842/udp.
+- **The secret**: `access.shared_token = ["<secret>"]`; the client sends `Authorization: Bearer <secret>` (or `?token=`) on
+  the upgrade request; the relay checks it after the upgrade, in its handshake, and answers ServerDeniesAuth ("not
+  authorized") without it.
+- **Port 80** serves only `/generate_204` once TLS is set (iroh's net report uses it to find captive portals); Let's Encrypt
+  runs on 443 (TLS-ALPN-01), not on port 80.
+- **QUIC address discovery** (`enable_quic_addr_discovery = true`, UDP 7842 by default) uses the same certificate as 443.
+- **Limits**: `[limits] accept_conn_limit`, `accept_conn_burst`; `[limits.client.rx] bytes_per_second`, `max_burst_bytes`
+  (what the server reads from each client).
+- **Protocol versions**: `iroh-relay-v1`, `v2` (default since 0.98) and `v3` (1.6.0: the challenge signature also covers the
+  relay URL the client dialed; offered only when the server's `relay_urls` are set, which the script does not set).
+- **Release files**: `iroh-relay-<tag>-<target>.tar.gz` with `./iroh-relay`, targets `x86_64-unknown-linux-musl` and
+  `aarch64-unknown-linux-musl` (and `-gnu`); GitHub's API lists each file's SHA-256 (`digest`). The script takes the newest
+  1.x that has the file (a release whose files are still being uploaded is passed over) and builds from the crate only when
+  no 1.x has one.
+
 ## 1.0 (card S1, item 170): a writing tool's data
 
 - `tooldata/<tool>/<name>.json` is a class of its own (`PathKind::ToolData`, `PathClass.cpp`): replicated, resource

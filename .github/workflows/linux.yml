@@ -185,8 +185,38 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The sync server's install script (item 165), run from the release archive as a download gives it: on the runner
+  # itself (Ubuntu 24.04, the address found by the script) and in a Debian 13 container with systemd as its first
+  # process (tests/server/relay-run.sh). Its result is part of the status "linux/full".
+  server:
+    if: github.repository == 'Shelin-boop/Quillbinder_Collection' && github.ref != 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu, debian]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: The release archive, unpacked
+        run: |
+          a=$(tools/sync-server-archive.sh 0.0.0 /tmp/archive)
+          mkdir -p /tmp/unpacked && tar -xzf "$a" -C /tmp/unpacked
+          ls -l /tmp/unpacked/quillbinder-sync-server-0.0.0
+
+      - name: The test's client (cryptography, blake3)
+        run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q cryptography blake3
+
+      - name: Set-up, checks, update, new secret, removal (${{ matrix.system }})
+        env:
+          QB_RELAY_GITHUB_TOKEN: ${{ github.token }}
+        run: sudo -E bash tests/server/relay-run.sh ${{ matrix.system }} /tmp/unpacked/quillbinder-sync-server-0.0.0 /tmp/venv/bin/python3
+
   status:
-    needs: tests
+    needs: [tests, server]
     if: always() && github.ref != 'refs/heads/main' && github.repository == 'Shelin-boop/Quillbinder_Collection'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -200,11 +230,18 @@ jobs:
           RESULT: ${{ needs.tests.result }}
           FAILED: ${{ needs.tests.outputs.failed }}
           AGAIN: ${{ needs.tests.outputs.again }}
+          SERVER: ${{ needs.server.result }}
         run: |
           case "$RESULT" in
             success) state=success; text="full test passed${AGAIN:+ (passed when run again: $AGAIN)}" ;;
             cancelled) state=error; text="cancelled (a newer push or by hand)" ;;
             *) state=failure; text="failed: ${FAILED:-the build or a step before the suites (see the run)}" ;;
+          esac
+          # item 165: the sync server script's test counts too
+          case "$SERVER" in
+            success) ;;
+            cancelled) [ "$state" != success ] || { state=error; text="cancelled (a newer push or by hand)"; } ;;
+            *) state=failure; text="sync server script: $SERVER; $text" ;;
           esac
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$state" -f context="linux/full" \
             -f description="$(echo "$text" | cut -c1-138)" \

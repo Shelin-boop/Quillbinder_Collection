@@ -1,0 +1,194 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The test of the sync server's install script (item 165), run by linux.yml's jobs "server-ubuntu" (the Ubuntu 24.04
+# runner itself, the address found by the script) and "server-debian" (a Debian 13 container with systemd as its first
+# process, the address given with --address).
+#
+#   sudo -E tests/server/relay-run.sh ubuntu|debian <folder of the unpacked archive> <python with cryptography, blake3>
+#
+# The script runs from the unpacked release archive. Checked: options refused before anything is installed; an older
+# relay 1.x installed (QB_RELAY_VERSION) and the server code; the service's own user, its sandbox and its one
+# capability; 80/tcp, 443/tcp and 7842/udp open, 9090 closed; the firewall; the files' rights; the captive portal
+# check; the printed fingerprint against the served certificate; the relay's handshake (as iroh's client does it) with
+# the secret allowed in under 5 s, without it and with a wrong one denied; the log filter (lines with an address never
+# reach the journal) and the relay's own journal; the update timer, the dry run and the update to the newest 1.x; a
+# second run that keeps secret and certificate; --new-secret; --uninstall. "ok" or "FAIL" per check, then
+# "<n> failure(s)"; exit 1 when a check failed. QB_RELAY_GITHUB_TOKEN (optional) only raises GitHub's request limit.
+set -uo pipefail
+target=${1:?ubuntu or debian}
+dir=$(cd "${2:?folder of the unpacked archive}" && pwd)
+py=${3:?python with cryptography and blake3}
+here=$(cd "$(dirname "$0")" && pwd)
+NAME=quillbinder-relay
+fails=0
+
+ok() { echo "ok    $1"; }
+bad() { echo "FAIL  $1${2:+: $2}"; fails=$((fails + 1)); }
+check() { local what=$1; shift; if "$@"; then ok "$what"; else bad "$what"; fi; }
+
+if [ "$target" = debian ]; then
+    sdir=/qb
+    on() { docker exec -e QB_RELAY_GITHUB_TOKEN="${QB_RELAY_GITHUB_TOKEN:-}" qbdeb bash -c "$1"; }
+    docker rm -f qbdeb > /dev/null 2>&1 || true
+    docker run -d --name qbdeb --hostname qbdeb --privileged --cgroupns=private -e container=docker \
+        --tmpfs /run --tmpfs /run/lock -v "$dir:/qb:ro" debian:13 bash -c \
+        'export DEBIAN_FRONTEND=noninteractive; apt-get update -q > /dev/null && apt-get install -y -q --no-install-recommends systemd systemd-sysv dbus ca-certificates > /dev/null && exec /sbin/init' > /dev/null
+    for _ in $(seq 1 150); do
+        [ "$(docker exec qbdeb cat /proc/1/comm 2>/dev/null)" = systemd ] && break
+        sleep 2
+    done
+    timeout 180 docker exec qbdeb systemctl is-system-running --wait > /dev/null 2>&1 || true
+    addr=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' qbdeb)
+    echo "Debian 13 in a container: systemd $(docker exec qbdeb systemctl --version | head -1 | cut -d' ' -f2), address $addr"
+    give=(--address "$addr")
+else
+    sdir=$dir
+    on() { bash -c "$1"; }
+    addr=""
+    give=()
+    echo "Ubuntu on the runner: systemd $(systemctl --version | head -1 | cut -d' ' -f2)"
+fi
+args="${give[*]}"
+
+# the two newest relay 1.x with a ready-made program for this processor: the older is installed first
+auth=()
+[ -z "${QB_RELAY_GITHUB_TOKEN:-}" ] || auth=(-H "Authorization: Bearer $QB_RELAY_GITHUB_TOKEN")
+read -r prev newest < <(curl -fsSL --retry 3 -H 'Accept: application/vnd.github+json' "${auth[@]}" \
+        'https://api.github.com/repos/n0-computer/iroh/releases?per_page=50' \
+    | jq -r --arg s "-$(uname -m)-unknown-linux-musl.tar.gz" '
+        [ .[] | select(.draft == false and .prerelease == false)
+              | select(.tag_name | test("^v1[.][0-9]+[.][0-9]+$")) | . as $r
+              | select(any($r.assets[]; .name == "iroh-relay-" + $r.tag_name + $s and ((.digest // "") | startswith("sha256:"))))
+              | .tag_name ]
+        | sort_by(ltrimstr("v") | split(".") | map(tonumber))
+        | if length > 1 then "\(.[-2]) \(.[-1])" elif length == 1 then "\(.[0]) \(.[0])" else "" end')
+[ -n "${newest:-}" ] || { echo "FAIL  GitHub's list of iroh's releases (no 1.x with a program for $(uname -m))"; exit 1; }
+echo "iroh-relay: installed first $prev, the newest is $newest"
+
+# ---------------------------------------------------------------- options refused before anything is installed
+out=$(on "bash $sdir/install-relay.sh --domain sync.example.org 2>&1"); rc=$?
+check "--domain without --contact is refused, with the reason" test "$rc" != 0 -a -n "$(echo "$out" | grep -e '--contact')"
+out=$(on "bash $sdir/install-relay.sh --address 300.1.2.3 2>&1"); rc=$?
+check "an address that is none is refused" test "$rc" != 0 -a -n "$(echo "$out" | grep 'not an IP address')"
+out=$(on "bash $sdir/install-relay.sh --frobnicate 2>&1"); rc=$?
+check "an unknown option is refused" test "$rc" = 64
+check "nothing was installed by them" on "! test -e /etc/$NAME && ! id qbrelay > /dev/null 2>&1"
+
+# ---------------------------------------------------------------- the set-up
+on "QB_RELAY_VERSION=$prev bash $sdir/install-relay.sh $args" > /tmp/relay-install.log 2>&1; rc=$?
+check "the set-up ends well (iroh-relay $prev)" test "$rc" = 0
+[ "$rc" = 0 ] || tail -n 20 /tmp/relay-install.log
+code=$(grep '^qbserver1~' /tmp/relay-install.log | tail -1)
+IFS='~' read -r _ host fp secret <<< "$code"
+[ -n "$addr" ] || addr=$host
+check "the server code: qbserver1~<address>~<64 hex digits>~<43 characters of base64url>" \
+    test -n "$(echo "$code" | grep -E '^qbserver1~[^~]+~[0-9a-f]{64}~[A-Za-z0-9_-]{43}$')"
+check "the server code names the server's address ($addr)" test "$host" = "$addr"
+check "the version installed is $prev" test "$(on "cat /usr/local/lib/$NAME/version")" = "$prev"
+check "the script installed itself as /usr/local/sbin/$NAME" on "test -x /usr/local/sbin/$NAME"
+
+# ---------------------------------------------------------------- the service, its sandbox, ports, firewall, files
+check "the service runs and starts with the system" on "systemctl is-active --quiet $NAME && systemctl is-enabled --quiet $NAME"
+pid=$(on "systemctl show -p MainPID --value $NAME")
+check "it runs as its own user qbrelay" test "$(on "ps -o user= -p $pid" | tr -d ' ')" = qbrelay
+check "its only capability is the one for ports below 1024 (CapEff 0x400)" \
+    test "$(on "sed -n 's/^CapEff:[[:space:]]*//p' /proc/$pid/status")" = 0000000000000400
+check "no new privileges, a read-only system, its home and devices hidden" on \
+    "test \"\$(systemctl show $NAME -p NoNewPrivileges -p ProtectSystem -p ProtectHome -p PrivateDevices | sort | tr '\n' ' ')\" = 'NoNewPrivileges=yes PrivateDevices=yes ProtectHome=yes ProtectSystem=strict '"
+check "the relay listens on 80/tcp, 443/tcp and 7842/udp" on \
+    "test -n \"\$(ss -Hltn 'sport = :80')\" -a -n \"\$(ss -Hltn 'sport = :443')\" -a -n \"\$(ss -Hlun 'sport = :7842')\""
+check "nothing listens on 9090 (no metrics)" on "test -z \"\$(ss -Hltn 'sport = :9090')\""
+fw=$(on "ufw status verbose")
+check "the firewall is on and closes what comes in by default" test -n "$(echo "$fw" | grep -x 'Status: active')" -a -n "$(echo "$fw" | grep 'Default: deny (incoming)')"
+for p in 80/tcp 443/tcp 7842/udp; do
+    check "the firewall opens $p for IPv4 and IPv6" test "$(echo "$fw" | grep -cE "^$p( \(v6\))? +ALLOW IN")" = 2
+done
+if on "command -v sshd > /dev/null"; then
+    check "the firewall keeps SSH open" test -n "$(echo "$fw" | grep -E "# $NAME ssh\$")"
+fi
+check "the settings with the secret: root and the service only (640 root:qbrelay)" \
+    test "$(on "stat -c '%a %U:%G' /etc/$NAME/relay.toml /etc/$NAME/key.pem | sort -u")" = "640 root:qbrelay"
+check "the script's own settings: root only (600)" test "$(on "stat -c '%a %U' /etc/$NAME/install.conf")" = "600 root"
+check "the settings: metrics off, QUIC address discovery on, the secret, the limits" on \
+    "grep -qx 'enable_metrics = false' /etc/$NAME/relay.toml && grep -qx 'enable_quic_addr_discovery = true' /etc/$NAME/relay.toml && grep -q '^access.shared_token = \[\"$secret\"\]\$' /etc/$NAME/relay.toml && grep -qx 'bytes_per_second = 16384' /etc/$NAME/relay.toml"
+check "the update timer is on" on "systemctl is-enabled --quiet $NAME-update.timer && systemctl is-active --quiet $NAME-update.timer"
+check "security updates by themselves, a restart at 04:30" on "grep -q '\"04:30\"' /etc/apt/apt.conf.d/52$NAME"
+check "the captive portal check answers 204 on port 80" test "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://$addr/generate_204")" = 204
+
+# ---------------------------------------------------------------- the certificate and the relay's handshake
+served=$(echo | openssl s_client -connect "$addr:443" 2>/dev/null | openssl x509 -pubkey -noout 2>/dev/null | openssl pkey -pubin -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)
+check "the fingerprint printed is the served certificate's key (openssl s_client)" test "$served" = "$fp"
+check "the certificate is ECDSA P-256" test -n "$(echo | openssl s_client -connect "$addr:443" 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep 'prime256v1')"
+client() { "$py" "$here/relay_check.py" "$addr" 443 "$fp" "$1"; }
+r=$(client "$secret"); echo "      with the secret: $r"
+check "with the secret the relay lets a device in" test "${r%% *}" = allowed
+check "... and the set-up takes less than 5 s through the limits" awk -v t="$(echo "$r" | awk '{print $2}')" 'BEGIN { exit !(t != "" && t < 5) }'
+r=$(client -); echo "      without a secret: $r"
+check "without the secret it turns the device away" test "${r%% *}" = denied
+wrong=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')
+r=$(client "$wrong"); echo "      with a wrong secret: $r"
+check "with a wrong secret it turns the device away" test "${r%% *}" = denied
+r=$("$py" "$here/relay_check.py" "$addr" 443 "$(printf '%064d' 0)" "$secret")
+check "a device that pins another key does not go on (the pin works)" test "${r%% *}" = pin
+
+# ---------------------------------------------------------------- the log: no line with an address
+pats=$(on "sed -n 's/^LogFilterPatterns=//p' /etc/systemd/system/$NAME.service")
+check "the service has the log filter (4 patterns)" test "$(echo "$pats" | grep -c .)" = 4
+props=""
+while read -r p; do [ -n "$p" ] && props+=" -p 'LogFilterPatterns=$p'"; done <<< "$pats"
+on "systemd-run --quiet --wait --unit qb-log-filter-test --description 'the log filter test' $props /bin/sh -c 'echo \"qbline-A peer 203.0.113.7:443 closed\"; echo \"qbline-B from [2001:db8::7]:51234 failed\"; echo \"qbline-C remote 2001:db8:1:2:3:4:5:6 refused\"; echo \"qbline-D link fe80::1 refused\"; echo \"qbline-E mapped ::ffff:198.51.100.9 refused\"; echo \"qbline-F 2026-12-06T19:00:00.123456Z ERROR iroh_relay::server::http_server: a plain error\"; sleep 2'" > /dev/null 2>&1
+sleep 2
+# (only what the unit's own process wrote: "-u" would add systemd's lines about the unit)
+seen=$(on "journalctl --no-pager -o cat _SYSTEMD_UNIT=qb-log-filter-test.service" | grep -o '^qbline-[A-F]' | sort -u | tr '\n' ' ')
+check "the service's log filter keeps a line without an address and drops every line with one" test "$seen" = "qbline-F "
+[ "$seen" = "qbline-F " ] || echo "      lines in the journal: ${seen:-none}"
+rj=$(on "journalctl --no-pager -o cat -u $NAME")
+check "the relay's own journal holds no IPv4 address after the test's connections" test -z "$(echo "$rj" | grep -E '[0-9]{1,3}(\.[0-9]{1,3}){3}')"
+check "... and not the secret" test -z "$(echo "$rj" | grep -F -- "$secret")"
+
+# ---------------------------------------------------------------- a second run keeps secret and certificate
+on "bash $sdir/install-relay.sh" > /tmp/relay-again.log 2>&1; rc=$?
+check "a second run without options ends well and prints the same server code" test "$rc" = 0 -a "$(grep '^qbserver1~' /tmp/relay-again.log | tail -1)" = "$code"
+
+# ---------------------------------------------------------------- the update
+dry=$(on "/usr/local/sbin/$NAME --update --dry-run 2>&1")
+if [ "$prev" != "$newest" ]; then
+    check "the timer's dry run names the update $prev to $newest" test -n "$(echo "$dry" | grep "would update iroh-relay $prev to $newest")"
+    check "... and changes nothing" test "$(on "cat /usr/local/lib/$NAME/version")" = "$prev"
+    upd=$(on "/usr/local/sbin/$NAME --update 2>&1"); rc=$?
+    check "the update to $newest ends well and the relay runs" test "$rc" = 0 -a "$(on "cat /usr/local/lib/$NAME/version")" = "$newest"
+    [ "$rc" = 0 ] || echo "$upd" | tail -n 5
+    check "... the old program is kept beside it" on "test -x /usr/local/lib/$NAME/iroh-relay.old"
+    r=$(client "$secret")
+    check "... and lets a device with the secret in" test "${r%% *}" = allowed
+else
+    check "the timer's dry run: nothing newer than $newest" test -n "$(echo "$dry" | grep 'nothing to do')"
+fi
+check "an update when the newest runs: nothing to do" test -n "$(on "/usr/local/sbin/$NAME --update 2>&1" | grep 'nothing to do')"
+
+# ---------------------------------------------------------------- a new secret
+on "/usr/local/sbin/$NAME --new-secret" > /tmp/relay-new.log 2>&1; rc=$?
+code2=$(grep '^qbserver1~' /tmp/relay-new.log | tail -1)
+IFS='~' read -r _ host2 fp2 secret2 <<< "$code2"
+check "--new-secret: a new secret, the same address and key" test "$rc" = 0 -a "$host2" = "$host" -a "$fp2" = "$fp" -a -n "$secret2" -a "$secret2" != "$secret"
+r=$(client "$secret")
+check "... the old secret is turned away" test "${r%% *}" = denied
+r=$(client "$secret2")
+check "... the new one gets in" test "${r%% *}" = allowed
+
+# ---------------------------------------------------------------- the removal
+on "/usr/local/sbin/$NAME --uninstall" > /tmp/relay-uninstall.log 2>&1; rc=$?
+check "--uninstall ends well" test "$rc" = 0
+check "... the service, its timer and the script are gone" on "! systemctl is-active --quiet $NAME && ! test -e /etc/systemd/system/$NAME.service && ! test -e /etc/systemd/system/$NAME-update.timer && ! test -e /usr/local/sbin/$NAME"
+check "... the program, settings, secret, certificate, state and user are gone" on "! test -e /usr/local/lib/$NAME && ! test -e /etc/$NAME && ! test -e /var/lib/$NAME && ! id qbrelay > /dev/null 2>&1 && ! test -e /etc/apt/apt.conf.d/52$NAME"
+fw=$(on "ufw status")
+check "... the relay's firewall rules are gone (the SSH rule stays)" test -z "$(echo "$fw" | grep -E "# $NAME\$")"
+check "... and port 443 is free" on "test -z \"\$(ss -Hltn 'sport = :443')\""
+
+if [ "$fails" != 0 ]; then
+    echo "---- the set-up's output (last lines)"; tail -n 15 /tmp/relay-install.log
+fi
+[ "$target" = debian ] && docker rm -f qbdeb > /dev/null 2>&1
+echo
+echo "$fails failure(s)"
+[ "$fails" = 0 ]

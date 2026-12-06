@@ -188,11 +188,9 @@ void MainWindow::rebuildLabelBar()
         return;
     m_labelBar->clear();
     const Project *p = m_project.get();
-    auto *label = new QWidgetAction(m_labelBar);
-    auto *l = new QLabel((p && !p->labelTitle.isEmpty() ? p->labelTitle : tr("Label")) + QLatin1Char(':'));
-    l->setContentsMargins(6, 0, 4, 0);
-    label->setDefaultWidget(l);
-    m_labelBar->addAction(label);
+    // 1.0 (item 163): no word in front of the colors any more (it only took space); the bar's tool tip names it, with
+    // the project's own title for its labels where it has one, and every button keeps its name as its tool tip
+    m_labelBar->setToolTip(p && !p->labelTitle.isEmpty() ? p->labelTitle : tr("Labels"));
     QAction *none = m_labelBar->addAction(palette::swatch(QColor(), 16), tr("No Label"));
     none->setObjectName(QStringLiteral("labelBar_none"));
     none->setToolTip(p ? tr("No %1").arg(p->labelTitle) : tr("No Label"));
