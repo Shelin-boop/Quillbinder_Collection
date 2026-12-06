@@ -50,6 +50,15 @@ case "$SYS" in
     *) fail "unknown system $SYS" ;;
 esac
 
+if [ "$SYS" = windows ]; then
+    # Git Bash's /usr/bin/link (coreutils) stands before MSVC's link.exe in PATH: cargo is given MSVC's linker by name (the
+    # one beside cl.exe of the environment vcvars64 made), for the library and for the build scripts alike
+    cl=$(command -v cl.exe || true)
+    [ -n "$cl" ] && [ -f "$(dirname "$cl")/link.exe" ] || fail "MSVC's cl.exe and link.exe are not in PATH (vcvars64.bat first)"
+    CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$(cygpath -w "$(dirname "$cl")/link.exe")
+    export CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER
+    echo "linker: $CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER" >> "$LOG"
+fi
 rustup target add "$TRIPLE" >> "$LOG" 2>&1 || fail "rustup could not add $TRIPLE"
 cargo fetch --locked >> "$LOG" 2>&1 || fail "cargo could not fetch the crates"
 if [ "$SYS" = android ]; then
