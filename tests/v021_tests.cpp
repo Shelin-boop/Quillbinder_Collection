@@ -169,6 +169,43 @@ static void answerBox(int delayMs, const QString &name, const QString &button, Q
     });
 }
 
+// 1.0 (card N4): the boxes of one step as they come, however slow the machine: every 100 ms the modal message box open now
+// gets `button` (or is closed when it has none), until `count` were answered, one whose text holds `last` was, or 20 s (times
+// the tablets' factor) are up.
+// (A box answered at a fixed time missed the second box of Load Options on the emulated tablet once: it opened after 900 ms.)
+static void answerBoxes(int count, const QString &button, bool *found = nullptr, const QString &last = QString())
+{
+    const int factor = qBound(1, qEnvironmentVariableIntValue("QB_ST_TIME_FACTOR"), 10);
+    auto *t = new QTimer(qApp);
+    auto *left = new int(count);
+    auto *ticks = new int(0);
+    QObject::connect(t, &QTimer::timeout, qApp, [=] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (box && box->isVisible()) {
+            if (found)
+                *found = true;
+            if (!last.isEmpty() && box->text().contains(last))
+                *left = 1;
+            bool clicked = false;
+            for (QAbstractButton *b : box->buttons())
+                if (!clicked && (b->objectName() == button || b->text().remove(QLatin1Char('&')) == button)) {
+                    b->click();
+                    clicked = true;
+                }
+            if (!clicked)
+                box->close();
+            --*left;
+        }
+        if (*left <= 0 || ++*ticks > 200 * factor) {
+            t->stop();
+            t->deleteLater();
+            delete left;
+            delete ticks;
+        }
+    });
+    t->start(100);
+}
+
 static void setupApp(const QString &name)
 {
     QCoreApplication::setOrganizationName(name);
@@ -400,8 +437,7 @@ static void optionsChecks()
         bool seen = false;
         // since 0.64.1 a file that names programs, folders or addresses brings the question
         // "loadOptionsPlaces" first (closed: No), then the notice that the options were loaded (0.64.2)
-        answerBox(300, QString(), QStringLiteral("OK"), nullptr, &seen);
-        answerBox(900, QString(), QStringLiteral("OK"), nullptr, &seen);
+        answerBoxes(2, QStringLiteral("OK"), &seen, QStringLiteral("The options were loaded"));
         QString e;
         const bool ok = d.loadOptionsFromFile(optFile, &e);
         check(ok && seen && as.recentCount == 7 && as.capitalizeSentences && MindMapPrefs::instance().iconSize == 24,
