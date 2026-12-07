@@ -5,6 +5,59 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 1.0 (card N4, item 164): the join code, the link, the QR code, the status icons
+
+- **The code** (`collab/JoinCode.*`): `qbjoin1~<server host>~<fingerprint or ->~<server secret>~<host's endpoint id>~<one-time
+  secret, base64url>~<project id>` (a test relay adds `~<https port>~<quic port>`); the link is
+  `quillbinder://join?code=<the line>` and the QR code shows the link. `Service::invite(uuid)` makes one for a project this
+  device hosts (WAN on, a server for the project set): 32 random bytes from the system's generator, good for
+  `kJoinCodeMs` (10 minutes) and for one device, at most `kMaxInvites` (5) open; `endInvite` when its window closes.
+- **The knock**: the other device dials the host's endpoint through the code's server (`WanNode::dial`) with
+  `TrustPolicy::joining(secret)`: its KNOCK is `{"pair":true,"j":HMAC(secret, "QB-LS-JOIN1 " | channel binding)}`. The host's
+  listener (`memberTrust().joinSecrets`: the open invitations) admits it as Pairing whether its pairing window is open or
+  not, and marks the link (`TlsLink::joinSecret`); a secret that is no open invitation is refused as a stranger
+  (NOT_PAIRED), and the host is not asked. On a link admitted with a secret the trust is Pairing even for a key that is
+  paired already (only the pairing exchange runs on it).
+- **The pairing** (`PairingSession` with the secret): the commit-and-reveal as before, but the host proves the secret in
+  PAIR_OPEN (`jp`, `joinProof`: HMAC over both pins and both nonces), the guest checks it (JOIN_PROOF) and says yes by
+  itself (its writer chose to join); the host's writer is asked (`Service::joinAsked`, `answerJoin(allow, role)`): a no is
+  JOIN_REFUSED. The invitation is used once the session starts (also when the answer is no). With a yes the host gives the
+  device its access to the invited project (`setAccess`); the guest keeps the host's endpoint (`m_wanIds`), asks for the
+  project list over the internet (`codeJoinFetch`, three tries a second apart, for the host's access to be set) and joins
+  with `joinProject(..., wanAddress(endpoint), ..., server)`: the code's server becomes the project's own
+  (`RegistryEntry::wanHost`) unless it is the program's. The guest gives up waiting for the host's answer after 5 minutes.
+  The code's server is kept online (`m_codeJoinServer` in `syncWanServers`) while the join runs.
+- **The windows**: `InviteDialog` (code, link, QR code at whole pixels per module, about 260 pixels; the countdown; the
+  question with Allow as Editor / Allow as Reader / Refuse; closing ends the invitation; a question that comes after it
+  was closed opens it again through `LiveSyncUi`); the Join window's group "Join with a Code" (parsed as typed; Scan QR
+  Code... where a scanner is set: `livesync::setQrScanner`, `android/MobileScan.cpp`, Qt Multimedia's camera into a
+  `QVideoSink`, four frames a second through `qr::readFrame`, the camera permission through Qt's permission API).
+  `ServiceControl::joinWithCode` keeps the code's server secret in the key store when it is not the program's and switches
+  WAN on; the steps and the end come as `joinProgress`/`joinFinished`; the copy is followed as for any join (`followJoin`).
+- **QR codes** (`ui/QrCode.*`): ZXing-C++ 3.1.1, `src/third_party/zxing-cpp` (the release's `core` without zint),
+  built by its own CMake file under our `CMakeLists.txt` there (C++20 for its files only, AUTOMOC off, QR code only,
+  `ZXING_WRITERS=OLD`, no C API, no precompiled headers) and linked statically into `qbui`; `ui/QrCode.cpp` is compiled as
+  C++20 with its headers. `CreateBarcodeFromText` and `WriteBarcodeToImage` (the old writer behind the new interface).
+- **The link handler** (`ui/JoinLinks.*`): asked once when WAN is first switched on (`livesync/joinLinks`: yes or no; not
+  asked in suites without a hook); `joinlink::follow(wanOn)` at every WAN change and start (`ServiceControl::applyWan`).
+  Linux: `$XDG_DATA_HOME/applications/quillbinder-join.desktop` (Exec with `%u`, the AppImage's path from `$APPIMAGE`,
+  NoDisplay) and the line in `$XDG_CONFIG_HOME/mimeapps.list`, written directly (what xdg-mime writes; other lines stay).
+  Windows: `HKCU\Software\Classes\quillbinder` with "URL Protocol" (`winshell::classesKey`, so `QB_TEST_SHELL_CLASSES`
+  works). Android: the manifest's `activity-alias` JoinLink (off at installation) switched with
+  `PackageManager.setComponentEnabledSetting`; `QDesktopServices::setUrlHandler("quillbinder", ...)` in `main`. A second
+  start with a link hands it to a running window (the instance link's command `joinLink`) and ends; otherwise the link
+  waits (`livesync::setPendingJoinCode`) for the first window's `LiveSyncUi`, which opens the Join window filled in.
+- **The status icons** (`ui/NetStatusIcons.*`): in the first editor's footer at its right end (`EditorPane::placeStatus`
+  moves them with the footer shown; `setNetIconsShown`), in composition mode's bar; shown while Live Sync is on. The state
+  is `Service::netJson(uuid)` (on, wan, online at the project's server, the server, host or client, connected, over the
+  internet: the client's link address, the host's `clientAddr` of each joined device; peers; transfer: ShareState
+  Sending). A window of another program process gets it as the local message W_NET (`ServiceClient::netState`, sent with
+  every W_STATE, on every `projectChanged` (once per event round) and on `wanChanged`).
+- **Licenses**: ZXing in `tools/licenses-extra.json` (Linux), the Windows and Android lists (and their scripts), with the
+  text `packaging/linux/licenses/zxing-cpp.txt` (Apache-2.0 and libzueci's BSD-3-Clause); libqbwan's crates in the
+  Windows and Android lists with a short note and the key `external` (`licenses/THIRD-PARTY-qbwan.txt`), which
+  `LicensesDialog` shows below the note when it finds the file beside the program (Windows) or in the APK's assets.
+
 ## 1.0 (card N3, item 164): Live Sync over the internet
 
 - **The link**: `TlsLink` runs over a `net::ByteStream` (`ByteStream.h`): `TcpStream` (a `QTcpSocket`, the local network) or

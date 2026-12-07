@@ -1942,6 +1942,7 @@
     <file alias="licenses/texts/json-c.txt">licenses-windows/texts/json-c.txt</file>
     <file alias="licenses/texts/monocypher.txt">licenses-windows/texts/monocypher.txt</file>
     <file alias="licenses/texts/msvc-runtime.txt">licenses-windows/texts/msvc-runtime.txt</file>
+    <file alias="licenses/texts/qbwan.txt">licenses-windows/texts/qbwan.txt</file>
     <file alias="licenses/texts/qt-aglfn.txt">licenses-windows/texts/qt-aglfn.txt</file>
     <file alias="licenses/texts/qt-blake2.txt">licenses-windows/texts/qt-blake2.txt</file>
     <file alias="licenses/texts/qt-d3d12memoryallocator.txt">licenses-windows/texts/qt-d3d12memoryallocator.txt</file>
@@ -2006,5 +2007,6 @@
     <file alias="licenses/texts/quillbinder-GPL-3.0.txt">licenses-windows/texts/quillbinder-GPL-3.0.txt</file>
     <file alias="licenses/texts/rnp.txt">licenses-windows/texts/rnp.txt</file>
     <file alias="licenses/texts/zlib.txt">licenses-windows/texts/zlib.txt</file>
+    <file alias="licenses/texts/zxing-cpp.txt">licenses-windows/texts/zxing-cpp.txt</file>
   </qresource>
 </RCC>

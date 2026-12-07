@@ -405,14 +405,20 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     // ---- the menu, host
     btn->menu()->aboutToShow();
     check(entryTexts(btn->menu())
-              == QStringList({QStringLiteral("Share This Project..."), QStringLiteral("Join a Project..."), QStringLiteral("Request Backup"),
-                              QStringLiteral("Transfer Hosting..."), QStringLiteral("Hosted Projects..."), QStringLiteral("Recovery Drafts..."),
-                              QStringLiteral("Stop Sharing")}),
-          QStringLiteral("menu: the seven commands"), entryTexts(btn->menu()).join(QLatin1Char('|')));
+              == QStringList({QStringLiteral("Share This Project..."), QStringLiteral("Join a Project..."), QStringLiteral("Invite over the Internet..."),
+                              QStringLiteral("Request Backup"), QStringLiteral("Transfer Hosting..."), QStringLiteral("Hosted Projects..."),
+                              QStringLiteral("Recovery Drafts..."), QStringLiteral("Stop Sharing")}),
+          QStringLiteral("menu: the eight commands (1.0: Invite over the Internet...)"), entryTexts(btn->menu()).join(QLatin1Char('|')));
     auto en = [&](const char *n) { return entry(btn->menu(), QLatin1String(n)) && entry(btn->menu(), QLatin1String(n))->isEnabled(); };
     check(!en("lsShareProject") && en("lsJoinProject") && en("lsRequestBackup") && en("lsHostedProjects") && !en("lsRecoveryDrafts") && en("lsStopSharing"),
           QStringLiteral("menu: host of a shared project: Share is off; Join, Backup, Hosted, Stop are on; no drafts: off"));
     check(!en("lsTransferHosting"), QStringLiteral("menu: Transfer Hosting waits for an online editor device that may host"));
+    // 1.0 (card N4): Invite over the Internet... on the host, only with sync over the internet on
+    check(!en("lsInvite"), QStringLiteral("menu: Invite over the Internet... is off while sync over the internet is off"));
+    fake.wanOn = true;
+    btn->menu()->aboutToShow();
+    check(en("lsInvite"), QStringLiteral("menu: ... and on with it, on the host"));
+    fake.wanOn = false;
     AccessEntry ae;
     ae.deviceId = QStringLiteral("other");
     ae.name = QStringLiteral("Tablet");
@@ -424,8 +430,12 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     // a client: Leave
     fake.status.setProject(makeStatus(uuid, p->folderPath(), col::ShareRole::Editor, col::ShareState::UpToDate));
     btn->menu()->aboutToShow();
-    check(entry(btn->menu(), QStringLiteral("lsStopSharing"))->text() == QLatin1String("Leave") && !en("lsTransferHosting") && !en("lsHostedProjects"),
-          QStringLiteral("menu: a client sees Leave; Transfer Hosting and Hosted Projects are off"));
+    fake.wanOn = true;
+    btn->menu()->aboutToShow();
+    check(entry(btn->menu(), QStringLiteral("lsStopSharing"))->text() == QLatin1String("Leave") && !en("lsTransferHosting") && !en("lsHostedProjects") &&
+              !en("lsInvite"),
+          QStringLiteral("menu: a client sees Leave; Transfer Hosting, Hosted Projects and Invite are off"));
+    fake.wanOn = false;
     // not shared: Share
     fake.status.removeProject(uuid);
     btn->menu()->aboutToShow();

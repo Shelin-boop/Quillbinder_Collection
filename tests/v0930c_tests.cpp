@@ -42,6 +42,8 @@
 #include <QTreeWidget>
 
 #include <cstdio>
+#include <functional>
+#include <memory>
 
 using namespace qb;
 
@@ -117,26 +119,44 @@ static Fixture fixture(const QString &W, const QString &name, const QString &tit
     return f;
 }
 
-// Answers the modal box that is open: the button with this text, or the default one
+// Runs `act` on the modal window once it is open: looked for every 100 ms, up to 20 s times QB_ST_TIME_FACTOR (a fixed
+// wait of 900 ms missed the report of Move Old Backups on the emulated tablet once, and the box then stayed open)
+static void whenModal(const std::function<bool(QWidget *)> &is, const std::function<void(QWidget *)> &act)
+{
+    const int factor = qBound(1, qEnvironmentVariableIntValue("QB_ST_TIME_FACTOR"), 10);
+    auto *t = new QTimer(qApp);
+    auto ticks = std::make_shared<int>(0);
+    QObject::connect(t, &QTimer::timeout, qApp, [=] {
+        QWidget *m = QApplication::activeModalWidget();
+        const bool hit = m && m->isVisible() && is(m);
+        if (hit || ++*ticks > 200 * factor)
+            t->stop();
+        if (hit)
+            act(m);
+        if (!t->isActive())
+            t->deleteLater();
+    });
+    t->start(100);
+}
+
+// Answers the modal box of this name when it opens: the button with this text, or the default one
 static void answer(const QString &objectName, const QString &button, const QString &shotName, QString *text = nullptr)
 {
-    QTimer::singleShot(250, qApp, [=] {
-        QWidget *m = QApplication::activeModalWidget();
-        if (!m || m->objectName() != objectName)
-            return;
-        if (text)
-            if (auto *box = qobject_cast<QMessageBox *>(m))
-                *text = box->text();
-        shot(m, shotName);
-        if (auto *box = qobject_cast<QMessageBox *>(m)) {
-            for (QAbstractButton *b : box->buttons())
-                if (b->text() == button) {
-                    b->click();
-                    return;
-                }
-        }
-        m->close();
-    });
+    whenModal([=](QWidget *m) { return m->objectName() == objectName; },
+              [=](QWidget *m) {
+                  if (text)
+                      if (auto *box = qobject_cast<QMessageBox *>(m))
+                          *text = box->text();
+                  shot(m, shotName);
+                  if (auto *box = qobject_cast<QMessageBox *>(m)) {
+                      for (QAbstractButton *b : box->buttons())
+                          if (b->text().remove(QLatin1Char('&')) == button) {
+                              b->click();
+                              return;
+                          }
+                  }
+                  m->close();
+              });
 }
 
 // ------------------------------------------------------------------ (a) the restore list and waiting backups
@@ -174,9 +194,8 @@ static void restoreList(const QString &W)
     QStringList rows;
     int waitingRows = 0;
     bool restorable = false;
-    QTimer::singleShot(400, qApp, [&] {
-        QWidget *m = QApplication::activeModalWidget();
-        if (auto *list = m ? m->findChild<QTreeWidget *>(QStringLiteral("restoreBackupList")) : nullptr) {
+    whenModal([](QWidget *m) { return m->findChild<QTreeWidget *>(QStringLiteral("restoreBackupList")) != nullptr; }, [&](QWidget *m) {
+        if (auto *list = m->findChild<QTreeWidget *>(QStringLiteral("restoreBackupList"))) {
             for (int i = 0; i < list->topLevelItemCount(); ++i) {
                 rows << list->topLevelItem(i)->text(2);
                 if (list->topLevelItem(i)->text(2).contains(QLatin1String("waiting")))
@@ -248,15 +267,7 @@ static void moveOld(const QString &W)
           QStringLiteral("former %1 / %2 / project %3").arg(backup::formerBackupsFor(w.project(), dir).size()).arg(backup::formerProjectFolder(w.project(), dir), w.project() ? w.project()->folderPath() : QString()));
     QString asked, told;
     answer(QStringLiteral("moveOldBackupsAsk"), QStringLiteral("Move"), QStringLiteral("move-old-backups-ask"), &asked);
-    QTimer::singleShot(900, qApp, [&] {
-        QWidget *m = QApplication::activeModalWidget();
-        if (m && m->objectName() == QLatin1String("moveOldBackupsReport")) {
-            if (auto *box = qobject_cast<QMessageBox *>(m))
-                told = box->text();
-            shot(m, QStringLiteral("move-old-backups-report"));
-            m->close();
-        }
-    });
+    answer(QStringLiteral("moveOldBackupsReport"), QStringLiteral("OK"), QStringLiteral("move-old-backups-report"), &told);
     w.moveOldBackups();
     settle(300);
     check(asked.contains(QLatin1String("3 old backup")), QStringLiteral("the command asks first and says how many"), asked);

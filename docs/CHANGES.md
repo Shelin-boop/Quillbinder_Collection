@@ -11,6 +11,16 @@ Manual in the program) describes every function.
   straight from device to device, encrypted, never through the server. When no direct connection can be made, a help
   window says what this device knows about its network and what you can try. Off until you turn it on, and off again after
   a restart unless you keep it on. (On Linux the part "Live Sync over the Internet" in the Add-on Manager.)
+- **New: invite a device over the internet.** A device that is not in your network can now join a shared project without
+  being paired first: on the host choose **Invite over the Internet...** in the Live Sync menu and send the join code or the
+  link it shows, or show its QR code to the tablet's camera. On the other device paste it under **Join with a Code** in **Join
+  a Project...** (or open the link, or **Scan QR Code...** on a tablet). The code is good for 10 minutes and for one device,
+  and the host is asked first, with the device's name, whether to let it in as an editor or a reader. The first time you turn
+  on sync over the internet, Quillbinder asks whether invitation links should open it; a link never joins by itself.
+- **New: Live Sync's status icons.** Four small marks at the bottom right of the editor say at a glance whether this device
+  is online at the sync server, whether the project's connection runs in the local network or over the internet, whether this
+  device hosts the project or works on a copy, and whether it is connected or sending changes (the arrows move). Each has its
+  own shape and color and says it in words when you point at it.
 - **New: Sync server.** For Live Sync over the internet, a small connecting server of your own on a Linux server
   (Debian 13, Ubuntu 24.04 or 26.04) helps your devices find each other, and its install script sets it up in one step.
   Your text never goes through it, only your devices (with its secret) may use it, and its log keeps no addresses; it

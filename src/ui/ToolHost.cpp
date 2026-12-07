@@ -1,4 +1,6 @@
 #include "ui/ToolHost.h"
+#include "core/collab/JoinCode.h"
+#include "ui/JoinLinks.h"
 
 #include "AppInfo.h"
 #include "compile/PluginManager.h"
@@ -790,6 +792,13 @@ QJsonObject Host::handle(const QJsonObject &req)
     if (cmd == QLatin1String("run")) {
         const QString key = req.value(QStringLiteral("key")).toString();
         return QJsonObject{{QStringLiteral("ok"), runCommand(key)}};
+    }
+    if (cmd == QLatin1String("joinLink") && m_standalone.isEmpty() && m_window) { // 1.0 (card N4): a link opened by a second start
+        const QString link = req.value(QStringLiteral("link")).toString();
+        if (!collab::isJoinLink(link))
+            return QJsonObject{{QStringLiteral("ok"), false}};
+        QMetaObject::invokeMethod(this, [link] { joinlink::open(link); }, Qt::QueuedConnection);
+        return QJsonObject{{QStringLiteral("ok"), true}};
     }
     return QJsonObject{{QStringLiteral("ok"), false}, {QStringLiteral("error"), QStringLiteral("unknown request")}};
 }

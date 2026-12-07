@@ -34,6 +34,11 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <!-- 1.0 (card N4): the QR code of a Live Sync invitation is read with the camera (asked for at the first scan); a tablet
+         without a camera installs the app as well (the code is pasted then) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <supports-screens
         android:anyDensity="true"
         android:largeScreens="true"
@@ -67,6 +72,22 @@
                 android:name="android.app.arguments"
                 android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
         </activity>
+
+        <!-- 1.0 (card N4): an invitation's link (quillbinder://join?code=...) opens the Join window, filled in; nothing joins by
+             itself. Off at installation: the app switches this alias on while sync over the internet is on, if the writer
+             wanted it (ui/JoinLinks.cpp), and off again -->
+        <activity-alias
+            android:name="io.github.shelin_boop.quillbinder.JoinLink"
+            android:targetActivity="io.github.shelin_boop.quillbinder.PenActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="quillbinder" android:host="join" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name="io.github.shelin_boop.quillbinder.RecordService"

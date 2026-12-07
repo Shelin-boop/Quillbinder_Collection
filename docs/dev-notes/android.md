@@ -2,6 +2,17 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 1.0, N4: the tablet runner and the emulator's graphics (2026-12-07)
+
+- **A suite's start that the emulator's graphics end**: Android once aborted the suites' app in its RenderThread with
+  "gralloc-mapper is missing" while Qt was still starting (mmfmt in the run of ba69a74, no line of the suite, 34 s). That is
+  the emulator, not the program: `android-tests.sh` starts such a suite once more (only when the app ended without a result,
+  its log has no check and the logcat names this abort), keeps the first logcat as `<suite>-logcat-1.txt` and says so in the
+  summary. Any other end without a result, and a second abort, count as they are.
+- **A check that answers a message box after a fixed time** can miss the box on the emulated tablet, which is about 3.5
+  times slower than Linux (`v021`'s second box, `v0930c`'s report in N4's rounds): such a check answers the box when it
+  opens (`v0930c`'s `whenModal`, `v021`'s `answerBoxes`), up to 20 s times `QB_ST_TIME_FACTOR`.
+
 ## 1.0, F1: the suites and the system test on the tablets, the model check's service (2026-12-06)
 
 - **One copy per suite library**: on the tablet each suite is a shared library of the launcher app, so an inline function's

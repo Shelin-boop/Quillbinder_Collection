@@ -1,4 +1,5 @@
 #include "ui/LiveSyncServiceControl.h"
+#include "ui/JoinLinks.h"
 
 #ifdef Q_OS_WIN
 #include "core/Launcher.h"
@@ -215,6 +216,78 @@ void ServiceControl::wire()
     connect(m_svc, &Service::devicesChanged, this, &LiveSyncControl::discoveredChanged);
     connect(m_svc, &Service::wanChanged, this, &LiveSyncControl::wanChanged);
     connect(m_svc, &Service::wanNoDirectPath, this, &LiveSyncControl::wanNoDirectPath);
+    // 1.0 (card N4): joining over the internet with a join code
+    connect(m_svc, &Service::joinAsked, this, &LiveSyncControl::joinAsked);
+    connect(m_svc, &Service::joinAskEnded, this, [this](const QString &uuid, const QString &name, bool joined) {
+        emit joinAskEnded(uuid, name, joined);
+        emit accessChanged(uuid);
+        emit discoveredChanged();
+    });
+    connect(m_svc, &Service::codeJoinStep, this, [this](const QString &step) {
+        if (step == QLatin1String("CONNECTING"))
+            emit joinProgress(m_codeUuid, 3, tr("Connecting to the host through the sync server..."));
+        else if (step == QLatin1String("ASKING"))
+            emit joinProgress(m_codeUuid, 6, tr("Waiting for the host to let this device in..."));
+        else if (step == QLatin1String("COPYING"))
+            emit joinProgress(m_codeUuid, 10, tr("Copying the project..."));
+    });
+    connect(m_svc, &Service::codeJoinFinished, this, [this](bool ok, const QString &uuid, const QString &folderOrReason) {
+        m_codeUuid.clear();
+        if (!ok) {
+            if (folderOrReason == QLatin1String("NO_DIRECT_PATH"))
+                emit wanNoDirectPath(tr("the host"));
+            emit joinFinished(uuid, false, codeJoinReasonText(folderOrReason));
+            return;
+        }
+        followJoin(uuid, folderOrReason);
+    });
+    // the status icons: every change that can change them
+    for (auto sig : {&Service::projectsChanged, &Service::devicesChanged, &Service::wanChanged})
+        connect(m_svc, sig, this, &LiveSyncControl::netChanged);
+    connect(m_svc, &Service::projectChanged, this, &LiveSyncControl::netChanged);
+}
+
+void ServiceControl::answerJoin(bool allow, AccessEntry::Role role)
+{
+    m_svc->answerJoin(allow, role == AccessEntry::Reader ? collab::Role::Reader : collab::Role::Editor);
+}
+
+void ServiceControl::joinWithCode(const QString &codeOrLink)
+{
+    collab::JoinCode code;
+    QString why;
+    if (!collab::parseJoinCode(codeOrLink, &code, &why)) {
+        emit joinFinished(QString(), false, why);
+        return;
+    }
+    if (!m_svc->isRunning()) {
+        emit joinFinished(code.uuid, false, tr("Live Sync is off. Turn it on in File > Options > Live Sync first."));
+        return;
+    }
+    // the code's server: the program's (the same address and key), or the project's own on this device; its secret goes into the
+    // key store either way (the program's is there already when it is the same)
+    const collab::WanServer program = programWanServer();
+    if (code.server.key() != program.key() && !setWanSecret(code.server.host, code.server.secret, &why)) {
+        emit joinFinished(code.uuid, false, why);
+        return;
+    }
+    if (!m_svc->wanOn()) { // (joining over the internet needs it: the writer chose to join)
+        setWanEnabled(true);
+        if (!m_svc->wanOn()) {
+            emit joinFinished(code.uuid, false, m_wanError.isEmpty() ? tr("Sync over the internet could not be switched on.") : m_wanError);
+            return;
+        }
+    }
+    m_codeUuid = code.uuid;
+    if (!m_svc->joinWithCode(code, &why)) {
+        m_codeUuid.clear();
+        emit joinFinished(code.uuid, false, why);
+    }
+}
+
+LiveSyncControl::NetState ServiceControl::netState(const QString &uuid) const
+{
+    return netStateFromJson(m_svc->netJson(uuid));
 }
 
 // ---------------------------------------------------------------- Live Sync over the internet (1.0, card N3)
@@ -247,6 +320,7 @@ void ServiceControl::applyWan()
         m_wanError = err;
     if (want && !m_svc->wanOn())
         setPrefWanOn(false); // (it could not start: off, with the reason shown)
+    joinlink::follow(m_svc->wanOn()); // (1.0, card N4) the link handler while WAN is on, if the writer wanted it
     emit wanChanged();
 }
 
@@ -462,7 +536,14 @@ void ServiceControl::join(const QString &deviceId, const QString &uuid)
         emit joinFinished(uuid, false, err);
         return;
     }
+    followJoin(uuid, folder);
+}
+
+void ServiceControl::followJoin(const QString &uuid, const QString &folder)
+{
     // done when the copy is complete (or the service says it cannot)
+    if (QTimer *old = m_joins.take(uuid))
+        old->deleteLater();
     auto *timer = new QTimer(this);
     m_joins.insert(uuid, timer);
     auto *tries = new int(0);

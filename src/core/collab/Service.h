@@ -17,6 +17,7 @@
 #include "core/collab/Clock.h"
 #include "core/collab/Drafts.h"
 #include "core/collab/HostSession.h"
+#include "core/collab/JoinCode.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Membership.h"
 #include "core/collab/ProjectHostBackend.h"
@@ -115,8 +116,9 @@ public:
     // ---- joining
     // joins `uuid` hosted by the paired device `hostDeviceId`; the replica is made under the replicas folder. The address is where
     // to connect first (discovery fills in later). Returns the replica's folder (empty with *error).
+    // 1.0 (card N4): `server` set: the project's own sync server (a join code's server that is not the program's)
     QString joinProject(const QString &hostDeviceId, const QString &uuid, const QString &title, const QString &address, quint16 port,
-                        QString *error = nullptr);
+                        QString *error = nullptr, const WanServer &server = WanServer());
 
     // ---- for the screens (ui/LiveSyncServiceControl)
     struct DiscoveredPeer {
@@ -212,8 +214,32 @@ public:
     // where a joined project's link to its host runs now ("iroh:<id>" over the internet, an IP address in the local
     // network; "" when it is not connected)
     QString hostLinkAddress(const QString &uuid) const;
+    // (1.0, card N4) the host: a joined device's link runs over the internet
+    bool peerOverWan(const QString &uuid, const QString &deviceId) const;
+    // (1.0, card N4) the network state for the status icons: {on, wan, online (at the project's server, or the program's), server,
+    // and for a shared project: uuid, host, client, connected, overWan, peers (the host: devices connected), transfer}
+    QJsonObject netJson(const QString &uuid) const;
+    QJsonObject netMessage(const QString &uuid) const; // the same as the local message W_NET for a window
     // (a suite) only the internet addresses are dialed from now on, as Config::wanOnly
     void setWanOnlyForTest(bool on) { m_cfg.wanOnly = on; }
+
+    // ---- a new device joins over the internet with a join code (1.0, card N4; JoinCode.h)
+    static constexpr qint64 kInviteMs = kJoinCodeMs;     // an invitation's code is good this long, and for one device
+    static constexpr int kMaxInvites = 5;               // open at a time
+    // the host: an invitation for a project this device hosts (WAN on, a server for the project set): the code with a new
+    // one-time secret; an invalid code with *why when it cannot be made
+    JoinCode invite(const QString &uuid, QString *why = nullptr);
+    // the invitation's window was closed: its code is good no more
+    void endInvite(const QByteArray &secret);
+    // the code is neither used nor expired
+    bool inviteOpen(const QByteArray &secret) const;
+    // the host's writer lets the device that asked (joinAsked) in with this role, or not
+    void answerJoin(bool allow, Role role = Role::Editor);
+    // the other device: pairs with the host the code names, over the internet, then joins the project (WAN must be on; the
+    // code's server is the program's or becomes the project's own); the result comes as codeJoinFinished
+    bool joinWithCode(const JoinCode &code, QString *why = nullptr);
+    void cancelCodeJoin();
+    bool codeJoinRunning() const { return m_codeJoin != nullptr; }
 
     // ---- status
     StatusModel *statusModel() const;
@@ -245,6 +271,15 @@ signals:
     // a connection to a device of a shared project found no direct path: no sync with it, and the writer gets the help window
     // (at most once a minute for the same device)
     void wanNoDirectPath(const QString &deviceName);
+    // 1.0 (card N4) the host: a device with a join code asks to join `uuid`: the writer answers with answerJoin()
+    void joinAsked(const QString &uuid, const QString &deviceName, const QString &projectTitle);
+    // the host: that question is over (joined: the device paired and has its access)
+    void joinAskEnded(const QString &uuid, const QString &deviceName, bool joined);
+    // the other device: how far the join with a code is: CONNECTING, ASKING (the host's writer is asked), COPYING
+    void codeJoinStep(const QString &step);
+    // the other device: done (the project's folder; the copy follows as for any join) or not (a code: JOIN_EXPIRED,
+    // JOIN_REFUSED, JOIN_PROOF, NO_DIRECT_PATH, CONNECT_FAILED, NO_ACCESS, LINK, PROTOCOL_VERSION ..., or a sentence)
+    void codeJoinFinished(bool ok, const QString &uuid, const QString &folderOrReason);
 
 private:
     friend class ServiceStatus;
@@ -313,6 +348,23 @@ private:
     void syncWanServers();
     void startWan();
     void noteNoDirect(const QString &device, const QString &code);
+    // ---- joining with a code (1.0, card N4)
+    struct Invite {
+        QByteArray secret;
+        QString uuid;
+        qint64 until = 0; // the service's clock
+        bool used = false;
+    };
+    QList<Invite> m_invites;
+    QList<QByteArray> openInviteSecrets() const;
+    QString m_askUuid, m_askName; // the host: the join that waits for the writer's answer
+    Role m_askRole = Role::Editor;
+    struct CodeJoin;
+    std::unique_ptr<CodeJoin> m_codeJoin;
+    WanServer m_codeJoinServer;
+    void codeJoinEnd(bool ok, const QString &folderOrReason);
+    void codeJoinFetch(const QString &hostDevice, int attempt);
+    void startJoinPairing(net::TlsLink *link);
     std::unique_ptr<WanNode> m_wan;
     WanConfig m_wanCfg;
     QString m_wanError;
@@ -369,6 +421,7 @@ private:
     QList<Window *> m_windows;
     QTimer m_idleTimer;
     QSet<QString> m_statePending;
+    QSet<QString> m_netPending; // (card N4) W_NET to send
     QSet<QString> m_asks; // "uuid|resource": an edit request of this device that is open
     QSet<QString> m_declined;
     QList<RemoteProject> m_remote;

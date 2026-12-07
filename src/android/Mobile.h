@@ -145,6 +145,8 @@ void filesAfterWindow(QMainWindow *window);
 // Files and folders handed to other apps (android/MobileOpen.cpp, Android only; set up by startTablet()): a folder
 // the program "shows in the file manager" opens in the tablet's Files app, a file in the app Android has for it.
 void installOpener();
+// 1.0 (card N4): the camera scanner of Live Sync's invitations (MobileScan.cpp; the Join window's Scan QR Code...)
+void installQrScanner();
 
 } // namespace mobile
 } // namespace qb

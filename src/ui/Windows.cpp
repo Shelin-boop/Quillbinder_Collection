@@ -1,4 +1,5 @@
 #include "ui/Windows.h"
+#include "ui/NetStatusIcons.h"
 #include "ui/LookMenu.h"
 #include "ui/Zoom.h"
 #include "ui/Commands.h"
@@ -166,6 +167,10 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
     auto *exit = new QToolButton(m_bar);
     exit->setText(tr("Exit (Esc)"));
     bl->addWidget(exit);
+    // (1.0, card N4) Live Sync's status icons at the bar's right end (shown while Live Sync is on)
+    auto *net = new NetStatusIcons(m_bar);
+    net->setProjectUuid(livesync::liveSyncControl().model()->projectOfFolder(p->folderPath()).uuid);
+    bl->addWidget(net);
     m_bar->hide();
 
     m_oldZoom = p->docs()->zoom();

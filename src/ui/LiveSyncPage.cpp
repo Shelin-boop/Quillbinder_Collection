@@ -1,4 +1,6 @@
 #include "ui/LiveSyncPage.h"
+#include "ui/JoinLinks.h"
+#include "core/TestSwitches.h"
 
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncControl.h"
@@ -196,6 +198,15 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     connect(m_wanOn, &QCheckBox::toggled, this, [this](bool on) {
         if (m_loading)
             return;
+        // 1.0 (card N4): asked once, the first time: invitation links open the Join window of this program
+        if (on && joinlink::answer() == joinlink::Answer::Unasked && (dialogHooks().confirm || !QB_TEST_ENV_SET("QB_NO_DIALOGS")))
+            joinlink::setAnswer(confirmAction(this, tr("Invitation Links"),
+                                              tr("Should invitation links (quillbinder://join?...) open Quillbinder's Join window on this "
+                                                 "device? Nothing joins by itself: you confirm each join. The link handler is removed when "
+                                                 "you turn sync over the internet off."),
+                                              tr("Open Them Here"))
+                                    ? joinlink::Answer::Yes
+                                    : joinlink::Answer::No);
         liveSyncControl().setWanEnabled(on);
         refreshWan();
     });

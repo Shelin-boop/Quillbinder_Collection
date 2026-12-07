@@ -24,6 +24,7 @@
 #include "import/Compare.h"
 #include "import/CompareFiles.h"
 #include "ui/MainWindow.h"
+#include "ui/NetStatusIcons.h"
 #include "ui/ToolHost.h"
 #include "ui/Corkboard.h"
 #include "ui/EditorPane.h"
@@ -184,12 +185,35 @@ void MainWindow::liveSyncAdopted()
         m_liveSyncUi->setProject(m_project.get());
     if (m_liveSync && m_project)
         m_liveSync->begin(m_project.get());
+    liveSyncNetIcons();
+}
+
+// 1.0 (card N4): the status icons of the first editor: this program's Live Sync, or, for a window whose project is served by the
+// service of another program process of this device, the service's W_NET messages
+void MainWindow::liveSyncNetIcons()
+{
+    if (!m_panes[0])
+        return;
+    NetStatusIcons *n = m_panes[0]->netIcons();
+    m_panes[0]->setNetIconsShown(true);
+    collab::ServiceClient *c = m_liveSync ? m_liveSync->client() : nullptr;
+    if (c && !liveSyncService()) {
+        n->setSource([c] { return livesync::netStateFromJson(c->netState()); });
+        connect(c, &collab::ServiceClient::netChanged, n, &NetStatusIcons::refresh, Qt::UniqueConnection);
+    } else {
+        n->setSource(nullptr);
+    }
+    n->setProjectUuid(c ? c->uuid() : QString());
 }
 
 void MainWindow::liveSyncEnd()
 {
     if (m_liveSyncUi)
         m_liveSyncUi->setProject(nullptr);
+    if (m_panes[0]) { // (the icons let go of the window's link to the service first)
+        m_panes[0]->netIcons()->setSource(nullptr);
+        m_panes[0]->netIcons()->setProjectUuid(QString());
+    }
     if (!m_liveSync)
         return;
     m_liveSync->end();
@@ -585,6 +609,7 @@ void MainWindow::liveSyncInstallUi()
             [this](livesync::DraftAction *action) { liveSyncDraftAction(action); }, Qt::DirectConnection);
     if (m_project)
         m_liveSyncUi->setProject(m_project.get());
+    liveSyncNetIcons();
 }
 
 // A recovery draft's text goes into the project from this window: compared with the document (the Compare view), kept as a new

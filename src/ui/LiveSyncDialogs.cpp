@@ -3,8 +3,13 @@
 #include "ui/Ask.h"
 #include "ui/HintLabel.h"
 #include "tools/QbWan.h"
+#include "ui/QrCode.h"
 
 #include <QApplication>
+#include <QClipboard>
+#include <QDateTime>
+#include <QGroupBox>
+#include <QLineEdit>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -393,6 +398,38 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     m_note->setObjectName(QStringLiteral("joinNote"));
     m_note->setWordWrap(true);
     v->addWidget(m_note);
+    // 1.0 (card N4): a host over the internet: the code or the link of its invitation, or its QR code (the tablet's camera)
+    auto *byCode = new QGroupBox(tr("Join with a Code (over the internet)"), this);
+    byCode->setObjectName(QStringLiteral("joinByCode"));
+    auto *bv = new QVBoxLayout(byCode);
+    auto *codeHint = new QLabel(tr("The host chooses Invite over the Internet... in the Live Sync menu and sends you the code or the "
+                                   "link (or shows the QR code). The code is good for 10 minutes and for one device; the host is "
+                                   "asked to let this device in. Joining turns on sync over the internet."),
+                                byCode);
+    codeHint->setWordWrap(true);
+    hintlabel::style(codeHint);
+    bv->addWidget(codeHint);
+    auto *cr = new QHBoxLayout;
+    m_code = new QLineEdit(byCode);
+    m_code->setObjectName(QStringLiteral("joinCodeField"));
+    m_code->setPlaceholderText(tr("Paste the join code or the link"));
+    m_code->setClearButtonEnabled(true);
+    cr->addWidget(m_code, 1);
+    m_scan = new QPushButton(tr("Scan QR Code..."), byCode);
+    m_scan->setObjectName(QStringLiteral("joinScan"));
+    m_scan->setVisible(bool(qrScanner())); // (the tablet's camera; elsewhere the code is pasted)
+    cr->addWidget(m_scan);
+    m_codeJoin = new QPushButton(tr("Join with Code"), byCode);
+    m_codeJoin->setObjectName(QStringLiteral("joinCodeButton"));
+    m_codeJoin->setEnabled(false);
+    cr->addWidget(m_codeJoin);
+    bv->addLayout(cr);
+    m_codeNote = new QLabel(byCode);
+    m_codeNote->setObjectName(QStringLiteral("joinCodeNote"));
+    m_codeNote->setWordWrap(true);
+    m_codeNote->hide();
+    bv->addWidget(m_codeNote);
+    v->addWidget(byCode);
     m_progress = new QProgressBar(this);
     m_progress->setObjectName(QStringLiteral("joinProgress"));
     m_progress->setRange(0, 100);
@@ -433,6 +470,32 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
         m_note->setText(tr("Copying the project..."));
         c.join(it->data(1, Qt::UserRole).toString(), it->data(0, Qt::UserRole).toString());
     });
+    connect(m_code, &QLineEdit::textChanged, this, [this](const QString &t) {
+        QString why;
+        const bool whole = collab::parseJoinCode(t, nullptr, &why);
+        m_codeJoin->setEnabled(whole && m_progress->isHidden());
+        m_codeNote->setVisible(!t.trimmed().isEmpty() && !whole);
+        m_codeNote->setText(t.trimmed().isEmpty() || whole ? QString() : why);
+    });
+    connect(m_codeJoin, &QPushButton::clicked, this, [&c, this] {
+        m_codeJoin->setEnabled(false);
+        m_join->setEnabled(false);
+        m_joinError.clear();
+        m_progress->setValue(0);
+        m_progress->show();
+        m_codeNote->hide();
+        m_note->setText(tr("Connecting to the host through the sync server..."));
+        c.joinWithCode(m_code->text());
+    });
+    connect(m_scan, &QPushButton::clicked, this, [this] {
+        if (const QrScanner &scan = qrScanner()) {
+            QPointer<JoinDialog> self = this;
+            scan(this, [self](const QString &code) {
+                if (self && !code.isEmpty())
+                    self->setCode(code);
+            });
+        }
+    });
     connect(m_pairFirst, &QPushButton::clicked, this, [this] { showPairingDialog(parentWidget()); });
     connect(close, &QPushButton::clicked, this, &QDialog::close);
     connect(&c, &LiveSyncControl::joinProgress, this, [this](const QString &, int percent, const QString &text) {
@@ -450,6 +513,7 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
         } else {
             m_joinError = tr("The project could not be joined: %1").arg(folderOrError);
             m_note->setText(m_joinError);
+            m_codeJoin->setEnabled(collab::parseJoinCode(m_code->text(), nullptr));
             m_listSignature.clear();
             refresh();
         }
@@ -466,6 +530,17 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     });
     again->start();
     refresh();
+    const QString pending = takePendingJoinCode(); // (a link that was opened while no window was there)
+    if (!pending.isEmpty())
+        setCode(pending);
+}
+
+void JoinDialog::setCode(const QString &codeOrLink)
+{
+    m_code->setText(codeOrLink.trimmed());
+    m_code->setCursorPosition(0);
+    if (m_codeJoin->isEnabled())
+        m_codeJoin->setFocus();
 }
 
 void JoinDialog::refresh()
@@ -511,8 +586,8 @@ void JoinDialog::refresh()
             it->setToolTip(0, tr("Pair this device first (Pair a Device...); then its projects are listed here."));
         }
     m_rebuilding = false;
-    if (m_tree->topLevelItemCount() == 0)
-        m_note->setText(tr("No shared projects found. Pair the device that shares the project first."));
+    if (m_tree->topLevelItemCount() == 0 && m_joinError.isEmpty()) // (card N4: a join's end stays in view)
+        m_note->setText(tr("No shared projects found. Pair the device that shares the project first, or join with a code below."));
     else if (!m_progress->isVisible()) {
         if (m_joinError.isEmpty())
             m_note->clear();
@@ -761,6 +836,203 @@ void DraftsDialog::refresh()
 
 // ================================================================== opening
 
+// ---------------------------------------------------------------- 1.0 (card N4): the invitation over the internet
+
+InviteDialog::InviteDialog(const QString &uuid, bool makeCode, QWidget *parent) : QDialog(parent), m_uuid(uuid)
+{
+    setObjectName(QStringLiteral("inviteDialog"));
+    setWindowTitle(tr("Invite over the Internet"));
+    nonModal(this);
+    auto *v = new QVBoxLayout(this);
+    v->setSizeConstraint(QLayout::SetMinimumSize); // (the QR code keeps its size; the window cannot be made smaller than its content)
+    const collab::ProjectStatus st = liveSyncControl().model()->project(uuid);
+    m_intro = new QLabel(tr("Invite a device to \"%1\" over the internet. On the other device choose Join a Project... in the Live "
+                            "Sync menu and paste the code or open the link (send it by a message you trust), or scan the QR code "
+                            "with the tablet. The code is good for 10 minutes and for one device; you are asked before the device "
+                            "comes in.")
+                             .arg(st.title.toHtmlEscaped()),
+                         this);
+    m_intro->setWordWrap(true);
+    v->addWidget(m_intro);
+    auto *row = new QHBoxLayout;
+    m_qr = new QLabel(this);
+    m_qr->setObjectName(QStringLiteral("inviteQr"));
+    m_qr->setAlignment(Qt::AlignCenter);
+    m_qr->setVisible(qr::available());
+    row->addWidget(m_qr);
+    auto *fields = new QVBoxLayout;
+    auto addField = [&](const QString &label, const QString &name, const QString &copyName, QLineEdit **field) {
+        fields->addWidget(new QLabel(label, this));
+        auto *r = new QHBoxLayout;
+        *field = new QLineEdit(this);
+        (*field)->setObjectName(name);
+        (*field)->setReadOnly(true);
+        r->addWidget(*field, 1);
+        auto *copy = new QPushButton(tr("Copy"), this);
+        copy->setObjectName(copyName);
+        QLineEdit *f = *field;
+        connect(copy, &QPushButton::clicked, this, [f] {
+            if (!f->text().isEmpty())
+                QApplication::clipboard()->setText(f->text());
+        });
+        r->addWidget(copy);
+        fields->addLayout(r);
+    };
+    addField(tr("Join code:"), QStringLiteral("inviteCode"), QStringLiteral("inviteCopyCode"), &m_codeField);
+    addField(tr("Link:"), QStringLiteral("inviteLink"), QStringLiteral("inviteCopyLink"), &m_linkField);
+    m_time = new QLabel(this);
+    m_time->setObjectName(QStringLiteral("inviteTime"));
+    m_time->setWordWrap(true);
+    fields->addWidget(m_time);
+    fields->addStretch(1);
+    row->addLayout(fields, 1);
+    v->addLayout(row);
+    m_askBox = new QWidget(this);
+    m_askBox->setObjectName(QStringLiteral("inviteAsk"));
+    auto *av = new QVBoxLayout(m_askBox);
+    av->setContentsMargins(0, 0, 0, 0);
+    m_ask = new QLabel(m_askBox);
+    m_ask->setObjectName(QStringLiteral("inviteAskText"));
+    m_ask->setWordWrap(true);
+    QFont bold = m_ask->font();
+    bold.setBold(true);
+    m_ask->setFont(bold);
+    av->addWidget(m_ask);
+    auto *ab = new QHBoxLayout;
+    auto *allow = new QPushButton(tr("Allow as Editor"), m_askBox);
+    allow->setObjectName(QStringLiteral("inviteAllow"));
+    auto *reader = new QPushButton(tr("Allow as Reader"), m_askBox);
+    reader->setObjectName(QStringLiteral("inviteAllowReader"));
+    auto *refuse = new QPushButton(tr("Refuse"), m_askBox);
+    refuse->setObjectName(QStringLiteral("inviteRefuse"));
+    ab->addWidget(allow);
+    ab->addWidget(reader);
+    ab->addStretch(1);
+    ab->addWidget(refuse);
+    av->addLayout(ab);
+    m_askBox->hide();
+    v->addWidget(m_askBox);
+    m_result = new QLabel(this);
+    m_result->setObjectName(QStringLiteral("inviteResult"));
+    m_result->setWordWrap(true);
+    v->addWidget(m_result);
+    auto *buttons = new QHBoxLayout;
+    m_new = new QPushButton(tr("New Code"), this);
+    m_new->setObjectName(QStringLiteral("inviteNew"));
+    auto *close = new QPushButton(tr("Close"), this);
+    close->setObjectName(QStringLiteral("inviteClose"));
+    buttons->addWidget(m_new);
+    buttons->addStretch(1);
+    buttons->addWidget(close);
+    v->addLayout(buttons);
+    connect(allow, &QPushButton::clicked, this, [this] { answer(true, AccessEntry::Editor); });
+    connect(reader, &QPushButton::clicked, this, [this] { answer(true, AccessEntry::Reader); });
+    connect(refuse, &QPushButton::clicked, this, [this] { answer(false, AccessEntry::None); });
+    connect(m_new, &QPushButton::clicked, this, &InviteDialog::newCode);
+    connect(close, &QPushButton::clicked, this, &QDialog::close);
+    LiveSyncControl &c = liveSyncControl();
+    connect(&c, &LiveSyncControl::joinAsked, this, [this](const QString &u, const QString &name, const QString &title) {
+        if (u == m_uuid)
+            askJoin(name, title);
+    });
+    connect(&c, &LiveSyncControl::joinAskEnded, this, [this](const QString &u, const QString &name, bool joined) {
+        if (u != m_uuid)
+            return;
+        m_askBox->hide();
+        m_result->setText(joined ? tr("\"%1\" is paired with this device and has its access. Its copy of the project is being made.").arg(name)
+                                 : tr("\"%1\" did not join.").arg(name));
+        // (the code was used: a further device needs a new one)
+        m_codeField->clear();
+        m_linkField->clear();
+        m_qr->clear();
+        m_codeNow = collab::JoinCode();
+        refreshTime();
+    });
+    m_tick = new QTimer(this);
+    m_tick->setInterval(1000);
+    connect(m_tick, &QTimer::timeout, this, &InviteDialog::refreshTime);
+    m_tick->start();
+    resize(720, 480);
+    if (makeCode)
+        newCode();
+    else
+        refreshTime();
+}
+
+InviteDialog::~InviteDialog()
+{
+    if (m_codeNow.isValid())
+        liveSyncControl().endInvite(m_codeNow); // (closing the window ends the invitation)
+}
+
+void InviteDialog::newCode()
+{
+    LiveSyncControl &c = liveSyncControl();
+    if (m_codeNow.isValid())
+        c.endInvite(m_codeNow);
+    QString why;
+    m_codeNow = c.invite(m_uuid, &why);
+    m_madeAt = QDateTime::currentMSecsSinceEpoch();
+    m_result->clear();
+    if (!m_codeNow.isValid()) {
+        m_codeField->clear();
+        m_linkField->clear();
+        m_qr->clear();
+        m_result->setText(why);
+        refreshTime();
+        return;
+    }
+    m_codeField->setText(m_codeNow.text());
+    m_codeField->setCursorPosition(0);
+    m_linkField->setText(m_codeNow.link());
+    m_linkField->setCursorPosition(0);
+    // (whole pixels per module, the picture about 260 pixels wide: a camera reads it from a screen)
+    const QImage one = qr::encode(m_codeNow.link(), 1);
+    const QImage img = qr::encode(m_codeNow.link(), one.isNull() ? 4 : qMax(3, 260 / one.width()));
+    if (!img.isNull()) {
+        m_qr->setPixmap(QPixmap::fromImage(img));
+        m_qr->setFixedSize(img.size());
+    }
+    refreshTime();
+}
+
+void InviteDialog::refreshTime()
+{
+    if (!m_codeNow.isValid()) {
+        m_time->setText(m_askBox->isVisible() ? QString() : tr("No code is open. New Code makes one."));
+        return;
+    }
+    const qint64 left = collab::kJoinCodeMs - (QDateTime::currentMSecsSinceEpoch() - m_madeAt);
+    if (left <= 0) {
+        m_time->setText(tr("This code has run out. New Code makes another one."));
+        m_codeField->clear();
+        m_linkField->clear();
+        m_qr->clear();
+        liveSyncControl().endInvite(m_codeNow);
+        m_codeNow = collab::JoinCode();
+        return;
+    }
+    const qint64 s = (left + 999) / 1000;
+    m_time->setText(tr("Good for %1:%2 more, for one device.").arg(s / 60).arg(s % 60, 2, 10, QLatin1Char('0')));
+}
+
+void InviteDialog::askJoin(const QString &deviceName, const QString &title)
+{
+    m_ask->setText(tr("\"%1\" wants to join \"%2\". Let it in only if you sent the code to this device.").arg(deviceName, title));
+    m_askBox->show();
+    m_result->clear();
+    show();
+    raise();
+    activateWindow();
+}
+
+void InviteDialog::answer(bool allow, AccessEntry::Role role)
+{
+    m_askBox->hide();
+    m_result->setText(allow ? tr("Letting the device in...") : tr("Refused."));
+    liveSyncControl().answerJoin(allow, role);
+}
+
 namespace {
 template <class D> D *openOne(QPointer<D> &slot, QWidget *parent)
 {
@@ -791,6 +1063,22 @@ HostedProjectsDialog *showHostedProjectsDialog(QWidget *parent, const QString &u
     if (!uuid.isEmpty())
         h->selectProject(uuid);
     return h;
+}
+InviteDialog *showInviteDialog(QWidget *parent, const QString &uuid, bool makeCode)
+{
+    static QPointer<InviteDialog> d;
+    if (d && d->isVisible() && d->uuid() == uuid) {
+        d->raise();
+        d->activateWindow();
+        return d;
+    }
+    if (d)
+        d->close();
+    d = new InviteDialog(uuid, makeCode, parent);
+    d->show();
+    d->raise();
+    d->activateWindow();
+    return d;
 }
 DraftsDialog *showDraftsDialog(QWidget *parent, const QString &uuid)
 {

@@ -1,5 +1,7 @@
 #include "ui/LiveSyncControl.h"
 
+#include <QRegularExpression>
+
 #include "core/TestSwitches.h"
 #include "core/crypto/KeyStore.h"
 
@@ -178,6 +180,78 @@ LiveSyncControl &liveSyncControl()
 bool hasLiveSyncControl() { return g_control != nullptr; }
 
 void setLiveSyncControl(LiveSyncControl *control) { g_control = control; }
+
+// ---- 1.0 (card N4)
+
+LiveSyncControl::NetState netStateFromJson(const QJsonObject &o)
+{
+    LiveSyncControl::NetState n;
+    n.on = o.value(QStringLiteral("on")).toBool();
+    n.wan = o.value(QStringLiteral("wan")).toBool();
+    n.online = o.value(QStringLiteral("online")).toBool();
+    n.server = o.value(QStringLiteral("server")).toString();
+    n.host = o.value(QStringLiteral("host")).toBool();
+    n.client = o.value(QStringLiteral("client")).toBool();
+    n.connected = o.value(QStringLiteral("connected")).toBool();
+    n.overWan = o.value(QStringLiteral("overWan")).toBool();
+    n.transfer = o.value(QStringLiteral("transfer")).toBool();
+    n.peers = o.value(QStringLiteral("peers")).toInt();
+    return n;
+}
+
+static QString &pendingJoin()
+{
+    static QString code;
+    return code;
+}
+
+void setPendingJoinCode(const QString &codeOrLink) { pendingJoin() = codeOrLink; }
+
+QString takePendingJoinCode()
+{
+    const QString c = pendingJoin();
+    pendingJoin().clear();
+    return c;
+}
+
+static QrScanner &scannerSlot()
+{
+    static QrScanner s;
+    return s;
+}
+
+void setQrScanner(QrScanner scanner) { scannerSlot() = std::move(scanner); }
+const QrScanner &qrScanner() { return scannerSlot(); }
+
+QString codeJoinReasonText(const QString &code)
+{
+    if (code == QLatin1String("JOIN_EXPIRED"))
+        return LiveSyncControl::tr("The join code is no longer valid: it is good for 10 minutes and for one device. Ask the host for a new "
+                                   "invitation.");
+    if (code == QLatin1String("JOIN_REFUSED"))
+        return LiveSyncControl::tr("The host did not let this device in.");
+    if (code == QLatin1String("JOIN_PROOF"))
+        return LiveSyncControl::tr("The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a "
+                                   "new invitation, and check that the code came from them.");
+    if (code == QLatin1String("NO_DIRECT_PATH"))
+        return LiveSyncControl::tr("No direct connection to the host could be made. Connection Help (File > Options > Live Sync) says what "
+                                   "you can try.");
+    if (code == QLatin1String("CONNECT_FAILED") || code == QLatin1String("LINK") || code == QLatin1String("HANDSHAKE_TIMEOUT"))
+        return LiveSyncControl::tr("The host could not be reached through the sync server. Check that the invitation is still open on the "
+                                   "host and that both devices are online at the server.");
+    if (code == QLatin1String("NO_ACCESS"))
+        return LiveSyncControl::tr("The devices are paired, but the host did not give this device access to the project.");
+    if (code == QLatin1String("PAIRING_BUSY"))
+        return LiveSyncControl::tr("The host is pairing with another device right now. Try again in a minute.");
+    if (code == QLatin1String("CANCELED"))
+        return LiveSyncControl::tr("The join was canceled.");
+    if (code == QLatin1String("PROTOCOL_VERSION"))
+        return LiveSyncControl::tr("The host runs another version of Quillbinder's Live Sync. Update both devices to the same version.");
+    if (code == QLatin1String("STORE"))
+        return LiveSyncControl::tr("This device could not keep the pairing (its key store or data folder cannot be written).");
+    static const QRegularExpression word(QStringLiteral("^[A-Z_]+$"));
+    return word.match(code).hasMatch() ? LiveSyncControl::tr("The join did not finish (%1).").arg(code) : code;
+}
 
 } // namespace livesync
 } // namespace qb

@@ -987,6 +987,7 @@ static const AuditEntry kAudit[] = {
     {"src/ui/DragDrop.cpp", "gated", "its own writeFile goes through safesave::write and commit; a dropped picture goes to a temporary folder"},
     {"src/ui/FontInstall.cpp", "outside", "fonts in the data folder"},
     {"src/ui/Inspector.cpp", "gated", "the synopsis picture and a replaced card file are removed through safesave::removeFile and copied through safesave::copyFile"},
+    {"src/ui/JoinLinks.cpp", "outside", "the link handler of invitation links: a .desktop file in the user's applications folder and its line in mimeapps.list (1.0, card N4)"},
     {"src/ui/MainWindow.cpp", "outside", "temporary folders of imports and removing a temporary file"},
     {"src/ui/MainWindowGroup.cpp", "outside", "a picture saved to a temporary file"},
     {"src/ui/MainWindowHelp.cpp", "outside", "moving a project folder to the trash (Delete Project) is the whole project, not a follower's file"},

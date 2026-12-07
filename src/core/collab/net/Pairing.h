@@ -10,6 +10,11 @@
 // a key of his own on each), so he cannot make both codes equal: one try succeeds with a chance of 1 in 10^6.
 // 5. both writers compare; each side sends PAIR_CONFIRM {ok}; only when both said yes do both store the pin
 // (PeerStore) and close; one "no" stores nothing, and on the host it closes the window.
+// 1.0 (card N4): a pairing with a join code (over the internet). Both sides know the code's one-time secret S: the guest
+// proved it in its knock (TlsLink), and the host proves it in PAIR_OPEN with jp = HMAC(S, "QB-LS-JOIN-H1" | fpH | fpC | nH | nC),
+// which the guest checks (JOIN_PROOF when it does not fit). No code is compared: the guest's writer chose to join, so the
+// guest says yes by itself, and the host's writer is asked whether to let the named device in (a "no" is JOIN_REFUSED).
+// The host needs no pairing window: the invitation stands for it (10 minutes, once).
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Link.h"
 #include "core/collab/net/PeerStore.h"
@@ -25,6 +30,9 @@ namespace net {
 QByteArray pairingCommitment(const QByteArray &pinHost, const QByteArray &pinGuest, const QByteArray &nonceHost);
 // "123 456"
 QString pairingCode(const QByteArray &pinHost, const QByteArray &pinGuest, const QByteArray &nonceHost, const QByteArray &nonceGuest);
+// 1.0 (card N4): the host's proof of a join code's secret in PAIR_OPEN
+QByteArray joinProof(const QByteArray &secret, const QByteArray &pinHost, const QByteArray &pinGuest, const QByteArray &nonceHost,
+                     const QByteArray &nonceGuest);
 
 // the host's pairing window: 120 s, one attempt at a time, 3 attempts per window, a mismatch closes it, 5 windows per 10 minutes
 class PairingWindow : public QObject {
@@ -69,8 +77,10 @@ public:
     enum class Role { Host, Guest };
     // host: `window` is the open window (the session asks it for the attempt); guest: window = nullptr
     // displayName: the name this device tells the other (the one chosen in the options); empty = the identity's own name
+    // joinSecret (1.0, card N4): the join code's one-time secret of a pairing over the internet (the host then needs no window)
     PairingSession(Role role, Link *link, DeviceIdentity *self, PeerStore *peers, PairingWindow *window = nullptr,
-                   QObject *parent = nullptr, const QString &displayName = QString());
+                   QObject *parent = nullptr, const QString &displayName = QString(), const QByteArray &joinSecret = QByteArray());
+    bool isJoin() const { return !join.isEmpty(); }
     ~PairingSession() override;
 
     // the code to compare, once codeReady() came
@@ -83,7 +93,8 @@ public:
 signals:
     void codeReady(const QString &code);
     // done: both said yes and the pin is stored; otherwise `reason` is MISMATCH (one said no), COMMITMENT (the reveal did
-    // not fit the commitment), PAIRING_CLOSED, PAIRING_BUSY, PAIRING_LIMIT or LINK (the link closed too early)
+    // not fit the commitment), PAIRING_CLOSED, PAIRING_BUSY, PAIRING_LIMIT or LINK (the link closed too early); with a join code
+    // JOIN_REFUSED (the host's writer said no) or JOIN_PROOF (the host did not prove the code's secret)
     void finished(bool paired, const QString &reason);
 
 private:
@@ -99,6 +110,7 @@ private:
     DeviceIdentity *self;
     PeerStore *peers;
     PairingWindow *window;
+    QByteArray join; // the join code's secret (empty: a pairing in the local network)
     QByteArray nonceMine, nonceTheirs, commitment;
     QString otherName, otherInstance, shownName;
     QByteArray otherKey; // the key the other device made for this one, told with its "match" answer

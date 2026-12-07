@@ -141,7 +141,17 @@ def comp(name, version, license, where, text, source="", sourceFile=""):
     components.append(c)
 
 
-WINDOWS_PARTS = ("Botan", "RNP (with sexpp)", "json-c", "bzip2", "QtKeychain", "EFF large word list")
+WINDOWS_PARTS = ("Botan", "RNP (with sexpp)", "json-c", "bzip2", "QtKeychain", "EFF large word list", "ZXing-C++")
+# 1.0 (card N4): libqbwan (Live Sync over the internet, item 164) and its Rust crates: the list of every crate with its license
+# text is made by cargo-about when the library is built (THIRD-PARTY-qbwan.txt, beside qbwan.dll in licenses\, in the APK in
+# assets/licenses); the window shows that file ("external") and this note when it is not found
+QBWAN_NOTE = """libqbwan, Quillbinder's library for Live Sync over the internet, is built from Quillbinder's own source (engines/qbwan,
+GPL-3.0-or-later) and about 300 Rust crates of other projects, chief among them iroh (n0, MIT or Apache-2.0). Each crate is under
+its own license: MIT, Apache-2.0, ISC, Unicode-3.0, BSD-3-Clause, Zlib, BSD-2-Clause or CDLA-Permissive-2.0 (the build allows no
+other). The list of every crate with its version, and the full text of each license, is the file THIRD-PARTY-qbwan.txt that
+cargo-about makes when the library is built: on Windows in the folder licenses beside qbwan.dll, on Android in the APK's
+assets/licenses. The crates' sources are those of crates.io at the versions of engines/qbwan/Cargo.lock.
+"""
 
 
 def windows_program_parts():
@@ -166,6 +176,11 @@ def windows_program_parts():
                 "where": "a header with which RNP's file code compiles with Microsoft's compiler (packaging/windows/win-crypto.sh)",
                 "text": add_text("dirent.txt", read(os.path.join(ROOT, "packaging", "windows", "licenses", "crypto-dirent.txt"))),
                 "source": "https://github.com/tronkko/dirent, tag 1.26 (commit 31db6474b5231c180bd4618c8c90e43af50c86d0)"})
+    out.append({"name": "libqbwan's Rust crates (iroh and others)", "version": "",
+                "license": "MIT, Apache-2.0, ISC, Unicode-3.0, BSD-3-Clause, Zlib, BSD-2-Clause, CDLA-Permissive-2.0 (each crate's own)",
+                "where": "Live Sync over the internet: qbwan.dll beside the program, loaded only while sync over the internet is on (1.0)",
+                "text": add_text("qbwan.txt", QBWAN_NOTE), "external": "licenses/THIRD-PARTY-qbwan.txt",
+                "source": "crates.io, at the versions of engines/qbwan/Cargo.lock of the Quillbinder source"})
     return out
 
 

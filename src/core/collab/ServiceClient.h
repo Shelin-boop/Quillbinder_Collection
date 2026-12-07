@@ -104,9 +104,12 @@ public:
     void detach();
     // waits (running the event loop) until every request sent is answered (or the time is up); true when none is open
     bool flush(int timeoutMs = 5000);
+    // (1.0, card N4) the service's last W_NET for this project: the network state of the status icons (Service::netJson)
+    QJsonObject netState() const { return m_net; }
 
 signals:
     void stateChanged();
+    void netChanged();
     // a commit (also this device's own: `own`) is in the folder; paths are relative
     void eventApplied(qint64 seq, const QString &opId, const QString &actor, bool own, const QJsonArray &ops, const QStringList &paths,
                       const QJsonObject &revs);
@@ -125,6 +128,7 @@ signals:
     void quitRequested();
 
 private:
+    QJsonObject m_net;
     void onFrame(const net::Frame &f);
     void applyState(const QJsonObject &m);
     void sendMsg(const QJsonObject &m);

@@ -88,11 +88,20 @@ public:
     void takeOverDraft(const QString &id) override { draftAction(DraftAction::TakeOver, id); }
     void deleteDraft(const QString &id) override;
 
+    collab::JoinCode invite(const QString &uuid, QString *error) override { return m_svc->invite(uuid, error); }
+    void endInvite(const collab::JoinCode &code) override { m_svc->endInvite(code.secret); }
+    void answerJoin(bool allow, AccessEntry::Role role) override;
+    void joinWithCode(const QString &codeOrLink) override;
+    void cancelCodeJoin() override { m_svc->cancelCodeJoin(); }
+    NetState netState(const QString &uuid) const override;
+
     void handOver(const QString &uuid, const QString &resource) override { m_svc->answerEditRequest(uuid, resource, true); }
     void decline(const QString &uuid, const QString &resource) override { m_svc->answerEditRequest(uuid, resource, false); }
 
 private:
     void draftAction(DraftAction::Kind kind, const QString &id);
+    // a join whose copy is under way: done when the copy is whole (or the service says it cannot)
+    void followJoin(const QString &uuid, const QString &folder);
     void wire();
     void applyWan();
     QString m_wanError;
@@ -100,6 +109,7 @@ private:
     bool m_owned = false;
     QString m_unavailable;
     QHash<QString, QTimer *> m_joins;
+    QString m_codeUuid; // (card N4) the project of the join with a code under way
     mutable QElapsedTimer m_fetched;
 };
 
