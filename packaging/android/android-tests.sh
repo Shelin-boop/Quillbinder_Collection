@@ -277,46 +277,60 @@ failed=""; ran=0
 for s in $list; do
   if [ $(( ($(date +%s) - t0) / 60 )) -ge "$MAXMIN" ]; then say "$s left (the run's $MAXMIN minutes are up)"; continue; fi
   lib=$(lib_of "$s")
-  "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
-  "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
-  "$ADB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
-  "$ADB" shell rm -f "$DEV/results/$lib.log" "$DEV/results/$lib.rc" > /dev/null 2>&1
-  { echo "$lib"
-    echo "--env"; echo "QB_SKIP_FIRST_START=1"
-    echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
-    [ -n "${QB_ST_TIME_FACTOR:-}" ] && { echo "--env"; echo "QB_ST_TIME_FACTOR=$QB_ST_TIME_FACTOR"; }
-    case "$s" in wan1|wan2|wan3) [ -n "$RELAY_INFO" ] && { echo "--env"; echo "QB_WAN_TEST_RELAY=$RELAY_INFO"; } ;; esac
-    [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
-  "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
-  start=$(date +%s)
-  "$ADB" shell am start -W -n "$ACT" > /tmp/qbsuite-start.txt 2>&1
-  t=0; seen=0; misses=0
-  # (F1) a suite that needs longer on an emulated tablet than the others: v0641 (the compile of a long text with a long table,
-  # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
-  limit=$LIMIT
-  case "$s" in v0641) limit=$((LIMIT * 2)) ;; esac
-  while [ $t -lt "$limit" ]; do
-    [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
-    # (N2) the app counts as ended only after two empty answers of pidof in a row: once adb answered nothing while v0211 still
-    # ran (run of a0e6c90: the wait ended after 22 s and the suite was stopped as if it had run 600 s)
-    if [ -n "$(alive)" ]; then seen=1; misses=0
-    elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then misses=$((misses + 1)); [ $misses -ge 2 ] && break; fi
-    sleep 3; t=$((t + 3))
-  done
-  "$ADB" pull "$DEV/results/$lib.log" "$OUT/st-logs/$s.log" > /dev/null 2>&1
-  rc=$("$ADB" shell "cat $DEV/results/$lib.rc 2>/dev/null" | tr -d '\r\n')
-  note=""
-  if [ -z "$rc" ]; then
-    if [ -n "$(alive)" ]; then
-      "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
-      # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
-      "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
-      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $t s)"; rc=124
-    else
-      "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
-      note="(the app ended without a result: see $s-logcat.txt)"; rc=134
+  # (1.0, card N4) the emulator's graphics can fail at the app's start: Android aborts the app in its RenderThread with
+  # "gralloc-mapper is missing" before any check has run (mmfmt in the run of ba69a74, 34 s, no line of the suite); such a
+  # start is made once more, and the summary says so. Any other end without a result counts as it is.
+  for attempt in 1 2; do
+    rm -f "$OUT/st-logs/$s.log"
+    "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1
+    "$ADB" shell pm clear "$PKG" > /dev/null 2>&1
+    "$ADB" shell appops set --uid "$PKG" MANAGE_EXTERNAL_STORAGE allow > /dev/null 2>&1
+    "$ADB" shell rm -f "$DEV/results/$lib.log" "$DEV/results/$lib.rc" > /dev/null 2>&1
+    { echo "$lib"
+      echo "--env"; echo "QB_SKIP_FIRST_START=1"
+      echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
+      [ -n "${QB_ST_TIME_FACTOR:-}" ] && { echo "--env"; echo "QB_ST_TIME_FACTOR=$QB_ST_TIME_FACTOR"; }
+      case "$s" in wan1|wan2|wan3) [ -n "$RELAY_INFO" ] && { echo "--env"; echo "QB_WAN_TEST_RELAY=$RELAY_INFO"; } ;; esac
+      [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
+    "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
+    start=$(date +%s)
+    "$ADB" shell am start -W -n "$ACT" > /tmp/qbsuite-start.txt 2>&1
+    t=0; seen=0; misses=0
+    # (F1) a suite that needs longer on an emulated tablet than the others: v0641 (the compile of a long text with a long table,
+    # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
+    limit=$LIMIT
+    case "$s" in v0641) limit=$((LIMIT * 2)) ;; esac
+    while [ $t -lt "$limit" ]; do
+      [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
+      # (N2) the app counts as ended only after two empty answers of pidof in a row: once adb answered nothing while v0211 still
+      # ran (run of a0e6c90: the wait ended after 22 s and the suite was stopped as if it had run 600 s)
+      if [ -n "$(alive)" ]; then seen=1; misses=0
+      elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then misses=$((misses + 1)); [ $misses -ge 2 ] && break; fi
+      sleep 3; t=$((t + 3))
+    done
+    "$ADB" pull "$DEV/results/$lib.log" "$OUT/st-logs/$s.log" > /dev/null 2>&1
+    rc=$("$ADB" shell "cat $DEV/results/$lib.rc 2>/dev/null" | tr -d '\r\n')
+    note=""
+    if [ -z "$rc" ]; then
+      if [ -n "$(alive)" ]; then
+        "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
+        # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
+        "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
+        "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $t s)"; rc=124
+      else
+        "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
+        note="(the app ended without a result: see $s-logcat.txt)"; rc=134
+      fi
     fi
-  fi
+    if [ "$rc" = 134 ] && [ "$attempt" -eq 1 ] && ! grep -q "PASS\|FAIL" "$OUT/st-logs/$s.log" 2>/dev/null \
+       && grep -q "gralloc-mapper is missing" "$OUT/st-logs/$s-logcat.txt" 2>/dev/null; then
+      mv "$OUT/st-logs/$s-logcat.txt" "$OUT/st-logs/$s-logcat-1.txt"
+      say "$s: the emulator's graphics failed at the app's start (gralloc-mapper is missing, before any check): started once more"
+      "$ADB" logcat -c > /dev/null 2>&1
+      continue
+    fi
+    break
+  done
   log="$OUT/st-logs/$s.log"; touch "$log"
   pass=$(grep -c "^PASS\|\] PASS \|^  ok\|^ok \|\[ok\]" "$log")
   fail=$(grep -c "^FAIL\|\] FAIL \|\[fail\]\|^  FAIL" "$log")
