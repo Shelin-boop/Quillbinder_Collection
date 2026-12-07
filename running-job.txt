@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: all
+job: N3 Live Sync over the internet (item 164) and item 173
+branch: all/n3-wan-sync
+chat: 2026-12-07 10:58
+started: 2026-12-07 10:59
 paused:
-note: N2 ended 2026-12-07 10:25, merged as #44 (main de828a8)
+note: work session N3
