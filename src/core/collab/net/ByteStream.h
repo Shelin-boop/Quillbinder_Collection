@@ -38,6 +38,9 @@ public:
     virtual void abort() = 0;
     // why it could not open or ended ("" for a normal end): a code for Link::closed (CONNECT_FAILED, NO_DIRECT_PATH ...)
     QString error() const { return err; }
+    // true: the stream ends its own Connecting within a time of its own (with a code that says why); the link's handshake
+    // time then starts when it is Open. false (TCP): the link's handshake time covers the connecting too
+    virtual bool limitsItsOwnConnect() const { return false; }
 
 signals:
     void opened();

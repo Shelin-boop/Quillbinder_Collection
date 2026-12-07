@@ -282,7 +282,8 @@ TlsLink::TlsLink(ByteStream *stream, Role r, DeviceIdentity *self, TrustPolicy t
             failWith(sock->error().isEmpty() ? QStringLiteral("CONNECT_FAILED") : sock->error());
     });
     info.address = sock->peerAddress();
-    d->timer.start(handshakeMs);
+    if (!sock->limitsItsOwnConnect()) // (1.0, card N3: a stream over the internet limits its own connecting; the time starts when it is Open)
+        d->timer.start(handshakeMs);
     if (sock->state() == ByteStream::State::Open) {
         QTimer::singleShot(0, this, &TlsLink::onConnected);
     } else {
@@ -309,7 +310,7 @@ void TlsLink::setTimeouts(int h, int hello)
 {
     handshakeMs = h;
     helloMs = hello;
-    if (st == State::Connecting || st == State::Handshaking)
+    if (st == State::Handshaking || (st == State::Connecting && !sock->limitsItsOwnConnect()))
         d->timer.start(helloSent ? helloMs : handshakeMs);
 }
 
@@ -328,6 +329,8 @@ void TlsLink::onConnected()
     if (st == State::Closed || d->chan)
         return;
     info.address = sock->peerAddress();
+    if (!d->timer.isActive())
+        d->timer.start(handshakeMs);
     setState(State::Handshaking);
     try {
         if (role == Role::Client) {

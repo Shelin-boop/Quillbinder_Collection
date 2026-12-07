@@ -28,7 +28,10 @@ namespace net {
 class IrohStream : public ByteStream {
     Q_OBJECT
 public:
-    static constexpr int kDirectWaitMs = 6000; // (under TlsLink's handshake time, so that this code is the one reported)
+    static constexpr int kDirectWaitMs = 6000;
+    // a stream that is not Open this long after the direct wait began ends with CONNECT_FAILED (the connection through the
+    // server did not come up); TlsLink's handshake time starts only when the stream is Open
+    static constexpr int kConnectMs = 15000;
     // a connection to `peerId` (64 hex digits); fails with CONNECT_FAILED when it cannot start
     static IrohStream *dial(wan::Endpoint *ep, const QString &peerId, QObject *parent = nullptr);
     // a connection that came in (its stream is open)
@@ -44,6 +47,7 @@ public:
     QString describe() const override;
     void finish() override;
     void abort() override;
+    bool limitsItsOwnConnect() const override { return true; }
 
     QString peerId() const { return peer; }
     quint64 connection() const { return conn; }
@@ -83,6 +87,7 @@ private:
     QString curAddress;
     QString text;
     QTimer directWait;
+    QTimer connectCap;
     QTimer finishCap;
 };
 

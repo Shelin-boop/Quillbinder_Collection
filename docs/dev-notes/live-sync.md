@@ -13,7 +13,10 @@ why; the details of each part are in the header of its files and in `live-sync-a
   the internet goes to `TlsServer::adopt(stream, "iroh:<id>")` and meets the same limits as a TCP connection (4 not yet
   ready, 10 attempts a minute counted by the peer's endpoint; ls8).
 - **Direct only**: an `IrohStream` is Open only while its connection's path is direct. A new one waits for the direct path
-  `IrohStream::kDirectWaitMs` (6 s, below TlsLink's 10 s handshake time) and then fails with `NO_DIRECT_PATH`; an Open one
+  `IrohStream::kDirectWaitMs` (6 s) and then fails with `NO_DIRECT_PATH`; it bounds its whole Connecting itself
+  (`kConnectMs` more, then `CONNECT_FAILED`), so TlsLink's 10 s handshake time starts only when it is Open
+  (`ByteStream::limitsItsOwnConnect`; before, a slow tablet's link ended with HANDSHAKE_TIMEOUT first and the help window
+  never came: wan2 on the emulator with the time factor 4); an Open one
   whose path turns relayed ends with `PATH_RELAYED` (the link closes like any lost link: Not connected, the changes kept as
   drafts, dialed again). Only iroh's own set-up and the dialer's `QBW1` pass the relay; the incoming side hands a stream to
   the listener only once it is direct (`WanNode::incoming`), so a relayed attempt never reaches the TLS handshake.

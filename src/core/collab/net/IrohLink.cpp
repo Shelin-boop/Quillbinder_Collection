@@ -24,6 +24,14 @@ IrohStream::IrohStream(wan::Endpoint *e, QObject *parent) : ByteStream(parent), 
     });
     finishCap.setSingleShot(true);
     connect(&finishCap, &QTimer::timeout, this, [this] { endNow(QString()); });
+    // the stream's own limit for Connecting (the link's handshake time starts when it is Open)
+    connectCap.setSingleShot(true);
+    connect(&connectCap, &QTimer::timeout, this, [this] {
+        if (st == State::Connecting)
+            fail(connected ? QStringLiteral("NO_DIRECT_PATH") : QStringLiteral("CONNECT_FAILED"),
+                 connected ? QStringLiteral("no direct path") : QStringLiteral("the connection through the server did not come up"));
+    });
+    connectCap.start(kConnectMs + directWaitMs);
 }
 
 IrohStream *IrohStream::dial(wan::Endpoint *e, const QString &peerId, QObject *parent)
@@ -100,6 +108,7 @@ void IrohStream::setSt(State s)
 void IrohStream::open()
 {
     directWait.stop();
+    connectCap.stop();
     setSt(State::Open);
     emit opened();
     drain(); // (what came before the stream was Open)
@@ -110,6 +119,7 @@ void IrohStream::fail(const QString &code, const QString &why)
     if (st == State::Closed)
         return;
     directWait.stop();
+    connectCap.stop();
     err = code;
     text = why;
     if (ep && conn)
@@ -126,6 +136,7 @@ void IrohStream::endNow(const QString &code)
     const bool wasOpen = st == State::Open || st == State::Closing;
     finishCap.stop();
     directWait.stop();
+    connectCap.stop();
     if (!code.isEmpty())
         err = code;
     if (ep && conn)
