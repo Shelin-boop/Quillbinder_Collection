@@ -2,6 +2,7 @@
 
 #include "AppInfo.h"
 
+#include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFile>
@@ -24,6 +25,17 @@ static QString readResource(const QString &path)
     if (!f.open(QIODevice::ReadOnly))
         return QString();
     return QString::fromUtf8(f.readAll());
+}
+
+// 1.0 (card N4): where a license file that a part's build makes lies beside the program: Windows, the program's folder;
+// Android, the APK's assets; Linux has its texts in the AppImage's licenses folder (the window shows the list of the resources)
+QString externalLicenseFile(const QString &relative)
+{
+#if defined(Q_OS_ANDROID)
+    return QStringLiteral("assets:/") + relative;
+#else
+    return QCoreApplication::applicationDirPath() + QLatin1Char('/') + relative;
+#endif
 }
 
 void showThirdPartyLicenses(QWidget *parent)
@@ -86,6 +98,10 @@ void showThirdPartyLicenses(QWidget *parent)
             it->setToolTip(c.value(QStringLiteral("license")).toString());
             it->setData(Qt::UserRole, QStringLiteral(":/licenses/texts/") + c.value(QStringLiteral("text")).toString());
             it->setData(Qt::UserRole + 1, head);
+            // 1.0 (card N4): a list that a part's build makes (libqbwan's crates, THIRD-PARTY-qbwan.txt) is shown below its note
+            const QString external = c.value(QStringLiteral("external")).toString();
+            if (!external.isEmpty())
+                it->setData(Qt::UserRole + 2, externalLicenseFile(external));
         }
         const QJsonArray common = index.value(QStringLiteral("commonLicenses")).toArray();
         if (!common.isEmpty()) {
@@ -105,9 +121,15 @@ void showThirdPartyLicenses(QWidget *parent)
         QObject::connect(list, &QListWidget::currentItemChanged, text, [text](QListWidgetItem *cur) {
             if (!cur || cur->data(Qt::UserRole).toString().isEmpty())
                 return;
+            QString body = readResource(cur->data(Qt::UserRole).toString());
+            const QString external = cur->data(Qt::UserRole + 2).toString();
+            if (!external.isEmpty()) {
+                const QString more = readResource(external);
+                if (!more.isEmpty())
+                    body += QStringLiteral("\n") + QString(60, QChar(0x2500)) + QStringLiteral("\n\n") + more;
+            }
             text->setPlainText(cur->data(Qt::UserRole + 1).toString() + QStringLiteral("\n\n")
-                               + QString(60, QChar(0x2500)) + QStringLiteral("\n\n")
-                               + readResource(cur->data(Qt::UserRole).toString()));
+                               + QString(60, QChar(0x2500)) + QStringLiteral("\n\n") + body);
         });
         if (list->count())
             list->setCurrentRow(0);

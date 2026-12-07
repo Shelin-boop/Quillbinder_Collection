@@ -709,6 +709,23 @@
    "source": "https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt (Electronic Frontier Foundation), unchanged"
   },
   {
+   "name": "ZXing-C++",
+   "version": "3.1.1",
+   "license": "Apache-2.0 (Apache License 2.0); its part libzueci BSD-3-Clause",
+   "where": "the QR code of Live Sync's invitations (written, and read by the camera), compiled into the program's library (1.0)",
+   "text": "zxing-cpp.txt",
+   "source": "https://github.com/zxing-cpp/zxing-cpp, release v3.1.1 (file zxing-cpp-3.1.1.tar.gz); vendored in src/third_party/zxing-cpp (README.txt there says what of it is there)"
+  },
+  {
+   "name": "libqbwan's Rust crates (iroh and others)",
+   "version": "",
+   "license": "MIT, Apache-2.0, ISC, Unicode-3.0, BSD-3-Clause, Zlib, BSD-2-Clause, CDLA-Permissive-2.0 (each crate's own)",
+   "where": "Live Sync over the internet: libqbwan.so inside the APK, loaded only while sync over the internet is on (1.0)",
+   "text": "qbwan.txt",
+   "external": "licenses/THIRD-PARTY-qbwan.txt",
+   "source": "crates.io, at the versions of engines/qbwan/Cargo.lock of the Quillbinder source"
+  },
+  {
    "name": "English (United States) spelling dictionary",
    "version": "2020.12.07",
    "license": "SCOWL license (BSD-like, permissive)",

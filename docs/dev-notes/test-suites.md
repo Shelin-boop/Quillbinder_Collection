@@ -2,6 +2,21 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## wan3: joining over the internet with a code, the QR code, the link handler, the icons (1.0, card N4, item 164)
+
+`tests/wan3_tests.cpp`, on Linux, Windows and the Android suites' app (the runner starts the test relay for wan1 to wan3).
+The join code and the link (written, read back, also wrapped and with an IPv6 server and a test relay's ports; refusals
+with a sentence each); QR codes through ZXing-C++ (the link written and read back, turned, small, from a 2,400 x 1,800
+camera frame); through the test relay with `wanOnly`: a device that never paired joins with the code, the host is asked
+(`Service::joinAsked`: the device's name and the title), says yes as an editor; the copy equals the host's folder; both
+are paired; the link runs over the host's endpoint; `Service::netJson` on both and W_NET to a window; an edit reaches the
+host; then the refusals (the code a second time, a closed invitation, a changed secret, which the host is not asked
+about, the host's no); the invitation window, the Join window's code field and the status icons with the fake control
+(pictures `wan3-invite.png`, `wan3-invite-ask.png`, `wan3-join.png`, `wan3-qr.png`, `wan3-icons-*.png`, the icons
+four times their size); the link handler of the system (Linux: `.desktop` and `mimeapps.list` in the suite's
+XDG folders, other entries kept; Windows: a registry key of the suite's own through `QB_TEST_SHELL_CLASSES`; Android:
+the activity alias on and off, and a VIEW intent to the app that reaches the Join window's code). About 30 s on Linux.
+
 ## wan2: Live Sync over the internet (1.0, card N3, item 164)
 
 `tests/wan2_tests.cpp`, on Linux, Windows and the Android suites' app (the runner starts the test relay for wan1 and wan2,

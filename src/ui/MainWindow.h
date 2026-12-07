@@ -599,6 +599,7 @@ private:
     bool liveSyncConfirmClose(); // the last window of a hosted project with devices online, hosting not kept: asks first
     void liveSyncDraftAction(livesync::DraftAction *action); // Compare, Keep as Copy, Take Over of a recovery draft
     void liveSyncEnd();
+    void liveSyncNetIcons(); // (1.0, card N4) the first editor's status icons follow this window's project
     BinderPanel *m_binder = nullptr;
     Inspector *m_inspector = nullptr;
     readaloud::Controller *m_readAloud = nullptr;   // 0.99.0 (item 114): the Read Aloud toolbar and its reading

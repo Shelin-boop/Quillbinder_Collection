@@ -8,13 +8,19 @@
 // hosting option (settings of this program, Live Sync off), and every other call does nothing. A call returns at once;
 // the result shows in the model's signals or in the signals below.
 #include "core/collab/StatusModel.h"
+#include "core/collab/JoinCode.h"
 #include "core/collab/WanNode.h"
 
 #include <QDateTime>
+#include <QJsonObject>
 #include <QList>
 #include <QObject>
 #include <QString>
 #include <QStringList>
+
+#include <functional>
+
+class QWidget;
 
 namespace qb {
 namespace livesync {
@@ -144,6 +150,34 @@ public:
     virtual QList<RemoteProject> remoteProjects() const { return {}; }
     virtual void join(const QString &deviceId, const QString &uuid) { Q_UNUSED(deviceId) Q_UNUSED(uuid) }
 
+    // ---- 1.0 (card N4): a new device joins over the internet with a join code (core/collab/JoinCode.h)
+    // the host: an invitation for a project this device hosts (an invalid code with *error when it cannot be made)
+    virtual collab::JoinCode invite(const QString &uuid, QString *error)
+    {
+        Q_UNUSED(uuid)
+        if (error)
+            *error = tr("Live Sync is not running.");
+        return collab::JoinCode();
+    }
+    // the invitation's window closed: its code is good no more
+    virtual void endInvite(const collab::JoinCode &code) { Q_UNUSED(code) }
+    // the host's writer lets the device that asked (joinAsked) in, as an editor or a reader, or not
+    virtual void answerJoin(bool allow, AccessEntry::Role role) { Q_UNUSED(allow) Q_UNUSED(role) }
+    // the other device: joins with a pasted code, a link or a scanned QR code (sync over the internet is switched on for it);
+    // the steps and the end come as joinProgress and joinFinished (the copy as for any join)
+    virtual void joinWithCode(const QString &codeOrLink) { Q_UNUSED(codeOrLink) }
+    virtual void cancelCodeJoin() {}
+    // the state of the network for the status icons (1.0, card N4): Live Sync on, sync over the internet on, and for a project
+    // (uuid "" = none): hosted here, joined, connected over the internet or in the local network, data under way
+    struct NetState {
+        bool on = false, wan = false, online = false;   // online: at the sync server (WAN)
+        QString server;                                   // that server's host
+        bool host = false, client = false;
+        bool connected = false, overWan = false, transfer = false;
+        int peers = 0;                                    // the host: devices connected
+    };
+    virtual NetState netState(const QString &uuid) const { Q_UNUSED(uuid) return NetState(); }
+
     // ---- hosted projects
     virtual QList<AccessEntry> access(const QString &uuid) const { Q_UNUSED(uuid) return {}; }
     virtual void setAccess(const QString &uuid, const QString &deviceId, AccessEntry::Role role)
@@ -185,7 +219,25 @@ signals:
     void wanChanged();
     // a connection to a device found no direct path: the help window
     void wanNoDirectPath(const QString &deviceName);
+    // 1.0 (card N4) the host: a device with a join code asks to join; the question is over (joined or not)
+    void joinAsked(const QString &uuid, const QString &deviceName, const QString &projectTitle);
+    void joinAskEnded(const QString &uuid, const QString &deviceName, bool joined);
+    // the network state of the status icons changed
+    void netChanged();
 };
+
+// 1.0 (card N4): the network state from the service's JSON (Service::netJson, or a W_NET message in another process)
+LiveSyncControl::NetState netStateFromJson(const QJsonObject &o);
+// 1.0 (card N4): a link (quillbinder://join?...) or a scanned code for the Join window; the window that opens takes it
+void setPendingJoinCode(const QString &codeOrLink);
+QString takePendingJoinCode();
+// the tablet's camera scanner (android/MobileScan.cpp sets it; elsewhere none): opens it and calls `done` with the code read
+// ("" when the writer closed it)
+using QrScanner = std::function<void(QWidget *parent, std::function<void(const QString &)> done)>;
+void setQrScanner(QrScanner scanner);
+const QrScanner &qrScanner();
+// the sentence for a join's end code (JOIN_EXPIRED, JOIN_REFUSED, NO_DIRECT_PATH ...); a sentence stays as it is
+QString codeJoinReasonText(const QString &code);
 
 // The control the interface uses: the service's once it is set, else the stand-in. Never null. The service owns its control.
 LiveSyncControl &liveSyncControl();
@@ -308,6 +360,18 @@ public:
     }
     void handOver(const QString &u, const QString &r) override { calls << QStringLiteral("handover:%1:%2").arg(u, r); }
     void decline(const QString &u, const QString &r) override { calls << QStringLiteral("decline:%1:%2").arg(u, r); }
+    collab::JoinCode invite(const QString &uuid, QString *error) override
+    {
+        calls << QStringLiteral("invite:") + uuid;
+        if (!inviteError.isEmpty() && error)
+            *error = inviteError;
+        return inviteError.isEmpty() ? inviteCode : collab::JoinCode();
+    }
+    void endInvite(const collab::JoinCode &c) override { calls << QStringLiteral("endinvite:") + c.uuid; }
+    void answerJoin(bool allow, AccessEntry::Role role) override { calls << QStringLiteral("answerjoin:%1:%2").arg(allow).arg(int(role)); }
+    void joinWithCode(const QString &code) override { calls << QStringLiteral("joincode:") + code; }
+    void cancelCodeJoin() override { calls << QStringLiteral("canceljoin"); }
+    NetState netState(const QString &uuid) const override { return nets.value(uuid, net); }
 
     collab::FakeStatusModel status;
     bool on = false;
@@ -324,6 +388,10 @@ public:
     bool shareOk = true;
     bool wanOn = false;
     WanInfo wan;
+    collab::JoinCode inviteCode;
+    QString inviteError;
+    NetState net;
+    QHash<QString, NetState> nets;
     QStringList calls;
 };
 

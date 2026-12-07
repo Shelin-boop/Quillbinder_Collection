@@ -103,6 +103,20 @@ TrustPolicy TrustPolicy::pinned(const QByteArray &pin, const PeerStore *peers)
     return p;
 }
 
+TrustPolicy TrustPolicy::joining(const QByteArray &secret)
+{
+    TrustPolicy p;
+    p.decide = [](const QByteArray &, bool isServer) { return isServer ? Trust::Unknown : Trust::Pairing; };
+    p.asksPairing = true;
+    p.joinSecret = secret;
+    return p;
+}
+
+QByteArray joinKnockMac(const QByteArray &secret, const QByteArray &binding)
+{
+    return QMessageAuthenticationCode::hash(QByteArrayLiteral("QB-LS-JOIN1 ") + binding, secret, QCryptographicHash::Sha256);
+}
+
 #ifndef QB_HAVE_BOTAN_TLS
 
 // a build without Botan TLS: a link that fails at once
@@ -453,7 +467,12 @@ void TlsLink::activated()
         return;
     }
     if (d->cb->trust.asksPairing) {
-        sendRaw(Frame::json(QJsonObject{{QStringLiteral("t"), QStringLiteral("KNOCK")}, {QStringLiteral("pair"), true}}));
+        QJsonObject knock{{QStringLiteral("t"), QStringLiteral("KNOCK")}, {QStringLiteral("pair"), true}};
+        if (!d->cb->trust.joinSecret.isEmpty()) { // 1.0 (card N4): the join code's secret, bound to this connection
+            joinedWith = d->cb->trust.joinSecret;
+            knock.insert(QStringLiteral("j"), QString::fromLatin1(joinKnockMac(joinedWith, binding).toHex()));
+        }
+        sendRaw(Frame::json(knock));
         return;
     }
     QJsonArray macs;
@@ -508,7 +527,16 @@ void TlsLink::onAuthFrame(const Frame &f)
         bool admitted = false;
         claimedPin.clear();
         if (o.value(QStringLiteral("pair")).toBool()) {
-            admitted = trust.pairingOpen && trust.pairingOpen();
+            const QByteArray j = QByteArray::fromHex(o.value(QStringLiteral("j")).toString().toLatin1());
+            if (!j.isEmpty() && trust.joinSecrets) { // 1.0 (card N4): a pairing asked for with a join code
+                for (const QByteArray &secret : trust.joinSecrets())
+                    if (!secret.isEmpty() && sameBytes(j, joinKnockMac(secret, binding))) {
+                        joinedWith = secret;
+                        admitted = true;
+                    }
+            } else {
+                admitted = trust.pairingOpen && trust.pairingOpen();
+            }
         } else {
             const QJsonArray macs = o.value(QStringLiteral("m")).toArray();
             if (macs.size() > 8) {
@@ -559,7 +587,9 @@ void TlsLink::onAuthFrame(const Frame &f)
         info.pin = pin;
         info.publicKey = der;
         info.deviceId = DeviceIdentity::deviceIdOfPin(pin);
-        const Trust v = trust.decide ? trust.decide(pin, role == Role::Server) : TrustPolicy::Reject;
+        Trust v = trust.decide ? trust.decide(pin, role == Role::Server) : TrustPolicy::Reject;
+        if (role == Role::Server && !joinedWith.isEmpty())
+            v = Trust::Pairing; // (a join code's pairing: only the pairing exchange runs on it, even with a paired key)
         if (v == TrustPolicy::Reject || (role == Role::Client && v == Trust::Unknown)) {
             failWith(QStringLiteral("IDENTITY_MISMATCH"));
             return;

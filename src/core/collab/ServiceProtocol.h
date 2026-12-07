@@ -31,6 +31,8 @@
 //     W_LOCK_EVT   {uuid, kind, resource, holder, reason}     kind: granted, denied, revoked
 //     W_EDIT_EVT   {uuid, kind, resource, asker, waitMs, declined, mayForce, holder}   kind: asked, status
 //     W_QUIT       {}                                  the service ends (another version, or "Stop Hosting and Quit")
+//     W_NET        {uuid, on, wan, online, server, host, client, connected, overWan, peers, transfer}   (1.0, card N4) the network
+//                                                      state of the project for the status icons (Service::netJson)
 #include <QByteArray>
 #include <QJsonObject>
 #include <QString>
@@ -45,6 +47,7 @@ constexpr const char *ATTACH = "W_ATTACH", *DETACH = "W_DETACH", *SUBMIT = "W_SU
 constexpr const char *ATTACHED = "W_ATTACHED", *SUBMITTED = "W_SUBMITTED", *STATE = "W_STATE", *EVENT = "W_EVENT",
                      *REPLACED = "W_REPLACED", *ENDED = "W_ENDED", *RESULT = "W_RESULT", *LOCK_EVT = "W_LOCK_EVT", *EDIT_EVT = "W_EDIT_EVT",
                      *PONG = "W_PONG", *QUIT = "W_QUIT", *JOB_RESULT = "W_JOB_RESULT";
+constexpr const char *NET = "W_NET"; // (1.0, card N4)
 
 inline QJsonObject msg(const char *type, const QJsonObject &body = QJsonObject())
 {

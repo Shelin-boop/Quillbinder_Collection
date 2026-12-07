@@ -69,7 +69,7 @@ SUITES="m8 m9 fixes v018 v021 v0211 v0212 v0403 v0603 v0604 v0605 v0611 v064 v08
 v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v0100f v0100k v0100n v0100s v0100t v0100u
 ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain
 qb_tests v017 v0990k v0100o v0602 saveas v0940d v0990f ls8 v0601 v0901 v0940c m7 m13 v0811 v0930f v0940e v0930e v0641
-v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1 wan2"
+v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1 wan2 wan3"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -257,12 +257,12 @@ for s in ${ONLY:-$SUITES}; do
   i=$((i + 1))
 done
 mkdir -p "$OUT/st-logs"
-# 1.0 (item 164): the suites wan1 and wan2 (card N3) need a relay: libqbwan's test relay (built with the app) runs here on the
+# 1.0 (item 164): the suites wan1, wan2 (card N3) and wan3 (card N4) need a relay: libqbwan's test relay (built with the app) runs here on the
 # runner, bound to 127.0.0.1, which the emulator reaches as 10.0.2.2; a suite gets its line (address, pin, secret, ports) as
 # QB_WAN_TEST_RELAY
 RELAY_INFO=""; RELAY_PID=""
 case " $list " in
-  *" wan1 "*|*" wan2 "*)
+  *" wan1 "*|*" wan2 "*|*" wan3 "*)
     R="$(dirname "$APKIN")/qbwan-testrelay"
     if [ -f "$R" ]; then
       chmod +x "$R"
@@ -271,7 +271,7 @@ case " $list " in
       for _ in $(seq 1 50); do [ -s "$OUT/st-relay.json" ] && break; sleep 0.2; done
       RELAY_INFO=$(head -1 "$OUT/st-relay.json" 2>/dev/null)
     fi
-    say "test relay for wan1 and wan2: ${RELAY_INFO:-did not start ($R)}" ;;
+    say "test relay for wan1 to wan3: ${RELAY_INFO:-did not start ($R)}" ;;
 esac
 failed=""; ran=0
 for s in $list; do
@@ -285,7 +285,7 @@ for s in $list; do
     echo "--env"; echo "QB_SKIP_FIRST_START=1"
     echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
     [ -n "${QB_ST_TIME_FACTOR:-}" ] && { echo "--env"; echo "QB_ST_TIME_FACTOR=$QB_ST_TIME_FACTOR"; }
-    case "$s" in wan1|wan2) [ -n "$RELAY_INFO" ] && { echo "--env"; echo "QB_WAN_TEST_RELAY=$RELAY_INFO"; } ;; esac
+    case "$s" in wan1|wan2|wan3) [ -n "$RELAY_INFO" ] && { echo "--env"; echo "QB_WAN_TEST_RELAY=$RELAY_INFO"; } ;; esac
     [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
   "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   start=$(date +%s)

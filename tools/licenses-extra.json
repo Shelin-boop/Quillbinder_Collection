@@ -90,6 +90,15 @@
   "url": "https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt (Electronic Frontier Foundation), unchanged"
  },
  {
+  "name": "ZXing-C++",
+  "version": "3.1.1",
+  "license": "Apache-2.0 (Apache License 2.0); its part libzueci BSD-3-Clause",
+  "where": "the QR code of Live Sync's invitations, compiled into the program (1.0)",
+  "source": "packaging/linux/licenses/zxing-cpp.txt",
+  "file": "zxing-cpp.txt",
+  "url": "https://github.com/zxing-cpp/zxing-cpp, release v3.1.1 (file zxing-cpp-3.1.1.tar.gz); vendored in src/third_party/zxing-cpp (README.txt there says what of it is there)"
+ },
+ {
   "name": "AppImage type2-runtime",
   "license": "MIT",
   "where": "the start code at the beginning of the AppImage file",

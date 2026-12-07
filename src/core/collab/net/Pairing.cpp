@@ -5,6 +5,7 @@
 
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QMessageAuthenticationCode>
 #include <QRandomGenerator>
 #include <QtEndian>
 
@@ -37,6 +38,13 @@ QString pairingCode(const QByteArray &pinHost, const QByteArray &pinGuest, const
     const quint32 c = quint32(v % 1000000u);
     const QString s = QStringLiteral("%1").arg(c, 6, 10, QLatin1Char('0'));
     return s.left(3) + QLatin1Char(' ') + s.mid(3);
+}
+
+QByteArray joinProof(const QByteArray &secret, const QByteArray &pinHost, const QByteArray &pinGuest, const QByteArray &nonceHost,
+                     const QByteArray &nonceGuest)
+{
+    return QMessageAuthenticationCode::hash(QByteArrayLiteral("QB-LS-JOIN-H1") + pinHost + pinGuest + nonceHost + nonceGuest, secret,
+                                            QCryptographicHash::Sha256);
 }
 
 #ifndef QB_HAVE_BOTAN_TLS
@@ -128,8 +136,9 @@ void PairingWindow::endAttempt(bool mismatch)
 
 // ---- one exchange ----
 
-PairingSession::PairingSession(Role r, Link *l, DeviceIdentity *s, PeerStore *p, PairingWindow *w, QObject *parent, const QString &displayName)
-    : QObject(parent), role(r), link(l), self(s), peers(p), window(w), shownName(displayName)
+PairingSession::PairingSession(Role r, Link *l, DeviceIdentity *s, PeerStore *p, PairingWindow *w, QObject *parent, const QString &displayName,
+                               const QByteArray &joinSecret)
+    : QObject(parent), role(r), link(l), self(s), peers(p), window(joinSecret.isEmpty() ? w : nullptr), join(joinSecret), shownName(displayName)
 {
     connect(link, &Link::frameReceived, this, &PairingSession::onFrame);
     connect(link, &Link::closed, this, [this] {
@@ -193,7 +202,8 @@ void PairingSession::start()
         return;
     }
     if (role == Role::Host) {
-        const PairingWindow::Attempt a = window ? window->beginAttempt() : PairingWindow::Attempt::Closed;
+        const PairingWindow::Attempt a = !join.isEmpty() ? PairingWindow::Attempt::Ok // (the invitation stands for the window)
+                                         : window ? window->beginAttempt() : PairingWindow::Attempt::Closed;
         if (a != PairingWindow::Attempt::Ok) {
             const QString code = a == PairingWindow::Attempt::Busy ? QStringLiteral("PAIRING_BUSY")
                                  : a == PairingWindow::Attempt::Limit ? QStringLiteral("PAIRING_LIMIT")
@@ -202,7 +212,7 @@ void PairingSession::start()
             abort(code);
             return;
         }
-        attempting = true;
+        attempting = join.isEmpty();
         nonceMine = randomBytes(32);
         commitment = pairingCommitment(self->pin(), link->peer().pin, nonceMine);
         link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_COMMIT")},
@@ -259,7 +269,10 @@ void PairingSession::onFrame(const Frame &f)
         otherName = name;
         otherInstance = inst;
         step = 2;
-        link->sendJson({{QStringLiteral("t"), QStringLiteral("PAIR_OPEN")}, {QStringLiteral("n"), QString::fromLatin1(nonceMine.toHex())}});
+        QJsonObject open{{QStringLiteral("t"), QStringLiteral("PAIR_OPEN")}, {QStringLiteral("n"), QString::fromLatin1(nonceMine.toHex())}};
+        if (!join.isEmpty())
+            open.insert(QStringLiteral("jp"), QString::fromLatin1(joinProof(join, self->pin(), link->peer().pin, nonceMine, nonceTheirs).toHex()));
+        link->sendJson(open);
         shownCode = pairingCode(self->pin(), link->peer().pin, nonceMine, nonceTheirs);
         emit codeReady(shownCode);
         return;
@@ -271,6 +284,11 @@ void PairingSession::onFrame(const Frame &f)
             return;
         }
         nonceTheirs = n; // (the host's)
+        if (!join.isEmpty() && QByteArray::fromHex(o.value(QStringLiteral("jp")).toString().toLatin1())
+                                   != joinProof(join, link->peer().pin, self->pin(), nonceTheirs, nonceMine)) {
+            abort(QStringLiteral("JOIN_PROOF"));
+            return;
+        }
         step = 3;
         shownCode = pairingCode(link->peer().pin, self->pin(), nonceTheirs, nonceMine);
         emit codeReady(shownCode);
@@ -311,8 +329,9 @@ void PairingSession::proceed()
         return;
     if ((decided && !mine) || (theirsKnown && !theirs)) {
         // one "no" ends it; nothing is stored
-        end(false, QStringLiteral("MISMATCH"));
-        link->close(QStringLiteral("MISMATCH"));
+        const QString why = join.isEmpty() ? QStringLiteral("MISMATCH") : QStringLiteral("JOIN_REFUSED");
+        end(false, why);
+        link->close(why);
         return;
     }
     if (!decided || !theirsKnown)

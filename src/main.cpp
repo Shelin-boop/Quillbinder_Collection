@@ -21,6 +21,9 @@
 #include "ui/UpdateChecker.h"
 #include "ui/MediaPlayback.h"
 #include "ui/ToolHost.h"
+#include "core/collab/JoinCode.h"
+#include "ui/JoinLinks.h"
+#include "ui/LiveSyncControl.h"
 #include "core/AiEngine.h"
 #include "core/ModelMemory.h"
 #ifdef Q_OS_ANDROID
@@ -37,6 +40,7 @@
 #include <cstdlib>
 #include <QHash>
 #include <QCommandLineParser>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QIcon>
@@ -338,6 +342,12 @@ int main(int argc, char **argv)
 #ifdef Q_OS_ANDROID
     qb::mobile::installTouch(); // a finger scrolls and taps, two fingers zoom (android/MobileTouch.cpp)
     qb::mobile::tabletBeforeWindow(); // the tablet's shared folders, dictionaries out of the APK (android/MobileStart.cpp)
+    // 1.0 (card N4): an invitation's link (quillbinder://join?...) that Android hands to the app (the activity alias JoinLink,
+    // switched on while sync over the internet is on) opens the Join window filled in
+    QDesktopServices::setUrlHandler(QStringLiteral("quillbinder"), &qb::joinlink::Notifier::instance(), "openUrl");
+#ifdef QB_HAVE_QR_SCANNER
+    qb::mobile::installQrScanner(); // (the Join window's Scan QR Code...)
+#endif
 #endif
     // crash reports with a snapshot of the program and the system (0.19); not for the
     // self-test of a program update, which runs invisibly and only once
@@ -483,7 +493,20 @@ int main(int argc, char **argv)
 
     // 0.64.2: started again with a project that a running window of this program shows: that window
     // comes to the front and this start ends (before, it asked the lock question "open in another window")
-    if (!selftest && !parser.positionalArguments().isEmpty()) {
+    // 1.0 (card N4): started with an invitation's link (quillbinder://join?...): a running window of this program takes it and this
+    // start ends; otherwise the Join window opens with it once the window is there
+    QString joinLinkArg;
+    if (!parser.positionalArguments().isEmpty() && qb::collab::isJoinLink(parser.positionalArguments().constFirst()))
+        joinLinkArg = parser.positionalArguments().constFirst();
+    if (!selftest && !joinLinkArg.isEmpty() && qb::joinlink::handToRunning(joinLinkArg)) {
+        std::fprintf(stderr, "The invitation link was handed to a running window of %s.\n", QB_APP_NAME);
+        qb::launcher::confirmStart();
+#ifdef Q_OS_WIN
+        qb::toolhost::host().shutdownTools();
+#endif
+        return 0;
+    }
+    if (!selftest && !parser.positionalArguments().isEmpty() && joinLinkArg.isEmpty()) {
         const QString arg = QFileInfo(parser.positionalArguments().constFirst()).absoluteFilePath();
         if (!arg.endsWith(QLatin1String(".qbpkg"), Qt::CaseInsensitive))
             for (const QString &peer : qb::toolhost::host().peers()) {
@@ -561,7 +584,7 @@ int main(int argc, char **argv)
     // them (the window comes when the project is open)
     bool windowLater = false;
 #ifndef Q_OS_ANDROID
-    windowLater = parser.positionalArguments().isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
+    windowLater = (parser.positionalArguments().isEmpty() || !joinLinkArg.isEmpty()) && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
                   && (qb::FirstStartDialog::due()
                       || (!qb::AppSettings::instance().welcomeShown && !QB_TEST_ENV_SET("QB_NO_WELCOME")
                           && qb::AppSettings::instance().recentProjects.isEmpty()));
@@ -577,7 +600,9 @@ int main(int argc, char **argv)
     qb::toolhost::host().startLink();
 
     QString toOpen, toInstall;
-    if (!parser.positionalArguments().isEmpty()) {
+    if (!joinLinkArg.isEmpty())
+        qb::livesync::setPendingJoinCode(joinLinkArg); // (the window's Live Sync opens the Join window with it)
+    if (!parser.positionalArguments().isEmpty() && joinLinkArg.isEmpty()) {
         const QString arg = QFileInfo(parser.positionalArguments().constFirst()).absoluteFilePath();
         if (arg.endsWith(QLatin1String(".qbpkg"), Qt::CaseInsensitive))
             toInstall = arg;
@@ -595,7 +620,9 @@ int main(int argc, char **argv)
         }
     }
 
-    QTimer::singleShot(0, &w, [&w, toOpen, toInstall, previous, reopening]() mutable {
+    QTimer::singleShot(0, &w, [&w, toOpen, toInstall, previous, reopening, joinLinkArg]() mutable {
+        if (!joinLinkArg.isEmpty()) // (once the window is shown: the Join window filled in)
+            QTimer::singleShot(500, &w, [] { emit qb::joinlink::Notifier::instance().linkOpened(); });
         w.showStartNotice();
         w.showEmergencyNotice(); // 0.65.0 (audit F07): the last end could not save
         if (!previous.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")

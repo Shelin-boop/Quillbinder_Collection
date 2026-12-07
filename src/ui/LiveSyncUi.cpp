@@ -1,4 +1,7 @@
 #include "ui/LiveSyncUi.h"
+#include "ui/JoinLinks.h"
+
+#include <QTimer>
 
 #include "core/Project.h"
 #include "ui/BinderPanel.h"
@@ -114,6 +117,8 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_share->setObjectName(QStringLiteral("lsShareProject"));
     m_join = m_menu->addAction(tr("Join a Project..."));
     m_join->setObjectName(QStringLiteral("lsJoinProject"));
+    m_invite = m_menu->addAction(tr("Invite over the Internet..."));
+    m_invite->setObjectName(QStringLiteral("lsInvite"));
     m_menu->addSeparator();
     m_backup = m_menu->addAction(tr("Request Backup"));
     m_backup->setObjectName(QStringLiteral("lsRequestBackup"));
@@ -132,6 +137,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         JoinDialog *d = showJoinDialog(m_window);
         connect(d, &JoinDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
     });
+    connect(m_invite, &QAction::triggered, this, [this] { showInviteDialog(m_window, projectUuid()); });
     connect(m_backup, &QAction::triggered, this, [this] { liveSyncControl().actions()->requestBackup(projectUuid()); });
     connect(m_transfer, &QAction::triggered, this, [this] { transferHostingFlow(m_window, projectUuid()); });
     connect(m_hosted, &QAction::triggered, this, [this] { showHostedProjectsDialog(m_window, projectUuid()); });
@@ -150,6 +156,27 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     connect(&c, &LiveSyncControl::draftsChanged, this, &LiveSyncUi::refresh);
     connect(&c, &LiveSyncControl::pairingCode, this, [this](const QString &name, const QString &code) {
         showPairingDialog(m_window)->showCode(name, code);
+    });
+    // 1.0 (card N4): an invitation's link that was opened (a second start, the system's link handler, Android): the Join window
+    // with it filled in (the first window that is there takes it)
+    auto takeLink = [this] {
+        if (!m_window->isVisible())
+            return;
+        const QString code = takePendingJoinCode();
+        if (code.isEmpty())
+            return;
+        JoinDialog *d = showJoinDialog(m_window);
+        connect(d, &JoinDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
+        d->setCode(code);
+        m_window->raise();
+        m_window->activateWindow();
+    };
+    connect(&joinlink::Notifier::instance(), &joinlink::Notifier::linkOpened, this, takeLink);
+    QTimer::singleShot(0, this, takeLink); // (a link the program was started with)
+    // 1.0 (card N4): a device with a join code asks to join while no invitation window is open (it was closed by the writer
+    // after the code went out): the window opens to ask
+    connect(&c, &LiveSyncControl::joinAsked, this, [this](const QString &uuid, const QString &name, const QString &title) {
+        showInviteDialog(m_window, uuid, false)->askJoin(name, title);
     });
     connect(&c, &LiveSyncControl::foundUnknownHostRefused, this, [this](const QString &title) {
         auto *box = new QMessageBox(QMessageBox::Warning, tr("Live Sync"),
@@ -308,6 +335,8 @@ void LiveSyncUi::refreshMenu()
                 canTransfer = true;
     m_share->setEnabled(on && m_project && !shared);
     m_join->setEnabled(on);
+    // (1.0, card N4) only on the host, with sync over the internet on
+    m_invite->setEnabled(on && shared && p.thisDeviceHosts() && c.wanEnabled());
     m_backup->setEnabled(on && shared);
     m_transfer->setEnabled(canTransfer);
     m_hosted->setEnabled(on && hosted > 0);

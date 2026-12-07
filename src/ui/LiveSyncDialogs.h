@@ -16,6 +16,7 @@ class QPushButton;
 class QTreeWidget;
 class QComboBox;
 class QTimer;
+class QLineEdit;
 
 namespace qb {
 namespace livesync {
@@ -70,12 +71,15 @@ private:
     bool m_codeShown = false;
 };
 
-// Join a Project: the paired hosts' shared projects; unpaired hosts only as "Pair first".
+// Join a Project: the paired hosts' shared projects; unpaired hosts only as "Pair first". 1.0 (card N4): and below them "Join
+// with a Code": a join code or link pasted (or opened, or read by the tablet's camera), for a host over the internet.
 class JoinDialog : public QDialog
 {
     Q_OBJECT
 public:
     explicit JoinDialog(QWidget *parent = nullptr);
+    // a code or link to join with (a link that was opened): the field shows it; nothing starts before the writer's Join
+    void setCode(const QString &codeOrLink);
 signals:
     // the copy is whole: open this folder (the window that opened the dialog does)
     void openProject(const QString &folder);
@@ -85,6 +89,10 @@ private:
     QTreeWidget *m_tree = nullptr;
     QPushButton *m_join = nullptr;
     QPushButton *m_pairFirst = nullptr;
+    QLineEdit *m_code = nullptr;
+    QPushButton *m_codeJoin = nullptr;
+    QPushButton *m_scan = nullptr;
+    QLabel *m_codeNote = nullptr;
     QProgressBar *m_progress = nullptr;
     QLabel *m_note = nullptr;
     QString m_joinError;     // LIVESYNC-9: why the last join failed; kept until a new join starts or the choice changes
@@ -136,11 +144,48 @@ private:
     QLabel *m_note = nullptr; // what the last action did, or why it could not
 };
 
+// 1.0 (card N4): Invite over the Internet: the host's invitation for one project: the join code, the link and the QR code,
+// good for 10 minutes and for one device; when a device comes with it, the window asks whether to let it in (as an editor or
+// a reader). Closing the window ends the invitation (a code not used yet is good no more).
+class InviteDialog : public QDialog
+{
+    Q_OBJECT
+public:
+    // `makeCode` false: the window only answers a question (a device came with a code after the window was closed)
+    explicit InviteDialog(const QString &uuid, bool makeCode, QWidget *parent = nullptr);
+    ~InviteDialog() override;
+    QString uuid() const { return m_uuid; }
+    collab::JoinCode code() const { return m_codeNow; }
+    // a device asks to join: the question with its name
+    void askJoin(const QString &deviceName, const QString &title);
+    // a new code (the old one is good no more)
+    void newCode();
+
+private:
+    void refreshTime();
+    void answer(bool allow, AccessEntry::Role role);
+    QString m_uuid;
+    collab::JoinCode m_codeNow;
+    qint64 m_madeAt = 0;
+    QLabel *m_intro = nullptr;
+    QLabel *m_qr = nullptr;
+    QLineEdit *m_codeField = nullptr;
+    QLineEdit *m_linkField = nullptr;
+    QLabel *m_time = nullptr;
+    QWidget *m_askBox = nullptr;
+    QLabel *m_ask = nullptr;
+    QLabel *m_result = nullptr;
+    QPushButton *m_new = nullptr;
+    QTimer *m_tick = nullptr;
+};
+
 // open (or raise) the window of its kind; each is shown without blocking
 PairingDialog *showPairingDialog(QWidget *parent);
 JoinDialog *showJoinDialog(QWidget *parent);
 HostedProjectsDialog *showHostedProjectsDialog(QWidget *parent, const QString &uuid = QString());
 DraftsDialog *showDraftsDialog(QWidget *parent, const QString &uuid = QString());
+// (card N4) the invitation window of a project (one at a time; another project's closes first)
+InviteDialog *showInviteDialog(QWidget *parent, const QString &uuid, bool makeCode = true);
 
 // ---- 1.0 (card N3): Live Sync over the internet
 // the state at the sync server in one sentence (`code`: 0 = online, else a QBWAN_RELAY_* code of tools/QbWan.h)

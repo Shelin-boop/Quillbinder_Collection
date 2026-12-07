@@ -162,6 +162,9 @@ void ServiceClient::onFrame(const Frame &f)
     if (t == QLatin1String(local::STATE)) {
         applyState(m);
         emit stateChanged();
+    } else if (t == QLatin1String(local::NET)) { // (1.0, card N4) the status icons
+        m_net = m;
+        emit netChanged();
     } else if (t == QLatin1String(local::EVENT)) {
         QStringList paths;
         for (const QJsonValue &v : m.value(QStringLiteral("paths")).toArray())

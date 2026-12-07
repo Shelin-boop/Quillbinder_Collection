@@ -93,6 +93,11 @@ WHERE = {  # the Windows list's places -> the APK's
     "keeping the passwords of the built-in encryption in the system's key store, linked into quillbinder.exe (Windows: Credential Manager) (0.99.0)":
         "keeping the passwords of the built-in encryption in the system's key store, compiled into the program's "
         "library (Android: the Android Keystore) (Android 0.100.0)",
+    # 1.0 (card N4)
+    "the QR code of Live Sync's invitations, compiled into quillbinder.exe (1.0)":
+        "the QR code of Live Sync's invitations (written, and read by the camera), compiled into the program's library (1.0)",
+    "Live Sync over the internet: qbwan.dll beside the program, loaded only while sync over the internet is on (1.0)":
+        "Live Sync over the internet: libqbwan.so inside the APK, loaded only while sync over the internet is on (1.0)",
 }
 
 

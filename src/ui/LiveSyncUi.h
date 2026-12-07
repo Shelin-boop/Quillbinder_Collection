@@ -91,6 +91,7 @@ private:
     QMenu *m_menu = nullptr;
     QAction *m_share = nullptr;
     QAction *m_join = nullptr;
+    QAction *m_invite = nullptr; // (1.0, card N4)
     QAction *m_backup = nullptr;
     QAction *m_transfer = nullptr;
     QAction *m_hosted = nullptr;

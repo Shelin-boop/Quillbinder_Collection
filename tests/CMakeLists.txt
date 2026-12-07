@@ -896,6 +896,13 @@ add_executable(qb_wan2_tests wan2_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_wan2_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_wan2_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
 
+# 1.0 (item 164, card N4): joining over the internet with a join code (a device that never paired, the host's question,
+# refusals), the link and the QR code, the invitation and Join windows, the status icons, the link handler of the system
+# (./qb_wan3_tests [shots]; the test relay as for wan1)
+add_executable(qb_wan3_tests wan3_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_wan3_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_wan3_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
+
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
 get_property(QB_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)

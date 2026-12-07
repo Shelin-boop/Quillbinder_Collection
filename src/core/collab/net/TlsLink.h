@@ -22,6 +22,9 @@
 //              {"t":"ERROR","code":"NOT_PAIRED"} and closes, saying nothing else; a client refuses a server it does not know
 //   - pairing: any key is taken, but the link is marked Pairing: only the pairing exchange may run on it
 //   - pinned:  a client that expects exactly one key (a project's host)
+//   - joining: (1.0, card N4) a client that pairs with a join code: its knock asks for pairing and carries a MAC of the code's
+//              one-time secret over the channel binding ({"t":"KNOCK","pair":true,"j":...}); a server admits it while that
+//              secret is one of its open invitations, whether its pairing window is open or not, and marks it Pairing
 #include "core/collab/net/ByteStream.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Link.h"
@@ -62,6 +65,10 @@ struct TrustPolicy {
     bool asksPairing = false;
     // a server: may a pairing be asked for now
     std::function<bool()> pairingOpen;
+    // 1.0 (card N4): a client: the one-time secret of a join code (with asksPairing); a server: the secrets of its open
+    // invitations (a pairing knock made with one of them is admitted as Pairing, the window closed or not)
+    QByteArray joinSecret;
+    std::function<QList<QByteArray>()> joinSecrets;
 
     static TrustPolicy paired(const PeerStore *peers);
     // every key is taken for a pairing exchange (the host's window is open); `open` says whether it is still
@@ -70,7 +77,12 @@ struct TrustPolicy {
     static TrustPolicy pairedOrPairing(const PeerStore *peers, std::function<bool()> windowOpen);
     // only this pin, as Paired; the secrets: the pairing with it when `peers` has one, and the one made from the pin
     static TrustPolicy pinned(const QByteArray &pin, const PeerStore *peers = nullptr);
+    // 1.0 (card N4): any key, for a pairing asked for with a join code's one-time secret
+    static TrustPolicy joining(const QByteArray &secret);
 };
+
+// the MAC a join knock carries: HMAC-SHA-256 of the channel binding with the join code's one-time secret
+QByteArray joinKnockMac(const QByteArray &secret, const QByteArray &binding);
 
 class TlsLink : public Link {
     Q_OBJECT
@@ -117,6 +129,9 @@ public:
     void setForgedProofForTest(bool on) { forgeProof = on; }
     // a client that stays where a stranger would: it sends no knock (the server's answer is the test)
     void setNoKnockForTest(bool on) { noKnock = on; }
+    // 1.0 (card N4): the join code's one-time secret this pairing link was admitted with (a server) or asked with (a client);
+    // empty for any other link
+    QByteArray joinSecret() const { return joinedWith; }
 
     struct Impl;
 
@@ -146,6 +161,7 @@ private:
     Phase phase = Phase::Tls;
     QByteArray binding;      // the TLS exporter of this connection
     QByteArray claimedPin;   // (a server) the device that the secret of the knock belongs to; empty = any
+    QByteArray joinedWith;   // (1.0, card N4) the join secret of a pairing link
     void sendIdentity();
     void sendHello();
     void onAuthFrame(const Frame &f);

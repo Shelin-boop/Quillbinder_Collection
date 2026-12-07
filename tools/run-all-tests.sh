@@ -302,6 +302,8 @@ runx sticky $B/tests/qb_sticky_tests $B/tests/qb_sticky_tests "$OUT/shots-sticky
 runx wan1 $B/tests/qb_wan1_tests $B/tests/qb_wan1_tests
 # 1.0 (card N3): Live Sync over the internet through the same test relay
 runx wan2 $B/tests/qb_wan2_tests $B/tests/qb_wan2_tests "$OUT/shots-wan2"
+# 1.0 (card N4): joining over the internet with a join code, the QR code, the link handler, the status icons
+runx wan3 $B/tests/qb_wan3_tests $B/tests/qb_wan3_tests "$OUT/shots-wan3"
 runx v0100c $B/tests/qb_v0100c_tests $B/tests/qb_v0100c_tests "$OUT/shots-v0100c"
 runx v0100j $B/tests/qb_v0100j_tests $B/tests/qb_v0100j_tests "$OUT/shots-v0100j"
 runx v0100s $B/tests/qb_v0100s_tests $B/tests/qb_v0100s_tests "$OUT/shots-v0100s"
