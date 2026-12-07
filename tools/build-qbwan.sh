@@ -37,16 +37,17 @@ cd "$W" || exit 1
 rustup show active-toolchain >> "$LOG" 2>&1 || fail "the toolchain of rust-toolchain.toml could not be installed"
 echo "toolchain: $(rustc --version)"
 
+# (LIBFILE: the library's file name; LIB is MSVC's list of library folders on Windows)
 case "$SYS" in
-    linux) TRIPLE=x86_64-unknown-linux-gnu; LIB=libqbwan.so ;;
-    windows) TRIPLE=x86_64-pc-windows-msvc; LIB=qbwan.dll ;;
+    linux) TRIPLE=x86_64-unknown-linux-gnu; LIBFILE=libqbwan.so ;;
+    windows) TRIPLE=x86_64-pc-windows-msvc; LIBFILE=qbwan.dll ;;
     android)
         case "$ABI" in
             arm64-v8a) TRIPLE=aarch64-linux-android ;;
             x86_64) TRIPLE=x86_64-linux-android ;;
             *) fail "unknown ABI $ABI" ;;
         esac
-        LIB=libqbwan.so ;;
+        LIBFILE=libqbwan.so ;;
     *) fail "unknown system $SYS" ;;
 esac
 
@@ -100,8 +101,8 @@ else
     cargo build --release --locked -p qbwan --target "$TRIPLE" >> "$LOG" 2>&1 || fail "the library did not build"
 fi
 mkdir -p "$OUT/lib" "$OUT/bin" "$OUT/licenses"
-cp "${BUILT:-target/$TRIPLE/release}/$LIB" "$OUT/lib/" || fail "no $LIB"
-echo "library: $OUT/lib/$LIB ($(du -k "$OUT/lib/$LIB" | cut -f1) KiB)"
+cp "${BUILT:-target/$TRIPLE/release}/$LIBFILE" "$OUT/lib/" || fail "no $LIBFILE"
+echo "library: $OUT/lib/$LIBFILE ($(du -k "$OUT/lib/$LIBFILE" | cut -f1) KiB)"
 
 if [ "${QB_QBWAN_TESTRELAY:-0}" = 1 ]; then
     # the test relay runs on the machine that builds (the emulator reaches it there)

@@ -17,9 +17,9 @@ namespace {
 
 QString say(const char *text) { return QCoreApplication::translate("qb::wan", text); }
 
-QString fromC(const char *s, int max)
+QString fromC(const char *s, int maxLen)
 {
-    return QString::fromUtf8(s, int(qstrnlen(s, size_t(max))));
+    return QString::fromUtf8(s, int(qstrnlen(s, size_t(maxLen))));
 }
 
 } // namespace

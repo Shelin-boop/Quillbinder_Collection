@@ -452,10 +452,10 @@ int main(int argc, char **argv)
             const int p = c->ep->path(cc, &via);
             check(cup && c->connectStatus == QBWAN_OK && p == QBWAN_PATH_RELAYED,
                   QStringLiteral("its connection to A: the path is \"relayed\" (%1) and stays so").arg(via), c->connectText);
-            const QByteArray small = pattern(4096, 9);
+            const QByteArray few = pattern(4096, 9);   // (not "small": a macro of Windows' headers)
             const quint64 cin = a->incoming;
-            writeAll(c->ep.get(), cc, small, 10000);
-            check(waitFor([&] { return a->got[cin].size() >= small.size(); }, 15000) && a->got[cin] == small,
+            writeAll(c->ep.get(), cc, few, 10000);
+            check(waitFor([&] { return a->got[cin].size() >= few.size(); }, 15000) && a->got[cin] == few,
                   QStringLiteral("... 4 KiB pass through the relay"));
         }
     }
