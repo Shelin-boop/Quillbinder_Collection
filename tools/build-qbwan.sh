@@ -51,6 +51,21 @@ case "$SYS" in
 esac
 
 if [ "$SYS" = windows ]; then
+    # MSVC's INCLUDE, LIB and LIBPATH, as vcvars64.bat (VSDIR, the workflow's "Find Visual Studio") makes them in cmd: Git
+    # Bash's own copies did not reach the linker (run of d3b959e: "cannot open input file 'kernel32.lib'"; win-ffmpeg.sh met
+    # the same with an empty $LIB)
+    if [ -n "${VSDIR:-}" ] && [ -f "$(cygpath -u "$VSDIR")/VC/Auxiliary/Build/vcvars64.bat" ]; then
+        vcdir=$(mktemp -d)
+        printf '@call "%s\\VC\\Auxiliary\\Build\\vcvars64.bat" > nul 2>&1\r\n@set\r\n' "$(cygpath -w "$VSDIR")" > "$vcdir/vcenv.bat"
+        cmd.exe //d //c "$(cygpath -w "$vcdir/vcenv.bat")" > "$vcdir/vcenv.txt" 2> /dev/null || true
+        for v in INCLUDE LIB LIBPATH; do
+            val=$(grep -ai "^$v=" "$vcdir/vcenv.txt" | head -1 | cut -d= -f2- | tr -d '\r')
+            [ -n "$val" ] && export "$v=$val"
+            echo "$v: $(printf '%s' "$val" | tr ';' '\n' | grep -c .) folders (vcvars64.bat)" >> "$LOG"
+        done
+    else
+        echo "VSDIR is not set: MSVC's INCLUDE and LIB as Git Bash has them" >> "$LOG"
+    fi
     # Git Bash's /usr/bin/link (coreutils) stands before MSVC's link.exe in PATH: cargo is given MSVC's linker by name (the
     # one beside cl.exe of the environment vcvars64 made), for the library and for the build scripts alike
     cl=$(command -v cl.exe || true)
@@ -58,6 +73,16 @@ if [ "$SYS" = windows ]; then
     CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$(cygpath -w "$(dirname "$cl")/link.exe")
     export CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER
     echo "linker: $CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER" >> "$LOG"
+    # ... and LIB's folders once more as the linker's own arguments (/LIBPATH), for the library and the build scripts (the
+    # library is built for the machine's own target, without --target, so that the flags reach the build scripts too)
+    if [ -n "${LIB:-}" ]; then
+        enc=""
+        us=$'\x1f'   # (cargo's separator of encoded flags)
+        while IFS= read -r d || [ -n "$d" ]; do
+            [ -n "$d" ] && enc="${enc:+$enc$us}-L${us}native=$d"
+        done < <(printf '%s' "$LIB" | tr ';' '\n')
+        export CARGO_ENCODED_RUSTFLAGS="$enc"
+    fi
 fi
 rustup target add "$TRIPLE" >> "$LOG" 2>&1 || fail "rustup could not add $TRIPLE"
 cargo fetch --locked >> "$LOG" 2>&1 || fail "cargo could not fetch the crates"
@@ -68,11 +93,14 @@ if [ "$SYS" = android ]; then
     # API 28: the program's minimum Android version (Qt 6.12)
     ANDROID_NDK_HOME="$ANDROID_NDK_ROOT" cargo ndk -t "$ABI" -P 28 build --release --locked -p qbwan >> "$LOG" 2>&1 \
         || fail "the library did not build for $ABI"
+elif [ "$SYS" = windows ]; then
+    cargo build --release --locked -p qbwan >> "$LOG" 2>&1 || fail "the library did not build"
+    BUILT=target/release
 else
     cargo build --release --locked -p qbwan --target "$TRIPLE" >> "$LOG" 2>&1 || fail "the library did not build"
 fi
 mkdir -p "$OUT/lib" "$OUT/bin" "$OUT/licenses"
-cp "target/$TRIPLE/release/$LIB" "$OUT/lib/" || fail "no $LIB"
+cp "${BUILT:-target/$TRIPLE/release}/$LIB" "$OUT/lib/" || fail "no $LIB"
 echo "library: $OUT/lib/$LIB ($(du -k "$OUT/lib/$LIB" | cut -f1) KiB)"
 
 if [ "${QB_QBWAN_TESTRELAY:-0}" = 1 ]; then
