@@ -3569,6 +3569,7 @@ void Service::windowAttach(Window *w, const QJsonObject &m)
     body.insert(QStringLiteral("re"), id);
     body.insert(QStringLiteral("ok"), true);
     sendWindow(w, body);
+    sendWindow(w, netMessage(e.uuid)); // (1.0, card N4) the status icons from the start, not only at the next change
 }
 
 void Service::windowSubmit(Window *w, const QJsonObject &m)
