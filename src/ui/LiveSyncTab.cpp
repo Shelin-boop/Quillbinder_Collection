@@ -93,6 +93,18 @@ LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
     drow->addWidget(m_openDrafts);
     v->addLayout(drow);
 
+    // 1.0 (card N3): over the internet, the program's sync server or one of this project's own
+    auto *srow = new QHBoxLayout;
+    m_server = new QLabel(this);
+    m_server->setObjectName(QStringLiteral("lsServer"));
+    m_server->setWordWrap(true);
+    m_setServer = new QPushButton(tr("Sync Server..."), this);
+    m_setServer->setObjectName(QStringLiteral("lsSetServer"));
+    m_setServer->setToolTip(tr("Over the internet this project uses the program's sync server, or a server of its own."));
+    srow->addWidget(m_server, 1);
+    srow->addWidget(m_setServer);
+    v->addLayout(srow);
+
     auto *box = new QGroupBox(tr("Selected Document"), this);
     auto *bv = new QVBoxLayout(box);
     m_doc = new QLabel(box);
@@ -115,6 +127,29 @@ LiveSyncTab::LiveSyncTab(QWidget *parent) : QWidget(parent)
     LiveSyncControl &c = liveSyncControl();
     connect(m_requestBackup, &QPushButton::clicked, this, [this] { liveSyncControl().actions()->requestBackup(m_uuid); });
     connect(m_openDrafts, &QPushButton::clicked, this, [this] { showDraftsDialog(window(), m_uuid); });
+    connect(m_setServer, &QPushButton::clicked, this, [this] {
+        const QString program = tr("The program's sync server");
+        const QString own = tr("A server of its own (paste its server code)");
+        const QString pick = pickItem(this, tr("Sync Server"), tr("Over the internet, this project uses:"), {program, own});
+        if (pick.isEmpty())
+            return;
+        collab::WanServer s;
+        QString why;
+        if (pick == own) {
+            const QString code = inputText(this, tr("Paste Server Code"), tr("The server code (it starts with \"qbserver1~\"):"));
+            if (code.isEmpty())
+                return;
+            if (!collab::parseServerCode(code, &s, &why)) {
+                m_server->setText(why);
+                return;
+            }
+        }
+        if (!liveSyncControl().setProjectServer(m_uuid, s, &why))
+            m_server->setText(why);
+        else
+            refresh();
+    });
+    connect(&c, &LiveSyncControl::wanChanged, this, &LiveSyncTab::refresh);
     connect(m_ask, &QPushButton::clicked, this, [this] { liveSyncControl().actions()->askToEdit(m_uuid, docResource(m_docId)); });
     connect(m_take, &QPushButton::clicked, this, [this] { liveSyncControl().actions()->takeOver(m_uuid, docResource(m_docId)); });
     connect(m_stop, &QPushButton::clicked, this, [this] { liveSyncControl().actions()->stopEditing(m_uuid, docResource(m_docId)); });
@@ -147,6 +182,13 @@ void LiveSyncTab::refresh()
     const bool shared = p.valid;
     m_requestBackup->setEnabled(shared);
     m_openDrafts->setEnabled(shared && p.draftCount > 0);
+    m_setServer->setEnabled(shared);
+    {
+        const collab::WanServer own = shared ? c.projectServer(m_uuid) : collab::WanServer();
+        m_server->setText(!shared ? QString()
+                          : own.isSet() ? tr("Sync server over the internet: %1 (this project's own).").arg(own.host)
+                                        : tr("Sync server over the internet: the program's."));
+    }
     if (!shared) {
         m_summary->setText(tr("This project is not shared."));
         m_backup->clear();

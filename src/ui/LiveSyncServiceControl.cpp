@@ -4,6 +4,8 @@
 #include "core/Launcher.h"
 #endif
 #include "core/TestSwitches.h"
+#include "core/WanEngine.h"
+#include "core/crypto/KeyStore.h"
 #include "core/collab/Authority.h"
 #include "core/collab/net/PeerStore.h"
 #include "ui/AppSettings.h"
@@ -211,10 +213,102 @@ void ServiceControl::wire()
     connect(m_svc, &Service::unknownHostRefused, this, &LiveSyncControl::foundUnknownHostRefused);
     connect(m_svc, &Service::projectChanged, this, [this](const QString &uuid) { emit accessChanged(uuid); });
     connect(m_svc, &Service::devicesChanged, this, &LiveSyncControl::discoveredChanged);
+    connect(m_svc, &Service::wanChanged, this, &LiveSyncControl::wanChanged);
+    connect(m_svc, &Service::wanNoDirectPath, this, &LiveSyncControl::wanNoDirectPath);
+}
+
+// ---------------------------------------------------------------- Live Sync over the internet (1.0, card N3)
+
+collab::Service::WanConfig wanConfigFromSettings(bool on, QString *error)
+{
+    collab::Service::WanConfig c;
+    c.server = programWanServer();
+    c.secretFor = [](const QString &host) { return wanSecret(host); };
+    c.testFlags = QB_TEST_ENV("QB_WAN_TEST_FLAGS").toInt(); // (a suite's device without a direct path)
+    if (!on)
+        return c;
+    QString why;
+    if (!wan::deviceKey(crypto::KeyStore::system(), &c.key, &why)) {
+        if (error)
+            *error = why;
+        return c;
+    }
+    c.on = true;
+    return c;
+}
+
+void ServiceControl::applyWan()
+{
+    m_wanError.clear();
+    const bool want = prefWanOn() && m_svc->isRunning();
+    collab::Service::WanConfig c = wanConfigFromSettings(want, &m_wanError);
+    QString err;
+    if (!m_svc->setWan(c, &err) && !err.isEmpty())
+        m_wanError = err;
+    if (want && !m_svc->wanOn())
+        setPrefWanOn(false); // (it could not start: off, with the reason shown)
+    emit wanChanged();
+}
+
+void ServiceControl::setWanEnabled(bool on)
+{
+    setPrefWanOn(on);
+    applyWan();
+}
+
+void ServiceControl::wanSettingsChanged()
+{
+    if (m_svc->wanOn())
+        applyWan();
+    else
+        emit wanChanged();
+}
+
+WanInfo ServiceControl::wanInfo() const
+{
+    const collab::Service::WanState st = m_svc->wanState();
+    WanInfo w;
+    w.on = st.on;
+    w.id = st.id;
+    w.server = st.server.isEmpty() ? programWanServer().host : st.server;
+    w.relay = st.relay;
+    w.relayText = st.relayText;
+    w.addresses = st.addresses;
+    w.publicV4 = st.publicV4;
+    w.publicV6 = st.publicV6;
+    w.noDirect = st.noDirect;
+    w.error = m_wanError.isEmpty() ? st.error : m_wanError;
+    return w;
+}
+
+collab::WanServer ServiceControl::projectServer(const QString &uuid) const
+{
+    collab::RegistryEntry e;
+    collab::WanServer s;
+    if (m_svc->registry() && m_svc->registry()->find(uuid, &e) && !e.wanHost.isEmpty()) {
+        s.host = e.wanHost;
+        s.pin = e.wanPin;
+    }
+    return s;
+}
+
+bool ServiceControl::setProjectServer(const QString &uuid, const collab::WanServer &server, QString *error)
+{
+    if (!m_svc->isRunning()) {
+        if (error)
+            *error = tr("Live Sync is not running.");
+        return false;
+    }
+    if (server.isSet() && !server.secret.isEmpty() && !setWanSecret(server.host, server.secret, error))
+        return false;
+    const bool ok = m_svc->setProjectServer(uuid, server.host, server.pin, error);
+    emit accessChanged(uuid);
+    return ok;
 }
 
 void ServiceControl::startIfEnabled()
 {
+    resetWanAtStart(); // 1.0 (card N3): WAN is off after a restart unless the writer keeps it on
     if (prefEnabled() && !m_svc->isRunning())
         setEnabled(true);
 }
@@ -240,6 +334,7 @@ void ServiceControl::setEnabled(bool on)
         } else {
             m_svc->setKeepHosting(prefKeepHosting());
             ui::setInProcessLiveSyncService(m_svc);
+            applyWan(); // 1.0 (card N3): over the internet too, when it is on
         }
     } else if (!on && m_svc->isRunning()) {
         if (ui::inProcessLiveSyncService() == m_svc)

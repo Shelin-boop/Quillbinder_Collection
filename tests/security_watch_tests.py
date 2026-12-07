@@ -141,6 +141,7 @@ WL = {
         {"name": "ONNX Runtime", "version": "1.32.0", "repo": "https://central.example/onnxruntime", "tag": "{v}",
          "maven": "com.microsoft.onnxruntime:onnxruntime", "uses": "AI engines"}],
     "ubuntu": {"ecosystem": "Ubuntu:24.04:LTS", "packages": {"libpng1.6": "1.6.43-5ubuntu0.7"}},
+    "crates": {"ecosystem": "crates.io", "packages": {"ring": "0.17.13", "tokio": "1.50.0"}},
     "osv_canaries": [{"commit_of": "FFmpeg", "tag": "n4.0"},
                      {"package": {"name": "libpng1.6", "ecosystem": "Ubuntu:24.04:LTS"}, "version": "1.6.0-1"}]}
 
@@ -178,6 +179,10 @@ OSV_VULNS = {
                              "affected": [{"ranges": [{"type": "ECOSYSTEM", "events": [
                                  {"introduced": "0"}, {"fixed": "1.6.43-5ubuntu0.8"}]}]}]},
     "UBUNTU-CVE-2026-3002": {"id": "UBUNTU-CVE-2026-3002", "severity": [{"type": "Ubuntu", "score": "low"}]},
+    # (1.0, item 173) a RustSec record rates nothing itself; the GitHub advisory it names does
+    "RUSTSEC-2026-0101": {"id": "RUSTSEC-2026-0101", "summary": "ring: a flaw in a made-up function", "aliases": ["GHSA-aaaa-bbbb-cccc"],
+                          "affected": [{"ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "0.17.14"}]}]}]},
+    "GHSA-aaaa-bbbb-cccc": {"id": "GHSA-aaaa-bbbb-cccc", "database_specific": {"severity": "HIGH"}},
 }
 
 
@@ -205,6 +210,8 @@ class Net:
                         out.append({"vulns": [] if self.over.get("empty_canary") else [{"id": "CVE-2018-1"}]})
                     elif q.get("package", {}).get("ecosystem") == "Maven":
                         out.append({})
+                    elif q.get("package", {}).get("ecosystem") == "crates.io":
+                        out.append({"vulns": [{"id": "RUSTSEC-2026-0101"}]} if q["package"]["name"] == "ring" else {})
                     elif q.get("version") == "1.6.43-5ubuntu0.7":
                         out.append({"vulns": [{"id": "UBUNTU-CVE-2026-3001"}, {"id": "UBUNTU-CVE-2026-3002"}]})
                     elif q.get("version") == "1.6.0-1":
@@ -269,7 +276,7 @@ lines = re.findall(r"^  ((?:Security|Release) watch: .*)", out, re.M)
 keys = sorted(k for l in lines for k in l.rsplit(": ", 1)[1].split(", "))
 check("dry run: the run ends well", rc == 0, out[-600:])
 check("dry run: High findings for versions we ship are reported, and only those",
-      keys == ["CVE-2026-1001", "CVE-2026-2001", "CVE-2026-3001", "CVE-2026-4001", "Qt 6.12.1"], keys)
+      keys == ["CVE-2026-1001", "CVE-2026-2001", "CVE-2026-3001", "CVE-2026-4001", "Qt 6.12.1", "RUSTSEC-2026-0101"], keys)
 check("one issue per project, named by its title",
       "  Security watch: FFmpeg: 1 finding rated High or Critical: CVE-2026-2001" in out
       and "  Release watch: Qt 6.12.1 is out: Qt 6.12.1" in out, lines)
@@ -284,6 +291,11 @@ check("a part pinned by a commit: OSV is asked for that commit, its repository's
 check("a part from Maven Central: OSV is asked for the Maven package and version, no repository is read, the newer release is named",
       {"package": {"name": "com.microsoft.onnxruntime:onnxruntime", "ecosystem": "Maven"}, "version": "1.32.0"} in net.queries
       and "ONNX Runtime 1.32.0: newer releases 1.33.0" in out, out[-500:])
+check("libqbwan's crates: OSV is asked for each at its version (crates.io); RustSec's finding is rated by its GitHub advisory",
+      {"package": {"name": "ring", "ecosystem": "crates.io"}, "version": "0.17.13"} in net.queries
+      and {"package": {"name": "tokio", "ecosystem": "crates.io"}, "version": "1.50.0"} in net.queries
+      and "Rust crates in libqbwan (crates.io): 2 asked, 1 known vulnerabilities, 1 rated High or Critical" in out
+      and "RUSTSEC-2026-0101" in keys, out[-900:])
 rc, out, net = run(True, maven_missing=True)
 check("Maven Central's metadata that cannot be read fails the run", rc == 1 and "Maven Central's metadata" in out, out[-300:])
 rc, out, net = run(True)
@@ -295,7 +307,7 @@ rc, out, net = run(False, existing=[
     {"number": 7, "state": "open", "comments": 1, "body": "<!-- security-watch-group: https://github.com/ggml-org/whisper.cpp -->"}])
 issues = [d for u, d in net.posts if u.endswith("/issues")]
 comments = [(u, d) for u, d in net.posts if u.endswith("/comments")]
-check("a real run writes issues for new findings only", rc == 0 and len(issues) == 3
+check("a real run writes issues for new findings only", rc == 0 and len(issues) == 4
       and not any("FFmpeg" in d["title"] for d in issues), [d["title"] for d in issues])
 check("a new finding for a project with an open issue becomes a comment on it", len(comments) == 1
       and comments[0][0].endswith("/issues/7/comments") and "CVE-2026-4001" in comments[0][1]["body"]
@@ -308,6 +320,10 @@ check("an issue says what, where, how rated and how found",
                               "1.6.43-5ubuntu0.8", "OSV.dev", "security-watch-key: CVE-2026-3001",
                               "security-watch-group: ubuntu: libpng1.6")), body)
 check("the label is made before the first issue", net.posts and net.posts[0][0].endswith("/labels"))
+body = next((d["body"] for d in issues if "RUSTSEC-2026-0101" in d["body"]), "")
+check("a crate's issue names the crate and the library, the GitHub advisory's rating and the fixed version",
+      all(x in body for x in ("ring 0.17.13 (Rust crate in libqbwan)", "GitHub advisory: high (advisory)", "0.17.14",
+                              "security-watch-group: crate: ring")), body)
 
 rc, out, net = run(False, empty_canary=True)
 check("a source that answers nothing where it must fails the run", rc == 1 and "SOURCE FAILED" in out and not net.posts)
@@ -359,6 +375,23 @@ check("the watch list holds the AppImage's Ubuntu packages at their versions", u
 check("the release asked for is newer than the Qt we ship",
       all(sw.vcmp(sw.vtuple(v), sw.vtuple(real["qt"]["version"])) > 0 for v in real["qt"].get("tell_when_released", [])))
 
+# 1.0 (item 173): libqbwan's crates, made from the lock file (tools/security-watch.py --crates engines/qbwan)
+import hashlib
+with open(os.path.join(ROOT, "engines", "qbwan", "Cargo.lock"), "rb") as fh:
+    lock_raw = fh.read()
+crates = real.get("crates") or {}
+check("the watch list's crates were made from the lock file as it is (a changed Cargo.lock needs a new list: "
+      "tools/security-watch.py --crates engines/qbwan)", crates.get("lock_sha256") == hashlib.sha256(lock_raw).hexdigest(),
+      crates.get("lock_sha256"))
+in_lock = sw.lock_versions(lock_raw.decode("utf-8"))
+missing = [k for k, v in (crates.get("packages") or {}).items() if (k.split(" ")[0], v) not in in_lock]
+check("every crate of the list is in Cargo.lock at that version", crates.get("ecosystem") == "crates.io" and not missing, missing)
+check("the list holds the library's main crates and about 300 in all (not the test relay's server)",
+      all(k in crates.get("packages", {}) for k in ("iroh", "iroh-relay", "rustls", "ring", "tokio"))
+      and 200 <= len(crates.get("packages", {})) <= 450 and "rcgen" not in crates.get("packages", {}),
+      len(crates.get("packages", {})))
+check("a canary for crates.io (a crate version with a known advisory)",
+      {"package": {"name": "smallvec", "ecosystem": "crates.io"}, "version": "1.6.0"} in real.get("osv_canaries", []))
 names = [c["name"] for c in real["components"]]
 check("the parts inside Qt's Linux build are in the list with the versions of Qt 6.12.1's own files",
       {c["name"]: c["version"] for c in real["components"]}.items() >= {

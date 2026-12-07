@@ -5,6 +5,49 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 1.0 (card N3, item 164): Live Sync over the internet
+
+- **The link**: `TlsLink` runs over a `net::ByteStream` (`ByteStream.h`): `TcpStream` (a `QTcpSocket`, the local network) or
+  `IrohStream` (`net/IrohLink.*`: the one stream of an iroh connection through `wan::Endpoint`). TLS 1.3, the knock, the
+  proofs, the HELLO and the frames are the same inside; nothing above `Link` changed. A server-side stream that came in over
+  the internet goes to `TlsServer::adopt(stream, "iroh:<id>")` and meets the same limits as a TCP connection (4 not yet
+  ready, 10 attempts a minute counted by the peer's endpoint; ls8).
+- **Direct only**: an `IrohStream` is Open only while its connection's path is direct. A new one waits for the direct path
+  `IrohStream::kDirectWaitMs` (6 s) and then fails with `NO_DIRECT_PATH`; it bounds its whole Connecting itself
+  (`kConnectMs` more, then `CONNECT_FAILED`), so TlsLink's 10 s handshake time starts only when it is Open
+  (`ByteStream::limitsItsOwnConnect`; before, a slow tablet's link ended with HANDSHAKE_TIMEOUT first and the help window
+  never came: wan2 on the emulator with the time factor 4); an Open one
+  whose path turns relayed ends with `PATH_RELAYED` (the link closes like any lost link: Not connected, the changes kept as
+  drafts, dialed again). Only iroh's own set-up and the dialer's `QBW1` pass the relay; the incoming side hands a stream to
+  the listener only once it is direct (`WanNode::incoming`), so a relayed attempt never reaches the TLS handshake.
+- **Addresses**: a device's endpoint stands among the addresses of its signed presence record as `iroh:<64 hex digits>`
+  (`presenceBytes` signs the list as before; a device of 0.100.x passes it over, as `plainAddress` takes only IP
+  addresses). `onPresence` keeps it in `m_wanIds` and, for a client's host, in the registry entry (`hostWan`), so the host
+  is found after a restart. The dial lists (`connectClient`, `meshDial`, `fetchRemoteProjects`) end with
+  `iroh:<id>` while WAN is on (`addWanTarget`), so a local address is tried first; `dialTo` makes a TCP link or one over
+  the internet. A link over the internet is never recorded as `lastAddress` (a join by `iroh:<id>` keeps it as `hostWan`,
+  which follows a new host from its presence). `Service::hostLinkAddress(uuid)` says what a client's link runs over (N4's
+  Local/WAN icon reads it).
+- **The node** (`collab/WanNode.*`): made by `Service::setWan` only while WAN is on (`m_wan`; with WAN off nothing of
+  libqbwan is loaded: wan1, wan2); one endpoint per sync server in use (the program's, and each shared project's own:
+  `RegistryEntry::wanHost`/`wanPin`, set in the inspector's Live Sync tab), all with the device's one internet key, so a
+  device has one endpoint id. `syncWanServers` keeps exactly those (on `projectsChanged` too).
+- **Settings** (`ui/LiveSyncControl.cpp`): `livesync/wanOn` (off at installation; `resetWanAtStart` in
+  `ServiceControl::startIfEnabled` sets it off unless `livesync/wanKeep`), `livesync/wanServer` (the field),
+  `livesync/wanOfficial` (127.0.0.1 until an official server exists, decision 2.4.7), `livesync/wanPins` (host to pin); the
+  secret in the key store as "Live Sync server secret <host>" (`applyServerCode` takes `qbserver1~...`). The service
+  process (`--live-sync-service`) switches WAN on when `wanOn` is set (the hand-over keeps it). `QB_WAN_TEST_FLAGS` (test
+  builds) passes the library's test switches.
+- **The help window** (`WanHelpDialog`, `wanHelpText`): opened by `Service::wanNoDirectPath` (once a minute per device)
+  and by **Connection Help...**; it names only what iroh 1.6.0 reports (the server's state, the device's addresses, whether
+  one is a public IPv4 or IPv6 address, that a port mapping is asked for) and gives the steps for the rest.
+- **Checks**: wan2 (in one process: the code and the settings, WAN off, two services through the test relay joined over the
+  internet only with `Config::wanOnly`, edits both ways, the relay stopped, the session joined again after the host's
+  endpoint was made anew, a device with `QBWAN_TEST_NO_DIRECT`, a wrong pin, a mesh link between two clients that never
+  paired and a failover over the internet, the options page and the help window); lsx's
+  case over the internet (both directions, Stop Sharing; on GitHub the Linux conductor and the emulated tablet through the
+  relay on the runner, which the tablet reaches as 10.0.2.2); ls8 (the listener's limits for adopted streams).
+
 ## 1.0 (card N2, item 164): the WAN library libqbwan
 
 `engines/qbwan` (Rust workspace: `lib/` the library, `testrelay/` the checks' relay; `Cargo.lock` and

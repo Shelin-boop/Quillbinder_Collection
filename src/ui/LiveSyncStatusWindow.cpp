@@ -9,6 +9,7 @@
 #include "core/collab/net/DeviceIdentity.h"
 #include "ui/AppSettings.h"
 #include "ui/LiveSyncControl.h"
+#include "ui/LiveSyncServiceControl.h"
 #include "ui/LiveSyncWallet.h"
 
 #include <QApplication>
@@ -129,6 +130,11 @@ int runLiveSyncService(int argc, char **argv)
             const QString id = part.section(QLatin1Char('='), 0, 0), where = part.section(QLatin1Char('='), 1);
             service.setPeerAddress(id, where.section(QLatin1Char(':'), 0, 0), quint16(where.section(QLatin1Char(':'), 1).toUInt()));
         }
+    // 1.0 (card N3): over the internet as the program that handed hosting over had it (WAN on stays on here)
+    if (livesync::prefWanOn()) {
+        QString why;
+        service.setWan(livesync::wanConfigFromSettings(true, &why));
+    }
     QString error;
     if (!service.start(&error)) {
         // another service of this device is already running: nothing to do; any other reason is told

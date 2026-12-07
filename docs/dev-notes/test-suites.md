@@ -2,6 +2,22 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## wan2: Live Sync over the internet (1.0, card N3, item 164)
+
+`tests/wan2_tests.cpp`, on Linux, Windows and the Android suites' app (the runner starts the test relay for wan1 and wan2,
+`packaging/android/android-tests.sh`). In one process: the server code and the server field; the settings (WAN off at
+installation and after a start unless kept on, the secret in the key store and in no settings file, the official choice
+127.0.0.1); WAN off (two services in the local network, libqbwan not loaded); two services through the test relay
+(`Service::Config::wanOnly`: only `iroh:` addresses are dialed): the join over the internet, the link on the host's
+endpoint, the host's endpoint id from its presence kept as `hostWan`, edits both ways, the relay stopped during the session,
+the host's WAN off and on (the session joined again by itself); a device with `QBWAN_TEST_NO_DIRECT` (no data, the help
+window's signal once); a wrong pin (`QBWAN_RELAY_PIN`); three devices over the internet (two clients that never paired link
+directly; the host stopped: a new host is elected and the other joins it over the internet, about 45 s); the options page's
+group and the help window (pictures `wan2-options.png`, `wan2-help.png`). About 75 s on Linux. lsx and wan2 dial only
+`iroh:` addresses for their internet parts (`Service::setWanOnlyForTest`), since the local address would be taken first. lsx's fourth part is the same over the internet between two
+processes (Linux) or the Linux conductor and the emulated tablet (`android-lsx.sh` starts the relay from the app's artifact;
+the conductor reaches it at 127.0.0.1, `QB_LSX_RELAY_HOST`).
+
 ## syncserver and the job "server": the sync server's install script (1.0, card N1, item 165)
 
 `tests/sync_server_tests.py` (suite `syncserver`, Python only, offline, Linux's full test): `tools/sync-server-archive.sh`

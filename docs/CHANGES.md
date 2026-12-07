@@ -5,10 +5,12 @@ Manual in the program) describes every function.
 
 ## Next version (not released yet)
 
-- **Live Sync over the internet, the groundwork**: the network library that will let Live Sync reach your devices outside
-  your local network, through your own sync server, is now part of the program (on Linux the part "Live Sync over the
-  Internet" in the Add-on Manager). It finds a direct connection between two devices and uses the server only to help them
-  find each other. Nothing of it is loaded or runs until you switch WAN sync on, which the next versions add.
+- **New: Live Sync over the internet.** Your devices now keep a project in sync when they are not in the same network:
+  at home and on the road, at your desk and in a cafe. Turn on **Sync over the internet (WAN)** on the Live Sync page and
+  paste the server code of your own sync server; it only introduces your devices to each other, and your text goes
+  straight from device to device, encrypted, never through the server. When no direct connection can be made, a help
+  window says what this device knows about its network and what you can try. Off until you turn it on, and off again after
+  a restart unless you keep it on. (On Linux the part "Live Sync over the Internet" in the Add-on Manager.)
 - **New: Sync server.** For Live Sync over the internet, a small connecting server of your own on a Linux server
   (Debian 13, Ubuntu 24.04 or 26.04) helps your devices find each other, and its install script sets it up in one step.
   Your text never goes through it, only your devices (with its secret) may use it, and its log keeps no addresses; it

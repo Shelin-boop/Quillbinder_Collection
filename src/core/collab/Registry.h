@@ -26,6 +26,12 @@ struct RegistryEntry {
     QString hostName;
     QString lastAddress;     // where the host was reached last (a client)
     int lastPort = 0;
+    // 1.0 (card N3): Live Sync over the internet. The host's endpoint id (a client; learned from its signed presence
+    // messages, so that the host is found over the internet after a restart), and this project's own sync server where
+    // the writer set one (host name or address and its key fingerprint; its secret is in the key store); "" = the program's
+    QString hostWan;
+    QString wanHost;
+    QString wanPin;
     qint64 epoch = 0;
     bool stopped = false;    // sharing was stopped here; kept so that the folder is not taken for a copy later
     QJsonObject access;      // host: device id -> "editor" or "reader" (a device that is not listed has no access)

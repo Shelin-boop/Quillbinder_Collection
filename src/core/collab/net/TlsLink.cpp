@@ -108,7 +108,11 @@ TrustPolicy TrustPolicy::pinned(const QByteArray &pin, const PeerStore *peers)
 // a build without Botan TLS: a link that fails at once
 struct TlsLink::Impl {};
 bool TlsLink::available() { return false; }
-TlsLink::TlsLink(QTcpSocket *socket, Role r, DeviceIdentity *, TrustPolicy, QObject *parent) : Link(parent), sock(socket), role(r)
+TlsLink::TlsLink(QTcpSocket *socket, Role r, DeviceIdentity *self, TrustPolicy trust, QObject *parent)
+    : TlsLink(new TcpStream(socket), r, self, std::move(trust), parent)
+{
+}
+TlsLink::TlsLink(ByteStream *stream, Role r, DeviceIdentity *, TrustPolicy, QObject *parent) : Link(parent), sock(stream), role(r)
 {
     sock->setParent(this);
     QTimer::singleShot(0, this, [this] { failWith(QStringLiteral("NO_TLS")); });
@@ -204,8 +208,8 @@ struct TlsLink::Impl {
 
         void tls_emit_data(std::span<const uint8_t> data) override
         {
-            if (q && q->sock && q->sock->state() == QAbstractSocket::ConnectedState)
-                q->sock->write(reinterpret_cast<const char *>(data.data()), qint64(data.size()));
+            if (q && q->sock && q->sock->state() == ByteStream::State::Open)
+                q->sock->write(QByteArray(reinterpret_cast<const char *>(data.data()), qsizetype(data.size())));
         }
         void tls_record_received(uint64_t, std::span<const uint8_t> data) override
         {
@@ -252,7 +256,12 @@ struct TlsLink::Impl {
 bool TlsLink::available() { return true; }
 
 TlsLink::TlsLink(QTcpSocket *socket, Role r, DeviceIdentity *self, TrustPolicy trust, QObject *parent)
-    : Link(parent), d(new Impl), sock(socket), role(r)
+    : TlsLink(new TcpStream(socket), r, self, std::move(trust), parent)
+{
+}
+
+TlsLink::TlsLink(ByteStream *stream, Role r, DeviceIdentity *self, TrustPolicy trust, QObject *parent)
+    : Link(parent), d(new Impl), sock(stream), role(r)
 {
     qRegisterMetaType<qb::collab::net::Frame>();
     qRegisterMetaType<qb::collab::net::Link::State>();
@@ -266,18 +275,19 @@ TlsLink::TlsLink(QTcpSocket *socket, Role r, DeviceIdentity *self, TrustPolicy t
     d->cb->server = r == Role::Server;
     d->timer.setSingleShot(true);
     connect(&d->timer, &QTimer::timeout, this, [this] { failWith(QStringLiteral("HANDSHAKE_TIMEOUT")); });
-    connect(sock, &QTcpSocket::readyRead, this, &TlsLink::onReadyRead);
-    connect(sock, &QTcpSocket::disconnected, this, &TlsLink::onSocketClosed);
-    connect(sock, &QAbstractSocket::errorOccurred, this, [this] {
+    connect(sock, &ByteStream::readyRead, this, &TlsLink::onReadyRead);
+    connect(sock, &ByteStream::ended, this, &TlsLink::onSocketClosed);
+    connect(sock, &ByteStream::failed, this, [this] {
         if (st == State::Connecting)
-            failWith(QStringLiteral("CONNECT_FAILED"));
+            failWith(sock->error().isEmpty() ? QStringLiteral("CONNECT_FAILED") : sock->error());
     });
-    info.address = sock->peerAddress().toString();
-    d->timer.start(handshakeMs);
-    if (sock->state() == QAbstractSocket::ConnectedState) {
+    info.address = sock->peerAddress();
+    if (!sock->limitsItsOwnConnect()) // (1.0, card N3: a stream over the internet limits its own connecting; the time starts when it is Open)
+        d->timer.start(handshakeMs);
+    if (sock->state() == ByteStream::State::Open) {
         QTimer::singleShot(0, this, &TlsLink::onConnected);
     } else {
-        connect(sock, &QTcpSocket::connected, this, &TlsLink::onConnected);
+        connect(sock, &ByteStream::opened, this, &TlsLink::onConnected);
     }
 }
 
@@ -300,7 +310,7 @@ void TlsLink::setTimeouts(int h, int hello)
 {
     handshakeMs = h;
     helloMs = hello;
-    if (st == State::Connecting || st == State::Handshaking)
+    if (st == State::Handshaking || (st == State::Connecting && !sock->limitsItsOwnConnect()))
         d->timer.start(helloSent ? helloMs : handshakeMs);
 }
 
@@ -318,7 +328,9 @@ void TlsLink::onConnected()
 {
     if (st == State::Closed || d->chan)
         return;
-    info.address = sock->peerAddress().toString();
+    info.address = sock->peerAddress();
+    if (!d->timer.isActive())
+        d->timer.start(handshakeMs);
     setState(State::Handshaking);
     try {
         if (role == Role::Client) {
@@ -630,8 +642,8 @@ void TlsLink::failWith(const QString &c)
     if (st == State::Closed)
         return;
     if (QB_TEST_ENV_SET("QB_LS_TRACE") && !c.isEmpty()) // (a test build's trace of the multi-process checks)
-        std::fprintf(stderr, "[tls %s %u->%u] closes in state %d, phase %d: %s\n", role == Role::Server ? "server" : "client",
-                     sock ? unsigned(sock->localPort()) : 0u, sock ? unsigned(sock->peerPort()) : 0u, int(st), int(phase), qPrintable(c));
+        std::fprintf(stderr, "[tls %s %s] closes in state %d, phase %d: %s\n", role == Role::Server ? "server" : "client",
+                     sock ? qPrintable(sock->describe()) : "-", int(st), int(phase), qPrintable(c));
     code = c;
     closing = true;
     d->timer.stop();
@@ -642,18 +654,18 @@ void TlsLink::failWith(const QString &c)
     }
     setState(State::Closed);
     if (sock) {
-        if (sock->state() == QAbstractSocket::ConnectedState && !d->cb->closeNotify) {
+        if (sock->state() == ByteStream::State::Open && !d->cb->closeNotify) {
             // 1.0 (card L): the side that ends the link waits for the peer to close first (it does at the close_notify above) and
             // reads and drops what still comes in meanwhile (onReadyRead), at most kLingerMs. A socket closed with bytes it has
             // not read ends with a reset instead, and Windows throws away what the peer had received but not read yet: on
             // Windows the last messages before a close were lost now and then (the end of sharing in ls10, to-do item 168)
             QTimer::singleShot(kLingerMs, sock, [s = sock] {
-                if (s->state() == QAbstractSocket::ConnectedState)
-                    s->disconnectFromHost();
+                if (s->state() == ByteStream::State::Open)
+                    s->finish();
             });
-        } else if (sock->state() == QAbstractSocket::ConnectedState) {
-            sock->disconnectFromHost(); // (after what is still to be written)
-        } else if (sock->state() != QAbstractSocket::UnconnectedState) {
+        } else if (sock->state() == ByteStream::State::Open) {
+            sock->finish(); // (after what is still to be written)
+        } else if (sock->state() != ByteStream::State::Closed) {
             sock->abort();
         }
     }
@@ -673,12 +685,12 @@ void TlsLink::onSocketClosed()
 
 void TlsLink::deleteWhenDone()
 {
-    if (!sock || sock->state() == QAbstractSocket::UnconnectedState) {
+    if (!sock || sock->state() == ByteStream::State::Closed) {
         deleteLater();
         return;
     }
-    connect(sock, &QAbstractSocket::stateChanged, this, [this](QAbstractSocket::SocketState s) {
-        if (s == QAbstractSocket::UnconnectedState)
+    connect(sock, &ByteStream::stateChanged, this, [this](ByteStream::State s) {
+        if (s == ByteStream::State::Closed)
             deleteLater();
     });
     QTimer::singleShot(5000, this, &QObject::deleteLater);
@@ -719,8 +731,15 @@ int TlsServer::linkCount() const
 
 void TlsServer::onNew()
 {
-    while (QTcpSocket *s = server.nextPendingConnection()) {
-        const QString addr = s->peerAddress().toString();
+    while (QTcpSocket *s = server.nextPendingConnection())
+        take(new TcpStream(s), s->peerAddress().toString());
+}
+
+void TlsServer::adopt(ByteStream *stream, const QString &address) { take(stream, address); }
+
+void TlsServer::take(ByteStream *s, const QString &addr)
+{
+    {
         const qint64 now = clock();
         QList<qint64> &list = attempts[addr];
         while (!list.isEmpty() && now - list.first() >= 60000)
@@ -744,7 +763,7 @@ void TlsServer::onNew()
             s->abort();
             s->deleteLater();
             emit refused(addr, refusal);
-            continue;
+            return;
         }
         auto *link = new TlsLink(s, TlsLink::Role::Server, self, trust, this);
         links.append(link);

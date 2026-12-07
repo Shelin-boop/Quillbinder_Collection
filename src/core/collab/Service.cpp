@@ -9,6 +9,7 @@
 #include "core/collab/PathClass.h"
 #include "core/collab/ScopedLink.h"
 #include "core/collab/ServiceProtocol.h"
+#include "core/WanEngine.h"
 
 #include <QCoreApplication>
 #include <cstdio>
@@ -199,6 +200,7 @@ Service::Service(const Config &config, QObject *parent)
             emit idle();
     });
     m_status = std::make_unique<ServiceStatus>(this); // (stable from here on: the screens connect to it before the service runs)
+    connect(this, &Service::projectsChanged, this, &Service::syncWanServers); // (a project's own server: online there too)
     connect(&m_pairWindow, &net::PairingWindow::closed, this, [this] {
         m_pairId.clear();
         refreshAnnouncedId();
@@ -282,6 +284,8 @@ bool Service::start(QString *error)
         connect(m_local.get(), &LocalServer::newLink, this, [this](LocalLink *l) { attachWindow(l); });
     }
     m_running = true;
+    if (m_wanCfg.on)
+        startWan();
     m_presence.setInterval(1000);
     connect(&m_presence, &QTimer::timeout, this, [this] {
         for (Proj *p : m_projects) {
@@ -316,6 +320,7 @@ void Service::stop()
         return;
     m_running = false;
     m_presence.stop();
+    m_wan.reset(); // (its links end with it)
     const QList<Window *> windows = m_windows; // (closing a link removes its window from the list)
     for (Window *w : windows) {
         if (m_windows.contains(w) && w->link)
@@ -809,6 +814,8 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
             p->online.clear();
         }
         p->entry.host = false;
+        if (p->entry.hostDeviceId != hostDeviceId) // 1.0 (card N3): the new host's endpoint, where its presence named it
+            p->entry.hostWan = m_wanIds.value(hostDeviceId);
         p->entry.hostDeviceId = hostDeviceId;
         p->entry.epoch = epoch;
         for (const net::PeerRecord &r : m_peers->peers())
@@ -933,6 +940,8 @@ void Service::startHost(const RegistryEntry &entry)
         refreshHostInfo(p);
     } else {
         p->entry.host = false;
+        if (p->entry.hostDeviceId != p->auth->host())
+            p->entry.hostWan = m_wanIds.value(p->auth->host());
         p->entry.hostDeviceId = p->auth->host();
         m_registry->upsert(p->entry);
         startClientPart(p);
@@ -1342,8 +1351,12 @@ QString Service::joinProject(const QString &hostDeviceId, const QString &uuid, c
     e.title = title;
     e.hostDeviceId = hostDeviceId;
     e.hostName = rec.name;
-    e.lastAddress = address;
-    e.lastPort = port;
+    if (isWanAddress(address)) { // 1.0 (card N3): the host's endpoint over the internet (never a lastAddress)
+        e.hostWan = endpointOfAddress(address);
+    } else {
+        e.lastAddress = address;
+        e.lastPort = port;
+    }
     QString why;
     if (!QDir().mkpath(e.folder))
         return fail(tr("The folder for the copy could not be made."));
@@ -1376,6 +1389,7 @@ void Service::startClient(const RegistryEntry &entry)
             return;
         }
         if (!p->auth->host().isEmpty() && p->auth->host() != p->entry.hostDeviceId) {
+            p->entry.hostWan = m_wanIds.value(p->auth->host());
             p->entry.hostDeviceId = p->auth->host();
             m_registry->upsert(p->entry);
         }
@@ -1626,12 +1640,17 @@ void Service::connectClient(Proj *p)
         where << std::make_pair(a.first, a.second);
     if (m_peerAddr.contains(rec.deviceId()) && p->entry.lastAddress.isEmpty())
         where << std::make_pair(m_peerAddr.value(rec.deviceId()).first, m_peerAddr.value(rec.deviceId()).second);
+    addWanTarget(p, rec.deviceId(), where); // 1.0 (card N3): over the internet, last
     if (where.isEmpty()) {
         scheduleReconnect(p);
         return;
     }
     const auto target = where.at(p->addressTurn++ % where.size());
-    TlsLink *link = TlsLink::connectTo(target.first, target.second, m_id, TrustPolicy::pinned(rec.pin, m_peers.get()), this);
+    TlsLink *link = dialTo(p, target.first, target.second, TrustPolicy::pinned(rec.pin, m_peers.get()));
+    if (!link) {
+        scheduleReconnect(p);
+        return;
+    }
     p->link = link;
     const QString uuid = p->entry.uuid;
     connect(link, &Link::stateChanged, this, [this, uuid, link, target](Link::State st) {
@@ -1640,9 +1659,11 @@ void Service::connectClient(Proj *p)
             return;
         if (st == Link::State::Ready) {
             q->tries = 0;
-            q->entry.lastAddress = target.first;
-            q->entry.lastPort = target.second;
-            m_peerAddr.insert(q->entry.hostDeviceId, qMakePair(target.first, target.second));
+            if (!isWanAddress(target.first)) { // (the host's endpoint over the internet is kept as hostWan)
+                q->entry.lastAddress = target.first;
+                q->entry.lastPort = target.second;
+                m_peerAddr.insert(q->entry.hostDeviceId, qMakePair(target.first, target.second));
+            }
             m_registry->upsert(q->entry);
             q->client->attach(ScopedLink::wrap(link));
         }
@@ -1652,6 +1673,7 @@ void Service::connectClient(Proj *p)
         Proj *q = m_projects.value(uuid);
         if (!q || q->link != link)
             return;
+        noteNoDirect(q->entry.hostDeviceId, code);
         q->client->detach();
         scheduleState(uuid);
         emit projectChanged(uuid);
@@ -1803,7 +1825,7 @@ void Service::meshLost(Proj *p, const QString &device)
 
 void Service::learnAddress(const QString &device, const QString &address, quint16 port)
 {
-    if (device == m_id->deviceId() || address.isEmpty() || port == 0)
+    if (device == m_id->deviceId() || address.isEmpty() || port == 0 || isWanAddress(address)) // (endpoints: m_wanIds)
         return;
     QList<QPair<QString, quint16>> &l = m_addrs[device];
     const QPair<QString, quint16> a = qMakePair(address, port);
@@ -1820,6 +1842,10 @@ QJsonObject Service::presenceRecord(Proj *p)
     QJsonArray addrs;
     for (const QString &a : ownAddresses())
         addrs.append(a);
+    // 1.0 (card N3): this device's endpoint over the internet stands among its addresses as "iroh:<id>" (signed with them; a
+    // device of 0.100.x passes it over, as it takes only IP addresses)
+    if (m_wan && !m_wan->id().isEmpty())
+        addrs.append(wanAddress(m_wan->id()));
     QJsonObject rec{{QStringLiteral("device"), m_id->deviceId()},
                     {QStringLiteral("name"), m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName},
                     {QStringLiteral("port"), m_server ? int(m_server->port()) : 0},
@@ -1882,6 +1908,16 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
         p->bookAt.insert(device, at);
         const QString shown = plainAddress(seen);
         p->book.insert(device, qMakePair(r, shown));
+        for (const QJsonValue &v : r.value(QStringLiteral("addrs")).toArray()) { // 1.0 (card N3): its endpoint over the internet
+            const QString id = endpointOfAddress(v.toString());
+            if (id.isEmpty())
+                continue;
+            m_wanIds.insert(device, id);
+            if (device == p->entry.hostDeviceId && !p->entry.host && p->entry.hostWan != id) {
+                p->entry.hostWan = id; // (kept: the host is found over the internet after a restart too)
+                m_registry->upsert(p->entry);
+            }
+        }
         const int port = r.value(QStringLiteral("port")).toInt();
         if (port > 0 && port < 65536) {
             QStringList list;
@@ -2014,6 +2050,7 @@ void Service::meshDial(Proj *p, const Member &mb)
                     if (peerAnnounces(r, pi.id))
                         for (const QHostAddress &a : pi.addresses)
                             where << std::make_pair(a.toString(), pi.port);
+    addWanTarget(p, mb.id, where); // 1.0 (card N3): over the internet, last
     const qint64 now = m_clock->now();
     if (where.isEmpty()) {
         mp.nextTry = now + 2000;
@@ -2022,7 +2059,11 @@ void Service::meshDial(Proj *p, const Member &mb)
     const auto target = where.at(mp.turn++ % where.size());
     const QString uuid = p->entry.uuid;
     const QString device = mb.id;
-    TlsLink *link = TlsLink::connectTo(target.first, target.second, m_id, TrustPolicy::pinned(mb.pin(), m_peers.get()), this);
+    TlsLink *link = dialTo(p, target.first, target.second, TrustPolicy::pinned(mb.pin(), m_peers.get()));
+    if (!link) {
+        mp.nextTry = now + 2000;
+        return;
+    }
     mp.dialing = link;
     connect(link, &Link::stateChanged, this, [this, uuid, device, link, target](Link::State st) {
         Proj *q = m_projects.value(uuid);
@@ -2044,6 +2085,7 @@ void Service::meshDial(Proj *p, const Member &mb)
     });
     connect(link, &Link::closed, this, [this, uuid, device, link](const QString &code) {
         noteWireRefusal(code);
+        noteNoDirect(device, code);
         if (Proj *q = m_projects.value(uuid)) {
             MeshPeer &m = q->mesh[device];
             if (m.dialing == link)
@@ -2128,6 +2170,190 @@ void Service::meshFrame(Proj *p, const QString &device, const Frame &f)
         return;
     }
     p->auth->handleMessage(device, m);
+}
+
+// ---------------------------------------------------------------- Live Sync over the internet (1.0, card N3)
+
+WanServer Service::serverOf(const Proj *p) const
+{
+    if (p && !p->entry.wanHost.isEmpty()) {
+        WanServer s;
+        s.host = p->entry.wanHost;
+        s.pin = p->entry.wanPin;
+        s.secret = m_wanCfg.secretFor ? m_wanCfg.secretFor(s.host) : QString();
+        return s;
+    }
+    return m_wanCfg.server;
+}
+
+WanServer Service::serverFor(const QString &uuid) const { return serverOf(m_projects.value(uuid)); }
+
+QString Service::hostLinkAddress(const QString &uuid) const
+{
+    const Proj *p = m_projects.value(uuid);
+    return p && p->link && p->link->state() == Link::State::Ready ? p->link->peer().address : QString();
+}
+
+void Service::addWanTarget(const Proj *p, const QString &device, QList<std::pair<QString, quint16>> &where) const
+{
+    if (m_cfg.wanOnly) // (a suite: as if the devices were in two networks)
+        where.removeIf([](const std::pair<QString, quint16> &a) { return !isWanAddress(a.first); });
+    where.removeIf([this](const std::pair<QString, quint16> &a) { return isWanAddress(a.first) && !m_wan; });
+    if (!m_wan || !serverOf(p).isSet())
+        return;
+    QString id = m_wanIds.value(device);
+    if (id.isEmpty() && p && !p->entry.host && p->entry.hostDeviceId == device)
+        id = p->entry.hostWan;
+    if (!id.isEmpty())
+        where << std::make_pair(wanAddress(id), quint16(1));
+}
+
+TlsLink *Service::dialTo(const Proj *p, const QString &host, quint16 port, TrustPolicy trust)
+{
+    if (!isWanAddress(host))
+        return TlsLink::connectTo(host, port, m_id, std::move(trust), this);
+    const QString peer = endpointOfAddress(host);
+    if (!m_wan || peer.isEmpty())
+        return nullptr;
+    QString why;
+    net::IrohStream *stream = m_wan->dial(serverOf(p), peer, nullptr, &why);
+    if (!stream)
+        return nullptr;
+    return new TlsLink(stream, TlsLink::Role::Client, m_id, std::move(trust), this);
+}
+
+void Service::noteNoDirect(const QString &device, const QString &code)
+{
+    if (code != QLatin1String("NO_DIRECT_PATH") || device.isEmpty())
+        return;
+    const qint64 now = m_clock ? m_clock->now() : 0;
+    QString name = device.left(8);
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.deviceId() == device)
+            name = r.name;
+    for (const Proj *q : m_projects)
+        if (q->peerNames.contains(device))
+            name = q->peerNames.value(device);
+    m_noDirect = name;
+    m_noDirectLast = now;
+    emit wanChanged();
+    if (m_noDirectAt.contains(device) && now - m_noDirectAt.value(device) < 60000)
+        return;
+    m_noDirectAt.insert(device, now);
+    emit wanNoDirectPath(name);
+}
+
+void Service::syncWanServers()
+{
+    if (!m_wan)
+        return;
+    // online at every server in use: the program's, and each shared project's own (a host must be found there)
+    QList<WanServer> servers;
+    if (m_wanCfg.server.isSet())
+        servers << m_wanCfg.server;
+    for (const Proj *p : m_projects)
+        if (!p->entry.wanHost.isEmpty())
+            servers << serverOf(p);
+    m_wan->keepOnly(servers);
+    for (const WanServer &s : servers)
+        m_wan->endpoint(s);
+}
+
+void Service::startWan()
+{
+    m_wanError.clear();
+    if (m_wan || !m_running)
+        return;
+    if (m_wanCfg.key.size() != 32) {
+        m_wanError = tr("The internet key of this device is missing.");
+        return;
+    }
+    if (!wan::Engine::instance().ensureLoaded(&m_wanError))
+        return;
+    m_wan = std::make_unique<WanNode>(m_wanCfg.key, m_wanCfg.testFlags);
+    connect(m_wan.get(), &WanNode::relayChanged, this, &Service::wanChanged);
+    connect(m_wan.get(), &WanNode::incoming, this, [this](net::IrohStream *stream) {
+        if (m_server)
+            m_server->adopt(stream, stream->peerAddress());
+        else
+            stream->deleteLater();
+    });
+    syncWanServers();
+}
+
+bool Service::setWan(const WanConfig &config, QString *error)
+{
+    if (!config.on || m_wanCfg.key != config.key || m_wanCfg.testFlags != config.testFlags)
+        m_wan.reset(); // (off: the links over the internet end; the local network goes on)
+    m_wanCfg = config;
+    m_wanError.clear();
+    if (config.on && m_running) {
+        startWan();
+        syncWanServers(); // (a changed server: its endpoint is made anew)
+        if (!m_wan) {
+            m_wanCfg.on = false;
+            if (error)
+                *error = m_wanError;
+            emit wanChanged();
+            return false;
+        }
+    }
+    emit wanChanged();
+    if (m_running) { // (the others learn this device's endpoint at once)
+        ServiceScope scope;
+        for (Proj *p : m_projects)
+            sendPresence(p);
+    }
+    return true;
+}
+
+Service::WanState Service::wanState() const
+{
+    WanState w;
+    w.on = m_wan != nullptr;
+    w.server = m_wanCfg.server.host;
+    w.error = m_wanError;
+    w.noDirect = m_noDirect;
+    w.noDirectAt = m_noDirectLast;
+    if (!m_wan)
+        return w;
+    w.id = m_wan->id();
+    wan::Endpoint *e = m_wanCfg.server.isSet() ? m_wan->made(m_wanCfg.server) : nullptr; // (the program's server first)
+    if (!e && !m_wan->endpoints().isEmpty())
+        e = m_wan->endpoints().first();
+    if (!e) {
+        w.relay = QBWAN_RELAY_CONNECTING;
+        return w;
+    }
+    const qbwan_endpoint_info i = e->info();
+    w.relay = e->relayStatus();
+    w.relayText = e->relayText();
+    w.addresses = QString::fromUtf8(i.addresses);
+    w.publicV4 = i.has_public_ipv4 != 0;
+    w.publicV6 = i.has_public_ipv6 != 0;
+    return w;
+}
+
+bool Service::setProjectServer(const QString &uuid, const QString &host, const QString &pin, QString *error)
+{
+    Proj *p = m_projects.value(uuid);
+    RegistryEntry e;
+    if (!m_registry || !m_registry->find(uuid, &e)) {
+        if (error)
+            *error = tr("This project is not shared or joined on this device.");
+        return false;
+    }
+    e.wanHost = host;
+    e.wanPin = host.isEmpty() ? QString() : pin;
+    if (!m_registry->upsert(e, error))
+        return false;
+    if (p) {
+        p->entry.wanHost = e.wanHost;
+        p->entry.wanPin = e.wanPin;
+    }
+    syncWanServers();
+    emit wanChanged();
+    return true;
 }
 
 // ---------------------------------------------------------------- the listener
@@ -2327,9 +2553,15 @@ void Service::fetchRemoteProjects()
                     address = pi.addresses.first().toString();
                     port = pi.port;
                 }
+        if (address.isEmpty() && m_wan && m_wanIds.contains(r.deviceId())) { // 1.0 (card N3): a paired device over the internet
+            address = wanAddress(m_wanIds.value(r.deviceId()));
+            port = 1;
+        }
         if (address.isEmpty())
             continue;
-        TlsLink *link = TlsLink::connectTo(address, port, m_id, TrustPolicy::pinned(r.pin, m_peers.get()), this);
+        TlsLink *link = dialTo(nullptr, address, port, TrustPolicy::pinned(r.pin, m_peers.get()));
+        if (!link)
+            continue;
         const QString devId = r.deviceId(), devName = r.name;
         connect(link, &Link::stateChanged, this, [link](Link::State st) {
             if (st == Link::State::Ready)

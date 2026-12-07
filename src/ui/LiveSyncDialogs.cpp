@@ -2,6 +2,7 @@
 
 #include "ui/Ask.h"
 #include "ui/HintLabel.h"
+#include "tools/QbWan.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -11,6 +12,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QProgressBar>
+#include <QScrollArea>
 #include <QPushButton>
 #include <QTimer>
 #include <QTreeWidget>
@@ -795,6 +797,132 @@ DraftsDialog *showDraftsDialog(QWidget *parent, const QString &uuid)
     static QPointer<DraftsDialog> d;
     DraftsDialog *h = openOne(d, parent);
     h->setProject(uuid);
+    return h;
+}
+
+// ---------------------------------------------------------------- 1.0 (card N3): Live Sync over the internet
+
+QString wanRelaySentence(int code, const QString &server)
+{
+    const QString name = server.isEmpty() ? QCoreApplication::translate("LiveSync", "the sync server") : server;
+    switch (code) {
+    case QBWAN_OK:
+        return QCoreApplication::translate("LiveSync", "Online at the sync server (%1).").arg(name);
+    case QBWAN_RELAY_CONNECTING:
+        return QCoreApplication::translate("LiveSync", "Connecting to the sync server (%1)...").arg(name);
+    case QBWAN_RELAY_PIN:
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) does not show the key fingerprint of its server code. Paste "
+                                                       "the server code again; if it is the right one, something between this "
+                                                       "device and the server is not what it claims to be.").arg(name);
+    case QBWAN_RELAY_CERT:
+        return QCoreApplication::translate("LiveSync", "The certificate of the sync server (%1) is not valid for its name. Paste its "
+                                                       "server code, which has the key fingerprint.").arg(name);
+    case QBWAN_RELAY_NO_SECRET:
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) refused this device: no secret is set. Paste the server "
+                                                       "code its install script printed.").arg(name);
+    case QBWAN_RELAY_DENIED:
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) refused the secret. Paste the server code again.").arg(name);
+    case QBWAN_RELAY_UNREACHABLE:
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) does not answer. Check the address and this device's "
+                                                       "internet connection.").arg(name);
+    case QBWAN_RELAY_PROTOCOL:
+        return QCoreApplication::translate("LiveSync", "The server at %1 is not a sync server this program knows.").arg(name);
+    default:
+        return QCoreApplication::translate("LiveSync", "The sync server (%1) is not reachable now.").arg(name);
+    }
+}
+
+QString wanHelpText(const WanInfo &info, const QString &device)
+{
+    auto esc = [](const QString &t) { return t.toHtmlEscaped(); };
+    QString h;
+    h += QStringLiteral("<p>") +
+         esc(QCoreApplication::translate("LiveSync", "Live Sync over the internet syncs only over a direct connection between the devices; the sync server only finds "
+                "them and never carries project data.")) +
+         QStringLiteral(" ");
+    if (!device.isEmpty())
+        h += esc(QCoreApplication::translate("LiveSync", "No direct connection to \"%1\" could be made, so this device does not sync with it now. Your changes are kept "
+                    "and go out once the devices are connected.").arg(device));
+    h += QStringLiteral("</p><p><b>") + esc(QCoreApplication::translate("LiveSync", "What this device knows")) + QStringLiteral("</b></p><ul>");
+    if (!info.on)
+        h += QStringLiteral("<li>") + esc(QCoreApplication::translate("LiveSync", "Live Sync over the internet is off.")) + QStringLiteral("</li>");
+    else
+        h += QStringLiteral("<li>") + esc(wanRelaySentence(info.relay, info.server)) + QStringLiteral("</li>");
+    if (!info.error.isEmpty())
+        h += QStringLiteral("<li>") + esc(info.error) + QStringLiteral("</li>");
+    if (info.on) {
+        const QString a = info.addresses.trimmed();
+        h += QStringLiteral("<li>") + esc(a.isEmpty() ? QCoreApplication::translate("LiveSync", "This device's addresses: none known yet.") : QCoreApplication::translate("LiveSync", "This device's addresses: %1").arg(a)) +
+             QStringLiteral("</li>");
+        h += QStringLiteral("<li>") +
+             esc(info.publicV4 ? QCoreApplication::translate("LiveSync", "One of them is a public IPv4 address.")
+                               : QCoreApplication::translate("LiveSync", "None of them is a public IPv4 address.")) +
+             QStringLiteral("</li>");
+        h += QStringLiteral("<li>") +
+             esc(info.publicV6 ? QCoreApplication::translate("LiveSync", "One of them is a public IPv6 address.")
+                               : QCoreApplication::translate("LiveSync", "None of them is a public IPv6 address.")) +
+             QStringLiteral("</li>");
+        h += QStringLiteral("<li>") +
+             esc(QCoreApplication::translate("LiveSync", "This device asks the router to open a port for it (UPnP, PCP or NAT-PMP). Whether the router did is not reported.")) +
+             QStringLiteral("</li>");
+    }
+    h += QStringLiteral("</ul><p><b>") + esc(QCoreApplication::translate("LiveSync", "What you can try, on both devices")) + QStringLiteral("</b></p><ol>");
+    h += QStringLiteral("<li>") +
+         esc(QCoreApplication::translate("LiveSync", "Allow devices to open ports in the router by themselves (UPnP or PCP). On many routers this is a setting of the "
+                "router's port sharing, for each device or for the whole network.")) +
+         QStringLiteral("</li>");
+    h += QStringLiteral("<li>") + esc(QCoreApplication::translate("LiveSync", "Turn on IPv6 in the router and on the device, on both sides.")) + QStringLiteral("</li>");
+    h += QStringLiteral("<li>") +
+         esc(QCoreApplication::translate("LiveSync", "Public Wi-Fi (hotels, trains, cafes) often blocks direct connections: use another network or a phone's hotspot. "
+                "A mobile network may block them too, when the provider shares one address among many customers (CGNAT).")) +
+         QStringLiteral("</li>");
+    h += QStringLiteral("<li>") +
+         esc(QCoreApplication::translate("LiveSync", "Otherwise sync in the same local network, or keep the project in a cloud folder.")) + QStringLiteral("</li></ol>");
+    return h;
+}
+
+WanHelpDialog::WanHelpDialog(QWidget *parent) : QDialog(parent)
+{
+    setObjectName(QStringLiteral("liveSyncWanHelp"));
+    setWindowTitle(tr("No Direct Connection"));
+    nonModal(this);
+    auto *v = new QVBoxLayout(this);
+    auto *scroll = new QScrollArea(this);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    m_text = new QLabel(scroll);
+    m_text->setObjectName(QStringLiteral("liveSyncWanHelpText"));
+    m_text->setWordWrap(true);
+    m_text->setTextFormat(Qt::RichText);
+    m_text->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_text->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    scroll->setWidget(m_text);
+    v->addWidget(scroll, 1);
+    auto *row = new QHBoxLayout;
+    row->addStretch(1);
+    auto *close = new QPushButton(tr("Close"), this);
+    close->setObjectName(QStringLiteral("liveSyncWanHelpClose"));
+    connect(close, &QPushButton::clicked, this, &QDialog::close);
+    row->addWidget(close);
+    v->addLayout(row);
+    resize(560, 520);
+    connect(&liveSyncControl(), &LiveSyncControl::wanChanged, this, &WanHelpDialog::refresh);
+    refresh();
+}
+
+void WanHelpDialog::setDevice(const QString &device)
+{
+    m_device = device;
+    refresh();
+}
+
+void WanHelpDialog::refresh() { m_text->setText(wanHelpText(liveSyncControl().wanInfo(), m_device)); }
+
+WanHelpDialog *showWanHelp(QWidget *parent, const QString &device)
+{
+    static QPointer<WanHelpDialog> d;
+    WanHelpDialog *h = openOne(d, parent);
+    h->setDevice(device);
     return h;
 }
 
