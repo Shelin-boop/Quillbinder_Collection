@@ -69,7 +69,7 @@ SUITES="m8 m9 fixes v018 v021 v0211 v0212 v0403 v0603 v0604 v0605 v0611 v064 v08
 v0930d v0931 v0940a v0950a v0950c v0950d v0990c v0990g v0990o v0100a v0100b v0100f v0100k v0100n v0100s v0100t v0100u
 ls1 ls2 ls3 ls5 ls6 ls7 ls9 ls10 lsroute fuzz welcdark mmfmt notesplain
 qb_tests v017 v0990k v0100o v0602 saveas v0940d v0990f ls8 v0601 v0901 v0940c m7 m13 v0811 v0930f v0940e v0930e v0641
-v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky"
+v0642 v0950b v0990j v062 m6 v0920 ui v020 v0402 mmoverview sticky wan1"
 lib_of() { case "$1" in qb_tests) echo qb_tests ;; *) echo "qb_$1_tests" ;; esac; }
 
 if [ "$MODE" = build ]; then
@@ -118,6 +118,11 @@ ARGS=""
 [ -f "$PWD/.crypto/$ABI/lib/librnp.a" ] && ARGS="$ARGS -DQB_CRYPTO_DIR=$PWD/.crypto/$ABI"
 [ -f "$PWD/.aiengine/$ABI/lib/libggml.so" ] && export QB_AI_ENGINE_DIR="$PWD/.aiengine/$ABI"
 [ -f "$PWD/.espeak/$ABI/lib/libespeak-ng.a" ] && export QB_ESPEAK_DIR="$PWD/.espeak/$ABI"
+# 1.0 (item 164): libqbwan for the suite wan1 (into the app by tests/android/suites/CMakeLists.txt) and the test relay, which
+# runs on the runner beside the emulator (handed to the tablets' jobs with the APK)
+QB_QBWAN_TESTRELAY=1 ANDROID_NDK_ROOT="$NDK" bash tools/build-qbwan.sh android "$ABI" "$PWD/.qbwan/$ABI" > "$OUT/st-qbwan.log" 2>&1
+say "qbwan: rc=$?, $(grep -E '^(library|test relay|version):' "$OUT/st-qbwan.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
+cp "$PWD/.qbwan/$ABI/bin/qbwan-testrelay" "$OUT/" 2>/dev/null
 ASSETS="$PWD/.apk-assets"
 rm -rf "$ASSETS"; mkdir -p "$ASSETS"
 bash packaging/windows/win-dictionaries.sh "$ASSETS" > "$OUT/st-dictionaries.log" 2>&1
@@ -252,6 +257,21 @@ for s in ${ONLY:-$SUITES}; do
   i=$((i + 1))
 done
 mkdir -p "$OUT/st-logs"
+# 1.0 (item 164): the suite wan1 needs a relay: libqbwan's test relay (built with the app) runs here on the runner, bound to
+# 127.0.0.1, which the emulator reaches as 10.0.2.2; the suite gets its line (address, pin, secret, ports) as QB_WAN_TEST_RELAY
+RELAY_INFO=""; RELAY_PID=""
+case " $list " in
+  *" wan1 "*)
+    R="$(dirname "$APKIN")/qbwan-testrelay"
+    if [ -f "$R" ]; then
+      chmod +x "$R"
+      "$R" --secret "wan1-$(date +%s)-$RANDOM" --advertise 10.0.2.2 --info-file "$OUT/st-relay.json" > "$OUT/st-relay.log" 2>&1 &
+      RELAY_PID=$!
+      for _ in $(seq 1 50); do [ -s "$OUT/st-relay.json" ] && break; sleep 0.2; done
+      RELAY_INFO=$(head -1 "$OUT/st-relay.json" 2>/dev/null)
+    fi
+    say "test relay for wan1: ${RELAY_INFO:-did not start ($R)}" ;;
+esac
 failed=""; ran=0
 for s in $list; do
   if [ $(( ($(date +%s) - t0) / 60 )) -ge "$MAXMIN" ]; then say "$s left (the run's $MAXMIN minutes are up)"; continue; fi
@@ -264,18 +284,22 @@ for s in $list; do
     echo "--env"; echo "QB_SKIP_FIRST_START=1"
     echo "--env"; echo "QB_NO_UPDATE_CHECK=1"
     [ -n "${QB_ST_TIME_FACTOR:-}" ] && { echo "--env"; echo "QB_ST_TIME_FACTOR=$QB_ST_TIME_FACTOR"; }
+    [ "$s" = wan1 ] && [ -n "$RELAY_INFO" ] && { echo "--env"; echo "QB_WAN_TEST_RELAY=$RELAY_INFO"; }
     [ "$s" = qb_tests ] || echo "$DEV/results/shots-$s"; } > /tmp/qbsuite-args.txt
   "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   start=$(date +%s)
   "$ADB" shell am start -W -n "$ACT" > /tmp/qbsuite-start.txt 2>&1
-  t=0; seen=0
+  t=0; seen=0; misses=0
   # (F1) a suite that needs longer on an emulated tablet than the others: v0641 (the compile of a long text with a long table,
   # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
   limit=$LIMIT
   case "$s" in v0641) limit=$((LIMIT * 2)) ;; esac
   while [ $t -lt "$limit" ]; do
     [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
-    if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then break; fi
+    # (N2) the app counts as ended only after two empty answers of pidof in a row: once adb answered nothing while v0211 still
+    # ran (run of a0e6c90: the wait ended after 22 s and the suite was stopped as if it had run 600 s)
+    if [ -n "$(alive)" ]; then seen=1; misses=0
+    elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then misses=$((misses + 1)); [ $misses -ge 2 ] && break; fi
     sleep 3; t=$((t + 3))
   done
   "$ADB" pull "$DEV/results/$lib.log" "$OUT/st-logs/$s.log" > /dev/null 2>&1
@@ -286,7 +310,7 @@ for s in $list; do
       "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
       # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
       "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
-      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $limit s)"; rc=124
+      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $t s)"; rc=124
     else
       "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
       note="(the app ended without a result: see $s-logcat.txt)"; rc=134
@@ -303,6 +327,7 @@ for s in $list; do
 done
 tar -C "$OUT" -czf "$OUT/st-logs.tar.gz" st-logs
 kill $EMU 2>/dev/null
+[ -n "$RELAY_PID" ] && kill "$RELAY_PID" 2>/dev/null
 nf=$(echo $failed | wc -w)
 say "suites: $ran run, $nf failed:${failed:- none}"
 say "failed=$nf"

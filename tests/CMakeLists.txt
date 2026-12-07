@@ -880,6 +880,13 @@ if(TARGET qb-sticky-notes)
   add_dependencies(qb_sticky_tests qb-sticky-notes)
 endif()
 
+# 1.0 (item 164, card N2): libqbwan, the WAN library, through core/WanEngine (the same on Linux, Windows and the Android suites'
+# app): WAN off loads nothing; the key; two endpoints through the test relay (direct, relayed, the relay stopped); the refusals
+# (./qb_wan1_tests; it needs tools/build-qbwan.sh's build in QB_QBWAN_DIR, with the test relay; Android: the runner's relay)
+add_executable(qb_wan1_tests wan1_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_wan1_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_wan1_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
+
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.
 get_property(QB_TEST_TARGETS DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)

@@ -606,7 +606,10 @@ static int runConductor(const QString &tmp, bool local)
     // ---- the end
     far.ok(order("quit"), 10000);
     if (child) {
-        const bool ended = child->waitForFinished(20000);
+        // (N2, item 172) waitForFinished() answers false at once for a process that has already ended (Qt's documentation):
+        // the far device ends within a few milliseconds of "quit", and far.ok()'s event loop often takes in its end before
+        // this line, which then reported "still running after 20 s, exit 0" for a device that had ended cleanly
+        const bool ended = child->state() == QProcess::NotRunning || child->waitForFinished(20000);
         // (S1: it failed once on GitHub with no word of why: the detail now says how it ended and its last lines)
         QStringList tail;
         while (child->canReadLine())

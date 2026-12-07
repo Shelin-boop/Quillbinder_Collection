@@ -1103,7 +1103,10 @@ QStringList builtinIds()
             QStringLiteral("media-playback"), QStringLiteral("scriptwriting-pack"), QStringLiteral("speech-transcription"),
             QStringLiteral("sticky-notes"), QStringLiteral("template-memoir"), QStringLiteral("themes-extra"),
             QStringLiteral("tool-name-generator"), QStringLiteral("tool-scratch-pad"), QStringLiteral("tool-text-statistics"),
-            QStringLiteral("translation-proofreading")};
+            QStringLiteral("translation-proofreading"),
+            // 1.0 (item 164): libqbwan, Live Sync over the internet; a package on Linux only (Windows: qbwan.dll beside the
+            // program, Android: in the APK), so the id never comes up there
+            QStringLiteral("wan-sync")};
 }
 
 QHash<QString, QString> replacedIds()

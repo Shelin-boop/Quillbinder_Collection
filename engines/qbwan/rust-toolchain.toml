@@ -1,0 +1,4 @@
+# The Rust toolchain of libqbwan (rustup reads this file; tools/build-qbwan.sh installs it)
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"

@@ -1,0 +1,19 @@
+[package]
+name = "qbwan-testrelay"
+description = "The relay of libqbwan's checks: iroh-relay's server with a self-signed certificate, a secret and the sync server's limits"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "qbwan-testrelay"
+path = "src/main.rs"
+
+[dependencies]
+iroh-relay = { version = "=1.6.0", default-features = false, features = ["server", "tls-ring"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rcgen = "0.14"
+ring = "0.17"

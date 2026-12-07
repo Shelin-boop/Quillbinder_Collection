@@ -251,6 +251,17 @@ done
 say "parts in the APK: $(ls "$ASSETS/builtin-addons" | tr '\n' ' ') (data parts:$pmade)"
 [ -n "$dfailed" ] && { echo "---- dictionary-addons.log (end)"; tail -20 "$OUT/dictionary-addons.log"; } >> "$OUT/errors.txt"
 
+# ---- 1.0 (item 164): libqbwan, the WAN library of Live Sync over the internet (engines/qbwan, Rust over iroh 1.x), built
+# with cargo-ndk (tools/build-qbwan.sh) into .qbwan/<abi>, from where the build puts it into the APK (CMakeLists.txt); the
+# license list of its crates goes into the APK's assets beside it
+ANDROID_NDK_ROOT="$NDK" bash tools/build-qbwan.sh android "$ABI" "$PWD/.qbwan/$ABI" > "$OUT/qbwan.log" 2>&1
+rc=$?
+say "qbwan: rc=$rc, $(grep -E '^(library|version):' "$OUT/qbwan.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
+if [ $rc -eq 0 ]; then
+  mkdir -p "$ASSETS/licenses" && cp "$PWD/.qbwan/$ABI/licenses/THIRD-PARTY-qbwan.txt" "$ASSETS/licenses/"
+else
+  { echo "---- qbwan.log (end)"; tail -30 "$OUT/qbwan.log"; } >> "$OUT/errors.txt"
+fi
 # ---- configure: the program, and what the Linux program gets as add-on packages or beside it: the writing tools
 # (Name Generator, Scratch Pad, Text Statistics), the Word 97-2003 importer and the Markdown exporter go into the
 # APK as libraries. No tests, no developer tools. The APK is signed with the key for trial builds.
@@ -439,6 +450,9 @@ for l in libmarkdown-exporter libqb-name-generator libqb-scratch-pad libqb-stick
 done
 [ -z "$missing" ] && ok "the writing tools, the two importers (Word 97-2003, web pages) and the Markdown exporter are in the APK" \
   || bad "plug-ins missing in the APK:$missing"
+# 1.0 (item 164): the WAN library and its crates' licenses
+grep -q "lib/$ABI/libqbwan.so" "$OUT/apk-files.txt" && grep -q "assets/licenses/THIRD-PARTY-qbwan.txt" "$OUT/apk-files.txt" \
+  && ok "libqbwan (Live Sync over the internet) and its crates' licenses are in the APK" || bad "libqbwan or its licenses are missing in the APK"
 grep -q "lib/$ABI/libssl_3.so" "$OUT/apk-files.txt" && grep -q "lib/$ABI/libcrypto_3.so" "$OUT/apk-files.txt" \
   && ok "OpenSSL's two libraries are in the APK (https for the import of web pages)" || bad "OpenSSL's libraries are missing in the APK"
 missing=""

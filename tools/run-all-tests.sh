@@ -298,6 +298,8 @@ runx welcdark $B/tests/qb_welcdark_tests $B/tests/qb_welcdark_tests "$OUT/shots-
 runx v0990n $B/tests/qb_v0990n_tests $B/tests/qb_v0990n_tests "$OUT/shots-v0990n"
 runx v0990m $B/tests/qb_v0990m_tests $B/tests/qb_v0990m_tests "$OUT/shots-v0990m"
 runx sticky $B/tests/qb_sticky_tests $B/tests/qb_sticky_tests "$OUT/shots-sticky"
+# 1.0 (item 164): libqbwan through the test relay (tools/build-qbwan.sh with QB_QBWAN_TESTRELAY=1 builds both into build/qbwan)
+runx wan1 $B/tests/qb_wan1_tests $B/tests/qb_wan1_tests
 runx v0100c $B/tests/qb_v0100c_tests $B/tests/qb_v0100c_tests "$OUT/shots-v0100c"
 runx v0100j $B/tests/qb_v0100j_tests $B/tests/qb_v0100j_tests "$OUT/shots-v0100j"
 runx v0100s $B/tests/qb_v0100s_tests $B/tests/qb_v0100s_tests "$OUT/shots-v0100s"
