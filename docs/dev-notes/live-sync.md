@@ -43,6 +43,10 @@ built by `tools/build-qbwan.sh` (Linux, Windows with MSVC, Android through cargo
   `THIRD-PARTY-qbwan.txt` for the library's crates only (not the test relay's) for the four targets; about 300 crates
   under MIT, Apache-2.0, ISC, Unicode-3.0, BSD-3-Clause, Zlib, BSD-2-Clause, CDLA-Permissive-2.0. It goes into the part's
   `engine/licenses` (Linux), `licenses\` beside `qbwan.dll` (Windows) and `assets/licenses` (Android).
+- **`lsx`'s end check (item 172, found in N2)**: "the far device ends cleanly" failed now and then with "still running after
+  20 s, exit 0" while the whole suite took 1 s: `QProcess::waitForFinished()` answers false at once for a process that has
+  already ended, and the far device ends within milliseconds of "quit", often while the conductor's event loop waits for
+  the answer to "quit" (which takes the end in). The check now counts a process that is no longer running as ended.
 - **The test relay** (`qbwan-testrelay --secret <s> [--advertise <host>]`): iroh-relay's server with a self-signed
   certificate (names localhost, 127.0.0.1, 10.0.2.2, ::1), the secret as a shared token, the install script's limits and the
   QUIC address discovery; one JSON line (url, pin, secret, quic_port, control_port); its control port takes `stop`,

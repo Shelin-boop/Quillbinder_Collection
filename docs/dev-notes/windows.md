@@ -2,6 +2,19 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Rust under Git Bash (1.0, card N2: libqbwan)
+
+- `tools/build-qbwan.sh windows` runs cargo inside `win-ci.sh` (Git Bash, after vcvars64.bat in cmd). Three things met there:
+  Git's `/usr/bin/link` (coreutils) stands before MSVC's `link.exe` in PATH, and rustc's own search for MSVC takes the
+  first `link.exe` of PATH in a vcvars environment: cargo gets MSVC's linker by name
+  (`CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER`, the `link.exe` beside `cl.exe`). Git Bash's own `LIB` did not reach the
+  linker ("cannot open input file 'kernel32.lib'"; `win-ffmpeg.sh` met an empty `$LIB` before): INCLUDE, LIB and LIBPATH are
+  taken from vcvars64.bat run in cmd (VSDIR) and LIB's folders are given to the linker as `-L native=` flags as well
+  (`CARGO_ENCODED_RUSTFLAGS`; the library is built without `--target`, so that they reach the build scripts too). And a
+  shell variable named `LIB` in the script is MSVC's list: the library's file name is `LIBFILE`.
+- Windows' headers define `small` (and `min`, `max` without NOMINMAX) as macros: a suite that includes `windows.h` uses
+  neither as a name (wan1).
+
 ## F1 (2026-12-06): C-11's first PDF on Windows
 
 - **C-11** (the compile of the large fixtures, win-st/f1-155b to f1-155d): fx2-qb's PDF, the first of the process, stood
