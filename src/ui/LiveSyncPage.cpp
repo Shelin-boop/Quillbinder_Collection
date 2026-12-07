@@ -13,7 +13,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QButtonGroup>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -79,6 +81,55 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     dv->addLayout(row);
     v->addWidget(dev);
 
+    // 1.0 (card N3): over the internet (WAN): off by default, through a sync server that only connects the devices
+    auto *wan = new QGroupBox(tr("Over the Internet"), this);
+    wan->setObjectName(QStringLiteral("liveSyncWanGroup"));
+    auto *wv = new QVBoxLayout(wan);
+    m_wanOn = new QCheckBox(tr("Sync over the internet (WAN)"), wan);
+    m_wanOn->setObjectName(QStringLiteral("liveSyncWanOn"));
+    m_wanOn->setToolTip(tr("Devices that are not in the same network find each other through a sync server and then sync over "
+                           "a direct connection. The server never carries project data."));
+    wv->addWidget(m_wanOn);
+    m_wanKeep = new QCheckBox(tr("Keep it on after a restart"), wan);
+    m_wanKeep->setObjectName(QStringLiteral("liveSyncWanKeep"));
+    m_wanKeep->setToolTip(tr("Off: sync over the internet is off again each time the program starts."));
+    wv->addWidget(m_wanKeep);
+    auto *srow = new QHBoxLayout;
+    m_wanOwn = new QRadioButton(tr("Sync server:"), wan);
+    m_wanOwn->setObjectName(QStringLiteral("liveSyncWanOwn"));
+    m_wanServer = new QLineEdit(wan);
+    m_wanServer->setObjectName(QStringLiteral("liveSyncWanServer"));
+    m_wanServer->setPlaceholderText(tr("host name or IP address"));
+    m_wanServer->setAccessibleName(tr("Sync server"));
+    m_wanCode = new QPushButton(tr("Paste Server Code..."), wan);
+    m_wanCode->setObjectName(QStringLiteral("liveSyncWanCode"));
+    m_wanCode->setToolTip(tr("The server code that the sync server's install script printed: it holds the server's address, its "
+                             "key fingerprint and its secret."));
+    srow->addWidget(m_wanOwn);
+    srow->addWidget(m_wanServer, 1);
+    srow->addWidget(m_wanCode);
+    wv->addLayout(srow);
+    m_wanOfficial = new QRadioButton(tr("QB official connecting server"), wan);
+    m_wanOfficial->setObjectName(QStringLiteral("liveSyncWanOfficial"));
+    m_wanOfficial->setToolTip(tr("There is no official connecting server yet: this choice points at this device itself "
+                                 "(127.0.0.1)."));
+    wv->addWidget(m_wanOfficial);
+    auto *group = new QButtonGroup(wan);
+    group->addButton(m_wanOwn);
+    group->addButton(m_wanOfficial);
+    m_wanState = new QLabel(wan);
+    m_wanState->setObjectName(QStringLiteral("liveSyncWanState"));
+    m_wanState->setWordWrap(true);
+    m_wanState->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    wv->addWidget(m_wanState);
+    auto *hrow = new QHBoxLayout;
+    m_wanHelp = new QPushButton(tr("Connection Help..."), wan);
+    m_wanHelp->setObjectName(QStringLiteral("liveSyncWanHelp"));
+    hrow->addWidget(m_wanHelp);
+    hrow->addStretch(1);
+    wv->addLayout(hrow);
+    v->addWidget(wan);
+
     auto *more = new QWidget(this);
     auto *mv = new QVBoxLayout(more);
     mv->setContentsMargins(20, 0, 0, 0);
@@ -142,6 +193,44 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
         liveSyncControl().removeDevice(it->data(0, Qt::UserRole).toString());
     });
     connect(m_devices, &QTreeWidget::currentItemChanged, this, [this] { m_remove->setEnabled(m_devices->currentItem() != nullptr); });
+    connect(m_wanOn, &QCheckBox::toggled, this, [this](bool on) {
+        if (m_loading)
+            return;
+        liveSyncControl().setWanEnabled(on);
+        refreshWan();
+    });
+    connect(m_wanKeep, &QCheckBox::toggled, this, [this](bool on) {
+        if (!m_loading)
+            setPrefWanKeep(on);
+    });
+    connect(m_wanOfficial, &QRadioButton::toggled, this, [this](bool official) {
+        if (m_loading)
+            return;
+        setPrefWanOfficial(official);
+        liveSyncControl().wanSettingsChanged();
+        refreshWan();
+    });
+    connect(m_wanServer, &QLineEdit::editingFinished, this, [this] {
+        if (m_loading || m_wanServer->text().trimmed() == prefWanServer())
+            return;
+        setPrefWanServer(m_wanServer->text());
+        liveSyncControl().wanSettingsChanged();
+        refreshWan();
+    });
+    connect(m_wanCode, &QPushButton::clicked, this, [this] {
+        const QString code = inputText(this, tr("Paste Server Code"), tr("The server code (it starts with \"qbserver1~\"):"));
+        if (code.isEmpty())
+            return;
+        QString why;
+        if (!applyServerCode(code, &why)) {
+            m_wanState->setText(why);
+            return;
+        }
+        liveSyncControl().wanSettingsChanged();
+        refreshWan();
+    });
+    connect(m_wanHelp, &QPushButton::clicked, this, [this] { showWanHelp(window()); });
+    connect(&c, &LiveSyncControl::wanChanged, this, &LiveSyncPage::refreshWan);
     connect(&c, &LiveSyncControl::enabledChanged, this, &LiveSyncPage::refresh);
     connect(c.model(), &collab::StatusModel::devicesChanged, this, &LiveSyncPage::refreshDevices);
     refresh();
@@ -201,6 +290,44 @@ void LiveSyncPage::refresh()
     m_details->setText(on && !d.isEmpty() ? d.join(QLatin1Char('\n')) : tr("Nothing to show."));
     m_loading = false;
     refreshDevices();
+    refreshWan();
+}
+
+void LiveSyncPage::refreshWan()
+{
+    LiveSyncControl &c = liveSyncControl();
+    const bool loading = m_loading;
+    m_loading = true;
+    const bool sync = c.enabled();
+    const WanInfo w = c.wanInfo();
+    m_wanOn->setChecked(c.wanEnabled());
+    m_wanOn->setEnabled(sync);
+    m_wanKeep->setChecked(prefWanKeep());
+    m_wanKeep->setEnabled(sync);
+    const bool official = prefWanOfficial();
+    m_wanOfficial->setChecked(official);
+    m_wanOwn->setChecked(!official);
+    if (!m_wanServer->hasFocus())
+        m_wanServer->setText(official ? QString() : prefWanServer()); // (the official choice blanks the field)
+    m_wanServer->setEnabled(sync && !official);
+    m_wanOwn->setEnabled(sync);
+    m_wanOfficial->setEnabled(sync);
+    m_wanCode->setEnabled(sync);
+    QString state;
+    if (!sync)
+        state = tr("Turn on Live Sync first.");
+    else if (!w.error.isEmpty())
+        state = w.error;
+    else if (!c.wanEnabled())
+        state = programWanServer().isSet() ? tr("Off.") : tr("Off. Set a sync server first: paste its server code.");
+    else if (!programWanServer().isSet())
+        state = tr("No sync server is set: paste its server code.");
+    else
+        state = wanRelaySentence(w.relay, w.server);
+    if (c.wanEnabled() && !w.noDirect.isEmpty())
+        state += QLatin1Char(' ') + tr("No direct connection to \"%1\" the last time.").arg(w.noDirect);
+    m_wanState->setText(state);
+    m_loading = loading;
 }
 
 void LiveSyncPage::refreshDevices()

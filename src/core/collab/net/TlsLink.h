@@ -1,6 +1,7 @@
 #pragma once
 // The real network link of Live Sync (0.99.0): TLS 1.3 (Botan, linked statically) over a QTcpSocket, with the frames of
-// Frames.h inside. One thread, nothing blocks.
+// Frames.h inside. One thread, nothing blocks. 1.0 (card N3): over any byte stream (ByteStream.h): a TCP socket in the local
+// network, or the stream of an iroh connection over the internet (IrohLink.h); the TLS, the proofs and the frames are the same.
 //
 // 0.100.0 (LIVESYNC-5): the TLS handshake shows a throwaway key and certificate made for this one connection on both sides,
 // so what a stranger sees of a device is different every time and says nothing about it. The device's own key is shown
@@ -21,6 +22,7 @@
 //              {"t":"ERROR","code":"NOT_PAIRED"} and closes, saying nothing else; a client refuses a server it does not know
 //   - pairing: any key is taken, but the link is marked Pairing: only the pairing exchange may run on it
 //   - pinned:  a client that expects exactly one key (a project's host)
+#include "core/collab/net/ByteStream.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Link.h"
 #include "core/collab/net/PeerStore.h"
@@ -82,6 +84,8 @@ public:
     // takes the socket (it becomes this link's child). A client socket may still be connecting; the handshake starts when
     // it is connected.
     TlsLink(QTcpSocket *socket, Role role, DeviceIdentity *self, TrustPolicy trust, QObject *parent = nullptr);
+    // 1.0 (card N3): the same over any byte stream (it becomes this link's child); the handshake starts when it is Open
+    TlsLink(ByteStream *stream, Role role, DeviceIdentity *self, TrustPolicy trust, QObject *parent = nullptr);
     ~TlsLink() override;
     // a client link to a host and port
     static TlsLink *connectTo(const QString &host, quint16 port, DeviceIdentity *self, TrustPolicy trust, QObject *parent = nullptr);
@@ -107,6 +111,8 @@ public:
     QString protocol() const { return proto; }
     // the certificate the other end showed in the TLS handshake (a throwaway one of that connection; DER), empty before it
     QByteArray tlsPeerCertificate() const;
+    // what the link runs over (a TcpStream, or an IrohStream over the internet)
+    ByteStream *stream() const { return sock; }
     // a client that plays a forger: its proof of identity carries a damaged signature
     void setForgedProofForTest(bool on) { forgeProof = on; }
     // a client that stays where a stranger would: it sends no knock (the server's answer is the test)
@@ -126,7 +132,7 @@ private:
     void sendRaw(const Frame &f);
 
     std::unique_ptr<Impl> d;
-    QTcpSocket *sock = nullptr;
+    ByteStream *sock = nullptr;
     Role role;
     State st = State::Connecting;
     PeerInfo info;
@@ -162,8 +168,10 @@ public:
     ~TlsServer() override;
     // listens on the preferred port, else on a free one; the address is any IPv4 address unless a test says otherwise
     bool listen(const QHostAddress &address = QHostAddress::AnyIPv4, quint16 port = kPreferredPort);
-    // listens only on the given port, no other (false when it is taken)
     quint16 port() const;
+    // 1.0 (card N3): a stream that came in another way (an iroh connection over the internet) is handed over as a server-side
+    // link under the same limits; `address` is what the attempts per minute are counted by (the peer's endpoint, "iroh:<id>")
+    void adopt(ByteStream *stream, const QString &address);
     void close();
     bool isListening() const;
     // the links that are not closed
@@ -180,6 +188,7 @@ signals:
 
 private:
     void onNew();
+    void take(ByteStream *stream, const QString &address);
     DeviceIdentity *self;
     TrustPolicy trust;
     QTcpServer server;

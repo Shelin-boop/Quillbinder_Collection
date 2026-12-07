@@ -82,7 +82,7 @@ w2 21
 w3 10
 w4 27
 w4c 5
-secwatch 65
+secwatch 71
 deps 73
 verlines 52
 addonentry 28
@@ -118,10 +118,10 @@ ls5 213
 ls6 217
 ls7 158
 lsroute 15
-ls8 144
+ls8 145
 ls9 96
 ls10 139
-lsx 30
+lsx 49
 v0100a 49
 v0100d 12
 v0100b 37
@@ -135,3 +135,4 @@ v0100r 27
 v0100t 42
 v0100l 27
 wan1 32
+wan2 53

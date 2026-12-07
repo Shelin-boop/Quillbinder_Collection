@@ -8,7 +8,9 @@
 # The network: the tablet reaches this machine's 127.0.0.1 as 10.0.2.2 (the emulator's own address for its host), so the
 # conductor's control port and its Live Sync port are open on 127.0.0.1 here; this machine reaches the tablet's Live Sync
 # port through "adb forward" (127.0.0.1:$FWD here to $FAR on the tablet). No discovery (mDNS does not pass the emulator's
-# network); the addresses are given, as the Live Sync suites give them on one machine.
+# network); the addresses are given, as the Live Sync suites give them on one machine. 1.0 (card N3): the case over the
+# internet goes through libqbwan's test relay (from the app's artifact), bound to 127.0.0.1 here and reached by the tablet
+# as 10.0.2.2; the conductor takes libqbwan from <Linux build dir>/qbwan (tools/build-qbwan.sh).
 # Prints the conductor's lines, then the tablet's log; ends with "lsx: passed" (exit 0) or "lsx: failed ..." (exit 1).
 set -u
 OUT=${1:?results dir}
@@ -70,10 +72,24 @@ echo "install: rc=$?, $(tail -1 "$OUT/lsx-install.txt" | tr -d '\r')"
 "$ADB" shell mkdir -p "$DEV/results" > /dev/null 2>&1
 "$ADB" forward tcp:$FWD tcp:$FAR > /dev/null 2>&1 || { echo "lsx: failed: adb forward"; exit 1; }
 
+# ---- the test relay for the case over the internet
+RELAY_INFO=""; RELAY_PID=""
+R="$(dirname "$APKIN")/qbwan-testrelay"
+if [ -f "$R" ]; then
+  chmod +x "$R"
+  "$R" --secret "lsx-$(date +%s)-$RANDOM" --advertise 10.0.2.2 --info-file "$OUT/lsx-relay.json" > "$OUT/lsx-relay.log" 2>&1 &
+  RELAY_PID=$!
+  trap 'kill $EMU $RELAY_PID 2>/dev/null' EXIT
+  for _ in $(seq 1 50); do [ -s "$OUT/lsx-relay.json" ] && break; sleep 0.2; done
+  RELAY_INFO=$(head -1 "$OUT/lsx-relay.json" 2>/dev/null)
+fi
+echo "test relay: ${RELAY_INFO:-did not start ($R)}"
+
 # ---- the conductor here (offscreen: no window), then the far device on the tablet
 QT_QPA_PLATFORM=offscreen QB_LSX_ROLE=conductor QB_LSX_CONTROL_PORT=$CONTROL QB_LSX_PORT=$NEAR QB_LSX_SELF_FOR_FAR=10.0.2.2 \
   QB_LSX_FAR_PORT=$FAR QB_LSX_FAR=127.0.0.1:$FWD QB_LSX_WAIT=300 QB_SKIP_FIRST_START=1 QB_NO_UPDATE_CHECK=1 \
-  timeout 1200 "$SUITE" "$OUT/shots-lsx" > "$OUT/lsx-conductor.log" 2>&1 &
+  QB_WAN_TEST_RELAY="$RELAY_INFO" QB_LSX_RELAY_HOST=127.0.0.1 QB_WAN_LIB="$LB/qbwan/lib/libqbwan.so" \
+  timeout 1800 "$SUITE" "$OUT/shots-lsx" > "$OUT/lsx-conductor.log" 2>&1 &
 COND=$!
 sleep 2
 { echo qb_lsx_tests

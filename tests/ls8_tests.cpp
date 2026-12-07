@@ -23,6 +23,7 @@
 #include "core/collab/Manifest.h"
 #include "core/collab/PathClass.h"
 #include "core/collab/ProjectHostBackend.h"
+#include "core/collab/net/ByteStream.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/collab/net/Frames.h"
 #include "core/collab/net/MemLink.h"
@@ -681,6 +682,27 @@ static void testSecurity(const QString &tmp)
         TlsLink *good = TlsLink::connectTo("127.0.0.1", server.port(), knownId.get(), TrustPolicy::pinned(hostId->pin()));
         check(waitFor([&] { return good->state() == Link::State::Ready; }, 5000), QStringLiteral("the paired device with the pinned certificate does get through"));
         good->close();
+        // 1.0 (card N3): a connection from the internet (an iroh stream; here a stand-in that stays silent) meets the listener's
+        // limits as a TCP connection does: at most 4 not yet ready, 10 attempts a minute from one endpoint
+        struct Silent : ByteStream {
+            State state() const override { return State::Connecting; }
+            void write(const QByteArray &) override {}
+            QByteArray readAll() override { return {}; }
+            qint64 bytesAvailable() const override { return 0; }
+            qint64 bytesToWrite() const override { return 0; }
+            QString peerAddress() const override { return QStringLiteral("iroh:") + QString(64, QLatin1Char('a')); }
+            QString describe() const override { return QStringLiteral("silent"); }
+            void finish() override {}
+            void abort() override {}
+        };
+        TlsServer lim(hostId.get(), trust);
+        QStringList refusals;
+        QObject::connect(&lim, &TlsServer::refused, &lim, [&](const QString &, const QString &code) { refusals << code; });
+        for (int i = 0; i < 12; ++i)
+            lim.adopt(new Silent, QStringLiteral("iroh:") + QString(64, QLatin1Char('a')));
+        check(lim.linkCount() == 4 && refusals.count(QStringLiteral("TOO_MANY_UNAUTH")) == 6 && refusals.count(QStringLiteral("RATE_LIMIT")) == 2,
+              QStringLiteral("streams from the internet meet the same limits: 4 not yet ready, then TOO_MANY_UNAUTH; after 10 a minute RATE_LIMIT"),
+              QStringLiteral("links %1, refusals %2").arg(lim.linkCount()).arg(refusals.join(QLatin1Char(' '))));
     }
     // ---- frames
     {

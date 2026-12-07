@@ -22,6 +22,7 @@
 #include "core/collab/ProjectHostBackend.h"
 #include "core/collab/Registry.h"
 #include "core/collab/StatusModel.h"
+#include "core/collab/WanNode.h"
 #include "core/collab/net/Discovery.h"
 #include "core/collab/net/MemLink.h"
 #include "core/collab/net/Pairing.h"
@@ -64,6 +65,7 @@ public:
         // ("" = the default backup folder, 5)
         std::function<QString()> backupDir;
         std::function<int()> backupKeep;
+        bool wanOnly = false;        // (a suite) only the internet addresses (iroh) are dialed
     };
     explicit Service(const Config &config, QObject *parent = nullptr);
     ~Service() override;
@@ -175,6 +177,42 @@ public:
     void attachWindow(net::Link *link);
     int windowCount() const { return m_windows.size(); }
 
+    // ---- Live Sync over the internet (1.0, card N3; see collab/WanNode.h)
+    struct WanConfig {
+        bool on = false;
+        QByteArray key;    // the device's internet key (32 bytes, from the key store)
+        WanServer server;  // the program's sync server, with its secret
+        // the secret of a project's own server (the key store), by its host
+        std::function<QString(const QString &host)> secretFor;
+        int testFlags = 0; // QBWAN_TEST_* (the suites)
+    };
+    // switches Live Sync over the internet on or off (it starts with the service when on); false with the reason when it
+    // cannot start (it stays off then: the library is missing, the key is not there ...)
+    bool setWan(const WanConfig &config, QString *error = nullptr);
+    bool wanOn() const { return m_wan != nullptr; }
+    struct WanState {
+        bool on = false;
+        QString id;               // this device's endpoint id
+        QString server;           // the program's server ("" = none set)
+        int relay = 0;            // QBWAN_OK when online at it, else a QBWAN_RELAY_* code
+        QString relayText;        // the library's text (English, for a detail line)
+        QString addresses;        // this device's direct addresses as iroh knows them
+        bool publicV4 = false, publicV6 = false;
+        QString noDirect;         // the device of the last connection that found no direct path ("" = none)
+        qint64 noDirectAt = 0;    // when (the service's clock)
+        QString error;            // why it could not start
+    };
+    WanState wanState() const;
+    // a project's own sync server (`host` "" = the program's); its secret comes from WanConfig::secretFor
+    bool setProjectServer(const QString &uuid, const QString &host, const QString &pin, QString *error = nullptr);
+    // the server a project uses: its own or the program's
+    WanServer serverFor(const QString &uuid) const;
+    // the endpoint id a device's signed presence messages named ("" = none known)
+    QString wanIdOf(const QString &deviceId) const { return m_wanIds.value(deviceId); }
+    // where a joined project's link to its host runs now ("iroh:<id>" over the internet, an IP address in the local
+    // network; "" when it is not connected)
+    QString hostLinkAddress(const QString &uuid) const;
+
     // ---- status
     StatusModel *statusModel() const;
     StatusActions *statusActions() const;
@@ -200,6 +238,11 @@ signals:
     void editAsked(const QString &uuid, const QString &resource, const QString &askerName);
     void editAskEnded(const QString &uuid, const QString &resource);
     void unknownHostRefused(const QString &projectTitle);
+    // Live Sync over the internet: switched on or off, online at a server or not
+    void wanChanged();
+    // a connection to a device of a shared project found no direct path: no sync with it, and the writer gets the help window
+    // (at most once a minute for the same device)
+    void wanNoDirectPath(const QString &deviceName);
 
 private:
     friend class ServiceStatus;
@@ -257,6 +300,24 @@ private:
     bool blocked(const QString &device) const; // a test build's way to cut the network between two devices
     void noteWireRefusal(const QString &code);
     qint64 m_wireNoticeAt = 0;
+    // ---- Live Sync over the internet (1.0, card N3)
+    // a client link to `host`: TCP, or through the internet for an address "iroh:<id>" (nullptr when WAN is off or the server
+    // cannot be reached; `p` says whose server: a project's own, else the program's)
+    net::TlsLink *dialTo(const Proj *p, const QString &host, quint16 port, net::TrustPolicy trust);
+    // where a device can be reached over the internet, added to a list of addresses to knock at (WAN on only), and only
+    // those when the suite's switch says so
+    void addWanTarget(const Proj *p, const QString &device, QList<std::pair<QString, quint16>> &where) const;
+    WanServer serverOf(const Proj *p) const;
+    void syncWanServers();
+    void startWan();
+    void noteNoDirect(const QString &device, const QString &code);
+    std::unique_ptr<WanNode> m_wan;
+    WanConfig m_wanCfg;
+    QString m_wanError;
+    QHash<QString, QString> m_wanIds;       // device id -> its endpoint id (its signed presence messages)
+    QHash<QString, qint64> m_noDirectAt;    // device id -> when the writer was last told
+    QString m_noDirect;
+    qint64 m_noDirectLast = 0;
     void onTlsLink(net::TlsLink *link);
     void route(net::TlsLink *link, const net::Frame &first);
     void answerProjectList(net::TlsLink *link, const QJsonObject &m);

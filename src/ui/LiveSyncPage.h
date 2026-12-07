@@ -8,6 +8,7 @@ class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QRadioButton;
 class QToolButton;
 class QTreeWidget;
 
@@ -24,6 +25,7 @@ public:
 private:
     QWidget *folded(const QString &title, const char *name, QWidget *body);
     void refreshDevices();
+    void refreshWan();
     QCheckBox *m_on = nullptr;
     QLabel *m_reason = nullptr;
     QLineEdit *m_name = nullptr;
@@ -35,6 +37,15 @@ private:
     QLabel *m_addresses = nullptr;
     QPushButton *m_byAddress = nullptr;
     QLabel *m_details = nullptr;
+    // 1.0 (card N3): Live Sync over the internet
+    QCheckBox *m_wanOn = nullptr;
+    QCheckBox *m_wanKeep = nullptr;
+    QRadioButton *m_wanOwn = nullptr;
+    QRadioButton *m_wanOfficial = nullptr;
+    QLineEdit *m_wanServer = nullptr;
+    QPushButton *m_wanCode = nullptr;
+    QLabel *m_wanState = nullptr;
+    QPushButton *m_wanHelp = nullptr;
     bool m_loading = false;
 };
 

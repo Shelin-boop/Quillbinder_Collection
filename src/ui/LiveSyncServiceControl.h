@@ -17,6 +17,10 @@ namespace livesync {
 // setup did not start (false)
 void prepareForSetup(bool on);
 
+// 1.0 (card N3): what the service needs to switch WAN on with the program's settings (the device's internet key from the key
+// store, the program's server, the secrets of projects' own servers); `on` false with *error when the key cannot be had
+collab::Service::WanConfig wanConfigFromSettings(bool on, QString *error = nullptr);
+
 class ServiceControl : public LiveSyncControl
 {
     Q_OBJECT
@@ -44,6 +48,13 @@ public:
     QString fingerprint() const override { return m_svc->isRunning() ? m_svc->fingerprint() : QString(); }
     QString protocolText() const override;
     void removeDevice(const QString &deviceId) override;
+
+    bool wanEnabled() const override { return m_svc->wanOn(); }
+    void setWanEnabled(bool on) override;
+    WanInfo wanInfo() const override;
+    void wanSettingsChanged() override;
+    collab::WanServer projectServer(const QString &uuid) const override;
+    bool setProjectServer(const QString &uuid, const collab::WanServer &server, QString *error) override;
 
     QList<DiscoveredDevice> discovered() const override;
     void openPairingWindow() override;
@@ -83,6 +94,8 @@ public:
 private:
     void draftAction(DraftAction::Kind kind, const QString &id);
     void wire();
+    void applyWan();
+    QString m_wanError;
     collab::Service *m_svc = nullptr;
     bool m_owned = false;
     QString m_unavailable;

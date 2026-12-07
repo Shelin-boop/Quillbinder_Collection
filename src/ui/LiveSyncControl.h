@@ -8,6 +8,7 @@
 // hosting option (settings of this program, Live Sync off), and every other call does nothing. A call returns at once;
 // the result shows in the model's signals or in the signals below.
 #include "core/collab/StatusModel.h"
+#include "core/collab/WanNode.h"
 
 #include <QDateTime>
 #include <QList>
@@ -68,6 +69,19 @@ struct DraftAction {
     bool handled = false;
 };
 
+// 1.0 (card N3): Live Sync over the internet, as the options page and the help window show it
+struct WanInfo {
+    bool on = false;
+    QString id;             // this device's endpoint id
+    QString server;         // the program's server ("" = none set)
+    int relay = 0;          // 0 (QBWAN_OK) = online at the server, else a QBWAN_RELAY_* code
+    QString relayText;      // the library's text (English)
+    QString addresses;      // this device's direct addresses as iroh knows them
+    bool publicV4 = false, publicV6 = false;
+    QString noDirect;       // the device of the last connection without a direct path ("" = none)
+    QString error;          // why it could not be switched on
+};
+
 class LiveSyncControl : public QObject
 {
     Q_OBJECT
@@ -92,6 +106,22 @@ public:
     virtual QString protocolText() const { return QString(); }
     virtual QString roundTripText() const { return QString(); }
     virtual void removeDevice(const QString &deviceId) { Q_UNUSED(deviceId) }
+
+    // ---- Live Sync over the internet (1.0, card N3): off by default; the settings below say which server
+    virtual bool wanEnabled() const { return false; }
+    virtual void setWanEnabled(bool on) { Q_UNUSED(on) }
+    virtual WanInfo wanInfo() const { return WanInfo(); }
+    // the program's server settings changed (the field, the official choice, a pasted server code): used from now on
+    virtual void wanSettingsChanged() {}
+    // a project's own server ("" = the program's) and its key fingerprint
+    virtual collab::WanServer projectServer(const QString &uuid) const { Q_UNUSED(uuid) return collab::WanServer(); }
+    virtual bool setProjectServer(const QString &uuid, const collab::WanServer &server, QString *error)
+    {
+        Q_UNUSED(uuid) Q_UNUSED(server)
+        if (error)
+            *error = tr("Live Sync is not running.");
+        return false;
+    }
 
     // ---- pairing
     virtual QList<DiscoveredDevice> discovered() const { return {}; }
@@ -151,6 +181,10 @@ signals:
     void editAsked(const QString &uuid, const QString &resource, const QString &askerName);
     void editAskEnded(const QString &uuid, const QString &resource);
     void foundUnknownHostRefused(const QString &projectTitle);   // "An unknown device tried to take over hosting ..."
+    // Live Sync over the internet: switched on or off, online at the server or not
+    void wanChanged();
+    // a connection to a device found no direct path: the help window
+    void wanNoDirectPath(const QString &deviceName);
 };
 
 // The control the interface uses: the service's once it is set, else the stand-in. Never null. The service owns its control.
@@ -167,6 +201,30 @@ QString prefDeviceName();   // the host's name when none was set
 void setPrefDeviceName(const QString &name);
 bool prefKeepHosting();
 void setPrefKeepHosting(bool on);
+
+// 1.0 (card N3): the settings of Live Sync over the internet. WAN is off by default and off again when the program starts,
+// unless "keep it on after a restart" is set; the server is a host name or address (empty at installation) or the official
+// server (none exists yet: it points at 127.0.0.1). A server's key fingerprint is kept with its address; its secret in the
+// key store ("Live Sync server secret <host>"), never in a settings file.
+bool prefWanOn();
+void setPrefWanOn(bool on);
+bool prefWanKeep();
+void setPrefWanKeep(bool on);
+bool prefWanOfficial();
+void setPrefWanOfficial(bool on);
+QString prefWanServer();                   // the manual field ("" = none)
+void setPrefWanServer(const QString &host);
+QString prefWanPin(const QString &host);   // "" = none kept
+void setPrefWanPin(const QString &host, const QString &pin);
+QString wanSecretEntry(const QString &host);
+QString wanSecret(const QString &host);    // "" = none kept
+bool setWanSecret(const QString &host, const QString &secret, QString *error = nullptr);
+// the program's server with its pin and secret ("" host when none is set)
+collab::WanServer programWanServer();
+// takes a server code (the field becomes its host, the fingerprint and the secret are kept); false with a sentence
+bool applyServerCode(const QString &code, QString *why = nullptr);
+// called once when the program starts: WAN off unless it is to stay on after a restart
+void resetWanAtStart();
 
 // A control filled by hand, for the suites of the interface: the calls are noted, the signals are fired by the suite.
 class FakeLiveSyncControl : public LiveSyncControl
@@ -194,6 +252,15 @@ public:
     QString protocolText() const override { return QStringLiteral("Live Sync 1, TLS 1.3"); }
     QString roundTripText() const override { return QStringLiteral("3 ms"); }
     void removeDevice(const QString &id) override { calls << QStringLiteral("remove:") + id; }
+    bool wanEnabled() const override { return wanOn; }
+    void setWanEnabled(bool v) override
+    {
+        wanOn = v;
+        calls << QStringLiteral("wan:%1").arg(v);
+        emit wanChanged();
+    }
+    WanInfo wanInfo() const override { return wan; }
+    void wanSettingsChanged() override { calls << QStringLiteral("wansettings"); }
     QList<DiscoveredDevice> discovered() const override { return found; }
     void openPairingWindow() override { calls << QStringLiteral("openwindow"); windowOpen = true; emit pairingWindowChanged(); }
     void closePairingWindow() override { calls << QStringLiteral("closewindow"); windowOpen = false; emit pairingWindowChanged(); }
@@ -255,6 +322,8 @@ public:
     QList<DraftInfo> draftList;
     bool windowOpen = false;
     bool shareOk = true;
+    bool wanOn = false;
+    WanInfo wan;
     QStringList calls;
 };
 

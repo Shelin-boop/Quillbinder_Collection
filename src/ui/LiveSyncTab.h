@@ -42,6 +42,8 @@ private:
     QPushButton *m_requestBackup = nullptr;
     QLabel *m_drafts = nullptr;
     QPushButton *m_openDrafts = nullptr;
+    QLabel *m_server = nullptr;          // 1.0 (card N3): this project's sync server over the internet
+    QPushButton *m_setServer = nullptr;
     QLabel *m_doc = nullptr;
     QPushButton *m_ask = nullptr;
     QPushButton *m_take = nullptr;

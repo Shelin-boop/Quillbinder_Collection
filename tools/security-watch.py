@@ -7,7 +7,9 @@ It reads only its watch list (tools/security-watch.json), never the rest of the 
   has no repository to read: its releases come from Maven Central's maven-metadata.xml and OSV is asked for that Maven
   package and version; 0.99.0, ONNX Runtime), and the commit of the version we ship (a part with
   "commit": true in the list is pinned by a commit, "version" is that commit: no tags are read, no newer release named);
-- OSV.dev: the known vulnerabilities of those commits and of the Ubuntu packages inside the AppImage;
+- OSV.dev: the known vulnerabilities of those commits, of the Ubuntu packages inside the AppImage and (1.0, item 173) of the
+  Rust crates inside libqbwan, the library of Live Sync over the internet (crates.io, RustSec's advisories; the list
+  names each crate at the version of engines/qbwan/Cargo.lock, and the suite secwatch compares them);
 - Qt's own list of known vulnerabilities (Qt is the CNA for Qt);
 - the published security advisories of each part's GitHub repository, and the release notes of a newer release;
 - the CVE records of the CVE Program (github.com/CVEProject/cvelistV5): the ratings of the CNA and of CISA.
@@ -18,6 +20,7 @@ else goes into the run's summary only. A main source that cannot be read fails t
 failed run tells that the watch itself needs a look.
 
   python3 -I tools/security-watch.py [--watchlist tools/security-watch.json] [--dry-run]
+  python3 -I tools/security-watch.py --crates engines/qbwan   (prints the "crates" block of the list; needs cargo)
 
 Environment: GH_TOKEN (the workflow's token, for GitHub's API), GITHUB_REPOSITORY, GITHUB_REPOSITORY_OWNER,
 GITHUB_STEP_SUMMARY. --dry-run writes no issue.
@@ -394,6 +397,38 @@ def advisory_affects(adv, version):
     return res
 
 
+# ---------------------------------------------------------------------------------------------------- Rust crates
+def library_crates(workspace, root="qbwan"):
+    """{crate: version} of what the library `root` is built from on any target (cargo tree: its normal dependencies with
+    their features resolved for it alone; not the test relay's, not build scripts' or procedural macros' crates, which
+    run only while it is built); a crate in two versions has a second key "name version". For the watch list's
+    "crates" block, with the SHA-256 of Cargo.lock (the suite secwatch asks for a new list when the lock file changes)."""
+    out = subprocess.run(["cargo", "tree", "-p", root, "-e", "normal", "--target", "all", "--prefix", "none",
+                          "--locked", "--offline"], cwd=workspace, capture_output=True, text=True, check=True).stdout
+    crates = {}
+    for line in out.splitlines():
+        m = re.match(r"^([A-Za-z0-9_-]+) v(\S+)( \(.*)?$", line.strip())
+        if not m or m.group(1) == root or "(proc-macro)" in line or (m.group(3) or "").startswith(" (/"):
+            continue
+        name, ver = m.group(1), m.group(2)
+        if crates.get(name, ver) != ver:
+            crates[f"{name} {ver}"] = ver
+        else:
+            crates[name] = ver
+    return dict(sorted(crates.items()))
+
+
+def lock_versions(lock_text):
+    """{(name, version)} of every package of a Cargo.lock"""
+    out = set()
+    for block in re.split(r"\n\[\[package\]\]\n", "\n" + lock_text):
+        name = re.search(r'^name = "([^"]+)"', block, re.M)
+        ver = re.search(r'^version = "([^"]+)"', block, re.M)
+        if name and ver:
+            out.add((name.group(1), ver.group(1)))
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------- OSV
 def osv_ratings(v):
     out = []
@@ -608,6 +643,16 @@ class Watch:
             # OSV matched a commit we ship; the record can still say that it is another product or version
             if record_affects(rec, comp["version"], None, product_word(comp["name"])) in ("no", "other part"):
                 return
+        if not decisive(rat + (record_ratings(rec) if rec else [])):
+            # (1.0, item 173) RustSec's records rate nothing themselves: the rating of the GitHub advisory they name decides
+            for alias in v.get("aliases") or []:
+                if alias.startswith("GHSA-"):
+                    ga = self.osv_vuln(alias)
+                    sev = (ga.get("database_specific") or {}).get("severity")
+                    if isinstance(sev, str) and sev:
+                        rat.append(("GitHub advisory", sev.upper(), "advisory", "maker"))
+                        links.append(f"https://osv.dev/vulnerability/{alias}")
+                    break
         title = (record_title(rec) if rec else "") or v.get("summary", "")
         key = cves[0] if cves else vid
         self.add(key, part, group, "OSV.dev", rat + (record_ratings(rec) if rec else []), "yes", title, fixed,
@@ -659,6 +704,11 @@ class Watch:
         for pkg, ver in sorted(ub["packages"].items()):
             queries.append({"package": {"name": pkg, "ecosystem": ub["ecosystem"]}, "version": ver})
             owners.append((f"{pkg} {ver} (Ubuntu, in the AppImage)", f"ubuntu: {pkg}", None))
+        cr = wl.get("crates") or {}
+        for key, ver in sorted((cr.get("packages") or {}).items()):
+            name = key.split(" ")[0]
+            queries.append({"package": {"name": name, "ecosystem": cr.get("ecosystem", "crates.io")}, "version": ver})
+            owners.append((f"{name} {ver} (Rust crate in libqbwan)", f"crate: {name}", None))
         canaries = []
         for cq in wl.get("osv_canaries") or []:
             q = dict(cq)
@@ -696,16 +746,24 @@ class Watch:
                      + (f"; advisories and notes {nx}" if nx else "")
                      + (f"; findings {len(mine)}, High or Critical {len(top)}" if mine else "")
                      + (": " + ", ".join(f"{k} {self.rating(self.findings[k])}" for k in top) if top else ""))
-        ub_parts = [o[0] for o in owners if o and o[2] is None]
+        ub_parts = [o[0] for o in owners if o and o[1].startswith("ubuntu: ")]
         ub_keys = [k for k, f in self.findings.items() if set(f.get("parts", [])) & set(ub_parts)]
         self.say(f"Ubuntu packages in the AppImage ({ub['ecosystem']}): {len(ub_parts)} asked, "
                  f"{sum(osv_count.get(p, 0) for p in ub_parts)} known vulnerabilities, "
                  f"{sum(1 for k in ub_keys if self.is_high(self.findings[k]))} rated High or Critical")
+        cr_parts = [o[0] for o in owners if o and o[1].startswith("crate: ")]
+        if cr_parts:
+            cr_keys = [k for k, f in self.findings.items() if set(f.get("parts", [])) & set(cr_parts)]
+            self.say(f"Rust crates in libqbwan ({cr.get('ecosystem', 'crates.io')}): {len(cr_parts)} asked, "
+                     f"{sum(osv_count.get(p, 0) for p in cr_parts)} known vulnerabilities, "
+                     f"{sum(1 for k in cr_keys if self.is_high(self.findings[k]))} rated High or Critical")
 
     # ---- issues: one per upstream project (or Ubuntu package); later findings for it as comments while it is open
     def group_label(self, group):
         if group.startswith("ubuntu: "):
             return f"{group[8:]} (the Ubuntu package in the AppImage)"
+        if group.startswith("crate: "):
+            return f"{group[7:]} (a Rust crate in libqbwan, the library of Live Sync over the internet)"
         if group.startswith("release: "):
             return group[9:]
         for c in [self.wl["qt"]] + self.wl["components"]:
@@ -855,6 +913,13 @@ class Watch:
 
 
 def main(argv):
+    if "--crates" in argv:   # the watch list's "crates" block for the workspace engines/qbwan (needs cargo)
+        import hashlib
+        ws = argv[argv.index("--crates") + 1]
+        with open(os.path.join(ws, "Cargo.lock"), "rb") as fh:
+            sha = hashlib.sha256(fh.read()).hexdigest()
+        print(json.dumps({"lock_sha256": sha, "packages": library_crates(ws)}, indent=2))
+        return 0
     wl_path = "tools/security-watch.json"
     dry = "--dry-run" in argv
     if "--watchlist" in argv:

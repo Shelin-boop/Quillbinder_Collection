@@ -796,9 +796,10 @@ target_link_libraries(qb_ls10_tests PRIVATE qbcore Qt6::Network)
 target_compile_definitions(qb_ls10_tests PRIVATE QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 1.0 (card L: Live Sync between two machines): two devices in two processes, pairing, sharing, joining and editing both ways;
 # the far device is this suite started with QB_LSX_ROLE=remote (a second process here, an emulated tablet in
-# packaging/android/android-lsx.sh) (./qb_lsx_tests /tmp/shots)
+# packaging/android/android-lsx.sh); 1.0 (card N3): then over the internet through the test relay (./qb_lsx_tests /tmp/shots)
 add_executable(qb_lsx_tests lsx_tests.cpp)
 target_link_libraries(qb_lsx_tests PRIVATE qbcore Qt6::Network)
+target_compile_definitions(qb_lsx_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
 # 0.99.0 (the format bar's controls act on the notes of a mind map, NoteFormatTarget; several notes at once) (xvfb-run -a ./qb_mmfmt_tests /tmp/shots)
 add_executable(qb_mmfmt_tests mmfmt_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_mmfmt_tests PRIVATE qbui Qt6::Test)
@@ -886,6 +887,14 @@ endif()
 add_executable(qb_wan1_tests wan1_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_wan1_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_wan1_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
+
+# 1.0 (item 164, card N3): Live Sync over the internet in one process: the server code and the settings, WAN off, two services
+# through the test relay (joined over the internet only, edits both ways, the relay stopped, the session joined again), a
+# device without a direct path, a wrong key fingerprint, the options page and the help window
+# (./qb_wan2_tests [shots]; the test relay as for wan1)
+add_executable(qb_wan2_tests wan2_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_wan2_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_wan2_tests PRIVATE QB_TEST_QBWAN_DIR="${QB_QBWAN_DIR}")
 
 # 0.100.0 (item 131): every test program starts with the C locale as its default (tests/test_locale.cpp), so that the
 # number formats the checks compare do not follow the computer's LANG. Keep this block last: it takes every program above.

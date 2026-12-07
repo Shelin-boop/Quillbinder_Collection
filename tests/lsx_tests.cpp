@@ -1,7 +1,9 @@
 // Live Sync between two machines (1.0 process, card L): two devices in two processes, each with its own service, its own
 // device key and its own folders, talking only over the network: pairing, sharing, joining and editing in both directions
 // (first this device hosts and the far one joins, then the far one hosts and this one joins). It checks that two builds of
-// Quillbinder, for example the Linux program and the Android app, speak the same Live Sync protocol.
+// Quillbinder, for example the Linux program and the Android app, speak the same Live Sync protocol. 1.0 (card N3): then the
+// same over the internet: both online at a test relay (engines/qbwan/testrelay), each joining a project of the other by the
+// other's endpoint only, edits both ways and Stop Sharing.
 //
 // This process is the conductor: it runs its own device, makes the checks and tells the far device what to do through a
 // small control connection (one JSON object per line). The far device is this same suite started with QB_LSX_ROLE=remote:
@@ -17,6 +19,8 @@
 //         QB_LSX_FAR_PORT       the Live Sync port the far device listens on (on its own machine)
 //         QB_LSX_FAR            host:port under which this machine reaches that port (adb forward: 127.0.0.1:<port>)
 //         QB_LSX_WAIT           seconds to wait for the far device's control connection (default 60; 600 for a tablet)
+//         QB_WAN_TEST_RELAY     the test relay's line (as wan1); without it the Linux full test starts its own relay
+//         QB_LSX_RELAY_HOST     the relay's address for this machine when the line names the far device's (10.0.2.2)
 //   QB_LSX_ROLE=remote QB_LSX_CONTROL=<host>:<port> ./qb_lsx_tests /tmp/shots
 //       the far device
 // Exit code = number of failed checks.
@@ -24,6 +28,8 @@
 #include "core/DocumentStore.h"
 #include "core/Project.h"
 #include "core/SafeSave.h"
+#include "core/WanEngine.h"
+#include "core/collab/WanNode.h"
 #include "core/collab/ClientSession.h"
 #include "core/collab/HostSession.h"
 #include "core/collab/Manifest.h"
@@ -52,6 +58,7 @@
 #include <QTemporaryDir>
 #include <QTextDocument>
 #include <QTimer>
+#include <QUrl>
 
 #include <cstdio>
 #include <functional>
@@ -321,6 +328,40 @@ static QJsonObject obey(Device &d, const QString &tmp, const QJsonObject &o, boo
             return fail(QStringLiteral("no window: ") + d.error);
         if (!w->setToolData(o.value(QStringLiteral("name")).toString(), o.value(QStringLiteral("json")).toString().toUtf8()))
             return fail(QStringLiteral("the tool's data was not written: ") + w->error);
+    } else if (cmd == QLatin1String("wan")) {
+        // 1.0 (card N3): over the internet through the conductor's relay (its line), with a new internet key
+#if defined(Q_OS_ANDROID)
+        if (!qEnvironmentVariableIsSet("QB_WAN_LIB"))
+            qputenv("QB_WAN_LIB", "qbwan");
+#else
+        if (!qEnvironmentVariableIsSet("QB_WAN_LIB"))
+            qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/libqbwan.so");
+#endif
+        QString err;
+        if (!wan::Engine::instance().ensureLoaded(&err))
+            return fail(QStringLiteral("libqbwan: ") + err);
+        const QJsonObject rl = QJsonDocument::fromJson(o.value(QStringLiteral("relay")).toString().toUtf8()).object();
+        Service::WanConfig c;
+        c.on = true;
+        c.key = QByteArray(32, '\0');
+        wan::Engine::instance().api()->new_secret_key(reinterpret_cast<uint8_t *>(c.key.data()));
+        c.server.host = QUrl(rl.value(QStringLiteral("url")).toString()).host();
+        c.server.port = QUrl(rl.value(QStringLiteral("url")).toString()).port();
+        c.server.pin = rl.value(QStringLiteral("pin")).toString();
+        c.server.secret = rl.value(QStringLiteral("secret")).toString();
+        c.server.quicPort = rl.value(QStringLiteral("quic_port")).toInt();
+        if (!d.svc->setWan(c, &err))
+            return fail(QStringLiteral("WAN does not start: ") + err);
+        r.insert(QStringLiteral("id"), d.svc->wanState().id);
+    } else if (cmd == QLatin1String("wanState")) {
+        const Service::WanState w = d.svc->wanState();
+        r.insert(QStringLiteral("relay"), w.relay);
+        r.insert(QStringLiteral("text"), w.relayText);
+        r.insert(QStringLiteral("link"), d.svc->hostLinkAddress(o.value(QStringLiteral("uuid")).toString()));
+    } else if (cmd == QLatin1String("stopSharing")) {
+        QString err;
+        if (!d.svc->stopSharing(o.value(QStringLiteral("uuid")).toString(), &err))
+            return fail(err);
     } else if (cmd == QLatin1String("quit")) {
         *quit = true;
     } else {
@@ -603,6 +644,108 @@ static int runConductor(const QString &tmp, bool local)
     check(waitFor([&] { return readText(textPath(replica, ch2)).contains(QStringLiteral("twelve thirteen")); }, 30000 * slow),
           QStringLiteral("the far host's text reaches this device's replica"), readText(textPath(replica, ch2)).left(200));
 
+    // ---- 4. 1.0 (card N3): over the internet, both ways, through a test relay
+    std::printf("== over the internet\n");
+    QByteArray relayLine = qgetenv("QB_WAN_TEST_RELAY");
+    std::unique_ptr<QProcess> relayProc;
+#if !defined(Q_OS_ANDROID)
+    if (!qEnvironmentVariableIsSet("QB_WAN_LIB"))
+        qputenv("QB_WAN_LIB", QB_TEST_QBWAN_DIR "/lib/libqbwan.so");
+    if (relayLine.isEmpty() && local) {
+        relayProc = std::make_unique<QProcess>();
+        relayProc->setProcessChannelMode(QProcess::ForwardedErrorChannel);
+        relayProc->start(QStringLiteral(QB_TEST_QBWAN_DIR "/bin/qbwan-testrelay"), {QStringLiteral("--secret"), QStringLiteral("lsx-") + QString::number(QCoreApplication::applicationPid())});
+        if (relayProc->waitForStarted(10000) && waitFor([&] { relayProc->waitForReadyRead(50); return relayProc->canReadLine(); }, 20000))
+            relayLine = relayProc->readLine().trimmed();
+    }
+#endif
+    const QJsonObject rl = QJsonDocument::fromJson(relayLine).object();
+    check(!rl.value(QStringLiteral("url")).toString().isEmpty(), QStringLiteral("a test relay runs (%1)").arg(rl.value(QStringLiteral("url")).toString()),
+          QStringLiteral("QB_WAN_TEST_RELAY or the build's relay (tools/build-qbwan.sh with QB_QBWAN_TESTRELAY=1)"));
+    QString werr;
+    const bool loaded = wan::Engine::instance().ensureLoaded(&werr);
+    check(loaded, QStringLiteral("libqbwan loads here (%1)").arg(wan::libraryPath()), werr);
+    if (loaded && !rl.isEmpty()) {
+        Service::WanConfig wc;
+        wc.on = true;
+        wc.key = QByteArray(32, '\0');
+        wan::Engine::instance().api()->new_secret_key(reinterpret_cast<uint8_t *>(wc.key.data()));
+        const QString relayHost = qEnvironmentVariable("QB_LSX_RELAY_HOST");
+        wc.server.host = relayHost.isEmpty() ? QUrl(rl.value(QStringLiteral("url")).toString()).host() : relayHost;
+        wc.server.port = QUrl(rl.value(QStringLiteral("url")).toString()).port();
+        wc.server.pin = rl.value(QStringLiteral("pin")).toString();
+        wc.server.secret = rl.value(QStringLiteral("secret")).toString();
+        wc.server.quicPort = rl.value(QStringLiteral("quic_port")).toInt();
+        check(me.svc->setWan(wc, &werr), QStringLiteral("this device switches WAN on"), werr);
+        const QJsonObject fw = far.call(order("wan", {{QStringLiteral("relay"), QString::fromUtf8(relayLine)}}));
+        const QString farWan = fw.value(QStringLiteral("id")).toString(), myWan = me.svc->wanState().id;
+        check(fw.value(QStringLiteral("ok")).toBool() && farWan.size() == 64, QStringLiteral("the far device switches WAN on"), far.lastError);
+        QJsonObject fws;
+        check(waitFor([&] {
+                  fws = far.call(order("wanState"));
+                  return me.svc->wanState().relay == 0 && fws.value(QStringLiteral("relay")).toInt(-1) == 0;
+              }, 30000 * slow),
+              QStringLiteral("both are online at the relay"),
+              QStringLiteral("here %1 %2; far %3 %4").arg(me.svc->wanState().relay).arg(me.svc->wanState().relayText)
+                  .arg(fws.value(QStringLiteral("relay")).toInt()).arg(fws.value(QStringLiteral("text")).toString()));
+
+        // this device hosts, the far one joins by this device's endpoint only
+        const Made w = makeProject(tmp + QStringLiteral("/projects"), QStringLiteral("Over the Internet"));
+        const QString u3 = me.svc->shareProject(w.folder, &err);
+        me.svc->setAccess(u3, farId, Role::Editor);
+        const QJsonObject j3 = far.call(order("join", {{QStringLiteral("host"), me.id->deviceId()}, {QStringLiteral("uuid"), u3},
+                                                        {QStringLiteral("title"), QStringLiteral("Over the Internet")},
+                                                        {QStringLiteral("address"), wanAddress(myWan)}, {QStringLiteral("port"), 1}}));
+        const QString farRep3 = j3.value(QStringLiteral("replica")).toString();
+        QJsonObject s3;
+        waitFor([&] {
+            s3 = far.call(order("state", {{QStringLiteral("uuid"), u3}}));
+            return s3.value(QStringLiteral("ready")).toBool();
+        }, 60000 * slow);
+        const QString link3 = far.call(order("wanState", {{QStringLiteral("uuid"), u3}})).value(QStringLiteral("link")).toString();
+        check(!farRep3.isEmpty() && s3.value(QStringLiteral("ready")).toBool() && link3 == wanAddress(myWan),
+              QStringLiteral("the far device joins this device's project over the internet (by its endpoint)"),
+              QStringLiteral("%1; state %2; link %3").arg(far.lastError, s3.value(QStringLiteral("state")).toString(), link3));
+        check(far.ok(order("write", {{QStringLiteral("folder"), farRep3}, {QStringLiteral("doc"), w.ch1}, {QStringLiteral("text"), QStringLiteral("Across the internet, fourteen.")}}), 60000 * slow) &&
+                  waitFor([&] { return readText(textPath(w.folder, w.ch1)).contains(QStringLiteral("fourteen")); }, 30000 * slow),
+              QStringLiteral("the far device's edit reaches this host over the internet"), far.lastError);
+        Win *w3 = me.win(w.folder);
+        QString got3;
+        check(w3 && w3->lock(w.ch2) && w3->setText(w.ch2, QStringLiteral("Back across, fifteen.")) && waitFor([&] {
+                  got3 = far.call(order("read", {{QStringLiteral("path"), textPath(farRep3, w.ch2)}})).value(QStringLiteral("text")).toString();
+                  return got3.contains(QStringLiteral("fifteen"));
+              }, 30000 * slow),
+              QStringLiteral("this host's edit reaches the far device over the internet"), got3.left(200));
+        me.wins.remove(w.folder);
+        check(me.svc->stopSharing(u3, &err) && waitFor([&] { return !far.call(order("state", {{QStringLiteral("uuid"), u3}})).value(QStringLiteral("ready")).toBool(); }, 30000 * slow),
+              QStringLiteral("Stop Sharing here: the far device is no longer joined"), err);
+
+        // the far device hosts, this one joins by the far device's endpoint only
+        const QJsonObject m4 = far.call(order("make", {{QStringLiteral("name"), QStringLiteral("From Far Away")}}));
+        const QString f4 = m4.value(QStringLiteral("folder")).toString(), c41 = m4.value(QStringLiteral("ch1")).toString(), c42 = m4.value(QStringLiteral("ch2")).toString();
+        const QString u4 = far.call(order("share", {{QStringLiteral("folder"), f4}})).value(QStringLiteral("uuid")).toString();
+        far.ok(order("access", {{QStringLiteral("uuid"), u4}, {QStringLiteral("device"), me.id->deviceId()}}));
+        const QString rep4 = me.svc->joinProject(farId, u4, QStringLiteral("From Far Away"), wanAddress(farWan), 1, &err);
+        check(!rep4.isEmpty() && waitFor([&] { return me.ready(u4); }, 60000 * slow) && me.svc->hostLinkAddress(u4) == wanAddress(farWan),
+              QStringLiteral("this device joins the far device's project over the internet (by its endpoint)"),
+              QStringLiteral("%1; state %2; link %3").arg(err, me.stateText(u4), me.svc->hostLinkAddress(u4)));
+        Win *r4 = me.ready(u4) ? me.win(rep4) : nullptr;
+        QString got4;
+        check(r4 && r4->lock(c41) && r4->setText(c41, QStringLiteral("To the far host, sixteen.")) && waitFor([&] {
+                  got4 = far.call(order("read", {{QStringLiteral("path"), textPath(f4, c41)}})).value(QStringLiteral("text")).toString();
+                  return got4.contains(QStringLiteral("sixteen"));
+              }, 30000 * slow),
+              QStringLiteral("this device's edit reaches the far host over the internet"), got4.left(200));
+        check(far.ok(order("write", {{QStringLiteral("folder"), f4}, {QStringLiteral("doc"), c42}, {QStringLiteral("text"), QStringLiteral("From the far host, seventeen.")}}), 60000 * slow) &&
+                  waitFor([&] { return readText(textPath(rep4, c42)).contains(QStringLiteral("seventeen")); }, 30000 * slow),
+              QStringLiteral("the far host's edit reaches this device over the internet"), far.lastError);
+        me.wins.remove(rep4);
+        check(far.ok(order("stopSharing", {{QStringLiteral("uuid"), u4}})) && waitFor([&] { return !me.ready(u4); }, 30000 * slow),
+              QStringLiteral("Stop Sharing on the far device: this device is no longer joined"), far.lastError);
+        Service::WanConfig off;
+        me.svc->setWan(off);
+    }
+
     // ---- the end
     far.ok(order("quit"), 10000);
     if (child) {
@@ -625,6 +768,10 @@ static int runConductor(const QString &tmp, bool local)
     }
     me.wins.clear();
     me.svc->stop();
+    if (relayProc) {
+        relayProc->kill();
+        relayProc->waitForFinished(5000);
+    }
     return failures;
 }
 

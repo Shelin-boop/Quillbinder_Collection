@@ -142,5 +142,27 @@ JoinDialog *showJoinDialog(QWidget *parent);
 HostedProjectsDialog *showHostedProjectsDialog(QWidget *parent, const QString &uuid = QString());
 DraftsDialog *showDraftsDialog(QWidget *parent, const QString &uuid = QString());
 
+// ---- 1.0 (card N3): Live Sync over the internet
+// the state at the sync server in one sentence (`code`: 0 = online, else a QBWAN_RELAY_* code of tools/QbWan.h)
+QString wanRelaySentence(int code, const QString &server);
+// the help window's text when no direct connection could be made: what this device knows (only what iroh reports: the
+// server's state, its own addresses, whether one is a public IPv4 or IPv6 address) and the steps for the rest. HTML.
+QString wanHelpText(const WanInfo &info, const QString &device);
+// "No Direct Connection": the help window (one; it does not block); `device` names the device no direct path was found to
+// ("" when the writer opens it from the options)
+class WanHelpDialog : public QDialog
+{
+    Q_OBJECT
+public:
+    explicit WanHelpDialog(QWidget *parent = nullptr);
+    void setDevice(const QString &device);
+    void refresh();
+
+private:
+    QLabel *m_text = nullptr;
+    QString m_device;
+};
+WanHelpDialog *showWanHelp(QWidget *parent, const QString &device = QString());
+
 } // namespace livesync
 } // namespace qb

@@ -539,6 +539,11 @@ livesync::LiveSyncControl *programLiveSyncControl()
             livesync::installWalletDialogs();
             livesync::unlockSharedProjects(collab::net::DeviceIdentity::standardDir());
         }
+        // 1.0 (card N3): a connection over the internet without a direct path: the help window (once a minute per device at most)
+        QObject::connect(control, &livesync::LiveSyncControl::wanNoDirectPath, qApp, [](const QString &device) {
+            if (!qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
+                livesync::showWanHelp(QApplication::activeWindow(), device);
+        });
         control->startIfEnabled();
     }
     return control;
