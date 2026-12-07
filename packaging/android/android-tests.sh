@@ -289,14 +289,17 @@ for s in $list; do
   "$ADB" push /tmp/qbsuite-args.txt "$DEV/next-args.txt" > /dev/null 2>&1
   start=$(date +%s)
   "$ADB" shell am start -W -n "$ACT" > /tmp/qbsuite-start.txt 2>&1
-  t=0; seen=0
+  t=0; seen=0; misses=0
   # (F1) a suite that needs longer on an emulated tablet than the others: v0641 (the compile of a long text with a long table,
   # 517 s in the run of 4e24a5b; the run of a48b1ce stopped it at 600 s in its last section)
   limit=$LIMIT
   case "$s" in v0641) limit=$((LIMIT * 2)) ;; esac
   while [ $t -lt "$limit" ]; do
     [ "$("$ADB" shell "test -f $DEV/results/$lib.rc && echo y" 2>/dev/null | tr -d '\r')" = y ] && break
-    if [ -n "$(alive)" ]; then seen=1; elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then break; fi
+    # (N2) the app counts as ended only after two empty answers of pidof in a row: once adb answered nothing while v0211 still
+    # ran (run of a0e6c90: the wait ended after 22 s and the suite was stopped as if it had run 600 s)
+    if [ -n "$(alive)" ]; then seen=1; misses=0
+    elif [ $seen -eq 1 ] || [ $t -ge 30 ]; then misses=$((misses + 1)); [ $misses -ge 2 ] && break; fi
     sleep 3; t=$((t + 3))
   done
   "$ADB" pull "$DEV/results/$lib.log" "$OUT/st-logs/$s.log" > /dev/null 2>&1
@@ -307,7 +310,7 @@ for s in $list; do
       "$ADB" exec-out screencap -p > "$OUT/st-logs/$s-timeout.png" 2>/dev/null
       # where the suite stood: every thread's stack (Android's debuggerd; the libraries keep their exported names)
       "$ADB" shell debuggerd -b "$(alive | awk '{print $1}')" 2>/dev/null | grep -E '^"|#[0-9]+ pc' | head -120 | cut -c1-260 > "$OUT/st-logs/$s-stacks.txt"
-      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $limit s)"; rc=124
+      "$ADB" shell am force-stop "$PKG" > /dev/null 2>&1; note="(stopped after $t s)"; rc=124
     else
       "$ADB" logcat -d -t 300 2>/dev/null | grep -E -i "fatal|crash|abort|signal|quillbinder|libqb" | tail -40 > "$OUT/st-logs/$s-logcat.txt"
       note="(the app ended without a result: see $s-logcat.txt)"; rc=134
