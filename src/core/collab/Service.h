@@ -212,6 +212,8 @@ public:
     // where a joined project's link to its host runs now ("iroh:<id>" over the internet, an IP address in the local
     // network; "" when it is not connected)
     QString hostLinkAddress(const QString &uuid) const;
+    // (a suite) only the internet addresses are dialed from now on, as Config::wanOnly
+    void setWanOnlyForTest(bool on) { m_cfg.wanOnly = on; }
 
     // ---- status
     StatusModel *statusModel() const;

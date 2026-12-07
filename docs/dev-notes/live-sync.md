@@ -21,8 +21,9 @@ why; the details of each part are in the header of its files and in `live-sync-a
   (`presenceBytes` signs the list as before; a device of 0.100.x passes it over, as `plainAddress` takes only IP
   addresses). `onPresence` keeps it in `m_wanIds` and, for a client's host, in the registry entry (`hostWan`), so the host
   is found after a restart. The dial lists (`connectClient`, `meshDial`, `fetchRemoteProjects`) end with
-  `iroh:<id>` while WAN is on (`addWanTarget`); `dialTo` makes a TCP link or one over the internet. A link over the internet
-  is never recorded as `lastAddress`. `Service::hostLinkAddress(uuid)` says what a client's link runs over (N4's
+  `iroh:<id>` while WAN is on (`addWanTarget`), so a local address is tried first; `dialTo` makes a TCP link or one over
+  the internet. A link over the internet is never recorded as `lastAddress` (a join by `iroh:<id>` keeps it as `hostWan`,
+  which follows a new host from its presence). `Service::hostLinkAddress(uuid)` says what a client's link runs over (N4's
   Local/WAN icon reads it).
 - **The node** (`collab/WanNode.*`): made by `Service::setWan` only while WAN is on (`m_wan`; with WAN off nothing of
   libqbwan is loaded: wan1, wan2); one endpoint per sync server in use (the program's, and each shared project's own:
@@ -39,7 +40,8 @@ why; the details of each part are in the header of its files and in `live-sync-a
   one is a public IPv4 or IPv6 address, that a port mapping is asked for) and gives the steps for the rest.
 - **Checks**: wan2 (in one process: the code and the settings, WAN off, two services through the test relay joined over the
   internet only with `Config::wanOnly`, edits both ways, the relay stopped, the session joined again after the host's
-  endpoint was made anew, a device with `QBWAN_TEST_NO_DIRECT`, a wrong pin, the options page and the help window); lsx's
+  endpoint was made anew, a device with `QBWAN_TEST_NO_DIRECT`, a wrong pin, a mesh link between two clients that never
+  paired and a failover over the internet, the options page and the help window); lsx's
   case over the internet (both directions, Stop Sharing; on GitHub the Linux conductor and the emulated tablet through the
   relay on the runner, which the tablet reaches as 10.0.2.2); ls8 (the listener's limits for adopted streams).
 

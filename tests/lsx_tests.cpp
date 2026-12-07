@@ -352,6 +352,7 @@ static QJsonObject obey(Device &d, const QString &tmp, const QJsonObject &o, boo
         c.server.quicPort = rl.value(QStringLiteral("quic_port")).toInt();
         if (!d.svc->setWan(c, &err))
             return fail(QStringLiteral("WAN does not start: ") + err);
+        d.svc->setWanOnlyForTest(true); // (from now on only over the internet, though the two can reach each other's port)
         r.insert(QStringLiteral("id"), d.svc->wanState().id);
     } else if (cmd == QLatin1String("wanState")) {
         const Service::WanState w = d.svc->wanState();
@@ -677,6 +678,7 @@ static int runConductor(const QString &tmp, bool local)
         wc.server.secret = rl.value(QStringLiteral("secret")).toString();
         wc.server.quicPort = rl.value(QStringLiteral("quic_port")).toInt();
         check(me.svc->setWan(wc, &werr), QStringLiteral("this device switches WAN on"), werr);
+        me.svc->setWanOnlyForTest(true); // (from now on only over the internet, though the two can reach each other's port)
         const QJsonObject fw = far.call(order("wan", {{QStringLiteral("relay"), QString::fromUtf8(relayLine)}}));
         const QString farWan = fw.value(QStringLiteral("id")).toString(), myWan = me.svc->wanState().id;
         check(fw.value(QStringLiteral("ok")).toBool() && farWan.size() == 64, QStringLiteral("the far device switches WAN on"), far.lastError);

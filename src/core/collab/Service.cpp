@@ -814,6 +814,8 @@ void Service::followNewHost(Proj *p, const QString &hostDeviceId, qint64 epoch)
             p->online.clear();
         }
         p->entry.host = false;
+        if (p->entry.hostDeviceId != hostDeviceId) // 1.0 (card N3): the new host's endpoint, where its presence named it
+            p->entry.hostWan = m_wanIds.value(hostDeviceId);
         p->entry.hostDeviceId = hostDeviceId;
         p->entry.epoch = epoch;
         for (const net::PeerRecord &r : m_peers->peers())
@@ -938,6 +940,8 @@ void Service::startHost(const RegistryEntry &entry)
         refreshHostInfo(p);
     } else {
         p->entry.host = false;
+        if (p->entry.hostDeviceId != p->auth->host())
+            p->entry.hostWan = m_wanIds.value(p->auth->host());
         p->entry.hostDeviceId = p->auth->host();
         m_registry->upsert(p->entry);
         startClientPart(p);
@@ -1347,8 +1351,12 @@ QString Service::joinProject(const QString &hostDeviceId, const QString &uuid, c
     e.title = title;
     e.hostDeviceId = hostDeviceId;
     e.hostName = rec.name;
-    e.lastAddress = address;
-    e.lastPort = port;
+    if (isWanAddress(address)) { // 1.0 (card N3): the host's endpoint over the internet (never a lastAddress)
+        e.hostWan = endpointOfAddress(address);
+    } else {
+        e.lastAddress = address;
+        e.lastPort = port;
+    }
     QString why;
     if (!QDir().mkpath(e.folder))
         return fail(tr("The folder for the copy could not be made."));
@@ -1381,6 +1389,7 @@ void Service::startClient(const RegistryEntry &entry)
             return;
         }
         if (!p->auth->host().isEmpty() && p->auth->host() != p->entry.hostDeviceId) {
+            p->entry.hostWan = m_wanIds.value(p->auth->host());
             p->entry.hostDeviceId = p->auth->host();
             m_registry->upsert(p->entry);
         }

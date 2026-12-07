@@ -11,8 +11,10 @@ installation and after a start unless kept on, the secret in the key store and i
 (`Service::Config::wanOnly`: only `iroh:` addresses are dialed): the join over the internet, the link on the host's
 endpoint, the host's endpoint id from its presence kept as `hostWan`, edits both ways, the relay stopped during the session,
 the host's WAN off and on (the session joined again by itself); a device with `QBWAN_TEST_NO_DIRECT` (no data, the help
-window's signal once); a wrong pin (`QBWAN_RELAY_PIN`); the options page's group and the help window (pictures
-`wan2-options.png`, `wan2-help.png`). About 60 s on Linux. lsx's fourth part is the same over the internet between two
+window's signal once); a wrong pin (`QBWAN_RELAY_PIN`); three devices over the internet (two clients that never paired link
+directly; the host stopped: a new host is elected and the other joins it over the internet, about 45 s); the options page's
+group and the help window (pictures `wan2-options.png`, `wan2-help.png`). About 75 s on Linux. lsx and wan2 dial only
+`iroh:` addresses for their internet parts (`Service::setWanOnlyForTest`), since the local address would be taken first. lsx's fourth part is the same over the internet between two
 processes (Linux) or the Linux conductor and the emulated tablet (`android-lsx.sh` starts the relay from the app's artifact;
 the conductor reaches it at 127.0.0.1, `QB_LSX_RELAY_HOST`).
 

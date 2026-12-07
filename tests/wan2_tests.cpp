@@ -533,6 +533,51 @@ static void testOverRelay(const QString &tmp, Relay &relay)
     cw.client.reset();
 }
 
+// ---------------------------------------------------------------- 3b. direct links and a new host over the internet
+
+static void testMeshAndFailover(const QString &tmp, Relay &relay)
+{
+    std::printf("---- direct links and a new host over the internet\n");
+    auto A = makeDev(tmp + "/fo", QStringLiteral("Alpha"), true);
+    auto B = makeDev(tmp + "/fo", QStringLiteral("Bravo"), true);
+    auto D = makeDev(tmp + "/fo", QStringLiteral("Delta"), true);
+    check(pair(*A, *B) && pair(*A, *D), QStringLiteral("two devices pair with a third (not with each other)"));
+    const bool on = wanOn(*A, relay.server()) && wanOn(*B, relay.server()) && wanOn(*D, relay.server());
+    check(on && waitFor([&] { return A->svc->wanState().relay == QBWAN_OK && B->svc->wanState().relay == QBWAN_OK && D->svc->wanState().relay == QBWAN_OK; }, 20000),
+          QStringLiteral("all three online at the server"));
+    Made m = makeProject(tmp + "/fo/proj", QStringLiteral("Three"));
+    QString err;
+    const QString uuid = A->svc->shareProject(m.folder, &err);
+    A->svc->setAccess(uuid, B->deviceId(), Role::Editor);
+    A->svc->setAccess(uuid, D->deviceId(), Role::Editor);
+    const QString aId = A->svc->wanState().id, bId = B->svc->wanState().id, dId = D->svc->wanState().id;
+    const QString rb = B->svc->joinProject(A->deviceId(), uuid, QStringLiteral("Three"), wanAddress(aId), 1, &err);
+    const QString rd = D->svc->joinProject(A->deviceId(), uuid, QStringLiteral("Three"), wanAddress(aId), 1, &err);
+    check(!rb.isEmpty() && !rd.isEmpty() && waitFor([&] { return ready(*B, uuid) && ready(*D, uuid); }, 40000),
+          QStringLiteral("both join over the internet"), err);
+    // the two clients never paired: each learns the other's endpoint from the host's presence, and they link directly
+    check(waitFor([&] { return B->svc->directLinks(uuid).contains(D->deviceId()) && D->svc->directLinks(uuid).contains(B->deviceId()); }, 40000),
+          QStringLiteral("the two clients link directly over the internet (they never paired)"),
+          QStringLiteral("B: %1; D: %2").arg(B->svc->directLinks(uuid).join(' '), D->svc->directLinks(uuid).join(' ')));
+    // the host is gone: the other two elect a new host, and the other device joins it over the internet
+    A->svc->stop();
+    const auto newHost = [&] {
+        return (B->svc->isHosting(uuid) && ready(*D, uuid) && D->svc->hostLinkAddress(uuid) == wanAddress(bId)) ||
+               (D->svc->isHosting(uuid) && ready(*B, uuid) && B->svc->hostLinkAddress(uuid) == wanAddress(dId));
+    };
+    check(waitFor(newHost, 150000), QStringLiteral("the host is gone: a new host is elected, and the other device joins it over the internet"),
+          QStringLiteral("B hosts %1, ready %2, link %3; D hosts %4, ready %5, link %6")
+              .arg(B->svc->isHosting(uuid)).arg(ready(*B, uuid)).arg(B->svc->hostLinkAddress(uuid))
+              .arg(D->svc->isHosting(uuid)).arg(ready(*D, uuid)).arg(D->svc->hostLinkAddress(uuid)));
+    Dev &h = B->svc->isHosting(uuid) ? *B : *D;
+    Dev &c = B->svc->isHosting(uuid) ? *D : *B;
+    const QString hf = &h == B.get() ? rb : rd, cf = &c == B.get() ? rb : rd;
+    Win hw, cw;
+    check(hw.open(*h.svc, hf) && cw.open(*c.svc, cf) && cw.edit(m.ch1, QStringLiteral("After the failover, over the internet.")) &&
+              waitFor([&] { return readAll(hf + "/content/" + m.ch1 + "/text.md").contains("After the failover"); }, 30000),
+          QStringLiteral("... and an edit reaches the new host"), hw.error + cw.error);
+}
+
 // ---------------------------------------------------------------- 4. the options page and the help window
 
 static void testScreens()
@@ -643,6 +688,7 @@ int main(int argc, char **argv)
     if (haveRelay) {
         net::IrohStream::setDirectWaitForTest(6000 * timeFactor);
         testOverRelay(tmp, relay);
+        testMeshAndFailover(tmp, relay);
     }
     if (relay.proc) {
         relay.command(QStringLiteral("quit"));
