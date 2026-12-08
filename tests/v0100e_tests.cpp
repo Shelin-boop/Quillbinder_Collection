@@ -477,8 +477,10 @@ static QString pythonOut(const QString &script, const QStringList &args, bool *o
 static void versions()
 {
     std::printf("== item 137: the version 0.100.0 sorts after 0.99.x and before 1.0.0\n");
-    // (0.100.1: any 0.100.x; the last number counts fixes)
-    check(QStringLiteral(QB_APP_VERSION).startsWith(QLatin1String("0.100.")), QStringLiteral("the program's version is 0.100.x"), QStringLiteral(QB_APP_VERSION));
+    // (0.100.1: any 0.100.x; 0.101.0 rc1: any 0.x with a middle number of 100 or more, the order the update check uses)
+    const QStringList vp = QStringLiteral(QB_APP_VERSION).split(QLatin1Char('.'));
+    check(vp.size() == 3 && vp.at(0) == QLatin1String("0") && vp.at(1).toInt() >= 100,
+          QStringLiteral("the program's version is 0.100.x or later before 1.0.0"), QStringLiteral(QB_APP_VERSION));
     const QStringList order = {QStringLiteral("0.9.3"), QStringLiteral("0.99.0"), QStringLiteral("0.99.9"), QStringLiteral("0.100.0"),
                                QStringLiteral("0.100.1"), QStringLiteral("0.101.0"), QStringLiteral("1.0.0")};
     bool inOrder = true, projectOrder = true;

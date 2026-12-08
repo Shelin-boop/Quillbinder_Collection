@@ -308,8 +308,12 @@ int main(int argc, char **argv)
                                                  .match(QString::fromUtf8(readAll(kSource + QStringLiteral("/CMakeLists.txt"))));
         const qsizetype own = changes.indexOf(QStringLiteral("\n## ") + (line.hasMatch() ? line.captured(1) : v));
         const QRegularExpressionMatch first = QRegularExpression(QStringLiteral("\\n- \\*\\*([^*]+)\\*\\*")).match(changes, qMax(qsizetype(0), own));
-        check(rc == 0 && news.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size() >= 3 && first.hasMatch()
-                  && news.contains(first.captured(1)),
+        // (0.101.0 rc1: a bold title that ends with a full stop; the short line drops it, as for every first sentence)
+        QString title = first.hasMatch() ? first.captured(1).trimmed() : QString();
+        while (title.endsWith(QLatin1Char('.')))
+            title.chop(1);
+        check(rc == 0 && news.split(QLatin1Char('\n'), Qt::SkipEmptyParts).size() >= 3 && !title.isEmpty()
+                  && news.contains(title),
               QStringLiteral("the what's-new lines of this version come from the newest section of docs/CHANGES.md"), news);
         const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
         check(readme.contains(QLatin1String("media-all-formats.qbpkg")) && !readme.contains(QLatin1String("Known issues in 0.50"))

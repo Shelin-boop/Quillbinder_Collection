@@ -56,7 +56,7 @@ rated High or Critical for a version Quillbinder ships becomes an issue with the
 
 Only the newest published version of each system: Linux (beta), Windows (experimental) and Android
 (experimental). They are listed on the [download page](https://shelin-boop.github.io/Quillbinder_Collection/).
-Quillbinder is beta software.
+Quillbinder is rc1 software, the first release candidate for 1.0.0.
 
 ## Choices that look like faults
 

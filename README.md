@@ -145,7 +145,7 @@ Since 0.70.0 the release workflow runs the full test suite on every release, and
 before it has passed; the signing key is used only in jobs of their own that run no third-party code.
 How to check a download yourself: the user manual, section 17.
 
-**Quillbinder is beta software.** Keep backups of your projects (**File > Back Up > Back Up Now**; the
+**Quillbinder is rc1 software, the first release candidate for 1.0.0.** Keep backups of your projects (**File > Back Up > Back Up Now**; the
 automatic backups are set under **File > Options > Backup**), and keep a copy of your manuscripts outside
 the program.
 
@@ -162,7 +162,7 @@ used, is in the release
 
 ## Feedback
 
-Quillbinder is beta software, and reports from real use are what it needs most. You need a GitHub account;
+Quillbinder is rc1 software, and reports from real use are what it needs most. You need a GitHub account;
 write in English or German.
 
 - **Something does not work, or text was damaged or lost:**

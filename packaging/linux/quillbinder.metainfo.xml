@@ -19,7 +19,7 @@
       with Literature &amp; Latte, the maker of Scrivener.
     </p>
     <p>
-      This is a beta version: keep backups of your projects.
+      This is an rc1 version: keep backups of your projects. It is the first release candidate for 1.0.0.
     </p>
   </description>
   <launchable type="desktop-id">quillbinder.desktop</launchable>
