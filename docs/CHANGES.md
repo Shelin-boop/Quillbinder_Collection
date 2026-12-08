@@ -3,6 +3,13 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Next version (not released yet)
+
+- **Linux: the license list is complete again.** Help > Third-Party Licenses and the AppImage's list of licenses now also
+  name the parts that are built into the program, with their license texts: ZXing-C++ (the QR code of Live Sync's
+  invitations), and Botan, RNP, json-c, bzip2, QtKeychain and the EFF word list of the built-in encryption. Windows and
+  Android already listed them.
+
 ## 0.101.0 rc1
 
 - **New: Live Sync over the internet.** Your devices now keep a project in sync when they are not in the same network:

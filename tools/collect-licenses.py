@@ -316,6 +316,30 @@ def check(appdir, licdir):
     return 0
 
 
+def add_extras(licdir, components, common, changes):
+    """(0.101.0 rc1) Adds the entries of tools/licenses-extra.json that the list does not name yet, with their texts, as
+    the write mode does: parts compiled into the program after the list was last made (the built-in encryption's
+    libraries of 0.99.0, ZXing-C++ of 1.0) must not wait for a new runtime to be listed."""
+    names = {c["name"] for c in components}
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for x in json.load(open(os.path.join(root, "tools", "licenses-extra.json"))):
+        if x["name"] in names or x.get("runtime"):
+            continue
+        parts = x["source"] if isinstance(x["source"], list) else [x["source"]]
+        texts = []
+        for part in parts:
+            with open(os.path.join(root, part), encoding="utf-8", errors="replace") as f:
+                texts.append(f.read() if len(parts) == 1 else "==== %s ====\n\n%s" % (part, f.read()))
+        text = "\n\n".join(texts)
+        with open(os.path.join(licdir, "texts", x["file"]), "w", encoding="utf-8") as f:
+            f.write(text)
+        common.update(COMMON.findall(text))
+        common.update(x.get("common", []))
+        components.append({"name": x["name"], "version": x.get("version", ""), "license": x["license"],
+                           "where": x["where"], "text": x["file"], "source": x.get("url", "")})
+        changes.append("added %s" % x["name"])
+
+
 def refresh(licdir, runtime_file=None):
     """Brings index.json to the package versions of this system (same library files)."""
     path = os.path.join(licdir, "index.json")
@@ -372,6 +396,7 @@ def refresh(licdir, runtime_file=None):
             if (src, ver) != (c.get("package"), c.get("version")):
                 changes.append("%s %s -> %s %s" % (c.get("package"), c.get("version"), src, ver))
             out.append(ubuntu_entry(src, ver, g["files"], summary(text, src), name))
+    add_extras(licdir, out, common, changes)
     index["components"] = out
     have = {x["name"] for x in index["commonLicenses"]}
     for cl in sorted(common - have):
