@@ -491,6 +491,28 @@ int main(int argc, char **argv)
                              "third-party source code"),
               QStringLiteral("%1 Ubuntu, %2 runtime parts, wrong: %3").arg(ubuntu).arg(runtimeParts).arg(bad.join(QLatin1String(", "))));
     }
+#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
+    {
+        // (0.101.0 rc1) every part of tools/licenses-extra.json is in Linux's list with its text: the parts compiled into
+        // the program after the list was last made (the built-in encryption's libraries, ZXing-C++) were missing from it
+        const QJsonArray extra = QJsonDocument::fromJson(readAll(kSource + QStringLiteral("/tools/licenses-extra.json"))).array();
+        QStringList listed, missing;
+        for (const QJsonValue &v : comps)
+            listed << v.toObject().value(QStringLiteral("name")).toString();
+        for (const QJsonValue &v : extra) {
+            const QJsonObject x = v.toObject();
+            const QString name = x.value(QStringLiteral("name")).toString();
+            if (!x.value(QStringLiteral("runtime")).toBool()
+                && (!listed.contains(name)
+                    || readAll(QStringLiteral(":/licenses/texts/") + x.value(QStringLiteral("file")).toString()).isEmpty()))
+                missing << name;
+        }
+        check(extra.size() >= 7 && missing.isEmpty(),
+              QStringLiteral("Linux's license list names every part of tools/licenses-extra.json with its text "
+                             "(ZXing-C++, the built-in encryption's libraries)"),
+              missing.join(QLatin1String(", ")));
+    }
+#endif
     {
         showThirdPartyLicenses(nullptr);
         settle(300);

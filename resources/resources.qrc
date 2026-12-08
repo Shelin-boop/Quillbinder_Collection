@@ -1735,7 +1735,9 @@
     <file alias="docs/i18n/tr/quick-start.md">../docs/i18n/tr/quick-start.md</file>
     <file alias="licenses/index.json">licenses/index.json</file>
     <file alias="licenses/texts/appimage-type2-runtime.txt">licenses/texts/appimage-type2-runtime.txt</file>
+    <file alias="licenses/texts/botan.txt">licenses/texts/botan.txt</file>
     <file alias="licenses/texts/breeze-icons.txt">licenses/texts/breeze-icons.txt</file>
+    <file alias="licenses/texts/bzip2.txt">licenses/texts/bzip2.txt</file>
     <file alias="licenses/texts/common-Apache-2.0.txt">licenses/texts/common-Apache-2.0.txt</file>
     <file alias="licenses/texts/common-CC0-1.0.txt">licenses/texts/common-CC0-1.0.txt</file>
     <file alias="licenses/texts/common-GPL-2.txt">licenses/texts/common-GPL-2.txt</file>
@@ -1743,6 +1745,8 @@
     <file alias="licenses/texts/common-LGPL-2.1.txt">licenses/texts/common-LGPL-2.1.txt</file>
     <file alias="licenses/texts/common-LGPL-2.txt">licenses/texts/common-LGPL-2.txt</file>
     <file alias="licenses/texts/common-LGPL-3.txt">licenses/texts/common-LGPL-3.txt</file>
+    <file alias="licenses/texts/eff-wordlist.txt">licenses/texts/eff-wordlist.txt</file>
+    <file alias="licenses/texts/json-c.txt">licenses/texts/json-c.txt</file>
     <file alias="licenses/texts/monocypher.txt">licenses/texts/monocypher.txt</file>
     <file alias="licenses/texts/qt-aglfn.txt">licenses/texts/qt-aglfn.txt</file>
     <file alias="licenses/texts/qt-appmenu.txt">licenses/texts/qt-appmenu.txt</file>
@@ -1821,6 +1825,7 @@
     <file alias="licenses/texts/qt-xsvg.txt">licenses/texts/qt-xsvg.txt</file>
     <file alias="licenses/texts/qt-zlib.txt">licenses/texts/qt-zlib.txt</file>
     <file alias="licenses/texts/qt.txt">licenses/texts/qt.txt</file>
+    <file alias="licenses/texts/qtkeychain.txt">licenses/texts/qtkeychain.txt</file>
     <file alias="licenses/texts/qtpdf-abseil.txt">licenses/texts/qtpdf-abseil.txt</file>
     <file alias="licenses/texts/qtpdf-anti-grain-geometry.txt">licenses/texts/qtpdf-anti-grain-geometry.txt</file>
     <file alias="licenses/texts/qtpdf-bigint.txt">licenses/texts/qtpdf-bigint.txt</file>
@@ -1835,6 +1840,7 @@
     <file alias="licenses/texts/qtpdf-the-chromium-project.txt">licenses/texts/qtpdf-the-chromium-project.txt</file>
     <file alias="licenses/texts/qtpdf-zlib.txt">licenses/texts/qtpdf-zlib.txt</file>
     <file alias="licenses/texts/quillbinder-GPL-3.0.txt">licenses/texts/quillbinder-GPL-3.0.txt</file>
+    <file alias="licenses/texts/rnp.txt">licenses/texts/rnp.txt</file>
     <file alias="licenses/texts/runtime-libfuse3.txt">licenses/texts/runtime-libfuse3.txt</file>
     <file alias="licenses/texts/runtime-musl.txt">licenses/texts/runtime-musl.txt</file>
     <file alias="licenses/texts/runtime-squashfuse.txt">licenses/texts/runtime-squashfuse.txt</file>
@@ -1852,6 +1858,7 @@
     <file alias="licenses/texts/ubuntu-xcb-util-renderutil.txt">licenses/texts/ubuntu-xcb-util-renderutil.txt</file>
     <file alias="licenses/texts/ubuntu-xcb-util-wm.txt">licenses/texts/ubuntu-xcb-util-wm.txt</file>
     <file alias="licenses/texts/ubuntu-xcb-util.txt">licenses/texts/ubuntu-xcb-util.txt</file>
+    <file alias="licenses/texts/zxing-cpp.txt">licenses/texts/zxing-cpp.txt</file>
     <file alias="welcome/outline.json">welcome/outline.json</file>
     <file alias="welcome/docs/00-welcome.md">welcome/docs/00-welcome.md</file>
     <file alias="welcome/docs/01-icon-bar.md">welcome/docs/01-icon-bar.md</file>
