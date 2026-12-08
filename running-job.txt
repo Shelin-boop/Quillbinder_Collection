@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: all
+job: R1 release RC1 (0.101.0 rc1)
+branch: all/r1-rc1
+chat: 2026-12-08 02:17
+started: 2026-12-08 02:19
 paused:
-note: N4 ended 2026-12-08 02:15, merged as #46 (main 90e3ec2)
+note: release session R1
