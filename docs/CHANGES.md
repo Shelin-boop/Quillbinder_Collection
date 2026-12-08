@@ -3,7 +3,7 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
-## Next version (not released yet)
+## 0.101.0 rc1
 
 - **New: Live Sync over the internet.** Your devices now keep a project in sync when they are not in the same network:
   at home and on the road, at your desk and in a cafe. Turn on **Sync over the internet (WAN)** on the Live Sync page and

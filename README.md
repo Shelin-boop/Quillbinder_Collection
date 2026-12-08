@@ -26,12 +26,12 @@ own, the audio and video add-ons and the official add-ons are on
 
 ### Linux
 
-**Quillbinder 0.100.1 beta for Linux (x86_64):**
+**Quillbinder 0.101.0 rc1 for Linux (x86_64):**
 
-- **[Quillbinder-0.100.1-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.1-beta/Quillbinder-0.100.1-beta-x86_64.AppImage)**: the program, with its add-ons built in
-- **[quillbinder-0.100.1-update.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.1-beta/quillbinder-0.100.1-update.qbpkg)**: the program update, for a Quillbinder you already have (0.80.0 or later; **Help > Add-ons and Updates > Install Update or Add-on**)
-- **[media-all-formats.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.1-beta/media-all-formats.qbpkg)**: the commonly used audio and video formats (an add-on; optional)
-- **[Quillbinder-0.100.1-full-beta-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.1-beta/Quillbinder-0.100.1-full-beta-x86_64.AppImage)**:
+- **[Quillbinder-0.101.0-rc1-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-rc1/Quillbinder-0.101.0-rc1-x86_64.AppImage)**: the program, with its add-ons built in
+- **[quillbinder-0.101.0-update.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-rc1/quillbinder-0.101.0-update.qbpkg)**: the program update, for a Quillbinder you already have (0.80.0 or later; **Help > Add-ons and Updates > Install Update or Add-on**)
+- **[media-all-formats.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-rc1/media-all-formats.qbpkg)**: the commonly used audio and video formats (an add-on; optional)
+- **[Quillbinder-0.101.0-full-rc1-x86_64.AppImage](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-rc1/Quillbinder-0.101.0-full-rc1-x86_64.AppImage)**:
   **the full version**: the program with its built-in add-ons and, in addition, the extra video and audio formats (also
   those licensed under patents) and the engine packages of the AI functions and of handwriting recognition. They are
   installed at the first start: one download, nothing else to install.
@@ -73,18 +73,18 @@ Add-ons are installed with **Help > Add-ons and Updates > Install Update or Add-
 
 ### Windows
 
-**Quillbinder 0.100.0 for Windows 11 (64-bit), experimental:** the same functions as Linux 0.100.0 (each system counts
+**Quillbinder 0.101.0 rc1 for Windows 11 (64-bit), experimental:** the same functions as Linux 0.101.0 (each system counts
 its own fixes in the last number): Read Aloud, Speech Transcription, handwriting and the encryption, Live Sync,
-and Translation Helper and the former official add-ons as parts of the program. All Windows files: [the release 0.100.0 for Windows](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/v0.100.0-windows-experimental).
+and Translation Helper and the former official add-ons as parts of the program. All Windows files: [the release 0.101.0 rc1 for Windows](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/v0.101.0-windows-rc1).
 
-- **[Quillbinder-0.100.0-full-experimental-windows-x64-setup.exe](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-windows-experimental/Quillbinder-0.100.0-full-experimental-windows-x64-setup.exe)**:
+- **[Quillbinder-0.101.0-full-rc1-windows-x64-setup.exe](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-windows-rc1/Quillbinder-0.101.0-full-rc1-windows-x64-setup.exe)**:
   **the full version** (the program with the extra video and audio formats and the AI engines) as a setup program. It asks for a folder (for example
   `C:\Users\<your name>\Quillbinder`, not Program Files) and only unpacks into it: no admin rights, no installation,
   nothing in the registry. The same files as a zip:
-  [Quillbinder-0.100.0-full-experimental-windows-x64.zip](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-windows-experimental/Quillbinder-0.100.0-full-experimental-windows-x64.zip).
-- The program alone: [setup program](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-windows-experimental/Quillbinder-0.100.0-experimental-windows-x64-setup.exe),
-  [zip](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-windows-experimental/Quillbinder-0.100.0-experimental-windows-x64.zip). For a Quillbinder you already have:
-  [quillbinder-0.100.0-experimental-windows-update.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-windows-experimental/quillbinder-0.100.0-experimental-windows-update.qbpkg)
+  [Quillbinder-0.101.0-full-rc1-windows-x64.zip](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-windows-rc1/Quillbinder-0.101.0-full-rc1-windows-x64.zip).
+- The program alone: [setup program](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-windows-rc1/Quillbinder-0.101.0-rc1-windows-x64-setup.exe),
+  [zip](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-windows-rc1/Quillbinder-0.101.0-rc1-windows-x64.zip). For a Quillbinder you already have:
+  [quillbinder-0.101.0-rc1-windows-update.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-windows-rc1/quillbinder-0.101.0-rc1-windows-update.qbpkg)
   (**Help > Add-ons and Updates > Install Update or Add-on**; the program update, with the program's parts, and the
   other add-ons in one package), or run the new setup program into the same folder: it keeps your settings. The
   release also has the program update alone, the engines (`ai-engine-windows.qbpkg`, `kokoro-engine-windows.qbpkg`,
@@ -102,11 +102,11 @@ processor). A later version for Linux can be out before its Windows files are.
 
 ### Android
 
-**Quillbinder 0.100.0 for Android tablets, experimental:** the same functions as Linux 0.100.0, made for a tablet
+**Quillbinder 0.101.0 rc1 for Android tablets, experimental:** the same functions as Linux 0.101.0, made for a tablet
 with an external keyboard and mouse and for fingers (Android 9 or later, 64-bit ARM). All Android files:
-[the release 0.100.0 for Android](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/v0.100.0-android-experimental).
+[the release 0.101.0 rc1 for Android](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/v0.101.0-android-rc1).
 
-- **[Quillbinder-0.100.0-experimental-android-arm64.apk](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-android-experimental/Quillbinder-0.100.0-experimental-android-arm64.apk)**:
+- **[Quillbinder-0.101.0-rc1-android-arm64.apk](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/Quillbinder-0.101.0-rc1-android-arm64.apk)**:
   the app, with the English and German spelling dictionaries, the writing tools, the importers, Translation Helper,
   Speech Transcription, audio and video in the editor and crash reports. Open it on the tablet; Android asks whether
   the browser or the Files app may install apps. At the first start Quillbinder asks for "All files access": with it,
@@ -114,14 +114,14 @@ with an external keyboard and mouse and for fingers (Android 9 or later, 64-bit 
   can reach them. A new version comes as a new APK, which installs over the old one and keeps your settings;
   **Help > Add-ons and Updates > Check for Updates Now** tells you when there is one.
 - The engines of the AI functions, which run on the tablet's processor:
-  [ai-engine-android-arm64.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-android-experimental/ai-engine-android-arm64.qbpkg) (speech recognition and Read Aloud),
-  [kokoro-engine-android-arm64.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-android-experimental/kokoro-engine-android-arm64.qbpkg) (Read Aloud's Kokoro voices) and
-  [handwriting-engine-android-arm64.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-android-experimental/handwriting-engine-android-arm64.qbpkg) (handwriting). The settings
+  [ai-engine-android-arm64.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/ai-engine-android-arm64.qbpkg) (speech recognition and Read Aloud),
+  [kokoro-engine-android-arm64.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/kokoro-engine-android-arm64.qbpkg) (Read Aloud's Kokoro voices) and
+  [handwriting-engine-android-arm64.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/handwriting-engine-android-arm64.qbpkg) (handwriting). The settings
   page of each function installs its engine (**Install the Engine**); the files here are for a tablet without a
   connection (**Install from File...**).
 - The spelling dictionaries of the nine other languages, each an add-on of its own
   (`dictionary-<code>-android.qbpkg` in the release, for example
-  [dictionary-es-android.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.100.0-android-experimental/dictionary-es-android.qbpkg)
+  [dictionary-es-android.qbpkg](https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.101.0-android-rc1/dictionary-es-android.qbpkg)
   for Spanish): install one the same way, restart, and choose it in File > Options > Editing.
 
 The APK is signed with the project's Android key (its certificate's SHA-256 is in `packaging/android/release-key.txt`);
