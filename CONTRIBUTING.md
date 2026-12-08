@@ -1,6 +1,6 @@
 # Feedback and contributions
 
-Thank you for trying Quillbinder. It is beta software, and reports from real use are what it needs most.
+Thank you for trying Quillbinder. It is rc1 software, the first release candidate for 1.0.0, and reports from real use are what it needs most.
 
 ## Report a problem
 

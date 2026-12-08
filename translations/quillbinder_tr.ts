@@ -87,6 +87,29 @@
     </message>
 </context>
 <context>
+    <name>JoinLinks</name>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>%1 yazılamadı.</translation>
+    </message>
+    <message>
+        <source>Android did not take the link handler.</source>
+        <translation>Android bağlantı işleyicisini kabul etmedi.</translation>
+    </message>
+    <message>
+        <source>The registry entries could not be written.</source>
+        <translation>Kayıt defteri girdileri yazılamadı.</translation>
+    </message>
+    <message>
+        <source>Opens Quillbinder&apos;s invitation links in the Join window</source>
+        <translation>Quillbinder&apos;ın davet bağlantılarını Katıl penceresinde açar</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 kaldırılamadı.</translation>
+    </message>
+</context>
+<context>
     <name>LiveSync</name>
     <message>
         <source>Not shared</source>
@@ -183,6 +206,110 @@
     <message>
         <source>Last successful backup: %1</source>
         <translation>Son başarılı yedek: %1</translation>
+    </message>
+    <message>
+        <source>the sync server</source>
+        <translation>eşitleme sunucusu</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1).</source>
+        <translation>Eşitleme sunucusunda çevrimiçi (%1).</translation>
+    </message>
+    <message>
+        <source>Connecting to the sync server (%1)...</source>
+        <translation>Eşitleme sunucusuna bağlanılıyor (%1)...</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not show the key fingerprint of its server code. Paste the server code again; if it is the right one, something between this device and the server is not what it claims to be.</source>
+        <translation>Eşitleme sunucusu (%1), sunucu kodunun anahtar parmak izini göstermiyor. Sunucu kodunu yeniden yapıştırın; doğru kodsa, bu cihaz ile sunucu arasındaki bir şey göründüğü gibi değil.</translation>
+    </message>
+    <message>
+        <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
+        <translation>Eşitleme sunucusunun (%1) sertifikası adı için geçerli değil. Anahtar parmak izini içeren sunucu kodunu yapıştırın.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
+        <translation>Eşitleme sunucusu (%1) bu cihazı reddetti: gizli anahtar ayarlanmamış. Kurulum betiğinin yazdırdığı sunucu kodunu yapıştırın.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused the secret. Paste the server code again.</source>
+        <translation>Eşitleme sunucusu (%1) gizli anahtarı reddetti. Sunucu kodunu yeniden yapıştırın.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
+        <translation>Eşitleme sunucusu (%1) yanıt vermiyor. Adresi ve bu cihazın internet bağlantısını denetleyin.</translation>
+    </message>
+    <message>
+        <source>The server at %1 is not a sync server this program knows.</source>
+        <translation>%1 adresindeki sunucu, bu programın tanıdığı bir eşitleme sunucusu değil.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) is not reachable now.</source>
+        <translation>Eşitleme sunucusuna (%1) şu anda ulaşılamıyor.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet syncs only over a direct connection between the devices; the sync server only finds them and never carries project data.</source>
+        <translation>İnternet üzerinden Live Sync yalnızca cihazlar arasındaki doğrudan bağlantı üzerinden eşitler; eşitleme sunucusu cihazları yalnızca bulur, proje verisini asla taşımaz.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; could be made, so this device does not sync with it now. Your changes are kept and go out once the devices are connected.</source>
+        <translation>&quot;%1&quot; ile doğrudan bağlantı kurulamadı, bu yüzden bu cihaz şu anda onunla eşitlemiyor. Değişiklikleriniz saklanır ve cihazlar bağlanınca gönderilir.</translation>
+    </message>
+    <message>
+        <source>What this device knows</source>
+        <translation>Bu cihazın bildikleri</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet is off.</source>
+        <translation>İnternet üzerinden Live Sync kapalı.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: none known yet.</source>
+        <translation>Bu cihazın adresleri: henüz bilinen yok.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: %1</source>
+        <translation>Bu cihazın adresleri: %1</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv4 address.</source>
+        <translation>Bunlardan biri genel bir IPv4 adresi.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv4 address.</source>
+        <translation>Hiçbiri genel bir IPv4 adresi değil.</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv6 address.</source>
+        <translation>Bunlardan biri genel bir IPv6 adresi.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv6 address.</source>
+        <translation>Hiçbiri genel bir IPv6 adresi değil.</translation>
+    </message>
+    <message>
+        <source>This device asks the router to open a port for it (UPnP, PCP or NAT-PMP). Whether the router did is not reported.</source>
+        <translation>Bu cihaz, yönlendiriciden kendisi için bir bağlantı noktası açmasını ister (UPnP, PCP veya NAT-PMP). Yönlendiricinin açıp açmadığı bildirilmez.</translation>
+    </message>
+    <message>
+        <source>What you can try, on both devices</source>
+        <translation>Her iki cihazda deneyebilecekleriniz</translation>
+    </message>
+    <message>
+        <source>Allow devices to open ports in the router by themselves (UPnP or PCP). On many routers this is a setting of the router&apos;s port sharing, for each device or for the whole network.</source>
+        <translation>Cihazların yönlendiricide kendi başlarına bağlantı noktası açmasına izin verin (UPnP veya PCP). Birçok yönlendiricide bu, yönlendiricinin bağlantı noktası paylaşımı ayarıdır; her cihaz için veya tüm ağ için yapılabilir.</translation>
+    </message>
+    <message>
+        <source>Turn on IPv6 in the router and on the device, on both sides.</source>
+        <translation>Yönlendiricide ve cihazda IPv6&apos;yı açın, her iki tarafta da.</translation>
+    </message>
+    <message>
+        <source>Public Wi-Fi (hotels, trains, cafes) often blocks direct connections: use another network or a phone&apos;s hotspot. A mobile network may block them too, when the provider shares one address among many customers (CGNAT).</source>
+        <translation>Genel Wi-Fi ağları (oteller, trenler, kafeler) çoğunlukla doğrudan bağlantıları engeller: başka bir ağ veya telefonun erişim noktasını kullanın. Sağlayıcı bir adresi birçok müşteriyle paylaştırdığında (CGNAT) mobil ağ da bunları engelleyebilir.</translation>
+    </message>
+    <message>
+        <source>Otherwise sync in the same local network, or keep the project in a cloud folder.</source>
+        <translation>Aksi halde aynı yerel ağda eşitleyin veya projeyi bir bulut klasöründe tutun.</translation>
     </message>
     <message>
         <source>a document</source>
@@ -336,6 +463,33 @@
     <message>
         <source>Files on This &amp;Tablet…</source>
         <translation>Bu &amp;Tabletteki Dosyalar…</translation>
+    </message>
+</context>
+<context>
+    <name>MobileScan</name>
+    <message>
+        <source>Scan QR Code</source>
+        <translation>QR Kodunu Tara</translation>
+    </message>
+    <message>
+        <source>This tablet has no camera. Paste the code instead.</source>
+        <translation>Bu tabletin kamerası yok. Bunun yerine kodu yapıştırın.</translation>
+    </message>
+    <message>
+        <source>Hold the QR code of the invitation in front of the camera.</source>
+        <translation>Davetin QR kodunu kameranın önüne tutun.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>The camera cannot be used now. Close this window and paste the code instead.</source>
+        <translation>Kamera şu anda kullanılamıyor. Bu pencereyi kapatın ve bunun yerine kodu yapıştırın.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the camera (Android&apos;s settings, Apps, Quillbinder, Permissions). Paste the code instead.</source>
+        <translation>Quillbinder&apos;ın kamerayı kullanmasına izin verilmemiş (Android ayarları, Uygulamalar, Quillbinder, İzinler). Bunun yerine kodu yapıştırın.</translation>
     </message>
 </context>
 <context>
@@ -14110,10 +14264,6 @@ Yazı tipleri hemen kullanılabilir; diğer programlar bir sonraki başlatmalar�
         <translation>Simge Çubuğu</translation>
     </message>
     <message>
-        <source>Icon:</source>
-        <translation>Simge:</translation>
-    </message>
-    <message>
         <source>Give the selected documents the icon “%1”</source>
         <translation>Seçili belgelere “%1” simgesini ver</translation>
     </message>
@@ -15304,10 +15454,6 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
     <message>
         <source>The profile in use: %1. A click lists the profiles.</source>
         <translation>Kullanımdaki profil: %1. Tıklamak profilleri listeler.</translation>
-    </message>
-    <message>
-        <source>Label</source>
-        <translation>Etiket</translation>
     </message>
     <message>
         <source>No Label</source>
@@ -17447,6 +17593,73 @@ Okunabildiği kadarıyla gösteriliyor ve dosyasının üzerine yazılmaması i�
     <message>
         <source>Untitled</source>
         <translation>Adsız</translation>
+    </message>
+</context>
+<context>
+    <name>qb::NetStatusIcons</name>
+    <message>
+        <source>Live Sync status</source>
+        <translation>Live Sync durumu</translation>
+    </message>
+    <message>
+        <source>Offline: sync over the internet is off (File &gt; Options &gt; Live Sync). The local network works as before.</source>
+        <translation>Çevrimdışı: internet üzerinden eşitleme kapalı (Dosya &gt; Seçenekler &gt; Live Sync). Yerel ağ eskisi gibi çalışır.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server: sync over the internet works.</source>
+        <translation>Eşitleme sunucusunda çevrimiçi: internet üzerinden eşitleme çalışıyor.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1): sync over the internet works.</source>
+        <translation>Eşitleme sunucusunda çevrimiçi (%1): internet üzerinden eşitleme çalışıyor.</translation>
+    </message>
+    <message>
+        <source>Offline: no sync server is chosen (File &gt; Options &gt; Live Sync).</source>
+        <translation>Çevrimdışı: eşitleme sunucusu seçilmemiş (Dosya &gt; Seçenekler &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Offline: this device is not online at the sync server (%1) now.</source>
+        <translation>Çevrimdışı: bu cihaz şu anda eşitleme sunucusunda (%1) çevrimiçi değil.</translation>
+    </message>
+    <message>
+        <source>No connection now, neither in the local network nor over the internet.</source>
+        <translation>Şu anda bağlantı yok; ne yerel ağda ne de internet üzerinden.</translation>
+    </message>
+    <message>
+        <source>WAN: the connection runs over the internet, directly between the devices.</source>
+        <translation>WAN: bağlantı internet üzerinden, doğrudan cihazlar arasında çalışıyor.</translation>
+    </message>
+    <message>
+        <source>Local: the connection runs in the local network.</source>
+        <translation>Yerel: bağlantı yerel ağda çalışıyor.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; 1 other device is connected.</source>
+        <translation>Ana cihaz: bu cihaz projeyi barındırıyor; 1 başka cihaz bağlı.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; %1 other devices are connected.</source>
+        <translation>Ana cihaz: bu cihaz projeyi barındırıyor; %1 başka cihaz bağlı.</translation>
+    </message>
+    <message>
+        <source>Client: this device works on a copy of the host&apos;s project.</source>
+        <translation>İstemci: bu cihaz, ana cihazın projesinin bir kopyası üzerinde çalışıyor.</translation>
+    </message>
+    <message>
+        <source>Data transfer: changes are on their way.</source>
+        <translation>Veri aktarımı: değişiklikler yolda.</translation>
+    </message>
+    <message>
+        <source>Connected: the project is up to date with the other devices.</source>
+        <translation>Bağlı: proje diğer cihazlarla güncel.</translation>
+    </message>
+    <message>
+        <source>Not connected: no other device is connected now.</source>
+        <translation>Bağlı değil: şu anda bağlı başka cihaz yok.</translation>
+    </message>
+    <message>
+        <source>Not connected: what you write is kept on this device and sent when the host can be reached.</source>
+        <translation>Bağlı değil: yazdıklarınız bu cihazda saklanır ve ana cihaza ulaşılabildiğinde gönderilir.</translation>
     </message>
 </context>
 <context>
@@ -24063,6 +24276,14 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Ana cihaz artık bu cihazla eşleştirilmiş değil.</translation>
     </message>
     <message>
+        <source>The internet key of this device is missing.</source>
+        <translation>Bu cihazın internet anahtarı eksik.</translation>
+    </message>
+    <message>
+        <source>This project is not shared or joined on this device.</source>
+        <translation>Bu proje bu cihazda ne paylaşılıyor ne de bu projeye katılınmış.</translation>
+    </message>
+    <message>
         <source>Only the host can change the order.</source>
         <translation>Sırayı yalnızca ana cihaz değiştirebilir.</translation>
     </message>
@@ -24077,6 +24298,38 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>The draft is not there any more.</source>
         <translation>Taslak artık yok.</translation>
+    </message>
+    <message>
+        <source>Only the device that hosts the project can invite another device.</source>
+        <translation>Başka bir cihazı yalnızca projeyi barındıran cihaz davet edebilir.</translation>
+    </message>
+    <message>
+        <source>Turn on sync over the internet first (File &gt; Options &gt; Live Sync).</source>
+        <translation>Önce internet üzerinden eşitlemeyi açın (Dosya &gt; Seçenekler &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Choose a sync server first: File &gt; Options &gt; Live Sync, or the project&apos;s own in the inspector&apos;s Live Sync tab.</source>
+        <translation>Önce bir eşitleme sunucusu seçin: Dosya &gt; Seçenekler &gt; Live Sync veya denetçinin Live Sync sekmesindeki projenin kendi sunucusu.</translation>
+    </message>
+    <message>
+        <source>%1 invitations are open already. Close one, or wait until one runs out.</source>
+        <translation>%1 davet zaten açık. Birini kapatın veya birinin süresinin dolmasını bekleyin.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>Katılım kodu eksik. Yeniden kopyalayın veya ana cihazdan yenisini isteyin.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off.</source>
+        <translation>İnternet üzerinden eşitleme kapalı.</translation>
+    </message>
+    <message>
+        <source>Another pairing is under way on this device. Try again in a minute.</source>
+        <translation>Bu cihazda başka bir eşleştirme sürüyor. Bir dakika sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The sync server of the join code cannot be used.</source>
+        <translation>Katılım kodundaki eşitleme sunucusu kullanılamıyor.</translation>
     </message>
     <message>
         <source>the project is not available</source>
@@ -24988,6 +25241,81 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     </message>
 </context>
 <context>
+    <name>qb::livesync::InviteDialog</name>
+    <message>
+        <source>Invite over the Internet</source>
+        <translation>İnternet Üzerinden Davet</translation>
+    </message>
+    <message>
+        <source>Invite a device to &quot;%1&quot; over the internet. On the other device choose Join a Project... in the Live Sync menu and paste the code or open the link (send it by a message you trust), or scan the QR code with the tablet. The code is good for 10 minutes and for one device; you are asked before the device comes in.</source>
+        <translation>&quot;%1&quot; projesine bir cihazı internet üzerinden davet edin. Diğer cihazda Live Sync menüsünden Bir Projeye Katıl... seçeneğini seçin ve kodu yapıştırın veya bağlantıyı açın (güvendiğiniz bir mesajla gönderin); ya da QR kodunu tabletle tarayın. Kod 10 dakika geçerlidir ve tek bir cihaz içindir; cihaz içeri girmeden önce size sorulur.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <source>Join code:</source>
+        <translation>Katılım kodu:</translation>
+    </message>
+    <message>
+        <source>Link:</source>
+        <translation>Bağlantı:</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Düzenleyici Olarak İzin Ver</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Okuyucu Olarak İzin Ver</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Reddet</translation>
+    </message>
+    <message>
+        <source>New Code</source>
+        <translation>Yeni Kod</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Kapat</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is paired with this device and has its access. Its copy of the project is being made.</source>
+        <translation>&quot;%1&quot; bu cihazla eşleştirildi ve erişimini aldı. Projenin kopyası oluşturuluyor.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; did not join.</source>
+        <translation>&quot;%1&quot; katılmadı.</translation>
+    </message>
+    <message>
+        <source>No code is open. New Code makes one.</source>
+        <translation>Açık kod yok. Yeni Kod bir tane oluşturur.</translation>
+    </message>
+    <message>
+        <source>This code has run out. New Code makes another one.</source>
+        <translation>Bu kodun süresi doldu. Yeni Kod başka bir tane oluşturur.</translation>
+    </message>
+    <message>
+        <source>Good for %1:%2 more, for one device.</source>
+        <translation>Tek cihaz için %1:%2 daha geçerli.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; wants to join &quot;%2&quot;. Let it in only if you sent the code to this device.</source>
+        <translation>&quot;%1&quot;, &quot;%2&quot; projesine katılmak istiyor. Yalnızca kodu bu cihaza siz gönderdiyseniz içeri alın.</translation>
+    </message>
+    <message>
+        <source>Letting the device in...</source>
+        <translation>Cihaz içeri alınıyor...</translation>
+    </message>
+    <message>
+        <source>Refused.</source>
+        <translation>Reddedildi.</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::JoinDialog</name>
     <message>
         <source>Join a Project</source>
@@ -25006,6 +25334,26 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Paylaşan</translation>
     </message>
     <message>
+        <source>Join with a Code (over the internet)</source>
+        <translation>Kodla Katıl (internet üzerinden)</translation>
+    </message>
+    <message>
+        <source>The host chooses Invite over the Internet... in the Live Sync menu and sends you the code or the link (or shows the QR code). The code is good for 10 minutes and for one device; the host is asked to let this device in. Joining turns on sync over the internet.</source>
+        <translation>Ana cihaz Live Sync menüsünden İnternet Üzerinden Davet Et... seçeneğini seçer ve size kodu veya bağlantıyı gönderir (ya da QR kodunu gösterir). Kod 10 dakika geçerlidir ve tek bir cihaz içindir; ana cihazdan bu cihazı içeri alması istenir. Katılmak, internet üzerinden eşitlemeyi açar.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link</source>
+        <translation>Katılım kodunu veya bağlantıyı yapıştırın</translation>
+    </message>
+    <message>
+        <source>Scan QR Code...</source>
+        <translation>QR Kodunu Tara...</translation>
+    </message>
+    <message>
+        <source>Join with Code</source>
+        <translation>Kodla Katıl</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Bir Cihazı Eşleştir...</translation>
     </message>
@@ -25020,6 +25368,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>Copying the project...</source>
         <translation>Proje kopyalanıyor...</translation>
+    </message>
+    <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Eşitleme sunucusu üzerinden ana cihaza bağlanılıyor...</translation>
     </message>
     <message>
         <source>The project is here. Opening it...</source>
@@ -25046,8 +25398,8 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Önce bu cihazı eşleştirin (Bir Cihazı Eşleştir...); projeleri sonra burada listelenir.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first.</source>
-        <translation>Paylaşılan proje bulunamadı. Önce projeyi paylaşan cihazı eşleştirin.</translation>
+        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
+        <translation>Paylaşılan proje bulunamadı. Önce projeyi paylaşan cihazı eşleştirin veya aşağıdan kodla katılın.</translation>
     </message>
 </context>
 <context>
@@ -25119,6 +25471,50 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <source>Live Sync is not running.</source>
         <translation>Live Sync çalışmıyor.</translation>
     </message>
+    <message>
+        <source>The join code is no longer valid: it is good for 10 minutes and for one device. Ask the host for a new invitation.</source>
+        <translation>Katılım kodu artık geçerli değil: 10 dakika ve tek bir cihaz için geçerlidir. Ana cihazdan yeni bir davet isteyin.</translation>
+    </message>
+    <message>
+        <source>The host did not let this device in.</source>
+        <translation>Ana cihaz bu cihazı içeri almadı.</translation>
+    </message>
+    <message>
+        <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
+        <translation>Yanıt veren cihaz, daveti oluşturan cihaz değil. Hiçbir şey eşleştirilmedi. Ana cihazdan yeni bir davet isteyin ve kodun ondan geldiğini denetleyin.</translation>
+    </message>
+    <message>
+        <source>No direct connection to the host could be made. Connection Help (File &gt; Options &gt; Live Sync) says what you can try.</source>
+        <translation>Ana cihazla doğrudan bağlantı kurulamadı. Bağlantı Yardımı (Dosya &gt; Seçenekler &gt; Live Sync) neler deneyebileceğinizi anlatır.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached through the sync server. Check that the invitation is still open on the host and that both devices are online at the server.</source>
+        <translation>Ana cihaza eşitleme sunucusu üzerinden ulaşılamadı. Davetin ana cihazda hâlâ açık olduğunu ve iki cihazın da sunucuda çevrimiçi olduğunu denetleyin.</translation>
+    </message>
+    <message>
+        <source>The devices are paired, but the host did not give this device access to the project.</source>
+        <translation>Cihazlar eşleştirildi, ancak ana cihaz bu cihaza projeye erişim vermedi.</translation>
+    </message>
+    <message>
+        <source>The host is pairing with another device right now. Try again in a minute.</source>
+        <translation>Ana cihaz şu anda başka bir cihazla eşleştirme yapıyor. Bir dakika sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The join was canceled.</source>
+        <translation>Katılma iptal edildi.</translation>
+    </message>
+    <message>
+        <source>The host runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>Ana cihaz, Quillbinder&apos;ın Live Sync&apos;inin başka bir sürümünü çalıştırıyor. Her iki cihazı da aynı sürüme güncelleyin.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written).</source>
+        <translation>Bu cihaz eşleştirmeyi saklayamadı (anahtar deposuna veya veri klasörüne yazılamıyor).</translation>
+    </message>
+    <message>
+        <source>The join did not finish (%1).</source>
+        <translation>Katılma tamamlanmadı (%1).</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncPage</name>
@@ -25159,6 +25555,58 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Kaldır</translation>
     </message>
     <message>
+        <source>Over the Internet</source>
+        <translation>İnternet Üzerinden</translation>
+    </message>
+    <message>
+        <source>Sync over the internet (WAN)</source>
+        <translation>İnternet üzerinden eşitleme (WAN)</translation>
+    </message>
+    <message>
+        <source>Devices that are not in the same network find each other through a sync server and then sync over a direct connection. The server never carries project data.</source>
+        <translation>Aynı ağda olmayan cihazlar birbirini bir eşitleme sunucusu aracılığıyla bulur ve sonra doğrudan bağlantı üzerinden eşitler. Sunucu proje verisini asla taşımaz.</translation>
+    </message>
+    <message>
+        <source>Keep it on after a restart</source>
+        <translation>Yeniden başlatmadan sonra açık tut</translation>
+    </message>
+    <message>
+        <source>Off: sync over the internet is off again each time the program starts.</source>
+        <translation>Kapalı: internet üzerinden eşitleme, program her başladığında yeniden kapalıdır.</translation>
+    </message>
+    <message>
+        <source>Sync server:</source>
+        <translation>Eşitleme sunucusu:</translation>
+    </message>
+    <message>
+        <source>host name or IP address</source>
+        <translation>sunucu adı veya IP adresi</translation>
+    </message>
+    <message>
+        <source>Sync server</source>
+        <translation>Eşitleme Sunucusu</translation>
+    </message>
+    <message>
+        <source>Paste Server Code...</source>
+        <translation>Sunucu Kodunu Yapıştır...</translation>
+    </message>
+    <message>
+        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and its secret.</source>
+        <translation>Eşitleme sunucusunun kurulum betiğinin yazdırdığı sunucu kodu: sunucunun adresini, anahtar parmak izini ve gizli anahtarını içerir.</translation>
+    </message>
+    <message>
+        <source>QB official connecting server</source>
+        <translation>QB resmî bağlantı sunucusu</translation>
+    </message>
+    <message>
+        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
+        <translation>Henüz resmî bir bağlantı sunucusu yok: bu seçim bu cihazın kendisini gösterir (127.0.0.1).</translation>
+    </message>
+    <message>
+        <source>Connection Help...</source>
+        <translation>Bağlantı Yardımı...</translation>
+    </message>
+    <message>
         <source>Connect by Address...</source>
         <translation>Adresle Bağlan...</translation>
     </message>
@@ -25187,6 +25635,26 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>&quot;%1&quot; kaldırılsın mı? Bu cihazın tüm projelerine erişimi bir anda kaybolur ve katılabilmesi için yeniden eşleştirilmesi gerekir.</translation>
     </message>
     <message>
+        <source>Invitation Links</source>
+        <translation>Davet Bağlantıları</translation>
+    </message>
+    <message>
+        <source>Should invitation links (quillbinder://join?...) open Quillbinder&apos;s Join window on this device? Nothing joins by itself: you confirm each join. The link handler is removed when you turn sync over the internet off.</source>
+        <translation>Davet bağlantıları (quillbinder://join?...) bu cihazda Quillbinder&apos;ın Katıl penceresini açsın mı? Hiçbir şey kendiliğinden katılmaz: her katılımı siz onaylarsınız. İnternet üzerinden eşitlemeyi kapattığınızda bağlantı işleyicisi kaldırılır.</translation>
+    </message>
+    <message>
+        <source>Open Them Here</source>
+        <translation>Burada Açılsın</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Sunucu Kodunu Yapıştır</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>Sunucu kodu (&quot;qbserver1~&quot; ile başlar):</translation>
+    </message>
+    <message>
         <source>No address yet.</source>
         <translation>Henüz adres yok.</translation>
     </message>
@@ -25213,6 +25681,26 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>Nothing to show.</source>
         <translation>Gösterilecek bir şey yok.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync first.</source>
+        <translation>Önce Live Sync&apos;i açın.</translation>
+    </message>
+    <message>
+        <source>Off.</source>
+        <translation>Kapalı.</translation>
+    </message>
+    <message>
+        <source>Off. Set a sync server first: paste its server code.</source>
+        <translation>Kapalı. Önce bir eşitleme sunucusu ayarlayın: sunucu kodunu yapıştırın.</translation>
+    </message>
+    <message>
+        <source>No sync server is set: paste its server code.</source>
+        <translation>Eşitleme sunucusu ayarlanmamış: sunucu kodunu yapıştırın.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; the last time.</source>
+        <translation>&quot;%1&quot; ile son seferde doğrudan bağlantı kurulamadı.</translation>
     </message>
     <message>
         <source>Online now</source>
@@ -25258,6 +25746,14 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Kurtarma Taslakları...</translation>
     </message>
     <message>
+        <source>Sync Server...</source>
+        <translation>Eşitleme Sunucusu...</translation>
+    </message>
+    <message>
+        <source>Over the internet this project uses the program&apos;s sync server, or a server of its own.</source>
+        <translation>İnternet üzerinden bu proje, programın eşitleme sunucusunu veya kendi sunucusunu kullanır.</translation>
+    </message>
+    <message>
         <source>Selected Document</source>
         <translation>Seçili Belge</translation>
     </message>
@@ -25272,6 +25768,38 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>Stop Editing</source>
         <translation>Düzenlemeyi Bırak</translation>
+    </message>
+    <message>
+        <source>The program&apos;s sync server</source>
+        <translation>Programın eşitleme sunucusu</translation>
+    </message>
+    <message>
+        <source>A server of its own (paste its server code)</source>
+        <translation>Kendi sunucusu (sunucu kodunu yapıştırın)</translation>
+    </message>
+    <message>
+        <source>Sync Server</source>
+        <translation>Eşitleme Sunucusu</translation>
+    </message>
+    <message>
+        <source>Over the internet, this project uses:</source>
+        <translation>İnternet üzerinden bu proje şunu kullanır:</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Sunucu Kodunu Yapıştır</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>Sunucu kodu (&quot;qbserver1~&quot; ile başlar):</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: %1 (this project&apos;s own).</source>
+        <translation>İnternet üzerinden eşitleme sunucusu: %1 (bu projenin kendi sunucusu).</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: the program&apos;s.</source>
+        <translation>İnternet üzerinden eşitleme sunucusu: programınki.</translation>
     </message>
     <message>
         <source>This project is not shared.</source>
@@ -25365,6 +25893,10 @@ Durum: %3</translation>
     <message>
         <source>Join a Project...</source>
         <translation>Bir Projeye Katıl...</translation>
+    </message>
+    <message>
+        <source>Invite over the Internet...</source>
+        <translation>İnternet Üzerinden Davet Et...</translation>
     </message>
     <message>
         <source>Request Backup</source>
@@ -25603,6 +26135,30 @@ Durum: %3</translation>
         <translation>Eşleştirme tamamlanmadı.</translation>
     </message>
     <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Eşitleme sunucusu üzerinden ana cihaza bağlanılıyor...</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to let this device in...</source>
+        <translation>Ana cihazın bu cihazı içeri alması bekleniyor...</translation>
+    </message>
+    <message>
+        <source>the host</source>
+        <translation>ana cihaz</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync kapalı. Önce Dosya &gt; Seçenekler &gt; Live Sync altında açın.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet could not be switched on.</source>
+        <translation>İnternet üzerinden eşitleme açılamadı.</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync çalışmıyor.</translation>
+    </message>
+    <message>
         <source>Another program of this device runs Live Sync&apos;s service.</source>
         <translation>Bu cihazdaki başka bir program Live Sync&apos;in hizmetini çalıştırıyor.</translation>
     </message>
@@ -25692,6 +26248,17 @@ Durum: %3</translation>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Bu parola kabul edildi.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::WanHelpDialog</name>
+    <message>
+        <source>No Direct Connection</source>
+        <translation>Doğrudan Bağlantı Yok</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Kapat</translation>
     </message>
 </context>
 <context>
@@ -26739,6 +27306,61 @@ Durum: %3</translation>
     <message>
         <source>Delete</source>
         <translation>Silme</translation>
+    </message>
+</context>
+<context>
+    <name>qb::wan</name>
+    <message>
+        <source>This link is not a whole join link. Ask the host for a new one.</source>
+        <translation>Bu bağlantı eksiksiz bir katılım bağlantısı değil. Ana cihazdan yenisini isteyin.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link that the host&apos;s invitation shows.</source>
+        <translation>Ana cihazın davetinin gösterdiği katılım kodunu veya bağlantıyı yapıştırın.</translation>
+    </message>
+    <message>
+        <source>This is a server code, not a join code. A server code goes into File &gt; Options &gt; Live Sync; the join code comes from the host&apos;s invitation.</source>
+        <translation>Bu bir sunucu kodu, katılım kodu değil. Sunucu kodu Dosya &gt; Seçenekler &gt; Live Sync altına girilir; katılım kodu ana cihazın davetinden gelir.</translation>
+    </message>
+    <message>
+        <source>This is not a join code. It starts with &quot;qbjoin1~&quot;; the host&apos;s invitation shows it.</source>
+        <translation>Bu bir katılım kodu değil. &quot;qbjoin1~&quot; ile başlar; ana cihazın daveti onu gösterir.</translation>
+    </message>
+    <message>
+        <source>The join code does not name the host&apos;s device. Ask the host for a new one.</source>
+        <translation>Katılım kodu ana cihazın cihazını belirtmiyor. Ana cihazdan yenisini isteyin.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>Katılım kodu eksik. Yeniden kopyalayın veya ana cihazdan yenisini isteyin.</translation>
+    </message>
+    <message>
+        <source>The join code does not name a project. Ask the host for a new one.</source>
+        <translation>Katılım kodu bir proje belirtmiyor. Ana cihazdan yenisini isteyin.</translation>
+    </message>
+    <message>
+        <source>This is not a server code. It starts with &quot;qbserver1~&quot; and is printed by the sync server&apos;s install script.</source>
+        <translation>Bu bir sunucu kodu değil. &quot;qbserver1~&quot; ile başlar ve eşitleme sunucusunun kurulum betiği tarafından yazdırılır.</translation>
+    </message>
+    <message>
+        <source>The server code names no valid server address.</source>
+        <translation>Sunucu kodu geçerli bir sunucu adresi belirtmiyor.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s key fingerprint is not valid.</source>
+        <translation>Sunucu kodunun anahtar parmak izi geçerli değil.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s secret is not valid.</source>
+        <translation>Sunucu kodunun gizli anahtarı geçerli değil.</translation>
+    </message>
+    <message>
+        <source>No sync server is set.</source>
+        <translation>Bir eşitleme sunucusu ayarlanmamış.</translation>
+    </message>
+    <message>
+        <source>The server&apos;s secret could not be kept in the key store: %1</source>
+        <translation>Sunucunun gizli anahtarı anahtar deposunda saklanamadı: %1</translation>
     </message>
 </context>
 <context>

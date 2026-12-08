@@ -87,6 +87,29 @@
     </message>
 </context>
 <context>
+    <name>JoinLinks</name>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>%1 kon niet worden geschreven.</translation>
+    </message>
+    <message>
+        <source>Android did not take the link handler.</source>
+        <translation>Android heeft de linkhandler niet overgenomen.</translation>
+    </message>
+    <message>
+        <source>The registry entries could not be written.</source>
+        <translation>De registervermeldingen konden niet worden geschreven.</translation>
+    </message>
+    <message>
+        <source>Opens Quillbinder&apos;s invitation links in the Join window</source>
+        <translation>Opent de uitnodigingslinks van Quillbinder in het venster Deelnemen</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 kon niet worden verwijderd.</translation>
+    </message>
+</context>
+<context>
     <name>LiveSync</name>
     <message>
         <source>Not shared</source>
@@ -185,6 +208,110 @@
     <message>
         <source>Last successful backup: %1</source>
         <translation>Laatste geslaagde back-up: %1</translation>
+    </message>
+    <message>
+        <source>the sync server</source>
+        <translation>de syncserver</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1).</source>
+        <translation>Online bij de syncserver (%1).</translation>
+    </message>
+    <message>
+        <source>Connecting to the sync server (%1)...</source>
+        <translation>Verbinden met de syncserver (%1)...</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not show the key fingerprint of its server code. Paste the server code again; if it is the right one, something between this device and the server is not what it claims to be.</source>
+        <translation>De syncserver (%1) toont de vingerafdruk van de sleutel van zijn servercode niet. Plak de servercode opnieuw; als het de juiste is, is iets tussen dit apparaat en de server niet wat het beweert te zijn.</translation>
+    </message>
+    <message>
+        <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
+        <translation>Het certificaat van de syncserver (%1) is niet geldig voor zijn naam. Plak zijn servercode, met de vingerafdruk van de sleutel.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
+        <translation>De syncserver (%1) heeft dit apparaat geweigerd: er is geen geheim ingesteld. Plak de servercode die het installatiescript heeft afgedrukt.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused the secret. Paste the server code again.</source>
+        <translation>De syncserver (%1) heeft het geheim geweigerd. Plak de servercode opnieuw.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
+        <translation>De syncserver (%1) antwoordt niet. Controleer het adres en de internetverbinding van dit apparaat.</translation>
+    </message>
+    <message>
+        <source>The server at %1 is not a sync server this program knows.</source>
+        <translation>De server op %1 is geen syncserver die dit programma kent.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) is not reachable now.</source>
+        <translation>De syncserver (%1) is nu niet bereikbaar.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet syncs only over a direct connection between the devices; the sync server only finds them and never carries project data.</source>
+        <translation>Live Sync via internet synchroniseert alleen via een directe verbinding tussen de apparaten; de syncserver vindt ze alleen en draagt nooit projectgegevens.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; could be made, so this device does not sync with it now. Your changes are kept and go out once the devices are connected.</source>
+        <translation>Er kon geen directe verbinding met &quot;%1&quot; worden gemaakt, dus dit apparaat synchroniseert er nu niet mee. Je wijzigingen blijven bewaard en worden verzonden zodra de apparaten verbonden zijn.</translation>
+    </message>
+    <message>
+        <source>What this device knows</source>
+        <translation>Wat dit apparaat weet</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet is off.</source>
+        <translation>Live Sync via internet staat uit.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: none known yet.</source>
+        <translation>Adressen van dit apparaat: nog geen bekend.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: %1</source>
+        <translation>Adressen van dit apparaat: %1</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv4 address.</source>
+        <translation>Een ervan is een openbaar IPv4-adres.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv4 address.</source>
+        <translation>Geen ervan is een openbaar IPv4-adres.</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv6 address.</source>
+        <translation>Een ervan is een openbaar IPv6-adres.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv6 address.</source>
+        <translation>Geen ervan is een openbaar IPv6-adres.</translation>
+    </message>
+    <message>
+        <source>This device asks the router to open a port for it (UPnP, PCP or NAT-PMP). Whether the router did is not reported.</source>
+        <translation>Dit apparaat vraagt de router om een poort voor het te openen (UPnP, PCP of NAT-PMP). Of de router dat heeft gedaan, wordt niet gemeld.</translation>
+    </message>
+    <message>
+        <source>What you can try, on both devices</source>
+        <translation>Wat je kunt proberen, op beide apparaten</translation>
+    </message>
+    <message>
+        <source>Allow devices to open ports in the router by themselves (UPnP or PCP). On many routers this is a setting of the router&apos;s port sharing, for each device or for the whole network.</source>
+        <translation>Sta toe dat apparaten zelf poorten in de router openen (UPnP of PCP). Op veel routers is dit een instelling van het poortbeheer van de router, per apparaat of voor het hele netwerk.</translation>
+    </message>
+    <message>
+        <source>Turn on IPv6 in the router and on the device, on both sides.</source>
+        <translation>Zet IPv6 aan in de router en op het apparaat, aan beide kanten.</translation>
+    </message>
+    <message>
+        <source>Public Wi-Fi (hotels, trains, cafes) often blocks direct connections: use another network or a phone&apos;s hotspot. A mobile network may block them too, when the provider shares one address among many customers (CGNAT).</source>
+        <translation>Openbare wifi (hotels, treinen, cafés) blokkeert vaak directe verbindingen: gebruik een ander netwerk of de hotspot van een telefoon. Ook een mobiel netwerk kan ze blokkeren, wanneer de provider één adres deelt met veel klanten (CGNAT).</translation>
+    </message>
+    <message>
+        <source>Otherwise sync in the same local network, or keep the project in a cloud folder.</source>
+        <translation>Anders synchroniseer je in hetzelfde lokale netwerk, of bewaar je het project in een cloudmap.</translation>
     </message>
     <message>
         <source>a document</source>
@@ -338,6 +465,33 @@
     <message>
         <source>Files on This &amp;Tablet…</source>
         <translation>Bestanden op deze &amp;tablet…</translation>
+    </message>
+</context>
+<context>
+    <name>MobileScan</name>
+    <message>
+        <source>Scan QR Code</source>
+        <translation>QR-code scannen</translation>
+    </message>
+    <message>
+        <source>This tablet has no camera. Paste the code instead.</source>
+        <translation>Deze tablet heeft geen camera. Plak in plaats daarvan de code.</translation>
+    </message>
+    <message>
+        <source>Hold the QR code of the invitation in front of the camera.</source>
+        <translation>Houd de QR-code van de uitnodiging voor de camera.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>The camera cannot be used now. Close this window and paste the code instead.</source>
+        <translation>De camera kan nu niet worden gebruikt. Sluit dit venster en plak in plaats daarvan de code.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the camera (Android&apos;s settings, Apps, Quillbinder, Permissions). Paste the code instead.</source>
+        <translation>Quillbinder mag de camera niet gebruiken (instellingen van Android, Apps, Quillbinder, Rechten). Plak in plaats daarvan de code.</translation>
     </message>
 </context>
 <context>
@@ -14176,10 +14330,6 @@ De lettertypen kunnen meteen worden gebruikt; andere programma&apos;s zien ze na
         <translation>Pictogrammenbalk</translation>
     </message>
     <message>
-        <source>Icon:</source>
-        <translation>Pictogram:</translation>
-    </message>
-    <message>
         <source>Give the selected documents the icon “%1”</source>
         <translation>De geselecteerde documenten het pictogram “%1” geven</translation>
     </message>
@@ -15392,10 +15542,6 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>The profile in use: %1. A click lists the profiles.</source>
         <translation>Het profiel dat in gebruik is: %1. Een klik toont de lijst met profielen.</translation>
-    </message>
-    <message>
-        <source>Label</source>
-        <translation>Label</translation>
     </message>
     <message>
         <source>No Label</source>
@@ -17545,6 +17691,73 @@ Hij wordt getoond voor zover hij kon worden gelezen en kan niet worden gewijzigd
     <message>
         <source>Untitled</source>
         <translation>Naamloos</translation>
+    </message>
+</context>
+<context>
+    <name>qb::NetStatusIcons</name>
+    <message>
+        <source>Live Sync status</source>
+        <translation>Status van Live Sync</translation>
+    </message>
+    <message>
+        <source>Offline: sync over the internet is off (File &gt; Options &gt; Live Sync). The local network works as before.</source>
+        <translation>Offline: synchroniseren via internet staat uit (Bestand &gt; Opties &gt; Live Sync). Het lokale netwerk werkt als voorheen.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server: sync over the internet works.</source>
+        <translation>Online bij de syncserver: synchroniseren via internet werkt.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1): sync over the internet works.</source>
+        <translation>Online bij de syncserver (%1): synchroniseren via internet werkt.</translation>
+    </message>
+    <message>
+        <source>Offline: no sync server is chosen (File &gt; Options &gt; Live Sync).</source>
+        <translation>Offline: er is geen syncserver gekozen (Bestand &gt; Opties &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Offline: this device is not online at the sync server (%1) now.</source>
+        <translation>Offline: dit apparaat is nu niet online bij de syncserver (%1).</translation>
+    </message>
+    <message>
+        <source>No connection now, neither in the local network nor over the internet.</source>
+        <translation>Nu geen verbinding, niet in het lokale netwerk en niet via internet.</translation>
+    </message>
+    <message>
+        <source>WAN: the connection runs over the internet, directly between the devices.</source>
+        <translation>WAN: de verbinding loopt via internet, rechtstreeks tussen de apparaten.</translation>
+    </message>
+    <message>
+        <source>Local: the connection runs in the local network.</source>
+        <translation>Lokaal: de verbinding loopt in het lokale netwerk.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; 1 other device is connected.</source>
+        <translation>Host: dit apparaat host het project; 1 ander apparaat is verbonden.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; %1 other devices are connected.</source>
+        <translation>Host: dit apparaat host het project; %1 andere apparaten zijn verbonden.</translation>
+    </message>
+    <message>
+        <source>Client: this device works on a copy of the host&apos;s project.</source>
+        <translation>Client: dit apparaat werkt aan een kopie van het project van de host.</translation>
+    </message>
+    <message>
+        <source>Data transfer: changes are on their way.</source>
+        <translation>Gegevensoverdracht: wijzigingen zijn onderweg.</translation>
+    </message>
+    <message>
+        <source>Connected: the project is up to date with the other devices.</source>
+        <translation>Verbonden: het project is bijgewerkt met de andere apparaten.</translation>
+    </message>
+    <message>
+        <source>Not connected: no other device is connected now.</source>
+        <translation>Niet verbonden: er is nu geen ander apparaat verbonden.</translation>
+    </message>
+    <message>
+        <source>Not connected: what you write is kept on this device and sent when the host can be reached.</source>
+        <translation>Niet verbonden: wat je schrijft blijft op dit apparaat bewaard en wordt verzonden zodra de host bereikbaar is.</translation>
     </message>
 </context>
 <context>
@@ -24189,6 +24402,14 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>De host is niet meer met dit apparaat gekoppeld.</translation>
     </message>
     <message>
+        <source>The internet key of this device is missing.</source>
+        <translation>De internetsleutel van dit apparaat ontbreekt.</translation>
+    </message>
+    <message>
+        <source>This project is not shared or joined on this device.</source>
+        <translation>Dit project wordt op dit apparaat niet gedeeld en er is niet aan deelgenomen.</translation>
+    </message>
+    <message>
         <source>Only the host can change the order.</source>
         <translation>Alleen de host kan de volgorde wijzigen.</translation>
     </message>
@@ -24203,6 +24424,38 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>The draft is not there any more.</source>
         <translation>Het concept is er niet meer.</translation>
+    </message>
+    <message>
+        <source>Only the device that hosts the project can invite another device.</source>
+        <translation>Alleen het apparaat dat het project host, kan een ander apparaat uitnodigen.</translation>
+    </message>
+    <message>
+        <source>Turn on sync over the internet first (File &gt; Options &gt; Live Sync).</source>
+        <translation>Zet eerst synchroniseren via internet aan (Bestand &gt; Opties &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Choose a sync server first: File &gt; Options &gt; Live Sync, or the project&apos;s own in the inspector&apos;s Live Sync tab.</source>
+        <translation>Kies eerst een syncserver: Bestand &gt; Opties &gt; Live Sync, of de eigen server van het project in het tabblad Live Sync van de inspector.</translation>
+    </message>
+    <message>
+        <source>%1 invitations are open already. Close one, or wait until one runs out.</source>
+        <translation>Er zijn al %1 uitnodigingen open. Sluit er een, of wacht tot er een verloopt.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>De deelnamecode is niet compleet. Kopieer hem opnieuw, of vraag de host om een nieuwe.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off.</source>
+        <translation>Synchroniseren via internet staat uit.</translation>
+    </message>
+    <message>
+        <source>Another pairing is under way on this device. Try again in a minute.</source>
+        <translation>Er is op dit apparaat al een ander koppelproces bezig. Probeer het over een minuut opnieuw.</translation>
+    </message>
+    <message>
+        <source>The sync server of the join code cannot be used.</source>
+        <translation>De syncserver van de deelnamecode kan niet worden gebruikt.</translation>
     </message>
     <message>
         <source>the project is not available</source>
@@ -25115,6 +25368,81 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     </message>
 </context>
 <context>
+    <name>qb::livesync::InviteDialog</name>
+    <message>
+        <source>Invite over the Internet</source>
+        <translation>Uitnodigen via internet</translation>
+    </message>
+    <message>
+        <source>Invite a device to &quot;%1&quot; over the internet. On the other device choose Join a Project... in the Live Sync menu and paste the code or open the link (send it by a message you trust), or scan the QR code with the tablet. The code is good for 10 minutes and for one device; you are asked before the device comes in.</source>
+        <translation>Nodig een apparaat uit voor &quot;%1&quot; via internet. Kies op het andere apparaat Deelnemen aan een project... in het menu Live Sync en plak de code of open de link (stuur die via een bericht dat je vertrouwt), of scan de QR-code met de tablet. De code is 10 minuten geldig en voor één apparaat; er wordt je gevraagd of het apparaat binnen mag komen.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>Join code:</source>
+        <translation>Deelnamecode:</translation>
+    </message>
+    <message>
+        <source>Link:</source>
+        <translation>Link:</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Toelaten als bewerker</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Toelaten als lezer</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Weigeren</translation>
+    </message>
+    <message>
+        <source>New Code</source>
+        <translation>Nieuwe code</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is paired with this device and has its access. Its copy of the project is being made.</source>
+        <translation>&quot;%1&quot; is gekoppeld met dit apparaat en heeft toegang. De kopie van het project wordt gemaakt.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; did not join.</source>
+        <translation>&quot;%1&quot; heeft niet deelgenomen.</translation>
+    </message>
+    <message>
+        <source>No code is open. New Code makes one.</source>
+        <translation>Er is geen code open. Met Nieuwe code maak je er een.</translation>
+    </message>
+    <message>
+        <source>This code has run out. New Code makes another one.</source>
+        <translation>Deze code is verlopen. Met Nieuwe code maak je een andere.</translation>
+    </message>
+    <message>
+        <source>Good for %1:%2 more, for one device.</source>
+        <translation>Nog %1:%2 geldig, voor één apparaat.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; wants to join &quot;%2&quot;. Let it in only if you sent the code to this device.</source>
+        <translation>&quot;%1&quot; wil deelnemen aan &quot;%2&quot;. Laat het alleen binnen als je de code naar dit apparaat hebt gestuurd.</translation>
+    </message>
+    <message>
+        <source>Letting the device in...</source>
+        <translation>Het apparaat wordt binnengelaten...</translation>
+    </message>
+    <message>
+        <source>Refused.</source>
+        <translation>Geweigerd.</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::JoinDialog</name>
     <message>
         <source>Join a Project</source>
@@ -25133,6 +25461,26 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Gedeeld door</translation>
     </message>
     <message>
+        <source>Join with a Code (over the internet)</source>
+        <translation>Deelnemen met een code (via internet)</translation>
+    </message>
+    <message>
+        <source>The host chooses Invite over the Internet... in the Live Sync menu and sends you the code or the link (or shows the QR code). The code is good for 10 minutes and for one device; the host is asked to let this device in. Joining turns on sync over the internet.</source>
+        <translation>De host kiest Uitnodigen via internet... in het menu Live Sync en stuurt je de code of de link (of toont de QR-code). De code is 10 minuten geldig en voor één apparaat; de host wordt gevraagd dit apparaat binnen te laten. Deelnemen zet synchroniseren via internet aan.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link</source>
+        <translation>Plak de deelnamecode of de link</translation>
+    </message>
+    <message>
+        <source>Scan QR Code...</source>
+        <translation>QR-code scannen...</translation>
+    </message>
+    <message>
+        <source>Join with Code</source>
+        <translation>Deelnemen met code</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Een apparaat koppelen...</translation>
     </message>
@@ -25147,6 +25495,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>Copying the project...</source>
         <translation>Het project wordt gekopieerd...</translation>
+    </message>
+    <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Verbinden met de host via de syncserver...</translation>
     </message>
     <message>
         <source>The project is here. Opening it...</source>
@@ -25173,8 +25525,8 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Koppel dit apparaat eerst (Een apparaat koppelen...); dan staan zijn projecten hier.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first.</source>
-        <translation>Geen gedeelde projecten gevonden. Koppel eerst het apparaat dat het project deelt.</translation>
+        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
+        <translation>Geen gedeelde projecten gevonden. Koppel eerst het apparaat dat het project deelt, of neem hieronder deel met een code.</translation>
     </message>
 </context>
 <context>
@@ -25246,6 +25598,50 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <source>Live Sync is not running.</source>
         <translation>Live Sync draait niet.</translation>
     </message>
+    <message>
+        <source>The join code is no longer valid: it is good for 10 minutes and for one device. Ask the host for a new invitation.</source>
+        <translation>De deelnamecode is niet meer geldig: hij is 10 minuten geldig en voor één apparaat. Vraag de host om een nieuwe uitnodiging.</translation>
+    </message>
+    <message>
+        <source>The host did not let this device in.</source>
+        <translation>De host heeft dit apparaat niet binnengelaten.</translation>
+    </message>
+    <message>
+        <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
+        <translation>Het apparaat dat antwoordde, is niet het apparaat dat de uitnodiging maakte. Er is niets gekoppeld. Vraag de host om een nieuwe uitnodiging en controleer of de code van die persoon kwam.</translation>
+    </message>
+    <message>
+        <source>No direct connection to the host could be made. Connection Help (File &gt; Options &gt; Live Sync) says what you can try.</source>
+        <translation>Er kon geen directe verbinding met de host worden gemaakt. Verbindingshulp (Bestand &gt; Opties &gt; Live Sync) zegt wat je kunt proberen.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached through the sync server. Check that the invitation is still open on the host and that both devices are online at the server.</source>
+        <translation>De host kon niet via de syncserver worden bereikt. Controleer of de uitnodiging nog open staat bij de host en of beide apparaten online zijn bij de server.</translation>
+    </message>
+    <message>
+        <source>The devices are paired, but the host did not give this device access to the project.</source>
+        <translation>De apparaten zijn gekoppeld, maar de host heeft dit apparaat geen toegang tot het project gegeven.</translation>
+    </message>
+    <message>
+        <source>The host is pairing with another device right now. Try again in a minute.</source>
+        <translation>De host is nu bezig met koppelen met een ander apparaat. Probeer het over een minuut opnieuw.</translation>
+    </message>
+    <message>
+        <source>The join was canceled.</source>
+        <translation>Het deelnemen is geannuleerd.</translation>
+    </message>
+    <message>
+        <source>The host runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>De host draait een andere versie van Live Sync van Quillbinder. Werk beide apparaten bij naar dezelfde versie.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written).</source>
+        <translation>Dit apparaat kon de koppeling niet bewaren (er kan niet worden geschreven in de sleutelopslag of de gegevensmap).</translation>
+    </message>
+    <message>
+        <source>The join did not finish (%1).</source>
+        <translation>Het deelnemen is niet voltooid (%1).</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncPage</name>
@@ -25286,6 +25682,58 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Verwijderen</translation>
     </message>
     <message>
+        <source>Over the Internet</source>
+        <translation>Via internet</translation>
+    </message>
+    <message>
+        <source>Sync over the internet (WAN)</source>
+        <translation>Synchroniseren via internet (WAN)</translation>
+    </message>
+    <message>
+        <source>Devices that are not in the same network find each other through a sync server and then sync over a direct connection. The server never carries project data.</source>
+        <translation>Apparaten die niet in hetzelfde netwerk zitten, vinden elkaar via een syncserver en synchroniseren dan via een directe verbinding. De server draagt nooit projectgegevens.</translation>
+    </message>
+    <message>
+        <source>Keep it on after a restart</source>
+        <translation>Aan laten na een herstart</translation>
+    </message>
+    <message>
+        <source>Off: sync over the internet is off again each time the program starts.</source>
+        <translation>Uit: synchroniseren via internet staat elke keer dat het programma start weer uit.</translation>
+    </message>
+    <message>
+        <source>Sync server:</source>
+        <translation>Syncserver:</translation>
+    </message>
+    <message>
+        <source>host name or IP address</source>
+        <translation>hostnaam of IP-adres</translation>
+    </message>
+    <message>
+        <source>Sync server</source>
+        <translation>Syncserver</translation>
+    </message>
+    <message>
+        <source>Paste Server Code...</source>
+        <translation>Servercode plakken...</translation>
+    </message>
+    <message>
+        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and its secret.</source>
+        <translation>De servercode die het installatiescript van de syncserver heeft afgedrukt: die bevat het adres van de server, de vingerafdruk van zijn sleutel en zijn geheim.</translation>
+    </message>
+    <message>
+        <source>QB official connecting server</source>
+        <translation>Officiële verbindingsserver van QB</translation>
+    </message>
+    <message>
+        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
+        <translation>Er is nog geen officiële verbindingsserver: deze keuze wijst naar dit apparaat zelf (127.0.0.1).</translation>
+    </message>
+    <message>
+        <source>Connection Help...</source>
+        <translation>Verbindingshulp...</translation>
+    </message>
+    <message>
         <source>Connect by Address...</source>
         <translation>Verbinden via adres...</translation>
     </message>
@@ -25314,6 +25762,26 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>&quot;%1&quot; verwijderen? Het verliest meteen de toegang tot elk project van dit apparaat en moet opnieuw worden gekoppeld om mee te doen.</translation>
     </message>
     <message>
+        <source>Invitation Links</source>
+        <translation>Uitnodigingslinks</translation>
+    </message>
+    <message>
+        <source>Should invitation links (quillbinder://join?...) open Quillbinder&apos;s Join window on this device? Nothing joins by itself: you confirm each join. The link handler is removed when you turn sync over the internet off.</source>
+        <translation>Moeten uitnodigingslinks (quillbinder://join?...) het venster Deelnemen van Quillbinder op dit apparaat openen? Er wordt niets vanzelf deelgenomen: je bevestigt elke deelname. De linkhandler wordt verwijderd wanneer je synchroniseren via internet uitzet.</translation>
+    </message>
+    <message>
+        <source>Open Them Here</source>
+        <translation>Hier openen</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Servercode plakken</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>De servercode (die begint met &quot;qbserver1~&quot;):</translation>
+    </message>
+    <message>
         <source>No address yet.</source>
         <translation>Nog geen adres.</translation>
     </message>
@@ -25340,6 +25808,26 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>Nothing to show.</source>
         <translation>Niets om te tonen.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync first.</source>
+        <translation>Zet eerst Live Sync aan.</translation>
+    </message>
+    <message>
+        <source>Off.</source>
+        <translation>Uit.</translation>
+    </message>
+    <message>
+        <source>Off. Set a sync server first: paste its server code.</source>
+        <translation>Uit. Stel eerst een syncserver in: plak zijn servercode.</translation>
+    </message>
+    <message>
+        <source>No sync server is set: paste its server code.</source>
+        <translation>Er is geen syncserver ingesteld: plak zijn servercode.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; the last time.</source>
+        <translation>De vorige keer geen directe verbinding met &quot;%1&quot;.</translation>
     </message>
     <message>
         <source>Online now</source>
@@ -25385,6 +25873,14 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Herstelconcepten...</translation>
     </message>
     <message>
+        <source>Sync Server...</source>
+        <translation>Syncserver...</translation>
+    </message>
+    <message>
+        <source>Over the internet this project uses the program&apos;s sync server, or a server of its own.</source>
+        <translation>Via internet gebruikt dit project de syncserver van het programma, of een eigen server.</translation>
+    </message>
+    <message>
         <source>Selected Document</source>
         <translation>Geselecteerd document</translation>
     </message>
@@ -25399,6 +25895,38 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>Stop Editing</source>
         <translation>Bewerken stoppen</translation>
+    </message>
+    <message>
+        <source>The program&apos;s sync server</source>
+        <translation>De syncserver van het programma</translation>
+    </message>
+    <message>
+        <source>A server of its own (paste its server code)</source>
+        <translation>Een eigen server (plak zijn servercode)</translation>
+    </message>
+    <message>
+        <source>Sync Server</source>
+        <translation>Syncserver</translation>
+    </message>
+    <message>
+        <source>Over the internet, this project uses:</source>
+        <translation>Via internet gebruikt dit project:</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Servercode plakken</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>De servercode (die begint met &quot;qbserver1~&quot;):</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: %1 (this project&apos;s own).</source>
+        <translation>Syncserver via internet: %1 (eigen server van dit project).</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: the program&apos;s.</source>
+        <translation>Syncserver via internet: die van het programma.</translation>
     </message>
     <message>
         <source>This project is not shared.</source>
@@ -25493,6 +26021,10 @@ Status: %3</translation>
     <message>
         <source>Join a Project...</source>
         <translation>Deelnemen aan een project...</translation>
+    </message>
+    <message>
+        <source>Invite over the Internet...</source>
+        <translation>Uitnodigen via internet...</translation>
     </message>
     <message>
         <source>Request Backup</source>
@@ -25732,6 +26264,30 @@ Status: %3</translation>
         <translation>Het koppelen is niet voltooid.</translation>
     </message>
     <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Verbinden met de host via de syncserver...</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to let this device in...</source>
+        <translation>Wachten tot de host dit apparaat binnenlaat...</translation>
+    </message>
+    <message>
+        <source>the host</source>
+        <translation>de host</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync staat uit. Zet het eerst aan in Bestand &gt; Opties &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet could not be switched on.</source>
+        <translation>Synchroniseren via internet kon niet worden aangezet.</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync draait niet.</translation>
+    </message>
+    <message>
         <source>Another program of this device runs Live Sync&apos;s service.</source>
         <translation>Een ander programma van dit apparaat draait de service van Live Sync.</translation>
     </message>
@@ -25821,6 +26377,17 @@ Status: %3</translation>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Deze wachtzin wordt geaccepteerd.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::WanHelpDialog</name>
+    <message>
+        <source>No Direct Connection</source>
+        <translation>Geen directe verbinding</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
     </message>
 </context>
 <context>
@@ -26871,6 +27438,61 @@ Status: %3</translation>
     <message>
         <source>Delete</source>
         <translation>Verwijderen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::wan</name>
+    <message>
+        <source>This link is not a whole join link. Ask the host for a new one.</source>
+        <translation>Deze link is geen volledige deelnamelink. Vraag de host om een nieuwe.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link that the host&apos;s invitation shows.</source>
+        <translation>Plak de deelnamecode of de link die de uitnodiging van de host toont.</translation>
+    </message>
+    <message>
+        <source>This is a server code, not a join code. A server code goes into File &gt; Options &gt; Live Sync; the join code comes from the host&apos;s invitation.</source>
+        <translation>Dit is een servercode, geen deelnamecode. Een servercode hoort in Bestand &gt; Opties &gt; Live Sync; de deelnamecode komt uit de uitnodiging van de host.</translation>
+    </message>
+    <message>
+        <source>This is not a join code. It starts with &quot;qbjoin1~&quot;; the host&apos;s invitation shows it.</source>
+        <translation>Dit is geen deelnamecode. Die begint met &quot;qbjoin1~&quot;; de uitnodiging van de host toont hem.</translation>
+    </message>
+    <message>
+        <source>The join code does not name the host&apos;s device. Ask the host for a new one.</source>
+        <translation>De deelnamecode noemt het apparaat van de host niet. Vraag de host om een nieuwe.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>De deelnamecode is niet compleet. Kopieer hem opnieuw, of vraag de host om een nieuwe.</translation>
+    </message>
+    <message>
+        <source>The join code does not name a project. Ask the host for a new one.</source>
+        <translation>De deelnamecode noemt geen project. Vraag de host om een nieuwe.</translation>
+    </message>
+    <message>
+        <source>This is not a server code. It starts with &quot;qbserver1~&quot; and is printed by the sync server&apos;s install script.</source>
+        <translation>Dit is geen servercode. Die begint met &quot;qbserver1~&quot; en wordt afgedrukt door het installatiescript van de syncserver.</translation>
+    </message>
+    <message>
+        <source>The server code names no valid server address.</source>
+        <translation>De servercode noemt geen geldig serveradres.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s key fingerprint is not valid.</source>
+        <translation>De sleutelvingerafdruk van de servercode is niet geldig.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s secret is not valid.</source>
+        <translation>Het geheim van de servercode is niet geldig.</translation>
+    </message>
+    <message>
+        <source>No sync server is set.</source>
+        <translation>Er is geen synchronisatieserver ingesteld.</translation>
+    </message>
+    <message>
+        <source>The server&apos;s secret could not be kept in the key store: %1</source>
+        <translation>Het geheim van de server kon niet in de sleutelopslag worden bewaard: %1</translation>
     </message>
 </context>
 <context>

@@ -87,6 +87,29 @@
     </message>
 </context>
 <context>
+    <name>JoinLinks</name>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>%1 tidak dapat ditulis.</translation>
+    </message>
+    <message>
+        <source>Android did not take the link handler.</source>
+        <translation>Android tidak menerima penangan tautan.</translation>
+    </message>
+    <message>
+        <source>The registry entries could not be written.</source>
+        <translation>Entri registry tidak dapat ditulis.</translation>
+    </message>
+    <message>
+        <source>Opens Quillbinder&apos;s invitation links in the Join window</source>
+        <translation>Membuka tautan undangan Quillbinder di jendela Gabung</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 tidak dapat dihapus.</translation>
+    </message>
+</context>
+<context>
     <name>LiveSync</name>
     <message>
         <source>Not shared</source>
@@ -183,6 +206,110 @@
     <message>
         <source>Last successful backup: %1</source>
         <translation>Cadangan berhasil terakhir: %1</translation>
+    </message>
+    <message>
+        <source>the sync server</source>
+        <translation>server sinkronisasi</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1).</source>
+        <translation>Online di server sinkronisasi (%1).</translation>
+    </message>
+    <message>
+        <source>Connecting to the sync server (%1)...</source>
+        <translation>Menghubungkan ke server sinkronisasi (%1)...</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not show the key fingerprint of its server code. Paste the server code again; if it is the right one, something between this device and the server is not what it claims to be.</source>
+        <translation>Server sinkronisasi (%1) tidak menunjukkan sidik jari kunci dari kode servernya. Tempel lagi kode server; jika sudah benar, ada sesuatu di antara perangkat ini dan server yang tidak seperti yang diklaimnya.</translation>
+    </message>
+    <message>
+        <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
+        <translation>Sertifikat server sinkronisasi (%1) tidak valid untuk namanya. Tempel kode servernya, yang berisi sidik jari kunci.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
+        <translation>Server sinkronisasi (%1) menolak perangkat ini: belum ada rahasia yang diatur. Tempel kode server yang dicetak oleh skrip instalasinya.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused the secret. Paste the server code again.</source>
+        <translation>Server sinkronisasi (%1) menolak rahasia itu. Tempel lagi kode server.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
+        <translation>Server sinkronisasi (%1) tidak menjawab. Periksa alamatnya dan koneksi internet perangkat ini.</translation>
+    </message>
+    <message>
+        <source>The server at %1 is not a sync server this program knows.</source>
+        <translation>Server di %1 bukan server sinkronisasi yang dikenal program ini.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) is not reachable now.</source>
+        <translation>Server sinkronisasi (%1) tidak dapat dijangkau sekarang.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet syncs only over a direct connection between the devices; the sync server only finds them and never carries project data.</source>
+        <translation>Live Sync lewat internet hanya menyinkronkan lewat koneksi langsung antarperangkat; server sinkronisasi hanya menemukan perangkat dan tidak pernah membawa data proyek.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; could be made, so this device does not sync with it now. Your changes are kept and go out once the devices are connected.</source>
+        <translation>Tidak dapat membuat koneksi langsung ke &quot;%1&quot;, jadi perangkat ini tidak menyinkronkan dengannya sekarang. Perubahan Anda disimpan dan dikirim setelah perangkat terhubung.</translation>
+    </message>
+    <message>
+        <source>What this device knows</source>
+        <translation>Yang diketahui perangkat ini</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet is off.</source>
+        <translation>Live Sync lewat internet mati.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: none known yet.</source>
+        <translation>Alamat perangkat ini: belum ada yang diketahui.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: %1</source>
+        <translation>Alamat perangkat ini: %1</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv4 address.</source>
+        <translation>Salah satunya adalah alamat IPv4 publik.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv4 address.</source>
+        <translation>Tidak ada satu pun yang berupa alamat IPv4 publik.</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv6 address.</source>
+        <translation>Salah satunya adalah alamat IPv6 publik.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv6 address.</source>
+        <translation>Tidak ada satu pun yang berupa alamat IPv6 publik.</translation>
+    </message>
+    <message>
+        <source>This device asks the router to open a port for it (UPnP, PCP or NAT-PMP). Whether the router did is not reported.</source>
+        <translation>Perangkat ini meminta router membukakan port untuknya (UPnP, PCP, atau NAT-PMP). Apakah router melakukannya tidak dilaporkan.</translation>
+    </message>
+    <message>
+        <source>What you can try, on both devices</source>
+        <translation>Yang dapat dicoba, di kedua perangkat</translation>
+    </message>
+    <message>
+        <source>Allow devices to open ports in the router by themselves (UPnP or PCP). On many routers this is a setting of the router&apos;s port sharing, for each device or for the whole network.</source>
+        <translation>Izinkan perangkat membuka port di router sendiri (UPnP atau PCP). Di banyak router ini adalah pengaturan berbagi port milik router, per perangkat atau untuk seluruh jaringan.</translation>
+    </message>
+    <message>
+        <source>Turn on IPv6 in the router and on the device, on both sides.</source>
+        <translation>Nyalakan IPv6 di router dan di perangkat, di kedua sisi.</translation>
+    </message>
+    <message>
+        <source>Public Wi-Fi (hotels, trains, cafes) often blocks direct connections: use another network or a phone&apos;s hotspot. A mobile network may block them too, when the provider shares one address among many customers (CGNAT).</source>
+        <translation>Wi-Fi publik (hotel, kereta, kafe) sering memblokir koneksi langsung: pakai jaringan lain atau hotspot ponsel. Jaringan seluler juga bisa memblokirnya, bila penyedia layanan membagi satu alamat untuk banyak pelanggan (CGNAT).</translation>
+    </message>
+    <message>
+        <source>Otherwise sync in the same local network, or keep the project in a cloud folder.</source>
+        <translation>Jika tidak, sinkronkan di jaringan lokal yang sama, atau simpan proyek di folder cloud.</translation>
     </message>
     <message>
         <source>a document</source>
@@ -336,6 +463,33 @@
     <message>
         <source>Files on This &amp;Tablet…</source>
         <translation>Berkas di &amp;Tablet Ini…</translation>
+    </message>
+</context>
+<context>
+    <name>MobileScan</name>
+    <message>
+        <source>Scan QR Code</source>
+        <translation>Pindai Kode QR</translation>
+    </message>
+    <message>
+        <source>This tablet has no camera. Paste the code instead.</source>
+        <translation>Tablet ini tidak punya kamera. Tempel kodenya saja.</translation>
+    </message>
+    <message>
+        <source>Hold the QR code of the invitation in front of the camera.</source>
+        <translation>Arahkan kode QR undangan ke depan kamera.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>The camera cannot be used now. Close this window and paste the code instead.</source>
+        <translation>Kamera tidak dapat dipakai sekarang. Tutup jendela ini lalu tempel kodenya.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the camera (Android&apos;s settings, Apps, Quillbinder, Permissions). Paste the code instead.</source>
+        <translation>Quillbinder tidak diizinkan memakai kamera (pengaturan Android, Aplikasi, Quillbinder, Izin). Tempel kodenya saja.</translation>
     </message>
 </context>
 <context>
@@ -14110,10 +14264,6 @@ Font dapat dipakai langsung; program lain melihatnya setelah dimulai berikutnya.
         <translation>Bilah Ikon</translation>
     </message>
     <message>
-        <source>Icon:</source>
-        <translation>Ikon:</translation>
-    </message>
-    <message>
         <source>Give the selected documents the icon “%1”</source>
         <translation>Beri dokumen yang dipilih ikon “%1”</translation>
     </message>
@@ -15304,10 +15454,6 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
     <message>
         <source>The profile in use: %1. A click lists the profiles.</source>
         <translation>Profil yang dipakai: %1. Klik untuk menampilkan daftar profil.</translation>
-    </message>
-    <message>
-        <source>Label</source>
-        <translation>Label</translation>
     </message>
     <message>
         <source>No Label</source>
@@ -17447,6 +17593,73 @@ Ditampilkan sejauh dapat dibaca, dan tidak dapat diubah, agar berkasnya tidak te
     <message>
         <source>Untitled</source>
         <translation>Tanpa judul</translation>
+    </message>
+</context>
+<context>
+    <name>qb::NetStatusIcons</name>
+    <message>
+        <source>Live Sync status</source>
+        <translation>Status Live Sync</translation>
+    </message>
+    <message>
+        <source>Offline: sync over the internet is off (File &gt; Options &gt; Live Sync). The local network works as before.</source>
+        <translation>Offline: sinkronisasi lewat internet mati (Berkas &gt; Opsi &gt; Live Sync). Jaringan lokal berfungsi seperti biasa.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server: sync over the internet works.</source>
+        <translation>Online di server sinkronisasi: sinkronisasi lewat internet berfungsi.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1): sync over the internet works.</source>
+        <translation>Online di server sinkronisasi (%1): sinkronisasi lewat internet berfungsi.</translation>
+    </message>
+    <message>
+        <source>Offline: no sync server is chosen (File &gt; Options &gt; Live Sync).</source>
+        <translation>Offline: belum ada server sinkronisasi yang dipilih (Berkas &gt; Opsi &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Offline: this device is not online at the sync server (%1) now.</source>
+        <translation>Offline: perangkat ini sekarang tidak online di server sinkronisasi (%1).</translation>
+    </message>
+    <message>
+        <source>No connection now, neither in the local network nor over the internet.</source>
+        <translation>Tidak ada koneksi sekarang, baik di jaringan lokal maupun lewat internet.</translation>
+    </message>
+    <message>
+        <source>WAN: the connection runs over the internet, directly between the devices.</source>
+        <translation>WAN: koneksi berjalan lewat internet, langsung antarperangkat.</translation>
+    </message>
+    <message>
+        <source>Local: the connection runs in the local network.</source>
+        <translation>Lokal: koneksi berjalan di jaringan lokal.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; 1 other device is connected.</source>
+        <translation>Host: perangkat ini menjadi host proyek; 1 perangkat lain terhubung.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; %1 other devices are connected.</source>
+        <translation>Host: perangkat ini menjadi host proyek; %1 perangkat lain terhubung.</translation>
+    </message>
+    <message>
+        <source>Client: this device works on a copy of the host&apos;s project.</source>
+        <translation>Klien: perangkat ini mengerjakan salinan proyek milik host.</translation>
+    </message>
+    <message>
+        <source>Data transfer: changes are on their way.</source>
+        <translation>Transfer data: perubahan sedang dalam perjalanan.</translation>
+    </message>
+    <message>
+        <source>Connected: the project is up to date with the other devices.</source>
+        <translation>Terhubung: proyek mutakhir dengan perangkat lain.</translation>
+    </message>
+    <message>
+        <source>Not connected: no other device is connected now.</source>
+        <translation>Tidak terhubung: tidak ada perangkat lain yang terhubung sekarang.</translation>
+    </message>
+    <message>
+        <source>Not connected: what you write is kept on this device and sent when the host can be reached.</source>
+        <translation>Tidak terhubung: tulisan Anda disimpan di perangkat ini dan dikirim saat host dapat dijangkau.</translation>
     </message>
 </context>
 <context>
@@ -24063,6 +24276,14 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Host tidak lagi dipasangkan dengan perangkat ini.</translation>
     </message>
     <message>
+        <source>The internet key of this device is missing.</source>
+        <translation>Kunci internet perangkat ini tidak ada.</translation>
+    </message>
+    <message>
+        <source>This project is not shared or joined on this device.</source>
+        <translation>Proyek ini tidak dibagikan atau digabungi di perangkat ini.</translation>
+    </message>
+    <message>
         <source>Only the host can change the order.</source>
         <translation>Hanya host yang dapat mengubah urutan.</translation>
     </message>
@@ -24077,6 +24298,38 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>The draft is not there any more.</source>
         <translation>Draf itu sudah tidak ada.</translation>
+    </message>
+    <message>
+        <source>Only the device that hosts the project can invite another device.</source>
+        <translation>Hanya perangkat yang menjadi host proyek yang dapat mengundang perangkat lain.</translation>
+    </message>
+    <message>
+        <source>Turn on sync over the internet first (File &gt; Options &gt; Live Sync).</source>
+        <translation>Nyalakan dulu sinkronisasi lewat internet (Berkas &gt; Opsi &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Choose a sync server first: File &gt; Options &gt; Live Sync, or the project&apos;s own in the inspector&apos;s Live Sync tab.</source>
+        <translation>Pilih dulu server sinkronisasi: Berkas &gt; Opsi &gt; Live Sync, atau server khusus proyek di tab Live Sync pada inspektur.</translation>
+    </message>
+    <message>
+        <source>%1 invitations are open already. Close one, or wait until one runs out.</source>
+        <translation>%1 undangan sudah terbuka. Tutup satu, atau tunggu sampai ada yang habis masa berlakunya.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>Kode gabung tidak lengkap. Salin lagi, atau minta host untuk kode baru.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off.</source>
+        <translation>Sinkronisasi lewat internet mati.</translation>
+    </message>
+    <message>
+        <source>Another pairing is under way on this device. Try again in a minute.</source>
+        <translation>Pemasangan lain sedang berlangsung di perangkat ini. Coba lagi satu menit lagi.</translation>
+    </message>
+    <message>
+        <source>The sync server of the join code cannot be used.</source>
+        <translation>Server sinkronisasi dari kode gabung tidak dapat dipakai.</translation>
     </message>
     <message>
         <source>the project is not available</source>
@@ -24988,6 +25241,81 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     </message>
 </context>
 <context>
+    <name>qb::livesync::InviteDialog</name>
+    <message>
+        <source>Invite over the Internet</source>
+        <translation>Undang lewat Internet</translation>
+    </message>
+    <message>
+        <source>Invite a device to &quot;%1&quot; over the internet. On the other device choose Join a Project... in the Live Sync menu and paste the code or open the link (send it by a message you trust), or scan the QR code with the tablet. The code is good for 10 minutes and for one device; you are asked before the device comes in.</source>
+        <translation>Undang perangkat ke &quot;%1&quot; lewat internet. Di perangkat lain pilih Gabung ke Proyek... di menu Live Sync, lalu tempel kode atau buka tautannya (kirim lewat pesan yang Anda percayai), atau pindai kode QR dengan tablet. Kode berlaku 10 menit dan untuk satu perangkat; Anda akan ditanya sebelum perangkat masuk.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Salin</translation>
+    </message>
+    <message>
+        <source>Join code:</source>
+        <translation>Kode gabung:</translation>
+    </message>
+    <message>
+        <source>Link:</source>
+        <translation>Tautan:</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Izinkan sebagai Editor</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Izinkan sebagai Pembaca</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Tolak</translation>
+    </message>
+    <message>
+        <source>New Code</source>
+        <translation>Kode Baru</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is paired with this device and has its access. Its copy of the project is being made.</source>
+        <translation>&quot;%1&quot; dipasangkan dengan perangkat ini dan sudah mendapat aksesnya. Salinan proyeknya sedang dibuat.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; did not join.</source>
+        <translation>&quot;%1&quot; tidak bergabung.</translation>
+    </message>
+    <message>
+        <source>No code is open. New Code makes one.</source>
+        <translation>Tidak ada kode yang terbuka. Kode Baru membuat satu.</translation>
+    </message>
+    <message>
+        <source>This code has run out. New Code makes another one.</source>
+        <translation>Kode ini sudah habis masa berlakunya. Kode Baru membuat yang lain.</translation>
+    </message>
+    <message>
+        <source>Good for %1:%2 more, for one device.</source>
+        <translation>Berlaku %1:%2 lagi, untuk satu perangkat.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; wants to join &quot;%2&quot;. Let it in only if you sent the code to this device.</source>
+        <translation>&quot;%1&quot; ingin bergabung ke &quot;%2&quot;. Izinkan masuk hanya jika Anda yang mengirim kode ke perangkat ini.</translation>
+    </message>
+    <message>
+        <source>Letting the device in...</source>
+        <translation>Mengizinkan perangkat masuk...</translation>
+    </message>
+    <message>
+        <source>Refused.</source>
+        <translation>Ditolak.</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::JoinDialog</name>
     <message>
         <source>Join a Project</source>
@@ -25006,6 +25334,26 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Dibagikan oleh</translation>
     </message>
     <message>
+        <source>Join with a Code (over the internet)</source>
+        <translation>Gabung dengan Kode (lewat internet)</translation>
+    </message>
+    <message>
+        <source>The host chooses Invite over the Internet... in the Live Sync menu and sends you the code or the link (or shows the QR code). The code is good for 10 minutes and for one device; the host is asked to let this device in. Joining turns on sync over the internet.</source>
+        <translation>Host memilih Undang lewat Internet... di menu Live Sync dan mengirimkan kode atau tautannya kepada Anda (atau menampilkan kode QR). Kode berlaku 10 menit dan untuk satu perangkat; host akan ditanya apakah mengizinkan perangkat ini masuk. Bergabung menyalakan sinkronisasi lewat internet.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link</source>
+        <translation>Tempel kode gabung atau tautannya</translation>
+    </message>
+    <message>
+        <source>Scan QR Code...</source>
+        <translation>Pindai Kode QR...</translation>
+    </message>
+    <message>
+        <source>Join with Code</source>
+        <translation>Gabung dengan Kode</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Pasangkan Perangkat...</translation>
     </message>
@@ -25020,6 +25368,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>Copying the project...</source>
         <translation>Menyalin proyek...</translation>
+    </message>
+    <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Menghubungkan ke host lewat server sinkronisasi...</translation>
     </message>
     <message>
         <source>The project is here. Opening it...</source>
@@ -25046,8 +25398,8 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Pasangkan perangkat ini dulu (Pasangkan Perangkat...); setelah itu proyeknya terdaftar di sini.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first.</source>
-        <translation>Tidak ada proyek yang dibagikan. Pasangkan dulu perangkat yang membagikan proyek.</translation>
+        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
+        <translation>Tidak ada proyek bersama yang ditemukan. Pasangkan dulu perangkat yang membagikan proyek, atau gabung dengan kode di bawah.</translation>
     </message>
 </context>
 <context>
@@ -25119,6 +25471,50 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <source>Live Sync is not running.</source>
         <translation>Live Sync tidak berjalan.</translation>
     </message>
+    <message>
+        <source>The join code is no longer valid: it is good for 10 minutes and for one device. Ask the host for a new invitation.</source>
+        <translation>Kode gabung tidak berlaku lagi: kode berlaku 10 menit dan untuk satu perangkat. Minta undangan baru kepada host.</translation>
+    </message>
+    <message>
+        <source>The host did not let this device in.</source>
+        <translation>Host tidak mengizinkan perangkat ini masuk.</translation>
+    </message>
+    <message>
+        <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
+        <translation>Perangkat yang menjawab bukan perangkat yang membuat undangan. Tidak ada yang dipasangkan. Minta undangan baru kepada host, dan pastikan kode itu berasal dari mereka.</translation>
+    </message>
+    <message>
+        <source>No direct connection to the host could be made. Connection Help (File &gt; Options &gt; Live Sync) says what you can try.</source>
+        <translation>Tidak dapat membuat koneksi langsung ke host. Bantuan Koneksi (Berkas &gt; Opsi &gt; Live Sync) menjelaskan apa yang dapat dicoba.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached through the sync server. Check that the invitation is still open on the host and that both devices are online at the server.</source>
+        <translation>Host tidak dapat dijangkau lewat server sinkronisasi. Pastikan undangan masih terbuka di host dan kedua perangkat online di server.</translation>
+    </message>
+    <message>
+        <source>The devices are paired, but the host did not give this device access to the project.</source>
+        <translation>Perangkat sudah dipasangkan, tetapi host tidak memberi perangkat ini akses ke proyek.</translation>
+    </message>
+    <message>
+        <source>The host is pairing with another device right now. Try again in a minute.</source>
+        <translation>Host sedang menjalani pemasangan dengan perangkat lain saat ini. Coba lagi satu menit lagi.</translation>
+    </message>
+    <message>
+        <source>The join was canceled.</source>
+        <translation>Penggabungan dibatalkan.</translation>
+    </message>
+    <message>
+        <source>The host runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>Host menjalankan versi Live Sync Quillbinder yang lain. Perbarui kedua perangkat ke versi yang sama.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written).</source>
+        <translation>Perangkat ini tidak dapat menyimpan pemasangan (penyimpanan kunci atau folder datanya tidak dapat ditulisi).</translation>
+    </message>
+    <message>
+        <source>The join did not finish (%1).</source>
+        <translation>Penggabungan tidak selesai (%1).</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncPage</name>
@@ -25159,6 +25555,58 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Hapus</translation>
     </message>
     <message>
+        <source>Over the Internet</source>
+        <translation>Lewat Internet</translation>
+    </message>
+    <message>
+        <source>Sync over the internet (WAN)</source>
+        <translation>Sinkronisasi lewat internet (WAN)</translation>
+    </message>
+    <message>
+        <source>Devices that are not in the same network find each other through a sync server and then sync over a direct connection. The server never carries project data.</source>
+        <translation>Perangkat yang tidak berada di jaringan yang sama saling menemukan lewat server sinkronisasi, lalu menyinkronkan lewat koneksi langsung. Server tidak pernah membawa data proyek.</translation>
+    </message>
+    <message>
+        <source>Keep it on after a restart</source>
+        <translation>Tetap nyala setelah dimulai ulang</translation>
+    </message>
+    <message>
+        <source>Off: sync over the internet is off again each time the program starts.</source>
+        <translation>Mati: sinkronisasi lewat internet mati lagi setiap kali program dimulai.</translation>
+    </message>
+    <message>
+        <source>Sync server:</source>
+        <translation>Server sinkronisasi:</translation>
+    </message>
+    <message>
+        <source>host name or IP address</source>
+        <translation>nama host atau alamat IP</translation>
+    </message>
+    <message>
+        <source>Sync server</source>
+        <translation>Server sinkronisasi</translation>
+    </message>
+    <message>
+        <source>Paste Server Code...</source>
+        <translation>Tempel Kode Server...</translation>
+    </message>
+    <message>
+        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and its secret.</source>
+        <translation>Kode server yang dicetak oleh skrip instalasi server sinkronisasi: berisi alamat server, sidik jari kuncinya, dan rahasianya.</translation>
+    </message>
+    <message>
+        <source>QB official connecting server</source>
+        <translation>Server penghubung resmi QB</translation>
+    </message>
+    <message>
+        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
+        <translation>Belum ada server penghubung resmi: pilihan ini menunjuk ke perangkat ini sendiri (127.0.0.1).</translation>
+    </message>
+    <message>
+        <source>Connection Help...</source>
+        <translation>Bantuan Koneksi...</translation>
+    </message>
+    <message>
         <source>Connect by Address...</source>
         <translation>Hubungkan lewat Alamat...</translation>
     </message>
@@ -25187,6 +25635,26 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Hapus &quot;%1&quot;? Perangkat itu langsung kehilangan akses ke setiap proyek di perangkat ini, dan harus dipasangkan lagi agar dapat ikut serta.</translation>
     </message>
     <message>
+        <source>Invitation Links</source>
+        <translation>Tautan Undangan</translation>
+    </message>
+    <message>
+        <source>Should invitation links (quillbinder://join?...) open Quillbinder&apos;s Join window on this device? Nothing joins by itself: you confirm each join. The link handler is removed when you turn sync over the internet off.</source>
+        <translation>Haruskah tautan undangan (quillbinder://join?...) membuka jendela Gabung Quillbinder di perangkat ini? Tidak ada yang bergabung sendiri: Anda mengonfirmasi setiap penggabungan. Penangan tautan dihapus saat Anda mematikan sinkronisasi lewat internet.</translation>
+    </message>
+    <message>
+        <source>Open Them Here</source>
+        <translation>Buka di Sini</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Tempel Kode Server</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>Kode server (diawali &quot;qbserver1~&quot;):</translation>
+    </message>
+    <message>
         <source>No address yet.</source>
         <translation>Belum ada alamat.</translation>
     </message>
@@ -25213,6 +25681,26 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>Nothing to show.</source>
         <translation>Tidak ada yang ditampilkan.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync first.</source>
+        <translation>Nyalakan Live Sync dulu.</translation>
+    </message>
+    <message>
+        <source>Off.</source>
+        <translation>Mati.</translation>
+    </message>
+    <message>
+        <source>Off. Set a sync server first: paste its server code.</source>
+        <translation>Mati. Atur dulu server sinkronisasi: tempel kode servernya.</translation>
+    </message>
+    <message>
+        <source>No sync server is set: paste its server code.</source>
+        <translation>Belum ada server sinkronisasi: tempel kode servernya.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; the last time.</source>
+        <translation>Tidak ada koneksi langsung ke &quot;%1&quot; terakhir kali.</translation>
     </message>
     <message>
         <source>Online now</source>
@@ -25258,6 +25746,14 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Draf Pemulihan...</translation>
     </message>
     <message>
+        <source>Sync Server...</source>
+        <translation>Server Sinkronisasi...</translation>
+    </message>
+    <message>
+        <source>Over the internet this project uses the program&apos;s sync server, or a server of its own.</source>
+        <translation>Lewat internet, proyek ini memakai server sinkronisasi program, atau server miliknya sendiri.</translation>
+    </message>
+    <message>
         <source>Selected Document</source>
         <translation>Dokumen yang Dipilih</translation>
     </message>
@@ -25272,6 +25768,38 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>Stop Editing</source>
         <translation>Berhenti Mengedit</translation>
+    </message>
+    <message>
+        <source>The program&apos;s sync server</source>
+        <translation>Server sinkronisasi program</translation>
+    </message>
+    <message>
+        <source>A server of its own (paste its server code)</source>
+        <translation>Server miliknya sendiri (tempel kode servernya)</translation>
+    </message>
+    <message>
+        <source>Sync Server</source>
+        <translation>Server Sinkronisasi</translation>
+    </message>
+    <message>
+        <source>Over the internet, this project uses:</source>
+        <translation>Lewat internet, proyek ini memakai:</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Tempel Kode Server</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>Kode server (diawali &quot;qbserver1~&quot;):</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: %1 (this project&apos;s own).</source>
+        <translation>Server sinkronisasi lewat internet: %1 (milik proyek ini sendiri).</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: the program&apos;s.</source>
+        <translation>Server sinkronisasi lewat internet: milik program.</translation>
     </message>
     <message>
         <source>This project is not shared.</source>
@@ -25365,6 +25893,10 @@ Keadaan: %3</translation>
     <message>
         <source>Join a Project...</source>
         <translation>Gabung ke Proyek...</translation>
+    </message>
+    <message>
+        <source>Invite over the Internet...</source>
+        <translation>Undang lewat Internet...</translation>
     </message>
     <message>
         <source>Request Backup</source>
@@ -25603,6 +26135,30 @@ Keadaan: %3</translation>
         <translation>Pemasangan tidak selesai.</translation>
     </message>
     <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Menghubungkan ke host lewat server sinkronisasi...</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to let this device in...</source>
+        <translation>Menunggu host mengizinkan perangkat ini masuk...</translation>
+    </message>
+    <message>
+        <source>the host</source>
+        <translation>host</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync mati. Nyalakan dulu di Berkas &gt; Opsi &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet could not be switched on.</source>
+        <translation>Sinkronisasi lewat internet tidak dapat dinyalakan.</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync tidak berjalan.</translation>
+    </message>
+    <message>
         <source>Another program of this device runs Live Sync&apos;s service.</source>
         <translation>Program lain di perangkat ini menjalankan layanan Live Sync.</translation>
     </message>
@@ -25692,6 +26248,17 @@ Keadaan: %3</translation>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Frasa sandi ini diterima.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::WanHelpDialog</name>
+    <message>
+        <source>No Direct Connection</source>
+        <translation>Tidak Ada Koneksi Langsung</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
     </message>
 </context>
 <context>
@@ -26739,6 +27306,61 @@ Keadaan: %3</translation>
     <message>
         <source>Delete</source>
         <translation>Hapus</translation>
+    </message>
+</context>
+<context>
+    <name>qb::wan</name>
+    <message>
+        <source>This link is not a whole join link. Ask the host for a new one.</source>
+        <translation>Tautan ini bukan tautan gabung yang utuh. Minta yang baru kepada host.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link that the host&apos;s invitation shows.</source>
+        <translation>Tempel kode gabung atau tautan yang ditampilkan oleh undangan host.</translation>
+    </message>
+    <message>
+        <source>This is a server code, not a join code. A server code goes into File &gt; Options &gt; Live Sync; the join code comes from the host&apos;s invitation.</source>
+        <translation>Ini kode server, bukan kode gabung. Kode server dimasukkan ke Berkas &gt; Opsi &gt; Live Sync; kode gabung berasal dari undangan host.</translation>
+    </message>
+    <message>
+        <source>This is not a join code. It starts with &quot;qbjoin1~&quot;; the host&apos;s invitation shows it.</source>
+        <translation>Ini bukan kode gabung. Kode gabung diawali &quot;qbjoin1~&quot;; undangan host menampilkannya.</translation>
+    </message>
+    <message>
+        <source>The join code does not name the host&apos;s device. Ask the host for a new one.</source>
+        <translation>Kode gabung tidak menyebut perangkat host. Minta yang baru kepada host.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>Kode gabung tidak lengkap. Salin lagi, atau minta host untuk kode baru.</translation>
+    </message>
+    <message>
+        <source>The join code does not name a project. Ask the host for a new one.</source>
+        <translation>Kode gabung tidak menyebut proyek. Minta yang baru kepada host.</translation>
+    </message>
+    <message>
+        <source>This is not a server code. It starts with &quot;qbserver1~&quot; and is printed by the sync server&apos;s install script.</source>
+        <translation>Ini bukan kode server. Kode server diawali &quot;qbserver1~&quot; dan dicetak oleh skrip instalasi server sinkronisasi.</translation>
+    </message>
+    <message>
+        <source>The server code names no valid server address.</source>
+        <translation>Kode server tidak menyebut alamat server yang valid.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s key fingerprint is not valid.</source>
+        <translation>Sidik jari kunci pada kode server tidak valid.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s secret is not valid.</source>
+        <translation>Rahasia pada kode server tidak valid.</translation>
+    </message>
+    <message>
+        <source>No sync server is set.</source>
+        <translation>Server sinkronisasi belum diatur.</translation>
+    </message>
+    <message>
+        <source>The server&apos;s secret could not be kept in the key store: %1</source>
+        <translation>Rahasia server tidak dapat disimpan di key store: %1</translation>
     </message>
 </context>
 <context>
