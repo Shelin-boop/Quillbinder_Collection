@@ -1,8 +1,8 @@
-state: running
-system: all
-job: R1 release RC1 (0.101.0 rc1)
-branch: all/r1-rc1
-chat: 2026-12-08 02:17
-started: 2026-12-08 02:19
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: R1 step 1-2 done: all/r1-rc1 bc411e2 (version 0.101.0 rc1, translations, manual ch. 21); CI running; next: system tests, audit, release
+note: R1 ended 2026-12-08 15:08; RC1 0.101.0 released from main ad8536d; main 6aeeeeb
