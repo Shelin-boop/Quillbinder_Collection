@@ -5,4 +5,4 @@ branch: all/r1-rc1
 chat: 2026-12-08 02:17
 started: 2026-12-08 02:19
 paused:
-note: release session R1
+note: R1 step 1-2 done: all/r1-rc1 bc411e2 (version 0.101.0 rc1, translations, manual ch. 21); CI running; next: system tests, audit, release
