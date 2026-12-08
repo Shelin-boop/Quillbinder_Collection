@@ -87,6 +87,29 @@
     </message>
 </context>
 <context>
+    <name>JoinLinks</name>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>No se pudo escribir %1.</translation>
+    </message>
+    <message>
+        <source>Android did not take the link handler.</source>
+        <translation>Android no aceptó el controlador de enlaces.</translation>
+    </message>
+    <message>
+        <source>The registry entries could not be written.</source>
+        <translation>No se pudieron escribir las entradas del registro.</translation>
+    </message>
+    <message>
+        <source>Opens Quillbinder&apos;s invitation links in the Join window</source>
+        <translation>Abre los enlaces de invitación de Quillbinder en la ventana para unirse</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>No se pudo quitar %1.</translation>
+    </message>
+</context>
+<context>
     <name>LiveSync</name>
     <message>
         <source>Not shared</source>
@@ -185,6 +208,110 @@
     <message>
         <source>Last successful backup: %1</source>
         <translation>Última copia de seguridad correcta: %1</translation>
+    </message>
+    <message>
+        <source>the sync server</source>
+        <translation>el servidor de sincronización</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1).</source>
+        <translation>Conectado al servidor de sincronización (%1).</translation>
+    </message>
+    <message>
+        <source>Connecting to the sync server (%1)...</source>
+        <translation>Conectando con el servidor de sincronización (%1)...</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not show the key fingerprint of its server code. Paste the server code again; if it is the right one, something between this device and the server is not what it claims to be.</source>
+        <translation>El servidor de sincronización (%1) no muestra la huella digital de la clave de su código de servidor. Pega de nuevo el código de servidor; si es el correcto, algo entre este dispositivo y el servidor no es lo que dice ser.</translation>
+    </message>
+    <message>
+        <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
+        <translation>El certificado del servidor de sincronización (%1) no es válido para su nombre. Pega su código de servidor, que contiene la huella digital de la clave.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
+        <translation>El servidor de sincronización (%1) rechazó este dispositivo: no hay ningún secreto configurado. Pega el código de servidor que mostró su script de instalación.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused the secret. Paste the server code again.</source>
+        <translation>El servidor de sincronización (%1) rechazó el secreto. Pega de nuevo el código de servidor.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
+        <translation>El servidor de sincronización (%1) no responde. Comprueba la dirección y la conexión a internet de este dispositivo.</translation>
+    </message>
+    <message>
+        <source>The server at %1 is not a sync server this program knows.</source>
+        <translation>El servidor en %1 no es un servidor de sincronización que este programa conozca.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) is not reachable now.</source>
+        <translation>El servidor de sincronización (%1) no está disponible ahora.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet syncs only over a direct connection between the devices; the sync server only finds them and never carries project data.</source>
+        <translation>Live Sync por internet solo sincroniza mediante una conexión directa entre los dispositivos; el servidor de sincronización solo los encuentra y nunca transporta datos del proyecto.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; could be made, so this device does not sync with it now. Your changes are kept and go out once the devices are connected.</source>
+        <translation>No se pudo establecer una conexión directa con «%1», así que este dispositivo no se sincroniza ahora con él. Tus cambios se conservan y se envían cuando los dispositivos estén conectados.</translation>
+    </message>
+    <message>
+        <source>What this device knows</source>
+        <translation>Lo que sabe este dispositivo</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet is off.</source>
+        <translation>Live Sync por internet está desactivado.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: none known yet.</source>
+        <translation>Direcciones de este dispositivo: ninguna conocida aún.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: %1</source>
+        <translation>Direcciones de este dispositivo: %1</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv4 address.</source>
+        <translation>Una de ellas es una dirección IPv4 pública.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv4 address.</source>
+        <translation>Ninguna de ellas es una dirección IPv4 pública.</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv6 address.</source>
+        <translation>Una de ellas es una dirección IPv6 pública.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv6 address.</source>
+        <translation>Ninguna de ellas es una dirección IPv6 pública.</translation>
+    </message>
+    <message>
+        <source>This device asks the router to open a port for it (UPnP, PCP or NAT-PMP). Whether the router did is not reported.</source>
+        <translation>Este dispositivo pide al router que le abra un puerto (UPnP, PCP o NAT-PMP). No se informa de si el router lo hizo.</translation>
+    </message>
+    <message>
+        <source>What you can try, on both devices</source>
+        <translation>Qué puedes probar, en ambos dispositivos</translation>
+    </message>
+    <message>
+        <source>Allow devices to open ports in the router by themselves (UPnP or PCP). On many routers this is a setting of the router&apos;s port sharing, for each device or for the whole network.</source>
+        <translation>Permite que los dispositivos abran puertos en el router por sí solos (UPnP o PCP). En muchos routers es un ajuste del uso compartido de puertos del router, por dispositivo o para toda la red.</translation>
+    </message>
+    <message>
+        <source>Turn on IPv6 in the router and on the device, on both sides.</source>
+        <translation>Activa IPv6 en el router y en el dispositivo, en ambos lados.</translation>
+    </message>
+    <message>
+        <source>Public Wi-Fi (hotels, trains, cafes) often blocks direct connections: use another network or a phone&apos;s hotspot. A mobile network may block them too, when the provider shares one address among many customers (CGNAT).</source>
+        <translation>Las redes Wi-Fi públicas (hoteles, trenes, cafeterías) suelen bloquear las conexiones directas: usa otra red o el punto de acceso de un teléfono. Una red móvil también puede bloquearlas, cuando el operador comparte una misma dirección entre muchos clientes (CGNAT).</translation>
+    </message>
+    <message>
+        <source>Otherwise sync in the same local network, or keep the project in a cloud folder.</source>
+        <translation>Si no, sincroniza en la misma red local o guarda el proyecto en una carpeta en la nube.</translation>
     </message>
     <message>
         <source>a document</source>
@@ -338,6 +465,33 @@
     <message>
         <source>Files on This &amp;Tablet…</source>
         <translation>Archivos en esta &amp;tableta…</translation>
+    </message>
+</context>
+<context>
+    <name>MobileScan</name>
+    <message>
+        <source>Scan QR Code</source>
+        <translation>Escanear código QR</translation>
+    </message>
+    <message>
+        <source>This tablet has no camera. Paste the code instead.</source>
+        <translation>Esta tableta no tiene cámara. Pega el código en su lugar.</translation>
+    </message>
+    <message>
+        <source>Hold the QR code of the invitation in front of the camera.</source>
+        <translation>Coloca el código QR de la invitación frente a la cámara.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>The camera cannot be used now. Close this window and paste the code instead.</source>
+        <translation>La cámara no se puede usar ahora. Cierra esta ventana y pega el código en su lugar.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the camera (Android&apos;s settings, Apps, Quillbinder, Permissions). Paste the code instead.</source>
+        <translation>Quillbinder no puede usar la cámara (ajustes de Android, Aplicaciones, Quillbinder, Permisos). Pega el código en su lugar.</translation>
     </message>
 </context>
 <context>
@@ -14176,10 +14330,6 @@ Las fuentes se pueden usar de inmediato; otros programas las ven tras su próxim
         <translation>Barra de iconos</translation>
     </message>
     <message>
-        <source>Icon:</source>
-        <translation>Icono:</translation>
-    </message>
-    <message>
         <source>Give the selected documents the icon “%1”</source>
         <translation>Dar a los documentos seleccionados el icono «%1»</translation>
     </message>
@@ -15392,10 +15542,6 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
     <message>
         <source>The profile in use: %1. A click lists the profiles.</source>
         <translation>El perfil en uso: %1. Un clic muestra la lista de perfiles.</translation>
-    </message>
-    <message>
-        <source>Label</source>
-        <translation>Etiqueta</translation>
     </message>
     <message>
         <source>No Label</source>
@@ -17545,6 +17691,73 @@ Se muestra hasta donde se pudo leer y no se puede cambiar, para que su archivo n
     <message>
         <source>Untitled</source>
         <translation>Sin título</translation>
+    </message>
+</context>
+<context>
+    <name>qb::NetStatusIcons</name>
+    <message>
+        <source>Live Sync status</source>
+        <translation>Estado de Live Sync</translation>
+    </message>
+    <message>
+        <source>Offline: sync over the internet is off (File &gt; Options &gt; Live Sync). The local network works as before.</source>
+        <translation>Sin conexión: la sincronización por internet está desactivada (Archivo &gt; Opciones &gt; Live Sync). La red local funciona como antes.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server: sync over the internet works.</source>
+        <translation>Conectado al servidor de sincronización: la sincronización por internet funciona.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1): sync over the internet works.</source>
+        <translation>Conectado al servidor de sincronización (%1): la sincronización por internet funciona.</translation>
+    </message>
+    <message>
+        <source>Offline: no sync server is chosen (File &gt; Options &gt; Live Sync).</source>
+        <translation>Sin conexión: no se ha elegido ningún servidor de sincronización (Archivo &gt; Opciones &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Offline: this device is not online at the sync server (%1) now.</source>
+        <translation>Sin conexión: este dispositivo no está conectado ahora al servidor de sincronización (%1).</translation>
+    </message>
+    <message>
+        <source>No connection now, neither in the local network nor over the internet.</source>
+        <translation>Sin conexión ahora, ni en la red local ni por internet.</translation>
+    </message>
+    <message>
+        <source>WAN: the connection runs over the internet, directly between the devices.</source>
+        <translation>WAN: la conexión pasa por internet, directamente entre los dispositivos.</translation>
+    </message>
+    <message>
+        <source>Local: the connection runs in the local network.</source>
+        <translation>Local: la conexión pasa por la red local.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; 1 other device is connected.</source>
+        <translation>Anfitrión: este dispositivo aloja el proyecto; hay 1 otro dispositivo conectado.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; %1 other devices are connected.</source>
+        <translation>Anfitrión: este dispositivo aloja el proyecto; hay %1 otros dispositivos conectados.</translation>
+    </message>
+    <message>
+        <source>Client: this device works on a copy of the host&apos;s project.</source>
+        <translation>Cliente: este dispositivo trabaja en una copia del proyecto del anfitrión.</translation>
+    </message>
+    <message>
+        <source>Data transfer: changes are on their way.</source>
+        <translation>Transferencia de datos: los cambios están en camino.</translation>
+    </message>
+    <message>
+        <source>Connected: the project is up to date with the other devices.</source>
+        <translation>Conectado: el proyecto está al día con los demás dispositivos.</translation>
+    </message>
+    <message>
+        <source>Not connected: no other device is connected now.</source>
+        <translation>Sin conexión: ningún otro dispositivo está conectado ahora.</translation>
+    </message>
+    <message>
+        <source>Not connected: what you write is kept on this device and sent when the host can be reached.</source>
+        <translation>Sin conexión: lo que escribas se conserva en este dispositivo y se envía cuando se pueda llegar al anfitrión.</translation>
     </message>
 </context>
 <context>
@@ -24189,6 +24402,14 @@ O descargar la versión actual desde la página del proyecto.</translation>
         <translation>El anfitrión ya no está emparejado con este dispositivo.</translation>
     </message>
     <message>
+        <source>The internet key of this device is missing.</source>
+        <translation>Falta la clave de internet de este dispositivo.</translation>
+    </message>
+    <message>
+        <source>This project is not shared or joined on this device.</source>
+        <translation>Este proyecto no está compartido ni unido en este dispositivo.</translation>
+    </message>
+    <message>
         <source>Only the host can change the order.</source>
         <translation>Solo el anfitrión puede cambiar el orden.</translation>
     </message>
@@ -24203,6 +24424,38 @@ O descargar la versión actual desde la página del proyecto.</translation>
     <message>
         <source>The draft is not there any more.</source>
         <translation>El borrador ya no existe.</translation>
+    </message>
+    <message>
+        <source>Only the device that hosts the project can invite another device.</source>
+        <translation>Solo el dispositivo que aloja el proyecto puede invitar a otro dispositivo.</translation>
+    </message>
+    <message>
+        <source>Turn on sync over the internet first (File &gt; Options &gt; Live Sync).</source>
+        <translation>Primero activa la sincronización por internet (Archivo &gt; Opciones &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Choose a sync server first: File &gt; Options &gt; Live Sync, or the project&apos;s own in the inspector&apos;s Live Sync tab.</source>
+        <translation>Primero elige un servidor de sincronización: Archivo &gt; Opciones &gt; Live Sync, o el propio del proyecto en la pestaña Live Sync del inspector.</translation>
+    </message>
+    <message>
+        <source>%1 invitations are open already. Close one, or wait until one runs out.</source>
+        <translation>Ya hay %1 invitaciones abiertas. Cierra una o espera a que caduque alguna.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>El código de unión está incompleto. Cópialo de nuevo o pide uno nuevo al anfitrión.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off.</source>
+        <translation>La sincronización por internet está desactivada.</translation>
+    </message>
+    <message>
+        <source>Another pairing is under way on this device. Try again in a minute.</source>
+        <translation>Hay otro emparejamiento en curso en este dispositivo. Inténtalo de nuevo en un minuto.</translation>
+    </message>
+    <message>
+        <source>The sync server of the join code cannot be used.</source>
+        <translation>No se puede usar el servidor de sincronización del código de unión.</translation>
     </message>
     <message>
         <source>the project is not available</source>
@@ -25115,6 +25368,81 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     </message>
 </context>
 <context>
+    <name>qb::livesync::InviteDialog</name>
+    <message>
+        <source>Invite over the Internet</source>
+        <translation>Invitar por internet</translation>
+    </message>
+    <message>
+        <source>Invite a device to &quot;%1&quot; over the internet. On the other device choose Join a Project... in the Live Sync menu and paste the code or open the link (send it by a message you trust), or scan the QR code with the tablet. The code is good for 10 minutes and for one device; you are asked before the device comes in.</source>
+        <translation>Invita a un dispositivo a «%1» por internet. En el otro dispositivo elige Unirse a un proyecto... en el menú Live Sync y pega el código o abre el enlace (envíalo por un mensaje de confianza), o escanea el código QR con la tableta. El código vale 10 minutos y para un solo dispositivo; se te pregunta antes de que el dispositivo entre.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Join code:</source>
+        <translation>Código de unión:</translation>
+    </message>
+    <message>
+        <source>Link:</source>
+        <translation>Enlace:</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Permitir como editor</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Permitir como lector</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Rechazar</translation>
+    </message>
+    <message>
+        <source>New Code</source>
+        <translation>Código nuevo</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is paired with this device and has its access. Its copy of the project is being made.</source>
+        <translation>«%1» está emparejado con este dispositivo y tiene su acceso. Se está haciendo su copia del proyecto.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; did not join.</source>
+        <translation>«%1» no se unió.</translation>
+    </message>
+    <message>
+        <source>No code is open. New Code makes one.</source>
+        <translation>No hay ningún código abierto. Código nuevo crea uno.</translation>
+    </message>
+    <message>
+        <source>This code has run out. New Code makes another one.</source>
+        <translation>Este código ha caducado. Código nuevo crea otro.</translation>
+    </message>
+    <message>
+        <source>Good for %1:%2 more, for one device.</source>
+        <translation>Válido %1:%2 más, para un solo dispositivo.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; wants to join &quot;%2&quot;. Let it in only if you sent the code to this device.</source>
+        <translation>«%1» quiere unirse a «%2». Déjalo entrar solo si enviaste el código a ese dispositivo.</translation>
+    </message>
+    <message>
+        <source>Letting the device in...</source>
+        <translation>Dejando entrar al dispositivo...</translation>
+    </message>
+    <message>
+        <source>Refused.</source>
+        <translation>Rechazado.</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::JoinDialog</name>
     <message>
         <source>Join a Project</source>
@@ -25133,6 +25461,26 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>Compartido por</translation>
     </message>
     <message>
+        <source>Join with a Code (over the internet)</source>
+        <translation>Unirse con un código (por internet)</translation>
+    </message>
+    <message>
+        <source>The host chooses Invite over the Internet... in the Live Sync menu and sends you the code or the link (or shows the QR code). The code is good for 10 minutes and for one device; the host is asked to let this device in. Joining turns on sync over the internet.</source>
+        <translation>El anfitrión elige Invitar por internet... en el menú Live Sync y te envía el código o el enlace (o muestra el código QR). El código vale 10 minutos y para un solo dispositivo; se pide al anfitrión que deje entrar a este dispositivo. Al unirte se activa la sincronización por internet.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link</source>
+        <translation>Pega el código de unión o el enlace</translation>
+    </message>
+    <message>
+        <source>Scan QR Code...</source>
+        <translation>Escanear código QR...</translation>
+    </message>
+    <message>
+        <source>Join with Code</source>
+        <translation>Unirse con código</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Emparejar un dispositivo...</translation>
     </message>
@@ -25147,6 +25495,10 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     <message>
         <source>Copying the project...</source>
         <translation>Copiando el proyecto...</translation>
+    </message>
+    <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Conectando con el anfitrión a través del servidor de sincronización...</translation>
     </message>
     <message>
         <source>The project is here. Opening it...</source>
@@ -25173,8 +25525,8 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>Primero empareja este dispositivo (Emparejar un dispositivo...); después sus proyectos aparecen aquí.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first.</source>
-        <translation>No se encontró ningún proyecto compartido. Primero empareja el dispositivo que comparte el proyecto.</translation>
+        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
+        <translation>No se encontraron proyectos compartidos. Primero empareja el dispositivo que comparte el proyecto, o únete con un código más abajo.</translation>
     </message>
 </context>
 <context>
@@ -25246,6 +25598,50 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <source>Live Sync is not running.</source>
         <translation>Live Sync no se está ejecutando.</translation>
     </message>
+    <message>
+        <source>The join code is no longer valid: it is good for 10 minutes and for one device. Ask the host for a new invitation.</source>
+        <translation>El código de unión ya no es válido: vale 10 minutos y para un solo dispositivo. Pide una invitación nueva al anfitrión.</translation>
+    </message>
+    <message>
+        <source>The host did not let this device in.</source>
+        <translation>El anfitrión no dejó entrar a este dispositivo.</translation>
+    </message>
+    <message>
+        <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
+        <translation>El dispositivo que respondió no es el que hizo la invitación. No se emparejó nada. Pide una invitación nueva al anfitrión y comprueba que el código venga de él.</translation>
+    </message>
+    <message>
+        <source>No direct connection to the host could be made. Connection Help (File &gt; Options &gt; Live Sync) says what you can try.</source>
+        <translation>No se pudo establecer una conexión directa con el anfitrión. La ayuda de conexión (Archivo &gt; Opciones &gt; Live Sync) explica qué puedes probar.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached through the sync server. Check that the invitation is still open on the host and that both devices are online at the server.</source>
+        <translation>No se pudo llegar al anfitrión a través del servidor de sincronización. Comprueba que la invitación siga abierta en el anfitrión y que ambos dispositivos estén conectados al servidor.</translation>
+    </message>
+    <message>
+        <source>The devices are paired, but the host did not give this device access to the project.</source>
+        <translation>Los dispositivos están emparejados, pero el anfitrión no dio a este dispositivo acceso al proyecto.</translation>
+    </message>
+    <message>
+        <source>The host is pairing with another device right now. Try again in a minute.</source>
+        <translation>El anfitrión se está emparejando ahora con otro dispositivo. Inténtalo de nuevo en un minuto.</translation>
+    </message>
+    <message>
+        <source>The join was canceled.</source>
+        <translation>Se canceló la unión.</translation>
+    </message>
+    <message>
+        <source>The host runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>El anfitrión usa otra versión de Live Sync de Quillbinder. Actualiza ambos dispositivos a la misma versión.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written).</source>
+        <translation>Este dispositivo no pudo conservar el emparejamiento (no se puede escribir en su almacén de claves o en su carpeta de datos).</translation>
+    </message>
+    <message>
+        <source>The join did not finish (%1).</source>
+        <translation>La unión no terminó (%1).</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncPage</name>
@@ -25286,6 +25682,58 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>Quitar</translation>
     </message>
     <message>
+        <source>Over the Internet</source>
+        <translation>Por internet</translation>
+    </message>
+    <message>
+        <source>Sync over the internet (WAN)</source>
+        <translation>Sincronización por internet (WAN)</translation>
+    </message>
+    <message>
+        <source>Devices that are not in the same network find each other through a sync server and then sync over a direct connection. The server never carries project data.</source>
+        <translation>Los dispositivos que no están en la misma red se encuentran a través de un servidor de sincronización y luego sincronizan mediante una conexión directa. El servidor nunca transporta datos del proyecto.</translation>
+    </message>
+    <message>
+        <source>Keep it on after a restart</source>
+        <translation>Mantener activada tras reiniciar</translation>
+    </message>
+    <message>
+        <source>Off: sync over the internet is off again each time the program starts.</source>
+        <translation>Desactivado: la sincronización por internet vuelve a desactivarse cada vez que se inicia el programa.</translation>
+    </message>
+    <message>
+        <source>Sync server:</source>
+        <translation>Servidor de sincronización:</translation>
+    </message>
+    <message>
+        <source>host name or IP address</source>
+        <translation>nombre del servidor o dirección IP</translation>
+    </message>
+    <message>
+        <source>Sync server</source>
+        <translation>Servidor de sincronización</translation>
+    </message>
+    <message>
+        <source>Paste Server Code...</source>
+        <translation>Pegar código de servidor...</translation>
+    </message>
+    <message>
+        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and its secret.</source>
+        <translation>El código de servidor que mostró el script de instalación del servidor de sincronización: contiene la dirección del servidor, la huella digital de su clave y su secreto.</translation>
+    </message>
+    <message>
+        <source>QB official connecting server</source>
+        <translation>Servidor de conexión oficial de QB</translation>
+    </message>
+    <message>
+        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
+        <translation>Aún no hay un servidor de conexión oficial: esta opción apunta al propio dispositivo (127.0.0.1).</translation>
+    </message>
+    <message>
+        <source>Connection Help...</source>
+        <translation>Ayuda de conexión...</translation>
+    </message>
+    <message>
         <source>Connect by Address...</source>
         <translation>Conectar por dirección...</translation>
     </message>
@@ -25314,6 +25762,26 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>¿Quitar «%1»? Pierde de golpe el acceso a todos los proyectos de este dispositivo y tendrá que emparejarse de nuevo para participar.</translation>
     </message>
     <message>
+        <source>Invitation Links</source>
+        <translation>Enlaces de invitación</translation>
+    </message>
+    <message>
+        <source>Should invitation links (quillbinder://join?...) open Quillbinder&apos;s Join window on this device? Nothing joins by itself: you confirm each join. The link handler is removed when you turn sync over the internet off.</source>
+        <translation>¿Deben los enlaces de invitación (quillbinder://join?...) abrir la ventana para unirse de Quillbinder en este dispositivo? Nada se une por sí solo: confirmas cada unión. El controlador de enlaces se quita cuando desactivas la sincronización por internet.</translation>
+    </message>
+    <message>
+        <source>Open Them Here</source>
+        <translation>Abrirlos aquí</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Pegar código de servidor</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>El código de servidor (empieza por «qbserver1~»):</translation>
+    </message>
+    <message>
         <source>No address yet.</source>
         <translation>Aún no hay dirección.</translation>
     </message>
@@ -25340,6 +25808,26 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     <message>
         <source>Nothing to show.</source>
         <translation>Nada que mostrar.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync first.</source>
+        <translation>Primero activa Live Sync.</translation>
+    </message>
+    <message>
+        <source>Off.</source>
+        <translation>Desactivado.</translation>
+    </message>
+    <message>
+        <source>Off. Set a sync server first: paste its server code.</source>
+        <translation>Desactivado. Primero configura un servidor de sincronización: pega su código de servidor.</translation>
+    </message>
+    <message>
+        <source>No sync server is set: paste its server code.</source>
+        <translation>No hay ningún servidor de sincronización configurado: pega su código de servidor.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; the last time.</source>
+        <translation>Sin conexión directa con «%1» la última vez.</translation>
     </message>
     <message>
         <source>Online now</source>
@@ -25385,6 +25873,14 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>Borradores de recuperación...</translation>
     </message>
     <message>
+        <source>Sync Server...</source>
+        <translation>Servidor de sincronización...</translation>
+    </message>
+    <message>
+        <source>Over the internet this project uses the program&apos;s sync server, or a server of its own.</source>
+        <translation>Por internet, este proyecto usa el servidor de sincronización del programa o uno propio.</translation>
+    </message>
+    <message>
         <source>Selected Document</source>
         <translation>Documento seleccionado</translation>
     </message>
@@ -25399,6 +25895,38 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     <message>
         <source>Stop Editing</source>
         <translation>Dejar de editar</translation>
+    </message>
+    <message>
+        <source>The program&apos;s sync server</source>
+        <translation>El servidor de sincronización del programa</translation>
+    </message>
+    <message>
+        <source>A server of its own (paste its server code)</source>
+        <translation>Un servidor propio (pega su código de servidor)</translation>
+    </message>
+    <message>
+        <source>Sync Server</source>
+        <translation>Servidor de sincronización</translation>
+    </message>
+    <message>
+        <source>Over the internet, this project uses:</source>
+        <translation>Por internet, este proyecto usa:</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Pegar código de servidor</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>El código de servidor (empieza por «qbserver1~»):</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: %1 (this project&apos;s own).</source>
+        <translation>Servidor de sincronización por internet: %1 (propio de este proyecto).</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: the program&apos;s.</source>
+        <translation>Servidor de sincronización por internet: el del programa.</translation>
     </message>
     <message>
         <source>This project is not shared.</source>
@@ -25493,6 +26021,10 @@ Estado: %3</translation>
     <message>
         <source>Join a Project...</source>
         <translation>Unirse a un proyecto...</translation>
+    </message>
+    <message>
+        <source>Invite over the Internet...</source>
+        <translation>Invitar por internet...</translation>
     </message>
     <message>
         <source>Request Backup</source>
@@ -25732,6 +26264,30 @@ Estado: %3</translation>
         <translation>El emparejamiento no terminó.</translation>
     </message>
     <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Conectando con el anfitrión a través del servidor de sincronización...</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to let this device in...</source>
+        <translation>Esperando a que el anfitrión deje entrar a este dispositivo...</translation>
+    </message>
+    <message>
+        <source>the host</source>
+        <translation>el anfitrión</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync está desactivado. Primero actívalo en Archivo &gt; Opciones &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet could not be switched on.</source>
+        <translation>No se pudo activar la sincronización por internet.</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync no se está ejecutando.</translation>
+    </message>
+    <message>
         <source>Another program of this device runs Live Sync&apos;s service.</source>
         <translation>Otro programa de este dispositivo ejecuta el servicio de Live Sync.</translation>
     </message>
@@ -25821,6 +26377,17 @@ Estado: %3</translation>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Se acepta esta frase de contraseña.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::WanHelpDialog</name>
+    <message>
+        <source>No Direct Connection</source>
+        <translation>Sin conexión directa</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
     </message>
 </context>
 <context>
@@ -26871,6 +27438,61 @@ Estado: %3</translation>
     <message>
         <source>Delete</source>
         <translation>Borrado</translation>
+    </message>
+</context>
+<context>
+    <name>qb::wan</name>
+    <message>
+        <source>This link is not a whole join link. Ask the host for a new one.</source>
+        <translation>Este enlace no es un enlace de unión completo. Pide uno nuevo al anfitrión.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link that the host&apos;s invitation shows.</source>
+        <translation>Pega el código de unión o el enlace que muestra la invitación del anfitrión.</translation>
+    </message>
+    <message>
+        <source>This is a server code, not a join code. A server code goes into File &gt; Options &gt; Live Sync; the join code comes from the host&apos;s invitation.</source>
+        <translation>Esto es un código de servidor, no un código de unión. Un código de servidor va en Archivo &gt; Opciones &gt; Live Sync; el código de unión viene de la invitación del anfitrión.</translation>
+    </message>
+    <message>
+        <source>This is not a join code. It starts with &quot;qbjoin1~&quot;; the host&apos;s invitation shows it.</source>
+        <translation>Esto no es un código de unión. Empieza por «qbjoin1~»; lo muestra la invitación del anfitrión.</translation>
+    </message>
+    <message>
+        <source>The join code does not name the host&apos;s device. Ask the host for a new one.</source>
+        <translation>El código de unión no indica el dispositivo del anfitrión. Pide uno nuevo al anfitrión.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>El código de unión está incompleto. Cópialo de nuevo o pide uno nuevo al anfitrión.</translation>
+    </message>
+    <message>
+        <source>The join code does not name a project. Ask the host for a new one.</source>
+        <translation>El código de unión no indica ningún proyecto. Pide uno nuevo al anfitrión.</translation>
+    </message>
+    <message>
+        <source>This is not a server code. It starts with &quot;qbserver1~&quot; and is printed by the sync server&apos;s install script.</source>
+        <translation>Esto no es un código de servidor. Empieza por «qbserver1~» y lo muestra el script de instalación del servidor de sincronización.</translation>
+    </message>
+    <message>
+        <source>The server code names no valid server address.</source>
+        <translation>El código de servidor no indica ninguna dirección de servidor válida.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s key fingerprint is not valid.</source>
+        <translation>La huella de la clave del código del servidor no es válida.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s secret is not valid.</source>
+        <translation>El secreto del código del servidor no es válido.</translation>
+    </message>
+    <message>
+        <source>No sync server is set.</source>
+        <translation>No se ha configurado ningún servidor de sincronización.</translation>
+    </message>
+    <message>
+        <source>The server&apos;s secret could not be kept in the key store: %1</source>
+        <translation>No se pudo guardar el secreto del servidor en el almacén de claves: %1</translation>
     </message>
 </context>
 <context>

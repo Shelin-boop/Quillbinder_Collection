@@ -87,6 +87,29 @@
     </message>
 </context>
 <context>
+    <name>JoinLinks</name>
+    <message>
+        <source>%1 could not be written.</source>
+        <translation>Не удалось записать %1.</translation>
+    </message>
+    <message>
+        <source>Android did not take the link handler.</source>
+        <translation>Android не принял обработчик ссылок.</translation>
+    </message>
+    <message>
+        <source>The registry entries could not be written.</source>
+        <translation>Не удалось записать данные в реестр.</translation>
+    </message>
+    <message>
+        <source>Opens Quillbinder&apos;s invitation links in the Join window</source>
+        <translation>Открывает ссылки-приглашения Quillbinder в окне присоединения</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>Не удалось удалить %1.</translation>
+    </message>
+</context>
+<context>
     <name>LiveSync</name>
     <message>
         <source>Not shared</source>
@@ -187,6 +210,110 @@
     <message>
         <source>Last successful backup: %1</source>
         <translation>Последняя успешная резервная копия: %1</translation>
+    </message>
+    <message>
+        <source>the sync server</source>
+        <translation>сервер синхронизации</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1).</source>
+        <translation>В сети на сервере синхронизации (%1).</translation>
+    </message>
+    <message>
+        <source>Connecting to the sync server (%1)...</source>
+        <translation>Подключение к серверу синхронизации (%1)...</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not show the key fingerprint of its server code. Paste the server code again; if it is the right one, something between this device and the server is not what it claims to be.</source>
+        <translation>Сервер синхронизации (%1) не показывает отпечаток ключа из своего кода сервера. Вставьте код сервера снова; если он верный, то что-то между этим устройством и сервером не то, за что себя выдаёт.</translation>
+    </message>
+    <message>
+        <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
+        <translation>Сертификат сервера синхронизации (%1) недействителен для его имени. Вставьте его код сервера, в котором есть отпечаток ключа.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
+        <translation>Сервер синхронизации (%1) отклонил это устройство: секрет не задан. Вставьте код сервера, который вывел его установочный скрипт.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) refused the secret. Paste the server code again.</source>
+        <translation>Сервер синхронизации (%1) отклонил секрет. Вставьте код сервера снова.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) does not answer. Check the address and this device&apos;s internet connection.</source>
+        <translation>Сервер синхронизации (%1) не отвечает. Проверьте адрес и подключение этого устройства к интернету.</translation>
+    </message>
+    <message>
+        <source>The server at %1 is not a sync server this program knows.</source>
+        <translation>Сервер по адресу %1 не является сервером синхронизации, известным программе.</translation>
+    </message>
+    <message>
+        <source>The sync server (%1) is not reachable now.</source>
+        <translation>Сервер синхронизации (%1) сейчас недоступен.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet syncs only over a direct connection between the devices; the sync server only finds them and never carries project data.</source>
+        <translation>Live Sync через интернет синхронизирует только по прямому соединению между устройствами; сервер синхронизации лишь помогает им найти друг друга и никогда не передаёт данные проекта.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; could be made, so this device does not sync with it now. Your changes are kept and go out once the devices are connected.</source>
+        <translation>Не удалось установить прямое соединение с «%1», поэтому это устройство сейчас не синхронизируется с ним. Ваши изменения сохранены и будут отправлены, как только устройства соединятся.</translation>
+    </message>
+    <message>
+        <source>What this device knows</source>
+        <translation>Что известно этому устройству</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet is off.</source>
+        <translation>Live Sync через интернет выключен.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: none known yet.</source>
+        <translation>Адреса этого устройства: пока не известны.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s addresses: %1</source>
+        <translation>Адреса этого устройства: %1</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv4 address.</source>
+        <translation>Один из них — публичный адрес IPv4.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv4 address.</source>
+        <translation>Ни один из них не является публичным адресом IPv4.</translation>
+    </message>
+    <message>
+        <source>One of them is a public IPv6 address.</source>
+        <translation>Один из них — публичный адрес IPv6.</translation>
+    </message>
+    <message>
+        <source>None of them is a public IPv6 address.</source>
+        <translation>Ни один из них не является публичным адресом IPv6.</translation>
+    </message>
+    <message>
+        <source>This device asks the router to open a port for it (UPnP, PCP or NAT-PMP). Whether the router did is not reported.</source>
+        <translation>Это устройство просит роутер открыть для него порт (UPnP, PCP или NAT-PMP). Открыл ли роутер порт, не сообщается.</translation>
+    </message>
+    <message>
+        <source>What you can try, on both devices</source>
+        <translation>Что можно попробовать на обоих устройствах</translation>
+    </message>
+    <message>
+        <source>Allow devices to open ports in the router by themselves (UPnP or PCP). On many routers this is a setting of the router&apos;s port sharing, for each device or for the whole network.</source>
+        <translation>Разрешите устройствам самим открывать порты в роутере (UPnP или PCP). На многих роутерах это настройка проброса портов — для каждого устройства или для всей сети.</translation>
+    </message>
+    <message>
+        <source>Turn on IPv6 in the router and on the device, on both sides.</source>
+        <translation>Включите IPv6 в роутере и на устройстве, с обеих сторон.</translation>
+    </message>
+    <message>
+        <source>Public Wi-Fi (hotels, trains, cafes) often blocks direct connections: use another network or a phone&apos;s hotspot. A mobile network may block them too, when the provider shares one address among many customers (CGNAT).</source>
+        <translation>Публичный Wi-Fi (отели, поезда, кафе) часто блокирует прямые соединения: используйте другую сеть или точку доступа телефона. Мобильная сеть тоже может их блокировать, если оператор выдаёт один адрес многим клиентам (CGNAT).</translation>
+    </message>
+    <message>
+        <source>Otherwise sync in the same local network, or keep the project in a cloud folder.</source>
+        <translation>Иначе синхронизируйтесь в одной локальной сети или храните проект в облачной папке.</translation>
     </message>
     <message>
         <source>a document</source>
@@ -340,6 +467,33 @@
     <message>
         <source>Files on This &amp;Tablet…</source>
         <translation>Файлы на этом &amp;планшете…</translation>
+    </message>
+</context>
+<context>
+    <name>MobileScan</name>
+    <message>
+        <source>Scan QR Code</source>
+        <translation>Сканировать QR-код</translation>
+    </message>
+    <message>
+        <source>This tablet has no camera. Paste the code instead.</source>
+        <translation>На этом планшете нет камеры. Вставьте код вместо этого.</translation>
+    </message>
+    <message>
+        <source>Hold the QR code of the invitation in front of the camera.</source>
+        <translation>Поднесите QR-код приглашения к камере.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>The camera cannot be used now. Close this window and paste the code instead.</source>
+        <translation>Камера сейчас недоступна. Закройте это окно и вставьте код.</translation>
+    </message>
+    <message>
+        <source>Quillbinder may not use the camera (Android&apos;s settings, Apps, Quillbinder, Permissions). Paste the code instead.</source>
+        <translation>Quillbinder не может использовать камеру (настройки Android, Приложения, Quillbinder, Разрешения). Вставьте код.</translation>
     </message>
 </context>
 <context>
@@ -14242,10 +14396,6 @@ The fonts can be used at once; other programs see them after their next start.</
         <translation>Панель значков</translation>
     </message>
     <message>
-        <source>Icon:</source>
-        <translation>Значок:</translation>
-    </message>
-    <message>
         <source>Give the selected documents the icon “%1”</source>
         <translation>Назначить выбранным документам значок «%1»</translation>
     </message>
@@ -15480,10 +15630,6 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
     <message>
         <source>The profile in use: %1. A click lists the profiles.</source>
         <translation>Используемый профиль: %1. Щелчок открывает список профилей.</translation>
-    </message>
-    <message>
-        <source>Label</source>
-        <translation>Метка</translation>
     </message>
     <message>
         <source>No Label</source>
@@ -17643,6 +17789,73 @@ It is shown as far as it could be read, and it cannot be changed, so that its fi
     <message>
         <source>Untitled</source>
         <translation>Без названия</translation>
+    </message>
+</context>
+<context>
+    <name>qb::NetStatusIcons</name>
+    <message>
+        <source>Live Sync status</source>
+        <translation>Состояние Live Sync</translation>
+    </message>
+    <message>
+        <source>Offline: sync over the internet is off (File &gt; Options &gt; Live Sync). The local network works as before.</source>
+        <translation>Не в сети: синхронизация через интернет выключена (Файл &gt; Параметры &gt; Live Sync). Локальная сеть работает как раньше.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server: sync over the internet works.</source>
+        <translation>В сети на сервере синхронизации: синхронизация через интернет работает.</translation>
+    </message>
+    <message>
+        <source>Online at the sync server (%1): sync over the internet works.</source>
+        <translation>В сети на сервере синхронизации (%1): синхронизация через интернет работает.</translation>
+    </message>
+    <message>
+        <source>Offline: no sync server is chosen (File &gt; Options &gt; Live Sync).</source>
+        <translation>Не в сети: сервер синхронизации не выбран (Файл &gt; Параметры &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Offline: this device is not online at the sync server (%1) now.</source>
+        <translation>Не в сети: это устройство сейчас не подключено к серверу синхронизации (%1).</translation>
+    </message>
+    <message>
+        <source>No connection now, neither in the local network nor over the internet.</source>
+        <translation>Сейчас нет соединения ни в локальной сети, ни через интернет.</translation>
+    </message>
+    <message>
+        <source>WAN: the connection runs over the internet, directly between the devices.</source>
+        <translation>WAN: соединение идёт через интернет, напрямую между устройствами.</translation>
+    </message>
+    <message>
+        <source>Local: the connection runs in the local network.</source>
+        <translation>Локально: соединение идёт в локальной сети.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; 1 other device is connected.</source>
+        <translation>Хост: это устройство является хостом проекта; подключено 1 другое устройство.</translation>
+    </message>
+    <message>
+        <source>Host: this device hosts the project; %1 other devices are connected.</source>
+        <translation>Хост: это устройство является хостом проекта; подключено других устройств: %1.</translation>
+    </message>
+    <message>
+        <source>Client: this device works on a copy of the host&apos;s project.</source>
+        <translation>Клиент: это устройство работает с копией проекта хоста.</translation>
+    </message>
+    <message>
+        <source>Data transfer: changes are on their way.</source>
+        <translation>Передача данных: изменения в пути.</translation>
+    </message>
+    <message>
+        <source>Connected: the project is up to date with the other devices.</source>
+        <translation>Есть соединение: проект актуален на других устройствах.</translation>
+    </message>
+    <message>
+        <source>Not connected: no other device is connected now.</source>
+        <translation>Нет соединения: другие устройства сейчас не подключены.</translation>
+    </message>
+    <message>
+        <source>Not connected: what you write is kept on this device and sent when the host can be reached.</source>
+        <translation>Нет соединения: то, что вы пишете, хранится на этом устройстве и будет отправлено, когда хост станет доступен.</translation>
     </message>
 </context>
 <context>
@@ -24315,6 +24528,14 @@ Or download the current version from the project&apos;s page.</source>
         <translation>Хост больше не сопряжён с этим устройством.</translation>
     </message>
     <message>
+        <source>The internet key of this device is missing.</source>
+        <translation>Ключ этого устройства для интернета отсутствует.</translation>
+    </message>
+    <message>
+        <source>This project is not shared or joined on this device.</source>
+        <translation>Этот проект на этом устройстве не общий и не присоединён.</translation>
+    </message>
+    <message>
         <source>Only the host can change the order.</source>
         <translation>Менять порядок может только хост.</translation>
     </message>
@@ -24329,6 +24550,38 @@ Or download the current version from the project&apos;s page.</source>
     <message>
         <source>The draft is not there any more.</source>
         <translation>Черновика больше нет.</translation>
+    </message>
+    <message>
+        <source>Only the device that hosts the project can invite another device.</source>
+        <translation>Пригласить другое устройство может только устройство, которое является хостом проекта.</translation>
+    </message>
+    <message>
+        <source>Turn on sync over the internet first (File &gt; Options &gt; Live Sync).</source>
+        <translation>Сначала включите синхронизацию через интернет (Файл &gt; Параметры &gt; Live Sync).</translation>
+    </message>
+    <message>
+        <source>Choose a sync server first: File &gt; Options &gt; Live Sync, or the project&apos;s own in the inspector&apos;s Live Sync tab.</source>
+        <translation>Сначала выберите сервер синхронизации: Файл &gt; Параметры &gt; Live Sync или собственный сервер проекта на вкладке Live Sync в инспекторе.</translation>
+    </message>
+    <message>
+        <source>%1 invitations are open already. Close one, or wait until one runs out.</source>
+        <translation>Уже открыто приглашений: %1. Закройте одно или подождите, пока одно не истечёт.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>Код присоединения неполный. Скопируйте его снова или попросите у хоста новый.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet is off.</source>
+        <translation>Синхронизация через интернет выключена.</translation>
+    </message>
+    <message>
+        <source>Another pairing is under way on this device. Try again in a minute.</source>
+        <translation>На этом устройстве уже идёт другое сопряжение. Повторите попытку через минуту.</translation>
+    </message>
+    <message>
+        <source>The sync server of the join code cannot be used.</source>
+        <translation>Сервер синхронизации из кода присоединения нельзя использовать.</translation>
     </message>
     <message>
         <source>the project is not available</source>
@@ -25242,6 +25495,81 @@ It is not opened from here. If you trust it, open it yourself from your file man
     </message>
 </context>
 <context>
+    <name>qb::livesync::InviteDialog</name>
+    <message>
+        <source>Invite over the Internet</source>
+        <translation>Приглашение через интернет</translation>
+    </message>
+    <message>
+        <source>Invite a device to &quot;%1&quot; over the internet. On the other device choose Join a Project... in the Live Sync menu and paste the code or open the link (send it by a message you trust), or scan the QR code with the tablet. The code is good for 10 minutes and for one device; you are asked before the device comes in.</source>
+        <translation>Пригласите устройство в проект «%1» через интернет. На другом устройстве выберите в меню Live Sync пункт «Присоединиться к проекту...» и вставьте код или откройте ссылку (отправьте её в надёжном сообщении), либо отсканируйте QR-код планшетом. Код действует 10 минут и для одного устройства; перед подключением устройства вас спросят.</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Join code:</source>
+        <translation>Код присоединения:</translation>
+    </message>
+    <message>
+        <source>Link:</source>
+        <translation>Ссылка:</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Разрешить как редактору</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Разрешить как читателю</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Отклонить</translation>
+    </message>
+    <message>
+        <source>New Code</source>
+        <translation>Новый код</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; is paired with this device and has its access. Its copy of the project is being made.</source>
+        <translation>Устройство «%1» сопряжено с этим устройством и получило доступ. Создаётся его копия проекта.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; did not join.</source>
+        <translation>Устройство «%1» не присоединилось.</translation>
+    </message>
+    <message>
+        <source>No code is open. New Code makes one.</source>
+        <translation>Нет открытого кода. «Новый код» создаёт его.</translation>
+    </message>
+    <message>
+        <source>This code has run out. New Code makes another one.</source>
+        <translation>Срок действия этого кода истёк. «Новый код» создаёт другой.</translation>
+    </message>
+    <message>
+        <source>Good for %1:%2 more, for one device.</source>
+        <translation>Действует ещё %1:%2, для одного устройства.</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; wants to join &quot;%2&quot;. Let it in only if you sent the code to this device.</source>
+        <translation>Устройство «%1» хочет присоединиться к проекту «%2». Впустите его, только если вы сами отправили код этому устройству.</translation>
+    </message>
+    <message>
+        <source>Letting the device in...</source>
+        <translation>Устройство впускается...</translation>
+    </message>
+    <message>
+        <source>Refused.</source>
+        <translation>Отклонено.</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::JoinDialog</name>
     <message>
         <source>Join a Project</source>
@@ -25260,6 +25588,26 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Делится</translation>
     </message>
     <message>
+        <source>Join with a Code (over the internet)</source>
+        <translation>Присоединение по коду (через интернет)</translation>
+    </message>
+    <message>
+        <source>The host chooses Invite over the Internet... in the Live Sync menu and sends you the code or the link (or shows the QR code). The code is good for 10 minutes and for one device; the host is asked to let this device in. Joining turns on sync over the internet.</source>
+        <translation>Хост выбирает в меню Live Sync пункт «Пригласить через интернет...» и присылает вам код или ссылку (или показывает QR-код). Код действует 10 минут и для одного устройства; хост должен разрешить этому устройству подключиться. При присоединении включается синхронизация через интернет.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link</source>
+        <translation>Вставьте код присоединения или ссылку</translation>
+    </message>
+    <message>
+        <source>Scan QR Code...</source>
+        <translation>Сканировать QR-код...</translation>
+    </message>
+    <message>
+        <source>Join with Code</source>
+        <translation>Присоединиться по коду</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Сопрячь устройство...</translation>
     </message>
@@ -25274,6 +25622,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
     <message>
         <source>Copying the project...</source>
         <translation>Копирование проекта...</translation>
+    </message>
+    <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Подключение к хосту через сервер синхронизации...</translation>
     </message>
     <message>
         <source>The project is here. Opening it...</source>
@@ -25300,8 +25652,8 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Сначала сопрягите это устройство (Сопрячь устройство...); тогда его проекты появятся здесь.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first.</source>
-        <translation>Общих проектов не найдено. Сначала сопрягите устройство, которое делится проектом.</translation>
+        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
+        <translation>Общих проектов не найдено. Сначала сопрягите устройство, которое делится проектом, или присоединитесь по коду ниже.</translation>
     </message>
 </context>
 <context>
@@ -25373,6 +25725,50 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <source>Live Sync is not running.</source>
         <translation>Live Sync не запущен.</translation>
     </message>
+    <message>
+        <source>The join code is no longer valid: it is good for 10 minutes and for one device. Ask the host for a new invitation.</source>
+        <translation>Код присоединения больше не действует: он действует 10 минут и для одного устройства. Попросите у хоста новое приглашение.</translation>
+    </message>
+    <message>
+        <source>The host did not let this device in.</source>
+        <translation>Хост не пустил это устройство.</translation>
+    </message>
+    <message>
+        <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
+        <translation>Ответило не то устройство, которое создало приглашение. Ничего не сопряжено. Попросите у хоста новое приглашение и проверьте, что код пришёл от него.</translation>
+    </message>
+    <message>
+        <source>No direct connection to the host could be made. Connection Help (File &gt; Options &gt; Live Sync) says what you can try.</source>
+        <translation>Не удалось установить прямое соединение с хостом. В справке по подключению (Файл &gt; Параметры &gt; Live Sync) сказано, что можно попробовать.</translation>
+    </message>
+    <message>
+        <source>The host could not be reached through the sync server. Check that the invitation is still open on the host and that both devices are online at the server.</source>
+        <translation>Не удалось связаться с хостом через сервер синхронизации. Проверьте, что приглашение на хосте ещё открыто и что оба устройства в сети на сервере.</translation>
+    </message>
+    <message>
+        <source>The devices are paired, but the host did not give this device access to the project.</source>
+        <translation>Устройства сопряжены, но хост не дал этому устройству доступ к проекту.</translation>
+    </message>
+    <message>
+        <source>The host is pairing with another device right now. Try again in a minute.</source>
+        <translation>Хост сейчас сопрягается с другим устройством. Повторите попытку через минуту.</translation>
+    </message>
+    <message>
+        <source>The join was canceled.</source>
+        <translation>Присоединение отменено.</translation>
+    </message>
+    <message>
+        <source>The host runs another version of Quillbinder&apos;s Live Sync. Update both devices to the same version.</source>
+        <translation>На хосте работает другая версия Live Sync от Quillbinder. Обновите оба устройства до одной версии.</translation>
+    </message>
+    <message>
+        <source>This device could not keep the pairing (its key store or data folder cannot be written).</source>
+        <translation>Это устройство не смогло сохранить сопряжение (в его хранилище ключей или папку данных нельзя записать).</translation>
+    </message>
+    <message>
+        <source>The join did not finish (%1).</source>
+        <translation>Присоединение не завершено (%1).</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncPage</name>
@@ -25413,6 +25809,58 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Удалить</translation>
     </message>
     <message>
+        <source>Over the Internet</source>
+        <translation>Через интернет</translation>
+    </message>
+    <message>
+        <source>Sync over the internet (WAN)</source>
+        <translation>Синхронизация через интернет (WAN)</translation>
+    </message>
+    <message>
+        <source>Devices that are not in the same network find each other through a sync server and then sync over a direct connection. The server never carries project data.</source>
+        <translation>Устройства, которые не находятся в одной сети, находят друг друга через сервер синхронизации, а затем синхронизируются по прямому соединению. Сервер никогда не передаёт данные проекта.</translation>
+    </message>
+    <message>
+        <source>Keep it on after a restart</source>
+        <translation>Оставлять включённой после перезапуска</translation>
+    </message>
+    <message>
+        <source>Off: sync over the internet is off again each time the program starts.</source>
+        <translation>Выключено: синхронизация через интернет снова выключается при каждом запуске программы.</translation>
+    </message>
+    <message>
+        <source>Sync server:</source>
+        <translation>Сервер синхронизации:</translation>
+    </message>
+    <message>
+        <source>host name or IP address</source>
+        <translation>имя хоста или IP-адрес</translation>
+    </message>
+    <message>
+        <source>Sync server</source>
+        <translation>Сервер синхронизации</translation>
+    </message>
+    <message>
+        <source>Paste Server Code...</source>
+        <translation>Вставить код сервера...</translation>
+    </message>
+    <message>
+        <source>The server code that the sync server&apos;s install script printed: it holds the server&apos;s address, its key fingerprint and its secret.</source>
+        <translation>Код сервера, который вывел установочный скрипт сервера синхронизации: в нём адрес сервера, отпечаток его ключа и его секрет.</translation>
+    </message>
+    <message>
+        <source>QB official connecting server</source>
+        <translation>Официальный сервер соединения QB</translation>
+    </message>
+    <message>
+        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
+        <translation>Официального сервера соединения пока нет: этот выбор указывает на само это устройство (127.0.0.1).</translation>
+    </message>
+    <message>
+        <source>Connection Help...</source>
+        <translation>Справка по подключению...</translation>
+    </message>
+    <message>
         <source>Connect by Address...</source>
         <translation>Подключиться по адресу...</translation>
     </message>
@@ -25441,6 +25889,26 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Удалить «%1»? Оно сразу потеряет доступ ко всем проектам этого устройства, и для участия его придётся сопрячь заново.</translation>
     </message>
     <message>
+        <source>Invitation Links</source>
+        <translation>Ссылки-приглашения</translation>
+    </message>
+    <message>
+        <source>Should invitation links (quillbinder://join?...) open Quillbinder&apos;s Join window on this device? Nothing joins by itself: you confirm each join. The link handler is removed when you turn sync over the internet off.</source>
+        <translation>Открывать ли ссылки-приглашения (quillbinder://join?...) в окне присоединения Quillbinder на этом устройстве? Само ничего не присоединяется: каждое присоединение вы подтверждаете. Обработчик ссылок удаляется, когда вы выключаете синхронизацию через интернет.</translation>
+    </message>
+    <message>
+        <source>Open Them Here</source>
+        <translation>Открывать здесь</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Вставка кода сервера</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>Код сервера (он начинается с «qbserver1~»):</translation>
+    </message>
+    <message>
         <source>No address yet.</source>
         <translation>Адреса пока нет.</translation>
     </message>
@@ -25467,6 +25935,26 @@ It is not opened from here. If you trust it, open it yourself from your file man
     <message>
         <source>Nothing to show.</source>
         <translation>Показывать нечего.</translation>
+    </message>
+    <message>
+        <source>Turn on Live Sync first.</source>
+        <translation>Сначала включите Live Sync.</translation>
+    </message>
+    <message>
+        <source>Off.</source>
+        <translation>Выключено.</translation>
+    </message>
+    <message>
+        <source>Off. Set a sync server first: paste its server code.</source>
+        <translation>Выключено. Сначала задайте сервер синхронизации: вставьте его код сервера.</translation>
+    </message>
+    <message>
+        <source>No sync server is set: paste its server code.</source>
+        <translation>Сервер синхронизации не задан: вставьте его код сервера.</translation>
+    </message>
+    <message>
+        <source>No direct connection to &quot;%1&quot; the last time.</source>
+        <translation>В прошлый раз не удалось установить прямое соединение с «%1».</translation>
     </message>
     <message>
         <source>Online now</source>
@@ -25512,6 +26000,14 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Черновики восстановления...</translation>
     </message>
     <message>
+        <source>Sync Server...</source>
+        <translation>Сервер синхронизации...</translation>
+    </message>
+    <message>
+        <source>Over the internet this project uses the program&apos;s sync server, or a server of its own.</source>
+        <translation>Через интернет этот проект использует сервер синхронизации программы или собственный сервер.</translation>
+    </message>
+    <message>
         <source>Selected Document</source>
         <translation>Выбранный документ</translation>
     </message>
@@ -25526,6 +26022,38 @@ It is not opened from here. If you trust it, open it yourself from your file man
     <message>
         <source>Stop Editing</source>
         <translation>Закончить редактирование</translation>
+    </message>
+    <message>
+        <source>The program&apos;s sync server</source>
+        <translation>Сервер синхронизации программы</translation>
+    </message>
+    <message>
+        <source>A server of its own (paste its server code)</source>
+        <translation>Собственный сервер (вставьте его код сервера)</translation>
+    </message>
+    <message>
+        <source>Sync Server</source>
+        <translation>Сервер синхронизации</translation>
+    </message>
+    <message>
+        <source>Over the internet, this project uses:</source>
+        <translation>Через интернет этот проект использует:</translation>
+    </message>
+    <message>
+        <source>Paste Server Code</source>
+        <translation>Вставка кода сервера</translation>
+    </message>
+    <message>
+        <source>The server code (it starts with &quot;qbserver1~&quot;):</source>
+        <translation>Код сервера (он начинается с «qbserver1~»):</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: %1 (this project&apos;s own).</source>
+        <translation>Сервер синхронизации через интернет: %1 (собственный для этого проекта).</translation>
+    </message>
+    <message>
+        <source>Sync server over the internet: the program&apos;s.</source>
+        <translation>Сервер синхронизации через интернет: сервер программы.</translation>
     </message>
     <message>
         <source>This project is not shared.</source>
@@ -25621,6 +26149,10 @@ State: %3</source>
     <message>
         <source>Join a Project...</source>
         <translation>Присоединиться к проекту...</translation>
+    </message>
+    <message>
+        <source>Invite over the Internet...</source>
+        <translation>Пригласить через интернет...</translation>
     </message>
     <message>
         <source>Request Backup</source>
@@ -25861,6 +26393,30 @@ State: %3</source>
         <translation>Сопряжение не завершено.</translation>
     </message>
     <message>
+        <source>Connecting to the host through the sync server...</source>
+        <translation>Подключение к хосту через сервер синхронизации...</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to let this device in...</source>
+        <translation>Ожидание, пока хост впустит это устройство...</translation>
+    </message>
+    <message>
+        <source>the host</source>
+        <translation>хост</translation>
+    </message>
+    <message>
+        <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
+        <translation>Live Sync выключен. Сначала включите его в разделе Файл &gt; Параметры &gt; Live Sync.</translation>
+    </message>
+    <message>
+        <source>Sync over the internet could not be switched on.</source>
+        <translation>Не удалось включить синхронизацию через интернет.</translation>
+    </message>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync не запущен.</translation>
+    </message>
+    <message>
         <source>Another program of this device runs Live Sync&apos;s service.</source>
         <translation>Службу Live Sync этого устройства запустила другая программа.</translation>
     </message>
@@ -25950,6 +26506,17 @@ State: %3</source>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Эта парольная фраза принята.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::livesync::WanHelpDialog</name>
+    <message>
+        <source>No Direct Connection</source>
+        <translation>Нет прямого соединения</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
     </message>
 </context>
 <context>
@@ -27003,6 +27570,61 @@ State: %3</source>
     <message>
         <source>Delete</source>
         <translation>Удаление</translation>
+    </message>
+</context>
+<context>
+    <name>qb::wan</name>
+    <message>
+        <source>This link is not a whole join link. Ask the host for a new one.</source>
+        <translation>Эта ссылка неполная. Попросите у хоста новую.</translation>
+    </message>
+    <message>
+        <source>Paste the join code or the link that the host&apos;s invitation shows.</source>
+        <translation>Вставьте код присоединения или ссылку из приглашения хоста.</translation>
+    </message>
+    <message>
+        <source>This is a server code, not a join code. A server code goes into File &gt; Options &gt; Live Sync; the join code comes from the host&apos;s invitation.</source>
+        <translation>Это код сервера, а не код присоединения. Код сервера вводится в Файл &gt; Параметры &gt; Live Sync; код присоединения приходит из приглашения хоста.</translation>
+    </message>
+    <message>
+        <source>This is not a join code. It starts with &quot;qbjoin1~&quot;; the host&apos;s invitation shows it.</source>
+        <translation>Это не код присоединения. Он начинается с «qbjoin1~»; его показывает приглашение хоста.</translation>
+    </message>
+    <message>
+        <source>The join code does not name the host&apos;s device. Ask the host for a new one.</source>
+        <translation>В коде присоединения не указано устройство хоста. Попросите у хоста новый.</translation>
+    </message>
+    <message>
+        <source>The join code is not whole. Copy it again, or ask the host for a new one.</source>
+        <translation>Код присоединения неполный. Скопируйте его снова или попросите у хоста новый.</translation>
+    </message>
+    <message>
+        <source>The join code does not name a project. Ask the host for a new one.</source>
+        <translation>В коде присоединения не указан проект. Попросите у хоста новый.</translation>
+    </message>
+    <message>
+        <source>This is not a server code. It starts with &quot;qbserver1~&quot; and is printed by the sync server&apos;s install script.</source>
+        <translation>Это не код сервера. Он начинается с «qbserver1~» и выводится установочным скриптом сервера синхронизации.</translation>
+    </message>
+    <message>
+        <source>The server code names no valid server address.</source>
+        <translation>В коде сервера нет допустимого адреса сервера.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s key fingerprint is not valid.</source>
+        <translation>Отпечаток ключа в коде сервера недействителен.</translation>
+    </message>
+    <message>
+        <source>The server code&apos;s secret is not valid.</source>
+        <translation>Секрет в коде сервера недействителен.</translation>
+    </message>
+    <message>
+        <source>No sync server is set.</source>
+        <translation>Сервер синхронизации не задан.</translation>
+    </message>
+    <message>
+        <source>The server&apos;s secret could not be kept in the key store: %1</source>
+        <translation>Не удалось сохранить секрет сервера в хранилище ключей: %1</translation>
     </message>
 </context>
 <context>
