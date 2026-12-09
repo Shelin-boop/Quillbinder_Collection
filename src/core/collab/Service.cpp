@@ -228,6 +228,8 @@ Service::Service(const Config &config, QObject *parent)
         });
     });
     connect(&m_pairWindow, &net::PairingWindow::closed, this, [this] {
+        if (m_discovery)
+            m_discovery->setEager(false);
         m_pairId.clear();
         refreshAnnouncedId();
     });
@@ -284,9 +286,14 @@ bool Service::start(QString *error)
     }
     if (m_cfg.discovery) {
         m_discovery.reset(Discovery::createUdp());
-        if (m_discovery && m_discovery->start() && m_server)
-            refreshAnnouncedId();
         if (m_discovery) {
+            connect(m_discovery.get(), &Discovery::restarted, this, [this] {
+                m_announcedKey.clear(); // (announced again, at the addresses there are now)
+                refreshAnnouncedId();
+            });
+            m_discovery->startAndKeep(); // (item 179: also when the network comes later, or changes)
+            if (m_discovery->running() && m_server)
+                refreshAnnouncedId();
             connect(m_discovery.get(), &Discovery::peerFound, this, &Service::discoveredChanged);
             connect(m_discovery.get(), &Discovery::peerChanged, this, &Service::discoveredChanged);
             connect(m_discovery.get(), &Discovery::peerLost, this, &Service::discoveredChanged);
@@ -449,11 +456,33 @@ static void sealLiveSyncFiles(const QString &folder)
     }
 }
 
-// the files Live Sync keeps in a hosted folder for one project's authority
-static void removeAuthorityFiles(const QString &folder)
+// the files Live Sync keeps in a hosted folder for one sharing of the project: its authority, its state and log, and this
+// device's own copy state. Item 183: a new sharing has a new id, and any one of these files left by the sharing before (or put
+// back by a sync program) made it impossible. Protective snapshots and recovery drafts stay.
+static void removeSharingFiles(const QString &folder)
 {
-    for (const char *n : {"/livesync/authority.json", "/livesync/membership.json", "/livesync-local/ledger.json"})
+    for (const char *n : {"/livesync/authority.json", "/livesync/membership.json", "/livesync/state.json", "/livesync/hashes.json",
+                          "/livesync/job-pending.json", "/livesync/backup-state.json", "/livesync-local/ledger.json",
+                          "/livesync-local/loopback.json", "/livesync-local/hashes.json", "/livesync-replica.json"})
         QFile::remove(folder + QLatin1String(n));
+    for (const char *n : {"/livesync/log", "/livesync/incoming"})
+        QDir(folder + QLatin1String(n)).removeRecursively();
+}
+
+// before a folder is shared anew: what an earlier sharing left there goes; changes that were never confirmed are kept as recovery
+// drafts
+static void makeReadyToShare(const QString &folder)
+{
+    const vault::Scope scope(folder); // (an encrypted project's files are read through the keys)
+    if (QDir(folder + QStringLiteral("/livesync-local")).exists()) {
+        Outbox ob(folder + QStringLiteral("/livesync-local"));
+        if (ob.load()) {
+            const QList<OutboxEntry> pending = ob.pending();
+            for (const OutboxEntry &e : pending)
+                ob.toDraft(e.opId, Service::tr("Sharing ended before the host confirmed it"));
+        }
+    }
+    removeSharingFiles(folder);
 }
 
 static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs)
@@ -1233,12 +1262,13 @@ QString Service::shareProject(const QString &folder, QString *error)
     QString why;
     if (!m_registry->upsert(e, &why))
         return fail(why);
+    makeReadyToShare(dir);
     startHost(e);
     Proj *p = m_projects.value(e.uuid);
     if (!p || !p->host) {
         const QString reason = p ? p->problem : QStringLiteral("unknown");
         stopProject(e.uuid, true);
-        removeAuthorityFiles(dir);
+        removeSharingFiles(dir);
         return fail(reason);
     }
     return e.uuid;
@@ -1264,7 +1294,7 @@ bool Service::stopSharing(const QString &uuid, QString *error)
         p->client->pendingToDrafts(tr("Sharing ended before the host confirmed it"));
     stopProject(uuid, false);
     if (host)
-        removeAuthorityFiles(e.folder);
+        removeSharingFiles(e.folder);
     // the entry stays, marked, so that the folder is never taken for a copy of a project that is shared elsewhere
     e.stopped = true;
     if (host)
@@ -2208,19 +2238,20 @@ void Service::meshFrame(Proj *p, const QString &device, const Frame &f)
 
 // ---------------------------------------------------------------- Live Sync over the internet (1.0, card N3)
 
-WanServer Service::serverOf(const Proj *p) const
+WanServer Service::serverOf(const Proj *p, bool toConnect) const
 {
     if (p && !p->entry.wanHost.isEmpty()) {
         WanServer s;
         s.host = p->entry.wanHost;
         s.pin = p->entry.wanPin;
-        s.secret = m_wanCfg.secretFor ? m_wanCfg.secretFor(s.host) : QString();
+        if (toConnect) // (item 198: what only shows or checks never asks the key store)
+            s.secret = m_wanCfg.secretFor ? m_wanCfg.secretFor(s.host) : QString();
         return s;
     }
     return m_wanCfg.server;
 }
 
-WanServer Service::serverFor(const QString &uuid) const { return serverOf(m_projects.value(uuid)); }
+WanServer Service::serverFor(const QString &uuid) const { return serverOf(m_projects.value(uuid), false); }
 
 QString Service::hostLinkAddress(const QString &uuid) const
 {
@@ -2233,7 +2264,7 @@ void Service::addWanTarget(const Proj *p, const QString &device, QList<std::pair
     if (m_cfg.wanOnly) // (a suite: as if the devices were in two networks)
         where.removeIf([](const std::pair<QString, quint16> &a) { return !isWanAddress(a.first); });
     where.removeIf([this](const std::pair<QString, quint16> &a) { return isWanAddress(a.first) && !m_wan; });
-    if (!m_wan || !serverOf(p).isSet())
+    if (!m_wan || !serverOf(p, false).isSet())
         return;
     QString id = m_wanIds.value(device);
     if (id.isEmpty() && p && !p->entry.host && p->entry.hostDeviceId == device)
@@ -2885,6 +2916,8 @@ bool Service::openPairing(QString *why)
     if (!m_pairWindow.open(why))
         return false;
     m_pairId = net::DeviceIdentity::newDiscoveryKey().toHex();
+    if (m_discovery)
+        m_discovery->setEager(true); // (item 179; until the window closes)
     refreshAnnouncedId();
     return true;
 }
@@ -3265,7 +3298,7 @@ QJsonObject Service::netJson(const QString &uuid) const
     const Proj *p = m_projects.value(uuid);
     const WanState w = wanState();
     o.insert(QStringLiteral("wan"), w.on);
-    const WanServer server = serverOf(p);
+    const WanServer server = serverOf(p, false);
     bool online = false;
     if (m_wan && server.isSet())
         if (wan::Endpoint *e = m_wan->made(server))

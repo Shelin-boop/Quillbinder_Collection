@@ -87,6 +87,9 @@ public:
     virtual void send(const QByteArray &packet) = 0;
     // The IPv4 addresses of this device on the interfaces in use (what an announcement carries).
     virtual QList<QHostAddress> localAddresses() const = 0;
+    // The network interfaces are not those this transport started with (a Wi-Fi that came up later, another network): it
+    // has to be started again (item 179).
+    virtual bool stale() const { return false; }
 signals:
     void datagram(const QByteArray &packet, const QHostAddress &from);
 };
@@ -96,6 +99,10 @@ struct UdpOptions {
     QHostAddress group = QHostAddress(QStringLiteral("224.0.0.251"));
     bool includeLoopback = false;   // tests: the loopback interface counts as multicast-capable
     bool onlyLoopback = false;      // tests: use the loopback interface and no other
+    // item 179: every packet goes out a second time as a broadcast of the local network to this UDP port, for networks whose
+    // router or access point does not pass multicast on between its devices; 0: not. (Not used with another group or port.)
+    quint16 broadcastPort = 50573;
+    bool broadcasts() const { return broadcastPort != 0 && port == 5353 && !onlyLoopback; }
 };
 
 // UDP on the multicast group, one receiving socket (shared address) and one send per interface that is up, not
@@ -109,6 +116,7 @@ public:
     void stop() override;
     void send(const QByteArray &packet) override;
     QList<QHostAddress> localAddresses() const override;
+    bool stale() const override;
     int interfaceCount() const;
 
 private:

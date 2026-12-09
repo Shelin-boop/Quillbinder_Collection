@@ -272,7 +272,11 @@ QString wanSecretEntry(const QString &host);
 QString wanSecret(const QString &host);    // "" = none kept
 bool setWanSecret(const QString &host, const QString &secret, QString *error = nullptr);
 // the program's server with its pin and secret ("" host when none is set)
+// the server's address and key fingerprint, for every display and check: never asks the key store (item 198: a wallet that is
+// locked asked for its password when the options opened)
 collab::WanServer programWanServer();
+// the same with the server's secret from the key store: only for connecting
+collab::WanServer programWanServerToConnect();
 // takes a server code (the field becomes its host, the fingerprint and the secret are kept); false with a sentence
 bool applyServerCode(const QString &code, QString *why = nullptr);
 // called once when the program starts: WAN off unless it is to stay on after a restart

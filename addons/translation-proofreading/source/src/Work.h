@@ -10,14 +10,31 @@
 
 #include <QHash>
 #include <QList>
+#include <QMutex>
 #include <QString>
 #include <QStringList>
 
 #include <functional>
+#include <memory>
 
 namespace tp {
 
 enum class Task { Proofread, Translate };
+
+// 2.1 (item 200): what the model wrote for each sentence, kept while the panel is open: a sentence that did not change since
+// the last run is not worked on again at every pause in typing. It holds for one model with one set of settings (`key`); any
+// other starts it empty. In memory only: the panel drops it when it closes.
+struct ResultCache {
+    static constexpr int kMost = 5000; // sentences
+    // the entries of `key` (others are dropped first)
+    QHash<QString, QString> entries(const QString &key);
+    void add(const QString &key, const QString &modelInput, const QString &raw);
+
+private:
+    QMutex m_mutex;
+    QString m_key;
+    QHash<QString, QString> m_raw;
+};
 
 // Everything a job needs, copied in the main thread (the worker reads no widget and no setting).
 struct Request {
@@ -37,6 +54,7 @@ struct Request {
     EngineInterface *engine = nullptr;
     QString slot = QStringLiteral("main");       // the one slot: one model is in use at a time
     QStringList notes;                           // notes the panel adds to the result (a rule could not be applied ...)
+    std::shared_ptr<ResultCache> cache;          // the panel's kept results (none: every sentence goes to the model)
 };
 
 // One sentence (or a few) of the text: what the writer wrote, what the model got, what it wrote.

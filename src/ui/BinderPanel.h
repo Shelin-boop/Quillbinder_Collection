@@ -12,6 +12,7 @@
 #include <QWidget>
 #include <functional>
 
+class QHBoxLayout;
 class QLineEdit;
 class QStackedWidget;
 class QToolButton;
@@ -174,6 +175,8 @@ public:
     void flash(BinderItem *item);
     void editTitle(BinderItem *item);
     void setFooterMenus(QMenu *addMenu, QMenu *gearMenu);
+    // Live Sync's button and status icons, between the buttons and the settings button (items 177 and 178)
+    void setFooterWidget(QWidget *w);
     // 0.92.0: the fixed mind map (the pin on its row, and a slim bar above the footer with the item's title and
     // "Release" while one is fixed); the panel only shows it, the main window keeps it
     void setFixedMindMap(BinderItem *item);
@@ -253,6 +256,7 @@ private:
     QWidget *m_collectionsBar = nullptr;
     QToolButton *m_addButton = nullptr;
     QToolButton *m_folderButton = nullptr;
+    QHBoxLayout *m_footerLayout = nullptr;
     QToolButton *m_gearButton = nullptr;
     QWidget *m_fixedBar = nullptr;      // 0.92.0
     MessageLine *m_messages = nullptr;  // 0.94.0

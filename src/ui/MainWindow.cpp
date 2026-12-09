@@ -713,6 +713,21 @@ MainWindow::MainWindow()
     // and the freeze watchdog fed meanwhile
     // (one handler for the program: the last window made sets it; it holds the window weakly, since a window can go
     // before the next backup)
+    // item 193 (0.102.0): an unencrypted work file of an encrypted backup that could not be removed is named
+    backup::setPlainLeftHandler([self = QPointer<MainWindow>(this)](const QStringList &files) {
+        if (!self || QB_TEST_ENV_SET("QB_NO_DIALOGS"))
+            return;
+        auto *box = new QMessageBox(QMessageBox::Warning, MainWindow::tr("Back Up"),
+                                    MainWindow::tr("%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the "
+                                                   "project's content readable for anyone who can use this computer. Please delete them by hand:\n\n%1",
+                                                   nullptr, int(files.size()))
+                                        .arg(files.join(QLatin1Char('\n'))),
+                                    QMessageBox::Ok, self.data());
+        box->setObjectName(QStringLiteral("backupPlainLeft"));
+        box->setAttribute(Qt::WA_DeleteOnClose);
+        box->setModal(false);
+        box->show();
+    });
     backup::setProgressHandler([self = QPointer<MainWindow>(this)](const QString &what, qint64 done, qint64 total, bool *stop) {
         static QPointer<QProgressDialog> dlg;
         static QElapsedTimer since;
@@ -1153,7 +1168,7 @@ void MainWindow::createActions()
                     adoptProject(std::move(p), true);
             });
     // File > Save As (0.93.0: in place of the menu Project Format) and the copies of File > Export
-    connect(act(QStringLiteral("saveAs"), tr("Save &As…"), QStringLiteral("document-save-as"),
+    connect(act(QStringLiteral("saveAs"), tr("Save &As…"), QStringLiteral("qb-save-as"), // (blue, item 182)
                 QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S)),
             &QAction::triggered, this, withProject([this] { saveProjectAs(); }));
     a[QStringLiteral("saveAs")]->setToolTip(
@@ -1170,7 +1185,7 @@ void MainWindow::createActions()
                 closeProject();
                 showStartDialog(true);
             });
-    connect(act(QStringLiteral("save"), tr("&Save"), QStringLiteral("document-save"), QKeySequence::Save),
+    connect(act(QStringLiteral("save"), tr("&Save"), QStringLiteral("qb-save"), QKeySequence::Save),
             &QAction::triggered, this, withProject([this] { manualSave(); }));
     connect(act(QStringLiteral("saveTemplate"), tr("Save as &Template…")), &QAction::triggered, this, withProject([this] {
         bool ok = false;
@@ -3308,9 +3323,12 @@ bool MainWindow::openProject(const QString &path)
     if (scrivener::isScrivenerPath(path) || !ScrivenerImporter::findScrivx(path).isEmpty())
         return openScrivenerProject(path);
     const QString file = Project::resolveProjectFile(path);
-    if (file.isEmpty()) {
-        QMessageBox::warning(this, tr("Open Project"), tr("No project was found at\n%1").arg(path));
-        AppSettings::instance().removeRecent(path);
+    if (file.isEmpty() || !QFileInfo::exists(file)) {
+        // item 190: a project on a drive that is not connected stays in the list of recent projects
+        QMessageBox::warning(this, tr("Open Project"),
+                             tr("No project was found at\n%1").arg(QDir::toNativeSeparators(path)) + QLatin1String("\n\n")
+                                 + tr("If it is on a drive that is not connected, connect the drive and try again. File > New Project > "
+                                      "Recent Projects can look for it elsewhere or take it off the list."));
         return false;
     }
     if (m_project && QFileInfo(m_project->indexPath()) == QFileInfo(file))

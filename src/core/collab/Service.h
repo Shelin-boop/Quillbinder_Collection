@@ -344,7 +344,7 @@ private:
     // where a device can be reached over the internet, added to a list of addresses to knock at (WAN on only), and only
     // those when the suite's switch says so
     void addWanTarget(const Proj *p, const QString &device, QList<std::pair<QString, quint16>> &where) const;
-    WanServer serverOf(const Proj *p) const;
+    WanServer serverOf(const Proj *p, bool toConnect = true) const; // toConnect: with the secret from the key store
     void syncWanServers();
     void startWan();
     void noteNoDirect(const QString &device, const QString &code);

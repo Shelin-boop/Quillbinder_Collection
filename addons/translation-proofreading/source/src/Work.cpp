@@ -529,11 +529,37 @@ bool settleUnit(Unit &u, const QString &raw, const Request &r, bool check, QStri
     return kept;
 }
 
+QHash<QString, QString> ResultCache::entries(const QString &key)
+{
+    QMutexLocker l(&m_mutex);
+    if (m_key != key) {
+        m_key = key;
+        m_raw.clear();
+    }
+    return m_raw;
+}
+
+void ResultCache::add(const QString &key, const QString &modelInput, const QString &raw)
+{
+    QMutexLocker l(&m_mutex);
+    if (m_key == key && m_raw.size() < kMost)
+        m_raw.insert(modelInput, raw);
+}
+
+// everything that decides what the model writes for a sentence
+static QString cacheKeyOf(const Request &r, const RunOptions &o)
+{
+    return QStringList{r.model.id, r.model.dir, r.from, r.to, QString::number(int(r.task)), r.style, r.tone, QString::number(o.beam),
+                       QString::number(int(o.banDashes)), o.prefix, o.system, o.examples.join(QChar(0x1e))}
+        .join(QChar(0x1f));
+}
+
 Outcome runRequest(const Request &request, const CancelFlag &cancel, const Report &report)
 {
     const Request r = resolveRequest(request);
     Outcome out;
     out.request = r;
+    out.request.cache.reset(); // (what the panel keeps of the run holds no results of earlier ones)
     out.notes = r.notes;
     QString word;
     if (wordsOnly(r.text, &word))
@@ -542,11 +568,6 @@ Outcome runRequest(const Request &request, const CancelFlag &cancel, const Repor
     QElapsedTimer clock;
     clock.start();
     QString error;
-    if (!prepareModel(r, cancel, report, &error)) {
-        out.cancelled = cancel && cancel->load();
-        out.error = error;
-        return out;
-    }
     const bool proofread = r.task == Task::Proofread;
     const QString outLang = proofread ? r.from : r.to;
     const Rules rules = rulesFor(r, outLang);
@@ -563,42 +584,68 @@ Outcome runRequest(const Request &request, const CancelFlag &cancel, const Repor
     if (dashes)
         out.notes << (dashes == 1 ? tr("1 dash replaced by a comma (rule: no em-dashes).")
                                   : tr("%1 dashes replaced (rule: no em-dashes).").arg(dashes));
-    QStringList texts;
-    for (const Unit &u : std::as_const(out.units))
-        texts << u.modelInput;
     RunOptions o = optionsFor(r);
     o.cancel = cancel.get();
-    const int total = int(texts.size());
-    if (report)
-        report(tr("Working: %1 of %2 sentences...").arg(0).arg(total), 0, total);
-    const QStringList results = r.engine->run(
-        r.slot, texts, o,
-        [&](int done, int all) {
-            if (report)
-                report(tr("Working: %1 of %2 sentences...").arg(done).arg(all), done, all);
-            return !(cancel && cancel->load());
-        },
-        &error);
-    out.sentToModel = total;
+    // item 200: the sentences that did not change since the last run keep what the model wrote for them then
+    const QString cacheKey = r.cache ? cacheKeyOf(r, o) : QString();
+    const QHash<QString, QString> kept = r.cache ? r.cache->entries(cacheKey) : QHash<QString, QString>();
+    QStringList raws, texts;
+    QList<int> at; // which sentence each text for the model is
+    for (int i = 0; i < out.units.size(); ++i) {
+        const QString &in = out.units.at(i).modelInput;
+        raws << kept.value(in);
+        if (raws.last().isEmpty()) {
+            texts << in;
+            at << i;
+        }
+    }
+    const int total = int(out.units.size()), before = total - int(texts.size());
+    if (!texts.isEmpty()) {
+        if (!prepareModel(r, cancel, report, &error)) {
+            out.cancelled = cancel && cancel->load();
+            out.error = error;
+            return out;
+        }
+        if (report)
+            report(tr("Working: %1 of %2 sentences...").arg(before).arg(total), before, total);
+        const QStringList results = r.engine->run(
+            r.slot, texts, o,
+            [&](int done, int) {
+                if (report)
+                    report(tr("Working: %1 of %2 sentences...").arg(before + done).arg(total), before + done, total);
+                return !(cancel && cancel->load());
+            },
+            &error);
+        if (results.size() == texts.size() || (cancel && cancel->load()))
+            for (int i = 0; i < int(qMin(results.size(), texts.size())); ++i) {
+                raws[at.at(i)] = results.at(i);
+                // (a sentence that a stop cut off is not kept)
+                if (r.cache && error.isEmpty() && !results.at(i).isEmpty() && !(cancel && cancel->load()))
+                    r.cache->add(cacheKey, texts.at(i), results.at(i));
+            }
+        else if (error.isEmpty())
+            error = tr("no result");
+    }
+    out.sentToModel = int(texts.size());
     out.seconds = clock.elapsed() / 1000.0;
     out.cancelled = cancel && cancel->load();
-    if (!error.isEmpty() || (results.size() != texts.size() && !out.cancelled)) {
-        out.error = error.isEmpty() ? tr("no result") : error;
+    if (!error.isEmpty()) {
+        out.error = error;
         return out;
     }
-    int kept = 0;
+    int asWritten = 0;
     for (int i = 0; i < out.units.size(); ++i) {
-        QString raw = results.value(i);
+        QString raw = raws.at(i);
         if (raw.isEmpty())   // stopped before this sentence
             raw = out.units.at(i).modelInput;
         if (settleUnit(out.units[i], raw, r, true, &out.notes))
-            ++kept;
+            ++asWritten;
     }
-    if (kept)
-        out.notes << (kept == 1 ? tr("1 sentence kept as you wrote it: the model's version did not look right (point at the "
+    if (asWritten)
+        out.notes << (asWritten == 1 ? tr("1 sentence kept as you wrote it: the model's version did not look right (point at the "
                                      "sentence to see what it wrote).")
                                 : tr("%1 sentences kept as you wrote them: the model's versions did not look right (point at a "
-                                     "sentence to see what it wrote).").arg(kept));
+                                     "sentence to see what it wrote).").arg(asWritten));
     out.ok = true;
     return out;
 }

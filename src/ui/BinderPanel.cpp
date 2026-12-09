@@ -890,6 +890,7 @@ BinderPanel::BinderPanel(QWidget *parent) : QWidget(parent)
     m_folderButton->setToolTip(tr("New folder (Alt+Shift+N)"));
     m_folderButton->setAutoRaise(true);
     fl->addWidget(m_folderButton);
+    m_footerLayout = fl;
     fl->addStretch(1);
     m_gearButton = new QToolButton(footer);
     m_gearButton->setIcon(icons::action(QStringLiteral("configure")));
@@ -1363,6 +1364,16 @@ void BinderPanel::editTitle(BinderItem *item)
     const QModelIndex idx = m_project->model()->indexFor(item);
     m_tree->setCurrentIndex(idx);
     m_tree->edit(idx);
+}
+
+void BinderPanel::setFooterWidget(QWidget *w)
+{
+    if (!w || m_footerLayout->indexOf(w) >= 0)
+        return;
+    const bool hidden = w->isHidden();
+    w->setParent(m_footerLayout->parentWidget());
+    m_footerLayout->insertWidget(m_footerLayout->indexOf(m_folderButton) + 1, w);
+    w->setVisible(!hidden);
 }
 
 void BinderPanel::setFooterMenus(QMenu *addMenu, QMenu *gearMenu)

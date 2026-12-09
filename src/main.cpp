@@ -6,6 +6,7 @@
 #include "ui/FirstStartDialog.h"
 #include "ui/FullInstallWindow.h"
 #include "core/Addons.h"
+#include "core/Backup.h"
 #include "core/AsrCheck.h"
 #include "core/CrashGuard.h"
 #include "core/Launcher.h"
@@ -624,6 +625,7 @@ int main(int argc, char **argv)
         if (!joinLinkArg.isEmpty()) // (once the window is shown: the Join window filled in)
             QTimer::singleShot(500, &w, [] { emit qb::joinlink::Notifier::instance().linkOpened(); });
         w.showStartNotice();
+        qb::backup::sweepLeftovers(); // item 193: what a crash left of a backup (an encrypted one's content is plain there)
         w.showEmergencyNotice(); // 0.65.0 (audit F07): the last end could not save
         if (!previous.isEmpty() && !QB_TEST_ENV_SET("QB_NO_DIALOGS")
             && qb::showPreviousEnds(&w, previous, reopening))

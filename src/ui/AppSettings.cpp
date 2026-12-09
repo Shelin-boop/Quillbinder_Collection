@@ -494,6 +494,21 @@ void AppSettings::load()
         s.setValue(QStringLiteral("themesOff0940"), true);
         s.setValue(QStringLiteral("hidden"), toolbarHidden);
     }
+    // 0.102.0 (item 182): Save and Save As beside the trash can, once, also in a main toolbar the writer arranged (an empty
+    // list is the standard set, which has them)
+    if (!s.value(QStringLiteral("saveButtons1020")).toBool()) {
+        QStringList &main = toolbarList(int(toolbars::Bar::Main));
+        if (!main.isEmpty()) {
+            for (const QString &id : {QStringLiteral("save"), QStringLiteral("saveAs")}) {
+                if (main.contains(id))
+                    continue;
+                const qsizetype at = main.indexOf(QStringLiteral("trash"));
+                main.insert(at < 0 ? main.size() : at, id);
+            }
+            s.setValue(QLatin1String("bar-") + toolbars::barKey(toolbars::Bar::Main), main);
+        }
+        s.setValue(QStringLiteral("saveButtons1020"), true);
+    }
     toolbarExtraShown = s.value(QStringLiteral("extraShown")).toStringList();
     toolbarIconSize = qBound(16, s.value(QStringLiteral("iconSize"), toolbarIconSize).toInt(), 48);
     toolbarStyle = s.value(QStringLiteral("style"), toolbarStyle).toString();

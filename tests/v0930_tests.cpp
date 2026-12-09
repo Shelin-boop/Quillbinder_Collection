@@ -594,13 +594,19 @@ static void saving(const QString &W)
               out.left(800));
     }
     {
-        // M2: EBADF, EACCES and EPERM count as "cannot sync", not as a drive error
+        // item 187 (0.102.0; before: M2, "cannot sync"): EBADF, EACCES and EPERM on a drive that synced its folders
+        // before are an error like any other: not "saved" ...
         for (int e : {EBADF, EACCES, EPERM}) {
             const QString file = make(QStringLiteral("Errno%1").arg(e));
             const QString folder = QFileInfo(file).absolutePath();
             const QString out = runChild(file, folder, QStringLiteral("dirsync-err"), true, false, false, QString(), e);
-            check(out.contains(QLatin1String("saved=1")) && out.contains(QLatin1String("journal=0")) && out.contains(QLatin1String("unsaved=0")),
-                  QStringLiteral("a folder sync answered with error %1 is \"cannot sync\", no failure").arg(e), out.left(400));
+            check(out.contains(QLatin1String("saved=0")) && !out.contains(QLatin1String("unsaved=0")),
+                  QStringLiteral("a folder sync that is answered with error %1 after it worked: not counted as saved").arg(e), out.left(400));
+            // ... but a drive that answers so from the opening on cannot sync folders: its saves are no failure
+            const QString file2 = make(QStringLiteral("ErrnoFromStart%1").arg(e));
+            const QString out2 = runChild(file2, QFileInfo(file2).absolutePath(), QStringLiteral("dirsync-err"), false, false, false, QString(), e);
+            check(out2.contains(QLatin1String("saved=1")) && out2.contains(QLatin1String("journal=0")) && out2.contains(QLatin1String("unsaved=0")),
+                  QStringLiteral("a drive that answers a folder sync with error %1 already at the opening is remembered: no failure").arg(e), out2.left(400));
         }
         // N2: Project::create probes the file system too (the fault is on from the start)
         const QString parent = W + QStringLiteral("/created");

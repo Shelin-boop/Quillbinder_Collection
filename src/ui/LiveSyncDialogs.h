@@ -5,6 +5,7 @@
 #include "ui/LiveSyncControl.h"
 
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QPointer>
 
 #include <functional>
@@ -57,7 +58,16 @@ private:
     void refreshList();
     void refreshState();
     void finished(bool ok, const QString &text);
+    void tick();
+    void renewWindow();
+    void refreshHint();
+    void hideEvent(QHideEvent *e) override;
     QLabel *m_state = nullptr;
+    QLabel *m_hint = nullptr;   // what to do when nothing is found (item 179)
+    QElapsedTimer m_shown;
+    bool m_findable = false;    // this device is to be found while the window is open
+    bool m_answered = false;    // paired: the result stays to be read
+    int m_renewals = 0;
     QListWidget *m_list = nullptr;
     QPushButton *m_openWindow = nullptr;
     QPushButton *m_pair = nullptr;

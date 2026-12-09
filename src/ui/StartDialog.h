@@ -30,6 +30,8 @@ public:
 private:
     void fillTemplates(const QString &category);
     void updateDescription();
+    void updateCreate();
+    void locateRecent();
 
     QListWidget *m_categories;
     QListWidget *m_templates;
@@ -37,7 +39,9 @@ private:
     QLineEdit *m_name;
     QLineEdit *m_location;
     QComboBox *m_format = nullptr;
-    QPushButton *m_create;
+    QPushButton *m_create = nullptr;
+    QLabel *m_hint = nullptr;         // why Create is off (item 192)
+    QWidget *m_missingRow = nullptr;  // Locate... and Remove from List, for a recent project that is not there (item 190)
     QList<templates::Info> m_all;
     Action m_action = Action::None;
     QString m_openPath;

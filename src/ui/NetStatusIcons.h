@@ -1,6 +1,6 @@
 #pragma once
-// 1.0 (card N4, item 164): Live Sync's status icons at the bottom right of the first editor's footer (also in the small
-// Android interface and in composition mode). Four small marks, each with a shape of its own and a color (never the color
+// 1.0 (card N4, item 164): Live Sync's status icons, in the binder's footer beside the Live Sync button (with the binder
+// hidden at the left of the first editor's footer, in composition mode at the bottom left; item 177). Four small marks, each with a shape of its own and a color (never the color
 // alone), and a tooltip that says it in words:
 //   1. Online / Offline: online at the sync server (over the internet), or not (sync over the internet off, or the server
 //      not reached)
@@ -12,6 +12,7 @@
 // service's W_NET messages (ServiceClient::netState).
 #include "ui/LiveSyncControl.h"
 
+#include <QPointer>
 #include <QWidget>
 #include <functional>
 
@@ -37,6 +38,11 @@ public:
     QString tipOf(int mark) const;
     int markCount() const;
     QSize sizeHint() const override;
+    // a dark field behind the marks (composition mode)
+    void setBackdrop(bool on);
+
+signals:
+    void sizeChanged(); // other marks are shown than before
 
 protected:
     void paintEvent(QPaintEvent *e) override;
@@ -44,10 +50,14 @@ protected:
 
 private:
     int markAt(const QPoint &pos) const;
+    void follow();
     std::function<livesync::LiveSyncControl::NetState()> m_source;
     livesync::LiveSyncControl::NetState m_state;
     QString m_uuid;
     bool m_allowed = true;
+    bool m_backdrop = false;
+    int m_shown = -1;
+    QPointer<livesync::LiveSyncControl> m_control; // the one the icons hear
     QTimer *m_anim = nullptr;
     int m_phase = 0;
 };

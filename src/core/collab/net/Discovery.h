@@ -36,6 +36,12 @@ public:
     // Opens the transport, takes the multicast lock (Android) and starts looking: a query now, then after 1, 2, 4 ...
     // up to 60 seconds. False (error) when no interface can do multicast; the manual address still works then.
     bool start(QString *error = nullptr);
+    // item 179: the same, and when there is no network yet (or it changes later) it tries again by itself every 5 s:
+    // restarted() tells each time that the search runs anew.
+    void startAndKeep();
+    // item 179: while the writer waits for a device (a pairing window is open): looks and announces every 3 s, so that a
+    // packet that a Wi-Fi network lost does not cost a minute
+    void setEager(bool on);
     // Says goodbye if published, closes everything, releases the lock.
     void stop();
     bool running() const { return m_running; }
@@ -67,8 +73,13 @@ signals:
     void peerFound(const qb::collab::mdns::PeerInfo &peer);
     void peerChanged(const qb::collab::mdns::PeerInfo &peer);   // port, addresses or the pairing flag changed
     void peerLost(const QString &id);
+    void restarted();
 
 private:
+    void restart();
+    bool m_keep = false;
+    bool m_eager = false;
+    QTimer *m_watchTimer = nullptr;
     struct Entry {
         mdns::PeerInfo info;
         bool havePtr = false, haveSrv = false;

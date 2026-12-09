@@ -1,11 +1,12 @@
 #pragma once
-// Live Sync's part of a main window (0.99.0, work package 7): the toolbar button with its menu, the inspector tab, the
-// binder's marks and the bars above the editor, all driven by the program's StatusModel (through liveSyncControl()).
+// Live Sync's part of a main window (0.99.0, work package 7): the button with its menu and the status icons (since 0.102.0
+// in the binder's footer, items 177 and 178), the inspector tab, the binder's marks and the bars above the editor, all
+// driven by the program's StatusModel (through liveSyncControl()).
 // With Live Sync off, none of them shows: the button and the tab are hidden, the bars are empty, no mark is painted.
 //
 // How the main window uses it (work package 5):
 //   auto *ls = new livesync::LiveSyncUi(this);            // once, in the constructor
-//   ls->installToolbarButton(m_toolbar);                  // the button (hidden while Live Sync is off)
+//   ls->attachFooter(m_binder, m_panes[0]);               // the button and the icons (hidden while Live Sync is off)
 //   ls->installInspectorTab(m_inspector);                 // the tab (hidden while off)
 //   ls->attachBinder(m_binder);                           // the marks of the rows
 //   layout->insertWidget(..., ls->bars());                // above the editor area; hidden when it has nothing to say
@@ -18,19 +19,17 @@
 #include <QObject>
 #include <QAction>
 #include <QPointer>
-#include <QToolBar>
 #include <QToolButton>
+#include <QWidget>
 
-class QAction;
 class QMenu;
-class QToolBar;
-class QToolButton;
-class QWidget;
 
 namespace qb {
 
 class BinderPanel;
+class EditorPane;
 class Inspector;
+class NetStatusIcons;
 class Project;
 
 namespace livesync {
@@ -41,6 +40,31 @@ class LiveSyncTab;
 // the button's icon for a state: a shape and a color (never the color alone)
 QIcon stateIcon(collab::ShareState state, const QColor &ink, int side = 24);
 
+// The Live Sync button and the status icons side by side, for a footer. Where there is too little room (a narrow binder)
+// the button shows its icon without the word.
+class LiveSyncPlace : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit LiveSyncPlace(QWidget *parent);
+    QToolButton *button() const { return m_button; }
+    NetStatusIcons *icons() const { return m_icons; }
+    // the button's word or the icons changed: the room is measured again
+    void measure();
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+
+protected:
+    void resizeEvent(QResizeEvent *e) override;
+
+private:
+    void arrange();
+    int iconsWidth() const;
+    QToolButton *m_button;
+    NetStatusIcons *m_icons;
+    QSize m_full, m_small; // the button's sizes with and without its word
+};
+
 class LiveSyncUi : public QObject
 {
     Q_OBJECT
@@ -48,9 +72,11 @@ public:
     explicit LiveSyncUi(QWidget *window);
     ~LiveSyncUi() override;
 
-    // adds the button at the end of the bar; the returned action shows and hides it
-    void syncToolbarButton();
-    QAction *installToolbarButton(QToolBar *bar);
+    // the button with its menu and the status icons: in the binder's footer, and while the binder is hidden at the left
+    // end of the editor's footer
+    void attachFooter(BinderPanel *binder, EditorPane *pane);
+    LiveSyncPlace *place() const { return m_place; }
+    NetStatusIcons *netIcons() const;
     void installInspectorTab(Inspector *inspector);
     void attachBinder(BinderPanel *binder);
     QWidget *bars() const;
@@ -63,7 +89,7 @@ public:
     // Live Sync is on (the button, the tab and the marks show)
     bool active() const;
 
-    QToolButton *button() const { return m_button; }
+    QToolButton *button() const;
     QMenu *menu() const { return m_menu; }
     LiveSyncTab *tab() const;
     LiveSyncBars *barsWidget() const;
@@ -76,7 +102,11 @@ signals:
 public slots:
     void refresh();
 
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override;
+
 private:
+    void updatePlace();
     void refreshButton();
     void refreshMenu();
     void refreshMarks();
@@ -85,9 +115,9 @@ private:
     QPointer<Project> m_project;
     QString m_docId;
     bool m_marked = false;   // the binder shows our marks
-    QPointer<QToolButton> m_button;
-    QPointer<QAction> m_buttonAction;
-    QPointer<QToolBar> m_bar;
+    QPointer<LiveSyncPlace> m_place; // (the window may delete it first)
+    QPointer<BinderPanel> m_footerBinder;
+    QPointer<EditorPane> m_footerPane;
     QMenu *m_menu = nullptr;
     QAction *m_share = nullptr;
     QAction *m_join = nullptr;

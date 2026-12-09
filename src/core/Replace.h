@@ -40,6 +40,13 @@ struct ReplaceResult {
     // 0.81.1 (audit of 0.81.0, F-01): documents that may hold a match but were left as they are, because their file
     // cannot be read (it is never written over)
     QStringList skipped;
+    // item 186: documents left as they are because the snapshot promised before the change could not be taken, with the
+    // first reason
+    QStringList noSnapshot;
+    QString snapshotError;
+    // item 188: the run was stopped after `looked` of `all` documents (what it changed until then stays)
+    bool stopped = false;
+    int looked = 0, all = 0;
     int total() const { return titles + texts + notes + synopses + custom + comments; }
 };
 

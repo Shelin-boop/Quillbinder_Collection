@@ -26,6 +26,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
+#include <QLockFile>
+#include <QMutex>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -317,23 +319,133 @@ void noteTarget(const QString &work, const QString &dir)
     safesave::writeFile(note, text);
 }
 
-// What a backup left that was cut off while it was packed (a crash, the power): removed once it is an hour old (a
-// younger one may be the backup of another window into the same folder, still running).
-void sweepWork(const QString &work)
+// Item 193 (0.102.0): while an encrypted backup is made or restored, its content lies unencrypted in the work folder.
+// The folder is the writer's alone; each such file has a lock file beside it ("<file>.lock", naming the process), so
+// that what a crash left is told from what another window is working on, and goes at the next start; every removal is
+// checked, and a file that cannot be removed is named to the writer (never passed over).
+QMutex g_plainLeftLock; // (a backup's worker thread)
+QStringList g_plainLeft;
+
+bool removePlain(const QString &path)
+{
+    if (!QFile::exists(path) || QFile::remove(path) || !QFile::exists(path))
+        return true;
+    QFile f(path); // (a file that cannot be removed but can be written keeps no text)
+    const bool emptied = f.open(QIODevice::ReadWrite) && f.resize(0);
+    f.close();
+    if (emptied)
+        return true;
+    QMutexLocker lock(&g_plainLeftLock);
+    const QString shown = QDir::toNativeSeparators(path);
+    if (!g_plainLeft.contains(shown))
+        g_plainLeft << shown;
+    return false;
+}
+
+std::function<void(const QStringList &)> &plainLeftHandler()
+{
+    static std::function<void(const QStringList &)> h;
+    return h;
+}
+
+// tells the window about the files that stayed (in the window's thread)
+void tellPlainLeft()
+{
+    QStringList l;
+    {
+        QMutexLocker lock(&g_plainLeftLock);
+        l.swap(g_plainLeft);
+    }
+    if (l.isEmpty())
+        return;
+    for (const QString &s : std::as_const(l))
+        std::fprintf(stderr, "Quillbinder: an unencrypted work file of an encrypted backup could not be removed: %s\n", qPrintable(s));
+    if (plainLeftHandler())
+        plainLeftHandler()(l);
+}
+
+// the lock beside a plain file: held as long as this object lives
+std::unique_ptr<QLockFile> lockPlain(const QString &path)
+{
+    auto l = std::make_unique<QLockFile>(path + QLatin1String(".lock"));
+    l->setStaleLockTime(0); // (a lock is stale only when its process is gone)
+    l->tryLock(0);
+    return l;
+}
+
+void ownerOnly(const QString &dir)
+{
+#ifdef Q_OS_UNIX
+    QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+#else
+    Q_UNUSED(dir); // (Windows: the folder is inside the writer's own data folder, which only the writer may read)
+#endif
+}
+
+bool makeWorkFolder(const QString &work)
+{
+    if (!QDir().mkpath(work))
+        return false;
+    ownerOnly(workDirectory());
+    if (QDir::cleanPath(work) != QDir::cleanPath(workDirectory()))
+        ownerOnly(work);
+    return true;
+}
+
+// What a backup or a restore left in `dir` that was cut off (a crash, the power): removed at once when its lock file
+// says that its process is gone, else once it is an hour old (a younger one may be the work of another window, still
+// running).
+void sweepFiles(const QString &dir, const QStringList &patterns)
 {
     const QDateTime limit = QDateTime::currentDateTime().addSecs(-3600);
-    const QFileInfoList parts = QDir(work).entryInfoList({QStringLiteral("*.part")}, QDir::Files);
-    for (const QFileInfo &fi : parts)
-        if (fi.lastModified() < limit)
-            QFile::remove(fi.absoluteFilePath());
+    const QFileInfoList files = QDir(dir).entryInfoList(patterns, QDir::Files);
+    for (const QFileInfo &fi : files) {
+        const QString path = fi.absoluteFilePath();
+        const QString lockFile = path + QLatin1String(".lock");
+        const bool hadLock = QFile::exists(lockFile);
+        QLockFile l(lockFile);
+        l.setStaleLockTime(0);
+        if (hadLock ? !l.tryLock(0) : fi.lastModified() >= limit)
+            continue;
+        removePlain(path);
+    }
+    // lock files whose file is gone
+    const QFileInfoList locks = QDir(dir).entryInfoList({QStringLiteral("*.lock")}, QDir::Files | QDir::Hidden);
+    for (const QFileInfo &fi : locks) {
+        const QString path = fi.absoluteFilePath();
+        if (QFile::exists(path.chopped(5)))
+            continue;
+        QLockFile l(path);
+        l.setStaleLockTime(0);
+        l.tryLock(0); // (a stale one goes when it is taken and given back)
+    }
+}
+
+void sweepWork(const QString &work)
+{
+    sweepFiles(work, {QStringLiteral("*.part")});
     // 0.99.0 (encryption review L7): the plain ZIP file of a restore of an encrypted backup (restore-<id>.zip, in the work
-    // directory above this folder) that a crash left; the same hour as above
-    const QFileInfoList restores = QDir(workDirectory()).entryInfoList({QStringLiteral("restore-*.zip")}, QDir::Files);
-    for (const QFileInfo &fi : restores)
-        if (fi.lastModified() < limit)
-            QFile::remove(fi.absoluteFilePath());
+    // directory above this folder) that a crash left
+    sweepFiles(workDirectory(), {QStringLiteral("restore-*.zip")});
 }
 } // namespace
+
+void setPlainLeftHandler(std::function<void(const QStringList &)> handler)
+{
+    plainLeftHandler() = std::move(handler);
+}
+
+void sweepLeftovers()
+{
+    const QString top = workDirectory();
+    if (!QDir(top).exists())
+        return;
+    makeWorkFolder(top);
+    sweepFiles(top, {QStringLiteral("restore-*.zip")});
+    for (const QString &d : QDir(top).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+        sweepFiles(QDir(top).filePath(d), {QStringLiteral("*.part")});
+    tellPlainLeft();
+}
 
 void setProgressHandler(std::function<void(const QString &, qint64, qint64, bool *)> handler)
 {
@@ -632,7 +744,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     // only the finished file (see Backup.h). Before, the backup was written as "<name>.zip.part" inside the backup
     // folder and renamed there, in view of every program that watches the folder.
     const QString work = workFolderFor(dir);
-    if (!QDir().mkpath(work)) {
+    if (!makeWorkFolder(work)) {
         if (error)
             *error = QObject::tr("Cannot create the work folder for backups %1").arg(QDir::toNativeSeparators(work));
         return false;
@@ -691,6 +803,12 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     // (a crash, a full disk) never looks like a finished one (0.20)
     // (0.99.0: an encrypted backup is packed as "<name>.zip.part" too, then encrypted beside it; the plain one goes)
     const QString part = QDir(work).filePath(numbered + QLatin1String(".zip")) + QLatin1String(".part");
+    // item 193: the lock of the file (of every backup, so that a cut-off one goes at the next start); what an encrypted
+    // backup leaves unencrypted is told when this function ends
+    const std::unique_ptr<QLockFile> partLock = lockPlain(part);
+    struct TellAtEnd {
+        ~TellAtEnd() { tellPlainLeft(); }
+    } tellAtEnd;
     // what the work needs from the project, taken here in the window's thread
     const QString projectDisplay = p->displayFolder();
     const QString display = frozen ? frozen->folder : projectDisplay;
@@ -714,6 +832,12 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     std::atomic<bool> cancel{false};
     // 0.70.0 (audit A U-06): packing and checking run in a thread of their own; the window's thread waits with
     // the progress window of the handler (drawn, its Cancel button working, the freeze watchdog fed)
+    auto dropPart = [&] {
+        if (sealBackup)
+            removePlain(part);
+        else
+            QFile::remove(part);
+    };
     auto work_ = [&] {
         {
             ZipWriter zw(part);
@@ -731,13 +855,13 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
             res.cancelled = zw.cancelled();
             if (!zw.close() || !ok) {
                 res.why = zw.errorString();
-                QFile::remove(part);
+                dropPart();
                 return;
             }
         }
         QString why;
         if (ZipWriter::verify(part, &why) < 0) {
-            QFile::remove(part);
+            dropPart();
             res.why = why;
             return;
         }
@@ -764,7 +888,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                     plainSha = h.result();
             }
             const crypto::Error e = plainSha.isEmpty() ? crypto::Error::Io : sealRing->encryptFile(part, sealedPart, recipients);
-            QFile::remove(part);
+            dropPart();
             QString checkWhy;
             if (e != crypto::Error::None) {
                 checkWhy = QObject::tr("it could not be encrypted: %1").arg(crypto::errorText(e));
@@ -796,7 +920,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
                 return;
             }
         } else if (!savebatch::replace(part, res.staged)) {
-            QFile::remove(part);
+            dropPart();
             res.staged.clear();
             return;
         }
@@ -1018,8 +1142,9 @@ QString restore(const QString &zipFile, const QString &intoParent, QString *proj
     // the window asks first), restored from there as any backup, and the plain copy goes
     if (zipFile.endsWith(QLatin1String(".gpg"), Qt::CaseInsensitive)) {
         const QString work = workDirectory();
-        QDir().mkpath(work);
+        makeWorkFolder(work);
         const QString plain = work + QStringLiteral("/restore-") + QUuid::createUuid().toString(QUuid::Id128) + QStringLiteral(".zip");
+        const std::unique_ptr<QLockFile> plainLock = lockPlain(plain); // item 193
         crypto::Error e = crypto::Error::None;
         auto decrypt = [&] {
             std::lock_guard<std::recursive_mutex> g(crypto::deviceRingLock());
@@ -1038,7 +1163,8 @@ QString restore(const QString &zipFile, const QString &intoParent, QString *proj
             decrypt();
         }
         if (e != crypto::Error::None) {
-            QFile::remove(plain);
+            removePlain(plain);
+            tellPlainLeft();
             if (kind)
                 *kind = e;
             if (error)
@@ -1047,7 +1173,8 @@ QString restore(const QString &zipFile, const QString &intoParent, QString *proj
             return QString();
         }
         const QString dest = restore(plain, intoParent, projectFile, error, nullptr);
-        QFile::remove(plain);
+        removePlain(plain);
+        tellPlainLeft();
         return dest;
     }
     ZipReader zr(zipFile);

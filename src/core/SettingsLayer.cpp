@@ -220,7 +220,8 @@ bool onceMarker(const QString &key)
         return true; // markers of migrations ("zoomPartsMigrated")
     static const QSet<QString> marks = {
         QStringLiteral("app/firstStartDone"),      QStringLiteral("app/standard0212"),       QStringLiteral("toolbars/paraButtons0604"),
-        QStringLiteral("toolbars/toolButtonsPlaced"), QStringLiteral("toolbars/split0910"), QStringLiteral("toolbars/themesOff0940")};
+        QStringLiteral("toolbars/toolButtonsPlaced"), QStringLiteral("toolbars/split0910"), QStringLiteral("toolbars/themesOff0940"),
+        QStringLiteral("toolbars/saveButtons1020")};
     return marks.contains(key);
 }
 
@@ -253,6 +254,7 @@ bool programOnly(const QString &key)
         // markers of one-time changes
         QStringLiteral("toolbars/paraButtons0604"), QStringLiteral("toolbars/toolButtonsPlaced"),
         QStringLiteral("toolbars/split0910"), // 0.91.0: the two toolbars' lists split over the seven bars
+        QStringLiteral("toolbars/saveButtons1020"), // 0.102.0: Save and Save As put beside the trash can, once
         QStringLiteral("toolbars/themesOff0940"), QStringLiteral("toolbars/extraShown")}; // 0.94.0: the Themes toolbar off at first, once
     if (keys.contains(key))
         return true;

@@ -1,7 +1,7 @@
 #pragma once
 // 1.0 (card N4, item 164): the join code, the link and the QR code that bring a new device into a shared project over the
 // internet. The host's invitation (Service::invite) makes one line that holds everything the other device needs:
-//     qbjoin1~<server host>~<server fingerprint or ->~<server secret>~<host's endpoint id>~<one-time secret>~<project id>
+//     qbjoin1~<server host>~<server fingerprint or ->~<server secret or ->~<host's endpoint id>~<one-time secret>~<project id>
 // the first four parts as in a server code (qbserver1~..., WanNode.h), then the host's iroh endpoint id (64 hex digits), the
 // invitation's one-time pairing secret (32 random bytes, base64url without padding: 43 characters) and the project's id.
 // A test relay with other ports adds ~<https port>~<quic port>. The link carries the same line:

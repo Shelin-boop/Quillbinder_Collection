@@ -63,8 +63,10 @@ bool MainWindow::openScrivenerProject(const QString &path)
 {
     const QString scrivDir = scrivener::scrivFolder(path);
     if (scrivener::scrivxIn(scrivDir).isEmpty() || !QFileInfo(scrivener::scrivxIn(scrivDir)).isFile()) {
-        QMessageBox::warning(this, tr("Open Project"), tr("No Scrivener project was found at\n%1").arg(path));
-        AppSettings::instance().removeRecent(path);
+        QMessageBox::warning(this, tr("Open Project"),
+                             tr("No Scrivener project was found at\n%1").arg(QDir::toNativeSeparators(path)) + QLatin1String("\n\n")
+                                 + tr("If it is on a drive that is not connected, connect the drive and try again. File > New Project > "
+                                      "Recent Projects can look for it elsewhere or take it off the list."));
         return false;
     }
     if (m_project && QFileInfo(m_project->scrivenerPath) == QFileInfo(scrivDir))

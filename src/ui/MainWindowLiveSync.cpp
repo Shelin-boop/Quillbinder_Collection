@@ -188,14 +188,13 @@ void MainWindow::liveSyncAdopted()
     liveSyncNetIcons();
 }
 
-// 1.0 (card N4): the status icons of the first editor: this program's Live Sync, or, for a window whose project is served by the
-// service of another program process of this device, the service's W_NET messages
+// 1.0 (card N4): the window's status icons: this program's Live Sync, or, for a window whose project is served by the service
+// of another program process of this device, the service's W_NET messages
 void MainWindow::liveSyncNetIcons()
 {
-    if (!m_panes[0])
+    NetStatusIcons *n = m_liveSyncUi ? m_liveSyncUi->netIcons() : nullptr;
+    if (!n)
         return;
-    NetStatusIcons *n = m_panes[0]->netIcons();
-    m_panes[0]->setNetIconsShown(true);
     collab::ServiceClient *c = m_liveSync ? m_liveSync->client() : nullptr;
     if (c && !liveSyncService()) {
         n->setSource([c] { return livesync::netStateFromJson(c->netState()); });
@@ -210,9 +209,9 @@ void MainWindow::liveSyncEnd()
 {
     if (m_liveSyncUi)
         m_liveSyncUi->setProject(nullptr);
-    if (m_panes[0]) { // (the icons let go of the window's link to the service first)
-        m_panes[0]->netIcons()->setSource(nullptr);
-        m_panes[0]->netIcons()->setProjectUuid(QString());
+    if (NetStatusIcons *n = m_liveSyncUi ? m_liveSyncUi->netIcons() : nullptr) { // (the icons let go of the window's link to the service first)
+        n->setSource(nullptr);
+        n->setProjectUuid(QString());
     }
     if (!m_liveSync)
         return;
@@ -582,7 +581,7 @@ void MainWindow::liveSyncInstallUi()
     ui::programLiveSyncControl();
     m_liveSyncService = ui::inProcessLiveSyncService();
     m_liveSyncUi = new livesync::LiveSyncUi(this);
-    m_liveSyncUi->installToolbarButton(m_toolbar);
+    m_liveSyncUi->attachFooter(m_binder, m_panes[0]);
     m_liveSyncUi->installInspectorTab(m_inspector);
     m_liveSyncUi->attachBinder(m_binder);
     if (auto *lay = qobject_cast<QVBoxLayout *>(m_editorArea->layout()))

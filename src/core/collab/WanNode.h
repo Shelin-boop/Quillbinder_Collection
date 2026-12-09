@@ -40,9 +40,10 @@ struct WanServer {
     }
 };
 
-// the official server's address while none exists (the choice "QB official connecting server")
+// the official server's address (the choice "QB official connecting server"): a public server, without a secret, with an
+// ordinary certificate (item 181)
 QString officialServerHost();
-// A server code (qbserver1~<host>~<fingerprint or ->~<secret>) as the install script prints it; false with a sentence for the
+// A server code (qbserver1~<host>~<fingerprint or ->~<secret, or - for a public server>) as the install script prints it; false with a sentence for the
 // writer when it is not one
 bool parseServerCode(const QString &code, WanServer *out, QString *why = nullptr);
 // a host as the writer typed it ("example.org", "203.0.113.5", "[2001:db8::1]", "https://example.org/"): the plain host, or ""

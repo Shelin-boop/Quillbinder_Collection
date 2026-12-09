@@ -3,6 +3,7 @@
 #include "core/collab/net/MulticastLock.h"
 
 #include <QDateTime>
+#include <QSet>
 #include <QTimer>
 
 namespace qb {
@@ -93,8 +94,14 @@ Discovery::Discovery(mdns::Transport *transport, QObject *parent) : QObject(pare
     m_queryTimer->setSingleShot(true);
     connect(m_queryTimer, &QTimer::timeout, this, [this]() {
         sendQuery();
-        m_queryGap = qMin(m_queryGap * 2, 60000);
+        m_queryGap = qMin(m_queryGap * 2, m_eager ? 3000 : 60000);
         m_queryTimer->start(m_queryGap);
+    });
+    m_watchTimer = new QTimer(this);
+    m_watchTimer->setInterval(5000);
+    connect(m_watchTimer, &QTimer::timeout, this, [this]() {
+        if (!m_running || m_t->stale())
+            restart();
     });
     m_announceTimer = new QTimer(this);
     m_announceTimer->setSingleShot(true);
@@ -139,8 +146,54 @@ bool Discovery::start(QString *error)
     return true;
 }
 
+void Discovery::startAndKeep()
+{
+    m_keep = true;
+    start(nullptr);
+    m_watchTimer->start();
+}
+
+// the network came, went or changed: the transport is made anew for the interfaces there are now; what is published stays
+void Discovery::restart()
+{
+    if (m_running) {
+        m_queryTimer->stop();
+        m_expireTimer->stop();
+        m_announceTimer->stop();
+        m_refreshTimer->stop();
+        m_t->stop();
+        m_running = false;
+        multicastlock::release(m_holder);
+    }
+    if (!start(nullptr))
+        return;
+    if (m_published) {
+        sendAnnouncement(120);
+        m_announceTimer->start(m_gap);
+        m_refreshTimer->start();
+    }
+    emit restarted();
+}
+
+void Discovery::setEager(bool on)
+{
+    if (m_eager == on)
+        return;
+    m_eager = on;
+    m_refreshTimer->setInterval(on ? 3000 : 60000);
+    if (!m_running)
+        return;
+    m_queryGap = 1000;
+    sendQuery();
+    m_queryTimer->start(m_queryGap);
+    if (m_published)
+        m_refreshTimer->start();
+}
+
 void Discovery::stop()
 {
+    m_keep = false;
+    m_watchTimer->stop();
     if (!m_running)
         return;
     unpublish();
@@ -302,6 +355,9 @@ void Discovery::onQuery(const mdns::Message &m)
 void Discovery::onResponse(const mdns::Message &m, const QHostAddress &from)
 {
     QStringList touched;
+    // (a whole announcement names every address of the device now: an old one, of the network before, goes; item 179)
+    QSet<QString> whole;
+    QHash<QString, QList<QHostAddress>> named;
     for (const mdns::Record &r : m.records) {
         QString id;
         if (r.type == mdns::kTypePtr && r.name == mdns::serviceName()) {
@@ -335,6 +391,7 @@ void Discovery::onResponse(const mdns::Message &m, const QHostAddress &from)
             }
             e.havePtr = true;
             e.expires = until;
+            whole.insert(id);
             break;
         case mdns::kTypeSrv:
             if (r.ttl == 0 || r.port == 0 || r.target != mdns::hostName(id))
@@ -363,13 +420,26 @@ void Discovery::onResponse(const mdns::Message &m, const QHostAddress &from)
                 break;
             if (!e.info.addresses.contains(r.address) && e.info.addresses.size() < kMaxAddresses)
                 e.info.addresses << r.address;
+            named[id] << r.address;
             break;
         }
         if (!touched.contains(id))
             touched << id;
     }
-    for (const QString &id : touched)
+    for (const QString &id : std::as_const(touched)) {
+        auto it = m_entries.find(id);
+        if (it == m_entries.end())
+            continue;
+        const QList<QHostAddress> now = named.value(id);
+        if (whole.contains(id) && !now.isEmpty())
+            it->info.addresses.removeIf([&now](const QHostAddress &a) { return !now.contains(a); });
+        // the address the packet came from is the one in the network both devices share: it is tried first (a computer with
+        // virtual machines or containers has others that no other device reaches)
+        const qsizetype at = it->info.addresses.indexOf(QHostAddress(from.toIPv4Address()));
+        if (at > 0)
+            it->info.addresses.move(at, 0);
         update(id);
+    }
 }
 
 void Discovery::update(const QString &id)
