@@ -7,6 +7,8 @@
 #
 #   sudo ./install-relay.sh [--address <IP>]                     set up, or run again to update the settings
 #   sudo ./install-relay.sh --domain <name> --contact <e-mail>    with a domain name and a Let's Encrypt certificate
+#   sudo ./install-relay.sh ... --public                          a public server: without a secret, for everyone
+#   sudo ./install-relay.sh --private                             a public server made private again (with a secret)
 #   sudo ./install-relay.sh --new-secret                          a new secret (devices with the old one are shut out)
 #   sudo ./install-relay.sh --uninstall                           remove everything this script set up
 #   sudo quillbinder-relay --update [--dry-run]                   what the daily timer runs (the newest relay 1.x)
@@ -37,18 +39,20 @@ say() { printf '%s\n' "$*"; }
 die() { printf 'install-relay.sh: %s\n' "$*" >&2; exit 1; }
 
 usage() {
-    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
 # ---------------------------------------------------------------- the options
 
-DOMAIN="" CONTACT="" ADDRESS="" MODE=install NEW_SECRET=0 DRY=0
+DOMAIN="" CONTACT="" ADDRESS="" PUBLIC="" MODE=install NEW_SECRET=0 DRY=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --domain) DOMAIN=${2:-}; shift 2 || die "--domain needs a name" ;;
         --contact) CONTACT=${2:-}; shift 2 || die "--contact needs an e-mail address" ;;
         --address) ADDRESS=${2:-}; shift 2 || die "--address needs an IP address" ;;
+        --public) PUBLIC=1; shift ;;
+        --private) PUBLIC=0; shift ;;
         --new-secret) NEW_SECRET=1; shift ;;
         --uninstall) MODE=uninstall; shift ;;
         --update) MODE=update; shift ;;
@@ -260,8 +264,12 @@ write_config() {
     tmp=$(mktemp "$ETC/.relay.toml.XXXXXX")
     {
         echo "# The Quillbinder sync server (iroh-relay). Written by install-relay.sh: run it again to change it."
-        echo "# Only devices with the secret below may use this server; keep it private like a password."
-        echo "access.shared_token = [\"$secret\"]"
+        if [ "$PUBLIC" = 1 ]; then
+            echo "# A public server: any device may use it, within the limits below. It connects nobody by itself."
+        else
+            echo "# Only devices with the secret below may use this server; keep it private like a password."
+            echo "access.shared_token = [\"$secret\"]"
+        fi
         echo "enable_relay = true"
         echo "enable_quic_addr_discovery = true"
         echo "enable_metrics = false"
@@ -295,7 +303,7 @@ write_config() {
 
 write_settings() {
     ( umask 077
-      printf 'DOMAIN=%q\nCONTACT=%q\nADDRESS=%q\n' "$DOMAIN" "$CONTACT" "$ADDRESS" > "$SETTINGS" )
+      printf 'DOMAIN=%q\nCONTACT=%q\nADDRESS=%q\nPUBLIC=%q\n' "$DOMAIN" "$CONTACT" "$ADDRESS" "$PUBLIC" > "$SETTINGS" )
 }
 
 # Patterns for systemd's LogFilterPatterns= (PCRE2): a log line that holds an IPv4 or IPv6 address, or an address in
@@ -433,7 +441,7 @@ ports_free() {
 server_code() {
     local host fp
     if [ -n "$DOMAIN" ]; then host=$DOMAIN fp=-; else host=$ADDRESS fp=$(fingerprint "$ETC/cert.pem"); fi
-    printf 'qbserver1~%s~%s~%s' "$host" "$fp" "$(current_secret)"
+    printf 'qbserver1~%s~%s~%s' "$host" "$fp" "$([ "$PUBLIC" = 1 ] && printf -- - || current_secret)"
 }
 
 report() {
@@ -447,7 +455,11 @@ report() {
     fi
     say ""
     say "The server code: paste it once into Quillbinder's Live Sync settings on the device that shares the project."
-    say "It holds the server's secret: keep it private like a password."
+    if [ "$PUBLIC" = 1 ]; then
+        say "This is a public server: it has no secret, and the code may be known to everyone."
+    else
+        say "It holds the server's secret: keep it private like a password."
+    fi
     say ""
     say "$(server_code)"
     say ""
@@ -457,13 +469,21 @@ report() {
 
 install_all() {
     check_system
-    # the settings of an earlier run stay when neither --domain nor --address is given
-    if [ -f "$SETTINGS" ] && [ -z "$DOMAIN$ADDRESS" ]; then
-        local c=$CONTACT
+    # the settings of an earlier run stay when neither --domain nor --address is given; a public server stays public and
+    # a private one private until --private or --public says otherwise
+    local want=$PUBLIC
+    if [ -f "$SETTINGS" ]; then
+        local c=$CONTACT d=$DOMAIN a=$ADDRESS
         # shellcheck disable=SC1090
         . "$SETTINGS"
-        [ -z "$c" ] || CONTACT=$c
+        if [ -n "$d$a" ]; then
+            DOMAIN=$d CONTACT=$c ADDRESS=$a
+        elif [ -n "$c" ]; then
+            CONTACT=$c
+        fi
     fi
+    PUBLIC=${want:-${PUBLIC:-0}}
+    [ "$PUBLIC" = 0 ] || [ "$NEW_SECRET" = 0 ] || die "a public server has no secret: --new-secret goes with --private"
     if [ -n "$DOMAIN" ]; then
         valid_domain "$DOMAIN" || die "\"$DOMAIN\" is not a domain name"
         [ -n "$CONTACT" ] || die "--domain needs --contact <e-mail>: Let's Encrypt writes there before a certificate runs out"
@@ -502,7 +522,7 @@ install_all() {
         install -d -m 0700 -o "$SVC_USER" -g "$SVC_USER" "$STATE" "$STATE/acme"
     fi
     secret=$(current_secret)
-    [ -n "$secret" ] && [ "$NEW_SECRET" = 0 ] || secret=$(new_secret)
+    [ -n "$secret" ] && [ "$NEW_SECRET" = 0 ] || secret=$(new_secret) # (a public server's settings do not hold it)
     write_config "$secret"
     write_settings
     write_units
@@ -521,6 +541,7 @@ renew_secret() {
     check_system
     # shellcheck disable=SC1090
     . "$SETTINGS"
+    [ "${PUBLIC:-0}" = 0 ] || die "this is a public server: it has no secret (--private makes it a private one)"
     write_config "$(new_secret)"
     systemctl restart "$NAME"
     relay_up || die "the relay did not start again: see \"journalctl -u $NAME\""
@@ -549,7 +570,7 @@ uninstall_all() {
 }
 
 case "$MODE" in
-    install) if [ "$NEW_SECRET" = 1 ] && [ -z "$DOMAIN$ADDRESS$CONTACT" ]; then renew_secret; else install_all; fi ;;
+    install) if [ "$NEW_SECRET" = 1 ] && [ -z "$DOMAIN$ADDRESS$CONTACT$PUBLIC" ]; then renew_secret; else install_all; fi ;;
     update) update ;;
     uninstall) uninstall_all ;;
 esac

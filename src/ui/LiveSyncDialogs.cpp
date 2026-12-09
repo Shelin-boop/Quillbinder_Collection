@@ -9,6 +9,7 @@
 #include <QClipboard>
 #include <QDateTime>
 #include <QGroupBox>
+#include <QHideEvent>
 #include <QLineEdit>
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -1139,7 +1140,7 @@ public:
         QWidget *front = QApplication::activeModalWidget();
         if (!front || front == d || d->isAncestorOf(front))
             front = parent ? parent->window() : nullptr;
-        auto *k = d->findChild<FrontKeeper *>(QStringLiteral("frontKeeper"), Qt::FindDirectChildrenOnly);
+        auto *k = static_cast<FrontKeeper *>(d->findChild<QObject *>(QStringLiteral("frontKeeper"), Qt::FindDirectChildrenOnly));
         if (!k)
             k = new FrontKeeper(d);
         k->over(front);

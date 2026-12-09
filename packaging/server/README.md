@@ -15,7 +15,10 @@ your own (a rented virtual server is enough) that introduces your devices to eac
 - **Your text never goes through it.** Each device may send the server at most 16 KiB a second (with short bursts up
   to 256 KiB): enough to find each other, far too little for a project's data, and Quillbinder never tries.
 - **Only your devices may use it.** The script makes a secret of 32 random bytes; a device without it is turned away.
-  The secret is part of the *server code* the script prints (see below).
+  The secret is part of the *server code* the script prints (see below). A *public* server (`--public`, see below) has
+  no secret.
+- **It connects nobody by itself.** Devices that are online at the same server do not see each other: two devices
+  connect only when one invites the other, with a code that is good once and for ten minutes.
 - **It keeps no addresses.** The server logs errors only, and the system's journal drops every log line that holds an
   IP address (systemd's log filter). It stores nothing about your devices or projects.
 - **It keeps itself up to date.** A daily timer installs the newest relay program of the same major version (1.x;
@@ -56,12 +59,22 @@ runs out):
 
     sudo ./quillbinder-sync-server-<version>/install-relay.sh --domain sync.example.org --contact you@example.org
 
+**A public server**, for everyone and without a secret (Quillbinder's own, quillbinder.net, is set up this way):
+
+    sudo ./quillbinder-sync-server-<version>/install-relay.sh --domain sync.example.org --contact you@example.org --public
+
+Two DNS records point the domain at the server: an A record with its IPv4 address and an AAAA record with its IPv6
+address. Anyone who knows the address can then use the server to find a device, within the limits above; what may
+connect with what is decided by the invitations alone. Run the script with `--private` to make it private again (with
+a new secret). A server that runs for other people may be subject to your country's rules for public services.
+
 At the end the script prints the **server code**, one line such as
 
     qbserver1~203.0.113.10~<fingerprint>~<secret>
 
 Paste it once into Quillbinder's Live Sync settings on the device that shares the project; the join code that device
-shows carries it to the others. The server code holds the secret: **keep it private, like a password.**
+shows carries it to the others. The server code holds the secret: **keep it private, like a password.** (The code of a
+public server has `-` in the secret's place; there it is enough to type the domain name into the settings.)
 
 Running the script again keeps the secret and the certificate (so your devices keep working) and brings its settings
 up to date. It also installs itself as `/usr/local/sbin/quillbinder-relay`.
@@ -100,7 +113,7 @@ with Rust's own tools, in a temporary folder that it removes afterwards.
 
 `qbserver1~<address>~<fingerprint>~<secret>`: the format's version, the server's domain name or IP address (IPv6
 without brackets), the SHA-256 of the certificate's public key as 64 hexadecimal digits (`-` with a domain name, whose
-Let's Encrypt certificate changes), and the secret (43 characters of base64url).
+Let's Encrypt certificate changes), and the secret (43 characters of base64url; `-` for a public server).
 
 ## License
 
