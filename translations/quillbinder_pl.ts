@@ -26903,10 +26903,6 @@ Stan: %3</translation>
         <translation>mieści się w pamięci RAM</translation>
     </message>
     <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>Model wybrano w ustawieniach.</translation>
-    </message>
-    <message>
         <source>%1 could not be removed.</source>
         <translation>Nie udało się usunąć: %1.</translation>
     </message>

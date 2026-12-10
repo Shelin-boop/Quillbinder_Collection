@@ -26730,10 +26730,6 @@ Zustand: %3</translation>
         <translation>passt in den Arbeitsspeicher</translation>
     </message>
     <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>Das Modell wurde in den Einstellungen gewählt.</translation>
-    </message>
-    <message>
         <source>The language of the voice pack is not valid.</source>
         <translation>Die Sprache des Stimmpakets ist ungültig.</translation>
     </message>

@@ -26637,10 +26637,6 @@ Keadaan: %3</translation>
         <translation>muat di RAM</translation>
     </message>
     <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>Model dipilih di pengaturan.</translation>
-    </message>
-    <message>
         <source>%1 could not be removed.</source>
         <translation>%1 tidak dapat dihapus.</translation>
     </message>

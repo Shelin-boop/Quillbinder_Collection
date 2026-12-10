@@ -26770,10 +26770,6 @@ Status: %3</translation>
         <translation>past in RAM</translation>
     </message>
     <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>Het model is gekozen in de instellingen.</translation>
-    </message>
-    <message>
         <source>%1 could not be removed.</source>
         <translation>%1 kon niet worden verwijderd.</translation>
     </message>

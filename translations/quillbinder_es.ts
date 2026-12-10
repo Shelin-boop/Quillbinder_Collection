@@ -26770,10 +26770,6 @@ Estado: %3</translation>
         <translation>cabe en la RAM</translation>
     </message>
     <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>El modelo se eligió en los ajustes.</translation>
-    </message>
-    <message>
         <source>%1 could not be removed.</source>
         <translation>No se pudo eliminar %1.</translation>
     </message>

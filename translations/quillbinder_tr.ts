@@ -26637,10 +26637,6 @@ Durum: %3</translation>
         <translation>RAM&apos;e sığıyor</translation>
     </message>
     <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>Model ayarlarda seçildi.</translation>
-    </message>
-    <message>
         <source>%1 could not be removed.</source>
         <translation>%1 kaldırılamadı.</translation>
     </message>

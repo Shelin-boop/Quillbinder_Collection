@@ -26903,10 +26903,6 @@ State: %3</source>
         <translation>помещается в ОЗУ</translation>
     </message>
     <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>Модель выбрана в настройках.</translation>
-    </message>
-    <message>
         <source>%1 could not be removed.</source>
         <translation>%1 не удалось удалить.</translation>
     </message>

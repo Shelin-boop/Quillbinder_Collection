@@ -500,7 +500,7 @@ EngineChoice chooseEngine(const Settings &s, const QList<ai::Device> &devices, b
     if (!s.model.isEmpty()) {
         const ai::CatalogModel *m = catalog.model(s.model);
         if (speaks(m) && usable(m))
-            return give(m, QStringLiteral("setting"), tr("The model was chosen in the settings."));
+            return give(m, QStringLiteral("setting"), tr("%1 reads because you chose it.").arg(label(m)));
     }
     // the models of the language that can read, biggest first
     QList<const ai::CatalogModel *> all, qwen, small;

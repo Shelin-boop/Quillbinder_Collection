@@ -109,6 +109,7 @@ if [ -d "$QB_FFMPEG_DIR/lib" ]; then
     stale=0
     for d in addons/*/; do
         id=$(basename "$d")
+        [ "$id" = kokoro-engine ] && continue   # (0.102.0: no package of it for Linux any more)
         pkg=$B/addons-dist/$id.qbpkg
         if [ ! -f "$pkg" ] || [ -n "$(find "$d" -newer "$pkg" -not -path '*/payload/templates/*' | head -1)" ] \
            || [ $B/qb_template -nt "$pkg" ]; then

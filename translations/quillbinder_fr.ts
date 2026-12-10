@@ -26770,10 +26770,6 @@ Votre rôle&#xa0;: %2
         <translation>tient dans la RAM</translation>
     </message>
     <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>Le modèle a été choisi dans les paramètres.</translation>
-    </message>
-    <message>
         <source>%1 could not be removed.</source>
         <translation>%1 n&apos;a pas pu être supprimé.</translation>
     </message>
