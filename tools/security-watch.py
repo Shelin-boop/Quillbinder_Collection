@@ -8,8 +8,9 @@ It reads only its watch list (tools/security-watch.json), never the rest of the 
   package and version; 0.99.0, ONNX Runtime), and the commit of the version we ship (a part with
   "commit": true in the list is pinned by a commit, "version" is that commit: no tags are read, no newer release named);
 - OSV.dev: the known vulnerabilities of those commits, of the Ubuntu packages inside the AppImage and (1.0, item 173) of the
-  Rust crates inside libqbwan, the library of Live Sync over the internet (crates.io, RustSec's advisories; the list
-  names each crate at the version of engines/qbwan/Cargo.lock, and the suite secwatch compares them);
+  Rust crates inside libqbwan, the library of Live Sync over the internet, and libqbvoice, the engine of Read Aloud's
+  small voices (crates.io, RustSec's advisories; the list
+  names each crate at the version of the library's Cargo.lock, and the suite secwatch compares them);
 - Qt's own list of known vulnerabilities (Qt is the CNA for Qt);
 - the published security advisories of each part's GitHub repository, and the release notes of a newer release;
 - the CVE records of the CVE Program (github.com/CVEProject/cvelistV5): the ratings of the CNA and of CISA.
@@ -705,10 +706,17 @@ class Watch:
             queries.append({"package": {"name": pkg, "ecosystem": ub["ecosystem"]}, "version": ver})
             owners.append((f"{pkg} {ver} (Ubuntu, in the AppImage)", f"ubuntu: {pkg}", None))
         cr = wl.get("crates") or {}
-        for key, ver in sorted((cr.get("packages") or {}).items()):
-            name = key.split(" ")[0]
-            queries.append({"package": {"name": name, "ecosystem": cr.get("ecosystem", "crates.io")}, "version": ver})
-            owners.append((f"{name} {ver} (Rust crate in libqbwan)", f"crate: {name}", None))
+        # (0.102.0: libqbvoice's crates beside libqbwan's; one that both have at the same version is asked once)
+        more = wl.get("crates_qbvoice") or {}
+        seen = set()
+        for block, lib in ((cr, "libqbwan"), (more, "libqbvoice")):
+            for key, ver in sorted((block.get("packages") or {}).items()):
+                name = key.split(" ")[0]
+                if (name, ver) in seen:
+                    continue
+                seen.add((name, ver))
+                queries.append({"package": {"name": name, "ecosystem": block.get("ecosystem", "crates.io")}, "version": ver})
+                owners.append((f"{name} {ver} (Rust crate in {lib})", f"crate: {name}", None))
         canaries = []
         for cq in wl.get("osv_canaries") or []:
             q = dict(cq)
@@ -754,7 +762,7 @@ class Watch:
         cr_parts = [o[0] for o in owners if o and o[1].startswith("crate: ")]
         if cr_parts:
             cr_keys = [k for k, f in self.findings.items() if set(f.get("parts", [])) & set(cr_parts)]
-            self.say(f"Rust crates in libqbwan ({cr.get('ecosystem', 'crates.io')}): {len(cr_parts)} asked, "
+            self.say(f"Rust crates in {'libqbwan and libqbvoice' if more else 'libqbwan'} ({cr.get('ecosystem', 'crates.io')}): {len(cr_parts)} asked, "
                      f"{sum(osv_count.get(p, 0) for p in cr_parts)} known vulnerabilities, "
                      f"{sum(1 for k in cr_keys if self.is_high(self.findings[k]))} rated High or Critical")
 
@@ -913,12 +921,12 @@ class Watch:
 
 
 def main(argv):
-    if "--crates" in argv:   # the watch list's "crates" block for the workspace engines/qbwan (needs cargo)
+    if "--crates" in argv:   # the watch list's "crates" block for engines/qbwan, "crates_qbvoice" for engines/qbvoice (needs cargo)
         import hashlib
         ws = argv[argv.index("--crates") + 1]
         with open(os.path.join(ws, "Cargo.lock"), "rb") as fh:
             sha = hashlib.sha256(fh.read()).hexdigest()
-        print(json.dumps({"lock_sha256": sha, "packages": library_crates(ws)}, indent=2))
+        print(json.dumps({"lock_sha256": sha, "packages": library_crates(ws, os.path.basename(os.path.normpath(ws)))}, indent=2))
         return 0
     wl_path = "tools/security-watch.json"
     dry = "--dry-run" in argv

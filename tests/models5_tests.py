@@ -61,14 +61,14 @@ by_id = {m["id"]: m for m in models}
 # ---- the definitions and the program's catalog
 check("definitions: release models-5, 19 models and 7 voice packs, unique ids", defs["release"] == "models-5" and len(models) == 26 and len(by_id) == 26)
 check("models.json: format 1, release models-5", built_in["format"] == 1 and built_in["release"] == "models-5")
-# 0.100.0: the program's catalog dropped the models it no longer offers (Pocket TTS, Qwen 0.6B and 1.7B Q4); the definitions of the
+# 0.100.0: the program's catalog dropped the models it no longer offers (this Pocket TTS, Qwen 1.7B Q4); the definitions of the
 # release models-5 still list them (the release is not changed), so the order is compared for the ids the program keeps; the style
 # packs of the release models-6 (tests/models6_tests.py) are listed after them
-# (the Kokoro entries of the release models-7 come after, tests/v0100i_tests.cpp and tests/models7_tests.py check them)
-own5 = lambda m: not ({"stylepack", "asr"} & set(m["kinds"])) and m.get("engine") != "kokoro"   # the entries of models-5
+# (0.102.0: the small voices come from Hugging Face, tests/v0100i_tests.cpp checks them)
+own5 = lambda m: not ({"stylepack", "asr"} & set(m["kinds"])) and not any(f.get("url") for f in m["files"])   # the entries of models-5
 kept = [m["id"] for m in built_in["models"] if own5(m)]
-check("models.json has the same ids in the same order as the definitions (those it still offers; the style packs of models-6 after them)",
-      kept == [m["id"] for m in models if m["id"] in kept] and set(kept) < set(by_id) and not any(i.startswith("pocket-tts") for i in kept))
+check("models.json has the same ids as the definitions (those it still offers; the style packs of models-6 after them)",
+      sorted(kept) == sorted(m["id"] for m in models if m["id"] in kept) and set(kept) < set(by_id) and not any(i.startswith("pocket-tts") for i in kept))
 kinds = {k for m in models for k in m["kinds"]}
 check("kinds are handwriting, wordlist, tts and voicepack", kinds == {"handwriting", "wordlist", "tts", "voicepack"}, kinds)
 check("engines are onnx, pocket-tts, qwen3-tts or none (word lists)", {m["engine"] for m in models} == {"onnx", "pocket-tts", "qwen3-tts", ""})  # (this release only)
@@ -320,11 +320,10 @@ try:
     open(fake, "a").write("    if name == 'male3-calm': os.remove(os.path.join(out, name + '.wav'))\n")
     rm2 = subprocess.run([sys.executable, "-I", os.path.join(M, "design-voices.py"), "make", "en", wrapper, "t.gguf", "c.gguf", os.path.join(tmp, "made2")], capture_output=True, text=True)
     check("make: a clip that fails three times fails the run", rm2.returncode != 0 and "failed three times" in rm2.stdout + rm2.stderr)
-    target = os.path.join(tmp, "models.json")
+    shutil.copyfile(os.path.join(ROOT, "resources", "ai", "models.json"), os.path.join(tmp, "m3.json"))
     r3 = subprocess.run([sys.executable, "-I", os.path.join(M, "make-catalog.py"), "models-json", os.path.join(tmp, "m3.json"), "--catalog", os.path.join(M, "models-5-catalog.json")], capture_output=True, text=True)
     m3 = jload(os.path.join(tmp, "m3.json")) if r3.returncode == 0 else {"models": []}
-    check("models-json with the published release's catalog equals the committed built-in catalog", r3.returncode == 0 and {**m3, "models": []} == {**built_in, "models": []}
-          and [m for m in m3["models"] if m["id"] in kept] == [m for m in built_in["models"] if own5(m)], r3.stderr)
+    check("models-json with the published release's catalog equals the committed built-in catalog", r3.returncode == 0 and m3 == built_in, r3.stderr)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

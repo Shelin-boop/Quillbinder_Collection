@@ -1,3 +1,0 @@
-# The SHA-256 of the torch wheel the German job of models-7.yml installs (PyTorch's CPU index, Python 3.12, x86_64).
-# Taken from the index's own published hash on 2026-12-03; a new torch version gets its line here in the same commit.
-f82e2ae20c1545bb03997d1cc3143d94e14b800038669ee1aca45808a9acc338  torch-2.11.0+cpu-cp312-cp312-manylinux_2_28_x86_64.whl

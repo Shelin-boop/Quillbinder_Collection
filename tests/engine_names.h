@@ -3,10 +3,10 @@
 #pragma once
 #if defined(_WIN32)
 #define QB_TEST_QBAI "qbai.dll"
-#define QB_TEST_QBKOKORO "qbkokoro.dll"
+#define QB_TEST_QBVOICE "qbvoice.dll"
 #define QB_TEST_ORT "onnxruntime.dll"
 #else
 #define QB_TEST_QBAI "libqbai.so.1"
-#define QB_TEST_QBKOKORO "libqbkokoro.so.1"
+#define QB_TEST_QBVOICE "libqbvoice.so.1"
 #define QB_TEST_ORT "libonnxruntime.so.1"
 #endif

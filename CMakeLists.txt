@@ -482,8 +482,11 @@ endif()
 # packaging/android/android-engines.sh packs them, they are no part of the APK.
 if((UNIX AND NOT APPLE) OR WIN32)
   add_subdirectory(engines/qbai)
-  # 0.100.0: libqbkokoro (Read Aloud's Kokoro for low-end computers): built when espeak-ng is there (tools/get-espeak.sh)
-  add_subdirectory(engines/kokoro)
+  # 0.100.0: libqbkokoro (Read Aloud's Kokoro): since 0.102.0 libqbvoice (engines/qbvoice, tools/build-qbvoice.sh) is in its place.
+  # Windows and Android build the old package until their own 0.102.0.
+  if(WIN32 OR ANDROID)
+    add_subdirectory(engines/kokoro)
+  endif()
 endif()
 
 # Importers (src/import/ImporterApi.h): .doc files and web pages, add-ons as well (addons/import-*).

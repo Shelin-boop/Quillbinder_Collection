@@ -297,7 +297,7 @@ void caseSJ01();
 void caseSJ02();
 void caseSJ03();
 void caseSJ04();
-void caseSJ06();                          // Read Aloud with Kokoro chosen
+void caseSJ06();                          // Read Aloud with a small voice chosen
 void caseSJ05();                          // the .qbx, or the .scriv
 // 0.100.0 (cs_new0100.cpp): Read Aloud's page, presets, pronunciation, engine choice, 0.99.0's settings; the download window
 void caseSJ07();

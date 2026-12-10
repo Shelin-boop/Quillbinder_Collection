@@ -54,7 +54,7 @@ fn text_options(language: &str) -> Result<TextOptions> {
             semicolons = true;
         }
         "es" => deleted.push_str("\u{a1}\u{bf}"),
-        "it" | "pt" => {}
+        "it" | "pt" | "nl" => {}
         other => bail!("Pocket TTS has no settings for the language {other}"),
     }
     let mut replace: BTreeMap<char, String> = BTreeMap::new();

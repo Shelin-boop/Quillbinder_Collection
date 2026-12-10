@@ -98,7 +98,6 @@ v0100c 112
 v0100j 90
 v0100o 61
 v0100i 89
-models7 25
 models5 172
 models6 61
 v0990m 39

@@ -455,7 +455,7 @@
   {
    "id": "qwen3-tts-1.7b-q8",
    "title": "Qwen3-TTS 1.7B (8-bit)",
-   "summary": "A voice that reads text aloud in many languages and can follow a reference clip; needs a computer with plenty of memory.",
+   "summary": "A voice that reads text aloud in many languages and can follow a reference clip; the biggest size, for a graphics card of 8 GB.",
    "kinds": [
     "tts"
    ],
@@ -496,6 +496,683 @@
      "asset": "qwen3-tts-1.7b-q8--LICENSE.txt",
      "size": 11357,
      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+   ]
+  },
+  {
+   "id": "qwen3-tts-0.6b-q8",
+   "title": "Qwen3-TTS 0.6B (8-bit)",
+   "summary": "A voice that reads text aloud in many languages and can follow a reference clip; the smaller size, for a graphics card of 4 GB.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "qwen3-tts",
+   "languages": [
+    "en",
+    "de",
+    "es",
+    "fr",
+    "pt",
+    "it",
+    "ru"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Qwen3-TTS by the Qwen team (Alibaba), GGUF files by Serveurperso (Apache License 2.0)",
+   "source": "Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, copied unchanged",
+   "nonCommercial": false,
+   "sizeMB": 1225,
+   "memoryMB": 2900,
+   "model": "talker.gguf",
+   "extra": "tokenizer-12hz-Q8_0.gguf",
+   "files": [
+    {
+     "name": "talker.gguf",
+     "asset": "qwen3-tts-0.6b-q8--talker.gguf",
+     "size": 992615488,
+     "sha256": "d54dbaf10591421fa764ed630d764efa717ae40cd959bd48c66d4eb1af226426"
+    },
+    {
+     "name": "tokenizer-12hz-Q8_0.gguf",
+     "asset": "qwen3-tts-tokenizer-12hz-Q8_0.gguf",
+     "size": 291150624,
+     "sha256": "1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94"
+    },
+    {
+     "name": "LICENSE.txt",
+     "asset": "qwen3-tts-0.6b-q8--LICENSE.txt",
+     "size": 11357,
+     "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+   ]
+  },
+  {
+   "id": "pocket-en",
+   "title": "Pocket TTS, English",
+   "summary": "A small voice that reads English text aloud on the processor, without a graphics card: three female and three male voices.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "pocket-tts",
+   "languages": [
+    "en"
+   ],
+   "voices": [
+    "mary",
+    "eponine",
+    "jane",
+    "bill_boerst",
+    "peter_yearsley",
+    "charles"
+   ],
+   "license": "CC-BY-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices made from recordings of the VCTK corpus (Centre for Speech Technology Research, University of Edinburgh, CC BY 4.0), of LibriVox readers (Voice-Zero, CC0) and of Kyutai (CC0)",
+   "source": "huggingface.co/kyutai/pocket-tts-without-voice-cloning at commit 0fc18535ef60b43603130f82832a2b6dbbe6b04b (languages/english_2026-10), unchanged",
+   "nonCommercial": false,
+   "sizeMB": 256,
+   "memoryMB": 450,
+   "model": "model.safetensors",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-10/model.safetensors",
+     "size": 219029196,
+     "sha256": "4c56cbd171c63e8a26ea61f5d48b8a0cd8f3c51f4652c0ab9a19bfcced8c931d"
+    },
+    {
+     "name": "tokenizer.json",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-10/tokenizer.json",
+     "size": 245020,
+     "sha256": "f498428e1eafee50492f7be13dc9bfafcfc12e508cd0eb1b01c92ecd5d8c6687"
+    },
+    {
+     "name": "voice-mary.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-10/embeddings/mary.safetensors",
+     "size": 5949240,
+     "sha256": "fc75f7c7cefa8c0b1957ac564037dfaac053dd067ceeffff27982f87314b5a35"
+    },
+    {
+     "name": "voice-eponine.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-10/embeddings/eponine.safetensors",
+     "size": 6932280,
+     "sha256": "ea923ff050147966af1c7ebd0978fd16f099ead813dfcd1fd2f927d709307f50"
+    },
+    {
+     "name": "voice-jane.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-10/embeddings/jane.safetensors",
+     "size": 7325496,
+     "sha256": "f802b7b0ce91578dc5448e1cdf4827695e64a34cc6b2f95989dc335082522887"
+    },
+    {
+     "name": "voice-bill_boerst.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-10/embeddings/bill_boerst.safetensors",
+     "size": 6539064,
+     "sha256": "a4510681c5ca6ac978b9fee83fc8a0d6569f7627b380caab0c5d23c53e4c0607"
+    },
+    {
+     "name": "voice-peter_yearsley.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-10/embeddings/peter_yearsley.safetensors",
+     "size": 3639088,
+     "sha256": "f0eb3f23bb8e2ce5203a27ee4369ebeba07eda564cecebd84ccbdb4d9507cbca"
+    },
+    {
+     "name": "voice-charles.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/english_2026-10/embeddings/charles.safetensors",
+     "size": 6195000,
+     "sha256": "007c66f069aa3a564139974e5d4e1e1902ae95d91e76963bee64f4309a75cf8f"
+    }
+   ]
+  },
+  {
+   "id": "pocket-de",
+   "title": "Pocket TTS, German",
+   "summary": "A small voice that reads German text aloud on the processor, without a graphics card: three female and three male voices.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "pocket-tts",
+   "languages": [
+    "de"
+   ],
+   "voices": [
+    "eve",
+    "vera",
+    "estelle",
+    "paul",
+    "bill_boerst",
+    "peter_yearsley"
+   ],
+   "license": "CC-BY-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices made from recordings of the VCTK corpus (Centre for Speech Technology Research, University of Edinburgh, CC BY 4.0), of LibriVox readers (Voice-Zero, CC0) and of Kyutai (CC0)",
+   "source": "huggingface.co/kyutai/pocket-tts-without-voice-cloning at commit 0fc18535ef60b43603130f82832a2b6dbbe6b04b (languages/german), unchanged",
+   "nonCommercial": false,
+   "sizeMB": 257,
+   "memoryMB": 450,
+   "model": "model.safetensors",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/german/model.safetensors",
+     "size": 219029196,
+     "sha256": "9fe42605604832349e3f495177bde56b77ae8fee73b2ed4b63236092ccde7621"
+    },
+    {
+     "name": "tokenizer.json",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/german/tokenizer.json",
+     "size": 245966,
+     "sha256": "2d77849811e3d1b6ae80e5b11b203f57e1847901104d8a0573b34f46f8dddb53"
+    },
+    {
+     "name": "voice-eve.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/german/embeddings/eve.safetensors",
+     "size": 6145848,
+     "sha256": "de30237de9ab96251ca7d73746f1ecc8184b91b8f025f8c06096f7a33afe7bbf"
+    },
+    {
+     "name": "voice-vera.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/german/embeddings/vera.safetensors",
+     "size": 6686520,
+     "sha256": "b3e44170a5a4fa97ecdabaac23706cc06e03bd3e9c0492b2aa43582c6cdc18cc"
+    },
+    {
+     "name": "voice-estelle.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/german/embeddings/estelle.safetensors",
+     "size": 7571256,
+     "sha256": "ea90dd538585661872343983fdf5ccff64e0013d749675d7dff81fcfe4dbe747"
+    },
+    {
+     "name": "voice-paul.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/german/embeddings/paul.safetensors",
+     "size": 6833976,
+     "sha256": "3b4afcddd3c88a4daa3a19a8e3d84a1c08cb06483442d3623d10bd00bdbe9bf5"
+    },
+    {
+     "name": "voice-bill_boerst.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/german/embeddings/bill_boerst.safetensors",
+     "size": 6539064,
+     "sha256": "15c4f662fdd05a1d379a589466ce31a4fa34ebdec9a3e9d94ec6ef5d8a1efbd1"
+    },
+    {
+     "name": "voice-peter_yearsley.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/german/embeddings/peter_yearsley.safetensors",
+     "size": 3639088,
+     "sha256": "50360c335454f22bb80353e83070f33ccb08d7223449855f4078a3ebce6ca70d"
+    }
+   ]
+  },
+  {
+   "id": "pocket-fr",
+   "title": "Pocket TTS, French",
+   "summary": "A small voice that reads French text aloud on the processor, without a graphics card: three female and three male voices.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "pocket-tts",
+   "languages": [
+    "fr"
+   ],
+   "voices": [
+    "estelle",
+    "eponine",
+    "fantine",
+    "bill_boerst",
+    "charles",
+    "paul"
+   ],
+   "license": "CC-BY-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices made from recordings of the VCTK corpus (Centre for Speech Technology Research, University of Edinburgh, CC BY 4.0), of LibriVox readers (Voice-Zero, CC0) and of Kyutai (CC0)",
+   "source": "huggingface.co/kyutai/pocket-tts-without-voice-cloning at commit 0fc18535ef60b43603130f82832a2b6dbbe6b04b (languages/french), unchanged",
+   "nonCommercial": false,
+   "sizeMB": 260,
+   "memoryMB": 450,
+   "model": "model.safetensors",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/french/model.safetensors",
+     "size": 219029196,
+     "sha256": "56366cfed6c25bfcd3bf4c61e66e06efaf52e78a5d06e1dcade1c588495bc699"
+    },
+    {
+     "name": "tokenizer.json",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/french/tokenizer.json",
+     "size": 246403,
+     "sha256": "6211acffe9cb95172f71f0051f18e26ea305b2b32ea00b331ee976551c70887f"
+    },
+    {
+     "name": "voice-estelle.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/french/embeddings/estelle.safetensors",
+     "size": 7571256,
+     "sha256": "d9efd55657f74ba9483caec23f9fd1d155e121b058feef86af3760d54ea8aa15"
+    },
+    {
+     "name": "voice-eponine.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/french/embeddings/eponine.safetensors",
+     "size": 6932280,
+     "sha256": "8e216220a7e8a69f7aa01ec85db2e63a445f9af6b907c43640a53a1889e6125b"
+    },
+    {
+     "name": "voice-fantine.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/french/embeddings/fantine.safetensors",
+     "size": 6440760,
+     "sha256": "2ebba7baef8586851c589226e58414b21386a20dbac4c45746cd4317e51ff57b"
+    },
+    {
+     "name": "voice-bill_boerst.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/french/embeddings/bill_boerst.safetensors",
+     "size": 6539064,
+     "sha256": "acf6b6911e12f9e46b35971cdefb5d2a63b9308834a06477b2cc22ec4003ee61"
+    },
+    {
+     "name": "voice-charles.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/french/embeddings/charles.safetensors",
+     "size": 6195000,
+     "sha256": "956942f32745023f512ca99a45514648c8bbf4a4edc5bb5fdcb7c1a5dd5fbf97"
+    },
+    {
+     "name": "voice-paul.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/french/embeddings/paul.safetensors",
+     "size": 6833976,
+     "sha256": "85d2f623d5de93dbc33b56f7cbdb90bfaf100c1a7a0958848326223bc7cda5ed"
+    }
+   ]
+  },
+  {
+   "id": "pocket-es",
+   "title": "Pocket TTS, Spanish",
+   "summary": "A small voice that reads Spanish text aloud on the processor, without a graphics card: three female and three male voices.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "pocket-tts",
+   "languages": [
+    "es"
+   ],
+   "voices": [
+    "eponine",
+    "mary",
+    "vera",
+    "bill_boerst",
+    "paul",
+    "peter_yearsley"
+   ],
+   "license": "CC-BY-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices made from recordings of the VCTK corpus (Centre for Speech Technology Research, University of Edinburgh, CC BY 4.0), of LibriVox readers (Voice-Zero, CC0) and of Kyutai (CC0)",
+   "source": "huggingface.co/kyutai/pocket-tts-without-voice-cloning at commit 0fc18535ef60b43603130f82832a2b6dbbe6b04b (languages/spanish), unchanged",
+   "nonCommercial": false,
+   "sizeMB": 256,
+   "memoryMB": 450,
+   "model": "model.safetensors",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/model.safetensors",
+     "size": 219029196,
+     "sha256": "c4988ff376692f2ab1e85b17350755b08f16e49c0b5f0de8b271efa9abd71de7"
+    },
+    {
+     "name": "tokenizer.json",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/tokenizer.json",
+     "size": 246610,
+     "sha256": "9ade09bbdc64ab2b59952b90773fa0890b780ece4fd5aef0d36a00c6ad5f0531"
+    },
+    {
+     "name": "voice-eponine.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/eponine.safetensors",
+     "size": 6932280,
+     "sha256": "be444e3b6fb51e70d8cb8df09c8e3905e3f3c1006fb139532f2b67d1bbc5774c"
+    },
+    {
+     "name": "voice-mary.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/mary.safetensors",
+     "size": 5949240,
+     "sha256": "b2175122cc79a6e54ff0b347bf6f942f59e6d50c20d8e60ad0baa708e030164f"
+    },
+    {
+     "name": "voice-vera.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/vera.safetensors",
+     "size": 6686520,
+     "sha256": "5c6000c09ee493cd14d84051c5e6f09ce0afd5907d9b79ff840d00636c335a56"
+    },
+    {
+     "name": "voice-bill_boerst.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/bill_boerst.safetensors",
+     "size": 6539064,
+     "sha256": "c31f843c7ed974e16d13a2a6af5936db04b3088557b5d6d539248a4828c1c792"
+    },
+    {
+     "name": "voice-paul.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/paul.safetensors",
+     "size": 6833976,
+     "sha256": "f12174f23762f26ca8808bc438273c709d851cffebf3338ee1c7361233f881f1"
+    },
+    {
+     "name": "voice-peter_yearsley.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/peter_yearsley.safetensors",
+     "size": 3639088,
+     "sha256": "7520b713d83595c2f7492d46562c7b03721befef81848c0c002b565c575a0d5c"
+    }
+   ]
+  },
+  {
+   "id": "pocket-it",
+   "title": "Pocket TTS, Italian",
+   "summary": "A small voice that reads Italian text aloud on the processor, without a graphics card: three female and three male voices.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "pocket-tts",
+   "languages": [
+    "it"
+   ],
+   "voices": [
+    "eponine",
+    "jane",
+    "estelle",
+    "bill_boerst",
+    "paul",
+    "george"
+   ],
+   "license": "CC-BY-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices made from recordings of the VCTK corpus (Centre for Speech Technology Research, University of Edinburgh, CC BY 4.0), of LibriVox readers (Voice-Zero, CC0) and of Kyutai (CC0)",
+   "source": "huggingface.co/kyutai/pocket-tts-without-voice-cloning at commit 0fc18535ef60b43603130f82832a2b6dbbe6b04b (languages/italian), unchanged",
+   "nonCommercial": false,
+   "sizeMB": 260,
+   "memoryMB": 450,
+   "model": "model.safetensors",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/italian/model.safetensors",
+     "size": 219029196,
+     "sha256": "16365c43eaabee9b222cd414d6a48f0976b4800a21fe5d55253f645eff7eeb1f"
+    },
+    {
+     "name": "tokenizer.json",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/italian/tokenizer.json",
+     "size": 246586,
+     "sha256": "4bc1c0d4d54f9480183e94c94cfabf74fd89b0912537d4ef607d1982c4a381ec"
+    },
+    {
+     "name": "voice-eponine.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/italian/embeddings/eponine.safetensors",
+     "size": 6932280,
+     "sha256": "c199f2a04f4c101ebe573b7c978c47cdf2c8c626a5539cb73fda6c5a8b385a8f"
+    },
+    {
+     "name": "voice-jane.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/italian/embeddings/jane.safetensors",
+     "size": 7325496,
+     "sha256": "b9787a3a8e3d3e608c493bd24ec2880fe65717807f938a8c1565c126590acdc4"
+    },
+    {
+     "name": "voice-estelle.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/italian/embeddings/estelle.safetensors",
+     "size": 7571256,
+     "sha256": "1c687bac16e3e1d0911c633c528728a6544a17ec6125697b61d7a517a7533f85"
+    },
+    {
+     "name": "voice-bill_boerst.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/italian/embeddings/bill_boerst.safetensors",
+     "size": 6539064,
+     "sha256": "5aa040787c4d22ca349dbf4b6ccf1f664a9bf5ee12cf51b436ec73721d715ed9"
+    },
+    {
+     "name": "voice-paul.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/italian/embeddings/paul.safetensors",
+     "size": 6833976,
+     "sha256": "a98133aa0a75c221026e97cf7f6368f248301905f75fdcf6e4ccd79f6ae57139"
+    },
+    {
+     "name": "voice-george.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/italian/embeddings/george.safetensors",
+     "size": 5900088,
+     "sha256": "14bfdfb5dbdc9ffab3eb457489aa60d586aaaa87fb381db10c598ca4b60b3a98"
+    }
+   ]
+  },
+  {
+   "id": "pocket-pt",
+   "title": "Pocket TTS, Portuguese",
+   "summary": "A small voice that reads Portuguese text aloud on the processor, without a graphics card: three female and three male voices.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "pocket-tts",
+   "languages": [
+    "pt"
+   ],
+   "voices": [
+    "mary",
+    "vera",
+    "estelle",
+    "paul",
+    "peter_yearsley",
+    "george"
+   ],
+   "license": "CC-BY-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices made from recordings of the VCTK corpus (Centre for Speech Technology Research, University of Edinburgh, CC BY 4.0), of LibriVox readers (Voice-Zero, CC0) and of Kyutai (CC0)",
+   "source": "huggingface.co/kyutai/pocket-tts-without-voice-cloning at commit 0fc18535ef60b43603130f82832a2b6dbbe6b04b (languages/portuguese), unchanged",
+   "nonCommercial": false,
+   "sizeMB": 256,
+   "memoryMB": 450,
+   "model": "model.safetensors",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/model.safetensors",
+     "size": 219029196,
+     "sha256": "28e20f32515ba8bd0eaec69671f11f8921414fcdc375aa072fa09f46cc1057c5"
+    },
+    {
+     "name": "tokenizer.json",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/tokenizer.json",
+     "size": 247014,
+     "sha256": "b33e269f7f042a763080d71ba087d74d2f6759674b238a723c028e436b1a25ab"
+    },
+    {
+     "name": "voice-mary.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/embeddings/mary.safetensors",
+     "size": 5949240,
+     "sha256": "148e07e6297293af34ea09bcbe2039eb703060c6650122f7de1dd116d4a94226"
+    },
+    {
+     "name": "voice-vera.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/embeddings/vera.safetensors",
+     "size": 6686520,
+     "sha256": "8f802122e2970eb3ae7f193ba3b6604f8da3cc4d59f932e5b30a6fae995dfdeb"
+    },
+    {
+     "name": "voice-estelle.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/embeddings/estelle.safetensors",
+     "size": 7571256,
+     "sha256": "3272dfb763dab2f834357b583c603654ac6752a916fb47253c7a186591525e63"
+    },
+    {
+     "name": "voice-paul.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/embeddings/paul.safetensors",
+     "size": 6833976,
+     "sha256": "08c2e7e31b232866c124c312af8e34daf35e867782b2cd5271fde4b4b3c79002"
+    },
+    {
+     "name": "voice-peter_yearsley.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/embeddings/peter_yearsley.safetensors",
+     "size": 3639088,
+     "sha256": "dbbaf9f0f8f352ca95d7817d49343c5af7d1fc76855e9be8ab7bda398d78fcaf"
+    },
+    {
+     "name": "voice-george.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/portuguese/embeddings/george.safetensors",
+     "size": 5900088,
+     "sha256": "8e37c8fd8839aab501bdc0c30c8e4d37996e62fb66c063d3e54c80c98b4b6ea5"
+    }
+   ]
+  },
+  {
+   "id": "pocket-nl",
+   "title": "Pocket TTS, Dutch",
+   "summary": "A small voice that reads Dutch text aloud on the processor, without a graphics card: three female and three male voices.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "pocket-tts",
+   "languages": [
+    "nl"
+   ],
+   "voices": [
+    "eponine",
+    "jane",
+    "estelle",
+    "bill_boerst",
+    "paul",
+    "george"
+   ],
+   "license": "CC-BY-4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "credit": "Pocket TTS by Kyutai (CC BY 4.0); voices made from recordings of the VCTK corpus (Centre for Speech Technology Research, University of Edinburgh, CC BY 4.0), of LibriVox readers (Voice-Zero, CC0) and of Kyutai (CC0)",
+   "source": "huggingface.co/kyutai/pocket-tts-without-voice-cloning at commit 0fc18535ef60b43603130f82832a2b6dbbe6b04b (languages/dutch), unchanged",
+   "nonCommercial": false,
+   "sizeMB": 260,
+   "memoryMB": 450,
+   "model": "model.safetensors",
+   "files": [
+    {
+     "name": "model.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/dutch/model.safetensors",
+     "size": 219029196,
+     "sha256": "59b5c3249ab05e8b5fcb0a296e9b0cb0c0a20da5e1fd28c04bb90b2175612aeb"
+    },
+    {
+     "name": "tokenizer.json",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/dutch/tokenizer.json",
+     "size": 245206,
+     "sha256": "e6f610b98c427641b4ab0e1024dca7843e3d6b620871a14b204932e42c5a1736"
+    },
+    {
+     "name": "voice-eponine.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/dutch/embeddings/eponine.safetensors",
+     "size": 6932280,
+     "sha256": "c676647359421a79929ab7dce87ecfb5a475d1b153aacbe5fd8e7c2b1b7e6375"
+    },
+    {
+     "name": "voice-jane.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/dutch/embeddings/jane.safetensors",
+     "size": 7325496,
+     "sha256": "36816d4767fe69a67eeb4d9778c71eea272f34d99d63c2af8c47cf772339b5c1"
+    },
+    {
+     "name": "voice-estelle.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/dutch/embeddings/estelle.safetensors",
+     "size": 7571256,
+     "sha256": "c2f8d01e4b710d45b5c9da236d72540e1890c59ff09f0ac8907af6a43b2c28b3"
+    },
+    {
+     "name": "voice-bill_boerst.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/dutch/embeddings/bill_boerst.safetensors",
+     "size": 6539064,
+     "sha256": "3ba8d3197deab64a1be4753aff4b55ba7032fa053ca7238ecdf962c6caa1dacf"
+    },
+    {
+     "name": "voice-paul.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/dutch/embeddings/paul.safetensors",
+     "size": 6833976,
+     "sha256": "494c28306fe00a79225a2a7967dc236f734c1f69d2bbe27f4911e55e44c355ee"
+    },
+    {
+     "name": "voice-george.safetensors",
+     "url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/dutch/embeddings/george.safetensors",
+     "size": 5900088,
+     "sha256": "b988fd6b951b7dda0dbb08f71ce7f14cb4388854bd38c060a878284f86a3e79a"
+    }
+   ]
+  },
+  {
+   "id": "phonon-en",
+   "title": "Phonon, English",
+   "summary": "The smallest voice: it reads English text aloud on very slow computers too: three female and three male voices.",
+   "kinds": [
+    "tts"
+   ],
+   "engine": "phonon",
+   "languages": [
+    "en"
+   ],
+   "voices": [
+    "harper",
+    "juniper",
+    "zoey",
+    "preston",
+    "micah",
+    "easton"
+   ],
+   "license": "Apache-2.0",
+   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+   "credit": "Phonon 31m and its voices by Gradium (Apache License 2.0)",
+   "source": "huggingface.co/gradium/phonon-31m-en at commit 0a1604157a6c659480e779361a61f809451d0d49 and gradium/phonon-voices at commit a0637bef1714e5a42545a52932fedd71ed9ed522, unchanged",
+   "nonCommercial": false,
+   "sizeMB": 66,
+   "memoryMB": 250,
+   "model": "model.q8.gguf",
+   "files": [
+    {
+     "name": "model.q8.gguf",
+     "url": "https://huggingface.co/gradium/phonon-31m-en/resolve/0a1604157a6c659480e779361a61f809451d0d49/model.q8.gguf",
+     "size": 64512352,
+     "sha256": "a7d9aad2cd6dc66473f24a08bc6d2939030ef4d751ef82349361fbef3272dbae"
+    },
+    {
+     "name": "tokenizer.json",
+     "url": "https://huggingface.co/gradium/phonon-31m-en/resolve/0a1604157a6c659480e779361a61f809451d0d49/tokenizer.json",
+     "size": 277967,
+     "sha256": "691a00068fa7b989f2f3e5ae5daa2d1a5bb319f2d5360deafcfb19a8bb6e7936"
+    },
+    {
+     "name": "config.json",
+     "url": "https://huggingface.co/gradium/phonon-31m-en/resolve/0a1604157a6c659480e779361a61f809451d0d49/config.json",
+     "size": 4634,
+     "sha256": "b5d0f88353638370d94035b7d73d7d6577c0554d78f8d7ecfd40490aae39ae85"
+    },
+    {
+     "name": "voice-harper.safetensors",
+     "url": "https://huggingface.co/gradium/phonon-voices/resolve/a0637bef1714e5a42545a52932fedd71ed9ed522/voices/4SZHfMpw-p46Ywgs.safetensors",
+     "size": 256136,
+     "sha256": "6b3da6e2d796a20c51af892c482bd6509fb88267a221aff83c870843dee2a123"
+    },
+    {
+     "name": "voice-juniper.safetensors",
+     "url": "https://huggingface.co/gradium/phonon-voices/resolve/a0637bef1714e5a42545a52932fedd71ed9ed522/voices/NIWIOv5vTi5eRMj8.safetensors",
+     "size": 256136,
+     "sha256": "444378eb06b7c492b86e8fc7d13e4db1a3c0cf3e68891a960bf6f0a41a13ef35"
+    },
+    {
+     "name": "voice-zoey.safetensors",
+     "url": "https://huggingface.co/gradium/phonon-voices/resolve/a0637bef1714e5a42545a52932fedd71ed9ed522/voices/NbpkqMVS3CJeq2j8.safetensors",
+     "size": 256136,
+     "sha256": "97c7f8c253413574406ab80dd23f49c3ebb2517163b00a9bf86b9c4cf43e7e23"
+    },
+    {
+     "name": "voice-preston.safetensors",
+     "url": "https://huggingface.co/gradium/phonon-voices/resolve/a0637bef1714e5a42545a52932fedd71ed9ed522/voices/qIxlZ7Ei8KvWlyQH.safetensors",
+     "size": 256136,
+     "sha256": "6e04b84d3ae8751b22bca0a4f63936f9cb648f4f2182b2d0788071ea1c0b68a1"
+    },
+    {
+     "name": "voice-micah.safetensors",
+     "url": "https://huggingface.co/gradium/phonon-voices/resolve/a0637bef1714e5a42545a52932fedd71ed9ed522/voices/40QrMVgAxFiUnP9f.safetensors",
+     "size": 256136,
+     "sha256": "0de1098d1051686a138d068e83ff09deb5053328bc74ec9541a1fdb90bfc24da"
+    },
+    {
+     "name": "voice-easton.safetensors",
+     "url": "https://huggingface.co/gradium/phonon-voices/resolve/a0637bef1714e5a42545a52932fedd71ed9ed522/voices/LMDIYE0Oa377Qh6Z.safetensors",
+     "size": 256136,
+     "sha256": "45c582673cb20edb04ddcca2b5a8865ddfb0a82599efadb269021e87d20fbdd4"
     }
    ]
   },
@@ -933,142 +1610,6 @@
      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin",
      "size": 874188075,
      "sha256": "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1"
-    }
-   ]
-  },
-  {
-   "id": "kokoro-en",
-   "title": "Kokoro English (int8)",
-   "summary": "A small, fast voice that reads English text aloud on computers that are too slow or have too little memory for Qwen3-TTS: one female and one male voice.",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "kokoro",
-   "languages": [
-    "en"
-   ],
-   "voices": [
-    "af_heart",
-    "am_michael"
-   ],
-   "license": "Apache-2.0",
-   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
-   "credit": "Kokoro-82M by hexgrad (Apache License 2.0); the ONNX files of kokoro-onnx by thewh1teagle (MIT License); text to phonemes by espeak-ng (GPL-3.0-or-later)",
-   "source": "github.com/thewh1teagle/kokoro-onnx, release model-files-v1.1: kokoro-v1.0.int8.onnx and voices-v1.0.bin, copied unchanged",
-   "release": "models-7",
-   "nonCommercial": false,
-   "sizeMB": 136,
-   "memoryMB": 500,
-   "model": "kokoro-v1.0.int8.onnx",
-   "extra": "voices-v1.0.bin",
-   "files": [
-    {
-     "name": "kokoro-v1.0.int8.onnx",
-     "asset": "kokoro-v1.0.int8.onnx",
-     "size": 114119327,
-     "sha256": "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c"
-    },
-    {
-     "name": "voices-v1.0.bin",
-     "asset": "voices-v1.0.bin",
-     "size": 28214398,
-     "sha256": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
-    },
-    {
-     "name": "LICENSES.txt",
-     "asset": "kokoro-LICENSES.txt",
-     "size": 2691,
-     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
-    }
-   ]
-  },
-  {
-   "id": "kokoro-de-victoria",
-   "title": "Kokoro German, Victoria (int8)",
-   "summary": "A small, fast voice that reads German text aloud on computers that are too slow or have too little memory for Qwen3-TTS: the female voice Victoria (no real person's voice: a synthetic voice).",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "kokoro",
-   "languages": [
-    "de"
-   ],
-   "voices": [
-    "victoria"
-   ],
-   "license": "Apache-2.0",
-   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
-   "credit": "Kikiri German Victoria by kikiri-tts (Apache License 2.0), a fine-tune of Kokoro-82M by hexgrad (Apache License 2.0); exported to ONNX and quantized to 8 bits by Quillbinder; text to phonemes by espeak-ng (GPL-3.0-or-later)",
-   "source": "kikiri-tts/kikiri-german-victoria at commit ce81e200ff9203e1a3b042cd678c48e3ffb85cef (kikiri_german_victoria_ep10.pth, voices/victoria.pt), exported by tools/models/kokoro-export.py (job german of models-7.yml)",
-   "release": "models-7",
-   "nonCommercial": false,
-   "sizeMB": 89,
-   "memoryMB": 500,
-   "model": "kokoro-de-victoria.int8.onnx",
-   "extra": "voices-de-victoria.npz",
-   "files": [
-    {
-     "name": "kokoro-de-victoria.int8.onnx",
-     "asset": "kokoro-de-victoria.int8.onnx",
-     "size": 91815486,
-     "sha256": "6d419fa32d0f2c5329b2dc0ad994f422fa170748f782794014573e563c6b2d40"
-    },
-    {
-     "name": "voices-de-victoria.npz",
-     "asset": "voices-de-victoria.npz",
-     "size": 522490,
-     "sha256": "74b00eeaf5bb89b3850f8dbe072f2e6f3fae62a644c3770d1b8c885be45fc2a0"
-    },
-    {
-     "name": "LICENSES.txt",
-     "asset": "kokoro-LICENSES.txt",
-     "size": 2691,
-     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
-    }
-   ]
-  },
-  {
-   "id": "kokoro-de-martin",
-   "title": "Kokoro German, Martin (int8)",
-   "summary": "A small, fast voice that reads German text aloud on computers that are too slow or have too little memory for Qwen3-TTS: the male voice Martin (no real person's voice: a synthetic voice).",
-   "kinds": [
-    "tts"
-   ],
-   "engine": "kokoro",
-   "languages": [
-    "de"
-   ],
-   "voices": [
-    "martin"
-   ],
-   "license": "Apache-2.0",
-   "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
-   "credit": "Kikiri German Martin by kikiri-tts (Apache License 2.0), a fine-tune of Kokoro-82M by hexgrad (Apache License 2.0); exported to ONNX and quantized to 8 bits by Quillbinder; text to phonemes by espeak-ng (GPL-3.0-or-later)",
-   "source": "kikiri-tts/kikiri-german-martin at commit 1e9dcd16ed48fda0a7a1f62e5e37130a5fdf10d9 (kikiri_german_martin_ep10.pth, voices/martin.pt), exported by tools/models/kokoro-export.py (job german of models-7.yml)",
-   "release": "models-7",
-   "nonCommercial": false,
-   "sizeMB": 89,
-   "memoryMB": 500,
-   "model": "kokoro-de-martin.int8.onnx",
-   "extra": "voices-de-martin.npz",
-   "files": [
-    {
-     "name": "kokoro-de-martin.int8.onnx",
-     "asset": "kokoro-de-martin.int8.onnx",
-     "size": 91815486,
-     "sha256": "38aa65ef9526da11ec9c6daa649c6c49211a672cabf978639814db34fd42300d"
-    },
-    {
-     "name": "voices-de-martin.npz",
-     "asset": "voices-de-martin.npz",
-     "size": 522486,
-     "sha256": "d87cbdd5dc1cccbc1de569a5904bcb3199f6a9e21e48239d0747f97c4a750255"
-    },
-    {
-     "name": "LICENSES.txt",
-     "asset": "kokoro-LICENSES.txt",
-     "size": 2691,
-     "sha256": "d19fa273d6b6b44855703ce9f48abaa869b590140652569bf166e9d06af01a3c"
     }
    ]
   }

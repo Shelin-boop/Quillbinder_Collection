@@ -378,32 +378,34 @@ static void catalogTests(const QString &sourceDir)
     QString err;
     const ai::Catalog cat = ai::Catalog::fromJson(json, &err);
     check(!cat.models.isEmpty(), QStringLiteral("(the program's catalog is read)"), err);
-    QStringList tts;
-    bool pocket = false;
-    for (const ai::CatalogModel &m : cat.models) {
-        if (m.is(QStringLiteral("tts")) && m.engine != QLatin1String("kokoro"))   // (Kokoro, 0.100.0 item 141: tests/v0100i_tests.cpp)
-            tts << m.id;
-        pocket = pocket || m.engine == QLatin1String("pocket-tts") || m.id.startsWith(QLatin1String("pocket-tts-"));
-    }
-    check(!pocket && tts == QStringList{QStringLiteral("qwen3-tts-1.7b-q8")}, QStringLiteral("the catalog has no Pocket TTS and one speech model: Qwen3-TTS 1.7B Q8_0"), tts.join(QLatin1Char(' ')));
-    check(modelOrder() == QStringList{QStringLiteral("qwen3-tts-1.7b-q8")} && modelId() == QLatin1String("qwen3-tts-1.7b-q8"), QStringLiteral("the table of the models has that one entry"));
+    QStringList qwen;
+    for (const ai::CatalogModel &m : cat.models)
+        if (m.engine == QLatin1String("qwen3-tts"))
+            qwen << m.id;
+    // (0.102.0: the small voices are checked in tests/v0100i_tests.cpp)
+    check(qwen == QStringList({QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("qwen3-tts-0.6b-q8")}), QStringLiteral("the catalog has Qwen3-TTS in two sizes: 1.7B and 0.6B, 8-bit"), qwen.join(QLatin1Char(' ')));
+    check(modelOrder() == QStringList({QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("qwen3-tts-0.6b-q8"), QStringLiteral("pocket-"), QStringLiteral("phonon-")}) && modelId() == QLatin1String("qwen3-tts-1.7b-q8"),
+          QStringLiteral("the table of the models: the biggest first"));
     const ai::CatalogModel *m = cat.model(modelId());
     check(m && m->engineKind() == QBAI_TTS_QWEN && m->memoryMB == 5800 && m->sizeMB == 2261, QStringLiteral("... the 2,261 MB model that needs about 5,800 MB"));
-    check(!languageHasModel(QStringLiteral("id")) && !languageHasModel(QStringLiteral("tr")) && !languageHasModel(QStringLiteral("pl")) && !languageHasModel(QStringLiteral("nl")),
-          QStringLiteral("id, tr, pl and nl stay unavailable"));
+    check(!languageHasModel(QStringLiteral("id")) && !languageHasModel(QStringLiteral("tr")) && !languageHasModel(QStringLiteral("pl")), QStringLiteral("id, tr and pl stay unavailable"));
     int seven = 0;
     for (const QString &l : {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"), QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")})
         seven += languageHasModel(l) && m && m->languages.contains(l) ? 1 : 0;
     check(seven == 7, QStringLiteral("the seven languages with designed voices (en, de, es, fr, pt, it, ru) are available"));
-    check([&] { QStringList ids; for (const ai::CatalogModel *m : modelsFor(QStringLiteral("de"), cat)) if (m->engine != QLatin1String("kokoro")) ids << m->id; return ids == QStringList{modelId()}; }(), QStringLiteral("modelsFor(German) is that model"));
-    check(isRetiredModel(QStringLiteral("pocket-tts-en")) && isRetiredModel(QStringLiteral("qwen3-tts-0.6b-q8")) && isRetiredModel(QStringLiteral("qwen3-tts-1.7b-q4"))
-              && !isRetiredModel(modelId()),
-          QStringLiteral("the retired ids: Pocket TTS, the 0.6B and the 1.7B Q4"));
+    {
+        QStringList ids;
+        for (const ai::CatalogModel *x : modelsFor(QStringLiteral("de"), cat))
+            ids << x->id;
+        check(ids == QStringList({QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("qwen3-tts-0.6b-q8"), QStringLiteral("pocket-de")}), QStringLiteral("modelsFor(German): the two sizes of Qwen3-TTS and Pocket TTS"), ids.join(QLatin1Char(' ')));
+    }
+    check(isRetiredModel(QStringLiteral("pocket-tts-en")) && isRetiredModel(QStringLiteral("qwen3-tts-1.7b-q4")) && !isRetiredModel(modelId()) && !isRetiredModel(QStringLiteral("qwen3-tts-0.6b-q8")),
+          QStringLiteral("the retired ids: the old Pocket TTS and the 1.7B Q4"));
 
-    // the interface of the engine: the sources hold no Pocket TTS any more
+    // the interface of the engine: libqbai holds no Pocket TTS any more
     const QByteArray header = readAll(sourceDir + QStringLiteral("/src/tools/QbAi.h")), engine = readAll(sourceDir + QStringLiteral("/engines/qbai/qbai.cpp"));
-    check(header.contains("#define QBAI_API_VERSION 3") && !header.contains("QBAI_TTS_POCKET =") && header.contains("float temperature;") && header.contains("stretch_pitch"),
-          QStringLiteral("the engine's interface version rises to 3 (temperature, pitch); the Pocket TTS kind is gone"));
+    check(header.contains("#define QBAI_API_VERSION 3") && header.contains("QBAI_TTS_POCKET = 5") && header.contains("float temperature;") && header.contains("stretch_pitch"),
+          QStringLiteral("the engine's interface version rises to 3 (temperature, pitch); the small voices' kinds are libqbvoice's"));
     check(!engine.contains("mtmd") && !engine.contains("llama_") && !engine.contains("synthPocket") && !engine.contains("loadPocket"),
           QStringLiteral("libqbai does not use llama.cpp or libmtmd any more"));
     const QByteArray cmake = readAll(sourceDir + QStringLiteral("/engines/qbai/CMakeLists.txt")), stage = readAll(sourceDir + QStringLiteral("/addons/ai-engine/stage.sh")),

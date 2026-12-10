@@ -1546,7 +1546,7 @@ void caseSF06()
         check(socks.isEmpty(), QStringLiteral("%1: nothing listens (%2: no TCP listener, no UDP socket of the program)").arg(d->name, how), socks.join(QLatin1String(", ")));
         check(serviceProcessesOf(*d).isEmpty() && !col::LocalServer::isServed(col::LocalLink::serverName(d->lsdir), 300),
               QStringLiteral("%1: no Live Sync service process runs, its socket is not served").arg(d->name));
-        check(propOf(*d, QStringLiteral("liveSyncButton"), "text").isEmpty(), QStringLiteral("%1: no Live Sync button shows").arg(d->name));
+        check(propOf(*d, QStringLiteral("liveSyncButton"), "visible") != QLatin1String("true"), QStringLiteral("%1: no Live Sync button shows").arg(d->name));
         grabOn(*d, QStringLiteral("off-") + d->name.toLower());
         quit(*d);
         check(serviceProcessesOf(*d).isEmpty(), QStringLiteral("%1: closing the program leaves no service process behind").arg(d->name));

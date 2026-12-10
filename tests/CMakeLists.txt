@@ -590,6 +590,12 @@ target_include_directories(qb-fake-qbai PRIVATE ${CMAKE_SOURCE_DIR}/src)
 set_target_properties(qb-fake-qbai PROPERTIES OUTPUT_NAME qbai VERSION 1.0.0 SOVERSION 1 CXX_VISIBILITY_PRESET hidden
   LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/fake-ai-engine
   RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/fake-ai-engine)
+# 0.102.0 (item 199): a stand-in for libqbvoice (Read Aloud's small voices), <build>/tests/fake-voice-engine/libqbvoice.so.1
+add_library(qb-fake-qbvoice SHARED fakeqbvoice/FakeQbVoice.cpp)
+target_include_directories(qb-fake-qbvoice PRIVATE ${CMAKE_SOURCE_DIR}/src)
+set_target_properties(qb-fake-qbvoice PROPERTIES OUTPUT_NAME qbvoice VERSION 1.0.0 SOVERSION 1 CXX_VISIBILITY_PRESET hidden
+  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/fake-voice-engine
+  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/tests/fake-voice-engine)
 add_executable(qb_v0990h_tests v0990h_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0990h_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0990h_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
@@ -597,7 +603,7 @@ add_dependencies(qb_v0990h_tests qb-fake-qbai)
 # (Windows 0.100.0) the system test loads the fake engine too (S-J, S-G05, U-23, S-R06, S-R07); its build there makes only its
 # own target, not every library
 if(TARGET qb_crashsafe_tests)
-  add_dependencies(qb_crashsafe_tests qb-fake-qbai)
+  add_dependencies(qb_crashsafe_tests qb-fake-qbai qb-fake-qbvoice)
 endif()
 if(TARGET qbai)
   add_dependencies(qb_v0990h_tests qbai)
@@ -728,27 +734,20 @@ add_executable(qb_v0100j_tests v0100j_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0100j_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0100j_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 add_dependencies(qb_v0100j_tests qb-fake-qbai)
-# 0.100.0 (item 141): Read Aloud's Kokoro: the catalog entries, the automatic choice of the engine, the controls Kokoro cannot do, the
-# phonemizer (libqbkokoro with espeak-ng), the model route through ONNX Runtime with a stand-in model (tests/data/fake-kokoro.onnx, made by
-# tests/make-fake-kokoro.py), a reading through the Session and the fall back to Kokoro; parts whose files are not there are skipped with a
-# line; one check with the real models (QB_V0100I_REAL_DIR, QB_V0100I_REAL_DE_DIR) (xvfb-run -a ./qb_v0100i_tests /tmp/shots)
+# 0.102.0 (item 199; before: Kokoro, 0.100.0): Read Aloud's small voices Pocket TTS and Phonon: the catalog entries, which model reads
+# (the graphics card, the speed test, the memory, the settings), the controls, the model through a stand-in for libqbvoice, a reading
+# through the Session; with QB_V0100I_REAL_LIB and QB_V0100I_REAL_DIR one sentence of every real voice (xvfb-run -a ./qb_v0100i_tests
+# /tmp/shots)
 add_executable(qb_v0100i_tests v0100i_tests.cpp)
 target_link_libraries(qb_v0100i_tests PRIVATE qbcore Qt6::Test)
 target_compile_definitions(qb_v0100i_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
-add_dependencies(qb_v0100i_tests qb-fake-qbai)
-if(TARGET qbkokoro)
-  add_dependencies(qb_v0100i_tests qbkokoro)
-endif()
-# 0.100.0: audit fixes of the Kokoro engine (KOKORO-1 to 3, 6, 7): the voices reader compiled in, the model's output, the engine choice and the
-# fallbacks of a reading (xvfb-run -a ./qb_v0100s_tests /tmp/shots)
-add_executable(qb_v0100s_tests v0100s_tests.cpp ${CMAKE_SOURCE_DIR}/engines/kokoro/npz.cpp)
+add_dependencies(qb_v0100i_tests qb-fake-qbai qb-fake-qbvoice)
+# 0.100.0: the fallbacks of a reading (KOKORO-6 and 7, since 0.102.0 with the small voices): Automatic without the small voices' engine, a
+# failed load, the reasons that are told (xvfb-run -a ./qb_v0100s_tests /tmp/shots)
+add_executable(qb_v0100s_tests v0100s_tests.cpp)
 target_link_libraries(qb_v0100s_tests PRIVATE qbcore Qt6::Test)
-target_include_directories(qb_v0100s_tests PRIVATE ${CMAKE_SOURCE_DIR}/engines/kokoro)
 target_compile_definitions(qb_v0100s_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
-add_dependencies(qb_v0100s_tests qb-fake-qbai)
-if(TARGET qbkokoro)
-  add_dependencies(qb_v0100s_tests qbkokoro)
-endif()
+add_dependencies(qb_v0100s_tests qb-fake-qbai qb-fake-qbvoice)
 # 0.99.0, Live Sync work package 2: discovery (the small multicast DNS writer and strict reader, responder, browser, manual
 # address, multicast lock; real multicast on the loopback interface) (./qb_ls2_tests /tmp/shots)
 add_executable(qb_ls2_tests ls2_tests.cpp)

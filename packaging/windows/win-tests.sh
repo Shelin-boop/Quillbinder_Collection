@@ -47,7 +47,7 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 #   v0641  all 25 checks it reached passed; typing in the 1,000-row table ran into the 5 minute limit
 #   v0810, audit1  not tried: they start child runs with the Linux fault library (tests/faultshim.cpp, LD_PRELOAD)
 # Windows 0.100.0: not on Windows, and why:
-#   secwatch, deps, verlines, addonentry, stshard, models5, models6, models7, v0100q  Python checks of the repository's
+#   secwatch, deps, verlines, addonentry, stshard, models5, models6, v0100q  Python checks of the repository's
 #          tools, pins and workflow files, not of the program: the same files on every system, checked by Linux's full test
 #   v0100d not built: the key store's wait on the session bus (KWallet, the Secret Service); Windows' Credential Manager
 #          answers inside the program and has no such wait

@@ -8,6 +8,8 @@ OUT=${2:-$ROOT/dist}
 mkdir -p "$OUT"
 for dir in "$ROOT"/addons/*/; do
     id=$(basename "$dir")
+    # (0.102.0: Kokoro is gone from the program; Windows and Android build its package until their own 0.102.0)
+    [ "$id" = kokoro-engine ] && continue
     # project templates are written as outlines and turned into template files here
     if [ -f "$dir/outline.json" ]; then
         mkdir -p "$dir/payload/templates"
@@ -33,9 +35,7 @@ for dir in "$ROOT"/addons/*/; do
         # exit code 3: what the add-on needs is not built here (whisper.cpp for "Speech Transcription"): left out
         rc=0
         "$dir/stage.sh" "$BUILD" "$stage" || rc=$?
-        if [ $rc = 3 ] || { [ "$id" = kokoro-engine ] && [ ! -f "$BUILD/qbkokoro/libqbkokoro.so.1" ]; }; then
-            # kokoro-engine needs libqbkokoro (espeak-ng of tools/get-espeak.sh, built with the program); the release workflow builds
-            # espeak-ng first and demands this package there, other builds leave it out
+        if [ $rc = 3 ]; then
             echo "$id left out (see the message above)"
             rm -rf "$stage"
             continue

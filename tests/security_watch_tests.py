@@ -390,6 +390,16 @@ check("the list holds the library's main crates and about 300 in all (not the te
       all(k in crates.get("packages", {}) for k in ("iroh", "iroh-relay", "rustls", "ring", "tokio"))
       and 200 <= len(crates.get("packages", {})) <= 450 and "rcgen" not in crates.get("packages", {}),
       len(crates.get("packages", {})))
+# 0.102.0 (item 199): libqbvoice's crates
+with open(os.path.join(ROOT, "engines", "qbvoice", "Cargo.lock"), "rb") as fh:
+    voice_raw = fh.read()
+voice = real.get("crates_qbvoice") or {}
+check("libqbvoice's crates were made from its lock file as it is (tools/security-watch.py --crates engines/qbvoice)",
+      voice.get("lock_sha256") == hashlib.sha256(voice_raw).hexdigest(), voice.get("lock_sha256"))
+voice_lock = sw.lock_versions(voice_raw.decode("utf-8"))
+missing = [k for k, v in (voice.get("packages") or {}).items() if (k.split(" ")[0], v) not in voice_lock]
+check("every crate of that list is in its Cargo.lock at that version, the library's main crates among them",
+      not missing and all(k in voice.get("packages", {}) for k in ("ptts", "xn", "tokenizers", "rayon")), missing)
 check("a canary for crates.io (a crate version with a known advisory)",
       {"package": {"name": "smallvec", "ecosystem": "crates.io"}, "version": "1.6.0"} in real.get("osv_canaries", []))
 names = [c["name"] for c in real["components"]]
