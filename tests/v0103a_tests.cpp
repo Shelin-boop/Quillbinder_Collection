@@ -359,12 +359,14 @@ static void windowTests()
     check(pin && system && change && system->isChecked() && !pin->isChecked() && !change->isEnabled(), QStringLiteral("the options: the system's key store is chosen"));
     QStringList titles;
     QString type = QStringLiteral("short"), refusal;
+    int narrowest = 10000;
     bool accept = true;
     Windows w([&](QWidget *d) {
         auto *dlg = qobject_cast<livesync::WalletPassphraseDialog *>(d);
         if (!dlg)
             return;
         titles << dlg->windowTitle();
+        narrowest = qMin(narrowest, dlg->width());
         dlg->findChild<QLineEdit *>(QStringLiteral("walletPass"))->setText(type);
         if (auto *two = dlg->findChild<QLineEdit *>(QStringLiteral("walletPass2")))
             two->setText(type);
@@ -448,6 +450,7 @@ static void windowTests()
     box.refresh();
     system->click();
     check(KeyStore::place() == Place::System && system->isChecked() && sys.read(wan::keyEntry(), &out) == KS::Ok && out == "new", QStringLiteral("... and the options bring it back to the key store"));
+    check(narrowest >= 460 && narrowest < 10000, QStringLiteral("the PIN's window is wide enough for its title and its sentences"), QString::number(narrowest));
     w.timer.stop();
     Wallet::setUnlockHandler(nullptr);
 }

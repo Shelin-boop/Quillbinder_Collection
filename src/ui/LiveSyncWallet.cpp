@@ -38,7 +38,6 @@ WalletPassphraseDialog::WalletPassphraseDialog(bool creating, QWidget *parent) :
                    : creating ? tr("Create the Quillbinder Wallet") : tr("Unlock the Quillbinder Wallet"));
     auto *v = new QVBoxLayout(this);
     v->setSizeConstraint(QLayout::SetMinimumSize); // (0.103.0: the window grows with its sentences; until then a line of them could be cut off)
-    setMinimumWidth(480);
     auto *intro = new QLabel(m_pin ? (creating ? tr("Choose a PIN of at least %1 characters, with at least one letter. Quillbinder asks for it once each time you start "
                                                     "it, when it first needs a saved password or key. The PIN is saved nowhere.")
                                                      .arg(qc::passphrase::kMinimumPin)
@@ -51,6 +50,7 @@ WalletPassphraseDialog::WalletPassphraseDialog(bool creating, QWidget *parent) :
                                              "start Quillbinder."),
                              this);
     intro->setWordWrap(true);
+    intro->setMinimumWidth(460); // (the window's own minimum would be replaced by the layout's)
     v->addWidget(intro);
     auto *form = new QFormLayout;
     m_one = new QLineEdit(this);
