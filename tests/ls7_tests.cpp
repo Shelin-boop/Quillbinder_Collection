@@ -21,6 +21,7 @@
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncUi.h"
 #include "ui/LiveSyncWallet.h"
+#include "ui/NetStatusIcons.h"
 #include "ui/OptionsDialog.h"
 #include "ui/ProjectLook.h"
 #include "ui/Theme.h"

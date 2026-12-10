@@ -665,38 +665,31 @@ a tag points elsewhere), none changed except where said here.
 - **Baseline on 6.12.1** (before these changes): every suite passed except `secwatch`, `v0920` and `v0913`, which followed
   from the new runtime.
 
-## Kokoro for Read Aloud (0.100.0, item 141)
+## Read Aloud's small voices, Pocket TTS and Phonon (0.102.0, item 199; in place of Kokoro)
 
-- **Parts**: `engines/kokoro/` builds `libqbkokoro` (C++17, no Qt; `src/tools/QbKokoro.h` is its C interface, version 1): the text to phonemes
-  (espeak-ng's C API, `espeak_TextToPhonemes` with IPA and ties, then the mapping to Kokoro's 114 symbols in `phonemize.cpp`), the NumPy `.npz`
-  reader for the voices (stored entries only), and ONNX Runtime's C API loaded with dlopen (`OrtGetApiBase`). `src/core/KokoroEngine.*` loads
-  it with QLibrary; `ai::Model` routes catalog kind `QBAI_TTS_KOKORO` (engine "kokoro") to it, libqbai refuses kind 4. The package
-  `addons/kokoro-engine` (`stage.sh`) holds `libqbkokoro.so.1`, its own `libonnxruntime.so.1`, `engine/espeak-ng-data` (about 1.3 MB) and the
-  licenses; `tools/get-espeak.sh` builds espeak-ng static (no Sonic: a libsonic loaded from outside the engine's folder makes libqbai refuse to load).
-- **The run**: tokens are `[0] + ids + [0]` (int64, at most 510 ids per piece; longer text is cut at blanks), the style is the voice array's row of
-  the token count (float 1x256), the speed a float; the output is 24,000 Hz mono. The test switches `QB_KOKORO_ENGINE_LIB`, `QB_KOKORO_ESPEAK_DATA`
-  and `QB_KOKORO_ORT_LIB` name the files; `tests/data/fake-kokoro.onnx` (made by `tests/make-fake-kokoro.py`) makes one sample per token.
-- **For the page (P5)**: `Settings::engine` ("auto", "qwen", "kokoro"), `engineIds()`, `engineLabel()`, `chooseEngine()` (reason: setting, slow, memory,
-  only-kokoro, default, none; with a text), `controlsFor(kokoro)` (the controls to hide), `speedTestModel()`, the Session's `usedModelId()`,
-  `engineReason()` and the signal `engineChanged`, and `kokoroEngineUsable()`.
-- **Windows**: ONNX Runtime's Windows library (`onnxruntime.dll`, same C API), espeak-ng built static with MSVC or MinGW (its C API is the same; the
-  data folder is the same files), `qbkokoro.dll` from the same CMake target, QLibrary instead of the `.so` name (`QBKOKORO_LIBRARY_WINDOWS`);
-  `get-espeak.sh` has no Windows counterpart yet. Paths to the model files must be passed as UTF-8 (the engine converts to wide characters for ONNX Runtime).
-- **Android**: ONNX Runtime's Android AAR (`libonnxruntime.so` per ABI, same C API), espeak-ng cross-built static per ABI with the NDK; the
-  data files go into the package folder, not APK assets (espeak-ng reads real files). The library is loaded from the app's native-library folder.
-  Not planned in this package: both need their own build scripts (no Windows or Android build of espeak-ng exists here).
-- **Audit fixes (KOKORO-1 to 7)**: no exception leaves libqbkokoro (every exported function catches; the program calls it from a worker thread); the
-  voices reader limits the file (64 MB, 512 entries, distinct data ranges, shapes parsed by hand with each size at most 2^20); the audio output is
-  found by its name and must be float32. **espeak-ng 1.51**: CVE-2023-49990 to 49994 were reported against upstream's 1.51 (fixed upstream in 1.52);
-  Ubuntu's security tracker lists espeak-ng in 24.04 (noble) as not affected (1.51+dfsg-12; Debian bug 1059060 was fixed in -12), and the pinned
-  1.51+dfsg-12build1 is a rebuild of that version, so the pinned source carries the fixes (checked on the web on 2026-12-03, not by the script; a
-  newer pin must stay at or above -12; `tools/security-watch.json` watches the part). The engine passes no more than about 1000 bytes of text to
-  espeak-ng at a time. Not done: a fuzz target for `phonemize()` and a helper process for the engine. The German models' workflow (models-7)
-  pins exact versions of torch (PyTorch's CPU index alone), kokoro, onnx, onnxruntime and numpy, without hashes (they cannot be made offline;
-  their transitive packages still float; the run's `pip freeze` is kept with the files). Automatic uses Kokoro only when `kokoroUsable()` holds,
-  and a reading that starts with Kokoro has Qwen3-TTS as its fallback (the worker's `Fallback` carries the engine kind and device).
-- **License**: espeak-ng is GPL-3.0-or-later and sits in the same process as the program (Apache-2.0) through the package: the package carries its
-  license text and source reference; the maintainer should confirm this is acceptable.
+- **Parts**: `engines/qbvoice/` (Rust, the crate `ptts` 0.8.4 from crates.io with `xn`) builds `libqbvoice`; `src/tools/QbVoice.h` is its C
+  interface, version 1 (repeated by hand in `src/lib.rs`: a change to one belongs into the other). `pocket.rs`, `text.rs` and `tensors.rs` are adapted
+  from Kyutai's pocket-tts 4.0.1 (`rust/`, MIT): upstream `ptts` reads Pocket TTS' weights but not the voices Kyutai publishes per language
+  (the state of the attention after the model heard the voice, about 6 MB each). `phonon.rs` uses `ptts::synth`. Pocket TTS runs with 8-bit
+  linear layers made at load (`Q80F32`); its settings per language (characters taken out or replaced) are in `text_options()`.
+- **The program's side**: `src/core/VoiceEngine.*` opens the library with QLibrary; `ai::Model` routes the kinds `QBAI_TTS_POCKET` (5) and
+  `QBAI_TTS_PHONON` (6) to it (`loadSmallVoice`, `synthesizeSmallVoice`). A model is a folder; a voice is the file `voice-<name>.safetensors`.
+  The catalog's `voices` lists six names in the order Female 1 to 3, Male 1 to 3. The writer's liveliness is kept as a temperature of
+  Qwen3-TTS (0.9): the small voices get it in relation to their own.
+- **Which model reads**: `readaloud::chooseEngine()`: Automatic takes the biggest Qwen3-TTS that a graphics card holds (or that was measured faster than
+  real time), else Pocket TTS, else (English, Pocket TTS slower than real time) Phonon. `Settings::model` names only a size of Qwen3-TTS.
+  The memory figure of 0.6B (2,900 MB) is calculated: weights 1,225 MB, the attention's memory 448 MB (28 layers, 8 heads of 128, 4,096
+  positions, 16-bit), about 700 MB for decoding 4 s of sound, and room.
+- **Package**: `tools/build-qbvoice.sh linux` builds `libqbvoice.so.1` (x86-64-v2) and `libqbvoice-avx2.so.1` (x86-64-v3; `xn` chooses its 8-bit kernels when
+  it is compiled) into `<build>/qbvoice`; `addons/voice-engine/stage.sh` packs them; `ui/AiDownloads` installs it after the first small voice.
+- **The voices**: only those whose recordings' license is stated (VCTK CC BY 4.0, Voice-Zero, Unmute's own and donated recordings CC0;
+  `tools/models/pocket-voices.json`), never cosette and jean (non-commercial), juergen, rafael, giovanni, lola and daan. Picked 2026-12-10 by a
+  speech recognizer (Whisper small) over two sentences per voice and language: the six with the fewest errors, three high and three low voices.
+  Phonon's: gradium/phonon-voices (Apache-2.0). Files come from Hugging Face at fixed commits, checked by size and SHA-256.
+- **Speed** (a VM with 4 cores, no AVX-512): Pocket TTS 6 times, Phonon 8 times faster than real time; loading 0.35 s and 0.05 s; 380 MB and 225 MB of
+  memory at the peak.
+- **Windows and Android** still build the package `kokoro-engine` (`engines/kokoro`, `tools/get-espeak.sh`); their 0.102.0 replaces it
+  (cargo-ndk and MSVC as in `tools/build-qbwan.sh`; there is an Android build recipe in gradium-ai/xn-ptts, `android/build.sh`).
 
 ## The security watch (2026-11-21)
 
