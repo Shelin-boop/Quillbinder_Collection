@@ -25655,6 +25655,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Son görülme</translation>
     </message>
     <message>
+        <source>In one network: pair the devices here, once. Over the internet: send an invitation, no pairing.</source>
+        <translation>Aynı ağda: cihazları burada, bir kez eşleştirin. İnternet üzerinden: davet gönderin, eşleştirme gerekmez.</translation>
+    </message>
+    <message>
         <source>In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the Live Sync button under the binder).</source>
         <translation>Aynı ağda: cihazları burada, bir kez eşleştirin. İnternet üzerinden: eşleştirme gerekmez; projenin bulunduğu cihaz İnternet Üzerinden Davet Et... seçeneğini, diğeri Bir Projeye Katıl... seçeneğini seçer (ikisi de binder&apos;ın altındaki Live Sync düğmesinin menüsünde).</translation>
     </message>
@@ -25717,6 +25721,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
         <translation>Quillbinder projesinin genel sunucusu (%1): kod ve gizli anahtar gerektirmez. Yalnızca cihazlarınızın birbirini bulmasına yardım eder; cihazlar yalnızca bir davetten sonra bağlanır ve sunucu proje verisini asla taşımaz.</translation>
+    </message>
+    <message>
+        <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
+        <translation>Yalnızca çevrimiçi olmak kimseyi bağlamaz: diğer cihazı binder&apos;ın altındaki Live Sync düğmesinden davet edin.</translation>
     </message>
     <message>
         <source>Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other device Join a Project... in the same menu.</source>

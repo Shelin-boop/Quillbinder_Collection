@@ -25786,6 +25786,10 @@ Non viene aperto da qui. Se ti fidi, aprilo tu stesso dal tuo gestore file.</tra
         <translation>Ultima presenza</translation>
     </message>
     <message>
+        <source>In one network: pair the devices here, once. Over the internet: send an invitation, no pairing.</source>
+        <translation>Nella stessa rete: associa qui i dispositivi, una volta sola. Via internet: invia un invito, senza associazione.</translation>
+    </message>
+    <message>
         <source>In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the Live Sync button under the binder).</source>
         <translation>Nella stessa rete: associa qui i dispositivi, una volta sola. Via internet: non serve alcuna associazione; il dispositivo con il progetto sceglie Invita via Internet..., l&apos;altro Unisciti a un progetto... (entrambi nel menu del pulsante Live Sync sotto il raccoglitore).</translation>
     </message>
@@ -25848,6 +25852,10 @@ Non viene aperto da qui. Se ti fidi, aprilo tu stesso dal tuo gestore file.</tra
     <message>
         <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
         <translation>Il server pubblico del progetto Quillbinder (%1): non richiede codice né segreto. Aiuta solo i tuoi dispositivi a trovarsi; si connettono solo dopo un invito e il server non trasporta mai dati del progetto.</translation>
+    </message>
+    <message>
+        <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
+        <translation>Essere online da soli non connette nessuno: invita l&apos;altro dispositivo dal pulsante Live Sync sotto il raccoglitore.</translation>
     </message>
     <message>
         <source>Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other device Join a Project... in the same menu.</source>

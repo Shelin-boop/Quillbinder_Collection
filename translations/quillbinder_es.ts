@@ -25786,6 +25786,10 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <translation>Visto por última vez</translation>
     </message>
     <message>
+        <source>In one network: pair the devices here, once. Over the internet: send an invitation, no pairing.</source>
+        <translation>En la misma red: empareja aquí los dispositivos, una sola vez. Por internet: envía una invitación, sin emparejar.</translation>
+    </message>
+    <message>
         <source>In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the Live Sync button under the binder).</source>
         <translation>En la misma red: empareja aquí los dispositivos, una sola vez. Por internet: no hace falta emparejar; el dispositivo con el proyecto elige Invitar por internet..., el otro Unirse a un proyecto... (ambos en el menú del botón de Live Sync bajo el archivador).</translation>
     </message>
@@ -25848,6 +25852,10 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
     <message>
         <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
         <translation>El servidor público del proyecto Quillbinder (%1): no necesita código ni secreto. Solo ayuda a tus dispositivos a encontrarse; se conectan únicamente tras una invitación, y nunca transporta datos del proyecto.</translation>
+    </message>
+    <message>
+        <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
+        <translation>Estar conectado no conecta a nadie: invita al otro dispositivo desde el botón de Live Sync bajo el archivador.</translation>
     </message>
     <message>
         <source>Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other device Join a Project... in the same menu.</source>

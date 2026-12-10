@@ -19,8 +19,8 @@ why; the details of each part are in the header of its files and in `live-sync-a
 - **The key store's wait** (`KeyStore.cpp`): a call of the window thread that shows "Stop waiting" may take 10 minutes
   (`patientMs`), any other 20 seconds; Stop frees the key store's thread at once.
 - **A nested event loop under `TlsLink::onReadyRead`**: Qt does not signal bytes that come meanwhile; the link reads on in a queued call.
-- A hint of the Options window longer than 100 characters becomes a tool tip (`condenseHints`); a label with the property `qbGuide`
-  stays on the page.
+- A hint of the Options window longer than 100 characters becomes a tool tip (`condenseHints`), in every language by its own
+  length: what must be seen is shorter in English and has the property `qbGuide`.
 - **The audit's findings** (item 176): a host whose state is older than the copy (`ClientSession::onJoined`, `keepOwnAfter`); files that
   cannot be read for a moment are no empty files (`Registry::reload`, `PeerStore::unreadable`); the glue of a window lives until its
   project is gone (`MainWindow::liveSyncDetach`).

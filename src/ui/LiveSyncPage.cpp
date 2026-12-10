@@ -72,10 +72,11 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_devices->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_devices->setMinimumHeight(100);
     dv->addWidget(m_devices);
-    auto *where = new QLabel(tr("In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with "
-                                "the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the "
-                                "Live Sync button under the binder)."),
-                             dev);
+    // (one short line on the page, the whole in its tool tip: the rule of the Options window)
+    auto *where = new QLabel(tr("In one network: pair the devices here, once. Over the internet: send an invitation, no pairing."), dev);
+    where->setToolTip(tr("In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with "
+                         "the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the "
+                         "Live Sync button under the binder)."));
     where->setObjectName(QStringLiteral("liveSyncWhereToStart"));
     where->setWordWrap(true);
     hintlabel::style(where);
@@ -135,10 +136,10 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_wanState->setWordWrap(true);
     m_wanState->setTextInteractionFlags(Qt::TextSelectableByMouse);
     wv->addWidget(m_wanState);
-    auto *how = new QLabel(tr("Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, "
-                              "choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other "
-                              "device Join a Project... in the same menu."),
-                           wan);
+    auto *how = new QLabel(tr("Online alone connects nobody: invite the other device from the Live Sync button under the binder."), wan);
+    how->setToolTip(tr("Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, "
+                       "choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other "
+                       "device Join a Project... in the same menu."));
     how->setObjectName(QStringLiteral("liveSyncWanHow"));
     how->setWordWrap(true);
     hintlabel::style(how);
