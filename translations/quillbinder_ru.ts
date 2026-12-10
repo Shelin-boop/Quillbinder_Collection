@@ -89,6 +89,10 @@
 <context>
     <name>JoinLinks</name>
     <message>
+        <source>%1 could not be read.</source>
+        <translation>Не удалось прочитать %1.</translation>
+    </message>
+    <message>
         <source>%1 could not be written.</source>
         <translation>Не удалось записать %1.</translation>
     </message>
@@ -230,6 +234,10 @@
     <message>
         <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
         <translation>Сертификат сервера синхронизации (%1) недействителен для его имени. Вставьте его код сервера, в котором есть отпечаток ключа.</translation>
+    </message>
+    <message>
+        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
+        <translation>Официальный сервер соединения (%1) пока открыт не для всех. До тех пор используйте собственный сервер синхронизации.</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -4983,6 +4991,10 @@ Take these too? Take them only if you made the file yourself or trust where it c
         <translation>Заметка в простом тексте</translation>
     </message>
     <message>
+        <source>The note could not be read: %1</source>
+        <translation>Не удалось прочитать заметку: %1</translation>
+    </message>
+    <message>
         <source>Click + to start a note.</source>
         <translation>Нажмите +, чтобы начать заметку.</translation>
     </message>
@@ -6370,8 +6382,8 @@ Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.
         <translation>Словарь: %1</translation>
     </message>
     <message>
-        <source>Kokoro Engine</source>
-        <translation>Kokoro Engine</translation>
+        <source>Small Voices Engine</source>
+        <translation>Small Voices Engine</translation>
     </message>
     <message>
         <source>Handwriting Engine</source>
@@ -6703,8 +6715,8 @@ Help &gt; Add-ons and Updates &gt; Add-on Manager &gt; Repair Parts tries again.
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
     </message>
     <message>
         <source>Line model (ONNX)</source>
@@ -8127,8 +8139,8 @@ They cannot be downloaded again if you made them yourself.</source>
         <translation>Перед преобразованием в прямые кавычки</translation>
     </message>
     <message>
-        <source>Left as they are, because their file cannot be read (such a file is never written over): %1.</source>
-        <translation>Оставлено как есть, потому что файл нельзя прочитать (такой файл никогда не перезаписывается): %1.</translation>
+        <source>Nothing was converted.</source>
+        <translation>Ничего не преобразовано.</translation>
     </message>
     <message>
         <source>No quote marks to convert.</source>
@@ -12118,6 +12130,10 @@ Shortcuts you set yourself stay as they are.</source>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Студия для работы с длинными текстами: панель проекта, пробковая доска, план, сводный текст, снимки, интеллект-карты, объекты и компиляция.&lt;/p&gt;&lt;p&gt;Собрано с Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Авторы&lt;/b&gt;&lt;br&gt;Главный разработчик: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Лицензия&lt;/b&gt;&lt;br&gt;%1 — свободное программное обеспечение под Стандартной общественной лицензией GNU (GPL) версии 3 или любой более поздней: любой может использовать, копировать, изменять и распространять его, если копии и изменения остаются под той же лицензией и поставляются с исходным кодом. Версии до 0.100.0 распространялись под лицензией Apache 2.0. Текст лицензии и файл NOTICE, называющий проект и его исходный код, — первая запись в &lt;b&gt;Лицензии третьих сторон…&lt;/b&gt;. Без гарантий.&lt;/p&gt;&lt;p&gt;Программа использует части других проектов (Qt, Hunspell, ICU, значки Breeze и другие), каждую под её собственной лицензией. &lt;b&gt;Лицензии третьих сторон…&lt;/b&gt; ниже (также в меню «Справка») перечисляет их с полными текстами.&lt;/p&gt;&lt;p&gt;Дополнения для аудио и видео используют код FFmpeg под лицензией GNU LGPL 2.1 или новее; его исходный код в том виде, как он используется, находится в выпуске «Third-party source code» проекта %4.&lt;/p&gt;&lt;p&gt;Scrivener и Scapple — продукты Literature &amp;amp; Latte. %1 — независимая программа, не созданная Literature &amp;amp; Latte и не связанная с ней; она читает и записывает их форматы файлов, чтобы ваши проекты можно было переносить между программами.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>If it is on a drive that is not connected, connect the drive and try again. File &gt; New Project &gt; Recent Projects can look for it elsewhere or take it off the list.</source>
+        <translation>Если он на диске, который не подключён, подключите диск и повторите попытку. Файл &gt; Новый проект &gt; Недавние проекты может поискать его в другом месте или убрать из списка.</translation>
+    </message>
+    <message>
         <source>Unlock the Key</source>
         <translation>Разблокировать ключ</translation>
     </message>
@@ -12140,6 +12156,22 @@ It is shown empty and cannot be edited, so that the file is not overwritten. Clo
     <message>
         <source>Empty Trash</source>
         <translation>Очистка корзины</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the project&apos;s content readable for anyone who can use this computer. Please delete them by hand:
+
+%1</source>
+        <translation>
+            <numerusform>Не удалось удалить %n незашифрованный рабочий файл зашифрованной резервной копии. В нём содержимое проекта доступно для чтения всем, кто может пользоваться этим компьютером. Удалите его вручную:
+
+%1</numerusform>
+            <numerusform>Не удалось удалить %n незашифрованных рабочих файла зашифрованной резервной копии. В них содержимое проекта доступно для чтения всем, кто может пользоваться этим компьютером. Удалите их вручную:
+
+%1</numerusform>
+            <numerusform>Не удалось удалить %n незашифрованных рабочих файлов зашифрованной резервной копии. В них содержимое проекта доступно для чтения всем, кто может пользоваться этим компьютером. Удалите их вручную:
+
+%1</numerusform>
+        </translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -21158,8 +21190,28 @@ Not written:
         <translation>Оставлено как есть, потому что файл нельзя прочитать (такой файл никогда не перезаписывается): %1.</translation>
     </message>
     <message>
+        <source>Left as they are, because their snapshot could not be taken: %1.</source>
+        <translation>Оставлено как есть, потому что не удалось сделать их снимок: %1.</translation>
+    </message>
+    <message>
+        <source>The reason: %1</source>
+        <translation>Причина: %1</translation>
+    </message>
+    <message>
+        <source>Stopped after %1 of %2 documents.</source>
+        <translation>Остановлено после %1 из %2 документов.</translation>
+    </message>
+    <message>
+        <source>The documents after that are unchanged.</source>
+        <translation>Документы после этого не изменены.</translation>
+    </message>
+    <message>
         <source>Nothing found.</source>
         <translation>Ничего не найдено.</translation>
+    </message>
+    <message>
+        <source>Nothing was replaced.</source>
+        <translation>Ничего не заменено.</translation>
     </message>
     <message>
         <source>%1 in %2</source>
@@ -22348,6 +22400,22 @@ Saved %2 from the project “%3” by %4.</source>
         <translation>Недавние проекты</translation>
     </message>
     <message>
+        <source>Locate…</source>
+        <translation>Найти…</translation>
+    </message>
+    <message>
+        <source>Show where the project is now</source>
+        <translation>Показать, где сейчас проект</translation>
+    </message>
+    <message>
+        <source>Remove from List</source>
+        <translation>Убрать из списка</translation>
+    </message>
+    <message>
+        <source>Take the project off this list; nothing on the drive changes</source>
+        <translation>Убрать проект из этого списка; на диске ничего не изменится</translation>
+    </message>
+    <message>
         <source>Name:</source>
         <translation>Имя:</translation>
     </message>
@@ -22410,6 +22478,30 @@ Saved %2 from the project “%3” by %4.</source>
     <message>
         <source>Open</source>
         <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>%1 (not available)</source>
+        <translation>%1 (недоступен)</translation>
+    </message>
+    <message>
+        <source>This project is not there right now. If it is on a drive that is not connected, connect the drive and open this window again.</source>
+        <translation>Этого проекта сейчас нет на месте. Если он на диске, который не подключён, подключите диск и снова откройте это окно.</translation>
+    </message>
+    <message>
+        <source>Choose a template for the new project.</source>
+        <translation>Выберите шаблон для нового проекта.</translation>
+    </message>
+    <message>
+        <source>Type a name for the new project.</source>
+        <translation>Введите имя нового проекта.</translation>
+    </message>
+    <message>
+        <source>Choose the folder to save the new project in.</source>
+        <translation>Выберите папку, в которой сохранить новый проект.</translation>
+    </message>
+    <message>
+        <source>Where is &quot;%1&quot; now?</source>
+        <translation>Где сейчас «%1»?</translation>
     </message>
 </context>
 <context>
@@ -24297,20 +24389,20 @@ Or download the current version from the project&apos;s page.</source>
         <translation>Запрос на пробную транскрипцию отсутствует.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is not installed.</source>
-        <translation>Движок Kokoro не установлен.</translation>
+        <source>The small voices need a processor made after about 2009.</source>
+        <translation>Для малых голосов нужен процессор, выпущенный примерно после 2009 года.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
-        <translation>Движок Kokoro неполный. Установите его заново на странице настроек.</translation>
+        <source>The engine of the small voices is not installed.</source>
+        <translation>Движок малых голосов не установлен.</translation>
     </message>
     <message>
-        <source>The Kokoro engine could not be loaded: %1</source>
-        <translation>Не удалось загрузить движок Kokoro: %1</translation>
+        <source>The engine of the small voices could not be loaded: %1</source>
+        <translation>Не удалось загрузить движок малых голосов: %1</translation>
     </message>
     <message>
-        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
-        <translation>Установленный движок Kokoro старше, чем нужно этой версии Quillbinder. Установите движок заново на странице настроек.</translation>
+        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Install it again from the settings page.</source>
+        <translation>Установленный движок малых голосов старше, чем нужно этой версии Quillbinder. Установите его заново на странице настроек.</translation>
     </message>
 </context>
 <context>
@@ -24362,6 +24454,10 @@ Or download the current version from the project&apos;s page.</source>
     <message>
         <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
         <translation>Неизвестное устройство попыталось взять на себя хостинг проекта «%1». Ему отказано.</translation>
+    </message>
+    <message>
+        <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
+        <translation>в папке проекта лежат файлы прежнего общего доступа к этому проекту (их могла вернуть программа синхронизации). Выберите «Прекратить общий доступ» в меню Live Sync, а затем снова откройте общий доступ к проекту.</translation>
     </message>
 </context>
 <context>
@@ -24492,6 +24588,10 @@ Or download the current version from the project&apos;s page.</source>
         <translation>Общий доступ завершился до подтверждения хостом</translation>
     </message>
     <message>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
+        <translation>Другое устройство открыло общий доступ к этому проекту из этой же папки (например, облачной или сетевой). Присоединитесь к нему через «Присоединиться к проекту...» или сначала выберите «Прекратить общий доступ» на том устройстве. Если больше ни одно устройство не предоставляет доступ, удалите папку «livesync» в папке проекта.</translation>
+    </message>
+    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Другое устройство прислало проект, к которому нельзя присоединиться.</translation>
     </message>
@@ -24506,6 +24606,10 @@ Or download the current version from the project&apos;s page.</source>
     <message>
         <source>The copy of &quot;%1&quot; cannot be used: %2</source>
         <translation>Копию проекта «%1» нельзя использовать: %2</translation>
+    </message>
+    <message>
+        <source>The host of &quot;%1&quot; has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host&apos;s state; what was changed on this device since then is kept under Recovery Drafts.</source>
+        <translation>У хоста проекта «%1» более старое состояние проекта, чем было у этого устройства (папку могла откатить резервная копия или программа синхронизации). Теперь это устройство получает состояние хоста; то, что изменено на этом устройстве с тех пор, сохранено в разделе «Черновики восстановления».</translation>
     </message>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
@@ -25042,6 +25146,14 @@ The text you write is collected below.</source>
     <message>
         <source>Delete the Kept Lines</source>
         <translation>Удалить сохранённые строки</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <translation>
+            <numerusform>Не удалось удалить %Ln файл, он всё ещё на этом устройстве:</numerusform>
+            <numerusform>Не удалось удалить %Ln файла, они всё ещё на этом устройстве:</numerusform>
+            <numerusform>Не удалось удалить %Ln файлов, они всё ещё на этом устройстве:</numerusform>
+        </translation>
     </message>
     <message>
         <source>Installed.</source>
@@ -25801,6 +25913,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Последний раз в сети</translation>
     </message>
     <message>
+        <source>In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the Live Sync button under the binder).</source>
+        <translation>В одной сети: сопрягите устройства здесь, один раз. Через интернет сопряжение не нужно: устройство с проектом выбирает «Пригласить через интернет...», другое — «Присоединиться к проекту...» (оба пункта в меню кнопки Live Sync под биндером).</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Сопрячь устройство...</translation>
     </message>
@@ -25833,6 +25949,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Сервер синхронизации:</translation>
     </message>
     <message>
+        <source>A server of your own. A private server has a secret: paste its server code. A public one needs only its name.</source>
+        <translation>Ваш собственный сервер. У частного сервера есть секрет: вставьте его код сервера. Для публичного нужно только его имя.</translation>
+    </message>
+    <message>
         <source>host name or IP address</source>
         <translation>имя хоста или IP-адрес</translation>
     </message>
@@ -25853,8 +25973,12 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Официальный сервер соединения QB</translation>
     </message>
     <message>
-        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
-        <translation>Официального сервера соединения пока нет: этот выбор указывает на само это устройство (127.0.0.1).</translation>
+        <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
+        <translation>Публичный сервер проекта Quillbinder (%1): ему не нужны ни код, ни секрет. Он лишь помогает вашим устройствам найти друг друга; они соединяются только после приглашения, и он никогда не передаёт данные проекта.</translation>
+    </message>
+    <message>
+        <source>Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other device Join a Project... in the same menu.</source>
+        <translation>Присутствие в сети на одном сервере никого не соединяет: устройства соединяются только по приглашению. Когда проект открыт для общего доступа, выберите «Пригласить через интернет...» в меню кнопки Live Sync под биндером, а на другом устройстве — «Присоединиться к проекту...» в том же меню.</translation>
     </message>
     <message>
         <source>Connection Help...</source>
@@ -26242,16 +26366,20 @@ State: %3</source>
         <translation>Сопряжение устройства</translation>
     </message>
     <message>
-        <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
-        <translation>Чтобы сопрячь два устройства, откройте окно сопряжения на одном из них (оно остаётся открытым две минуты), затем выберите это устройство здесь, на другом. Оба показывают одни и те же шесть цифр: сравните их и подтвердите.</translation>
-    </message>
-    <message>
         <source>Devices with an open pairing window</source>
         <translation>Устройства с открытым окном сопряжения</translation>
     </message>
     <message>
-        <source>Open the Pairing Window on This Device</source>
-        <translation>Открыть окно сопряжения на этом устройстве</translation>
+        <source>Open this window on both devices, in the same network: each then shows in the other&apos;s list. Pick the other device on one of them. Both show the same six digits: compare them and confirm.</source>
+        <translation>Откройте это окно на обоих устройствах в одной сети: тогда каждое появится в списке другого. Выберите другое устройство на одном из них. На обоих появятся одни и те же шесть цифр: сравните их и подтвердите.</translation>
+    </message>
+    <message>
+        <source>A device in another network needs no pairing here: share the project, then choose Invite over the Internet... in the menu of the Live Sync button under the binder.</source>
+        <translation>Устройству в другой сети сопряжение здесь не нужно: откройте общий доступ к проекту, затем выберите «Пригласить через интернет...» в меню кнопки Live Sync под биндером.</translation>
+    </message>
+    <message>
+        <source>Let This Device Be Found</source>
+        <translation>Сделать это устройство видимым</translation>
     </message>
     <message>
         <source>Pair With Selected Device</source>
@@ -26298,24 +26426,36 @@ State: %3</source>
         <translation>Сопряжение остановлено: коды различаются. Между устройствами может быть посторонний; не сопрягайте их.</translation>
     </message>
     <message>
-        <source>Close the Pairing Window</source>
-        <translation>Закрыть окно сопряжения</translation>
+        <source>Nothing found yet. Is this window open on the other device too, and are both in the same network? A guest network, and some routers, keep their devices apart.</source>
+        <translation>Пока ничего не найдено. Открыто ли это окно и на другом устройстве, и в одной ли они сети? Гостевая сеть и некоторые роутеры изолируют свои устройства друг от друга.</translation>
+    </message>
+    <message>
+        <source>You can also press Connect by Address... on the other device and type this device&apos;s address: %1</source>
+        <translation>Можно также нажать «Подключиться по адресу...» на другом устройстве и ввести адрес этого устройства: %1</translation>
+    </message>
+    <message>
+        <source> or </source>
+        <translation> или </translation>
+    </message>
+    <message>
+        <source>Stop Being Found</source>
+        <translation>Скрыть это устройство</translation>
+    </message>
+    <message>
+        <source>Pick the device to pair with, here or on the other device.</source>
+        <translation>Выберите устройство для сопряжения здесь или на другом устройстве.</translation>
+    </message>
+    <message>
+        <source>Looking for the other device... This device can be found now.</source>
+        <translation>Поиск другого устройства... Это устройство сейчас можно найти.</translation>
+    </message>
+    <message>
+        <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
+        <translation>Это устройство сейчас найти нельзя. Нажмите «Сделать это устройство видимым» или подключитесь по адресу.</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync выключен. Сначала включите его в разделе Файл &gt; Параметры &gt; Live Sync.</translation>
-    </message>
-    <message>
-        <source>The pairing window of this device is open. On the other device, pick this one.</source>
-        <translation>Окно сопряжения этого устройства открыто. На другом устройстве выберите это.</translation>
-    </message>
-    <message>
-        <source>No device with an open pairing window was found. Open the window on the other device, or connect by address.</source>
-        <translation>Устройств с открытым окном сопряжения не найдено. Откройте окно на другом устройстве или подключитесь по адресу.</translation>
-    </message>
-    <message>
-        <source>Pick the device to pair with.</source>
-        <translation>Выберите устройство для сопряжения.</translation>
     </message>
     <message>
         <source>Pairing with %1</source>
@@ -26343,10 +26483,6 @@ State: %3</source>
     <message>
         <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
         <translation>У другого устройства было слишком много попыток сопряжения. Подождите несколько минут и повторите попытку.</translation>
-    </message>
-    <message>
-        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
-        <translation>Окно сопряжения другого устройства закрыто. Откройте на нём окно сопряжения и повторите попытку.</translation>
     </message>
     <message>
         <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
@@ -26443,6 +26579,10 @@ State: %3</source>
     <message>
         <source>Copying the project...</source>
         <translation>Копирование проекта...</translation>
+    </message>
+    <message>
+        <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
+        <translation>Другое устройство сейчас не найдено. Откройте на нём «Сопрячь устройство...» и повторите попытку.</translation>
     </message>
     <message>
         <source>The copy did not finish in time.</source>
@@ -26695,8 +26835,40 @@ State: %3</source>
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
+    </message>
+    <message>
+        <source>There is no small voice for this language.</source>
+        <translation>Для этого языка нет малого голоса.</translation>
+    </message>
+    <message>
+        <source>The small voice is not installed.</source>
+        <translation>Малый голос не установлен.</translation>
+    </message>
+    <message>
+        <source>%1 reads because you chose it.</source>
+        <translation>Читает %1, потому что вы его выбрали.</translation>
+    </message>
+    <message>
+        <source>%1 reads.</source>
+        <translation>Читает %1.</translation>
+    </message>
+    <message>
+        <source>%1 reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>Читает %1, потому что Qwen3-TTS на этом компьютере работает медленнее реального времени.</translation>
+    </message>
+    <message>
+        <source>%1 reads: Qwen3-TTS needs a graphics card with enough free memory.</source>
+        <translation>Читает %1: для Qwen3-TTS нужна видеокарта с достаточным объёмом свободной памяти.</translation>
+    </message>
+    <message>
+        <source>%1 The other model could not be loaded either: %2</source>
+        <translation>%1 Другую модель тоже не удалось загрузить: %2</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -26715,10 +26887,6 @@ State: %3</source>
         <translation>Модель речи не установлена.</translation>
     </message>
     <message>
-        <source>No Kokoro voice is installed.</source>
-        <translation>Ни один голос Kokoro не установлен.</translation>
-    </message>
-    <message>
         <source>loaded</source>
         <translation>загружена</translation>
     </message>
@@ -26735,40 +26903,8 @@ State: %3</source>
         <translation>помещается в ОЗУ</translation>
     </message>
     <message>
-        <source>Kokoro has no voice for this language.</source>
-        <translation>У Kokoro нет голоса для этого языка.</translation>
-    </message>
-    <message>
-        <source>The Kokoro voice is not installed.</source>
-        <translation>Голос Kokoro не установлен.</translation>
-    </message>
-    <message>
         <source>The model was chosen in the settings.</source>
         <translation>Модель выбрана в настройках.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because you chose it.</source>
-        <translation>Читает Kokoro, потому что вы его выбрали.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads because you chose it.</source>
-        <translation>Читает Qwen3-TTS, потому что вы её выбрали.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
-        <translation>Читает Kokoro, потому что Qwen3-TTS не установлена.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
-        <translation>Читает Kokoro, потому что Qwen3-TTS работает медленнее реального времени на этом компьютере.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
-        <translation>Читает Kokoro, потому что Qwen3-TTS не помещается в память этого компьютера.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads.</source>
-        <translation>Читает Qwen3-TTS.</translation>
     </message>
     <message>
         <source>%1 could not be removed.</source>
@@ -26811,16 +26947,8 @@ State: %3</source>
         <translation>Пакет голосов пуст.</translation>
     </message>
     <message>
-        <source>This Kokoro model has no voice of this kind.</source>
-        <translation>В этой модели Kokoro нет голоса такого вида.</translation>
-    </message>
-    <message>
         <source>This style is not in the style pack.</source>
         <translation>Этого стиля нет в пакете стилей.</translation>
-    </message>
-    <message>
-        <source>%1 Kokoro could not be loaded either: %2</source>
-        <translation>%1 Kokoro тоже не удалось загрузить: %2</translation>
     </message>
     <message>
         <source>%1 could not be made.</source>
@@ -26833,6 +26961,10 @@ State: %3</source>
     <message>
         <source>The voice pack has no file.</source>
         <translation>В пакете голосов нет файла.</translation>
+    </message>
+    <message>
+        <source>This model has no voice of this kind.</source>
+        <translation>У этой модели нет голоса такого типа.</translation>
     </message>
     <message>
         <source>Voice not installed yet.</source>
@@ -26850,16 +26982,12 @@ State: %3</source>
 <context>
     <name>qb::readaloud::Controller</name>
     <message>
-        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
-        <translation>Читает Qwen3-TTS, потому что Kokoro не удалось загрузить.</translation>
+        <source>%1 reads: there is not enough free memory for the bigger voice.</source>
+        <translation>Читает %1: не хватает свободной памяти для более крупного голоса.</translation>
     </message>
     <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
-        <translation>Читает Kokoro, потому что Qwen3-TTS не удалось загрузить: для неё не хватает свободной памяти.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
-        <translation>Читает Kokoro, потому что Qwen3-TTS не удалось загрузить.</translation>
+        <source>%1 reads: the other voice could not be loaded.</source>
+        <translation>Читает %1: другой голос не удалось загрузить.</translation>
     </message>
     <message>
         <source>Read Aloud is waiting for the next sentence...</source>
@@ -27242,6 +27370,10 @@ State: %3</source>
         <source>The regular expression has a mistake: %1</source>
         <translation>В регулярном выражении ошибка: %1</translation>
     </message>
+    <message>
+        <source>Untitled</source>
+        <translation>Без названия</translation>
+    </message>
 </context>
 <context>
     <name>qb::smallui::SlidePanel</name>
@@ -27419,6 +27551,10 @@ State: %3</source>
         <translation>Удалить эту записку? Это нельзя отменить.</translation>
     </message>
     <message>
+        <source>Do not ask again</source>
+        <translation>Больше не спрашивать</translation>
+    </message>
+    <message>
         <source>Note</source>
         <translation>Записка</translation>
     </message>
@@ -27455,6 +27591,10 @@ State: %3</source>
         <translation>Пустая записка</translation>
     </message>
     <message>
+        <source>Ask before a note is deleted</source>
+        <translation>Спрашивать перед удалением записки</translation>
+    </message>
+    <message>
         <source>Program (%1)</source>
         <translation>Программа (%1)</translation>
     </message>
@@ -27467,16 +27607,36 @@ State: %3</source>
         <translation>Проект</translation>
     </message>
     <message>
+        <source>Go To</source>
+        <translation>Перейти</translation>
+    </message>
+    <message>
+        <source>The note&apos;s document is not in the project any more</source>
+        <translation>Документа этой записки больше нет в проекте</translation>
+    </message>
+    <message>
+        <source>Opens the note&apos;s document and shows the note</source>
+        <translation>Открывает документ записки и показывает её</translation>
+    </message>
+    <message>
+        <source>Shows the note in the editor</source>
+        <translation>Показывает записку в редакторе</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Удалить записку</translation>
+    </message>
+    <message>
         <source>Notes shown in every project</source>
         <translation>Записки, видимые во всех проектах</translation>
     </message>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Откройте проект, чтобы увидеть его записки</translation>
-    </message>
-    <message>
-        <source>Open Document</source>
-        <translation>Открыть документ</translation>
     </message>
 </context>
 <context>

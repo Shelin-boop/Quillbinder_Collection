@@ -44,11 +44,19 @@ Manual in the program) describes every function.
 - **Backups of an encrypted project** work in a folder only you can read, check that the plain files they need for a moment
   are gone again, tell you if one is not, and clean up what a crash left behind at the next start.
 - **The start window** keeps a recent project whose drive is not connected: it is shown as not available, with **Locate...**
-  and **Remove from List**. Before, it vanished from the list.
+  and **Remove from List**. Before, it vanished from the list. **Create** is off until the new project has a name and a
+  place, and a line says what is missing.
 - **The search** finds all words of a long query: from the 65th word on they were not looked for.
 - **Handwriting**: the lines kept for learning your hand are written and deleted safely, and a file that cannot be deleted
   is named.
 - **Security**: the encryption library RNP has the fix of CVE-2026-144690 (a hole in its check of damaged encrypted data).
+- **An audit of the whole program** for this version found and fixed: closing a shared project, or a window, could use memory
+  that was given back already (a possible crash); when the folder of a project's host was set back to an older state (by a
+  sync program or a restored backup), the other devices silently passed over its next changes: they now take the host's
+  state, and what was changed on them since is kept as recovery drafts; a file that cannot be read for a moment (the
+  personal dictionary, the lists of shared projects and paired devices, a note of the Scratch Pad) is no longer taken for
+  an empty one and written over; the file with the pairings' secrets is readable by you alone; a web page nested without
+  end no longer ends the program when it is imported.
 - **Linux: the license list is complete again.** Help > Third-Party Licenses and the AppImage's list of licenses now also
   name the parts that are built into the program, with their license texts: ZXing-C++ (the QR code of Live Sync's
   invitations), and Botan, RNP, json-c, bzip2, QtKeychain and the EFF word list of the built-in encryption. Windows and

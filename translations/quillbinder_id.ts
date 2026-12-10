@@ -89,6 +89,10 @@
 <context>
     <name>JoinLinks</name>
     <message>
+        <source>%1 could not be read.</source>
+        <translation>%1 tidak dapat dibaca.</translation>
+    </message>
+    <message>
         <source>%1 could not be written.</source>
         <translation>%1 tidak dapat ditulis.</translation>
     </message>
@@ -226,6 +230,10 @@
     <message>
         <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
         <translation>Sertifikat server sinkronisasi (%1) tidak valid untuk namanya. Tempel kode servernya, yang berisi sidik jari kunci.</translation>
+    </message>
+    <message>
+        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
+        <translation>Server penghubung resmi (%1) belum terbuka untuk semua orang. Sampai saat itu, pakai server sinkronisasi milik Anda sendiri.</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -4937,6 +4945,10 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
         <translation>Catatan teks biasa</translation>
     </message>
     <message>
+        <source>The note could not be read: %1</source>
+        <translation>Catatan tidak dapat dibaca: %1</translation>
+    </message>
+    <message>
         <source>Click + to start a note.</source>
         <translation>Klik + untuk memulai catatan.</translation>
     </message>
@@ -6320,8 +6332,8 @@ Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya &gt; Perbaiki Bagian m
         <translation>Kamus %1</translation>
     </message>
     <message>
-        <source>Kokoro Engine</source>
-        <translation>Kokoro Engine</translation>
+        <source>Small Voices Engine</source>
+        <translation>Small Voices Engine</translation>
     </message>
     <message>
         <source>Handwriting Engine</source>
@@ -6653,8 +6665,8 @@ Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Pengaya &gt; Perbaiki Bagian m
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
     </message>
     <message>
         <source>Line model (ONNX)</source>
@@ -8059,8 +8071,8 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
         <translation>Sebelum konversi ke tanda kutip lurus</translation>
     </message>
     <message>
-        <source>Left as they are, because their file cannot be read (such a file is never written over): %1.</source>
-        <translation>Dibiarkan apa adanya, karena berkasnya tidak dapat dibaca (berkas semacam itu tidak pernah ditimpa): %1.</translation>
+        <source>Nothing was converted.</source>
+        <translation>Tidak ada yang dikonversi.</translation>
     </message>
     <message>
         <source>No quote marks to convert.</source>
@@ -12028,6 +12040,10 @@ Pintasan yang Anda atur sendiri tidak berubah.</translation>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, papan gabus, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah GNU General Public License, versi 3 atau versi yang lebih baru: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, selama salinan dan perubahan tetap berada di bawah lisensi yang sama dan disertai kode sumbernya. Versi sebelum 0.100.0 berada di bawah Apache License 2.0. Teks lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya, adalah entri pertama dari &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt;. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain (Qt, Hunspell, ICU, ikon Breeze, dan lainnya), masing-masing di bawah lisensinya sendiri. &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mendaftarkannya beserta teks lengkapnya.&lt;/p&gt;&lt;p&gt;Pengaya untuk audio dan video memakai kode FFmpeg, berlisensi GNU LGPL 2.1 atau yang lebih baru; kode sumbernya, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau berhubungan dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>If it is on a drive that is not connected, connect the drive and try again. File &gt; New Project &gt; Recent Projects can look for it elsewhere or take it off the list.</source>
+        <translation>Jika proyek ada di drive yang tidak terhubung, hubungkan drive lalu coba lagi. Berkas &gt; Proyek Baru &gt; Proyek Terbaru dapat mencarinya di tempat lain atau mengeluarkannya dari daftar.</translation>
+    </message>
+    <message>
         <source>Unlock the Key</source>
         <translation>Buka Kunci</translation>
     </message>
@@ -12048,6 +12064,16 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
     <message>
         <source>Empty Trash</source>
         <translation>Kosongkan Tempat Sampah</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the project&apos;s content readable for anyone who can use this computer. Please delete them by hand:
+
+%1</source>
+        <translation>
+            <numerusform>%n berkas kerja tidak terenkripsi dari cadangan terenkripsi tidak dapat dihapus. Berkas itu menyimpan isi proyek dalam bentuk yang dapat dibaca siapa pun yang dapat memakai komputer ini. Harap hapus secara manual:
+
+%1</numerusform>
+        </translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -20944,8 +20970,28 @@ Tidak ditulis:
         <translation>Dibiarkan apa adanya, karena berkasnya tidak dapat dibaca (berkas semacam itu tidak pernah ditimpa): %1.</translation>
     </message>
     <message>
+        <source>Left as they are, because their snapshot could not be taken: %1.</source>
+        <translation>Dibiarkan apa adanya, karena snapshot-nya tidak dapat dibuat: %1.</translation>
+    </message>
+    <message>
+        <source>The reason: %1</source>
+        <translation>Penyebabnya: %1</translation>
+    </message>
+    <message>
+        <source>Stopped after %1 of %2 documents.</source>
+        <translation>Dihentikan setelah %1 dari %2 dokumen.</translation>
+    </message>
+    <message>
+        <source>The documents after that are unchanged.</source>
+        <translation>Dokumen setelah itu tidak berubah.</translation>
+    </message>
+    <message>
         <source>Nothing found.</source>
         <translation>Tidak ditemukan.</translation>
+    </message>
+    <message>
+        <source>Nothing was replaced.</source>
+        <translation>Tidak ada yang diganti.</translation>
     </message>
     <message>
         <source>%1 in %2</source>
@@ -22126,6 +22172,22 @@ Disimpan %2 dari proyek “%3” oleh %4.</translation>
         <translation>Proyek Terbaru</translation>
     </message>
     <message>
+        <source>Locate…</source>
+        <translation>Temukan…</translation>
+    </message>
+    <message>
+        <source>Show where the project is now</source>
+        <translation>Tampilkan lokasi proyek sekarang</translation>
+    </message>
+    <message>
+        <source>Remove from List</source>
+        <translation>Hapus dari Daftar</translation>
+    </message>
+    <message>
+        <source>Take the project off this list; nothing on the drive changes</source>
+        <translation>Keluarkan proyek dari daftar ini; tidak ada yang berubah di drive</translation>
+    </message>
+    <message>
         <source>Name:</source>
         <translation>Nama:</translation>
     </message>
@@ -22188,6 +22250,30 @@ Disimpan %2 dari proyek “%3” oleh %4.</translation>
     <message>
         <source>Open</source>
         <translation>Buka</translation>
+    </message>
+    <message>
+        <source>%1 (not available)</source>
+        <translation>%1 (tidak tersedia)</translation>
+    </message>
+    <message>
+        <source>This project is not there right now. If it is on a drive that is not connected, connect the drive and open this window again.</source>
+        <translation>Proyek ini tidak ada saat ini. Jika proyek ada di drive yang tidak terhubung, hubungkan drive lalu buka jendela ini lagi.</translation>
+    </message>
+    <message>
+        <source>Choose a template for the new project.</source>
+        <translation>Pilih templat untuk proyek baru.</translation>
+    </message>
+    <message>
+        <source>Type a name for the new project.</source>
+        <translation>Ketik nama untuk proyek baru.</translation>
+    </message>
+    <message>
+        <source>Choose the folder to save the new project in.</source>
+        <translation>Pilih folder untuk menyimpan proyek baru.</translation>
+    </message>
+    <message>
+        <source>Where is &quot;%1&quot; now?</source>
+        <translation>Di mana &quot;%1&quot; sekarang?</translation>
     </message>
 </context>
 <context>
@@ -24045,20 +24131,20 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Permintaan transkripsi uji tidak ada.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is not installed.</source>
-        <translation>Mesin Kokoro belum terpasang.</translation>
+        <source>The small voices need a processor made after about 2009.</source>
+        <translation>Suara kecil memerlukan prosesor yang dibuat setelah sekitar 2009.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
-        <translation>Mesin Kokoro tidak lengkap. Instal ulang dari halaman pengaturan.</translation>
+        <source>The engine of the small voices is not installed.</source>
+        <translation>Mesin suara kecil belum terpasang.</translation>
     </message>
     <message>
-        <source>The Kokoro engine could not be loaded: %1</source>
-        <translation>Mesin Kokoro tidak dapat dimuat: %1</translation>
+        <source>The engine of the small voices could not be loaded: %1</source>
+        <translation>Mesin suara kecil tidak dapat dimuat: %1</translation>
     </message>
     <message>
-        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
-        <translation>Mesin Kokoro yang terpasang lebih lama daripada yang diperlukan versi Quillbinder ini. Instal ulang mesin dari halaman pengaturan.</translation>
+        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Install it again from the settings page.</source>
+        <translation>Mesin suara kecil yang terpasang lebih lama daripada yang diperlukan versi Quillbinder ini. Instal ulang dari halaman pengaturan.</translation>
     </message>
 </context>
 <context>
@@ -24110,6 +24196,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
         <translation>Perangkat yang tidak dikenal mencoba mengambil alih hosting &quot;%1&quot;. Upayanya ditolak.</translation>
+    </message>
+    <message>
+        <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
+        <translation>foldernya berisi berkas dari pembagian proyek ini sebelumnya (program sinkronisasi mungkin mengembalikannya). Pilih Hentikan Berbagi di menu Live Sync, lalu bagikan proyek lagi.</translation>
     </message>
 </context>
 <context>
@@ -24240,6 +24330,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Pembagian berakhir sebelum dikonfirmasi oleh host</translation>
     </message>
     <message>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
+        <translation>Perangkat lain membagikan proyek ini dari folder yang sama (misalnya folder cloud atau folder jaringan). Gabung dengan Gabung ke Proyek..., atau pilih Hentikan Berbagi di perangkat itu terlebih dahulu. Jika tidak ada perangkat yang membagikannya lagi, hapus folder &quot;livesync&quot; di folder proyek.</translation>
+    </message>
+    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Perangkat lain mengirim proyek yang tidak dapat diikuti.</translation>
     </message>
@@ -24254,6 +24348,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>The copy of &quot;%1&quot; cannot be used: %2</source>
         <translation>Salinan &quot;%1&quot; tidak dapat dipakai: %2</translation>
+    </message>
+    <message>
+        <source>The host of &quot;%1&quot; has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host&apos;s state; what was changed on this device since then is kept under Recovery Drafts.</source>
+        <translation>Host &quot;%1&quot; memiliki keadaan proyek yang lebih lama daripada yang dimiliki perangkat ini (cadangan atau program sinkronisasi mungkin mengembalikan foldernya). Perangkat ini kini mengambil keadaan host; apa yang diubah di perangkat ini sejak saat itu disimpan di Draf Pemulihan.</translation>
     </message>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
@@ -24790,6 +24888,12 @@ Teks yang Anda tulis dikumpulkan di bawah.</translation>
     <message>
         <source>Delete the Kept Lines</source>
         <translation>Hapus Baris yang Disimpan</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <translation>
+            <numerusform>%Ln berkas tidak dapat dihapus dan masih ada di perangkat ini:</numerusform>
+        </translation>
     </message>
     <message>
         <source>Installed.</source>
@@ -25547,6 +25651,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Terakhir terlihat</translation>
     </message>
     <message>
+        <source>In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the Live Sync button under the binder).</source>
+        <translation>Di jaringan yang sama: pasangkan perangkat di sini, cukup sekali. Lewat internet: tidak perlu pemasangan; perangkat yang memiliki proyek memilih Undang lewat Internet..., perangkat lainnya memilih Gabung ke Proyek... (keduanya ada di menu tombol Live Sync di bawah binder).</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Pasangkan Perangkat...</translation>
     </message>
@@ -25579,6 +25687,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Server sinkronisasi:</translation>
     </message>
     <message>
+        <source>A server of your own. A private server has a secret: paste its server code. A public one needs only its name.</source>
+        <translation>Server milik Anda sendiri. Server privat memiliki rahasia: tempel kode servernya. Server publik hanya memerlukan namanya.</translation>
+    </message>
+    <message>
         <source>host name or IP address</source>
         <translation>nama host atau alamat IP</translation>
     </message>
@@ -25599,8 +25711,12 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Server penghubung resmi QB</translation>
     </message>
     <message>
-        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
-        <translation>Belum ada server penghubung resmi: pilihan ini menunjuk ke perangkat ini sendiri (127.0.0.1).</translation>
+        <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
+        <translation>Server publik proyek Quillbinder (%1): tidak memerlukan kode maupun rahasia. Server ini hanya membantu perangkat Anda saling menemukan; perangkat terhubung hanya setelah ada undangan, dan server tidak pernah membawa data proyek.</translation>
+    </message>
+    <message>
+        <source>Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other device Join a Project... in the same menu.</source>
+        <translation>Online di server yang sama tidak menghubungkan siapa pun: perangkat terhubung hanya lewat undangan. Setelah proyek dibagikan, pilih Undang lewat Internet... di menu tombol Live Sync di bawah binder, dan di perangkat lain pilih Gabung ke Proyek... di menu yang sama.</translation>
     </message>
     <message>
         <source>Connection Help...</source>
@@ -25984,16 +26100,20 @@ Keadaan: %3</translation>
         <translation>Pasangkan Perangkat</translation>
     </message>
     <message>
-        <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
-        <translation>Untuk memasangkan dua perangkat, buka jendela pemasangan di salah satunya (jendela itu tetap terbuka selama dua menit), lalu pilih perangkat itu di sini pada perangkat yang lain. Keduanya menampilkan enam angka yang sama: bandingkan, lalu konfirmasi.</translation>
-    </message>
-    <message>
         <source>Devices with an open pairing window</source>
         <translation>Perangkat dengan jendela pemasangan terbuka</translation>
     </message>
     <message>
-        <source>Open the Pairing Window on This Device</source>
-        <translation>Buka Jendela Pemasangan di Perangkat Ini</translation>
+        <source>Open this window on both devices, in the same network: each then shows in the other&apos;s list. Pick the other device on one of them. Both show the same six digits: compare them and confirm.</source>
+        <translation>Buka jendela ini di kedua perangkat, di jaringan yang sama: masing-masing lalu muncul di daftar yang lain. Pilih perangkat lain di salah satunya. Keduanya menampilkan enam angka yang sama: bandingkan dan konfirmasi.</translation>
+    </message>
+    <message>
+        <source>A device in another network needs no pairing here: share the project, then choose Invite over the Internet... in the menu of the Live Sync button under the binder.</source>
+        <translation>Perangkat di jaringan lain tidak perlu dipasangkan di sini: bagikan proyek, lalu pilih Undang lewat Internet... di menu tombol Live Sync di bawah binder.</translation>
+    </message>
+    <message>
+        <source>Let This Device Be Found</source>
+        <translation>Biarkan Perangkat Ini Ditemukan</translation>
     </message>
     <message>
         <source>Pair With Selected Device</source>
@@ -26040,24 +26160,36 @@ Keadaan: %3</translation>
         <translation>Pemasangan dihentikan: kodenya berbeda. Mungkin ada pihak lain di antara kedua perangkat; jangan pasangkan.</translation>
     </message>
     <message>
-        <source>Close the Pairing Window</source>
-        <translation>Tutup Jendela Pemasangan</translation>
+        <source>Nothing found yet. Is this window open on the other device too, and are both in the same network? A guest network, and some routers, keep their devices apart.</source>
+        <translation>Belum ada yang ditemukan. Apakah jendela ini juga terbuka di perangkat lain, dan apakah keduanya berada di jaringan yang sama? Jaringan tamu, dan beberapa router, memisahkan perangkat-perangkatnya.</translation>
+    </message>
+    <message>
+        <source>You can also press Connect by Address... on the other device and type this device&apos;s address: %1</source>
+        <translation>Anda juga dapat menekan Hubungkan lewat Alamat... di perangkat lain dan mengetik alamat perangkat ini: %1</translation>
+    </message>
+    <message>
+        <source> or </source>
+        <translation> atau </translation>
+    </message>
+    <message>
+        <source>Stop Being Found</source>
+        <translation>Berhenti Ditemukan</translation>
+    </message>
+    <message>
+        <source>Pick the device to pair with, here or on the other device.</source>
+        <translation>Pilih perangkat yang akan dipasangkan, di sini atau di perangkat lain.</translation>
+    </message>
+    <message>
+        <source>Looking for the other device... This device can be found now.</source>
+        <translation>Mencari perangkat lain... Perangkat ini dapat ditemukan sekarang.</translation>
+    </message>
+    <message>
+        <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
+        <translation>Perangkat ini tidak dapat ditemukan sekarang. Tekan Biarkan Perangkat Ini Ditemukan, atau hubungkan lewat alamat.</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync mati. Nyalakan dulu di Berkas &gt; Opsi &gt; Live Sync.</translation>
-    </message>
-    <message>
-        <source>The pairing window of this device is open. On the other device, pick this one.</source>
-        <translation>Jendela pemasangan perangkat ini terbuka. Di perangkat lain, pilih perangkat ini.</translation>
-    </message>
-    <message>
-        <source>No device with an open pairing window was found. Open the window on the other device, or connect by address.</source>
-        <translation>Tidak ditemukan perangkat dengan jendela pemasangan terbuka. Buka jendelanya di perangkat lain, atau hubungkan lewat alamat.</translation>
-    </message>
-    <message>
-        <source>Pick the device to pair with.</source>
-        <translation>Pilih perangkat yang akan dipasangkan.</translation>
     </message>
     <message>
         <source>Pairing with %1</source>
@@ -26085,10 +26217,6 @@ Keadaan: %3</translation>
     <message>
         <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
         <translation>Perangkat lain sudah menerima terlalu banyak percobaan pemasangan. Tunggu beberapa menit lalu coba lagi.</translation>
-    </message>
-    <message>
-        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
-        <translation>Jendela pemasangan perangkat lain tertutup. Buka jendela pemasangannya lalu coba lagi.</translation>
     </message>
     <message>
         <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
@@ -26185,6 +26313,10 @@ Keadaan: %3</translation>
     <message>
         <source>Copying the project...</source>
         <translation>Menyalin proyek...</translation>
+    </message>
+    <message>
+        <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
+        <translation>Perangkat lain tidak dapat ditemukan sekarang. Buka Pasangkan Perangkat... di perangkat itu lalu coba lagi.</translation>
     </message>
     <message>
         <source>The copy did not finish in time.</source>
@@ -26437,8 +26569,40 @@ Keadaan: %3</translation>
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
+    </message>
+    <message>
+        <source>There is no small voice for this language.</source>
+        <translation>Tidak ada suara kecil untuk bahasa ini.</translation>
+    </message>
+    <message>
+        <source>The small voice is not installed.</source>
+        <translation>Suara kecil belum terpasang.</translation>
+    </message>
+    <message>
+        <source>%1 reads because you chose it.</source>
+        <translation>%1 membaca karena Anda memilihnya.</translation>
+    </message>
+    <message>
+        <source>%1 reads.</source>
+        <translation>%1 membaca.</translation>
+    </message>
+    <message>
+        <source>%1 reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>%1 membaca karena Qwen3-TTS lebih lambat daripada waktu nyata di komputer ini.</translation>
+    </message>
+    <message>
+        <source>%1 reads: Qwen3-TTS needs a graphics card with enough free memory.</source>
+        <translation>%1 membaca: Qwen3-TTS memerlukan kartu grafis dengan memori kosong yang cukup.</translation>
+    </message>
+    <message>
+        <source>%1 The other model could not be loaded either: %2</source>
+        <translation>%1 Model yang lain juga tidak dapat dimuat: %2</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -26457,10 +26621,6 @@ Keadaan: %3</translation>
         <translation>Model ucapan belum terpasang.</translation>
     </message>
     <message>
-        <source>No Kokoro voice is installed.</source>
-        <translation>Tidak ada suara Kokoro yang terpasang.</translation>
-    </message>
-    <message>
         <source>loaded</source>
         <translation>dimuat</translation>
     </message>
@@ -26477,40 +26637,8 @@ Keadaan: %3</translation>
         <translation>muat di RAM</translation>
     </message>
     <message>
-        <source>Kokoro has no voice for this language.</source>
-        <translation>Kokoro tidak memiliki suara untuk bahasa ini.</translation>
-    </message>
-    <message>
-        <source>The Kokoro voice is not installed.</source>
-        <translation>Suara Kokoro belum terpasang.</translation>
-    </message>
-    <message>
         <source>The model was chosen in the settings.</source>
         <translation>Model dipilih di pengaturan.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because you chose it.</source>
-        <translation>Kokoro membaca karena Anda memilihnya.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads because you chose it.</source>
-        <translation>Qwen3-TTS membaca karena Anda memilihnya.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
-        <translation>Kokoro membaca karena Qwen3-TTS belum terpasang.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
-        <translation>Kokoro membaca karena Qwen3-TTS lebih lambat daripada waktu nyata di komputer ini.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
-        <translation>Kokoro membaca karena Qwen3-TTS tidak muat di memori komputer ini.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads.</source>
-        <translation>Qwen3-TTS membaca.</translation>
     </message>
     <message>
         <source>%1 could not be removed.</source>
@@ -26553,16 +26681,8 @@ Keadaan: %3</translation>
         <translation>Paket suara kosong.</translation>
     </message>
     <message>
-        <source>This Kokoro model has no voice of this kind.</source>
-        <translation>Model Kokoro ini tidak memiliki suara jenis ini.</translation>
-    </message>
-    <message>
         <source>This style is not in the style pack.</source>
         <translation>Gaya ini tidak ada di paket gaya.</translation>
-    </message>
-    <message>
-        <source>%1 Kokoro could not be loaded either: %2</source>
-        <translation>%1 Kokoro juga tidak dapat dimuat: %2</translation>
     </message>
     <message>
         <source>%1 could not be made.</source>
@@ -26575,6 +26695,10 @@ Keadaan: %3</translation>
     <message>
         <source>The voice pack has no file.</source>
         <translation>Paket suara tidak memiliki berkas.</translation>
+    </message>
+    <message>
+        <source>This model has no voice of this kind.</source>
+        <translation>Model ini tidak memiliki suara jenis ini.</translation>
     </message>
     <message>
         <source>Voice not installed yet.</source>
@@ -26592,16 +26716,12 @@ Keadaan: %3</translation>
 <context>
     <name>qb::readaloud::Controller</name>
     <message>
-        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
-        <translation>Qwen3-TTS membaca karena Kokoro tidak dapat dimuat.</translation>
+        <source>%1 reads: there is not enough free memory for the bigger voice.</source>
+        <translation>%1 membaca: memori kosong tidak cukup untuk suara yang lebih besar.</translation>
     </message>
     <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
-        <translation>Kokoro membaca karena Qwen3-TTS tidak dapat dimuat: memori kosong tidak cukup untuknya.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
-        <translation>Kokoro membaca karena Qwen3-TTS tidak dapat dimuat.</translation>
+        <source>%1 reads: the other voice could not be loaded.</source>
+        <translation>%1 membaca: suara yang lain tidak dapat dimuat.</translation>
     </message>
     <message>
         <source>Read Aloud is waiting for the next sentence...</source>
@@ -26984,6 +27104,10 @@ Keadaan: %3</translation>
         <source>The regular expression has a mistake: %1</source>
         <translation>Ekspresi reguler memiliki kesalahan: %1</translation>
     </message>
+    <message>
+        <source>Untitled</source>
+        <translation>Tanpa Judul</translation>
+    </message>
 </context>
 <context>
     <name>qb::smallui::SlidePanel</name>
@@ -27159,6 +27283,10 @@ Keadaan: %3</translation>
         <translation>Hapus catatan ini? Tindakan ini tidak dapat dibatalkan.</translation>
     </message>
     <message>
+        <source>Do not ask again</source>
+        <translation>Jangan tanya lagi</translation>
+    </message>
+    <message>
         <source>Note</source>
         <translation>Catatan</translation>
     </message>
@@ -27195,6 +27323,10 @@ Keadaan: %3</translation>
         <translation>Catatan kosong</translation>
     </message>
     <message>
+        <source>Ask before a note is deleted</source>
+        <translation>Tanya sebelum catatan dihapus</translation>
+    </message>
+    <message>
         <source>Program (%1)</source>
         <translation>Program (%1)</translation>
     </message>
@@ -27207,16 +27339,36 @@ Keadaan: %3</translation>
         <translation>Proyek</translation>
     </message>
     <message>
+        <source>Go To</source>
+        <translation>Pergi ke</translation>
+    </message>
+    <message>
+        <source>The note&apos;s document is not in the project any more</source>
+        <translation>Dokumen catatan ini sudah tidak ada di proyek</translation>
+    </message>
+    <message>
+        <source>Opens the note&apos;s document and shows the note</source>
+        <translation>Membuka dokumen catatan dan menampilkan catatannya</translation>
+    </message>
+    <message>
+        <source>Shows the note in the editor</source>
+        <translation>Menampilkan catatan di editor</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Hapus</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Hapus catatan</translation>
+    </message>
+    <message>
         <source>Notes shown in every project</source>
         <translation>Catatan yang tampil di setiap proyek</translation>
     </message>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Buka proyek untuk melihat catatannya</translation>
-    </message>
-    <message>
-        <source>Open Document</source>
-        <translation>Buka Dokumen</translation>
     </message>
 </context>
 <context>

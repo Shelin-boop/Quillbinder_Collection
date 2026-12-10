@@ -89,6 +89,10 @@
 <context>
     <name>JoinLinks</name>
     <message>
+        <source>%1 could not be read.</source>
+        <translation>Nie udało się odczytać %1.</translation>
+    </message>
+    <message>
         <source>%1 could not be written.</source>
         <translation>Nie udało się zapisać %1.</translation>
     </message>
@@ -230,6 +234,10 @@
     <message>
         <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
         <translation>Certyfikat serwera synchronizacji (%1) nie jest ważny dla jego nazwy. Wklej jego kod serwera, który zawiera odcisk klucza.</translation>
+    </message>
+    <message>
+        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
+        <translation>Oficjalny serwer połączeń (%1) nie jest jeszcze otwarty dla wszystkich. Do tego czasu użyj własnego serwera synchronizacji.</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -4983,6 +4991,10 @@ Wczytać je również? Zrób to tylko wtedy, gdy plik pochodzi od ciebie lub z z
         <translation>Notatka tekstowa</translation>
     </message>
     <message>
+        <source>The note could not be read: %1</source>
+        <translation>Nie udało się odczytać notatki: %1</translation>
+    </message>
+    <message>
         <source>Click + to start a note.</source>
         <translation>Kliknij +, aby zacząć notatkę.</translation>
     </message>
@@ -6370,8 +6382,8 @@ Pomoc &gt; Dodatki i aktualizacje &gt; Menedżer dodatków &gt; Napraw części 
         <translation>Słownik: %1</translation>
     </message>
     <message>
-        <source>Kokoro Engine</source>
-        <translation>Silnik Kokoro</translation>
+        <source>Small Voices Engine</source>
+        <translation>Silnik małych głosów</translation>
     </message>
     <message>
         <source>Handwriting Engine</source>
@@ -6703,8 +6715,8 @@ Pomoc &gt; Dodatki i aktualizacje &gt; Menedżer dodatków &gt; Napraw części 
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
     </message>
     <message>
         <source>Line model (ONNX)</source>
@@ -8127,8 +8139,8 @@ Nie można ich pobrać ponownie, jeśli zostały utworzone przez ciebie.</transl
         <translation>Przed zamianą na cudzysłowy proste</translation>
     </message>
     <message>
-        <source>Left as they are, because their file cannot be read (such a file is never written over): %1.</source>
-        <translation>Pozostawiono bez zmian, ponieważ nie można odczytać ich pliku (taki plik nigdy nie jest nadpisywany): %1.</translation>
+        <source>Nothing was converted.</source>
+        <translation>Nic nie zamieniono.</translation>
     </message>
     <message>
         <source>No quote marks to convert.</source>
@@ -12118,6 +12130,10 @@ Skróty ustawione przez ciebie pozostają bez zmian.</translation>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Pracownia pisarska do długich tekstów: segregator, tablica korkowa, konspekt, tekst łączony, migawki, mapy myśli, obiekty i kompilacja.&lt;/p&gt;&lt;p&gt;Zbudowano z użyciem Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Autorzy&lt;/b&gt;&lt;br&gt;Główny programista: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licencja&lt;/b&gt;&lt;br&gt;%1 jest wolnym oprogramowaniem na licencji GNU General Public License w wersji 3 lub dowolnej późniejszej: każdy może go używać, kopiować, zmieniać i przekazywać dalej, o ile kopie i zmiany pozostają na tej samej licencji i mają dołączony kod źródłowy. Wersje przed 0.100.0 były na licencji Apache License 2.0. Tekst licencji i plik NOTICE, który wymienia projekt i jego źródło, są pierwszą pozycją w &lt;b&gt;Licencje stron trzecich…&lt;/b&gt;. Bez gwarancji.&lt;/p&gt;&lt;p&gt;Program używa części innych projektów (Qt, Hunspell, ICU, ikony Breeze i innych), każdej na jej własnej licencji. &lt;b&gt;Licencje stron trzecich…&lt;/b&gt; poniżej (także w menu Pomoc) wymienia je z pełnymi tekstami.&lt;/p&gt;&lt;p&gt;Dodatki dla dźwięku i wideo używają kodu FFmpeg, na licencji GNU LGPL 2.1 lub późniejszej; jego kod źródłowy, w użytej postaci, znajduje się w wydaniu „Third-party source code” projektu %4.&lt;/p&gt;&lt;p&gt;Scrivener i Scapple są produktami Literature &amp;amp; Latte. %1 jest niezależnym programem, niewytworzonym przez Literature &amp;amp; Latte ani z nią niepowiązanym; odczytuje i zapisuje ich formaty plików, aby twoje projekty mogły przenosić się między programami.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>If it is on a drive that is not connected, connect the drive and try again. File &gt; New Project &gt; Recent Projects can look for it elsewhere or take it off the list.</source>
+        <translation>Jeśli jest na dysku, który nie jest podłączony, podłącz dysk i spróbuj ponownie. Plik &gt; Nowy projekt &gt; Ostatnie projekty może poszukać go gdzie indziej albo zdjąć go z listy.</translation>
+    </message>
+    <message>
         <source>Unlock the Key</source>
         <translation>Odblokuj klucz</translation>
     </message>
@@ -12140,6 +12156,22 @@ Jest pokazywany jako pusty i nie można go edytować, aby plik nie został nadpi
     <message>
         <source>Empty Trash</source>
         <translation>Opróżnij kosz</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the project&apos;s content readable for anyone who can use this computer. Please delete them by hand:
+
+%1</source>
+        <translation>
+            <numerusform>Nie udało się usunąć %n niezaszyfrowanego pliku roboczego zaszyfrowanej kopii zapasowej. Zawiera on treść projektu w postaci czytelnej dla każdego, kto może używać tego komputera. Usuń go ręcznie:
+
+%1</numerusform>
+            <numerusform>Nie udało się usunąć %n niezaszyfrowanych plików roboczych zaszyfrowanej kopii zapasowej. Zawierają one treść projektu w postaci czytelnej dla każdego, kto może używać tego komputera. Usuń je ręcznie:
+
+%1</numerusform>
+            <numerusform>Nie udało się usunąć %n niezaszyfrowanych plików roboczych zaszyfrowanej kopii zapasowej. Zawierają one treść projektu w postaci czytelnej dla każdego, kto może używać tego komputera. Usuń je ręcznie:
+
+%1</numerusform>
+        </translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -21158,8 +21190,28 @@ Niezapisane:
         <translation>Pozostawiono bez zmian, ponieważ nie można odczytać ich pliku (taki plik nigdy nie jest nadpisywany): %1.</translation>
     </message>
     <message>
+        <source>Left as they are, because their snapshot could not be taken: %1.</source>
+        <translation>Pozostawiono bez zmian, ponieważ nie udało się wykonać ich migawki: %1.</translation>
+    </message>
+    <message>
+        <source>The reason: %1</source>
+        <translation>Powód: %1</translation>
+    </message>
+    <message>
+        <source>Stopped after %1 of %2 documents.</source>
+        <translation>Zatrzymano po %1 z %2 dokumentów.</translation>
+    </message>
+    <message>
+        <source>The documents after that are unchanged.</source>
+        <translation>Dokumenty po nich pozostały bez zmian.</translation>
+    </message>
+    <message>
         <source>Nothing found.</source>
         <translation>Nic nie znaleziono.</translation>
+    </message>
+    <message>
+        <source>Nothing was replaced.</source>
+        <translation>Nic nie zamieniono.</translation>
     </message>
     <message>
         <source>%1 in %2</source>
@@ -22348,6 +22400,22 @@ Zapisano %2 z projektu „%3” przez %4.</translation>
         <translation>Ostatnie projekty</translation>
     </message>
     <message>
+        <source>Locate…</source>
+        <translation>Wskaż…</translation>
+    </message>
+    <message>
+        <source>Show where the project is now</source>
+        <translation>Pokaż, gdzie projekt jest teraz</translation>
+    </message>
+    <message>
+        <source>Remove from List</source>
+        <translation>Usuń z listy</translation>
+    </message>
+    <message>
+        <source>Take the project off this list; nothing on the drive changes</source>
+        <translation>Zdejmij projekt z tej listy; nic na dysku się nie zmienia</translation>
+    </message>
+    <message>
         <source>Name:</source>
         <translation>Nazwa:</translation>
     </message>
@@ -22410,6 +22478,30 @@ Zapisano %2 z projektu „%3” przez %4.</translation>
     <message>
         <source>Open</source>
         <translation>Otwórz</translation>
+    </message>
+    <message>
+        <source>%1 (not available)</source>
+        <translation>%1 (niedostępny)</translation>
+    </message>
+    <message>
+        <source>This project is not there right now. If it is on a drive that is not connected, connect the drive and open this window again.</source>
+        <translation>Tego projektu teraz nie ma. Jeśli jest na dysku, który nie jest podłączony, podłącz dysk i otwórz to okno ponownie.</translation>
+    </message>
+    <message>
+        <source>Choose a template for the new project.</source>
+        <translation>Wybierz szablon nowego projektu.</translation>
+    </message>
+    <message>
+        <source>Type a name for the new project.</source>
+        <translation>Wpisz nazwę nowego projektu.</translation>
+    </message>
+    <message>
+        <source>Choose the folder to save the new project in.</source>
+        <translation>Wybierz folder, w którym zapisać nowy projekt.</translation>
+    </message>
+    <message>
+        <source>Where is &quot;%1&quot; now?</source>
+        <translation>Gdzie jest teraz „%1”?</translation>
     </message>
 </context>
 <context>
@@ -24297,20 +24389,20 @@ Albo pobrać aktualną wersję ze strony projektu.</translation>
         <translation>Brak zlecenia transkrypcji testowej.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is not installed.</source>
-        <translation>Silnik Kokoro nie jest zainstalowany.</translation>
+        <source>The small voices need a processor made after about 2009.</source>
+        <translation>Małe głosy potrzebują procesora wyprodukowanego mniej więcej po 2009 roku.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
-        <translation>Silnik Kokoro jest niekompletny. Zainstaluj go ponownie ze strony ustawień.</translation>
+        <source>The engine of the small voices is not installed.</source>
+        <translation>Silnik małych głosów nie jest zainstalowany.</translation>
     </message>
     <message>
-        <source>The Kokoro engine could not be loaded: %1</source>
-        <translation>Nie udało się wczytać silnika Kokoro: %1</translation>
+        <source>The engine of the small voices could not be loaded: %1</source>
+        <translation>Nie udało się wczytać silnika małych głosów: %1</translation>
     </message>
     <message>
-        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
-        <translation>Zainstalowany silnik Kokoro jest starszy, niż wymaga ta wersja Quillbindera. Zainstaluj silnik ponownie ze strony ustawień.</translation>
+        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Install it again from the settings page.</source>
+        <translation>Zainstalowany silnik małych głosów jest starszy, niż wymaga ta wersja Quillbindera. Zainstaluj go ponownie ze strony ustawień.</translation>
     </message>
 </context>
 <context>
@@ -24362,6 +24454,10 @@ Albo pobrać aktualną wersję ze strony projektu.</translation>
     <message>
         <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
         <translation>Nieznane urządzenie próbowało przejąć hostowanie „%1”. Zostało odrzucone.</translation>
+    </message>
+    <message>
+        <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
+        <translation>jego folder zawiera pliki z wcześniejszego udostępniania tego projektu (mógł je przywrócić program synchronizujący). Wybierz Zakończ udostępnianie w menu Live Sync, a potem udostępnij projekt ponownie.</translation>
     </message>
 </context>
 <context>
@@ -24492,6 +24588,10 @@ Albo pobrać aktualną wersję ze strony projektu.</translation>
         <translation>Udostępnianie zakończyło się, zanim host je potwierdził</translation>
     </message>
     <message>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
+        <translation>Inne urządzenie udostępnia ten projekt z tego samego folderu (na przykład folderu w chmurze lub sieciowego). Dołącz do niego przez Dołącz do projektu... albo najpierw wybierz Zakończ udostępnianie na tamtym urządzeniu. Jeśli żadne urządzenie już go nie udostępnia, usuń folder „livesync” w folderze projektu.</translation>
+    </message>
+    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Drugie urządzenie wysłało projekt, do którego nie można dołączyć.</translation>
     </message>
@@ -24506,6 +24606,10 @@ Albo pobrać aktualną wersję ze strony projektu.</translation>
     <message>
         <source>The copy of &quot;%1&quot; cannot be used: %2</source>
         <translation>Nie można użyć kopii „%1”: %2</translation>
+    </message>
+    <message>
+        <source>The host of &quot;%1&quot; has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host&apos;s state; what was changed on this device since then is kept under Recovery Drafts.</source>
+        <translation>Host projektu „%1” ma starszy stan projektu, niż miało to urządzenie (kopia zapasowa lub program synchronizujący mógł cofnąć jego folder). To urządzenie dostaje teraz stan hosta; to, co zmieniono na tym urządzeniu od tamtej pory, jest zachowane w pozycji Wersje robocze do odzyskania.</translation>
     </message>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
@@ -25042,6 +25146,14 @@ Wpisany tekst jest zbierany poniżej.</translation>
     <message>
         <source>Delete the Kept Lines</source>
         <translation>Usuń zachowane wiersze</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <translation>
+            <numerusform>%Ln plik nie został usunięty i nadal jest na tym urządzeniu:</numerusform>
+            <numerusform>%Ln pliki nie zostały usunięte i nadal są na tym urządzeniu:</numerusform>
+            <numerusform>%Ln plików nie zostało usuniętych i nadal jest na tym urządzeniu:</numerusform>
+        </translation>
     </message>
     <message>
         <source>Installed.</source>
@@ -25801,6 +25913,10 @@ Nie jest otwierany stąd. Jeśli mu ufasz, otwórz go sam(a) z menedżera plikó
         <translation>Ostatnio widziane</translation>
     </message>
     <message>
+        <source>In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the Live Sync button under the binder).</source>
+        <translation>W tej samej sieci: sparuj urządzenia tutaj, jednorazowo. Przez internet: parowanie nie jest potrzebne; urządzenie z projektem wybiera Zaproś przez internet..., drugie Dołącz do projektu... (oba w menu przycisku Live Sync pod segregatorem).</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Sparuj urządzenie...</translation>
     </message>
@@ -25833,6 +25949,10 @@ Nie jest otwierany stąd. Jeśli mu ufasz, otwórz go sam(a) z menedżera plikó
         <translation>Serwer synchronizacji:</translation>
     </message>
     <message>
+        <source>A server of your own. A private server has a secret: paste its server code. A public one needs only its name.</source>
+        <translation>Własny serwer. Serwer prywatny ma sekret: wklej jego kod serwera. Publiczny potrzebuje tylko nazwy.</translation>
+    </message>
+    <message>
         <source>host name or IP address</source>
         <translation>nazwa hosta lub adres IP</translation>
     </message>
@@ -25853,8 +25973,12 @@ Nie jest otwierany stąd. Jeśli mu ufasz, otwórz go sam(a) z menedżera plikó
         <translation>Oficjalny serwer połączeń QB</translation>
     </message>
     <message>
-        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
-        <translation>Nie ma jeszcze oficjalnego serwera połączeń: ten wybór wskazuje samo to urządzenie (127.0.0.1).</translation>
+        <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
+        <translation>Publiczny serwer projektu Quillbinder (%1): nie potrzebuje kodu ani sekretu. Tylko pomaga twoim urządzeniom się znaleźć; łączą się dopiero po zaproszeniu, a serwer nigdy nie przenosi danych projektu.</translation>
+    </message>
+    <message>
+        <source>Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other device Join a Project... in the same menu.</source>
+        <translation>Bycie online na tym samym serwerze nikogo nie łączy: urządzenia łączą się tylko przez zaproszenie. Gdy projekt jest udostępniony, wybierz Zaproś przez internet... w menu przycisku Live Sync pod segregatorem, a na drugim urządzeniu Dołącz do projektu... w tym samym menu.</translation>
     </message>
     <message>
         <source>Connection Help...</source>
@@ -26242,16 +26366,20 @@ Stan: %3</translation>
         <translation>Sparuj urządzenie</translation>
     </message>
     <message>
-        <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
-        <translation>Aby sparować dwa urządzenia, otwórz okno parowania na jednym z nich (pozostaje otwarte przez dwie minuty), a potem wybierz to urządzenie tutaj, na drugim. Oba pokazują te same sześć cyfr: porównaj je i potwierdź.</translation>
-    </message>
-    <message>
         <source>Devices with an open pairing window</source>
         <translation>Urządzenia z otwartym oknem parowania</translation>
     </message>
     <message>
-        <source>Open the Pairing Window on This Device</source>
-        <translation>Otwórz okno parowania na tym urządzeniu</translation>
+        <source>Open this window on both devices, in the same network: each then shows in the other&apos;s list. Pick the other device on one of them. Both show the same six digits: compare them and confirm.</source>
+        <translation>Otwórz to okno na obu urządzeniach, w tej samej sieci: każde pokaże się wtedy na liście drugiego. Wybierz drugie urządzenie na jednym z nich. Oba pokażą te same sześć cyfr: porównaj je i potwierdź.</translation>
+    </message>
+    <message>
+        <source>A device in another network needs no pairing here: share the project, then choose Invite over the Internet... in the menu of the Live Sync button under the binder.</source>
+        <translation>Urządzenie w innej sieci nie wymaga tutaj parowania: udostępnij projekt, a potem wybierz Zaproś przez internet... w menu przycisku Live Sync pod segregatorem.</translation>
+    </message>
+    <message>
+        <source>Let This Device Be Found</source>
+        <translation>Pozwól znaleźć to urządzenie</translation>
     </message>
     <message>
         <source>Pair With Selected Device</source>
@@ -26298,24 +26426,36 @@ Stan: %3</translation>
         <translation>Parowanie zatrzymane: kody się różnią. Ktoś inny może znajdować się między urządzeniami; nie paruj ich.</translation>
     </message>
     <message>
-        <source>Close the Pairing Window</source>
-        <translation>Zamknij okno parowania</translation>
+        <source>Nothing found yet. Is this window open on the other device too, and are both in the same network? A guest network, and some routers, keep their devices apart.</source>
+        <translation>Jeszcze nic nie znaleziono. Czy to okno jest otwarte także na drugim urządzeniu i czy oba są w tej samej sieci? Sieć gości i niektóre routery izolują swoje urządzenia od siebie.</translation>
+    </message>
+    <message>
+        <source>You can also press Connect by Address... on the other device and type this device&apos;s address: %1</source>
+        <translation>Możesz też nacisnąć Połącz przez adres... na drugim urządzeniu i wpisać adres tego urządzenia: %1</translation>
+    </message>
+    <message>
+        <source> or </source>
+        <translation> lub </translation>
+    </message>
+    <message>
+        <source>Stop Being Found</source>
+        <translation>Ukryj to urządzenie</translation>
+    </message>
+    <message>
+        <source>Pick the device to pair with, here or on the other device.</source>
+        <translation>Wybierz urządzenie do sparowania, tutaj lub na drugim urządzeniu.</translation>
+    </message>
+    <message>
+        <source>Looking for the other device... This device can be found now.</source>
+        <translation>Szukanie drugiego urządzenia... To urządzenie może być teraz znalezione.</translation>
+    </message>
+    <message>
+        <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
+        <translation>To urządzenie nie może być teraz znalezione. Naciśnij Pozwól znaleźć to urządzenie lub połącz przez adres.</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync jest wyłączony. Najpierw włącz go w Plik &gt; Opcje &gt; Live Sync.</translation>
-    </message>
-    <message>
-        <source>The pairing window of this device is open. On the other device, pick this one.</source>
-        <translation>Okno parowania tego urządzenia jest otwarte. Na drugim urządzeniu wybierz to.</translation>
-    </message>
-    <message>
-        <source>No device with an open pairing window was found. Open the window on the other device, or connect by address.</source>
-        <translation>Nie znaleziono urządzenia z otwartym oknem parowania. Otwórz okno na drugim urządzeniu albo połącz się przez adres.</translation>
-    </message>
-    <message>
-        <source>Pick the device to pair with.</source>
-        <translation>Wybierz urządzenie do sparowania.</translation>
     </message>
     <message>
         <source>Pairing with %1</source>
@@ -26343,10 +26483,6 @@ Stan: %3</translation>
     <message>
         <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
         <translation>Drugie urządzenie miało zbyt wiele prób parowania. Odczekaj kilka minut i spróbuj ponownie.</translation>
-    </message>
-    <message>
-        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
-        <translation>Okno parowania drugiego urządzenia jest zamknięte. Otwórz jego okno parowania i spróbuj ponownie.</translation>
     </message>
     <message>
         <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
@@ -26443,6 +26579,10 @@ Stan: %3</translation>
     <message>
         <source>Copying the project...</source>
         <translation>Kopiowanie projektu...</translation>
+    </message>
+    <message>
+        <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
+        <translation>Nie można teraz znaleźć drugiego urządzenia. Otwórz na nim Sparuj urządzenie... i spróbuj ponownie.</translation>
     </message>
     <message>
         <source>The copy did not finish in time.</source>
@@ -26695,8 +26835,40 @@ Stan: %3</translation>
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
+    </message>
+    <message>
+        <source>There is no small voice for this language.</source>
+        <translation>Brak małego głosu dla tego języka.</translation>
+    </message>
+    <message>
+        <source>The small voice is not installed.</source>
+        <translation>Mały głos nie jest zainstalowany.</translation>
+    </message>
+    <message>
+        <source>%1 reads because you chose it.</source>
+        <translation>%1 czyta, bo tak wybrałeś(-aś).</translation>
+    </message>
+    <message>
+        <source>%1 reads.</source>
+        <translation>%1 czyta.</translation>
+    </message>
+    <message>
+        <source>%1 reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>%1 czyta, ponieważ Qwen3-TTS jest na tym komputerze wolniejszy niż czas rzeczywisty.</translation>
+    </message>
+    <message>
+        <source>%1 reads: Qwen3-TTS needs a graphics card with enough free memory.</source>
+        <translation>%1 czyta: Qwen3-TTS potrzebuje karty graficznej z wystarczającą ilością wolnej pamięci.</translation>
+    </message>
+    <message>
+        <source>%1 The other model could not be loaded either: %2</source>
+        <translation>%1 Nie udało się też wczytać drugiego modelu: %2</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -26715,10 +26887,6 @@ Stan: %3</translation>
         <translation>Model mowy nie jest zainstalowany.</translation>
     </message>
     <message>
-        <source>No Kokoro voice is installed.</source>
-        <translation>Nie zainstalowano żadnego głosu Kokoro.</translation>
-    </message>
-    <message>
         <source>loaded</source>
         <translation>wczytany</translation>
     </message>
@@ -26735,40 +26903,8 @@ Stan: %3</translation>
         <translation>mieści się w pamięci RAM</translation>
     </message>
     <message>
-        <source>Kokoro has no voice for this language.</source>
-        <translation>Kokoro nie ma głosu dla tego języka.</translation>
-    </message>
-    <message>
-        <source>The Kokoro voice is not installed.</source>
-        <translation>Głos Kokoro nie jest zainstalowany.</translation>
-    </message>
-    <message>
         <source>The model was chosen in the settings.</source>
         <translation>Model wybrano w ustawieniach.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because you chose it.</source>
-        <translation>Czyta Kokoro, bo go wybrano.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads because you chose it.</source>
-        <translation>Czyta Qwen3-TTS, bo go wybrano.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
-        <translation>Czyta Kokoro, bo Qwen3-TTS nie jest zainstalowany.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
-        <translation>Czyta Kokoro, bo Qwen3-TTS jest na tym komputerze wolniejszy niż w czasie rzeczywistym.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
-        <translation>Czyta Kokoro, bo Qwen3-TTS nie mieści się w pamięci tego komputera.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads.</source>
-        <translation>Czyta Qwen3-TTS.</translation>
     </message>
     <message>
         <source>%1 could not be removed.</source>
@@ -26811,16 +26947,8 @@ Stan: %3</translation>
         <translation>Paczka głosów jest pusta.</translation>
     </message>
     <message>
-        <source>This Kokoro model has no voice of this kind.</source>
-        <translation>Ten model Kokoro nie ma głosu tego rodzaju.</translation>
-    </message>
-    <message>
         <source>This style is not in the style pack.</source>
         <translation>Tego stylu nie ma w paczce stylów.</translation>
-    </message>
-    <message>
-        <source>%1 Kokoro could not be loaded either: %2</source>
-        <translation>%1 Kokoro też nie udało się wczytać: %2</translation>
     </message>
     <message>
         <source>%1 could not be made.</source>
@@ -26833,6 +26961,10 @@ Stan: %3</translation>
     <message>
         <source>The voice pack has no file.</source>
         <translation>Paczka głosów nie zawiera pliku.</translation>
+    </message>
+    <message>
+        <source>This model has no voice of this kind.</source>
+        <translation>Ten model nie ma głosu tego rodzaju.</translation>
     </message>
     <message>
         <source>Voice not installed yet.</source>
@@ -26850,16 +26982,12 @@ Stan: %3</translation>
 <context>
     <name>qb::readaloud::Controller</name>
     <message>
-        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
-        <translation>Czyta Qwen3-TTS, bo nie udało się wczytać Kokoro.</translation>
+        <source>%1 reads: there is not enough free memory for the bigger voice.</source>
+        <translation>%1 czyta: brakuje wolnej pamięci dla większego głosu.</translation>
     </message>
     <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
-        <translation>Czyta Kokoro, bo nie udało się wczytać Qwen3-TTS: brakuje na to wolnej pamięci.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
-        <translation>Czyta Kokoro, bo nie udało się wczytać Qwen3-TTS.</translation>
+        <source>%1 reads: the other voice could not be loaded.</source>
+        <translation>%1 czyta: nie udało się wczytać drugiego głosu.</translation>
     </message>
     <message>
         <source>Read Aloud is waiting for the next sentence...</source>
@@ -27242,6 +27370,10 @@ Stan: %3</translation>
         <source>The regular expression has a mistake: %1</source>
         <translation>Wyrażenie regularne zawiera błąd: %1</translation>
     </message>
+    <message>
+        <source>Untitled</source>
+        <translation>Bez tytułu</translation>
+    </message>
 </context>
 <context>
     <name>qb::smallui::SlidePanel</name>
@@ -27419,6 +27551,10 @@ Stan: %3</translation>
         <translation>Usunąć tę karteczkę? Nie można tego cofnąć.</translation>
     </message>
     <message>
+        <source>Do not ask again</source>
+        <translation>Nie pytaj ponownie</translation>
+    </message>
+    <message>
         <source>Note</source>
         <translation>Karteczka</translation>
     </message>
@@ -27455,6 +27591,10 @@ Stan: %3</translation>
         <translation>Pusta karteczka</translation>
     </message>
     <message>
+        <source>Ask before a note is deleted</source>
+        <translation>Pytaj przed usunięciem karteczki</translation>
+    </message>
+    <message>
         <source>Program (%1)</source>
         <translation>Program (%1)</translation>
     </message>
@@ -27467,16 +27607,36 @@ Stan: %3</translation>
         <translation>Projekt</translation>
     </message>
     <message>
+        <source>Go To</source>
+        <translation>Przejdź do</translation>
+    </message>
+    <message>
+        <source>The note&apos;s document is not in the project any more</source>
+        <translation>Dokumentu tej karteczki nie ma już w projekcie</translation>
+    </message>
+    <message>
+        <source>Opens the note&apos;s document and shows the note</source>
+        <translation>Otwiera dokument karteczki i pokazuje karteczkę</translation>
+    </message>
+    <message>
+        <source>Shows the note in the editor</source>
+        <translation>Pokazuje karteczkę w edytorze</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Usuń</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Usuń karteczkę</translation>
+    </message>
+    <message>
         <source>Notes shown in every project</source>
         <translation>Karteczki widoczne w każdym projekcie</translation>
     </message>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Otwórz projekt, aby zobaczyć jego karteczki</translation>
-    </message>
-    <message>
-        <source>Open Document</source>
-        <translation>Otwórz dokument</translation>
     </message>
 </context>
 <context>

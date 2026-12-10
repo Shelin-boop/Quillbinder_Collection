@@ -89,6 +89,10 @@
 <context>
     <name>JoinLinks</name>
     <message>
+        <source>%1 could not be read.</source>
+        <translation>%1 okunamadı.</translation>
+    </message>
+    <message>
         <source>%1 could not be written.</source>
         <translation>%1 yazılamadı.</translation>
     </message>
@@ -226,6 +230,10 @@
     <message>
         <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
         <translation>Eşitleme sunucusunun (%1) sertifikası adı için geçerli değil. Anahtar parmak izini içeren sunucu kodunu yapıştırın.</translation>
+    </message>
+    <message>
+        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
+        <translation>Resmî bağlantı sunucusu (%1) henüz herkese açık değil. O zamana kadar kendi eşitleme sunucunuzu kullanın.</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -4937,6 +4945,10 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
         <translation>Düz metin notu</translation>
     </message>
     <message>
+        <source>The note could not be read: %1</source>
+        <translation>Not okunamadı: %1</translation>
+    </message>
+    <message>
         <source>Click + to start a note.</source>
         <translation>Bir not başlatmak için + düğmesine tıklayın.</translation>
     </message>
@@ -6320,8 +6332,8 @@ Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi &gt; Parçala
         <translation>%1 sözlüğü</translation>
     </message>
     <message>
-        <source>Kokoro Engine</source>
-        <translation>Kokoro Motoru</translation>
+        <source>Small Voices Engine</source>
+        <translation>Küçük Sesler Motoru</translation>
     </message>
     <message>
         <source>Handwriting Engine</source>
@@ -6653,8 +6665,8 @@ Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti Yöneticisi &gt; Parçala
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
     </message>
     <message>
         <source>Line model (ONNX)</source>
@@ -8059,8 +8071,8 @@ Kendiniz yaptıysanız yeniden indirilemezler.</translation>
         <translation>Düz tırnaklara dönüştürmeden önce</translation>
     </message>
     <message>
-        <source>Left as they are, because their file cannot be read (such a file is never written over): %1.</source>
-        <translation>Dosyaları okunamadığı için olduğu gibi bırakıldı (böyle bir dosyanın üzerine asla yazılmaz): %1.</translation>
+        <source>Nothing was converted.</source>
+        <translation>Hiçbir şey dönüştürülmedi.</translation>
     </message>
     <message>
         <source>No quote marks to convert.</source>
@@ -12028,6 +12040,10 @@ Kendiniz belirlediğiniz kısayollar olduğu gibi kalır.</translation>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uzun metinler için bir yazı stüdyosu: binder, mantar pano, ana hat, birleşik metin, anlık görüntüler, zihin haritaları, nesneler ve derleme.&lt;/p&gt;&lt;p&gt;Qt %3 ile derlendi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Emeği Geçenler&lt;/b&gt;&lt;br&gt;Ana Geliştirici: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisans&lt;/b&gt;&lt;br&gt;%1, GNU Genel Kamu Lisansı&apos;nın 3. sürümü veya sonraki herhangi bir sürümü altında özgür yazılımdır: kopyalar ve değişiklikler aynı lisans altında kalıp kaynak koduyla birlikte verildiği sürece herkes onu kullanabilir, kopyalayabilir, değiştirebilir ve başkalarına aktarabilir. 0.100.0 öncesi sürümler Apache Lisansı 2.0 altındaydı. Lisans metni ve projeyi ile kaynağını adlandıran NOTICE dosyası, &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; öğesinin ilk girdisidir. Garanti verilmez.&lt;/p&gt;&lt;p&gt;Program, her biri kendi lisansı altında olan başka projelerin parçalarını (Qt, Hunspell, ICU, Breeze simgeleri ve daha fazlası) kullanır. Aşağıdaki &lt;b&gt;Üçüncü Taraf Lisansları…&lt;/b&gt; (Yardım menüsünde de var) bunları tam metinleriyle listeler.&lt;/p&gt;&lt;p&gt;Ses ve video eklentileri, GNU LGPL 2.1 veya sonrası altında lisanslı FFmpeg kodunu kullanır; kullanıldığı haliyle kaynak kodu, %4 içindeki &quot;Third-party source code&quot; sürümündedir.&lt;/p&gt;&lt;p&gt;Scrivener ve Scapple, Literature &amp;amp; Latte ürünleridir. %1 bağımsız bir programdır; Literature &amp;amp; Latte tarafından yapılmamıştır ve onunla bağlantılı değildir; projeleriniz programlar arasında taşınabilsin diye onların dosya biçimlerini okur ve yazar.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>If it is on a drive that is not connected, connect the drive and try again. File &gt; New Project &gt; Recent Projects can look for it elsewhere or take it off the list.</source>
+        <translation>Bağlı olmayan bir sürücüdeyse, sürücüyü bağlayın ve yeniden deneyin. Dosya &gt; Yeni Proje &gt; Son Kullanılan Projeler onu başka yerde arayabilir veya listeden çıkarabilir.</translation>
+    </message>
+    <message>
         <source>Unlock the Key</source>
         <translation>Anahtarın Kilidini Aç</translation>
     </message>
@@ -12048,6 +12064,16 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
     <message>
         <source>Empty Trash</source>
         <translation>Çöp Kutusunu Boşalt</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the project&apos;s content readable for anyone who can use this computer. Please delete them by hand:
+
+%1</source>
+        <translation>
+            <numerusform>Şifrelenmiş bir yedeğin %n şifrelenmemiş çalışma dosyası kaldırılamadı. Bunlar, bu bilgisayarı kullanabilen herkes için projenin içeriğini okunabilir halde tutar. Lütfen elle silin:
+
+%1</numerusform>
+        </translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -20944,8 +20970,28 @@ Yazılmayanlar:
         <translation>Dosyaları okunamadığı için olduğu gibi bırakıldı (böyle bir dosyanın üzerine asla yazılmaz): %1.</translation>
     </message>
     <message>
+        <source>Left as they are, because their snapshot could not be taken: %1.</source>
+        <translation>Anlık görüntüleri alınamadığı için olduğu gibi bırakıldı: %1.</translation>
+    </message>
+    <message>
+        <source>The reason: %1</source>
+        <translation>Neden: %1</translation>
+    </message>
+    <message>
+        <source>Stopped after %1 of %2 documents.</source>
+        <translation>%2 belgenin %1 tanesinden sonra durduruldu.</translation>
+    </message>
+    <message>
+        <source>The documents after that are unchanged.</source>
+        <translation>Sonraki belgeler değiştirilmedi.</translation>
+    </message>
+    <message>
         <source>Nothing found.</source>
         <translation>Hiçbir şey bulunamadı.</translation>
+    </message>
+    <message>
+        <source>Nothing was replaced.</source>
+        <translation>Hiçbir şey değiştirilmedi.</translation>
     </message>
     <message>
         <source>%1 in %2</source>
@@ -22126,6 +22172,22 @@ Saved %2 from the project “%3” by %4.</source>
         <translation>Son Kullanılan Projeler</translation>
     </message>
     <message>
+        <source>Locate…</source>
+        <translation>Konumunu Bul…</translation>
+    </message>
+    <message>
+        <source>Show where the project is now</source>
+        <translation>Projenin şu anda nerede olduğunu göster</translation>
+    </message>
+    <message>
+        <source>Remove from List</source>
+        <translation>Listeden Kaldır</translation>
+    </message>
+    <message>
+        <source>Take the project off this list; nothing on the drive changes</source>
+        <translation>Projeyi bu listeden çıkar; sürücüdeki hiçbir şey değişmez</translation>
+    </message>
+    <message>
         <source>Name:</source>
         <translation>Ad:</translation>
     </message>
@@ -22188,6 +22250,30 @@ Saved %2 from the project “%3” by %4.</source>
     <message>
         <source>Open</source>
         <translation>Aç</translation>
+    </message>
+    <message>
+        <source>%1 (not available)</source>
+        <translation>%1 (kullanılamıyor)</translation>
+    </message>
+    <message>
+        <source>This project is not there right now. If it is on a drive that is not connected, connect the drive and open this window again.</source>
+        <translation>Bu proje şu anda yok. Bağlı olmayan bir sürücüdeyse, sürücüyü bağlayın ve bu pencereyi yeniden açın.</translation>
+    </message>
+    <message>
+        <source>Choose a template for the new project.</source>
+        <translation>Yeni proje için bir şablon seçin.</translation>
+    </message>
+    <message>
+        <source>Type a name for the new project.</source>
+        <translation>Yeni proje için bir ad yazın.</translation>
+    </message>
+    <message>
+        <source>Choose the folder to save the new project in.</source>
+        <translation>Yeni projenin kaydedileceği klasörü seçin.</translation>
+    </message>
+    <message>
+        <source>Where is &quot;%1&quot; now?</source>
+        <translation>&quot;%1&quot; şimdi nerede?</translation>
     </message>
 </context>
 <context>
@@ -24045,20 +24131,20 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Deneme yazıya dökümü isteği yok.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is not installed.</source>
-        <translation>Kokoro motoru kurulu değil.</translation>
+        <source>The small voices need a processor made after about 2009.</source>
+        <translation>Küçük sesler, 2009 civarından sonra üretilmiş bir işlemci gerektirir.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
-        <translation>Kokoro motoru eksik. Ayarlar sayfasından yeniden kurun.</translation>
+        <source>The engine of the small voices is not installed.</source>
+        <translation>Küçük seslerin motoru kurulu değil.</translation>
     </message>
     <message>
-        <source>The Kokoro engine could not be loaded: %1</source>
-        <translation>Kokoro motoru yüklenemedi: %1</translation>
+        <source>The engine of the small voices could not be loaded: %1</source>
+        <translation>Küçük seslerin motoru yüklenemedi: %1</translation>
     </message>
     <message>
-        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
-        <translation>Kurulu Kokoro motoru, Quillbinder&apos;ın bu sürümünün gerektirdiğinden eski. Motoru ayarlar sayfasından yeniden kurun.</translation>
+        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Install it again from the settings page.</source>
+        <translation>Kurulu küçük sesler motoru, Quillbinder&apos;ın bu sürümünün gerektirdiğinden eski. Motoru ayarlar sayfasından yeniden kurun.</translation>
     </message>
 </context>
 <context>
@@ -24110,6 +24196,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
         <translation>Tanınmayan bir cihaz &apos;%1&apos; projesinin barındırılmasını devralmaya çalıştı. Reddedildi.</translation>
+    </message>
+    <message>
+        <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
+        <translation>klasöründe bu projenin önceki bir paylaşımına ait dosyalar var (bir eşitleme programı onları geri koymuş olabilir). Live Sync menüsünde Paylaşımı Durdur&apos;u seçin, sonra projeyi yeniden paylaşın.</translation>
     </message>
 </context>
 <context>
@@ -24240,6 +24330,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Paylaşım, ana cihaz onaylamadan sona erdi</translation>
     </message>
     <message>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
+        <translation>Başka bir cihaz bu projeyi aynı klasörden paylaşıyor (örneğin bir bulut veya ağ klasörü). Ona Bir Projeye Katıl... ile katılın veya önce o cihazda Paylaşımı Durdur&apos;u seçin. Artık hiçbir cihaz paylaşmıyorsa, projenin klasöründeki &quot;livesync&quot; klasörünü silin.</translation>
+    </message>
+    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Diğer cihaz, katılınamayan bir proje gönderdi.</translation>
     </message>
@@ -24254,6 +24348,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>The copy of &quot;%1&quot; cannot be used: %2</source>
         <translation>&quot;%1&quot; kopyası kullanılamıyor: %2</translation>
+    </message>
+    <message>
+        <source>The host of &quot;%1&quot; has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host&apos;s state; what was changed on this device since then is kept under Recovery Drafts.</source>
+        <translation>&quot;%1&quot; projesinin ana cihazındaki proje durumu, bu cihazdakinden daha eski (bir yedek veya eşitleme programı klasörünü geri almış olabilir). Bu cihaz artık ana cihazın durumunu alıyor; bu cihazda o zamandan beri değiştirilenler Kurtarma Taslakları altında saklanır.</translation>
     </message>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
@@ -24790,6 +24888,12 @@ Yazdığınız metin aşağıda toplanır.</translation>
     <message>
         <source>Delete the Kept Lines</source>
         <translation>Saklanan Satırları Sil</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <translation>
+            <numerusform>%Ln dosya silinemedi ve hâlâ bu cihazda:</numerusform>
+        </translation>
     </message>
     <message>
         <source>Installed.</source>
@@ -25547,6 +25651,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Son görülme</translation>
     </message>
     <message>
+        <source>In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the Live Sync button under the binder).</source>
+        <translation>Aynı ağda: cihazları burada, bir kez eşleştirin. İnternet üzerinden: eşleştirme gerekmez; projenin bulunduğu cihaz İnternet Üzerinden Davet Et... seçeneğini, diğeri Bir Projeye Katıl... seçeneğini seçer (ikisi de binder&apos;ın altındaki Live Sync düğmesinin menüsünde).</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Bir Cihazı Eşleştir...</translation>
     </message>
@@ -25579,6 +25687,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Eşitleme sunucusu:</translation>
     </message>
     <message>
+        <source>A server of your own. A private server has a secret: paste its server code. A public one needs only its name.</source>
+        <translation>Kendi sunucunuz. Özel bir sunucunun gizli anahtarı vardır: sunucu kodunu yapıştırın. Genel bir sunucu için yalnızca adı yeterlidir.</translation>
+    </message>
+    <message>
         <source>host name or IP address</source>
         <translation>sunucu adı veya IP adresi</translation>
     </message>
@@ -25599,8 +25711,12 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>QB resmî bağlantı sunucusu</translation>
     </message>
     <message>
-        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
-        <translation>Henüz resmî bir bağlantı sunucusu yok: bu seçim bu cihazın kendisini gösterir (127.0.0.1).</translation>
+        <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
+        <translation>Quillbinder projesinin genel sunucusu (%1): kod ve gizli anahtar gerektirmez. Yalnızca cihazlarınızın birbirini bulmasına yardım eder; cihazlar yalnızca bir davetten sonra bağlanır ve sunucu proje verisini asla taşımaz.</translation>
+    </message>
+    <message>
+        <source>Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other device Join a Project... in the same menu.</source>
+        <translation>Aynı sunucuda çevrimiçi olmak kimseyi bağlamaz: cihazlar yalnızca davetle bağlanır. Bir proje paylaşılırken, binder&apos;ın altındaki Live Sync düğmesinin menüsünde İnternet Üzerinden Davet Et... seçeneğini, diğer cihazda ise aynı menüde Bir Projeye Katıl... seçeneğini seçin.</translation>
     </message>
     <message>
         <source>Connection Help...</source>
@@ -25984,16 +26100,20 @@ Durum: %3</translation>
         <translation>Bir Cihazı Eşleştir</translation>
     </message>
     <message>
-        <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
-        <translation>İki cihazı eşleştirmek için birinde eşleştirme penceresini açın (iki dakika açık kalır), sonra diğerinde burada o cihazı seçin. İkisinde de aynı altı rakam görünür: karşılaştırıp onaylayın.</translation>
-    </message>
-    <message>
         <source>Devices with an open pairing window</source>
         <translation>Eşleştirme penceresi açık olan cihazlar</translation>
     </message>
     <message>
-        <source>Open the Pairing Window on This Device</source>
-        <translation>Bu Cihazda Eşleştirme Penceresini Aç</translation>
+        <source>Open this window on both devices, in the same network: each then shows in the other&apos;s list. Pick the other device on one of them. Both show the same six digits: compare them and confirm.</source>
+        <translation>Bu pencereyi aynı ağdaki her iki cihazda da açın: her biri diğerinin listesinde görünür. Birinde diğer cihazı seçin. İkisi de aynı altı rakamı gösterir: karşılaştırın ve onaylayın.</translation>
+    </message>
+    <message>
+        <source>A device in another network needs no pairing here: share the project, then choose Invite over the Internet... in the menu of the Live Sync button under the binder.</source>
+        <translation>Başka bir ağdaki cihaz için burada eşleştirme gerekmez: projeyi paylaşın, sonra binder&apos;ın altındaki Live Sync düğmesinin menüsünde İnternet Üzerinden Davet Et... seçeneğini seçin.</translation>
+    </message>
+    <message>
+        <source>Let This Device Be Found</source>
+        <translation>Bu Cihaz Bulunabilsin</translation>
     </message>
     <message>
         <source>Pair With Selected Device</source>
@@ -26040,24 +26160,36 @@ Durum: %3</translation>
         <translation>Eşleştirme durdu: kodlar farklı. Cihazların arasında başka biri olabilir; onları eşleştirmeyin.</translation>
     </message>
     <message>
-        <source>Close the Pairing Window</source>
-        <translation>Eşleştirme Penceresini Kapat</translation>
+        <source>Nothing found yet. Is this window open on the other device too, and are both in the same network? A guest network, and some routers, keep their devices apart.</source>
+        <translation>Henüz bir şey bulunamadı. Bu pencere diğer cihazda da açık mı ve ikisi de aynı ağda mı? Bir misafir ağı ve bazı yönlendiriciler cihazlarını birbirinden ayırır.</translation>
+    </message>
+    <message>
+        <source>You can also press Connect by Address... on the other device and type this device&apos;s address: %1</source>
+        <translation>Ayrıca diğer cihazda Adresle Bağlan... düğmesine basıp bu cihazın adresini yazabilirsiniz: %1</translation>
+    </message>
+    <message>
+        <source> or </source>
+        <translation> veya </translation>
+    </message>
+    <message>
+        <source>Stop Being Found</source>
+        <translation>Bulunmayı Durdur</translation>
+    </message>
+    <message>
+        <source>Pick the device to pair with, here or on the other device.</source>
+        <translation>Eşleştirilecek cihazı burada veya diğer cihazda seçin.</translation>
+    </message>
+    <message>
+        <source>Looking for the other device... This device can be found now.</source>
+        <translation>Diğer cihaz aranıyor... Bu cihaz şu anda bulunabilir.</translation>
+    </message>
+    <message>
+        <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
+        <translation>Bu cihaz şu anda bulunamaz. Bu Cihaz Bulunabilsin düğmesine basın veya adresle bağlanın.</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync kapalı. Önce Dosya &gt; Seçenekler &gt; Live Sync altında açın.</translation>
-    </message>
-    <message>
-        <source>The pairing window of this device is open. On the other device, pick this one.</source>
-        <translation>Bu cihazın eşleştirme penceresi açık. Diğer cihazda bunu seçin.</translation>
-    </message>
-    <message>
-        <source>No device with an open pairing window was found. Open the window on the other device, or connect by address.</source>
-        <translation>Eşleştirme penceresi açık olan bir cihaz bulunamadı. Pencereyi diğer cihazda açın ya da adresle bağlanın.</translation>
-    </message>
-    <message>
-        <source>Pick the device to pair with.</source>
-        <translation>Eşleştirilecek cihazı seçin.</translation>
     </message>
     <message>
         <source>Pairing with %1</source>
@@ -26085,10 +26217,6 @@ Durum: %3</translation>
     <message>
         <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
         <translation>Diğer cihazda çok fazla eşleştirme denemesi yapıldı. Birkaç dakika bekleyip yeniden deneyin.</translation>
-    </message>
-    <message>
-        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
-        <translation>Diğer cihazın eşleştirme penceresi kapalı. Onun eşleştirme penceresini açıp yeniden deneyin.</translation>
     </message>
     <message>
         <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
@@ -26185,6 +26313,10 @@ Durum: %3</translation>
     <message>
         <source>Copying the project...</source>
         <translation>Proje kopyalanıyor...</translation>
+    </message>
+    <message>
+        <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
+        <translation>Diğer cihaz şu anda bulunamıyor. Onda Bir Cihazı Eşleştir... penceresini açıp yeniden deneyin.</translation>
     </message>
     <message>
         <source>The copy did not finish in time.</source>
@@ -26437,8 +26569,40 @@ Durum: %3</translation>
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
+    </message>
+    <message>
+        <source>There is no small voice for this language.</source>
+        <translation>Bu dil için küçük ses yok.</translation>
+    </message>
+    <message>
+        <source>The small voice is not installed.</source>
+        <translation>Küçük ses kurulu değil.</translation>
+    </message>
+    <message>
+        <source>%1 reads because you chose it.</source>
+        <translation>%1 okur, çünkü siz onu seçtiniz.</translation>
+    </message>
+    <message>
+        <source>%1 reads.</source>
+        <translation>%1 okur.</translation>
+    </message>
+    <message>
+        <source>%1 reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>%1 okur, çünkü Qwen3-TTS bu bilgisayarda gerçek zamandan yavaş.</translation>
+    </message>
+    <message>
+        <source>%1 reads: Qwen3-TTS needs a graphics card with enough free memory.</source>
+        <translation>%1 okur: Qwen3-TTS, yeterli boş belleği olan bir grafik kartı gerektirir.</translation>
+    </message>
+    <message>
+        <source>%1 The other model could not be loaded either: %2</source>
+        <translation>%1 Diğer model de yüklenemedi: %2</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -26457,10 +26621,6 @@ Durum: %3</translation>
         <translation>Konuşma modeli kurulu değil.</translation>
     </message>
     <message>
-        <source>No Kokoro voice is installed.</source>
-        <translation>Kurulu Kokoro sesi yok.</translation>
-    </message>
-    <message>
         <source>loaded</source>
         <translation>yüklü</translation>
     </message>
@@ -26477,40 +26637,8 @@ Durum: %3</translation>
         <translation>RAM&apos;e sığıyor</translation>
     </message>
     <message>
-        <source>Kokoro has no voice for this language.</source>
-        <translation>Kokoro&apos;nun bu dil için sesi yok.</translation>
-    </message>
-    <message>
-        <source>The Kokoro voice is not installed.</source>
-        <translation>Kokoro sesi kurulu değil.</translation>
-    </message>
-    <message>
         <source>The model was chosen in the settings.</source>
         <translation>Model ayarlarda seçildi.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because you chose it.</source>
-        <translation>Kokoro, siz seçtiğiniz için okur.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads because you chose it.</source>
-        <translation>Qwen3-TTS, siz seçtiğiniz için okur.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
-        <translation>Kokoro okur, çünkü Qwen3-TTS kurulu değil.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
-        <translation>Kokoro okur, çünkü Qwen3-TTS bu bilgisayarda gerçek zamandan yavaş.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
-        <translation>Kokoro okur, çünkü Qwen3-TTS bu bilgisayarın belleğine sığmıyor.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads.</source>
-        <translation>Qwen3-TTS okur.</translation>
     </message>
     <message>
         <source>%1 could not be removed.</source>
@@ -26553,16 +26681,8 @@ Durum: %3</translation>
         <translation>Ses paketi boş.</translation>
     </message>
     <message>
-        <source>This Kokoro model has no voice of this kind.</source>
-        <translation>Bu Kokoro modelinde bu türden bir ses yok.</translation>
-    </message>
-    <message>
         <source>This style is not in the style pack.</source>
         <translation>Bu stil, stil paketinde yok.</translation>
-    </message>
-    <message>
-        <source>%1 Kokoro could not be loaded either: %2</source>
-        <translation>%1 Kokoro da yüklenemedi: %2</translation>
     </message>
     <message>
         <source>%1 could not be made.</source>
@@ -26575,6 +26695,10 @@ Durum: %3</translation>
     <message>
         <source>The voice pack has no file.</source>
         <translation>Ses paketinde dosya yok.</translation>
+    </message>
+    <message>
+        <source>This model has no voice of this kind.</source>
+        <translation>Bu modelde bu türden bir ses yok.</translation>
     </message>
     <message>
         <source>Voice not installed yet.</source>
@@ -26592,16 +26716,12 @@ Durum: %3</translation>
 <context>
     <name>qb::readaloud::Controller</name>
     <message>
-        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
-        <translation>Qwen3-TTS okur, çünkü Kokoro yüklenemedi.</translation>
+        <source>%1 reads: there is not enough free memory for the bigger voice.</source>
+        <translation>%1 okur: daha büyük ses için yeterli boş bellek yok.</translation>
     </message>
     <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
-        <translation>Kokoro okur, çünkü Qwen3-TTS yüklenemedi: onun için yeterli boş bellek yok.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
-        <translation>Kokoro okur, çünkü Qwen3-TTS yüklenemedi.</translation>
+        <source>%1 reads: the other voice could not be loaded.</source>
+        <translation>%1 okur: diğer ses yüklenemedi.</translation>
     </message>
     <message>
         <source>Read Aloud is waiting for the next sentence...</source>
@@ -26984,6 +27104,10 @@ Durum: %3</translation>
         <source>The regular expression has a mistake: %1</source>
         <translation>Düzenli ifadede bir hata var: %1</translation>
     </message>
+    <message>
+        <source>Untitled</source>
+        <translation>Adsız</translation>
+    </message>
 </context>
 <context>
     <name>qb::smallui::SlidePanel</name>
@@ -27159,6 +27283,10 @@ Durum: %3</translation>
         <translation>Bu not silinsin mi? Bu geri alınamaz.</translation>
     </message>
     <message>
+        <source>Do not ask again</source>
+        <translation>Bir daha sorma</translation>
+    </message>
+    <message>
         <source>Note</source>
         <translation>Not</translation>
     </message>
@@ -27195,6 +27323,10 @@ Durum: %3</translation>
         <translation>Boş not</translation>
     </message>
     <message>
+        <source>Ask before a note is deleted</source>
+        <translation>Bir not silinmeden önce sor</translation>
+    </message>
+    <message>
         <source>Program (%1)</source>
         <translation>Program (%1)</translation>
     </message>
@@ -27207,16 +27339,36 @@ Durum: %3</translation>
         <translation>Proje</translation>
     </message>
     <message>
+        <source>Go To</source>
+        <translation>Git</translation>
+    </message>
+    <message>
+        <source>The note&apos;s document is not in the project any more</source>
+        <translation>Notun belgesi artık projede yok</translation>
+    </message>
+    <message>
+        <source>Opens the note&apos;s document and shows the note</source>
+        <translation>Notun belgesini açar ve notu gösterir</translation>
+    </message>
+    <message>
+        <source>Shows the note in the editor</source>
+        <translation>Notu düzenleyicide gösterir</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Sil</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>Notu sil</translation>
+    </message>
+    <message>
         <source>Notes shown in every project</source>
         <translation>Her projede gösterilen notlar</translation>
     </message>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Notlarını görmek için bir proje açın</translation>
-    </message>
-    <message>
-        <source>Open Document</source>
-        <translation>Belgeyi Aç</translation>
     </message>
 </context>
 <context>

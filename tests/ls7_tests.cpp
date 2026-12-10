@@ -693,10 +693,10 @@ static void testDialogs(FakeLiveSyncControl &fake)
         check(list && list->count() == 1 && list->item(0)->text() == QLatin1String("Studio PC"), QStringLiteral("pairing: only devices with an open pairing window are listed"));
         check(showPairingDialog(nullptr) == pd, QStringLiteral("pairing: a second call raises the same window"));
         auto *open = child<QPushButton>(pd, "pairOpenWindow");
+        // item 179: the window makes this device findable by itself
+        check(fake.calls.contains(QStringLiteral("openwindow")) && open->text() == QLatin1String("Stop Being Found"), QStringLiteral("pairing: the window makes this device findable by itself"), open->text());
         open->click();
-        check(fake.calls.contains(QStringLiteral("openwindow")) && open->text() == QLatin1String("Stop Being Found"), QStringLiteral("pairing: the host side opens its window"));
-        open->click();
-        check(fake.calls.contains(QStringLiteral("closewindow")), QStringLiteral("pairing: and closes it"));
+        check(fake.calls.contains(QStringLiteral("closewindow")) && open->text() == QLatin1String("Let This Device Be Found"), QStringLiteral("pairing: ... and its button ends that"), open->text());
         list->setCurrentRow(0);
         child<QPushButton>(pd, "pairSelected")->click();
         check(fake.calls.contains(QStringLiteral("pair:inst1")), QStringLiteral("pairing: the other side pairs with the picked device"));

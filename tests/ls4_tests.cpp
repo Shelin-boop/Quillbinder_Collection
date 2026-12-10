@@ -1016,7 +1016,7 @@ static void testGapsAndReplay()
     settle();
     check(!op.isEmpty() && a->s->outbox().pending().size() == 1 && w.host->seq() == 8, QStringLiteral("offline: the request waits in the outbox, nothing is sent"));
     w.link(*a);
-    check(waitCommitted(*a, 9) && w.host->seq() == 9 && hostText(w, "docB") == "written offline", QStringLiteral("when the link is back the outbox goes through by itself"));
+    check(waitCommitted(*a, 10) && w.host->seq() == 9 && hostText(w, "docB") == "written offline", QStringLiteral("when the link is back the outbox goes through by itself"));
 }
 
 // ---------------------------------------------------------------- 7. locks over the network
