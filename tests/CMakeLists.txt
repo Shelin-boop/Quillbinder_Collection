@@ -737,6 +737,10 @@ add_dependencies(qb_v0100j_tests qb-fake-qbai)
 # 0.102.0: the fixes and small functions without a suite of their own (items 182, 186, 188 to 193; xvfb-run -a ./qb_v0102a_tests /tmp/shots)
 add_executable(qb_v0102a_tests v0102a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0102a_tests PRIVATE qbui Qt6::Test)
+# 0.103.0: where the saved secrets are kept (the system's key store or a PIN), the wait for the key store, the options' window (items 209
+# to 212; xvfb-run -a ./qb_v0103a_tests /tmp/shots)
+add_executable(qb_v0103a_tests v0103a_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0103a_tests PRIVATE qbui Qt6::Test)
 # 0.102.0 (item 199; before: Kokoro, 0.100.0): Read Aloud's small voices Pocket TTS and Phonon: the catalog entries, which model reads
 # (the graphics card, the speed test, the memory, the settings), the controls, the model through a stand-in for libqbvoice, a reading
 # through the Session; with QB_V0100I_REAL_LIB and QB_V0100I_REAL_DIR one sentence of every real voice (xvfb-run -a ./qb_v0100i_tests

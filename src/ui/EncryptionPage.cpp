@@ -3,12 +3,14 @@
 #include "core/Backup.h"
 #include "core/crypto/KeyStore.h"
 #include "core/crypto/Passphrase.h"
+#include "core/crypto/Wallet.h"
 #include "core/crypto/Vault.h"
 #include "core/crypto/ProjectSwitches.h"
 #include "ui/AboutDialog.h"
 #include "ui/AppSettings.h"
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncWallet.h"
+#include "ui/SecretPlace.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -63,6 +65,8 @@ QString rememberPassphrase(const QString &fingerprint, const QByteArray &passphr
 {
     QString err;
     const auto st = qc::KeyStore::system().write(qc::KeyStore::passphraseEntry(fingerprint), passphrase, &err);
+    if (st != qc::KeyStore::Status::Ok && qc::KeyStore::place() == qc::KeyStore::Place::Pin)
+        return QCoreApplication::translate("EncryptionPage", "The passphrase was not kept, because the PIN was not given. It is asked for once in each session.");
     switch (st) {
     case qc::KeyStore::Status::Ok: return QString();
     case qc::KeyStore::Status::NoBackend:
@@ -248,7 +252,7 @@ QWizardPage *KeyWizard::makePassphrasePage()
     form->addRow(tr("Once more:"), own2);
     v->addLayout(form);
     v->addWidget(encui::wrapLabel(QString(), p, QStringLiteral("wizStrength")));
-    auto *remember = new QCheckBox(tr("Remember the passphrase on this device (in the system's key store)"), p);
+    auto *remember = new QCheckBox(tr("Remember the passphrase on this device"), p);
     remember->setObjectName(QStringLiteral("wizRemember"));
     remember->setChecked(true);
     v->addWidget(remember);
@@ -463,6 +467,10 @@ void KeyWizard::runCheck()
 
 bool KeyWizard::commitToDevice()
 {
+    // 0.103.0 (item 212): the first time, where this device keeps the passphrase (asked before the keys are put on it)
+    auto *remember = findChild<QCheckBox *>(QStringLiteral("wizRemember"));
+    if (remember && remember->isChecked() && !secretplace::ask(this))
+        return false; // (canceled: the writer is still at this step)
     qc::KeyRing &dev = qc::KeyRing::device();
     qc::Error e = qc::Error::None;
     const QByteArray mySecret = m_ring.exportSecretKey(m_keys.mine, &e);
@@ -486,7 +494,6 @@ bool KeyWizard::commitToDevice()
     }
     kf::setRoles(m_keys);
     dev.unlock(m_keys.mine, m_myPass);
-    auto *remember = findChild<QCheckBox *>(QStringLiteral("wizRemember"));
     if (remember && remember->isChecked()) {
         const QString why = encui::rememberPassphrase(m_keys.mine, m_myPass);
         if (!why.isEmpty())
@@ -569,11 +576,6 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     v->addWidget(intro);
     // 0.99.0 (Live Sync): where this device keeps its keys (the system's key store or the Quillbinder wallet)
     livesync::installWalletDialogs();
-    auto *place = new QLabel(livesync::keyPlaceText(), this);
-    place->setObjectName(QStringLiteral("encKeyPlace"));
-    place->setWordWrap(true);
-    hintlabel::style(place);
-    v->addWidget(place);
 
     auto *keys = new QGroupBox(tr("Keys on this device"), this);
     auto *kv = new QVBoxLayout(keys);
@@ -604,6 +606,11 @@ EncryptionPage::EncryptionPage(QWidget *parent) : QWidget(parent)
     row->addStretch(1);
     kv->addLayout(row);
     v->addWidget(keys);
+
+    if (qc::Wallet::available()) { // 0.103.0 (item 212): the system's key store or a PIN
+        auto *place = new secretplace::Box(this);
+        v->addWidget(place);
+    }
 
     auto *sw = new QGroupBox(tr("The open project"), this);
     auto *sv = new QVBoxLayout(sw);
@@ -749,6 +756,7 @@ void EncryptionPage::importKeys()
         return;
     qc::KeyRing &ring = qc::KeyRing::device();
     const QByteArray pass = a.passphrase.toUtf8();
+    const bool remember = a.remember && secretplace::ask(this);
     const auto r = kf::importFolder(ring, folder, pass);
     if (!r.ok) {
         say(tr("Import Keys"), r.error, true);
@@ -766,7 +774,7 @@ void EncryptionPage::importKeys()
         text = tr("Your key is on this device for this session only: it could not be saved (%1), so it will be gone at the next "
                   "start. Check the free space and the rights of the program's data folder, then import it again.")
                    .arg(err);
-    if (a.remember) {
+    if (remember) {
         const QString why = encui::rememberPassphrase(r.mine, pass);
         if (!why.isEmpty())
             text += QLatin1Char(' ') + why;
@@ -803,7 +811,7 @@ void EncryptionPage::importKeyFile()
         if (!a.ok)
             return;
         pass = a.passphrase.toUtf8();
-        remember = a.remember;
+        remember = a.remember && secretplace::ask(this);
     }
     qc::KeyRing &ring = qc::KeyRing::device();
     const auto r = kf::importKeyFile(ring, data, pass);

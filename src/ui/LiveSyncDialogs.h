@@ -18,6 +18,7 @@ class QTreeWidget;
 class QComboBox;
 class QTimer;
 class QLineEdit;
+class QAction;
 
 namespace qb {
 namespace livesync {
@@ -53,6 +54,8 @@ public:
     ~PairingDialog() override;
     // a code arrived (also when the other device started the pairing): show it
     void showCode(const QString &otherName, const QString &code);
+    // 0.103.0 (item 213): opened to invite a device into this project: the device that is paired now gets in with this role
+    void inviteInto(const QString &uuid, AccessEntry::Role role);
 
 private:
     void refreshList();
@@ -63,6 +66,9 @@ private:
     void refreshHint();
     void hideEvent(QHideEvent *e) override;
     QLabel *m_state = nullptr;
+    QLabel *m_invite = nullptr; // (item 213) into which project
+    bool m_inviting = false;
+    QString m_inviteTitle;
     QLabel *m_hint = nullptr;   // what to do when nothing is found (item 179)
     QElapsedTimer m_shown;
     bool m_findable = false;    // this device is to be found while the window is open
@@ -82,7 +88,8 @@ private:
 };
 
 // Join a Project: the paired hosts' shared projects; unpaired hosts only as "Pair first". 1.0 (card N4): and below them "Join
-// with a Code": a join code or link pasted (or opened, or read by the tablet's camera), for a host over the internet.
+// with a Code": a join code or link pasted (or opened, or read by the tablet's camera), for a host over the internet. 0.103.0 (item 214):
+// a paired device that can be reached and gave this one no access yet can be asked ("Ask to Join").
 class JoinDialog : public QDialog
 {
     Q_OBJECT
@@ -96,8 +103,14 @@ signals:
 
 private:
     void refresh();
+    void chosen();          // the choice in the list changed
+    void ask(const QString &deviceId, const QString &name);
+    void endAsk();          // the question is over
+    void hideEvent(QHideEvent *e) override;
     QTreeWidget *m_tree = nullptr;
     QPushButton *m_join = nullptr;
+    QPushButton *m_askCancel = nullptr;
+    bool m_asking = false;
     QPushButton *m_pairFirst = nullptr;
     QLineEdit *m_code = nullptr;
     QPushButton *m_codeJoin = nullptr;
@@ -125,6 +138,8 @@ private:
     QString currentUuid() const;
     QComboBox *m_projects = nullptr;
     QTreeWidget *m_devices = nullptr;
+    QPushButton *m_invite = nullptr; // 0.103.0 (item 213)
+    QAction *m_inviteWan = nullptr;
     QLabel *m_backup = nullptr;
     QPushButton *m_up = nullptr;
     QPushButton *m_down = nullptr;
@@ -189,11 +204,34 @@ private:
     QTimer *m_tick = nullptr;
 };
 
+// 0.103.0 (item 214): the host: a paired device asks to join a project: which one, and as an editor or a reader, or not. Closing the
+// window says no. It asks nobody but its two functions, so that the program and the service process can show it.
+class AccessAskDialog : public QDialog
+{
+    Q_OBJECT
+public:
+    using Offers = QList<QPair<QString, QString>>; // uuid, title
+    using Answer = std::function<void(const QString &uuid, AccessEntry::Role role)>;
+    AccessAskDialog(const QString &deviceName, const QString &uuid, const Offers &offers, Answer answer, QWidget *parent = nullptr);
+    // the question is over (answered, or the other device gave up): closes without an answer
+    void over();
+
+private:
+    void done(int r) override;
+    void give(AccessEntry::Role role);
+    QComboBox *m_project = nullptr;
+    Answer m_answer;
+};
+
 // open (or raise) the window of its kind; each is shown without blocking
 PairingDialog *showPairingDialog(QWidget *parent);
 JoinDialog *showJoinDialog(QWidget *parent);
 HostedProjectsDialog *showHostedProjectsDialog(QWidget *parent, const QString &uuid = QString());
 DraftsDialog *showDraftsDialog(QWidget *parent, const QString &uuid = QString());
+// (item 213) the pairing window, for a device that gets into this project when it is paired
+PairingDialog *showNetworkInvite(QWidget *parent, const QString &uuid, AccessEntry::Role role);
+// (item 214) the question of a paired device (one window for each device)
+AccessAskDialog *showAccessAsk(QWidget *parent, const QString &deviceId, const QString &deviceName, const QString &uuid);
 // (card N4) the invitation window of a project (one at a time; another project's closes first)
 InviteDialog *showInviteDialog(QWidget *parent, const QString &uuid, bool makeCode = true);
 

@@ -9,14 +9,17 @@
 #include "core/collab/net/DeviceIdentity.h"
 #include "ui/AppSettings.h"
 #include "ui/LiveSyncControl.h"
+#include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/LiveSyncWallet.h"
 
 #include <QApplication>
 #include <QCoreApplication>
 #include <QIcon>
+#include <QHash>
 #include <QLabel>
 #include <QListWidget>
+#include <QPointer>
 #include <QProcess>
 #include <QPushButton>
 #include <QSystemTrayIcon>
@@ -152,6 +155,22 @@ int runLiveSyncService(int argc, char **argv)
 #else
         QProcess::startDetached(QCoreApplication::applicationFilePath(), {folder});
 #endif
+    });
+    // 0.103.0 (item 214): a paired device asks to join while only this process runs: the question comes here
+    QHash<QString, QPointer<livesync::AccessAskDialog>> asks;
+    QObject::connect(&service, &collab::Service::accessAsked, &window, [&](const QString &device, const QString &name, const QString &uuid) {
+        auto *d = new livesync::AccessAskDialog(name, uuid, service.projectsToOffer(device), [&service, device](const QString &u, livesync::AccessEntry::Role r) {
+            service.answerAccessAsk(device, u, r == livesync::AccessEntry::Editor ? collab::Role::Editor
+                                               : r == livesync::AccessEntry::Reader ? collab::Role::Reader
+                                                                                    : collab::Role::None);
+        });
+        asks.insert(device, d);
+        d->show();
+        d->raise();
+    });
+    QObject::connect(&service, &collab::Service::accessAskEnded, &window, [&](const QString &device, bool) {
+        if (livesync::AccessAskDialog *d = asks.value(device))
+            d->over();
     });
     // the window shows only while the service keeps hosting with no window of the program open
     QTimer show;

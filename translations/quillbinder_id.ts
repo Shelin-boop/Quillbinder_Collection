@@ -4,6 +4,10 @@
 <context>
     <name>EncryptionPage</name>
     <message>
+        <source>The passphrase was not kept, because the PIN was not given. It is asked for once in each session.</source>
+        <translation>Frasa sandi tidak disimpan, karena PIN tidak diberikan. Frasa sandi ditanyakan sekali pada setiap sesi.</translation>
+    </message>
+    <message>
         <source>This system has no key store, so the passphrase is asked for once in each session.</source>
         <translation>Sistem ini tidak memiliki penyimpanan kunci, sehingga frasa sandi ditanyakan sekali pada setiap sesi.</translation>
     </message>
@@ -144,13 +148,13 @@
         <translation>Keluar dari &quot;%1&quot;? Salinan di perangkat ini tetap ada sebagai proyek tersendiri yang tidak lagi mengikuti host. Perubahan yang belum terkirim disimpan sebagai draf pemulihan.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>%n perangkat lain terhubung sekarang.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n perubahan belum dikonfirmasi.</numerusform>
         </translation>
@@ -353,6 +357,10 @@
     <message>
         <source>Live Sync</source>
         <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Keys are kept in a file in the program&apos;s data folder, locked with your Quillbinder PIN (File &gt; Options &gt; Encryption).</source>
+        <translation>Kunci disimpan di sebuah berkas di folder data program, dikunci dengan PIN Quillbinder Anda (Berkas &gt; Opsi &gt; Enkripsi).</translation>
     </message>
     <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
@@ -1292,7 +1300,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>Cadangan tidak lengkap: %n berkas tidak dapat dibaca dan tidak ada di dalamnya: %1. Cadangan yang lebih lama dipertahankan.</numerusform>
         </translation>
@@ -2310,7 +2318,7 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>Jurnal dan berkas penyimpanan itu tidak semuanya dapat dipindahkan; yang tersisa dibiarkan di folder proyek (jurnal, dan berkas dengan nama berakhiran .qbstage).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>%n berkas dari penyimpanan itu dipindahkan ke:
@@ -2462,31 +2470,31 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>kolom atau warna kategori berbeda</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Label “%1” dipertahankan: %n dokumen memakainya.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Status “%1” dipertahankan: %n dokumen memakainya.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Tipe seksi “%1” dipertahankan: %n dokumen memakainya.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>Metadata kustom “%1” dipertahankan: %n dokumen memiliki nilai di dalamnya.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Kata kunci “%1” dipertahankan: %n dokumen memilikinya.</numerusform>
         </translation>
@@ -2806,7 +2814,7 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>Snapshot</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>binder proyek Scrivener: %n dokumen ditambahkan ke dalamnya di tempat lain saat proyek terbuka di sini. Binder tidak diganti, sehingga dokumen-dokumen itu dipertahankan; tutup proyek dan buka lagi untuk melihatnya beserta perubahan Anda</numerusform>
         </translation>
@@ -5066,6 +5074,49 @@ Terima juga semuanya? Terima hanya jika Anda membuat berkas ini sendiri atau mem
     <message>
         <source>This desktop does not let programs read the screen. On KDE Plasma, install Spectacle (sudo apt install kde-spectacle); it takes the picture for the scratch pad.</source>
         <translation>Desktop ini tidak mengizinkan program membaca layar. Di KDE Plasma, instal Spectacle (sudo apt install kde-spectacle); program itu mengambil gambar untuk catatan sementara.</translation>
+    </message>
+</context>
+<context>
+    <name>SecretPlace</name>
+    <message>
+        <source>A Quillbinder PIN</source>
+        <translation>PIN Quillbinder</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store (%1)</source>
+        <translation>Penyimpanan kunci sistem (%1)</translation>
+    </message>
+    <message>
+        <source>Works without your system&apos;s key store. If you forget it, you have to set up your saved secrets again.</source>
+        <translation>Berfungsi tanpa penyimpanan kunci sistem Anda. Jika Anda lupa PIN-nya, Anda harus menyiapkan ulang rahasia tersimpan Anda.</translation>
+    </message>
+    <message>
+        <source>Can open with your login, so you type nothing extra. If it is locked, your system asks for its password in its own window.</source>
+        <translation>Dapat terbuka dengan login Anda, jadi Anda tidak perlu mengetik apa pun lagi. Jika terkunci, sistem Anda meminta kata sandinya di jendelanya sendiri.</translation>
+    </message>
+    <message>
+        <source>Where to Keep Passwords and Keys</source>
+        <translation>Tempat Menyimpan Kata Sandi dan Kunci</translation>
+    </message>
+    <message>
+        <source>Quillbinder keeps passwords and keys on this device, so that you do not type them again each time. Choose the place; you can change it later in File &gt; Options &gt; Encryption.</source>
+        <translation>Quillbinder menyimpan kata sandi dan kunci di perangkat ini, sehingga Anda tidak perlu mengetiknya lagi setiap kali. Pilih tempatnya; Anda dapat mengubahnya nanti di Berkas &gt; Opsi &gt; Enkripsi.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder cannot keep secrets under a PIN.</source>
+        <translation>Quillbinder versi ini tidak dapat menyimpan rahasia dengan PIN.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store still holds a copy of what was moved. You can delete it there: the entries under &quot;%1&quot;.</source>
+        <translation>Penyimpanan kunci sistem masih menyimpan salinan dari apa yang dipindahkan. Anda dapat menghapusnya di sana: entri di bawah &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>This system has no key store that Quillbinder can use, so the PIN stays.</source>
+        <translation>Sistem ini tidak memiliki penyimpanan kunci yang dapat dipakai Quillbinder, jadi PIN tetap dipakai.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store could not be opened, so the PIN stays.</source>
+        <translation>Penyimpanan kunci sistem tidak dapat dibuka, jadi PIN tetap dipakai.</translation>
     </message>
 </context>
 <context>
@@ -11001,8 +11052,8 @@ Teks snapshot &quot;%2&quot; kini menjadi teks dokumen; teks itu dapat diedit la
         <translation>Sekali lagi:</translation>
     </message>
     <message>
-        <source>Remember the passphrase on this device (in the system&apos;s key store)</source>
-        <translation>Ingat frasa sandi di perangkat ini (di penyimpanan kunci sistem)</translation>
+        <source>Remember the passphrase on this device</source>
+        <translation>Ingat frasa sandi di perangkat ini</translation>
     </message>
     <message>
         <source>This device already has keys. New keys cannot open files that were locked for the old ones; keep the old key folder.</source>
@@ -12698,7 +12749,7 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>%Ln snapshot milik dokumen itu ikut terhapus.</numerusform>
         </translation>
@@ -12918,7 +12969,7 @@ Ada salinannya dari %2, saat terakhir proyek dibuka. Pakai salinan itu? Perubaha
         <translation>Proyek dibuka dari salinan berkas proyeknya. Berkas yang rusak disimpan sebagai %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>%n dokumen yang ditulis setelah salinan itu ada di folder “%1” pada Riset.</numerusform>
         </translation>
@@ -13032,7 +13083,7 @@ Buka di pengolah kata, atau perbaiki dokumennya (Kembalikan ke snapshot di inspe
         <translation>Cadangan</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13240,7 +13291,7 @@ Perbaiki dulu (Kembalikan ke snapshot di inspektor, atau perbaiki berkas di prog
         <translation>Cadangkan ke</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n cadangan lama tidak dapat dihapus dan tetap berada di folder cadangan:
@@ -13364,7 +13415,7 @@ Paling baik di drive lain (flash disk USB, disk kedua, folder yang disalin progr
         <translation>Pindahkan Cadangan Lama</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14338,7 +14389,7 @@ Berkas mungkin milik proyek lain, atau Kompilasi melewatkan isi berkas (dokumen 
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Tertulis: %1
 
@@ -14348,7 +14399,7 @@ Berkas mungkin milik proyek lain, atau Kompilasi melewatkan isi berkas (dokumen 
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Tertulis: %1
 
@@ -14972,7 +15023,7 @@ Tidak ada elemen sejenis untuk: %1. Paragrafnya menjadi teks umum yang mempertah
         <translation>Pengaturan proyek sama dengan yang ada di berkas. Tidak ada yang diubah.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>%n bagian pengaturan proyek diubah.</numerusform>
         </translation>
@@ -15582,8 +15633,16 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Rekam Saja nonaktif: memerlukan Transkripsi Ucapan, yang dinonaktifkan atau tidak ada. Pengelola Pengaya dapat mengaktifkan atau memperbaikinya.</translation>
     </message>
     <message>
+        <source>Live Sync could not start. Close this shared project and open it again to try once more</source>
+        <translation>Live Sync tidak dapat dimulai. Tutup proyek yang dibagikan ini dan buka lagi untuk mencoba sekali lagi</translation>
+    </message>
+    <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
         <translation>Live Sync dimatikan di perangkat ini. Nyalakan di Berkas &gt; Opsi &gt; Live Sync untuk mengerjakan proyek yang dibagikan ini</translation>
+    </message>
+    <message>
+        <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
+        <translation>Proyek yang dibagikan ini hanya dapat dibaca: Live Sync tidak dapat dimulai. Tutup proyek dan buka lagi untuk mencoba sekali lagi.</translation>
     </message>
     <message>
         <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
@@ -15606,7 +15665,7 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Tutup dan Hentikan Hosting</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>%n perangkat lain sedang mengerjakan &quot;%1&quot; melalui perangkat ini. Menutup jendela terakhir menghentikan hosting: mereka tidak dapat mengubah proyek sampai proyek di-host lagi. Nyalakan &quot;Tetap menjadi host saat jendela terakhir ditutup&quot; di Berkas &gt; Opsi &gt; Live Sync untuk melanjutkan hosting.</numerusform>
         </translation>
@@ -15727,7 +15786,7 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Hapus Ikon</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>%n dokumen memakai ikon ini; dokumen itu mendapatkan ikon standarnya kembali.</numerusform>
         </translation>
@@ -17901,7 +17960,7 @@ Ditampilkan sejauh dapat dibaca, dan tidak dapat diubah, agar berkasnya tidak te
         <translation>Lainnya</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n objek termasuk dalam kategori yang Anda hapus. Hapus juga? (Tidak: tidak ada yang diubah.)</numerusform>
         </translation>
@@ -20839,13 +20898,13 @@ Tidak ditulis:
         <translation>%1 bukan berkas proyek %2 (berisi &quot;%3&quot;). Berkas tidak dibuka dan tidak diubah.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%n item yang bersarang lebih dalam dari %1 tingkat dipindahkan naik ke tingkat itu.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>%n item memiliki id yang sama dengan item lain dan diberi id baru (masing-masing menyimpan salinan teks yang dahulu mereka bagi); periksalah.</numerusform>
         </translation>
@@ -24201,6 +24260,26 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
         <translation>foldernya berisi berkas dari pembagian proyek ini sebelumnya (program sinkronisasi mungkin mengembalikannya). Pilih Hentikan Berbagi di menu Live Sync, lalu bagikan proyek lagi.</translation>
     </message>
+    <message>
+        <source>This build of Quillbinder has no Live Sync.</source>
+        <translation>Quillbinder versi ini tidak memiliki Live Sync.</translation>
+    </message>
+    <message>
+        <source>The device key of Live Sync in the key store is damaged.</source>
+        <translation>Kunci perangkat Live Sync di penyimpanan kunci rusak.</translation>
+    </message>
+    <message>
+        <source>The device key of Live Sync cannot be kept in the key store.</source>
+        <translation>Kunci perangkat Live Sync tidak dapat disimpan di penyimpanan kunci.</translation>
+    </message>
+    <message>
+        <source>The key store does not answer.</source>
+        <translation>Penyimpanan kunci tidak menjawab.</translation>
+    </message>
+    <message>
+        <source>The files of Live Sync cannot be written.</source>
+        <translation>Berkas Live Sync tidak dapat ditulis.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -24430,6 +24509,14 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Server sinkronisasi dari kode gabung tidak dapat dipakai.</translation>
     </message>
     <message>
+        <source>Another question to join is under way on this device.</source>
+        <translation>Permintaan bergabung lain sedang berlangsung di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>The device cannot be reached now.</source>
+        <translation>Perangkat tidak dapat dijangkau sekarang.</translation>
+    </message>
+    <message>
         <source>the project is not available</source>
         <translation>proyek tidak tersedia</translation>
     </message>
@@ -24545,6 +24632,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>Quillbinder versi ini tidak memiliki akses ke penyimpanan kunci sistem.</translation>
     </message>
     <message>
+        <source>Quillbinder PIN</source>
+        <translation>PIN Quillbinder</translation>
+    </message>
+    <message>
         <source>Windows Credential Manager</source>
         <translation>Windows Credential Manager</translation>
     </message>
@@ -24555,6 +24646,14 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>KWallet or the Secret Service</source>
         <translation>KWallet atau Secret Service</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
+        <translation>Anda berhenti menunggu penyimpanan kunci sistem, jadi frasa sandi tidak tersimpan. Jika penyimpanan itu tetap menyimpannya, frasa sandi akan dihapus lagi.</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store.</source>
+        <translation>Anda berhenti menunggu penyimpanan kunci sistem.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -24569,8 +24668,377 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
         <translation>tidak ada penyimpanan kunci</translation>
     </message>
     <message>
+        <source>The saved secrets could not be read, so nothing was changed.</source>
+        <translation>Rahasia tersimpan tidak dapat dibaca, jadi tidak ada yang diubah.</translation>
+    </message>
+    <message>
+        <source>The saved secrets could not be moved, so nothing was changed.</source>
+        <translation>Rahasia tersimpan tidak dapat dipindahkan, jadi tidak ada yang diubah.</translation>
+    </message>
+    <message>
         <source>The system&apos;s key store did not answer in time.</source>
         <translation>Penyimpanan kunci sistem tidak menjawab tepat waktu.</translation>
+    </message>
+    <message>
+        <source>This passphrase is too short: it needs at least %1 characters (or take the six words Quillbinder suggests).</source>
+        <translation>Frasa sandi ini terlalu pendek: minimal %1 karakter (atau pakai enam kata yang disarankan Quillbinder).</translation>
+    </message>
+    <message>
+        <source>This passphrase is too easy to guess: it is made of few or common words, repeats, runs or keyboard rows. Add more words, or take the six words Quillbinder suggests.</source>
+        <translation>Frasa sandi ini terlalu mudah ditebak: terdiri dari sedikit kata atau kata umum, pengulangan, urutan, atau baris keyboard. Tambahkan lebih banyak kata, atau pakai enam kata yang disarankan Quillbinder.</translation>
+    </message>
+    <message>
+        <source>This PIN is too short: it needs at least %1 characters, with at least one letter.</source>
+        <translation>PIN ini terlalu pendek: minimal %1 karakter, dengan setidaknya satu huruf.</translation>
+    </message>
+    <message>
+        <source>This PIN needs at least one letter.</source>
+        <translation>PIN ini memerlukan setidaknya satu huruf.</translation>
+    </message>
+    <message>
+        <source>This PIN is too easy to guess: it is made of common words, repeats, runs or keyboard rows.</source>
+        <translation>PIN ini terlalu mudah ditebak: terdiri dari kata umum, pengulangan, urutan, atau baris keyboard.</translation>
+    </message>
+    <message>
+        <source>The wallet file cannot be written.</source>
+        <translation>Berkas dompet tidak dapat ditulis.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no wallet.</source>
+        <translation>Quillbinder versi ini tidak memiliki dompet.</translation>
+    </message>
+    <message>
+        <source>There is a wallet already.</source>
+        <translation>Dompet sudah ada.</translation>
+    </message>
+    <message>
+        <source>The wallet&apos;s passphrase must not be empty.</source>
+        <translation>Frasa sandi dompet tidak boleh kosong.</translation>
+    </message>
+    <message>
+        <source>There is no wallet yet.</source>
+        <translation>Belum ada dompet.</translation>
+    </message>
+    <message>
+        <source>The wallet file is damaged.</source>
+        <translation>Berkas dompet rusak.</translation>
+    </message>
+    <message>
+        <source>The wallet file is damaged or from a newer version.</source>
+        <translation>Berkas dompet rusak atau berasal dari versi yang lebih baru.</translation>
+    </message>
+    <message>
+        <source>The passphrase is wrong.</source>
+        <translation>Frasa sandi salah.</translation>
+    </message>
+    <message>
+        <source>The wallet is locked.</source>
+        <translation>Dompet terkunci.</translation>
+    </message>
+    <message>
+        <source>The wallet cannot be asked for its passphrase here.</source>
+        <translation>Frasa sandi dompet tidak dapat ditanyakan di sini.</translation>
+    </message>
+    <message>
+        <source>The wallet stays locked.</source>
+        <translation>Dompet tetap terkunci.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no encryption.</source>
+        <translation>Quillbinder versi ini tidak memiliki enkripsi.</translation>
+    </message>
+    <message>
+        <source>The passphrase is not right.</source>
+        <translation>Frasa sandi tidak benar.</translation>
+    </message>
+    <message>
+        <source>The key is locked: enter its passphrase first.</source>
+        <translation>Kunci terkunci: masukkan frasa sandinya terlebih dahulu.</translation>
+    </message>
+    <message>
+        <source>The file is encrypted to a key whose secret part is not on this device.</source>
+        <translation>Berkas dienkripsi untuk kunci yang bagian rahasianya tidak ada di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>The file is damaged or was changed after it was encrypted.</source>
+        <translation>Berkas rusak atau diubah setelah dienkripsi.</translation>
+    </message>
+    <message>
+        <source>The file was encrypted without an integrity check (an old kind of OpenPGP file) and is not opened.</source>
+        <translation>Berkas dienkripsi tanpa pemeriksaan integritas (jenis lama berkas OpenPGP) dan tidak dibuka.</translation>
+    </message>
+    <message>
+        <source>Quillbinder uses only OpenPGP keys of version 4 on Curve25519 (Ed25519 and Cv25519).</source>
+        <translation>Quillbinder hanya memakai kunci OpenPGP versi 4 pada Curve25519 (Ed25519 dan Cv25519).</translation>
+    </message>
+    <message>
+        <source>The file holds no OpenPGP key.</source>
+        <translation>Berkas tidak berisi kunci OpenPGP.</translation>
+    </message>
+    <message>
+        <source>The key is not in Quillbinder&apos;s key ring.</source>
+        <translation>Kunci tidak ada di keyring Quillbinder.</translation>
+    </message>
+    <message>
+        <source>There is no key to encrypt to.</source>
+        <translation>Tidak ada kunci untuk mengenkripsi.</translation>
+    </message>
+    <message>
+        <source>The decrypted text would be too large.</source>
+        <translation>Teks hasil dekripsi akan terlalu besar.</translation>
+    </message>
+    <message>
+        <source>The file could not be read or written.</source>
+        <translation>Berkas tidak dapat dibaca atau ditulis.</translation>
+    </message>
+    <message>
+        <source>The encryption failed.</source>
+        <translation>Enkripsi gagal.</translation>
+    </message>
+    <message>
+        <source>It is a key of version %1 (Quillbinder uses keys of version 4).</source>
+        <translation>Ini kunci versi %1 (Quillbinder memakai kunci versi 4).</translation>
+    </message>
+    <message>
+        <source>It uses an algorithm Quillbinder does not use (%1, possibly post-quantum).</source>
+        <translation>Kunci ini memakai algoritma yang tidak dipakai Quillbinder (%1, mungkin pascakuantum).</translation>
+    </message>
+    <message>
+        <source>It is an %1 key (Quillbinder uses Ed25519 and Cv25519 keys only).</source>
+        <translation>Ini kunci %1 (Quillbinder hanya memakai kunci Ed25519 dan Cv25519).</translation>
+    </message>
+    <message>
+        <source>It uses the curve %1 (Quillbinder uses Ed25519 and Cv25519 keys only).</source>
+        <translation>Kunci ini memakai kurva %1 (Quillbinder hanya memakai kunci Ed25519 dan Cv25519).</translation>
+    </message>
+    <message>
+        <source>The key was revoked.</source>
+        <translation>Kunci telah dicabut.</translation>
+    </message>
+    <message>
+        <source>The key has expired.</source>
+        <translation>Kunci telah kedaluwarsa.</translation>
+    </message>
+    <message>
+        <source>The key has no valid subkey that encrypts (Cv25519).</source>
+        <translation>Kunci tidak memiliki subkunci valid yang dapat mengenkripsi (Cv25519).</translation>
+    </message>
+    <message>
+        <source>Its secret part has no passphrase and was not taken (its public part was).</source>
+        <translation>Bagian rahasianya tidak memiliki frasa sandi dan tidak diambil (bagian publiknya diambil).</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 tidak dapat dihapus.</translation>
+    </message>
+    <message>
+        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <translation>Proyek memerlukan kunci penulis dan kunci pemulihan.</translation>
+    </message>
+    <message>
+        <source>The key %1 is not in Quillbinder&apos;s key ring.</source>
+        <translation>Kunci %1 tidak ada di keyring Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The conversion was stopped after %1 of %2 files; the next opening of the project finishes it.</source>
+        <translation>Konversi dihentikan setelah %1 dari %2 berkas; pembukaan proyek berikutnya akan menyelesaikannya.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>dan %1 lainnya</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files could not be encrypted; the project opens as it is and the next opening tries again:
+%3</source>
+        <translation>%1 dari %2 berkas tidak dapat dienkripsi; proyek dibuka apa adanya dan pembukaan berikutnya mencoba lagi:
+%3</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files could not be decrypted; the project opens as it is and the next opening tries again:
+%3</source>
+        <translation>%1 dari %2 berkas tidak dapat didekripsi; proyek dibuka apa adanya dan pembukaan berikutnya mencoba lagi:
+%3</translation>
+    </message>
+    <message>
+        <source>A save of another computer is still arriving in the project folder (settings/journal.json). Open the project once, or try again in a few minutes.</source>
+        <translation>Penyimpanan dari komputer lain masih berdatangan di folder proyek (settings/journal.json). Buka proyek sekali, atau coba lagi dalam beberapa menit.</translation>
+    </message>
+    <message>
+        <source>%1 is not Quillbinder&apos;s encryption marker.</source>
+        <translation>%1 bukan penanda enkripsi Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The file %1 of this project, which says whether its files and backups are encrypted, cannot be read. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Berkas %1 proyek ini, yang menyatakan apakah berkas dan cadangannya terenkripsi, tidak dapat dibaca. Tidak ada yang diubah, dan tidak ada cadangan yang dibuat, sampai berkas itu kembali (versi sebelumnya mungkin ada di cadangan atau di riwayat versi program sinkronisasi Anda).</translation>
+    </message>
+    <message>
+        <source>The file %1 of this project does not name both keys of the project. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Berkas %1 proyek ini tidak menyebut kedua kunci proyek. Tidak ada yang diubah, dan tidak ada cadangan yang dibuat, sampai berkas itu kembali (versi sebelumnya mungkin ada di cadangan atau di riwayat versi program sinkronisasi Anda).</translation>
+    </message>
+    <message>
+        <source>The project file of this project is encrypted, but its file %1 is missing. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Berkas proyek ini terenkripsi, tetapi berkas %1 hilang. Tidak ada yang diubah, dan tidak ada cadangan yang dibuat, sampai berkas itu kembali (versi sebelumnya mungkin ada di cadangan atau di riwayat versi program sinkronisasi Anda).</translation>
+    </message>
+    <message>
+        <source>The backups of an encrypted project are always encrypted.</source>
+        <translation>Cadangan proyek terenkripsi selalu terenkripsi.</translation>
+    </message>
+    <message>
+        <source>The backups of an encrypted project are always encrypted, to the project&apos;s keys.</source>
+        <translation>Cadangan proyek terenkripsi selalu terenkripsi dengan kunci proyek.</translation>
+    </message>
+    <message>
+        <source>A project in Scrivener format cannot be encrypted: Scrivener cannot read encrypted files. Its backups can be encrypted.</source>
+        <translation>Proyek dalam format Scrivener tidak dapat dienkripsi: Scrivener tidak dapat membaca berkas terenkripsi. Cadangannya dapat dienkripsi.</translation>
+    </message>
+    <message>
+        <source>Another computer or another Quillbinder window has this project open. Close it there first: its saves would otherwise reach the project&apos;s folder in the old way while its files are converted.</source>
+        <translation>Komputer lain atau jendela Quillbinder lain sedang membuka proyek ini. Tutup dulu di sana: jika tidak, penyimpanannya masih akan masuk ke folder proyek dengan cara lama selagi berkasnya dikonversi.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted. Enter the passphrase of your key to open it.</source>
+        <translation>Proyek ini terenkripsi. Masukkan passphrase kunci Anda untuk membukanya.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted to keys whose secret part is not on this device:
+
+%1 (your key)
+%2 (the recovery key)
+
+Import your key on this device to open the project here. Nothing in the project was changed.</source>
+        <translation>Proyek ini dienkripsi dengan kunci yang bagian rahasianya tidak ada di perangkat ini:
+
+%1 (kunci Anda)
+%2 (kunci pemulihan)
+
+Impor kunci Anda di perangkat ini untuk membuka proyek di sini. Tidak ada yang diubah dalam proyek.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, and this build of Quillbinder has no encryption. Nothing in the project was changed.</source>
+        <translation>Proyek ini terenkripsi, dan Quillbinder versi ini tidak memiliki enkripsi. Tidak ada yang diubah dalam proyek.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted to two keys, and the public part of %1 is not on this device, so nothing could be saved in it here. Import it (the file recovery-key-public.asc or my-key-public.asc of your keys folder) to open the project here. Nothing in the project was changed.</source>
+        <translation>Proyek ini dienkripsi dengan dua kunci, dan bagian publik %1 tidak ada di perangkat ini, jadi tidak ada yang dapat disimpan di dalamnya di sini. Impor bagian itu (berkas recovery-key-public.asc atau my-key-public.asc di folder kunci Anda) untuk membuka proyek di sini. Tidak ada yang diubah dalam proyek.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::crypto::keyfolder</name>
+    <message>
+        <source>The file %1 could not be written.</source>
+        <translation>Berkas %1 tidak dapat ditulis.</translation>
+    </message>
+    <message>
+        <source>Choose a folder first.</source>
+        <translation>Pilih folder dulu.</translation>
+    </message>
+    <message>
+        <source>This is a project&apos;s folder. Keys must not be kept with the files they lock. Choose another place, for example a USB stick.</source>
+        <translation>Ini adalah folder sebuah proyek. Kunci tidak boleh disimpan bersama berkas yang dikuncinya. Pilih tempat lain, misalnya flash disk USB.</translation>
+    </message>
+    <message>
+        <source>This is the backup folder. Keys must not be kept with the backups they open. Choose another place, for example a USB stick.</source>
+        <translation>Ini adalah folder cadangan. Kunci tidak boleh disimpan bersama cadangan yang dibukanya. Pilih tempat lain, misalnya flash disk USB.</translation>
+    </message>
+    <message>
+        <source>This folder belongs to %1, which copies it to other computers or to the internet. Choose another place, for example a USB stick.</source>
+        <translation>Folder ini milik %1, yang menyalinnya ke komputer lain atau ke internet. Pilih tempat lain, misalnya flash disk USB.</translation>
+    </message>
+    <message>
+        <source>QUILLBINDER KEYS</source>
+        <translation>KUNCI QUILLBINDER</translation>
+    </message>
+    <message>
+        <source>Made by Quillbinder on %1. This folder holds the two keys that lock your encrypted Quillbinder projects and backups. There is no password and no secret written in this file.</source>
+        <translation>Dibuat oleh Quillbinder pada %1. Folder ini berisi dua kunci yang mengunci proyek dan cadangan Quillbinder Anda yang terenkripsi. Tidak ada kata sandi maupun rahasia yang tertulis di berkas ini.</translation>
+    </message>
+    <message>
+        <source>The files:</source>
+        <translation>Berkasnya:</translation>
+    </message>
+    <message>
+        <source>my-key-secret.asc: your key. It is locked by your passphrase. With this file and the passphrase you can open your encrypted files.</source>
+        <translation>my-key-secret.asc: kunci Anda. Berkas ini dikunci dengan frasa sandi Anda. Dengan berkas ini dan frasa sandinya, Anda dapat membuka berkas terenkripsi Anda.</translation>
+    </message>
+    <message>
+        <source>my-key-public.asc: the public part of your key. It can only lock files, never open them. It is not secret.</source>
+        <translation>my-key-public.asc: bagian publik kunci Anda. Bagian ini hanya dapat mengunci berkas, tidak pernah membukanya. Bagian ini tidak rahasia.</translation>
+    </message>
+    <message>
+        <source>recovery-key-secret.asc: the recovery key, locked by its own passphrase. The recovery passphrase was shown once on the screen and was not saved anywhere: it is only on the paper you wrote it on.</source>
+        <translation>recovery-key-secret.asc: kunci pemulihan, dikunci dengan frasa sandinya sendiri. Frasa sandi pemulihan ditampilkan sekali di layar dan tidak disimpan di mana pun: frasa itu hanya ada di kertas tempat Anda menuliskannya.</translation>
+    </message>
+    <message>
+        <source>The secret part of the recovery key is not in this folder: it is only in the folder that was made when the keys were created, and its passphrase is only on paper.</source>
+        <translation>Bagian rahasia kunci pemulihan tidak ada di folder ini: bagian itu hanya ada di folder yang dibuat saat kunci dibuat, dan frasa sandinya hanya ada di kertas.</translation>
+    </message>
+    <message>
+        <source>recovery-key-public.asc: the public part of the recovery key. It is not secret.</source>
+        <translation>recovery-key-public.asc: bagian publik kunci pemulihan. Bagian ini tidak rahasia.</translation>
+    </message>
+    <message>
+        <source>Where to keep this folder: on a USB stick or another drive that stays away from your computer, in a safe place. Do not keep it in a project folder, in a backup folder or in a folder that a sync program (OneDrive, Dropbox, Nextcloud, Google Drive, iCloud and others) copies. Keep the paper with the recovery passphrase in another place than the stick: the stick alone or the paper alone opens nothing.</source>
+        <translation>Tempat menyimpan folder ini: di flash disk USB atau drive lain yang dijauhkan dari komputer Anda, di tempat yang aman. Jangan simpan di folder proyek, di folder cadangan, atau di folder yang disalin oleh program sinkronisasi (OneDrive, Dropbox, Nextcloud, Google Drive, iCloud, dan lainnya). Simpan kertas berisi frasa sandi pemulihan di tempat lain selain flash disk: flash disk saja atau kertas saja tidak membuka apa pun.</translation>
+    </message>
+    <message>
+        <source>If you lose your key and the recovery key, or the passphrases for both, your encrypted text is gone. Nobody can get it back, not even the makers of Quillbinder.</source>
+        <translation>Jika Anda kehilangan kunci Anda dan kunci pemulihan, atau frasa sandi keduanya, teks terenkripsi Anda hilang. Tidak ada yang dapat mengembalikannya, bahkan pembuat Quillbinder.</translation>
+    </message>
+    <message>
+        <source>Opening your files without Quillbinder: the files are standard OpenPGP files, so Kleopatra, Gpg4win (Windows) and GnuPG (the gpg command) open them. A backup is a file named like &lt;project&gt;.zip.gpg: it is a ZIP file locked by your key.</source>
+        <translation>Membuka berkas Anda tanpa Quillbinder: berkasnya adalah berkas OpenPGP standar, jadi Kleopatra, Gpg4win (Windows), dan GnuPG (perintah gpg) dapat membukanya. Cadangan adalah berkas bernama seperti &lt;project&gt;.zip.gpg: berkas ZIP yang dikunci dengan kunci Anda.</translation>
+    </message>
+    <message>
+        <source>With Kleopatra or Gpg4win: choose File &gt; Import, pick my-key-secret.asc (or recovery-key-secret.asc), then choose File &gt; Decrypt/Verify, pick the .zip.gpg file and type the passphrase. You get a .zip file, which you open like any ZIP file.</source>
+        <translation>Dengan Kleopatra atau Gpg4win: pilih File &gt; Import, pilih my-key-secret.asc (atau recovery-key-secret.asc), lalu pilih File &gt; Decrypt/Verify, pilih berkas .zip.gpg dan ketik frasa sandi. Anda mendapatkan berkas .zip, yang dibuka seperti berkas ZIP biasa.</translation>
+    </message>
+    <message>
+        <source>With gpg on the command line: gpg --import my-key-secret.asc, then gpg --output backup.zip --decrypt backup.zip.gpg (gpg asks for the passphrase), then unzip backup.zip. For the recovery key use recovery-key-secret.asc and the recovery passphrase.</source>
+        <translation>Dengan gpg di baris perintah: gpg --import my-key-secret.asc, lalu gpg --output backup.zip --decrypt backup.zip.gpg (gpg meminta frasa sandi), lalu unzip backup.zip. Untuk kunci pemulihan, pakai recovery-key-secret.asc dan frasa sandi pemulihan.</translation>
+    </message>
+    <message>
+        <source>On another computer or phone: in Quillbinder choose File &gt; Options &gt; Encryption &gt; Import Keys, pick this folder and type your passphrase once. Quillbinder takes your key and the public part of the recovery key; the recovery key&apos;s secret part stays on the stick.</source>
+        <translation>Di komputer atau ponsel lain: di Quillbinder pilih Berkas &gt; Opsi &gt; Enkripsi &gt; Impor Kunci, pilih folder ini dan ketik frasa sandi Anda sekali. Quillbinder mengambil kunci Anda dan bagian publik kunci pemulihan; bagian rahasia kunci pemulihan tetap ada di flash disk.</translation>
+    </message>
+    <message>
+        <source>Fingerprints (to check that a key is the right one):</source>
+        <translation>Sidik jari (untuk memeriksa bahwa kunci itu benar):</translation>
+    </message>
+    <message>
+        <source>Your key: %1</source>
+        <translation>Kunci Anda: %1</translation>
+    </message>
+    <message>
+        <source>Recovery key: %1</source>
+        <translation>Kunci pemulihan: %1</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made.</source>
+        <translation>Folder %1 tidak dapat dibuat.</translation>
+    </message>
+    <message>
+        <source>A key file is missing or empty.</source>
+        <translation>Berkas kunci hilang atau kosong.</translation>
+    </message>
+    <message>
+        <source>A key file could not be read back.</source>
+        <translation>Berkas kunci tidak dapat dibaca kembali.</translation>
+    </message>
+    <message>
+        <source>This folder has no %1. Choose the folder &quot;Quillbinder Keys ...&quot; that Create Keys wrote.</source>
+        <translation>Folder ini tidak memiliki %1. Pilih folder &quot;Quillbinder Keys ...&quot; yang ditulis oleh Buat Kunci.</translation>
+    </message>
+    <message>
+        <source>The file %1 holds no usable key.</source>
+        <translation>Berkas %1 tidak berisi kunci yang dapat dipakai.</translation>
+    </message>
+    <message>
+        <source>The folder has no %1: files cannot be locked for the recovery key until it is added.</source>
+        <translation>Folder ini tidak memiliki %1: berkas tidak dapat dikunci untuk kunci pemulihan sampai berkas itu ditambahkan.</translation>
+    </message>
+    <message>
+        <source>This is the secret part of the recovery key. It is not your key and is not kept on a device: use your key&apos;s file (my-key-secret.asc) instead. Nothing was imported.</source>
+        <translation>Ini adalah bagian rahasia kunci pemulihan. Ini bukan kunci Anda dan tidak disimpan di perangkat: pakai berkas kunci Anda (my-key-secret.asc) sebagai gantinya. Tidak ada yang diimpor.</translation>
     </message>
 </context>
 <context>
@@ -24890,7 +25358,7 @@ Teks yang Anda tulis dikumpulkan di bawah.</translation>
         <translation>Hapus Baris yang Disimpan</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>%Ln berkas tidak dapat dihapus dan masih ada di perangkat ini:</numerusform>
         </translation>
@@ -25219,6 +25687,33 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     </message>
 </context>
 <context>
+    <name>qb::livesync::AccessAskDialog</name>
+    <message>
+        <source>A Device Asks to Join</source>
+        <translation>Perangkat Meminta Bergabung</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot;, a device paired with this one, asks to join a project that you share. Allow it?</source>
+        <translation>&quot;%1&quot;, perangkat yang berpasangan dengan perangkat ini, meminta bergabung ke proyek yang Anda bagikan. Izinkan?</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Proyek</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Izinkan sebagai Editor</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Izinkan sebagai Pembaca</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Tolak</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::DraftsDialog</name>
     <message>
         <source>Recovery Drafts</source>
@@ -25290,6 +25785,22 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>Project</source>
         <translation>Proyek</translation>
+    </message>
+    <message>
+        <source>Invite...</source>
+        <translation>Undang...</translation>
+    </message>
+    <message>
+        <source>In This Network, as Editor...</source>
+        <translation>Di Jaringan Ini, sebagai Editor...</translation>
+    </message>
+    <message>
+        <source>In This Network, as Reader...</source>
+        <translation>Di Jaringan Ini, sebagai Pembaca...</translation>
+    </message>
+    <message>
+        <source>Over the Internet...</source>
+        <translation>Lewat Internet...</translation>
     </message>
     <message>
         <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
@@ -25474,6 +25985,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Tutup</translation>
     </message>
     <message>
+        <source>Stop Asking</source>
+        <translation>Berhenti Meminta</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Menyalin proyek...</translation>
     </message>
@@ -25490,12 +26005,24 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Tidak dapat bergabung ke proyek: %1</translation>
     </message>
     <message>
+        <source>Ask to Join</source>
+        <translation>Minta Bergabung</translation>
+    </message>
+    <message>
+        <source>Asking at &quot;%1&quot;. Allow it there: Quillbinder shows the question on that device.</source>
+        <translation>Meminta di &quot;%1&quot;. Izinkan di sana: Quillbinder menampilkan pertanyaannya di perangkat itu.</translation>
+    </message>
+    <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync mati. Nyalakan dulu di Berkas &gt; Opsi &gt; Live Sync.</translation>
     </message>
     <message>
         <source>%1 (not reachable)</source>
         <translation>%1 (tidak dapat dijangkau)</translation>
+    </message>
+    <message>
+        <source>Asks on that device to be let into one of its shared projects.</source>
+        <translation>Meminta di perangkat itu agar diizinkan masuk ke salah satu proyek yang dibagikannya.</translation>
     </message>
     <message>
         <source>Pair first</source>
@@ -25588,6 +26115,42 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Host tidak mengizinkan perangkat ini masuk.</translation>
     </message>
     <message>
+        <source>Nobody answered on the other device. Ask again when someone is there.</source>
+        <translation>Tidak ada yang menjawab di perangkat lain. Minta lagi saat ada orang di sana.</translation>
+    </message>
+    <message>
+        <source>The other device shares no project with which this one does not work already. Share the project there first.</source>
+        <translation>Perangkat lain tidak membagikan proyek yang belum Anda kerjakan bersama perangkat ini. Bagikan dulu proyeknya di sana.</translation>
+    </message>
+    <message>
+        <source>The other device is asked already. Answer the question there.</source>
+        <translation>Perangkat lain sudah ditanya. Jawab pertanyaannya di sana.</translation>
+    </message>
+    <message>
+        <source>The other device has an older version of Quillbinder that cannot be asked. Update Quillbinder on that device.</source>
+        <translation>Perangkat lain memakai Quillbinder versi lama yang tidak dapat ditanya. Perbarui Quillbinder di perangkat itu.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device any more. Pair the two again.</source>
+        <translation>Perangkat lain tidak lagi mengenal perangkat ini. Pasangkan keduanya lagi.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke. Check that both devices are on and in the same network.</source>
+        <translation>Koneksi ke perangkat lain terputus. Pastikan kedua perangkat menyala dan berada di jaringan yang sama.</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not start.</source>
+        <translation>Live Sync tidak dapat dimulai.</translation>
+    </message>
+    <message>
+        <source>Live Sync could not start: %1</source>
+        <translation>Live Sync tidak dapat dimulai: %1</translation>
+    </message>
+    <message>
         <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
         <translation>Perangkat yang menjawab bukan perangkat yang membuat undangan. Tidak ada yang dipasangkan. Minta undangan baru kepada host, dan pastikan kode itu berasal dari mereka.</translation>
     </message>
@@ -25633,6 +26196,14 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>Turn on Live Sync</source>
         <translation>Nyalakan Live Sync</translation>
+    </message>
+    <message>
+        <source>It starts when you use it or open a shared project. Until then, other devices cannot reach it.</source>
+        <translation>Fitur ini mulai berjalan saat Anda menggunakannya atau membuka proyek yang dibagikan. Sampai saat itu, perangkat lain tidak dapat menjangkaunya.</translation>
+    </message>
+    <message>
+        <source>Start Now</source>
+        <translation>Mulai Sekarang</translation>
     </message>
     <message>
         <source>This device&apos;s name:</source>
@@ -25813,6 +26384,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
     <message>
         <source>Turn on Live Sync first.</source>
         <translation>Nyalakan Live Sync dulu.</translation>
+    </message>
+    <message>
+        <source>On, and not connected yet: Live Sync has not started.</source>
+        <translation>Menyala, dan belum terhubung: Live Sync belum dimulai.</translation>
     </message>
     <message>
         <source>Off.</source>
@@ -26073,6 +26648,10 @@ Keadaan: %3</translation>
         </translation>
     </message>
     <message>
+        <source>It starts when you open a shared project or use it.</source>
+        <translation>Fitur ini dimulai saat Anda membuka proyek yang dibagikan atau memakainya.</translation>
+    </message>
+    <message>
         <source>Leave</source>
         <translation>Keluar</translation>
     </message>
@@ -26198,6 +26777,18 @@ Keadaan: %3</translation>
     <message>
         <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
         <translation>Perangkat ini tidak dapat ditemukan sekarang. Tekan Biarkan Perangkat Ini Ditemukan, atau hubungkan lewat alamat.</translation>
+    </message>
+    <message>
+        <source>The other device has access to &quot;%1&quot; now. There, choose Join a Project... in the Live Sync menu.</source>
+        <translation>Perangkat lain kini memiliki akses ke &quot;%1&quot;. Di sana, pilih Gabung ke Proyek... di menu Live Sync.</translation>
+    </message>
+    <message>
+        <source>The device you pair now gets access to &quot;%1&quot; as a reader. Open Pair a Device... on it too.</source>
+        <translation>Perangkat yang Anda pasangkan sekarang mendapat akses ke &quot;%1&quot; sebagai pembaca. Buka Pasangkan Perangkat... juga di perangkat itu.</translation>
+    </message>
+    <message>
+        <source>The device you pair now gets access to &quot;%1&quot; as an editor. Open Pair a Device... on it too.</source>
+        <translation>Perangkat yang Anda pasangkan sekarang mendapat akses ke &quot;%1&quot; sebagai penyunting. Buka Pasangkan Perangkat... juga di perangkat itu.</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
@@ -26362,12 +26953,28 @@ Keadaan: %3</translation>
 <context>
     <name>qb::livesync::WalletPassphraseDialog</name>
     <message>
+        <source>Choose a Quillbinder PIN</source>
+        <translation>Pilih PIN Quillbinder</translation>
+    </message>
+    <message>
+        <source>Quillbinder PIN</source>
+        <translation>PIN Quillbinder</translation>
+    </message>
+    <message>
         <source>Create the Quillbinder Wallet</source>
         <translation>Buat Dompet Quillbinder</translation>
     </message>
     <message>
         <source>Unlock the Quillbinder Wallet</source>
         <translation>Buka Kunci Dompet Quillbinder</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of at least %1 characters, with at least one letter. Quillbinder asks for it once each time you start it, when it first needs a saved password or key. The PIN is saved nowhere.</source>
+        <translation>Pilih PIN dengan minimal %1 karakter, dengan setidaknya satu huruf. Quillbinder menanyakannya sekali setiap kali Anda memulainya, saat pertama kali memerlukan kata sandi atau kunci tersimpan. PIN tidak disimpan di mana pun.</translation>
+    </message>
+    <message>
+        <source>Quillbinder needs a saved password or key. Type your PIN.</source>
+        <translation>Quillbinder memerlukan kata sandi atau kunci tersimpan. Ketik PIN Anda.</translation>
     </message>
     <message>
         <source>This device has no system key store, so Quillbinder keeps its keys in its own wallet, a file locked with a master passphrase. Choose the passphrase now; it is asked once each time you start Quillbinder. It is never stored, and nobody can recover it for you: if you lose it, the keys in the wallet are lost.</source>
@@ -26382,8 +26989,36 @@ Keadaan: %3</translation>
         <translation>Frasa sandi:</translation>
     </message>
     <message>
+        <source>PIN:</source>
+        <translation>PIN:</translation>
+    </message>
+    <message>
         <source>Once more:</source>
         <translation>Sekali lagi:</translation>
+    </message>
+    <message>
+        <source>Forgot PIN...</source>
+        <translation>Lupa PIN...</translation>
+    </message>
+    <message>
+        <source>That is not the PIN. Try again.</source>
+        <translation>Itu bukan PIN. Coba lagi.</translation>
+    </message>
+    <message>
+        <source>That is not the passphrase. Try again.</source>
+        <translation>Itu bukan frasa sandi. Coba lagi.</translation>
+    </message>
+    <message>
+        <source>Forgot PIN</source>
+        <translation>Lupa PIN</translation>
+    </message>
+    <message>
+        <source>Without the PIN, nobody can open the saved passwords and keys. Quillbinder can start again without them: it asks for the passphrase of your encrypted projects once more, and your other Live Sync devices have to be paired with this one again. Your projects are not changed. Continue?</source>
+        <translation>Tanpa PIN, tidak seorang pun dapat membuka kata sandi dan kunci yang tersimpan. Quillbinder dapat mulai lagi tanpa itu: Quillbinder menanyakan frasa sandi proyek terenkripsi Anda sekali lagi, dan perangkat Live Sync Anda yang lain harus dipasangkan lagi dengan perangkat ini. Proyek Anda tidak diubah. Lanjutkan?</translation>
+    </message>
+    <message>
+        <source>Start Again</source>
+        <translation>Mulai Lagi</translation>
     </message>
     <message>
         <source>The two entries are not the same.</source>
@@ -26392,6 +27027,10 @@ Keadaan: %3</translation>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Frasa sandi ini diterima.</translation>
+    </message>
+    <message>
+        <source>This PIN is accepted.</source>
+        <translation>PIN ini diterima.</translation>
     </message>
 </context>
 <context>
@@ -26613,6 +27252,10 @@ Keadaan: %3</translation>
         <translation>%1 membaca: Qwen3-TTS memerlukan kartu grafis dengan memori kosong yang cukup.</translation>
     </message>
     <message>
+        <source>The voice model is still busy with an earlier text. Choose another voice model, or start Quillbinder again.</source>
+        <translation>Model suara masih sibuk dengan teks sebelumnya. Pilih model suara lain, atau mulai Quillbinder lagi.</translation>
+    </message>
+    <message>
         <source>%1 The other model could not be loaded either: %2</source>
         <translation>%1 Model yang lain juga tidak dapat dimuat: %2</translation>
     </message>
@@ -26801,6 +27444,14 @@ Keadaan: %3</translation>
     <message>
         <source>Device:</source>
         <translation>Perangkat:</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Ends the speed test</source>
+        <translation>Mengakhiri uji kecepatan</translation>
     </message>
     <message>
         <source>Model speed:</source>
@@ -27079,6 +27730,10 @@ Keadaan: %3</translation>
         <translation>Lebih cepat daripada waktu nyata (%1 detik kerja untuk satu detik suara).</translation>
     </message>
     <message>
+        <source>Measured on: %1.</source>
+        <translation>Diukur pada: %1.</translation>
+    </message>
+    <message>
         <source>The speed test failed: %1</source>
         <translation>Uji kecepatan gagal: %1</translation>
     </message>
@@ -27089,6 +27744,14 @@ Keadaan: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
+    <message>
+        <source>it was stopped after %1 seconds. This model is much slower than real time on this device.</source>
+        <translation>dihentikan setelah %1 detik. Model ini jauh lebih lambat daripada waktu nyata di perangkat ini.</translation>
+    </message>
+    <message>
+        <source>the model was not loaded after %1 seconds.</source>
+        <translation>model belum dimuat setelah %1 detik.</translation>
+    </message>
     <message>
         <source>Read Aloud is busy.</source>
         <translation>Baca Nyaring sedang sibuk.</translation>
@@ -27115,6 +27778,53 @@ Keadaan: %3</translation>
     <message>
         <source>Untitled</source>
         <translation>Tanpa Judul</translation>
+    </message>
+</context>
+<context>
+    <name>qb::secretplace::Box</name>
+    <message>
+        <source>Where This Device Keeps Passwords and Keys</source>
+        <translation>Tempat Perangkat Ini Menyimpan Kata Sandi dan Kunci</translation>
+    </message>
+    <message>
+        <source>Change PIN...</source>
+        <translation>Ubah PIN...</translation>
+    </message>
+    <message>
+        <source>Your saved passwords and keys are kept under the PIN now.</source>
+        <translation>Kata sandi dan kunci Anda yang tersimpan kini disimpan dengan PIN.</translation>
+    </message>
+    <message>
+        <source>Your saved passwords and keys are kept in the system&apos;s key store now.</source>
+        <translation>Kata sandi dan kunci Anda yang tersimpan kini disimpan di key store sistem.</translation>
+    </message>
+    <message>
+        <source>Change PIN</source>
+        <translation>Ubah PIN</translation>
+    </message>
+    <message>
+        <source>PIN until now:</source>
+        <translation>PIN sampai sekarang:</translation>
+    </message>
+    <message>
+        <source>New PIN:</source>
+        <translation>PIN baru:</translation>
+    </message>
+    <message>
+        <source>Once more:</source>
+        <translation>Sekali lagi:</translation>
+    </message>
+    <message>
+        <source>The two entries are not the same.</source>
+        <translation>Kedua isian tidak sama.</translation>
+    </message>
+    <message>
+        <source>That is not the PIN.</source>
+        <translation>Itu bukan PIN.</translation>
+    </message>
+    <message>
+        <source>The PIN is changed.</source>
+        <translation>PIN sudah diubah.</translation>
     </message>
 </context>
 <context>
@@ -27450,6 +28160,79 @@ Keadaan: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::ui::ProjectCrypto</name>
+    <message>
+        <source>Import Keys...</source>
+        <translation>Impor Kunci...</translation>
+    </message>
+    <message>
+        <source>Key: %1
+%2</source>
+        <translation>Kunci: %1
+%2</translation>
+    </message>
+    <message>
+        <source>Passphrase</source>
+        <translation>Frasa sandi</translation>
+    </message>
+    <message>
+        <source>Quillbinder keeps the passphrase in the key store of this device (%1), so that it is asked for only once.</source>
+        <translation>Quillbinder menyimpan frasa sandi di key store perangkat ini (%1), sehingga hanya ditanyakan sekali.</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Buka Kunci</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted. Enter the passphrase of your key to decrypt it.</source>
+        <translation>%1 terenkripsi. Masukkan frasa sandi kunci Anda untuk mendekripsinya.</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted to keys whose secret part is not on this device (key ids %2). Import your key on this device to decrypt it. Nothing was changed.</source>
+        <translation>%1 dienkripsi untuk kunci yang bagian rahasianya tidak ada di perangkat ini (id kunci %2). Impor kunci Anda di perangkat ini untuk mendekripsinya. Tidak ada yang diubah.</translation>
+    </message>
+    <message>
+        <source>Encrypting the project&apos;s files...</source>
+        <translation>Mengenkripsi berkas proyek...</translation>
+    </message>
+    <message>
+        <source>Decrypting the project&apos;s files...</source>
+        <translation>Mendekripsi berkas proyek...</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Berhenti</translation>
+    </message>
+    <message>
+        <source>Encrypt Project</source>
+        <translation>Enkripsi Proyek</translation>
+    </message>
+    <message>
+        <source>Decrypt Project</source>
+        <translation>Dekripsi Proyek</translation>
+    </message>
+    <message>
+        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <translation>Proyek memerlukan kunci penulis dan kunci pemulihan.</translation>
+    </message>
+    <message>
+        <source>The project could not be closed, so its files were not converted.</source>
+        <translation>Proyek tidak dapat ditutup, sehingga berkasnya tidak dikonversi.</translation>
+    </message>
+    <message>
+        <source>Waiting for the key store</source>
+        <translation>Menunggu key store</translation>
+    </message>
+    <message>
+        <source>Quillbinder is waiting for the system&apos;s key store (%1). It may be asking for the password of your wallet or keyring in a window of its own.</source>
+        <translation>Quillbinder menunggu key store sistem (%1). Mungkin ia meminta kata sandi dompet atau keyring Anda di jendelanya sendiri.</translation>
+    </message>
+    <message>
+        <source>Stop waiting</source>
+        <translation>Berhenti menunggu</translation>
+    </message>
+</context>
+<context>
     <name>qb::undonames</name>
     <message>
         <source>Change</source>
@@ -27466,6 +28249,25 @@ Keadaan: %3</translation>
     <message>
         <source>Delete</source>
         <translation>Hapus</translation>
+    </message>
+</context>
+<context>
+    <name>qb::vault</name>
+    <message>
+        <source>%1: the encryption failed (a test&apos;s switch)</source>
+        <translation>%1: enkripsi gagal (sakelar uji)</translation>
+    </message>
+    <message>
+        <source>%1 could not be encrypted: %2</source>
+        <translation>%1 tidak dapat dienkripsi: %2</translation>
+    </message>
+    <message>
+        <source>only %1 of %2 bytes could be read</source>
+        <translation>hanya %1 dari %2 byte yang dapat dibaca</translation>
+    </message>
+    <message>
+        <source>There is no private folder for the decrypted copy.</source>
+        <translation>Tidak ada folder pribadi untuk salinan yang didekripsi.</translation>
     </message>
 </context>
 <context>
@@ -27521,6 +28323,46 @@ Keadaan: %3</translation>
     <message>
         <source>The server&apos;s secret could not be kept in the key store: %1</source>
         <translation>Rahasia server tidak dapat disimpan di key store: %1</translation>
+    </message>
+    <message>
+        <source>The part &quot;Live Sync over the Internet&quot; is not installed or switched off (Add-on Manager).</source>
+        <translation>Bagian &quot;Live Sync lewat Internet&quot; tidak terpasang atau dimatikan (Pengelola Add-on).</translation>
+    </message>
+    <message>
+        <source>The library of Live Sync over the internet could not be loaded: %1</source>
+        <translation>Pustaka Live Sync lewat internet tidak dapat dimuat: %1</translation>
+    </message>
+    <message>
+        <source>The library of Live Sync over the internet is older than this version of Quillbinder needs.</source>
+        <translation>Pustaka Live Sync lewat internet lebih lama daripada yang diperlukan versi Quillbinder ini.</translation>
+    </message>
+    <message>
+        <source>The internet key of Live Sync in the key store is damaged.</source>
+        <translation>Kunci internet Live Sync di key store rusak.</translation>
+    </message>
+    <message>
+        <source>The key store does not answer.</source>
+        <translation>Key store tidak menjawab.</translation>
+    </message>
+    <message>
+        <source>No new internet key could be made.</source>
+        <translation>Kunci internet baru tidak dapat dibuat.</translation>
+    </message>
+    <message>
+        <source>The internet key of Live Sync cannot be kept in the key store.</source>
+        <translation>Kunci internet Live Sync tidak dapat disimpan di key store.</translation>
+    </message>
+    <message>
+        <source>The internet key is missing.</source>
+        <translation>Kunci internet hilang.</translation>
+    </message>
+    <message>
+        <source>The sync server&apos;s address or its key fingerprint is not valid.</source>
+        <translation>Alamat server sinkronisasi atau sidik jari kuncinya tidak valid.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet could not start: %1</source>
+        <translation>Live Sync lewat internet tidak dapat dimulai: %1</translation>
     </message>
 </context>
 <context>

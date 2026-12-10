@@ -139,6 +139,28 @@ public:
     };
     void fetchRemoteProjects();
     QList<RemoteProject> remoteProjects() const { return m_remote; }
+
+    // ---- a paired device asks to join (0.103.0, item 214; the messages JOIN_ASK ... of proto/Messages.h)
+    // the paired devices that answered fetchRemoteProjects() lately: their names only (a device learns no title of a project before the
+    // host's writer gave it access)
+    struct RemoteHost {
+        QString deviceId, name, address;
+        quint16 port = 0;
+    };
+    QList<RemoteHost> remoteHosts() const { return m_remoteHosts; }
+    static constexpr qint64 kAskMs = 5 * 60 * 1000; // how long a question waits for the host's writer
+    // asks the paired device to let this one join one of the projects it shares (its writer picks it); one question at a time; the result
+    // comes as joinAskFinished. False with *why when it cannot be asked.
+    bool askToJoin(const QString &deviceId, QString *why = nullptr);
+    void cancelAskToJoin();
+    bool askingToJoin() const { return m_ask != nullptr; }
+    // the host: the device that asks (accessAsked) gets into `uuid` with this role, or not (Role::None)
+    void answerAccessAsk(const QString &deviceId, const QString &uuid, Role role);
+    // the projects this device hosts that the device has no access to (uuid, title): what the host's writer chooses from; with `uuid`
+    // only that one
+    QList<QPair<QString, QString>> projectsToOffer(const QString &deviceId) const;
+    // 0.103.0 (item 213): the device that is paired next gets into this project with this role, in the same step ("" = no more)
+    void setPairingAccess(const QString &uuid, Role role);
     QString fingerprint() const;           // the short form of this device's pin
     // the name shown to the others; sessions that exist already learn it (a signed presence message to every device of every
     // shared project, the host's lock table and lists change at once)
@@ -281,6 +303,13 @@ signals:
     // the other device: done (the project's folder; the copy follows as for any join) or not (a code: JOIN_EXPIRED,
     // JOIN_REFUSED, JOIN_PROOF, NO_DIRECT_PATH, CONNECT_FAILED, NO_ACCESS, LINK, PROTOCOL_VERSION ..., or a sentence)
     void codeJoinFinished(bool ok, const QString &uuid, const QString &folderOrReason);
+    // 0.103.0 (item 214) the host: a paired device asks to join a project (`uuid` set: this one); the writer answers with answerAccessAsk()
+    void accessAsked(const QString &deviceId, const QString &deviceName, const QString &uuid);
+    // the host: that question is over
+    void accessAskEnded(const QString &deviceId, bool joined);
+    // the other device: done (the project's folder; the copy follows as for any join) or not (a code: REFUSED, TIMEOUT, NOTHING, BUSY,
+    // OLD_VERSION, CANCELED, LINK ..., or a sentence)
+    void joinAskFinished(bool ok, const QString &deviceId, const QString &uuid, const QString &folderOrReason);
 
 private:
     friend class ServiceStatus;
@@ -366,6 +395,27 @@ private:
     void codeJoinEnd(bool ok, const QString &folderOrReason);
     void codeJoinFetch(const QString &hostDevice, int attempt);
     void startJoinPairing(net::TlsLink *link);
+    bool joinByPairing(const JoinCode &code, QString *why);
+    // ---- a paired device asks to join (0.103.0, item 214)
+    bool addressOfPeer(const net::PeerRecord &r, QString *address, quint16 *port) const;
+    void onJoinAsk(net::TlsLink *link, const QJsonObject &m);
+    void endAccessAsk(const QString &deviceId, const QJsonObject &answer, bool joined);
+    void tickAccessAsks();
+    bool startAsk(const net::PeerRecord &r, net::TlsLink *link, const QString &address, quint16 port, const JoinCode &code);
+    void askEnd(bool ok, const QString &uuid, const QString &folderOrReason);
+    struct AccessAsk {            // the host: a question that waits for the writer
+        QPointer<net::TlsLink> link;
+        QJsonObject request;
+        QString uuid;
+        qint64 until = 0, lastWait = 0; // the service's clock
+    };
+    QHash<QString, AccessAsk> m_accessAsks; // by the device's id
+    QHash<QString, qint64> m_askRefused;    // device id -> when the writer said no
+    struct AskJoin;               // the other device: its question
+    std::unique_ptr<AskJoin> m_ask;
+    void pairedNow(const QString &deviceId);
+    QString m_pairFor;            // (item 213) the project the next paired device gets into
+    Role m_pairForRole = Role::None;
     std::unique_ptr<WanNode> m_wan;
     WanConfig m_wanCfg;
     QString m_wanError;
@@ -426,6 +476,8 @@ private:
     QSet<QString> m_asks; // "uuid|resource": an edit request of this device that is open
     QSet<QString> m_declined;
     QList<RemoteProject> m_remote;
+    QList<RemoteHost> m_remoteHosts;
+    QHash<QString, qint64> m_remoteSeen; // device id -> when it answered last (the service's clock)
     QHash<QString, QPair<QString, quint16>> m_peerAddr; // device id -> where it was reached or told to be
     QHash<QString, QList<QPair<QString, quint16>>> m_addrs; // device id -> the addresses its signed presence messages named (newest first)
     qint64 m_lastPresence = 0;

@@ -5,6 +5,21 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.103.0: started when it is used; Ask to Join; the invitation while pairing (items 212 to 214)
+
+- **`ServiceControl::startIfEnabled()` starts nothing**: it sets `m_waiting`; `wake()` starts the service (and may ask for the key
+  store's password or the PIN). `livesync::readyForUse(window)` is what a command calls before it does anything;
+  `MainWindow::liveSyncWakeFor(file)` wakes it when a shared project is opened. `enabled()` is true while it waits. A start that fails
+  leaves it waiting, with the reason in `unavailableReason()`.
+- **Ask to Join**: `JOIN_ASK` is the first message on a link (like `PROJECT_LIST`), answered with `JOIN_WAIT` (every 10 s while the
+  host's writer thinks) and one `JOIN_ANSWER`. Only a paired device is listened to; the host's writer picks the project, so that no title
+  leaves the host before the yes; a refused device is not heard for 30 s, a question ends after 5 minutes (`Service::kAskMs`). A host of
+  before 0.103.0 answers with `ERROR`: `OLD_VERSION`. A join code whose host is paired already goes the same way (`want` = the code's
+  project), because the host refuses a second pairing. `remoteHosts()` are the paired devices that answered the last `PROJECT_LIST`.
+- **The invitation while pairing**: `setPairingAccess(uuid, role)` holds for the next device that is paired by hand; the pairing window
+  clears it when it goes.
+- The checks: `ls5` (part `asking`), `ls7` (the windows).
+
 ## 0.102.0: finding each other, the start with a locked key store (items 176, 179, 180)
 
 - **The announcement of an open pairing window was never sent** (0.100.0 to 0.101.0): its id had 32 digits, `mdns::validInstanceId`

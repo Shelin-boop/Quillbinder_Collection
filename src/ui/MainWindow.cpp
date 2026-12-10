@@ -1662,7 +1662,7 @@ void MainWindow::createActions()
                         snaps += int(snapshots::list(m_project.get(), it->id).size());
                 QString question = tr("Delete %Ln document(s) in the Trash forever?", "", int(inTrash.size()));
                 if (snaps > 0)
-                    question += QLatin1Char(' ') + tr("Their %Ln snapshot(s) go with them.", "", snaps);
+                    question += QLatin1Char(' ') + tr("Their %Ln snapshot(s) (goes|go) with them.", "", snaps);
                 question += QLatin1Char(' ') + tr("This cannot be undone.");
                 if (ask::question(this, tr("Empty Trash"), question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Empty Trash"))
                     != QMessageBox::Yes)
@@ -3375,8 +3375,9 @@ bool MainWindow::openProject(const QString &path)
         return false;
     if (!m_project)
         m_offFollower.reset();
-    if (liveShared && !liveSyncService() && !livesync::switchOn()) // 0.99.0 (AU-15): Live Sync is off: no service is started
-        liveSyncOpenWithoutService();
+    const bool awake = !liveShared || liveSyncWakeFor(file); // 0.103.0 (item 212): Live Sync starts with the first shared project
+    if (liveShared && !liveSyncService() && (!awake || !livesync::switchOn())) // 0.99.0 (AU-15): Live Sync is off: no service is started
+        liveSyncOpenWithoutService(!awake);
     else if (liveShared && !liveSyncBegin(file)) // 0.99.0 (Live Sync): the window is a follower of the service
         return false;
     QString err;
@@ -3407,7 +3408,7 @@ bool MainWindow::openProject(const QString &path)
             QString folder;
             if (const int n = p->recoverUnlistedDocuments(&folder))
                 p->openNotice += QLatin1Char(' ')
-                                 + tr("%n document(s) written after that copy are in the folder \u201c%1\u201d of Research.", nullptr, n)
+                                 + tr("%n document(s) written after that copy (is|are) in the folder \u201c%1\u201d of Research.", nullptr, n)
                                        .arg(folder);
         }
     }
@@ -3743,7 +3744,7 @@ void MainWindow::tellBackupCleanup(const QStringList &notes, bool modal)
 {
     if (notes.isEmpty())
         return;
-    const QString msg = tr("The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. "
+    const QString msg = tr("The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. "
                            "Delete them by hand, or check who may delete there:\n\n%1", nullptr, int(notes.size()))
                             .arg(notes.join(QLatin1Char('\n')));
     m_lastBackupCleanupNote = msg;
@@ -5027,7 +5028,7 @@ void MainWindow::backupNow(bool chooseLocation)
     // 0.93.0: older backups that the clean-up could not delete are named in the same message
     const QString left = notes.isEmpty() ? QString()
                                          : QStringLiteral("\n\n")
-                                               + tr("%n older backup(s) could not be deleted and stay in the backup folder:\n%1",
+                                               + tr("%n older backup(s) could not be deleted and (stays|stay) in the backup folder:\n%1",
                                                     nullptr, int(notes.size()))
                                                      .arg(notes.join(QLatin1Char('\n')));
     m_lastBackupCleanupNote = left.trimmed();
@@ -5196,7 +5197,7 @@ void MainWindow::moveOldBackups()
     }
     const QString folder = QDir::toNativeSeparators(backup::formerProjectFolder(m_project.get(), dir));
     QMessageBox ask(QMessageBox::Question, tr("Move Old Backups"),
-                    tr("%n old backup(s) of this project are in its own folder inside the backup folder:\n%1\n\nVersions "
+                    tr("%n old backup(s) of this project (is|are) in its own folder inside the backup folder:\n%1\n\nVersions "
                        "0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A "
                        "backup whose name is already there stays where it is.",
                        nullptr, int(old.size()))

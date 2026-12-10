@@ -142,7 +142,7 @@ def models_json(args):
     defs, sources = load(args.defs), load(args.sources)
     # the program's catalog as it is: its entries of other releases (the style packs of models-6: they name their "release") and of
     # addresses of their own (the speech model, 0.102.0: the small voices) stay as they are, each at its place; of models-5 it keeps
-    # the entries it still offers, with the program's own words and memory figure
+    # the entries it still offers, with the program's own words, memory figure and the order and loudness of its voices (0.103.0)
     old = load(args.target).get("models", []) if os.path.isfile(args.target) else []
     other = lambda m: bool(m.get("release")) or bool({"stylepack", "asr"} & set(m.get("kinds", []))) or any(f.get("url") for f in m.get("files", []))
     offered = {m["id"] for m in old if not other(m)}
@@ -174,7 +174,7 @@ def models_json(args):
             if other(m):
                 models.append(m)
             elif m["id"] in made:
-                models.append({**made[m["id"]], **{k: m[k] for k in ("title", "summary", "memoryMB") if k in m}})
+                models.append({**made[m["id"]], **{k: m[k] for k in ("title", "summary", "memoryMB", "voices", "gains") if k in m}})
     with open(args.target, "w", encoding="utf-8") as fh:
         json.dump({"format": 1, "release": defs["release"], "models": models}, fh, ensure_ascii=False, indent=1)
         fh.write("\n")

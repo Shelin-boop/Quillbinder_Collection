@@ -29,6 +29,11 @@ constexpr const char *PAIR_HELLO = "PAIR_HELLO", *PAIR_COMMIT = "PAIR_COMMIT", *
                      *PAIR_CONFIRM = "PAIR_CONFIRM", *PAIR_RESULT = "PAIR_RESULT";
 // projects
 constexpr const char *PROJECT_LIST = "PROJECT_LIST", *PROJECTS = "PROJECTS", *JOIN = "JOIN", *JOINED = "JOINED", *LEAVE = "LEAVE";
+// 0.103.0 (item 214): a paired device asks the host to let it join one of its projects, before any HELLO: JOIN_ASK {id, want?} (want: one
+// project's uuid, of a join code); JOIN_WAIT {re} while the host's writer is asked; JOIN_ANSWER {re, ok, uuid, title} after a yes, else
+// {re, ok: false, code: REFUSED, TIMEOUT, NOTHING (it shares no project that this device has no access to) or BUSY}. No title leaves the
+// host before its writer's yes. An older host answers UNKNOWN_PROJECT.
+constexpr const char *JOIN_ASK = "JOIN_ASK", *JOIN_WAIT = "JOIN_WAIT", *JOIN_ANSWER = "JOIN_ANSWER";
 // copies
 constexpr const char *MANIFEST_GET = "MANIFEST_GET", *MANIFEST = "MANIFEST", *BLOB_GET = "BLOB_GET", *BLOB_PUT = "BLOB_PUT",
                      *BLOB_DONE = "BLOB_DONE";

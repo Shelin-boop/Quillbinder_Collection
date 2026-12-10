@@ -196,15 +196,27 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     m_stop->setObjectName(QStringLiteral("lsStopSharing"));
 
     connect(m_share, &QAction::triggered, this, [this] { share(); });
+    // (0.103.0, item 212: what the writer does with Live Sync starts it, if it has not started in this session yet)
     connect(m_join, &QAction::triggered, this, [this] {
+        if (!readyForUse(m_window))
+            return;
         JoinDialog *d = showJoinDialog(m_window);
         connect(d, &JoinDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
     });
-    connect(m_invite, &QAction::triggered, this, [this] { showInviteDialog(m_window, projectUuid()); });
+    connect(m_invite, &QAction::triggered, this, [this] {
+        if (readyForUse(m_window))
+            showInviteDialog(m_window, projectUuid());
+    });
     connect(m_backup, &QAction::triggered, this, [this] { liveSyncControl().actions()->requestBackup(projectUuid()); });
     connect(m_transfer, &QAction::triggered, this, [this] { transferHostingFlow(m_window, projectUuid()); });
-    connect(m_hosted, &QAction::triggered, this, [this] { showHostedProjectsDialog(m_window, projectUuid()); });
-    connect(m_drafts, &QAction::triggered, this, [this] { showDraftsDialog(m_window, projectUuid()); });
+    connect(m_hosted, &QAction::triggered, this, [this] {
+        if (readyForUse(m_window))
+            showHostedProjectsDialog(m_window, projectUuid());
+    });
+    connect(m_drafts, &QAction::triggered, this, [this] {
+        if (readyForUse(m_window))
+            showDraftsDialog(m_window, projectUuid());
+    });
     connect(m_stop, &QAction::triggered, this, [this] { stopSharingFlow(m_window, projectUuid()); });
     connect(m_menu, &QMenu::aboutToShow, this, [this] { refreshMenu(); });
 
@@ -231,6 +243,7 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
         const QString code = takePendingJoinCode();
         if (code.isEmpty())
             return;
+        readyForUse(m_window); // (the Join window says that Live Sync is off, if it is)
         JoinDialog *d = showJoinDialog(m_window);
         connect(d, &JoinDialog::openProject, this, &LiveSyncUi::openProjectRequested, Qt::UniqueConnection);
         d->setCode(code);
@@ -243,6 +256,10 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     // after the code went out): the window opens to ask
     connect(&c, &LiveSyncControl::joinAsked, this, [this](const QString &uuid, const QString &name, const QString &title) {
         showInviteDialog(m_window, uuid, false)->askJoin(name, title);
+    });
+    // 0.103.0 (item 214): a paired device asks to join a project
+    connect(&c, &LiveSyncControl::accessAsked, this, [this](const QString &device, const QString &name, const QString &uuid) {
+        showAccessAsk(m_window, device, name, uuid);
     });
     connect(&c, &LiveSyncControl::foundUnknownHostRefused, this, [this](const QString &title) {
         auto *box = new QMessageBox(QMessageBox::Warning, tr("Live Sync"),
@@ -383,6 +400,8 @@ void LiveSyncUi::refreshButton()
         if (!p.problemText.isEmpty())
             tip += QLatin1Char('\n') + p.problemText;
         tip += QLatin1Char('\n') + backupText(p.backup);
+    } else if (c.waiting()) {
+        tip += QLatin1Char('\n') + tr("It starts when you open a shared project or use it.");
     }
     m_button->setToolTip(tip);
     m_place->measure();
@@ -412,8 +431,8 @@ void LiveSyncUi::refreshMenu()
     m_invite->setEnabled(on && shared && p.thisDeviceHosts() && c.wanEnabled());
     m_backup->setEnabled(on && shared);
     m_transfer->setEnabled(canTransfer);
-    m_hosted->setEnabled(on && hosted > 0);
-    m_drafts->setEnabled(on && drafts > 0);
+    m_hosted->setEnabled(on && (hosted > 0 || c.waiting()));
+    m_drafts->setEnabled(on && (drafts > 0 || c.waiting()));
     m_stop->setEnabled(on && shared);
     m_stop->setText(shared && !p.thisDeviceHosts() ? tr("Leave") : tr("Stop Sharing"));
 }
@@ -458,7 +477,7 @@ void LiveSyncUi::refreshMarks()
 
 void LiveSyncUi::share()
 {
-    if (!m_project)
+    if (!m_project || !readyForUse(m_window))
         return;
     QString error;
     if (!liveSyncControl().shareProject(m_project->folderPath(), &error)) {

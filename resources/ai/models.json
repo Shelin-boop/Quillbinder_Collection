@@ -522,7 +522,7 @@
    "source": "Serveurperso/Qwen3-TTS-GGUF at commit b7ee2e8c7459c3bea99da23e3d178125a7d1713c, copied unchanged",
    "nonCommercial": false,
    "sizeMB": 1225,
-   "memoryMB": 2900,
+   "memoryMB": 2400,
    "model": "talker.gguf",
    "extra": "tokenizer-12hz-Q8_0.gguf",
    "files": [
@@ -558,12 +558,20 @@
     "en"
    ],
    "voices": [
-    "mary",
     "eponine",
+    "mary",
     "jane",
-    "bill_boerst",
+    "charles",
     "peter_yearsley",
-    "charles"
+    "bill_boerst"
+   ],
+   "gains": [
+    -1.2,
+    -1.6,
+    0.1,
+    1.3,
+    8.8,
+    5.5
    ],
    "license": "CC-BY-4.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -636,12 +644,20 @@
     "de"
    ],
    "voices": [
-    "eve",
     "vera",
+    "eve",
     "estelle",
+    "peter_yearsley",
     "paul",
-    "bill_boerst",
-    "peter_yearsley"
+    "bill_boerst"
+   ],
+   "gains": [
+    -0.4,
+    -0.1,
+    1.2,
+    10.2,
+    -1.0,
+    6.0
    ],
    "license": "CC-BY-4.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -714,12 +730,20 @@
     "fr"
    ],
    "voices": [
-    "estelle",
     "eponine",
     "fantine",
-    "bill_boerst",
+    "estelle",
     "charles",
-    "paul"
+    "paul",
+    "bill_boerst"
+   ],
+   "gains": [
+    -0.8,
+    -2.0,
+    -0.2,
+    1.5,
+    -2.2,
+    6.4
    ],
    "license": "CC-BY-4.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -793,11 +817,19 @@
    ],
    "voices": [
     "eponine",
-    "mary",
     "vera",
-    "bill_boerst",
+    "mary",
     "paul",
-    "peter_yearsley"
+    "peter_yearsley",
+    "bill_boerst"
+   ],
+   "gains": [
+    2.8,
+    3.1,
+    2.1,
+    3.1,
+    5.7,
+    5.2
    ],
    "license": "CC-BY-4.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -873,9 +905,17 @@
     "eponine",
     "jane",
     "estelle",
-    "bill_boerst",
     "paul",
-    "george"
+    "george",
+    "bill_boerst"
+   ],
+   "gains": [
+    -1.6,
+    0.5,
+    0.4,
+    -1.8,
+    -0.6,
+    5.2
    ],
    "license": "CC-BY-4.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -948,12 +988,20 @@
     "pt"
    ],
    "voices": [
-    "mary",
     "vera",
+    "mary",
     "estelle",
     "paul",
-    "peter_yearsley",
-    "george"
+    "george",
+    "peter_yearsley"
+   ],
+   "gains": [
+    3.8,
+    3.5,
+    3.0,
+    2.6,
+    3.1,
+    2.6
    ],
    "license": "CC-BY-4.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -1029,9 +1077,17 @@
     "eponine",
     "jane",
     "estelle",
-    "bill_boerst",
     "paul",
-    "george"
+    "george",
+    "bill_boerst"
+   ],
+   "gains": [
+    0.8,
+    1.1,
+    1.8,
+    -0.9,
+    0.3,
+    6.5
    ],
    "license": "CC-BY-4.0",
    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -1104,12 +1160,20 @@
     "en"
    ],
    "voices": [
-    "harper",
     "juniper",
+    "harper",
     "zoey",
     "preston",
     "micah",
     "easton"
+   ],
+   "gains": [
+    1.8,
+    1.3,
+    0.9,
+    0.1,
+    2.2,
+    0.8
    ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -1187,6 +1251,22 @@
    "languages": [
     "en"
    ],
+   "voices": [
+    "female3",
+    "female2",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    1.4,
+    -2.1,
+    1.0,
+    3.8,
+    0.0,
+    2.6
+   ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
    "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
@@ -1214,6 +1294,22 @@
    "engine": "",
    "languages": [
     "de"
+   ],
+   "voices": [
+    "female3",
+    "female2",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    3.9,
+    1.0,
+    2.1,
+    4.1,
+    4.8,
+    0.1
    ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -1243,6 +1339,22 @@
    "languages": [
     "es"
    ],
+   "voices": [
+    "female3",
+    "female2",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    1.5,
+    0.6,
+    -0.2,
+    4.1,
+    7.8,
+    1.3
+   ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
    "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
@@ -1270,6 +1382,22 @@
    "engine": "",
    "languages": [
     "fr"
+   ],
+   "voices": [
+    "female3",
+    "female2",
+    "female1",
+    "male3",
+    "male1",
+    "male2"
+   ],
+   "gains": [
+    -3.8,
+    -2.6,
+    1.3,
+    7.9,
+    4.2,
+    1.0
    ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -1299,6 +1427,22 @@
    "languages": [
     "pt"
    ],
+   "voices": [
+    "female1",
+    "female2",
+    "female3",
+    "male1",
+    "male2",
+    "male3"
+   ],
+   "gains": [
+    -0.9,
+    -3.1,
+    2.2,
+    3.1,
+    1.7,
+    12.0
+   ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
    "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
@@ -1326,6 +1470,22 @@
    "engine": "",
    "languages": [
     "it"
+   ],
+   "voices": [
+    "female2",
+    "female3",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    2.1,
+    1.6,
+    2.5,
+    2.0,
+    2.1,
+    1.0
    ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -1355,6 +1515,22 @@
    "languages": [
     "ru"
    ],
+   "voices": [
+    "female2",
+    "female3",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    -0.1,
+    2.0,
+    -0.5,
+    1.5,
+    0.9,
+    0.6
+   ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
    "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
@@ -1382,6 +1558,22 @@
    "engine": "",
    "languages": [
     "en"
+   ],
+   "voices": [
+    "female3",
+    "female2",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    1.4,
+    -2.1,
+    1.0,
+    3.8,
+    0.0,
+    2.6
    ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -1412,6 +1604,22 @@
    "languages": [
     "de"
    ],
+   "voices": [
+    "female3",
+    "female2",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    3.9,
+    1.0,
+    2.1,
+    4.1,
+    4.8,
+    0.1
+   ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
    "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
@@ -1440,6 +1648,22 @@
    "engine": "",
    "languages": [
     "es"
+   ],
+   "voices": [
+    "female3",
+    "female2",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    1.5,
+    0.6,
+    -0.2,
+    4.1,
+    7.8,
+    1.3
    ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -1470,6 +1694,22 @@
    "languages": [
     "fr"
    ],
+   "voices": [
+    "female3",
+    "female2",
+    "female1",
+    "male3",
+    "male1",
+    "male2"
+   ],
+   "gains": [
+    -3.8,
+    -2.6,
+    1.3,
+    7.9,
+    4.2,
+    1.0
+   ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
    "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
@@ -1498,6 +1738,22 @@
    "engine": "",
    "languages": [
     "pt"
+   ],
+   "voices": [
+    "female1",
+    "female2",
+    "female3",
+    "male1",
+    "male2",
+    "male3"
+   ],
+   "gains": [
+    -0.9,
+    -3.1,
+    2.2,
+    3.1,
+    1.7,
+    12.0
    ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -1528,6 +1784,22 @@
    "languages": [
     "it"
    ],
+   "voices": [
+    "female2",
+    "female3",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    2.1,
+    1.6,
+    2.5,
+    2.0,
+    2.1,
+    1.0
+   ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
    "credit": "Designed for Quillbinder with Qwen3-TTS VoiceDesign 1.7B by the Qwen team (Apache License 2.0); no real person's voice",
@@ -1556,6 +1828,22 @@
    "engine": "",
    "languages": [
     "ru"
+   ],
+   "voices": [
+    "female2",
+    "female3",
+    "female1",
+    "male1",
+    "male3",
+    "male2"
+   ],
+   "gains": [
+    -0.1,
+    2.0,
+    -0.5,
+    1.5,
+    0.9,
+    0.6
    ],
    "license": "Apache-2.0",
    "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",

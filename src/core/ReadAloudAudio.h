@@ -37,6 +37,10 @@ QVector<float> silence(int rate, double ms);
 // (NaN, infinity: a graphics card that overflowed) becomes 0 and the others are held to [-1, 1]. Returns how many were changed.
 int sanitize(QVector<float> &pcm);
 
+// 0.103.0 (item 204): the piece made louder or quieter by `db`; what would be louder than a sample can be is rounded off softly
+// (above 0.85), never cut.
+void gain(QVector<float> &pcm, double db);
+
 // The silence at the beginning and at the end of a piece cut down to `leadMs` and `tailMs` (never more than there was; the speech
 // and a margin the length of the kept silence stay). Returns the piece unchanged when it is silent altogether.
 QVector<float> trimSilence(const QVector<float> &pcm, int rate, double leadMs = 20.0, double tailMs = 60.0);

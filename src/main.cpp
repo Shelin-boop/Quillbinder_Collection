@@ -623,14 +623,6 @@ int main(int argc, char **argv)
 
     auto *begin = new QTimer(&w);
     QObject::connect(begin, &QTimer::timeout, &w, [&w, begin, toOpen, toInstall, previous, reopening, joinLinkArg]() mutable {
-        // (0.102.0) the last project is a shared one and Live Sync is still starting (the key store asks for its password): after that.
-        // Until then this ran inside that wait, found no service, and told that the project could not be opened
-        if (!toOpen.isEmpty() && w.waitsForLiveSync(toOpen)) {
-            if (begin->interval() > 0 && !w.isVisible())
-                w.show();
-            begin->setInterval(100);
-            return;
-        }
         begin->stop();
         begin->deleteLater();
         if (!joinLinkArg.isEmpty()) // (once the window is shown: the Join window filled in)

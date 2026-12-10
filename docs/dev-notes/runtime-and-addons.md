@@ -2,6 +2,22 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.103.0: Qwen3-TTS on the processor (items 204 to 207, 215); AI Engine 1.2
+
+- **Why it was slow**: `qt_synthesize` without `on_chunk` decodes the whole sentence at the end in windows of `codec_chunk_sec` (4 s) that
+  each carry 144 frames on their left, and the reference clip's frames as well: about nine times the work, in one call that cannot be
+  canceled. Measured on a processor (0.6B, 3 threads, 5 s of sound): 36 s; in pieces (`on_chunk`) and with the clip read once
+  (`qt_extract_voice_ref`, the last four clips are kept): 8 s. So `engines/qbai` always streams, and `ai::Model::synthesize` always asks for
+  pieces (an engine package of before 1.2 is fast that way too). `qwentts` uses half the logical cores; the program's number of
+  cores does not reach it.
+- **A reading and the speed test**: a worker that is told to stop is let go (`Session::letGo`) and ends when the engine lets it; the next one
+  waits for it at most `kBusyMs` and then reads with another model, or says that this one is busy. `start()` ends a speed test.
+- **The device**: `ai::Model::load()` loads again when another device is chosen. Speeds are kept under `readaloud/measured/` (the old
+  `readaloud/rtf/` held figures of the slow engine).
+- **The voices' order and loudness**: `voices` and `gains` (dB) of a model's and a pack's entry in `resources/ai/models.json`, measured
+  2026-12-10: the pitch decides the order (1 the deepest), the gain brings each to -21 LUFS; `readaloud::audio::gain` keeps the peaks below
+  full scale. A new voice needs both.
+
 ## Sticky Notes, a part of the program; the tool interface 1.5 (1.0, card S1, item 170)
 
 - **The part**: `plugins/tools/sticky-notes` (`libqb-sticky-notes`), add-on folder `addons/sticky-notes` (manifest, `plugins.txt`),
@@ -678,8 +694,9 @@ a tag points elsewhere), none changed except where said here.
   Qwen3-TTS (0.9): the small voices get it in relation to their own.
 - **Which model reads**: `readaloud::chooseEngine()`: Automatic takes the biggest Qwen3-TTS that a graphics card holds (or that was measured faster than
   real time), else Pocket TTS, else (English, Pocket TTS slower than real time) Phonon. `Settings::model` names only a size of Qwen3-TTS.
-  The memory figure of 0.6B (2,900 MB) is calculated: weights 1,225 MB, the attention's memory 448 MB (28 layers, 8 heads of 128, 4,096
-  positions, 16-bit), about 700 MB for decoding 4 s of sound, and room.
+  The memory figure of 0.6B (2,400 MB; 2,900 before 0.103.0) is calculated from parts measured on a processor: weights 1,270 MB, the
+  attention's memory 448 MB (28 layers, 8 heads of 128, 4,096 positions, 16-bit), the reading of the reference clip up to 290 MB, decoding
+  in short pieces 170 MB, and room. It was never measured on a card.
 - **Package**: `tools/build-qbvoice.sh linux` builds `libqbvoice.so.1` (x86-64-v2) and `libqbvoice-avx2.so.1` (x86-64-v3; `xn` chooses its 8-bit kernels when
   it is compiled) into `<build>/qbvoice`; `addons/voice-engine/stage.sh` packs them; `ui/AiDownloads` installs it after the first small voice.
 - **The voices**: only those whose recordings' license is stated (VCTK CC BY 4.0, Voice-Zero, Unmute's own and donated recordings CC0;

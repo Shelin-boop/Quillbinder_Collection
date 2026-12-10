@@ -4,6 +4,10 @@
 <context>
     <name>EncryptionPage</name>
     <message>
+        <source>The passphrase was not kept, because the PIN was not given. It is asked for once in each session.</source>
+        <translation>De wachtzin is niet bewaard, omdat de PIN niet is opgegeven. Er wordt eenmaal per sessie om gevraagd.</translation>
+    </message>
+    <message>
         <source>This system has no key store, so the passphrase is asked for once in each session.</source>
         <translation>Dit systeem heeft geen sleutelopslag, dus de wachtzin wordt eenmaal per sessie gevraagd.</translation>
     </message>
@@ -144,14 +148,14 @@
         <translation>&quot;%1&quot; verlaten? De kopie op dit apparaat blijft een eigen project dat de host niet meer volgt. Wijzigingen die nog niet zijn verzonden, worden bewaard als herstelconcepten.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>%n ander apparaat is nu verbonden.</numerusform>
             <numerusform>%n andere apparaten zijn nu verbonden.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n wijziging is nog niet bevestigd.</numerusform>
             <numerusform>%n wijzigingen zijn nog niet bevestigd.</numerusform>
@@ -355,6 +359,10 @@
     <message>
         <source>Live Sync</source>
         <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Keys are kept in a file in the program&apos;s data folder, locked with your Quillbinder PIN (File &gt; Options &gt; Encryption).</source>
+        <translation>Sleutels worden bewaard in een bestand in de gegevensmap van het programma, vergrendeld met je Quillbinder-PIN (Bestand &gt; Opties &gt; Versleuteling).</translation>
     </message>
     <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
@@ -1296,7 +1304,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>De back-up is onvolledig: %n bestand kon niet worden gelezen en ontbreekt erin: %1. Oudere back-ups zijn bewaard.</numerusform>
             <numerusform>De back-up is onvolledig: %n bestanden konden niet worden gelezen en ontbreken erin: %1. Oudere back-ups zijn bewaard.</numerusform>
@@ -2318,7 +2326,7 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
         <translation>Het journaal en de bestanden van dat opslaan konden niet allemaal opzij worden gezet; wat is blijven staan, ligt nog in de projectmap (het journaal en bestanden waarvan de naam op .qbstage eindigt).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>%n bestand van dat opslaan is verplaatst naar:
@@ -2474,35 +2482,35 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
         <translation>velden of kleuren van de categorieën verschillen</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Label “%1” blijft behouden: %n document heeft het.</numerusform>
             <numerusform>Label “%1” blijft behouden: %n documenten hebben het.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Status “%1” blijft behouden: %n document heeft het.</numerusform>
             <numerusform>Status “%1” blijft behouden: %n documenten hebben het.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Sectietype “%1” blijft behouden: %n document heeft het.</numerusform>
             <numerusform>Sectietype “%1” blijft behouden: %n documenten hebben het.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>Aangepaste metagegevens “%1” blijven behouden: %n document heeft er een waarde in.</numerusform>
             <numerusform>Aangepaste metagegevens “%1” blijven behouden: %n documenten hebben er een waarde in.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Trefwoord “%1” blijft behouden: %n document heeft het.</numerusform>
             <numerusform>Trefwoord “%1” blijft behouden: %n documenten hebben het.</numerusform>
@@ -2824,7 +2832,7 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
         <translation>Momentopname</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>de Binder van het Scrivener-project: er is %n document elders aan toegevoegd terwijl het hier open was. Het is niet vervangen, zodat dit document behouden blijft; sluit het project en open het opnieuw om het met je wijzigingen te zien</numerusform>
             <numerusform>de Binder van het Scrivener-project: er zijn %n documenten elders aan toegevoegd terwijl het hier open was. Het is niet vervangen, zodat die documenten behouden blijven; sluit het project en open het opnieuw om ze met je wijzigingen te zien</numerusform>
@@ -5089,6 +5097,49 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
     <message>
         <source>This desktop does not let programs read the screen. On KDE Plasma, install Spectacle (sudo apt install kde-spectacle); it takes the picture for the scratch pad.</source>
         <translation>Dit bureaublad laat programma&apos;s het scherm niet lezen. Installeer op KDE Plasma Spectacle (sudo apt install kde-spectacle); dat maakt de afbeelding voor het kladblok.</translation>
+    </message>
+</context>
+<context>
+    <name>SecretPlace</name>
+    <message>
+        <source>A Quillbinder PIN</source>
+        <translation>Een Quillbinder-PIN</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store (%1)</source>
+        <translation>De sleutelopslag van het systeem (%1)</translation>
+    </message>
+    <message>
+        <source>Works without your system&apos;s key store. If you forget it, you have to set up your saved secrets again.</source>
+        <translation>Werkt zonder de sleutelopslag van je systeem. Als je hem vergeet, moet je je bewaarde geheimen opnieuw instellen.</translation>
+    </message>
+    <message>
+        <source>Can open with your login, so you type nothing extra. If it is locked, your system asks for its password in its own window.</source>
+        <translation>Kan met je login openen, dus je hoeft niets extra&apos;s te typen. Als de opslag vergrendeld is, vraagt je systeem in een eigen venster om het wachtwoord.</translation>
+    </message>
+    <message>
+        <source>Where to Keep Passwords and Keys</source>
+        <translation>Waar je wachtwoorden en sleutels bewaart</translation>
+    </message>
+    <message>
+        <source>Quillbinder keeps passwords and keys on this device, so that you do not type them again each time. Choose the place; you can change it later in File &gt; Options &gt; Encryption.</source>
+        <translation>Quillbinder bewaart wachtwoorden en sleutels op dit apparaat, zodat je ze niet elke keer opnieuw hoeft te typen. Kies de plek; je kunt die later wijzigen in Bestand &gt; Opties &gt; Versleuteling.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder cannot keep secrets under a PIN.</source>
+        <translation>Deze build van Quillbinder kan geen geheimen bewaren onder een PIN.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store still holds a copy of what was moved. You can delete it there: the entries under &quot;%1&quot;.</source>
+        <translation>De sleutelopslag van het systeem bevat nog een kopie van wat is verplaatst. Je kunt die daar verwijderen: de items onder &quot;%1&quot;.</translation>
+    </message>
+    <message>
+        <source>This system has no key store that Quillbinder can use, so the PIN stays.</source>
+        <translation>Dit systeem heeft geen sleutelopslag die Quillbinder kan gebruiken, dus de PIN blijft.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store could not be opened, so the PIN stays.</source>
+        <translation>De sleutelopslag van het systeem kon niet worden geopend, dus de PIN blijft.</translation>
     </message>
 </context>
 <context>
@@ -11045,8 +11096,8 @@ De tekst van de momentopname &quot;%2&quot; is nu de tekst van het document; hij
         <translation>Nogmaals:</translation>
     </message>
     <message>
-        <source>Remember the passphrase on this device (in the system&apos;s key store)</source>
-        <translation>De wachtzin op dit apparaat onthouden (in de sleutelopslag van het systeem)</translation>
+        <source>Remember the passphrase on this device</source>
+        <translation>De wachtzin op dit apparaat onthouden</translation>
     </message>
     <message>
         <source>This device already has keys. New keys cannot open files that were locked for the old ones; keep the old key folder.</source>
@@ -12750,7 +12801,7 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>De bijbehorende %Ln momentopname gaat mee.</numerusform>
             <numerusform>De bijbehorende %Ln momentopnamen gaan mee.</numerusform>
@@ -12971,7 +13022,7 @@ Er is een kopie ervan van %2, de laatste keer dat het project werd geopend. Die 
         <translation>Het project is geopend vanuit de kopie van zijn projectbestand. Het beschadigde bestand is bewaard als %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>%n document dat na die kopie is geschreven, staat in de map “%1” van Onderzoek.</numerusform>
             <numerusform>%n documenten die na die kopie zijn geschreven, staan in de map “%1” van Onderzoek.</numerusform>
@@ -13087,7 +13138,7 @@ Open de kopie in een tekstverwerker, of herstel het document (Terugzetten naar e
         <translation>Back-up</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13298,7 +13349,7 @@ Herstel ze eerst (Terugzetten naar een momentopname in de Inspector, of herstel 
         <translation>Back-up maken naar</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n oudere back-up kon niet worden verwijderd en blijft in de back-upmap staan:
@@ -13424,7 +13475,7 @@ Het best op een andere schijf (een USB-stick, een tweede schijf, een map die je 
         <translation>Oude back-ups verplaatsen</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14407,7 +14458,7 @@ Het bestand hoort mogelijk bij een ander project, of Samenstellen laat weg wat h
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Geschreven: %1
 
@@ -14420,7 +14471,7 @@ Het bestand hoort mogelijk bij een ander project, of Samenstellen laat weg wat h
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Geschreven: %1
 
@@ -15055,7 +15106,7 @@ Er bestaat geen element van dezelfde soort voor: %1. Hun alinea&apos;s worden al
         <translation>De instellingen van het project zijn dezelfde als in het bestand. Er is niets gewijzigd.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>%n sectie van de projectinstellingen is gewijzigd.</numerusform>
             <numerusform>%n secties van de projectinstellingen zijn gewijzigd.</numerusform>
@@ -15673,8 +15724,16 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Alleen opnemen is uit: het heeft Spraaktranscriptie nodig, die uitstaat of ontbreekt. Het Add-onbeheer kan die aanzetten of herstellen.</translation>
     </message>
     <message>
+        <source>Live Sync could not start. Close this shared project and open it again to try once more</source>
+        <translation>Live Sync kon niet starten. Sluit dit gedeelde project en open het opnieuw om het nog een keer te proberen</translation>
+    </message>
+    <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
         <translation>Live Sync staat uit op dit apparaat. Zet het aan in Bestand &gt; Opties &gt; Live Sync om aan dit gedeelde project te werken</translation>
+    </message>
+    <message>
+        <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
+        <translation>Dit gedeelde project is alleen-lezen: Live Sync kon niet starten. Sluit het project en open het opnieuw om het nog een keer te proberen.</translation>
     </message>
     <message>
         <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
@@ -15697,7 +15756,7 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Sluiten en hosting stoppen</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>%n ander apparaat werkt via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt de hosting: het project kan niet worden gewijzigd totdat het weer wordt gehost. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
             <numerusform>%n andere apparaten werken via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt de hosting: zij kunnen het project niet wijzigen totdat het weer wordt gehost. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
@@ -15819,7 +15878,7 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Pictogram verwijderen</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>%n document gebruikt dit pictogram; het krijgt zijn standaardpictogram terug.</numerusform>
             <numerusform>%n documenten gebruiken dit pictogram; ze krijgen hun standaardpictogram terug.</numerusform>
@@ -18002,7 +18061,7 @@ Hij wordt getoond voor zover hij kon worden gelezen en kan niet worden gewijzigd
         <translation>Overig</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n object hoort bij de categorieën die je hebt verwijderd. Ook verwijderen? (Nee: er wordt niets gewijzigd.)</numerusform>
             <numerusform>%n objecten horen bij de categorieën die je hebt verwijderd. Ook verwijderen? (Nee: er wordt niets gewijzigd.)</numerusform>
@@ -20947,14 +21006,14 @@ Niet geschreven:
         <translation>%1 is geen projectbestand van %2 (het bevat &quot;%3&quot;). Het is niet geopend en niet gewijzigd.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%n item dat dieper dan %1 niveaus genest was, is naar dat niveau omhoog verplaatst.</numerusform>
             <numerusform>%n items die dieper dan %1 niveaus genest waren, zijn naar dat niveau omhoog verplaatst.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>%n item had dezelfde id als een ander item en kreeg een nieuwe (elk bewaart een kopie van de tekst die ze deelden); controleer ze.</numerusform>
             <numerusform>%n items hadden dezelfde id als een ander item en kregen een nieuwe (elk bewaart een kopie van de tekst die ze deelden); controleer ze.</numerusform>
@@ -24330,6 +24389,26 @@ Of download de huidige versie van de pagina van het project.</translation>
         <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
         <translation>de map bevat bestanden van een eerder delen van dit project (een syncprogramma kan ze hebben teruggezet). Kies Delen stoppen in het menu van Live Sync en deel het project daarna opnieuw.</translation>
     </message>
+    <message>
+        <source>This build of Quillbinder has no Live Sync.</source>
+        <translation>Deze build van Quillbinder heeft geen Live Sync.</translation>
+    </message>
+    <message>
+        <source>The device key of Live Sync in the key store is damaged.</source>
+        <translation>De apparaatsleutel van Live Sync in de sleutelopslag is beschadigd.</translation>
+    </message>
+    <message>
+        <source>The device key of Live Sync cannot be kept in the key store.</source>
+        <translation>De apparaatsleutel van Live Sync kan niet in de sleutelopslag worden bewaard.</translation>
+    </message>
+    <message>
+        <source>The key store does not answer.</source>
+        <translation>De sleutelopslag antwoordt niet.</translation>
+    </message>
+    <message>
+        <source>The files of Live Sync cannot be written.</source>
+        <translation>De bestanden van Live Sync kunnen niet worden geschreven.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -24559,6 +24638,14 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>De syncserver van de deelnamecode kan niet worden gebruikt.</translation>
     </message>
     <message>
+        <source>Another question to join is under way on this device.</source>
+        <translation>Er is op dit apparaat al een ander verzoek om deel te nemen bezig.</translation>
+    </message>
+    <message>
+        <source>The device cannot be reached now.</source>
+        <translation>Het apparaat is nu niet bereikbaar.</translation>
+    </message>
+    <message>
         <source>the project is not available</source>
         <translation>het project is niet beschikbaar</translation>
     </message>
@@ -24674,6 +24761,10 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>Deze build van Quillbinder heeft geen toegang tot de sleutelopslag van het systeem.</translation>
     </message>
     <message>
+        <source>Quillbinder PIN</source>
+        <translation>Quillbinder-PIN</translation>
+    </message>
+    <message>
         <source>Windows Credential Manager</source>
         <translation>Windows Credential Manager</translation>
     </message>
@@ -24684,6 +24775,14 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>KWallet or the Secret Service</source>
         <translation>KWallet of de Secret Service</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
+        <translation>Je bent gestopt met wachten op de sleutelopslag van het systeem, dus de wachtzin is niet bewaard. Als de opslag hem alsnog accepteert, wordt hij weer verwijderd.</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store.</source>
+        <translation>Je bent gestopt met wachten op de sleutelopslag van het systeem.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -24698,8 +24797,377 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>geen sleutelopslag</translation>
     </message>
     <message>
+        <source>The saved secrets could not be read, so nothing was changed.</source>
+        <translation>De bewaarde geheimen konden niet worden gelezen, dus er is niets gewijzigd.</translation>
+    </message>
+    <message>
+        <source>The saved secrets could not be moved, so nothing was changed.</source>
+        <translation>De bewaarde geheimen konden niet worden verplaatst, dus er is niets gewijzigd.</translation>
+    </message>
+    <message>
         <source>The system&apos;s key store did not answer in time.</source>
         <translation>De sleutelopslag van het systeem antwoordde niet op tijd.</translation>
+    </message>
+    <message>
+        <source>This passphrase is too short: it needs at least %1 characters (or take the six words Quillbinder suggests).</source>
+        <translation>Deze wachtzin is te kort: er zijn minstens %1 tekens nodig (of neem de zes woorden die Quillbinder voorstelt).</translation>
+    </message>
+    <message>
+        <source>This passphrase is too easy to guess: it is made of few or common words, repeats, runs or keyboard rows. Add more words, or take the six words Quillbinder suggests.</source>
+        <translation>Deze wachtzin is te makkelijk te raden: hij bestaat uit weinig of veelvoorkomende woorden, herhalingen, reeksen of toetsenbordrijen. Voeg meer woorden toe, of neem de zes woorden die Quillbinder voorstelt.</translation>
+    </message>
+    <message>
+        <source>This PIN is too short: it needs at least %1 characters, with at least one letter.</source>
+        <translation>Deze PIN is te kort: er zijn minstens %1 tekens nodig, met minstens één letter.</translation>
+    </message>
+    <message>
+        <source>This PIN needs at least one letter.</source>
+        <translation>Deze PIN heeft minstens één letter nodig.</translation>
+    </message>
+    <message>
+        <source>This PIN is too easy to guess: it is made of common words, repeats, runs or keyboard rows.</source>
+        <translation>Deze PIN is te makkelijk te raden: hij bestaat uit veelvoorkomende woorden, herhalingen, reeksen of toetsenbordrijen.</translation>
+    </message>
+    <message>
+        <source>The wallet file cannot be written.</source>
+        <translation>Het walletbestand kan niet worden geschreven.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no wallet.</source>
+        <translation>Deze build van Quillbinder heeft geen wallet.</translation>
+    </message>
+    <message>
+        <source>There is a wallet already.</source>
+        <translation>Er is al een wallet.</translation>
+    </message>
+    <message>
+        <source>The wallet&apos;s passphrase must not be empty.</source>
+        <translation>De wachtzin van de wallet mag niet leeg zijn.</translation>
+    </message>
+    <message>
+        <source>There is no wallet yet.</source>
+        <translation>Er is nog geen wallet.</translation>
+    </message>
+    <message>
+        <source>The wallet file is damaged.</source>
+        <translation>Het walletbestand is beschadigd.</translation>
+    </message>
+    <message>
+        <source>The wallet file is damaged or from a newer version.</source>
+        <translation>Het walletbestand is beschadigd of van een nieuwere versie.</translation>
+    </message>
+    <message>
+        <source>The passphrase is wrong.</source>
+        <translation>De wachtzin is onjuist.</translation>
+    </message>
+    <message>
+        <source>The wallet is locked.</source>
+        <translation>De wallet is vergrendeld.</translation>
+    </message>
+    <message>
+        <source>The wallet cannot be asked for its passphrase here.</source>
+        <translation>Hier kan niet om de wachtzin van de wallet worden gevraagd.</translation>
+    </message>
+    <message>
+        <source>The wallet stays locked.</source>
+        <translation>De wallet blijft vergrendeld.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no encryption.</source>
+        <translation>Deze build van Quillbinder heeft geen versleuteling.</translation>
+    </message>
+    <message>
+        <source>The passphrase is not right.</source>
+        <translation>De wachtzin is niet juist.</translation>
+    </message>
+    <message>
+        <source>The key is locked: enter its passphrase first.</source>
+        <translation>De sleutel is vergrendeld: voer eerst de wachtzin ervan in.</translation>
+    </message>
+    <message>
+        <source>The file is encrypted to a key whose secret part is not on this device.</source>
+        <translation>Het bestand is versleuteld voor een sleutel waarvan het geheime deel niet op dit apparaat staat.</translation>
+    </message>
+    <message>
+        <source>The file is damaged or was changed after it was encrypted.</source>
+        <translation>Het bestand is beschadigd of is gewijzigd nadat het was versleuteld.</translation>
+    </message>
+    <message>
+        <source>The file was encrypted without an integrity check (an old kind of OpenPGP file) and is not opened.</source>
+        <translation>Het bestand is versleuteld zonder integriteitscontrole (een oud soort OpenPGP-bestand) en wordt niet geopend.</translation>
+    </message>
+    <message>
+        <source>Quillbinder uses only OpenPGP keys of version 4 on Curve25519 (Ed25519 and Cv25519).</source>
+        <translation>Quillbinder gebruikt alleen OpenPGP-sleutels van versie 4 op Curve25519 (Ed25519 en Cv25519).</translation>
+    </message>
+    <message>
+        <source>The file holds no OpenPGP key.</source>
+        <translation>Het bestand bevat geen OpenPGP-sleutel.</translation>
+    </message>
+    <message>
+        <source>The key is not in Quillbinder&apos;s key ring.</source>
+        <translation>De sleutel staat niet in de sleutelring van Quillbinder.</translation>
+    </message>
+    <message>
+        <source>There is no key to encrypt to.</source>
+        <translation>Er is geen sleutel om voor te versleutelen.</translation>
+    </message>
+    <message>
+        <source>The decrypted text would be too large.</source>
+        <translation>De ontsleutelde tekst zou te groot zijn.</translation>
+    </message>
+    <message>
+        <source>The file could not be read or written.</source>
+        <translation>Het bestand kon niet worden gelezen of geschreven.</translation>
+    </message>
+    <message>
+        <source>The encryption failed.</source>
+        <translation>De versleuteling is mislukt.</translation>
+    </message>
+    <message>
+        <source>It is a key of version %1 (Quillbinder uses keys of version 4).</source>
+        <translation>Het is een sleutel van versie %1 (Quillbinder gebruikt sleutels van versie 4).</translation>
+    </message>
+    <message>
+        <source>It uses an algorithm Quillbinder does not use (%1, possibly post-quantum).</source>
+        <translation>Hij gebruikt een algoritme dat Quillbinder niet gebruikt (%1, mogelijk post-quantum).</translation>
+    </message>
+    <message>
+        <source>It is an %1 key (Quillbinder uses Ed25519 and Cv25519 keys only).</source>
+        <translation>Het is een %1-sleutel (Quillbinder gebruikt alleen Ed25519- en Cv25519-sleutels).</translation>
+    </message>
+    <message>
+        <source>It uses the curve %1 (Quillbinder uses Ed25519 and Cv25519 keys only).</source>
+        <translation>Hij gebruikt de curve %1 (Quillbinder gebruikt alleen Ed25519- en Cv25519-sleutels).</translation>
+    </message>
+    <message>
+        <source>The key was revoked.</source>
+        <translation>De sleutel is ingetrokken.</translation>
+    </message>
+    <message>
+        <source>The key has expired.</source>
+        <translation>De sleutel is verlopen.</translation>
+    </message>
+    <message>
+        <source>The key has no valid subkey that encrypts (Cv25519).</source>
+        <translation>De sleutel heeft geen geldige subsleutel die versleutelt (Cv25519).</translation>
+    </message>
+    <message>
+        <source>Its secret part has no passphrase and was not taken (its public part was).</source>
+        <translation>Het geheime deel heeft geen wachtzin en is niet overgenomen (het openbare deel wel).</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 kon niet worden verwijderd.</translation>
+    </message>
+    <message>
+        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <translation>Het project heeft de sleutel van de schrijver en de herstelsleutel nodig.</translation>
+    </message>
+    <message>
+        <source>The key %1 is not in Quillbinder&apos;s key ring.</source>
+        <translation>De sleutel %1 staat niet in de sleutelring van Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The conversion was stopped after %1 of %2 files; the next opening of the project finishes it.</source>
+        <translation>De conversie is gestopt na %1 van %2 bestanden; bij de volgende keer openen van het project wordt ze afgemaakt.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>en nog %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files could not be encrypted; the project opens as it is and the next opening tries again:
+%3</source>
+        <translation>%1 van %2 bestanden konden niet worden versleuteld; het project wordt geopend zoals het is en bij de volgende keer openen wordt het opnieuw geprobeerd:
+%3</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files could not be decrypted; the project opens as it is and the next opening tries again:
+%3</source>
+        <translation>%1 van %2 bestanden kon niet worden ontsleuteld; het project wordt geopend zoals het is en bij de volgende keer openen wordt het opnieuw geprobeerd:
+%3</translation>
+    </message>
+    <message>
+        <source>A save of another computer is still arriving in the project folder (settings/journal.json). Open the project once, or try again in a few minutes.</source>
+        <translation>Een opslag van een andere computer komt nog binnen in de projectmap (settings/journal.json). Open het project één keer, of probeer het over een paar minuten opnieuw.</translation>
+    </message>
+    <message>
+        <source>%1 is not Quillbinder&apos;s encryption marker.</source>
+        <translation>%1 is niet de versleutelingsmarkering van Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The file %1 of this project, which says whether its files and backups are encrypted, cannot be read. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Het bestand %1 van dit project, dat aangeeft of de bestanden en back-ups versleuteld zijn, kan niet worden gelezen. Er is niets gewijzigd en er wordt geen back-up gemaakt totdat het terug is (een eerdere versie ervan staat misschien in een back-up of in de versiegeschiedenis van je syncprogramma).</translation>
+    </message>
+    <message>
+        <source>The file %1 of this project does not name both keys of the project. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Het bestand %1 van dit project noemt niet beide sleutels van het project. Er is niets gewijzigd en er wordt geen back-up gemaakt totdat het terug is (een eerdere versie ervan staat misschien in een back-up of in de versiegeschiedenis van je syncprogramma).</translation>
+    </message>
+    <message>
+        <source>The project file of this project is encrypted, but its file %1 is missing. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Het projectbestand van dit project is versleuteld, maar het bestand %1 ontbreekt. Er is niets gewijzigd en er wordt geen back-up gemaakt totdat het terug is (een eerdere versie ervan staat misschien in een back-up of in de versiegeschiedenis van je syncprogramma).</translation>
+    </message>
+    <message>
+        <source>The backups of an encrypted project are always encrypted.</source>
+        <translation>De back-ups van een versleuteld project zijn altijd versleuteld.</translation>
+    </message>
+    <message>
+        <source>The backups of an encrypted project are always encrypted, to the project&apos;s keys.</source>
+        <translation>De back-ups van een versleuteld project zijn altijd versleuteld, met de sleutels van het project.</translation>
+    </message>
+    <message>
+        <source>A project in Scrivener format cannot be encrypted: Scrivener cannot read encrypted files. Its backups can be encrypted.</source>
+        <translation>Een project in Scrivener-formaat kan niet worden versleuteld: Scrivener kan versleutelde bestanden niet lezen. De back-ups ervan kunnen wel worden versleuteld.</translation>
+    </message>
+    <message>
+        <source>Another computer or another Quillbinder window has this project open. Close it there first: its saves would otherwise reach the project&apos;s folder in the old way while its files are converted.</source>
+        <translation>Een andere computer of een ander Quillbinder-venster heeft dit project geopend. Sluit het daar eerst: anders komen de opslagen ervan op de oude manier in de map van het project terwijl de bestanden worden omgezet.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted. Enter the passphrase of your key to open it.</source>
+        <translation>Dit project is versleuteld. Voer de wachtzin van je sleutel in om het te openen.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted to keys whose secret part is not on this device:
+
+%1 (your key)
+%2 (the recovery key)
+
+Import your key on this device to open the project here. Nothing in the project was changed.</source>
+        <translation>Dit project is versleuteld met sleutels waarvan het geheime deel niet op dit apparaat staat:
+
+%1 (je sleutel)
+%2 (de herstelsleutel)
+
+Importeer je sleutel op dit apparaat om het project hier te openen. Er is niets in het project gewijzigd.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, and this build of Quillbinder has no encryption. Nothing in the project was changed.</source>
+        <translation>Dit project is versleuteld en deze build van Quillbinder heeft geen versleuteling. Er is niets in het project gewijzigd.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted to two keys, and the public part of %1 is not on this device, so nothing could be saved in it here. Import it (the file recovery-key-public.asc or my-key-public.asc of your keys folder) to open the project here. Nothing in the project was changed.</source>
+        <translation>Dit project is versleuteld met twee sleutels en het openbare deel van %1 staat niet op dit apparaat, dus er kon hier niets in worden opgeslagen. Importeer het (het bestand recovery-key-public.asc of my-key-public.asc in je sleutelmap) om het project hier te openen. Er is niets in het project gewijzigd.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::crypto::keyfolder</name>
+    <message>
+        <source>The file %1 could not be written.</source>
+        <translation>Het bestand %1 kon niet worden geschreven.</translation>
+    </message>
+    <message>
+        <source>Choose a folder first.</source>
+        <translation>Kies eerst een map.</translation>
+    </message>
+    <message>
+        <source>This is a project&apos;s folder. Keys must not be kept with the files they lock. Choose another place, for example a USB stick.</source>
+        <translation>Dit is de map van een project. Sleutels mogen niet worden bewaard bij de bestanden die ze vergrendelen. Kies een andere plek, bijvoorbeeld een USB-stick.</translation>
+    </message>
+    <message>
+        <source>This is the backup folder. Keys must not be kept with the backups they open. Choose another place, for example a USB stick.</source>
+        <translation>Dit is de back-upmap. Sleutels mogen niet worden bewaard bij de back-ups die ze openen. Kies een andere plek, bijvoorbeeld een USB-stick.</translation>
+    </message>
+    <message>
+        <source>This folder belongs to %1, which copies it to other computers or to the internet. Choose another place, for example a USB stick.</source>
+        <translation>Deze map hoort bij %1, dat hem naar andere computers of naar internet kopieert. Kies een andere plek, bijvoorbeeld een USB-stick.</translation>
+    </message>
+    <message>
+        <source>QUILLBINDER KEYS</source>
+        <translation>QUILLBINDER-SLEUTELS</translation>
+    </message>
+    <message>
+        <source>Made by Quillbinder on %1. This folder holds the two keys that lock your encrypted Quillbinder projects and backups. There is no password and no secret written in this file.</source>
+        <translation>Gemaakt door Quillbinder op %1. Deze map bevat de twee sleutels die je versleutelde Quillbinder-projecten en -back-ups vergrendelen. In dit bestand staat geen wachtwoord en geen geheim.</translation>
+    </message>
+    <message>
+        <source>The files:</source>
+        <translation>De bestanden:</translation>
+    </message>
+    <message>
+        <source>my-key-secret.asc: your key. It is locked by your passphrase. With this file and the passphrase you can open your encrypted files.</source>
+        <translation>my-key-secret.asc: je sleutel. Hij is vergrendeld met je wachtzin. Met dit bestand en de wachtzin kun je je versleutelde bestanden openen.</translation>
+    </message>
+    <message>
+        <source>my-key-public.asc: the public part of your key. It can only lock files, never open them. It is not secret.</source>
+        <translation>my-key-public.asc: het openbare deel van je sleutel. Het kan bestanden alleen vergrendelen, nooit openen. Het is niet geheim.</translation>
+    </message>
+    <message>
+        <source>recovery-key-secret.asc: the recovery key, locked by its own passphrase. The recovery passphrase was shown once on the screen and was not saved anywhere: it is only on the paper you wrote it on.</source>
+        <translation>recovery-key-secret.asc: de herstelsleutel, vergrendeld met zijn eigen wachtzin. De herstelwachtzin is één keer op het scherm getoond en nergens opgeslagen: hij staat alleen op het papier waarop je hem hebt geschreven.</translation>
+    </message>
+    <message>
+        <source>The secret part of the recovery key is not in this folder: it is only in the folder that was made when the keys were created, and its passphrase is only on paper.</source>
+        <translation>Het geheime deel van de herstelsleutel staat niet in deze map: het staat alleen in de map die is gemaakt toen de sleutels werden aangemaakt, en de wachtzin ervan staat alleen op papier.</translation>
+    </message>
+    <message>
+        <source>recovery-key-public.asc: the public part of the recovery key. It is not secret.</source>
+        <translation>recovery-key-public.asc: het openbare deel van de herstelsleutel. Het is niet geheim.</translation>
+    </message>
+    <message>
+        <source>Where to keep this folder: on a USB stick or another drive that stays away from your computer, in a safe place. Do not keep it in a project folder, in a backup folder or in a folder that a sync program (OneDrive, Dropbox, Nextcloud, Google Drive, iCloud and others) copies. Keep the paper with the recovery passphrase in another place than the stick: the stick alone or the paper alone opens nothing.</source>
+        <translation>Waar je deze map bewaart: op een USB-stick of een andere schijf die je op een veilige plek bij je computer vandaan houdt. Bewaar hem niet in een projectmap, in een back-upmap of in een map die een syncprogramma (OneDrive, Dropbox, Nextcloud, Google Drive, iCloud en andere) kopieert. Bewaar het papier met de herstelwachtzin op een andere plek dan de stick: de stick alleen of het papier alleen opent niets.</translation>
+    </message>
+    <message>
+        <source>If you lose your key and the recovery key, or the passphrases for both, your encrypted text is gone. Nobody can get it back, not even the makers of Quillbinder.</source>
+        <translation>Als je je sleutel en de herstelsleutel kwijtraakt, of de wachtzinnen van allebei, is je versleutelde tekst voorgoed weg. Niemand kan hem terughalen, zelfs de makers van Quillbinder niet.</translation>
+    </message>
+    <message>
+        <source>Opening your files without Quillbinder: the files are standard OpenPGP files, so Kleopatra, Gpg4win (Windows) and GnuPG (the gpg command) open them. A backup is a file named like &lt;project&gt;.zip.gpg: it is a ZIP file locked by your key.</source>
+        <translation>Je bestanden openen zonder Quillbinder: de bestanden zijn standaard OpenPGP-bestanden, dus Kleopatra, Gpg4win (Windows) en GnuPG (het commando gpg) openen ze. Een back-up is een bestand met een naam als &lt;project&gt;.zip.gpg: het is een ZIP-bestand dat met je sleutel is vergrendeld.</translation>
+    </message>
+    <message>
+        <source>With Kleopatra or Gpg4win: choose File &gt; Import, pick my-key-secret.asc (or recovery-key-secret.asc), then choose File &gt; Decrypt/Verify, pick the .zip.gpg file and type the passphrase. You get a .zip file, which you open like any ZIP file.</source>
+        <translation>Met Kleopatra of Gpg4win: kies Bestand &gt; Importeren, selecteer my-key-secret.asc (of recovery-key-secret.asc), kies dan Bestand &gt; Ontsleutelen/verifiëren, selecteer het .zip.gpg-bestand en typ de wachtzin. Je krijgt een .zip-bestand, dat je opent zoals elk ZIP-bestand.</translation>
+    </message>
+    <message>
+        <source>With gpg on the command line: gpg --import my-key-secret.asc, then gpg --output backup.zip --decrypt backup.zip.gpg (gpg asks for the passphrase), then unzip backup.zip. For the recovery key use recovery-key-secret.asc and the recovery passphrase.</source>
+        <translation>Met gpg op de opdrachtregel: gpg --import my-key-secret.asc, daarna gpg --output backup.zip --decrypt backup.zip.gpg (gpg vraagt om de wachtzin), daarna unzip backup.zip. Gebruik voor de herstelsleutel recovery-key-secret.asc en de herstelwachtzin.</translation>
+    </message>
+    <message>
+        <source>On another computer or phone: in Quillbinder choose File &gt; Options &gt; Encryption &gt; Import Keys, pick this folder and type your passphrase once. Quillbinder takes your key and the public part of the recovery key; the recovery key&apos;s secret part stays on the stick.</source>
+        <translation>Op een andere computer of telefoon: kies in Quillbinder Bestand &gt; Opties &gt; Versleuteling &gt; Sleutels importeren, kies deze map en typ je wachtzin één keer. Quillbinder neemt je sleutel en het openbare deel van de herstelsleutel over; het geheime deel van de herstelsleutel blijft op de stick.</translation>
+    </message>
+    <message>
+        <source>Fingerprints (to check that a key is the right one):</source>
+        <translation>Vingerafdrukken (om te controleren of een sleutel de juiste is):</translation>
+    </message>
+    <message>
+        <source>Your key: %1</source>
+        <translation>Je sleutel: %1</translation>
+    </message>
+    <message>
+        <source>Recovery key: %1</source>
+        <translation>Herstelsleutel: %1</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made.</source>
+        <translation>De map %1 kon niet worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>A key file is missing or empty.</source>
+        <translation>Een sleutelbestand ontbreekt of is leeg.</translation>
+    </message>
+    <message>
+        <source>A key file could not be read back.</source>
+        <translation>Een sleutelbestand kon niet worden teruggelezen.</translation>
+    </message>
+    <message>
+        <source>This folder has no %1. Choose the folder &quot;Quillbinder Keys ...&quot; that Create Keys wrote.</source>
+        <translation>Deze map heeft geen %1. Kies de map &quot;Quillbinder Keys ...&quot; die Sleutels maken heeft geschreven.</translation>
+    </message>
+    <message>
+        <source>The file %1 holds no usable key.</source>
+        <translation>Het bestand %1 bevat geen bruikbare sleutel.</translation>
+    </message>
+    <message>
+        <source>The folder has no %1: files cannot be locked for the recovery key until it is added.</source>
+        <translation>De map heeft geen %1: er kunnen geen bestanden voor de herstelsleutel worden vergrendeld totdat het is toegevoegd.</translation>
+    </message>
+    <message>
+        <source>This is the secret part of the recovery key. It is not your key and is not kept on a device: use your key&apos;s file (my-key-secret.asc) instead. Nothing was imported.</source>
+        <translation>Dit is het geheime deel van de herstelsleutel. Het is niet je sleutel en wordt niet op een apparaat bewaard: gebruik in plaats daarvan het bestand van je sleutel (my-key-secret.asc). Er is niets geïmporteerd.</translation>
     </message>
 </context>
 <context>
@@ -25019,7 +25487,7 @@ De tekst die je schrijft wordt hieronder verzameld.</translation>
         <translation>De bewaarde regels verwijderen</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>%Ln bestand kon niet worden verwijderd en staat nog op dit apparaat:</numerusform>
             <numerusform>%Ln bestanden konden niet worden verwijderd en staan nog op dit apparaat:</numerusform>
@@ -25350,6 +25818,33 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     </message>
 </context>
 <context>
+    <name>qb::livesync::AccessAskDialog</name>
+    <message>
+        <source>A Device Asks to Join</source>
+        <translation>Een apparaat vraagt om deel te nemen</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot;, a device paired with this one, asks to join a project that you share. Allow it?</source>
+        <translation>&quot;%1&quot;, een apparaat dat met dit apparaat is gekoppeld, vraagt om deel te nemen aan een project dat je deelt. Toestaan?</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Project</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Toestaan als bewerker</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Toestaan als lezer</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Weigeren</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::DraftsDialog</name>
     <message>
         <source>Recovery Drafts</source>
@@ -25421,6 +25916,22 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>Project</source>
         <translation>Project</translation>
+    </message>
+    <message>
+        <source>Invite...</source>
+        <translation>Uitnodigen...</translation>
+    </message>
+    <message>
+        <source>In This Network, as Editor...</source>
+        <translation>In dit netwerk, als bewerker...</translation>
+    </message>
+    <message>
+        <source>In This Network, as Reader...</source>
+        <translation>In dit netwerk, als lezer...</translation>
+    </message>
+    <message>
+        <source>Over the Internet...</source>
+        <translation>Via internet...</translation>
     </message>
     <message>
         <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
@@ -25605,6 +26116,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Sluiten</translation>
     </message>
     <message>
+        <source>Stop Asking</source>
+        <translation>Stoppen met vragen</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Het project wordt gekopieerd...</translation>
     </message>
@@ -25621,12 +26136,24 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Deelnemen aan het project is niet gelukt: %1</translation>
     </message>
     <message>
+        <source>Ask to Join</source>
+        <translation>Vragen om deel te nemen</translation>
+    </message>
+    <message>
+        <source>Asking at &quot;%1&quot;. Allow it there: Quillbinder shows the question on that device.</source>
+        <translation>Er wordt gevraagd bij &quot;%1&quot;. Sta het daar toe: Quillbinder toont de vraag op dat apparaat.</translation>
+    </message>
+    <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync staat uit. Zet het eerst aan in Bestand &gt; Opties &gt; Live Sync.</translation>
     </message>
     <message>
         <source>%1 (not reachable)</source>
         <translation>%1 (niet bereikbaar)</translation>
+    </message>
+    <message>
+        <source>Asks on that device to be let into one of its shared projects.</source>
+        <translation>Vraagt op dat apparaat om te worden toegelaten tot een van zijn gedeelde projecten.</translation>
     </message>
     <message>
         <source>Pair first</source>
@@ -25719,6 +26246,42 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>De host heeft dit apparaat niet binnengelaten.</translation>
     </message>
     <message>
+        <source>Nobody answered on the other device. Ask again when someone is there.</source>
+        <translation>Niemand antwoordde op het andere apparaat. Vraag het opnieuw wanneer er iemand is.</translation>
+    </message>
+    <message>
+        <source>The other device shares no project with which this one does not work already. Share the project there first.</source>
+        <translation>Het andere apparaat deelt geen project waarmee dit apparaat nog niet werkt. Deel het project eerst daar.</translation>
+    </message>
+    <message>
+        <source>The other device is asked already. Answer the question there.</source>
+        <translation>Het andere apparaat is al gevraagd. Beantwoord de vraag daar.</translation>
+    </message>
+    <message>
+        <source>The other device has an older version of Quillbinder that cannot be asked. Update Quillbinder on that device.</source>
+        <translation>Het andere apparaat heeft een oudere versie van Quillbinder waaraan dit niet gevraagd kan worden. Werk Quillbinder op dat apparaat bij.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device any more. Pair the two again.</source>
+        <translation>Het andere apparaat kent dit apparaat niet meer. Koppel de twee opnieuw.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke. Check that both devices are on and in the same network.</source>
+        <translation>De verbinding met het andere apparaat is verbroken. Controleer of beide apparaten aanstaan en in hetzelfde netwerk zitten.</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not start.</source>
+        <translation>Live Sync kon niet starten.</translation>
+    </message>
+    <message>
+        <source>Live Sync could not start: %1</source>
+        <translation>Live Sync kon niet starten: %1</translation>
+    </message>
+    <message>
         <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
         <translation>Het apparaat dat antwoordde, is niet het apparaat dat de uitnodiging maakte. Er is niets gekoppeld. Vraag de host om een nieuwe uitnodiging en controleer of de code van die persoon kwam.</translation>
     </message>
@@ -25764,6 +26327,14 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>Turn on Live Sync</source>
         <translation>Live Sync aanzetten</translation>
+    </message>
+    <message>
+        <source>It starts when you use it or open a shared project. Until then, other devices cannot reach it.</source>
+        <translation>Het start wanneer je het gebruikt of een gedeeld project opent. Tot die tijd kunnen andere apparaten het niet bereiken.</translation>
+    </message>
+    <message>
+        <source>Start Now</source>
+        <translation>Nu starten</translation>
     </message>
     <message>
         <source>This device&apos;s name:</source>
@@ -25944,6 +26515,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
     <message>
         <source>Turn on Live Sync first.</source>
         <translation>Zet eerst Live Sync aan.</translation>
+    </message>
+    <message>
+        <source>On, and not connected yet: Live Sync has not started.</source>
+        <translation>Aan, en nog niet verbonden: Live Sync is niet gestart.</translation>
     </message>
     <message>
         <source>Off.</source>
@@ -26206,6 +26781,10 @@ Status: %3</translation>
         </translation>
     </message>
     <message>
+        <source>It starts when you open a shared project or use it.</source>
+        <translation>Het start wanneer je een gedeeld project opent of gebruikt.</translation>
+    </message>
+    <message>
         <source>Leave</source>
         <translation>Verlaten</translation>
     </message>
@@ -26331,6 +26910,18 @@ Status: %3</translation>
     <message>
         <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
         <translation>Dit apparaat kan nu niet worden gevonden. Druk op Dit apparaat vindbaar maken, of verbind via adres.</translation>
+    </message>
+    <message>
+        <source>The other device has access to &quot;%1&quot; now. There, choose Join a Project... in the Live Sync menu.</source>
+        <translation>Het andere apparaat heeft nu toegang tot “%1”. Kies daar Deelnemen aan een project... in het menu Live Sync.</translation>
+    </message>
+    <message>
+        <source>The device you pair now gets access to &quot;%1&quot; as a reader. Open Pair a Device... on it too.</source>
+        <translation>Het apparaat dat je nu koppelt, krijgt als lezer toegang tot “%1”. Open daar ook Een apparaat koppelen...</translation>
+    </message>
+    <message>
+        <source>The device you pair now gets access to &quot;%1&quot; as an editor. Open Pair a Device... on it too.</source>
+        <translation>Het apparaat dat je nu koppelt, krijgt als bewerker toegang tot “%1”. Open daar ook Een apparaat koppelen...</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
@@ -26495,12 +27086,28 @@ Status: %3</translation>
 <context>
     <name>qb::livesync::WalletPassphraseDialog</name>
     <message>
+        <source>Choose a Quillbinder PIN</source>
+        <translation>Kies een Quillbinder-PIN</translation>
+    </message>
+    <message>
+        <source>Quillbinder PIN</source>
+        <translation>Quillbinder-PIN</translation>
+    </message>
+    <message>
         <source>Create the Quillbinder Wallet</source>
         <translation>De Quillbinder-wallet maken</translation>
     </message>
     <message>
         <source>Unlock the Quillbinder Wallet</source>
         <translation>De Quillbinder-wallet ontgrendelen</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of at least %1 characters, with at least one letter. Quillbinder asks for it once each time you start it, when it first needs a saved password or key. The PIN is saved nowhere.</source>
+        <translation>Kies een PIN van minstens %1 tekens, met minstens één letter. Quillbinder vraagt er eenmaal per start om, wanneer het voor het eerst een opgeslagen wachtwoord of sleutel nodig heeft. De PIN wordt nergens opgeslagen.</translation>
+    </message>
+    <message>
+        <source>Quillbinder needs a saved password or key. Type your PIN.</source>
+        <translation>Quillbinder heeft een opgeslagen wachtwoord of sleutel nodig. Typ je PIN.</translation>
     </message>
     <message>
         <source>This device has no system key store, so Quillbinder keeps its keys in its own wallet, a file locked with a master passphrase. Choose the passphrase now; it is asked once each time you start Quillbinder. It is never stored, and nobody can recover it for you: if you lose it, the keys in the wallet are lost.</source>
@@ -26515,8 +27122,36 @@ Status: %3</translation>
         <translation>Wachtzin:</translation>
     </message>
     <message>
+        <source>PIN:</source>
+        <translation>PIN:</translation>
+    </message>
+    <message>
         <source>Once more:</source>
         <translation>Nogmaals:</translation>
+    </message>
+    <message>
+        <source>Forgot PIN...</source>
+        <translation>PIN vergeten...</translation>
+    </message>
+    <message>
+        <source>That is not the PIN. Try again.</source>
+        <translation>Dat is niet de PIN. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>That is not the passphrase. Try again.</source>
+        <translation>Dat is niet de wachtzin. Probeer het opnieuw.</translation>
+    </message>
+    <message>
+        <source>Forgot PIN</source>
+        <translation>PIN vergeten</translation>
+    </message>
+    <message>
+        <source>Without the PIN, nobody can open the saved passwords and keys. Quillbinder can start again without them: it asks for the passphrase of your encrypted projects once more, and your other Live Sync devices have to be paired with this one again. Your projects are not changed. Continue?</source>
+        <translation>Zonder de PIN kan niemand de opgeslagen wachtwoorden en sleutels openen. Quillbinder kan opnieuw beginnen zonder deze: het vraagt opnieuw om de wachtzin van je versleutelde projecten, en je andere Live Sync-apparaten moeten opnieuw met dit apparaat worden gekoppeld. Je projecten worden niet gewijzigd. Doorgaan?</translation>
+    </message>
+    <message>
+        <source>Start Again</source>
+        <translation>Opnieuw beginnen</translation>
     </message>
     <message>
         <source>The two entries are not the same.</source>
@@ -26525,6 +27160,10 @@ Status: %3</translation>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Deze wachtzin wordt geaccepteerd.</translation>
+    </message>
+    <message>
+        <source>This PIN is accepted.</source>
+        <translation>Deze PIN wordt geaccepteerd.</translation>
     </message>
 </context>
 <context>
@@ -26746,6 +27385,10 @@ Status: %3</translation>
         <translation>%1 leest voor: Qwen3-TTS heeft een videokaart met genoeg vrij geheugen nodig.</translation>
     </message>
     <message>
+        <source>The voice model is still busy with an earlier text. Choose another voice model, or start Quillbinder again.</source>
+        <translation>Het stemmodel is nog bezig met een eerdere tekst. Kies een ander stemmodel, of start Quillbinder opnieuw.</translation>
+    </message>
+    <message>
         <source>%1 The other model could not be loaded either: %2</source>
         <translation>%1 Het andere model kon ook niet worden geladen: %2</translation>
     </message>
@@ -26934,6 +27577,14 @@ Status: %3</translation>
     <message>
         <source>Device:</source>
         <translation>Apparaat:</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>Ends the speed test</source>
+        <translation>Beëindigt de snelheidstest</translation>
     </message>
     <message>
         <source>Model speed:</source>
@@ -27212,6 +27863,10 @@ Status: %3</translation>
         <translation>Sneller dan realtime (%1 seconden werk voor één seconde geluid).</translation>
     </message>
     <message>
+        <source>Measured on: %1.</source>
+        <translation>Gemeten op: %1.</translation>
+    </message>
+    <message>
         <source>The speed test failed: %1</source>
         <translation>De snelheidstest is mislukt: %1</translation>
     </message>
@@ -27222,6 +27877,14 @@ Status: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
+    <message>
+        <source>it was stopped after %1 seconds. This model is much slower than real time on this device.</source>
+        <translation>het is gestopt na %1 seconden. Dit model is op dit apparaat veel langzamer dan realtime.</translation>
+    </message>
+    <message>
+        <source>the model was not loaded after %1 seconds.</source>
+        <translation>het model was na %1 seconden niet geladen.</translation>
+    </message>
     <message>
         <source>Read Aloud is busy.</source>
         <translation>Voorlezen is bezig.</translation>
@@ -27248,6 +27911,53 @@ Status: %3</translation>
     <message>
         <source>Untitled</source>
         <translation>Naamloos</translation>
+    </message>
+</context>
+<context>
+    <name>qb::secretplace::Box</name>
+    <message>
+        <source>Where This Device Keeps Passwords and Keys</source>
+        <translation>Waar dit apparaat wachtwoorden en sleutels bewaart</translation>
+    </message>
+    <message>
+        <source>Change PIN...</source>
+        <translation>PIN wijzigen...</translation>
+    </message>
+    <message>
+        <source>Your saved passwords and keys are kept under the PIN now.</source>
+        <translation>Je opgeslagen wachtwoorden en sleutels worden nu onder de PIN bewaard.</translation>
+    </message>
+    <message>
+        <source>Your saved passwords and keys are kept in the system&apos;s key store now.</source>
+        <translation>Je opgeslagen wachtwoorden en sleutels worden nu in de sleutelopslag van het systeem bewaard.</translation>
+    </message>
+    <message>
+        <source>Change PIN</source>
+        <translation>PIN wijzigen</translation>
+    </message>
+    <message>
+        <source>PIN until now:</source>
+        <translation>Huidige PIN:</translation>
+    </message>
+    <message>
+        <source>New PIN:</source>
+        <translation>Nieuwe PIN:</translation>
+    </message>
+    <message>
+        <source>Once more:</source>
+        <translation>Nogmaals:</translation>
+    </message>
+    <message>
+        <source>The two entries are not the same.</source>
+        <translation>De twee invoeren zijn niet gelijk.</translation>
+    </message>
+    <message>
+        <source>That is not the PIN.</source>
+        <translation>Dat is niet de PIN.</translation>
+    </message>
+    <message>
+        <source>The PIN is changed.</source>
+        <translation>De PIN is gewijzigd.</translation>
     </message>
 </context>
 <context>
@@ -27586,6 +28296,79 @@ Status: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::ui::ProjectCrypto</name>
+    <message>
+        <source>Import Keys...</source>
+        <translation>Sleutels importeren...</translation>
+    </message>
+    <message>
+        <source>Key: %1
+%2</source>
+        <translation>Sleutel: %1
+%2</translation>
+    </message>
+    <message>
+        <source>Passphrase</source>
+        <translation>Wachtzin</translation>
+    </message>
+    <message>
+        <source>Quillbinder keeps the passphrase in the key store of this device (%1), so that it is asked for only once.</source>
+        <translation>Quillbinder bewaart de wachtzin in de sleutelopslag van dit apparaat (%1), zodat er maar één keer om wordt gevraagd.</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Ontgrendelen</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted. Enter the passphrase of your key to decrypt it.</source>
+        <translation>%1 is versleuteld. Voer de wachtzin van je sleutel in om het te ontsleutelen.</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted to keys whose secret part is not on this device (key ids %2). Import your key on this device to decrypt it. Nothing was changed.</source>
+        <translation>%1 is versleuteld voor sleutels waarvan het geheime deel niet op dit apparaat staat (sleutel-id&apos;s %2). Importeer je sleutel op dit apparaat om het te ontsleutelen. Er is niets gewijzigd.</translation>
+    </message>
+    <message>
+        <source>Encrypting the project&apos;s files...</source>
+        <translation>De bestanden van het project worden versleuteld...</translation>
+    </message>
+    <message>
+        <source>Decrypting the project&apos;s files...</source>
+        <translation>De bestanden van het project worden ontsleuteld...</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <source>Encrypt Project</source>
+        <translation>Project versleutelen</translation>
+    </message>
+    <message>
+        <source>Decrypt Project</source>
+        <translation>Project ontsleutelen</translation>
+    </message>
+    <message>
+        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <translation>Het project heeft de sleutel van de schrijver en de herstelsleutel nodig.</translation>
+    </message>
+    <message>
+        <source>The project could not be closed, so its files were not converted.</source>
+        <translation>Het project kon niet worden gesloten, dus de bestanden zijn niet geconverteerd.</translation>
+    </message>
+    <message>
+        <source>Waiting for the key store</source>
+        <translation>Wachten op de sleutelopslag</translation>
+    </message>
+    <message>
+        <source>Quillbinder is waiting for the system&apos;s key store (%1). It may be asking for the password of your wallet or keyring in a window of its own.</source>
+        <translation>Quillbinder wacht op de sleutelopslag van het systeem (%1). Misschien vraagt die in een eigen venster om het wachtwoord van je wallet of sleutelhanger.</translation>
+    </message>
+    <message>
+        <source>Stop waiting</source>
+        <translation>Niet meer wachten</translation>
+    </message>
+</context>
+<context>
     <name>qb::undonames</name>
     <message>
         <source>Change</source>
@@ -27602,6 +28385,25 @@ Status: %3</translation>
     <message>
         <source>Delete</source>
         <translation>Verwijderen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::vault</name>
+    <message>
+        <source>%1: the encryption failed (a test&apos;s switch)</source>
+        <translation>%1: de versleuteling is mislukt (een schakelaar van een test)</translation>
+    </message>
+    <message>
+        <source>%1 could not be encrypted: %2</source>
+        <translation>%1 kon niet worden versleuteld: %2</translation>
+    </message>
+    <message>
+        <source>only %1 of %2 bytes could be read</source>
+        <translation>slechts %1 van %2 bytes kon worden gelezen</translation>
+    </message>
+    <message>
+        <source>There is no private folder for the decrypted copy.</source>
+        <translation>Er is geen privémap voor de ontsleutelde kopie.</translation>
     </message>
 </context>
 <context>
@@ -27657,6 +28459,46 @@ Status: %3</translation>
     <message>
         <source>The server&apos;s secret could not be kept in the key store: %1</source>
         <translation>Het geheim van de server kon niet in de sleutelopslag worden bewaard: %1</translation>
+    </message>
+    <message>
+        <source>The part &quot;Live Sync over the Internet&quot; is not installed or switched off (Add-on Manager).</source>
+        <translation>Het onderdeel “Live Sync via internet” is niet geïnstalleerd of uitgeschakeld (Add-onbeheer).</translation>
+    </message>
+    <message>
+        <source>The library of Live Sync over the internet could not be loaded: %1</source>
+        <translation>De bibliotheek van Live Sync via internet kon niet worden geladen: %1</translation>
+    </message>
+    <message>
+        <source>The library of Live Sync over the internet is older than this version of Quillbinder needs.</source>
+        <translation>De bibliotheek van Live Sync via internet is ouder dan deze versie van Quillbinder nodig heeft.</translation>
+    </message>
+    <message>
+        <source>The internet key of Live Sync in the key store is damaged.</source>
+        <translation>De internetsleutel van Live Sync in de sleutelopslag is beschadigd.</translation>
+    </message>
+    <message>
+        <source>The key store does not answer.</source>
+        <translation>De sleutelopslag antwoordt niet.</translation>
+    </message>
+    <message>
+        <source>No new internet key could be made.</source>
+        <translation>Er kon geen nieuwe internetsleutel worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>The internet key of Live Sync cannot be kept in the key store.</source>
+        <translation>De internetsleutel van Live Sync kan niet in de sleutelopslag worden bewaard.</translation>
+    </message>
+    <message>
+        <source>The internet key is missing.</source>
+        <translation>De internetsleutel ontbreekt.</translation>
+    </message>
+    <message>
+        <source>The sync server&apos;s address or its key fingerprint is not valid.</source>
+        <translation>Het adres van de syncserver of de sleutelvingerafdruk ervan is niet geldig.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet could not start: %1</source>
+        <translation>Live Sync via internet kon niet starten: %1</translation>
     </message>
 </context>
 <context>

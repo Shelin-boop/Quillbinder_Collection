@@ -31,6 +31,13 @@ constexpr int kMinimumLength = 12;
 constexpr double kMinimumBits = 50.0;
 Strength check(const QString &passphrase);
 
+// 0.103.0 (item 212): the PIN of the saved secrets (Wallet.h): shorter than a passphrase, since it is typed often and the file it locks
+// lies on this device; but not so short that whoever copies the file can try all there are: at least 8 characters with a letter among
+// them, not one of the words everyone tries first, and not the same few characters over and over.
+constexpr int kMinimumPin = 8;
+constexpr double kMinimumPinBits = 24.0;
+Strength checkPin(const QString &pin);
+
 } // namespace passphrase
 } // namespace crypto
 } // namespace qb

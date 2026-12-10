@@ -107,7 +107,15 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     m_speed = new QLabel(box);
     m_speed->setObjectName(QStringLiteral("raSpeed"));
     m_speed->setWordWrap(true);
-    f2->addRow(tr("Model speed:"), m_speed);
+    m_speedCancel = new QPushButton(tr("Cancel"), box);
+    m_speedCancel->setObjectName(QStringLiteral("raSpeedCancel"));
+    m_speedCancel->setToolTip(tr("Ends the speed test"));
+    m_speedCancel->hide();
+    connect(m_speedCancel, &QPushButton::clicked, this, [] { Session::shared().cancelMeasure(); });
+    auto *speedRow = new QHBoxLayout;
+    speedRow->addWidget(m_speed, 1);
+    speedRow->addWidget(m_speedCancel, 0, Qt::AlignTop);
+    f2->addRow(tr("Model speed:"), speedRow);
     m_state = new QLabel(box);
     m_state->setObjectName(QStringLiteral("raState"));
     m_state->setWordWrap(true);
@@ -359,8 +367,13 @@ void ReadAloudPage::fill()
         m_state->setText(tr("The engine is not installed yet: install it above, then the model."));
     else if (checking)
         m_state->setText(tr("Checking the AI engine ..."));
-    else if (!resolveModel(now, devices, true))
-        m_state->setText(tr("The model is not installed yet: download it above."));
+    else if (!resolveModel(now, devices, true)) {
+        // (a small voice can be here while its engine is not: the line names the part that is missing)
+        const ai::CatalogModel *m = resolveModel(now, devices, false);
+        QString why;
+        const bool engineMissing = m && isSmallVoice(m) && ai::isInstalled(*m) && !smallVoiceUsable(m, &why);
+        m_state->setText(engineMissing ? why : tr("The model is not installed yet: download it above."));
+    }
     else
         m_state->setText(tr("Ready: press Play on the Read Aloud toolbar."));
     m_form->setEngineChoice(engineKeyOf(m_keep.engine));
@@ -634,6 +647,7 @@ void ReadAloudPage::showSpeed()
     const Settings s = shown();
     ai::Engine &e = ai::Engine::instance();
     const ai::CatalogModel *m = resolveModel(s, e.knownDevices(), true);
+    m_speedCancel->setVisible(m && !m_measuring.isEmpty());
     if (!m) {
         m_speed->setText(tr("Not measured: no model is installed."));
         return;
@@ -651,6 +665,9 @@ void ReadAloudPage::showSpeed()
                              .arg(QString::number(r, 'f', 1)));
     else
         m_speed->setText(tr("Faster than real time (%1 seconds of work for one second of sound).").arg(QString::number(r, 'f', 2)));
+    // 0.103.0 (item 215): where it ran, since Automatic may have taken the processor
+    if (const QString on = measuredOn(m->id, speedDeviceOf(m, s.device)); r > 0 && !on.isEmpty())
+        m_speed->setText(m_speed->text() + QLatin1Char(' ') + tr("Measured on: %1.").arg(on));
 }
 
 void ReadAloudPage::measure()

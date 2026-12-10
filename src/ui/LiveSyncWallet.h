@@ -20,10 +20,14 @@ public:
     explicit WalletPassphraseDialog(bool creating, QWidget *parent = nullptr);
     QString passphrase() const;
     bool creating() const { return m_creating; }
+    // 0.103.0 (item 212): the wallet under a PIN of the writer's (else: the wallet of a device without a key store, under a passphrase)
+    static bool forPin();
 
 private:
     void update();
+    void forget();
     bool m_creating;
+    bool m_pin;
     QLineEdit *m_one = nullptr;
     QLineEdit *m_two = nullptr;
     QLabel *m_strength = nullptr;

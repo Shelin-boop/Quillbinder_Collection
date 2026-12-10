@@ -857,6 +857,9 @@ int main(int argc, char **argv)
         // each text read in English for 0, 1, 2 and 5: <before><n> <word><after>
         const Case cases[] = {
             {"qb::OptionsDialog", "%Ln more pair(s) below it too.", "", "more pair", "more pairs", " below it too."},
+            // 0.103.0 (item 203): the verb follows the number as well
+            {"LiveSync", "%n other device(s) (is|are) connected now.", "", "other device is", "other devices are", " connected now."},
+            {"LiveSync", "%n change(s) (is|are) not confirmed yet.", "", "change is", "changes are", " not confirmed yet."},
             {"qb::BinderModel", "%Ln word(s)", "", "word", "words", ""},
             {"qb::TargetsDialog", "%Ln word(s) in the Draft", "", "word", "words", " in the Draft"},
             {"qb::TargetsDialog", "%Ln character(s) in the Draft", "", "character", "characters", " in the Draft"},
@@ -881,8 +884,10 @@ int main(int argc, char **argv)
         check(wrong.isEmpty(), QStringLiteral("texts with a number: 0, 1, 2 and 5 read right in English (%1 texts)").arg(sizeof(cases) / sizeof(cases[0])),
               wrong.join(QLatin1String("; ")));
         check(language::englishPlural(QStringLiteral("%n file(s) and %n copy(ies)"), 1) == QLatin1String("%n file and %n copy(ies)")
-                  && language::englishPlural(QStringLiteral("%Ln match(es)"), 3) == QLatin1String("%Ln matches"),
-              QStringLiteral("the English plural helper: (s), (es) and (y|ies)"));
+                  && language::englishPlural(QStringLiteral("%Ln match(es)"), 3) == QLatin1String("%Ln matches")
+                  && language::englishPlural(QStringLiteral("%n entr(y|ies) (was|were) read; (it gets its|they get their) icon"), 1) == QLatin1String("%n entry was read; it gets its icon")
+                  && language::englishPlural(QStringLiteral("%n entr(y|ies) (was|were) read; (it gets its|they get their) icon"), 0) == QLatin1String("%n entries were read; they get their icon"),
+              QStringLiteral("the English plural helper: (s), (es), (y|ies) and (is|are)"));
         // the pieces are gone from the source (a unit word put after a number, a number put into a sentence)
         const QString root = QStringLiteral(QB_TEST_SOURCE_DIR "/../");
         auto source = [&](const char *rel) {

@@ -295,7 +295,7 @@ HandwritingPage::HandwritingPage(QWidget *parent) : QWidget(parent)
         // item 189: what could not be deleted is named, never passed over
         if (!left.isEmpty())
             QMessageBox::warning(window(), tr("Delete the Kept Lines"),
-                                 tr("%Ln file(s) could not be deleted and are still on this device:", nullptr, int(left.size()))
+                                 tr("%Ln file(s) could not be deleted and (is|are) still on this device:", nullptr, int(left.size()))
                                      + QLatin1Char('\n') + left.mid(0, 10).join(QLatin1Char('\n')));
     });
     lay->addWidget(lg);

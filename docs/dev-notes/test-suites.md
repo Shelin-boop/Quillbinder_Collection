@@ -1137,3 +1137,11 @@ of every length come back, and no core file is written while it is unlocked (LIV
 ## v0100r (0.100.0, audit fixes: the parts of the program, the dictionary downloads)
 
 `qb_v0100r_tests` (a window; packages made with `tools/make-package.py`; a local HTTP server that answers with more than a dictionary's size; `QB_REQUIRE_SIGNED` for the refusal of an unsigned package with a part's id): BUILTIN-11 and -1 (the set of the running version in either direction, the AppImage's pre-run fills in only, a newer folder follows another one, minApp at load), BUILTIN-10 (refusal, "replaces a part" note, a copy without the mark is no part and never keeps the real part out), BUILTIN-3 (only parts, named by their id), BUILTIN-4 (damaged file, Repair Parts, a failing part tried at the next start and then left), BUILTIN-12 (packed copies), BUILTIN-8 (the notice), BUILTIN-7 and -6 (switched-off dictionary, size limit with and without a Content-Length). The lock (BUILTIN-9) and the signed-list check of an update's folder (BUILTIN-3) need a real program update and are not run here; BUILTIN-5 was fixed by MODELS-6. `xvfb-run -a build/tests/qb_v0100r_tests /tmp/shots`.
+
+## v0103a (0.103.0: the saved secrets' place, the wait for the key store, the options' window)
+
+`qb_v0103a_tests` (a window; seconds): what a PIN must be; the first question; moving the secrets under a PIN and back (canceled, a wrong PIN, a
+damaged file, a store that takes only a part of them, nothing in plain in any file of the program's folders); the PIN's windows (two callers at
+once, Cancel, Forgot PIN); the note of the wait for the key store is no window; the options' row of points and the scroll bars (items 209, 210).
+The PIN's parts are skipped in a build without the wallet. Elsewhere: `ls5` part `asking` (Ask to Join over real links), `ls7` (its windows),
+`v0100s` (the speed test and the readings, the voices' order), `v0990n` (the device changed while a model is loaded).

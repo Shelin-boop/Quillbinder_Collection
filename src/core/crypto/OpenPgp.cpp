@@ -46,33 +46,33 @@ QString errorText(Error error)
     case Error::None:
         return QString();
     case Error::Unavailable:
-        return say("This build of Quillbinder has no encryption.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "This build of Quillbinder has no encryption."));
     case Error::WrongPassphrase:
-        return say("The passphrase is not right.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The passphrase is not right."));
     case Error::Locked:
-        return say("The key is locked: enter its passphrase first.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The key is locked: enter its passphrase first."));
     case Error::NoSecretKey:
-        return say("The file is encrypted to a key whose secret part is not on this device.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The file is encrypted to a key whose secret part is not on this device."));
     case Error::Damaged:
-        return say("The file is damaged or was changed after it was encrypted.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The file is damaged or was changed after it was encrypted."));
     case Error::Unprotected:
-        return say("The file was encrypted without an integrity check (an old kind of OpenPGP file) and is not opened.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The file was encrypted without an integrity check (an old kind of OpenPGP file) and is not opened."));
     case Error::ForeignKey:
-        return say("Quillbinder uses only OpenPGP keys of version 4 on Curve25519 (Ed25519 and Cv25519).");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "Quillbinder uses only OpenPGP keys of version 4 on Curve25519 (Ed25519 and Cv25519)."));
     case Error::NotAKey:
-        return say("The file holds no OpenPGP key.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The file holds no OpenPGP key."));
     case Error::UnknownKey:
-        return say("The key is not in Quillbinder's key ring.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The key is not in Quillbinder's key ring."));
     case Error::NoRecipient:
-        return say("There is no key to encrypt to.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "There is no key to encrypt to."));
     case Error::TooLarge:
-        return say("The decrypted text would be too large.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The decrypted text would be too large."));
     case Error::Io:
-        return say("The file could not be read or written.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The file could not be read or written."));
     case Error::Failed:
         break;
     }
-    return say("The encryption failed.");
+    return say(QT_TRANSLATE_NOOP("qb::crypto", "The encryption failed."));
 }
 
 QString groupedFingerprint(const QString &fingerprint)
@@ -344,14 +344,14 @@ QString algorithmName(int algorithm)
 QString packetRefusal(const KeyPacket &k)
 {
     if (k.version == 5 || k.version == 6)
-        return say("It is a key of version %1 (Quillbinder uses keys of version 4).").arg(k.version);
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "It is a key of version %1 (Quillbinder uses keys of version 4).")).arg(k.version);
     if (k.version != 4)
-        return say("It is a key of version %1 (Quillbinder uses keys of version 4).").arg(k.version);
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "It is a key of version %1 (Quillbinder uses keys of version 4).")).arg(k.version);
     if (k.algorithm == 18 || k.algorithm == 22)
         return QString(); // the curve is looked at once RNP has read the key
     if (k.algorithm >= 29 && k.algorithm != 100)
-        return say("It uses an algorithm Quillbinder does not use (%1, possibly post-quantum).").arg(algorithmName(k.algorithm));
-    return say("It is an %1 key (Quillbinder uses Ed25519 and Cv25519 keys only).").arg(algorithmName(k.algorithm));
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "It uses an algorithm Quillbinder does not use (%1, possibly post-quantum).")).arg(algorithmName(k.algorithm));
+    return say(QT_TRANSLATE_NOOP("qb::crypto", "It is an %1 key (Quillbinder uses Ed25519 and Cv25519 keys only).")).arg(algorithmName(k.algorithm));
 }
 
 // the armored blocks of a text, or the data itself when it is binary
@@ -462,11 +462,11 @@ bool partOk(rnp_key_handle_t h, bool primary, QString *why)
                     || (alg == QLatin1String("EDDSA") && curve == QLatin1String("Ed25519")));
     if (!ok && why) {
         if (version != 4)
-            *why = say("It is a key of version %1 (Quillbinder uses keys of version 4).").arg(version);
+            *why = say(QT_TRANSLATE_NOOP("qb::crypto", "It is a key of version %1 (Quillbinder uses keys of version 4).")).arg(version);
         else if (!curve.isEmpty())
-            *why = say("It uses the curve %1 (Quillbinder uses Ed25519 and Cv25519 keys only).").arg(curve);
+            *why = say(QT_TRANSLATE_NOOP("qb::crypto", "It uses the curve %1 (Quillbinder uses Ed25519 and Cv25519 keys only).")).arg(curve);
         else
-            *why = say("It is an %1 key (Quillbinder uses Ed25519 and Cv25519 keys only).").arg(alg);
+            *why = say(QT_TRANSLATE_NOOP("qb::crypto", "It is an %1 key (Quillbinder uses Ed25519 and Cv25519 keys only).")).arg(alg);
     }
     return ok;
 }
@@ -1075,12 +1075,12 @@ ImportReport KeyRing::importKeys(const QByteArray &data)
                 ok = ok && partOk(s.h, false, &why);
             if (ok && flag(rnp_key_is_revoked, k.h)) {
                 ok = false;
-                why = say("The key was revoked.");
+                why = say(QT_TRANSLATE_NOOP("qb::crypto", "The key was revoked."));
             }
             if (ok && !encryptionSubkey(k.h)) {
                 ok = false;
-                why = flag(rnp_key_is_expired, k.h) ? say("The key has expired.")
-                                                     : say("The key has no valid subkey that encrypts (Cv25519).");
+                why = flag(rnp_key_is_expired, k.h) ? say(QT_TRANSLATE_NOOP("qb::crypto", "The key has expired."))
+                                                     : say(QT_TRANSLATE_NOOP("qb::crypto", "The key has no valid subkey that encrypts (Cv25519)."));
             }
             if (!ok) {
                 refuse(found.fingerprint, Error::ForeignKey, why);
@@ -1095,7 +1095,7 @@ ImportReport KeyRing::importKeys(const QByteArray &data)
                     open = open || !flag(rnp_key_is_protected, s.h);
                 }
             if (open) {
-                report.refused.append({found.fingerprint, say("Its secret part has no passphrase and was not taken (its public part was).")});
+                report.refused.append({found.fingerprint, say(QT_TRANSLATE_NOOP("qb::crypto", "Its secret part has no passphrase and was not taken (its public part was)."))});
                 secret = false;
             }
             const QByteArray bytes = exportKey(k.h, secret ? RNP_KEY_EXPORT_SECRET : RNP_KEY_EXPORT_PUBLIC);

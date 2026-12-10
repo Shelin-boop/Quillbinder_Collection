@@ -389,12 +389,10 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     m_pages->setMovement(QListView::Static);
     m_pages->setResizeMode(QListView::Adjust);
     m_pages->setIconSize(QSize(26, 26)); // 0.100.0: a little smaller (32 px before) so that the twelve points fit the small interface and the tablets
-    // each item as wide as its grid cell: without that the names are cut to the icon's width
-    // 0.100.0: twelve points; the cells are as wide as the widest name needs (98 x 62 with eleven points before), and a row wider than the
-    // window (the small interface, a tablet) scrolls instead of making the window wider
-    QSize cell(78, 54);
-    m_pages->setFixedHeight(cell.height() + 8 + 14);
-    m_pages->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    // 0.103.0 (item 209): each point is as wide as its own name needs (until 0.102.0 all were as wide as the longest name, and the last
+    // points were cut off), the names a little closer or smaller where they would not fit otherwise: fitPages(). Only a row that
+    // is wider than the window even so (the small interface, a tablet) scrolls.
+    m_pages->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_pages->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_pages->setFrameShape(QFrame::NoFrame);
     m_pages->setBackgroundRole(QPalette::Window);
@@ -408,36 +406,36 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
         {tr("Live Sync"), QStringLiteral("view-refresh")},
         {tr("Read Aloud"), QStringLiteral("player-volume")},
         {tr("Extras"), QStringLiteral("qb-mindmap")}};
-    {
-        const QFontMetrics fm(m_pages->font());
-        int widest = 70;
-        for (const auto &s : sections)
-            widest = qMax(widest, fm.horizontalAdvance(s.first) + 12);
-        cell.setWidth(widest);   // (the longest name, also in another language, fits its cell)
-        m_pages->setGridSize(cell);
-    }
+    m_pagesFont = m_pages->font();
     for (const auto &s : sections) {
         auto *li = new QListWidgetItem(icons::action(s.second), s.first, m_pages);
         li->setTextAlignment(Qt::AlignHCenter | Qt::AlignBottom);
-        li->setSizeHint(cell - QSize(4, 2));
     }
-    m_pages->setMinimumWidth(qMin(cell.width() * int(sections.size()) + 4, 640));
+    m_pages->setMinimumWidth(640);
     lay->addWidget(m_pages);
 
     m_stack = new QStackedWidget(this);
-    m_stack->addWidget(generalSection());
-    m_stack->addWidget(editingSection());
-    m_stack->addWidget(behaviorsSection());
-    m_stack->addWidget(appearanceSection());
-    m_stack->addWidget(correctionsSection());
+    auto addSection = [this](QWidget *section) {
+        auto *scroll = new QScrollArea(m_stack);
+        scroll->setObjectName(QStringLiteral("optionsScroll"));
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setWidgetResizable(true);
+        scroll->setWidget(section);
+        m_stack->addWidget(scroll);
+    };
+    addSection(generalSection());
+    addSection(editingSection());
+    addSection(behaviorsSection());
+    addSection(appearanceSection());
+    addSection(correctionsSection());
     m_keyboard = new KeyboardPage(this);
-    m_stack->addWidget(m_keyboard);
-    m_stack->addWidget(sharingSection());
-    m_stack->addWidget(backupSection());
-    m_stack->addWidget(encryptionSection());
-    m_stack->addWidget(new livesync::LiveSyncPage(this)); // 0.99.0 (Live Sync)
-    m_stack->addWidget(readAloudSection()); // 0.100.0: Read Aloud's own point (it was a page of General)
-    m_stack->addWidget(extrasSection());
+    addSection(m_keyboard);
+    addSection(sharingSection());
+    addSection(backupSection());
+    addSection(encryptionSection());
+    addSection(new livesync::LiveSyncPage(this)); // 0.99.0 (Live Sync)
+    addSection(readAloudSection()); // 0.100.0: Read Aloud's own point (it was a page of General)
+    addSection(extrasSection());
     // writing tools with a section of their own (0.61): an icon after Extras each
     toolhost::host().attachTools();
     for (tools::ToolInterface *t : compile::PluginManager::instance().tools()) {
@@ -464,19 +462,14 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
         const QString title = ext->optionsTitle().isEmpty() ? t->name() : ext->optionsTitle();
         auto *li = new QListWidgetItem(MainWindow::toolIcon(ext->optionsIcon()), title, m_pages);
         li->setTextAlignment(Qt::AlignHCenter | Qt::AlignBottom);
-        li->setSizeHint(cell - QSize(4, 2));
         li->setToolTip(t->name());
         m_toolSectionIds << t->id();
     }
-    m_pages->setMinimumWidth(qMin(cell.width() * m_pages->count() + 4, 640));
+    fitPages();
     // 0.90.1 (the usability review of 0.90.0, UR-02): on a screen lower than the window (a 1366 x 768 laptop) the pages
-    // scroll; before, OK and Cancel could lie under the desktop's panel
-    auto *stackScroll = new QScrollArea(this);
-    stackScroll->setObjectName(QStringLiteral("optionsScroll"));
-    stackScroll->setFrameShape(QFrame::NoFrame);
-    stackScroll->setWidgetResizable(true);
-    stackScroll->setWidget(m_stack);
-    lay->addWidget(stackScroll, 1);
+    // scroll; before, OK and Cancel could lie under the desktop's panel. 0.103.0 (item 210): each point scrolls for itself (until
+    // 0.102.0 one tall point gave all of them a second scroll bar beside their own).
+    lay->addWidget(m_stack, 1);
     // number fields and lists as wide as their contents (a form would stretch them over the page)
     for (QWidget *w : m_stack->findChildren<QWidget *>()) {
         if (m_keyboard->isAncestorOf(w) || w->objectName() == QLatin1String("themeCombo"))
@@ -519,6 +512,52 @@ OptionsDialog::OptionsDialog(QWidget *parent, int page) : QDialog(parent)
     markStorage();
     updateScopeInfo();
     condenseHints(m_stack);
+}
+
+void OptionsDialog::resizeEvent(QResizeEvent *e)
+{
+    QDialog::resizeEvent(e);
+    fitPages();
+}
+
+// The row of points in one line without a scroll bar: the names side by side, closer and then smaller where the window is too narrow
+void OptionsDialog::fitPages()
+{
+    if (!m_pages || !layout())
+        return;
+    const QMargins around = layout()->contentsMargins();
+    const int room = qMax(width(), minimumWidth()) - around.left() - around.right() - 2 * m_pages->frameWidth() - 2;
+    struct Try {
+        int points;    // the font smaller by this
+        int beside;    // room beside the names
+        int least;     // the narrowest point
+    };
+    QList<int> widths;
+    int total = 0;
+    QFont font = m_pagesFont;
+    for (const Try &t : {Try{0, 24, 70}, Try{0, 16, 60}, Try{0, 10, 46}, Try{1, 10, 44}, Try{2, 10, 42}}) {
+        font = m_pagesFont;
+        if (t.points > 0 && font.pointSizeF() > 0)
+            font.setPointSizeF(qMax(6.0, font.pointSizeF() - t.points));
+        else if (t.points > 0)
+            font.setPixelSize(qMax(9, font.pixelSize() - t.points));
+        const QFontMetrics fm(font);
+        widths.clear();
+        total = 0;
+        for (int i = 0; i < m_pages->count(); ++i) {
+            widths << qMax(t.least, fm.horizontalAdvance(m_pages->item(i)->text()) + t.beside);
+            total += widths.last();
+        }
+        if (total <= room)
+            break;
+    }
+    const bool fits = total <= room;
+    m_pages->setFont(font);
+    const int high = m_pages->iconSize().height() + QFontMetrics(font).height() + 12;
+    for (int i = 0; i < m_pages->count(); ++i)
+        m_pages->item(i)->setSizeHint(QSize(widths[i], high));
+    m_pages->setHorizontalScrollBarPolicy(fits ? Qt::ScrollBarAlwaysOff : Qt::ScrollBarAsNeeded);
+    m_pages->setFixedHeight(high + 8 + (fits ? 0 : 14));
 }
 
 OptionsDialog::~OptionsDialog()
@@ -1612,6 +1651,9 @@ QWidget *OptionsDialog::appearanceSection()
     }
     areas->addWidget(m_areas);
     areas->addWidget(m_areaStack, 1);
+    // 0.103.0 (item 210): its pages scroll for themselves: their height is no reason for the point to scroll as well
+    m_areaStack->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
+    m_areaStack->setMinimumHeight(200);
     v->addLayout(areas, 1);
     connect(m_areas, &QListWidget::currentRowChanged, m_areaStack, &QStackedWidget::setCurrentIndex);
     m_areas->setCurrentRow(0);

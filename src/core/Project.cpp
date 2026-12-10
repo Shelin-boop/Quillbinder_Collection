@@ -2623,9 +2623,9 @@ bool Project::loadIndex(QString *error)
         m_indexDirty = true; // the repair is kept with the next save
         QStringList what;
         if (flattened > 0)
-            what << tr("%n item(s) nested deeper than %1 levels were moved up to that level.", nullptr, flattened).arg(kMaxBinderDepth);
+            what << tr("%n item(s) nested deeper than %1 levels (was|were) moved up to that level.", nullptr, flattened).arg(kMaxBinderDepth);
         if (renamed > 0)
-            what << tr("%n item(s) had the same id as another item and were given a new one (each keeps a copy of the "
+            what << tr("%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the "
                        "text they shared); check them.", nullptr, renamed);
         const QString told = tr("The project file was repaired while it was read: %1").arg(what.join(QLatin1Char(' ')));
         openNotice = openNotice.isEmpty() ? told : openNotice + QStringLiteral("\n\n") + told;

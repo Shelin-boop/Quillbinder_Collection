@@ -28,6 +28,8 @@ private:
     void refreshWan();
     QCheckBox *m_on = nullptr;
     QLabel *m_reason = nullptr;
+    QWidget *m_waitBox = nullptr; // 0.103.0 (item 212): Live Sync waits to be used
+    QPushButton *m_start = nullptr;
     QLineEdit *m_name = nullptr;
     QCheckBox *m_keep = nullptr;
     QLabel *m_keys = nullptr;

@@ -44,6 +44,7 @@
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QVBoxLayout>
 #include <QStyleFactory>
 #include <QTemporaryDir>
@@ -226,6 +227,20 @@ static void testOptionsPage(FakeLiveSyncControl &fake)
     check(fake.calls.contains(QStringLiteral("name:Study")), QStringLiteral("page: the name is set"));
     keep->setChecked(true);
     check(fake.calls.contains(QStringLiteral("keep:1")) && fake.keep, QStringLiteral("page: keep hosting is set"));
+    // 0.103.0 (item 212): switched on and not started in this session yet
+    check(child<QPushButton>(&page, "liveSyncStart") && !child<QPushButton>(&page, "liveSyncStart")->isVisible(), QStringLiteral("item 212: Start Now is not there while Live Sync runs"));
+    fake.waits = true;
+    emit fake.enabledChanged();
+    settle(50);
+    check(on->isChecked() && child<QPushButton>(&page, "liveSyncStart")->isVisible(), QStringLiteral("item 212: Live Sync on and not started: the page says so, with Start Now"));
+    shot(&page, QStringLiteral("options-waiting"));
+    fake.calls.clear();
+    child<QPushButton>(&page, "liveSyncStart")->click();
+    settle(50);
+    check(fake.calls.contains(QStringLiteral("wake")) && !fake.waits, QStringLiteral("item 212: Start Now starts it"), fake.calls.join(QLatin1Char(' ')));
+    emit fake.enabledChanged();
+    settle(50);
+    check(!child<QPushButton>(&page, "liveSyncStart")->isVisible(), QStringLiteral("item 212: ... after which the line goes"));
     // devices
     col::DeviceStatus d1, d2;
     d1.deviceId = QStringLiteral("d1");
@@ -329,13 +344,9 @@ static void testOptionsPage(FakeLiveSyncControl &fake)
         shot(&od, QStringLiteral("options-window"));
         od.showSection(OptionsDialog::SEncryption);
         settle(200);
-        auto *place = od.findChild<QLabel *>(QStringLiteral("encKeyPlace"));
-        // 0.100.0 (item 143): a long hint line of a page is hidden and its text is the tool tip of the control beside it
-        bool inTip = false;
-        for (QWidget *w : od.findChildren<QWidget *>())
-            inTip = inTip || (w != place && w->toolTip().contains(QLatin1String("Keys are kept")));
-        check(place && place->text().contains(QLatin1String("Keys are kept")) && (place->isVisible() || inTip),
-              QStringLiteral("options: the Encryption page says where the keys are kept (a line, or the tool tip of the control beside it)"));
+        auto *place = od.findChild<QRadioButton *>(QStringLiteral("secretPlaceSystem")); // (0.103.0, item 212: the choice in place of a line)
+        check(!crypto::Wallet::available() || (place && place->isVisible() && place->isChecked() && od.findChild<QRadioButton *>(QStringLiteral("secretPlacePin"))),
+              QStringLiteral("options: the Encryption page says where the keys are kept, and offers the choice"));
         shot(&od, QStringLiteral("options-encryption"));
     }
     fake.on = false;
@@ -852,6 +863,89 @@ static void testDialogs(FakeLiveSyncControl &fake)
         settle(30);
         check(opened == QLatin1String("/tmp/replica/x.quillbinder") && (!jd || !jd->isVisible()), QStringLiteral("join: when the copy is whole the project is opened and the window goes"));
     }
+    // ---- 0.103.0 (item 214): a paired device that can be reached is asked
+    {
+        fake.remote.clear();
+        fake.found.clear();
+        fake.hosts = {{QStringLiteral("h1"), QStringLiteral("Studio PC")}};
+        fake.calls.clear();
+        QPointer<JoinDialog> jd = showJoinDialog(nullptr);
+        settle(100);
+        auto *tree = child<QTreeWidget>(jd, "joinTree");
+        auto *join = child<QPushButton>(jd, "joinButton");
+        auto *cancel = child<QPushButton>(jd, "joinAskCancel");
+        auto *note = child<QLabel>(jd, "joinNote");
+        check(tree->topLevelItemCount() == 1 && tree->topLevelItem(0)->text(0) == QLatin1String("Ask to Join") && tree->topLevelItem(0)->text(1) == QLatin1String("Studio PC"),
+              QStringLiteral("item 214: a paired device that shares nothing with this one yet is listed, by its name alone"));
+        tree->setCurrentItem(tree->topLevelItem(0));
+        check(join->isEnabled() && join->text() == QLatin1String("Ask to Join") && cancel->isHidden(), QStringLiteral("item 214: the button asks to join"), join->text());
+        shot(jd, QStringLiteral("join-ask"));
+        join->click();
+        settle(30);
+        check(fake.calls.contains(QStringLiteral("ask:h1")) && cancel->isVisible() && !join->isEnabled() && note->text().contains(QLatin1String("Studio PC")), QStringLiteral("item 214: it asks, and can be stopped"), note->text());
+        shot(jd, QStringLiteral("join-asking"));
+        emit fake.discoveredChanged();
+        settle(30);
+        check(!join->isEnabled(), QStringLiteral("item 214: ... once, until the answer is there"));
+        cancel->click();
+        check(fake.calls.contains(QStringLiteral("cancelask")), QStringLiteral("item 214: Stop Asking"));
+        emit fake.joinFinished(QString(), false, QString());
+        settle(30);
+        check(cancel->isHidden() && join->isEnabled() && note->text().isEmpty(), QStringLiteral("item 214: ... after which it can be asked again"), note->text());
+        join->click();
+        emit fake.joinFinished(QString(), false, askReasonText(QStringLiteral("REFUSED")));
+        settle(30);
+        check(note->text().contains(QLatin1String("did not let this device in")), QStringLiteral("item 214: a refusal is told"), note->text());
+        bool sentences = askReasonText(QStringLiteral("CANCELED")).isEmpty();
+        for (const char *code : {"REFUSED", "TIMEOUT", "NOTHING", "BUSY", "OLD_VERSION", "NOT_PAIRED", "LINK_LOST"})
+            sentences = sentences && askReasonText(QLatin1String(code)).endsWith(QLatin1Char('.'));
+        check(sentences, QStringLiteral("item 214: every way it can end has a sentence"));
+        join->click();
+        emit fake.joinProgress(QStringLiteral("pr1"), 20, QStringLiteral("Copying"));
+        settle(30);
+        check(cancel->isHidden() && child<QProgressBar>(jd, "joinProgress")->value() == 20 && child<QProgressBar>(jd, "joinProgress")->maximum() == 100, QStringLiteral("item 214: let in, the copy starts"));
+        emit fake.joinFinished(QStringLiteral("pr1"), false, QStringLiteral("stopped"));
+        settle(30);
+        fake.calls.clear();
+        join->click();
+        jd->close();
+        settle(30);
+        check(fake.calls.count(QStringLiteral("cancelask")) == 1, QStringLiteral("item 214: closing the window takes the question back"), fake.calls.join(QLatin1Char(' ')));
+        fake.hosts.clear();
+    }
+    // the other side: the question
+    {
+        fake.calls.clear();
+        fake.offers = {{QStringLiteral("p1"), QStringLiteral("The Lighthouse")}, {QStringLiteral("p2"), QStringLiteral("Winter")}};
+        QPointer<AccessAskDialog> ad = showAccessAsk(nullptr, QStringLiteral("d9"), QStringLiteral("Tab <b>let</b>"), QString());
+        settle(80);
+        auto *which = child<QComboBox>(ad, "accessAskProject");
+        check(!ad->isModal() && which->count() == 2 && which->isEnabled() && child<QLabel>(ad, "accessAskText")->textFormat() == Qt::PlainText
+                  && child<QLabel>(ad, "accessAskText")->text().contains(QLatin1String("<b>let</b>")),
+              QStringLiteral("item 214: the host's question names the device and offers the projects it has no access to"));
+        shot(ad, QStringLiteral("access-ask"));
+        which->setCurrentIndex(1);
+        child<QPushButton>(ad, "accessAskReader")->click();
+        settle(30);
+        check(fake.calls == QStringList(QStringLiteral("answerask:d9:p2:%1").arg(int(AccessEntry::Reader))) && (!ad || !ad->isVisible()), QStringLiteral("item 214: Allow as Reader, for the project that is chosen"), fake.calls.join(QLatin1Char(' ')));
+        fake.calls.clear();
+        ad = showAccessAsk(nullptr, QStringLiteral("d9"), QStringLiteral("Tablet"), QStringLiteral("p1"));
+        settle(30);
+        check(child<QComboBox>(ad, "accessAskProject")->count() == 1 && !child<QComboBox>(ad, "accessAskProject")->isEnabled(), QStringLiteral("item 214: a device that asks for one project is offered only that"));
+        ad->close();
+        settle(30);
+        check(fake.calls == QStringList(QStringLiteral("answerask:d9::%1").arg(int(AccessEntry::None))), QStringLiteral("item 214: closing the window is no"), fake.calls.join(QLatin1Char(' ')));
+        fake.calls.clear();
+        ad = showAccessAsk(nullptr, QStringLiteral("d9"), QStringLiteral("Tablet"), QString());
+        settle(30);
+        emit fake.accessAskEnded(QStringLiteral("other"), false);
+        settle(30);
+        check(ad && ad->isVisible(), QStringLiteral("(another device's question ends)"));
+        emit fake.accessAskEnded(QStringLiteral("d9"), false);
+        settle(30);
+        check((!ad || !ad->isVisible()) && fake.calls.isEmpty(), QStringLiteral("item 214: when the other device gives up the window goes, without an answer"), fake.calls.join(QLatin1Char(' ')));
+        fake.offers.clear();
+    }
     // ---- hosted projects
     {
         col::ProjectStatus p = makeStatus(QStringLiteral("h1"), QStringLiteral("/tmp/h1"), col::ShareRole::Host, col::ShareState::UpToDate);
@@ -884,6 +978,38 @@ static void testDialogs(FakeLiveSyncControl &fake)
         child<QPushButton>(hd, "hostedDown")->click();
         check(fake.calls.contains(QStringLiteral("priority:h1:d3,other")), QStringLiteral("hosted: the priority moves"));
         shot(hd, QStringLiteral("hosted"));
+        // 0.103.0 (item 213): Invite...
+        {
+            auto act = [&](const char *name) { return hd->findChild<QAction *>(QLatin1String(name)); };
+            fake.calls.clear();
+            fake.wanOn = false;
+            auto *menu = hd->findChild<QMenu *>(QStringLiteral("hostedInviteMenu"));
+            emit menu->aboutToShow();
+            check(child<QPushButton>(hd, "hostedInvite")->isEnabled() && act("hostedInviteEditor") && act("hostedInviteReader") && act("hostedInviteWan") && !act("hostedInviteWan")->isEnabled(),
+                  QStringLiteral("item 213: Invite... is there; over the internet only while that is on"));
+            fake.wanOn = true;
+            emit menu->aboutToShow();
+            check(act("hostedInviteWan")->isEnabled(), QStringLiteral("item 213: ... and with it, over the internet too"));
+            fake.wanOn = false;
+            act("hostedInviteReader")->trigger();
+            settle(60);
+            PairingDialog *pd = nullptr;
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (auto *x = qobject_cast<PairingDialog *>(w); x && x->isVisible())
+                    pd = x;
+            check(pd && fake.calls.contains(QStringLiteral("pairaccess:h1:%1").arg(int(AccessEntry::Reader))), QStringLiteral("item 213: In This Network opens the pairing window for this project"), fake.calls.join(QLatin1Char(' ')));
+            if (pd) {
+                auto *into = child<QLabel>(pd, "pairInvite");
+                check(into->isVisible() && into->text().contains(p.title) && into->text().contains(QLatin1String("reader")), QStringLiteral("item 213: ... which says what the device gets"), into->text());
+                shot(pd, QStringLiteral("pair-invite"));
+                emit fake.pairingFinished(true, QStringLiteral("The devices are paired."));
+                settle(30);
+                check(into->text().contains(QLatin1String("has access")), QStringLiteral("item 213: ... and what comes next"), into->text());
+                pd->close();
+                settle(60);
+                check(fake.calls.contains(QStringLiteral("pairaccess::%1").arg(int(AccessEntry::None))), QStringLiteral("item 213: closing the window ends the invitation"), fake.calls.join(QLatin1Char(' ')));
+            }
+        }
         // Stop Sharing warns first
         QString warned;
         bool yes = false;
@@ -1026,6 +1152,7 @@ static void testWallet()
     answer(good, good, false);
     QString err;
     check(w.ensureUnlocked(&err) == crypto::Wallet::Result::Locked && !w.exists(), QStringLiteral("wallet: cancelling the creation makes no wallet"));
+    settle(2100); // (0.103.0: whoever canceled is not asked again at once)
     answer(good, good, true);
     check(w.ensureUnlocked(&err) == crypto::Wallet::Result::Ok && w.exists() && w.isUnlocked(), QStringLiteral("wallet: created through the dialog, unlocked"), err);
     w.write(QStringLiteral("entry"), QByteArray("secret"));

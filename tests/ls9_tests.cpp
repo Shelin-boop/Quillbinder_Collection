@@ -748,7 +748,9 @@ static void testProgramStart(const QString &tmp)
     check(!crypto::Wallet::hasUnlockHandler(), QStringLiteral("(AU-16) before the program starts Live Sync nobody can be asked for the wallet's passphrase"));
     ui::programLiveSyncControl();
     check(crypto::Wallet::hasUnlockHandler(), QStringLiteral("(AU-16) the wallet's dialogs are installed before the service starts"));
-    check(livesync::liveSyncControl().enabled(), QStringLiteral("the service started"));
+    check(livesync::liveSyncControl().enabled() && livesync::liveSyncControl().waiting(), QStringLiteral("item 212: Live Sync is on, and no service started with the program"));
+    check(livesync::readyForUse(nullptr) && livesync::liveSyncControl().enabled() && !livesync::liveSyncControl().waiting(),
+          QStringLiteral("the service starts when it is used"), livesync::liveSyncControl().unavailableReason());
     livesync::liveSyncControl().setEnabled(false); // (the service ends: the next parts start their own on the same socket)
 }
 

@@ -276,6 +276,13 @@ int64_t modelMemory(int kind, const char *modelPath, const char *extraPath, int 
 
 } // namespace
 
+// A reference clip as Qwen3-TTS hears it (its speaker and its codes), worked out once per clip and kept for the next sentences
+struct QwenVoice {
+    uint64_t key = 0;
+    size_t samples = 0;
+    qt_voice_ref ref{};
+};
+
 struct qbai_model {
     int kind = 0;
     int device = 0;
@@ -285,6 +292,7 @@ struct qbai_model {
     qt_context *qwen = nullptr;
     std::string qwenType;
     std::vector<std::string> voices, languages;
+    std::vector<QwenVoice> qwenVoices;   // the last few clips, the newest at the end
 };
 
 namespace {
@@ -295,6 +303,8 @@ void freeModel(qbai_model *m)
         return;
     if (m->whisper)
         whisper_free(m->whisper);
+    for (QwenVoice &v : m->qwenVoices)
+        qt_voice_ref_free(&v.ref);
     if (m->qwen)
         qt_free(m->qwen);
     delete m;
@@ -353,8 +363,7 @@ qbai_model *loadQwen(qbai_model *m, const qbai_load_params *p)
     ip.codec_path = p->extra_path;
     ip.device = devName.c_str();
     ip.use_fa = p->device > 0;
-    ip.max_batch = 1;
-    ip.codec_chunk_sec = 4.0f;   // bounds the decoder's peak memory (the library's default is a whole 24 s window)
+    ip.max_batch = 1;   // (codec_chunk_sec is of no use: every sentence is decoded as a stream, see synthQwen)
     m->qwen = qt_init(&ip);
     if (!m->qwen) {
         fail(QBAI_ERROR, std::string("qwentts.cpp could not load the model: ") + qt_last_error());
@@ -601,6 +610,7 @@ std::vector<float> resample(const float *in, int64_t n, int from, int to)
 struct QwenCall {
     const qbai_synth_params *p = nullptr;
     std::atomic<bool> stopped{false};
+    std::vector<float> all;   // the pieces, when the caller wants the sentence whole
 };
 
 bool qwenCancel(void *user)
@@ -614,11 +624,43 @@ bool qwenCancel(void *user)
 bool qwenChunk(const float *samples, int n, void *user)
 {
     auto *c = static_cast<QwenCall *>(user);
+    if (qwenCancel(user))
+        return false;
+    if (!c->p->chunk) {
+        c->all.insert(c->all.end(), samples, samples + n);
+        return true;
+    }
     if (c->p->chunk(samples, n, c->p->user) == 0) {
         c->stopped = true;
         return false;
     }
     return true;
+}
+
+// The clip's speaker and codes, from the last few clips or worked out now; null when that fails (then the clip itself is given).
+// Working them out takes a second and more on a processor, and every sentence of a reading has the same clip.
+const qt_voice_ref *qwenVoice(qbai_model *m, const std::vector<float> &clip)
+{
+    uint64_t key = 1469598103934665603ULL;   // FNV-1a over the samples
+    const auto *b = reinterpret_cast<const unsigned char *>(clip.data());
+    for (size_t i = 0; i < clip.size() * sizeof(float); ++i)
+        key = (key ^ b[i]) * 1099511628211ULL;
+    for (size_t i = 0; i < m->qwenVoices.size(); ++i)
+        if (m->qwenVoices[i].key == key && m->qwenVoices[i].samples == clip.size()) {
+            std::rotate(m->qwenVoices.begin() + long(i), m->qwenVoices.begin() + long(i) + 1, m->qwenVoices.end());
+            return &m->qwenVoices.back().ref;
+        }
+    QwenVoice v;
+    v.key = key;
+    v.samples = clip.size();
+    if (qt_extract_voice_ref(m->qwen, clip.data(), int(clip.size()), &v.ref) != QT_STATUS_OK)
+        return nullptr;
+    if (m->qwenVoices.size() >= 4) {
+        qt_voice_ref_free(&m->qwenVoices.front().ref);
+        m->qwenVoices.erase(m->qwenVoices.begin());
+    }
+    m->qwenVoices.push_back(v);
+    return &m->qwenVoices.back().ref;
 }
 
 int synthQwen(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
@@ -638,9 +680,18 @@ int synthQwen(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
         if (m->qwenType != "base")
             return fail(QBAI_UNSUPPORTED, "only a Qwen3-TTS Base model takes a reference clip");
         clip = resample(v->clip, v->clip_samples, v->clip_rate, 24000);
-        tp.ref_audio_24k = clip.data();
-        tp.ref_n_samples = int(clip.size());
         tp.ref_text = v->clip_text && *v->clip_text ? v->clip_text : nullptr;
+        if (const qt_voice_ref *ref = qwenVoice(m, clip)) {
+            tp.ref_spk_emb = ref->ref_spk_emb;
+            tp.ref_spk_dim = ref->ref_spk_dim;
+            if (tp.ref_text) {
+                tp.ref_codes = ref->ref_codes;
+                tp.ref_T = ref->ref_T;
+            }
+        } else {
+            tp.ref_audio_24k = clip.data();
+            tp.ref_n_samples = int(clip.size());
+        }
     }
     if (v && v->preset && *v->preset) {
         if (m->qwenType != "custom_voice")
@@ -655,10 +706,13 @@ int synthQwen(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
     call.p = p;
     tp.cancel = qwenCancel;
     tp.cancel_user_data = &call;
-    if (p->chunk) {
-        tp.on_chunk = qwenChunk;
-        tp.on_chunk_user_data = &call;
-    }
+    // Always as a stream (package version 1.2): the library's way of decoding a sentence whole starts each stretch of it again at the
+    // reference clip's end, which is several times the work of the sentence itself and cannot be stopped; a stream decodes every
+    // frame once, needs far less memory, and asks for a stop between its pieces.
+    tp.on_chunk = qwenChunk;
+    tp.on_chunk_user_data = &call;
+    // no sentence takes longer than this: five seconds and a fifth of a second for each byte (about three times a slow reading)
+    tp.max_new_tokens = std::min(tp.max_new_tokens, qt_duration_sec_to_tokens(m->qwen, 5.0f + 0.2f * float(std::strlen(p->text))));
     qt_audio a = {};
     const qt_status rc = qt_synthesize(m->qwen, &tp, &a);
     if (rc == QT_STATUS_CANCELLED || call.stopped) {
@@ -671,11 +725,9 @@ int synthQwen(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
         return fail(rc == QT_STATUS_OOM ? QBAI_NO_MEMORY : rc == QT_STATUS_MODE_INVALID ? QBAI_UNSUPPORTED : QBAI_ERROR,
                     "qwentts.cpp could not speak the text: " + why);
     }
-    if (!p->chunk && !putPcm(out, a.samples, a.n_samples, a.sample_rate > 0 ? a.sample_rate : 24000)) {
-        qt_audio_free(&a);
+    qt_audio_free(&a);   // (a stream leaves it empty)
+    if (!p->chunk && !putPcm(out, call.all.data(), int64_t(call.all.size()), 24000))
         return fail(QBAI_NO_MEMORY, "out of memory");
-    }
-    qt_audio_free(&a);
     return QBAI_OK;
 }
 

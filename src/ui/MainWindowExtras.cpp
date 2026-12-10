@@ -453,12 +453,12 @@ bool MainWindow::compareWithFile(const QString &path)
     connect(&dlg, &CompareDialog::transferred, this, [this, &dlg](const compare::Report &rep) {
         QString text;
         if (!rep.writtenFile.isEmpty()) {
-            text = tr("Written: %1\n\n%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject "
+            text = tr("Written: %1\n\n%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject "
                       "each of them. The file you compared is unchanged.",
                       nullptr, rep.places)
                        .arg(QDir::toNativeSeparators(rep.writtenFile));
             if (dlg.result().fileKind != QLatin1String("docx"))
-                text = tr("Written: %1\n\n%n change(s) are made in it (LibreOffice files get the changes directly, without "
+                text = tr("Written: %1\n\n%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without "
                           "change marks). The file you compared is unchanged.",
                           nullptr, rep.places)
                            .arg(QDir::toNativeSeparators(rep.writtenFile));

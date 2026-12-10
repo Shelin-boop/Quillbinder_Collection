@@ -4,6 +4,10 @@
 <context>
     <name>EncryptionPage</name>
     <message>
+        <source>The passphrase was not kept, because the PIN was not given. It is asked for once in each session.</source>
+        <translation>Parola saklanmadı, çünkü PIN girilmedi. Parola her oturumda bir kez sorulur.</translation>
+    </message>
+    <message>
         <source>This system has no key store, so the passphrase is asked for once in each session.</source>
         <translation>Bu sistemde anahtar deposu yok, bu yüzden parola her oturumda bir kez sorulur.</translation>
     </message>
@@ -144,13 +148,13 @@
         <translation>&quot;%1&quot; projesinden ayrılınsın mı? Bu cihazdaki kopya, artık ana cihazı izlemeyen kendi projesi olarak kalır. Henüz gönderilmemiş değişiklikler kurtarma taslağı olarak saklanır.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>Şu anda %n başka cihaz bağlı.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n değişiklik henüz onaylanmadı.</numerusform>
         </translation>
@@ -353,6 +357,10 @@
     <message>
         <source>Live Sync</source>
         <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Keys are kept in a file in the program&apos;s data folder, locked with your Quillbinder PIN (File &gt; Options &gt; Encryption).</source>
+        <translation>Anahtarlar, programın veri klasöründeki, Quillbinder PIN&apos;inizle kilitli bir dosyada saklanır (Dosya &gt; Seçenekler &gt; Şifreleme).</translation>
     </message>
     <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
@@ -1292,7 +1300,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 %3 içinde saklanıyor; bir sonraki yedekleme onu yerine koyacak.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>Yedek eksik: %n dosya okunamadı ve yedekte yok: %1. Eski yedekler korundu.</numerusform>
         </translation>
@@ -2310,7 +2318,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>Kaydın günlüğü ve dosyalarının tümü kenara taşınamadı; kalanlar proje klasöründe bırakıldı (günlük ve adı .qbstage ile biten dosyalar).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>O kaydın %n dosyası şuraya taşındı:
@@ -2462,31 +2470,31 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>kategorilerin alanları veya renkleri farklı</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>“%1” etiketi korundu: %n belgede var.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>“%1” durumu korundu: %n belgede var.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>“%1” kesim türü korundu: %n belgede var.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>“%1” özel üst verisi korundu: %n belgede bir değeri var.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>“%1” anahtar sözcüğü korundu: %n belgede var.</numerusform>
         </translation>
@@ -2806,7 +2814,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>Anlık Görüntü</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>Scrivener projesinin binder&apos;ı: burada açıkken başka bir yerde ona %n belge eklendi. Binder değiştirilmedi, böylece bu belgeler korunuyor; onları değişikliklerinizle birlikte görmek için projeyi kapatıp yeniden açın</numerusform>
         </translation>
@@ -5066,6 +5074,49 @@ Bunlar da alınsın mı? Bunları yalnızca dosyayı kendiniz hazırladıysanız
     <message>
         <source>This desktop does not let programs read the screen. On KDE Plasma, install Spectacle (sudo apt install kde-spectacle); it takes the picture for the scratch pad.</source>
         <translation>Bu masaüstü programların ekranı okumasına izin vermiyor. KDE Plasma&apos;da Spectacle&apos;ı kurun (sudo apt install kde-spectacle); karalama defteri için resmi o alır.</translation>
+    </message>
+</context>
+<context>
+    <name>SecretPlace</name>
+    <message>
+        <source>A Quillbinder PIN</source>
+        <translation>Bir Quillbinder PIN&apos;i</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store (%1)</source>
+        <translation>Sistemin anahtar deposu (%1)</translation>
+    </message>
+    <message>
+        <source>Works without your system&apos;s key store. If you forget it, you have to set up your saved secrets again.</source>
+        <translation>Sisteminizin anahtar deposu olmadan çalışır. Unutursanız, kayıtlı gizli bilgilerinizi yeniden kurmanız gerekir.</translation>
+    </message>
+    <message>
+        <source>Can open with your login, so you type nothing extra. If it is locked, your system asks for its password in its own window.</source>
+        <translation>Oturum açmanızla açılabilir, yani fazladan bir şey yazmazsınız. Kilitliyse sisteminiz parolasını kendi penceresinde sorar.</translation>
+    </message>
+    <message>
+        <source>Where to Keep Passwords and Keys</source>
+        <translation>Parolaların ve Anahtarların Saklanacağı Yer</translation>
+    </message>
+    <message>
+        <source>Quillbinder keeps passwords and keys on this device, so that you do not type them again each time. Choose the place; you can change it later in File &gt; Options &gt; Encryption.</source>
+        <translation>Quillbinder parolaları ve anahtarları bu cihazda saklar; böylece her seferinde yeniden yazmazsınız. Yeri seçin; sonra Dosya &gt; Seçenekler &gt; Şifreleme altında değiştirebilirsiniz.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder cannot keep secrets under a PIN.</source>
+        <translation>Quillbinder&apos;ın bu sürümü gizli bilgileri bir PIN altında saklayamaz.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store still holds a copy of what was moved. You can delete it there: the entries under &quot;%1&quot;.</source>
+        <translation>Sistemin anahtar deposunda taşınanların bir kopyası hâlâ duruyor. Orada silebilirsiniz: &quot;%1&quot; altındaki girdiler.</translation>
+    </message>
+    <message>
+        <source>This system has no key store that Quillbinder can use, so the PIN stays.</source>
+        <translation>Bu sistemde Quillbinder&apos;ın kullanabileceği bir anahtar deposu yok, bu yüzden PIN kalır.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store could not be opened, so the PIN stays.</source>
+        <translation>Sistemin anahtar deposu açılamadı, bu yüzden PIN kalır.</translation>
     </message>
 </context>
 <context>
@@ -11001,8 +11052,8 @@ The text of the snapshot &quot;%2&quot; is now the document&apos;s text; it can 
         <translation>Bir kez daha:</translation>
     </message>
     <message>
-        <source>Remember the passphrase on this device (in the system&apos;s key store)</source>
-        <translation>Parolayı bu cihazda hatırla (sistemin anahtar deposunda)</translation>
+        <source>Remember the passphrase on this device</source>
+        <translation>Parolayı bu cihazda hatırla</translation>
     </message>
     <message>
         <source>This device already has keys. New keys cannot open files that were locked for the old ones; keep the old key folder.</source>
@@ -12698,7 +12749,7 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>Bunların %Ln anlık görüntüsü de onlarla birlikte gider.</numerusform>
         </translation>
@@ -12918,7 +12969,7 @@ Projenin son açıldığı zamandan, %2 tarihli bir kopyası var. Bu kopya kulla
         <translation>Proje, proje dosyasının kopyasından açıldı. Hasarlı dosya %1 olarak saklandı.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>O kopyadan sonra yazılan %n belge, Araştırma içindeki “%1” klasöründe.</numerusform>
         </translation>
@@ -13032,7 +13083,7 @@ Onu bir kelime işlemcide açın veya belgeyi onarın (denetçide bir anlık gö
         <translation>Yedek</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13240,7 +13291,7 @@ Repair them first (Roll Back to a snapshot in the inspector, or repair the file 
         <translation>Şuraya Yedekle</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n eski yedek silinemedi ve yedek klasöründe kaldı:
@@ -13364,7 +13415,7 @@ En iyisi başka bir sürücüde (bir USB bellek, ikinci bir disk, eşitleme prog
         <translation>Eski Yedekleri Taşı</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14338,7 +14389,7 @@ Dosya başka bir projeye ait olabilir veya Derleme dosyadakileri dışarıda bı
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Yazıldı: %1
 
@@ -14348,7 +14399,7 @@ Dosya başka bir projeye ait olabilir veya Derleme dosyadakileri dışarıda bı
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Yazıldı: %1
 
@@ -14972,7 +15023,7 @@ No element of the same kind exists for: %1. Their paragraphs become general text
         <translation>Projenin ayarları dosyadakiyle aynı. Hiçbir şey değiştirilmedi.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>Projenin ayarlarının %n bölümü değiştirildi.</numerusform>
         </translation>
@@ -15582,8 +15633,16 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Yalnızca Kaydet kapalı: kapalı veya eksik olan Konuşmayı Yazıya Dökme&apos;yi gerektirir. Eklenti Yöneticisi onu açabilir veya onarabilir.</translation>
     </message>
     <message>
+        <source>Live Sync could not start. Close this shared project and open it again to try once more</source>
+        <translation>Live Sync başlatılamadı. Bir kez daha denemek için bu paylaşılan projeyi kapatıp yeniden açın</translation>
+    </message>
+    <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
         <translation>Live Sync bu cihazda kapalı. Bu paylaşılan projede çalışmak için Dosya &gt; Seçenekler &gt; Live Sync altında açın</translation>
+    </message>
+    <message>
+        <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
+        <translation>Bu paylaşılan proje salt okunur: Live Sync başlatılamadı. Bir kez daha denemek için projeyi kapatıp yeniden açın.</translation>
     </message>
     <message>
         <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
@@ -15606,7 +15665,7 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Kapat ve Barındırmayı Durdur</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>&quot;%1&quot; projesinde %n başka cihaz bu cihaz üzerinden çalışıyor. Son pencereyi kapatmak barındırmayı durdurur: proje yeniden barındırılana kadar projeyi değiştiremezler. Barındırmayı sürdürmek için Dosya &gt; Seçenekler &gt; Live Sync altında &quot;Son pencere kapatıldığında barındırmayı sürdür&quot; seçeneğini açın.</numerusform>
         </translation>
@@ -15727,7 +15786,7 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Simgeyi Sil</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>%n belge bu simgeyi kullanıyor; standart simgelerini geri alacaklar.</numerusform>
         </translation>
@@ -17901,7 +17960,7 @@ Okunabildiği kadarıyla gösteriliyor ve dosyasının üzerine yazılmaması i�
         <translation>Diğer</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n nesne, kaldırdığınız kategorilere ait. Onlar da silinsin mi? (Hayır: hiçbir şey değiştirilmez.)</numerusform>
         </translation>
@@ -20839,13 +20898,13 @@ Yazılmayanlar:
         <translation>%1, %2 programının bir proje dosyası değil (içinde &quot;%3&quot; var). Açılmadı ve değiştirilmedi.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%1 düzeyden daha derin iç içe olan %n öğe o düzeye yukarı taşındı.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>%n öğe başka bir öğeyle aynı kimliğe sahipti ve yeni bir kimlik verildi (her biri paylaştıkları metnin bir kopyasını tutar); bunları denetleyin.</numerusform>
         </translation>
@@ -24201,6 +24260,26 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
         <translation>klasöründe bu projenin önceki bir paylaşımına ait dosyalar var (bir eşitleme programı onları geri koymuş olabilir). Live Sync menüsünde Paylaşımı Durdur&apos;u seçin, sonra projeyi yeniden paylaşın.</translation>
     </message>
+    <message>
+        <source>This build of Quillbinder has no Live Sync.</source>
+        <translation>Quillbinder&apos;ın bu sürümünde Live Sync yok.</translation>
+    </message>
+    <message>
+        <source>The device key of Live Sync in the key store is damaged.</source>
+        <translation>Anahtar deposundaki Live Sync cihaz anahtarı hasarlı.</translation>
+    </message>
+    <message>
+        <source>The device key of Live Sync cannot be kept in the key store.</source>
+        <translation>Live Sync cihaz anahtarı anahtar deposunda saklanamıyor.</translation>
+    </message>
+    <message>
+        <source>The key store does not answer.</source>
+        <translation>Anahtar deposu yanıt vermiyor.</translation>
+    </message>
+    <message>
+        <source>The files of Live Sync cannot be written.</source>
+        <translation>Live Sync dosyaları yazılamıyor.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -24430,6 +24509,14 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Katılım kodundaki eşitleme sunucusu kullanılamıyor.</translation>
     </message>
     <message>
+        <source>Another question to join is under way on this device.</source>
+        <translation>Bu cihazda başka bir katılma isteği sürüyor.</translation>
+    </message>
+    <message>
+        <source>The device cannot be reached now.</source>
+        <translation>Cihaza şu anda ulaşılamıyor.</translation>
+    </message>
+    <message>
         <source>the project is not available</source>
         <translation>proje kullanılamıyor</translation>
     </message>
@@ -24545,6 +24632,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>Quillbinder&apos;ın bu sürümünün sistemin anahtar deposuna erişimi yok.</translation>
     </message>
     <message>
+        <source>Quillbinder PIN</source>
+        <translation>Quillbinder PIN&apos;i</translation>
+    </message>
+    <message>
         <source>Windows Credential Manager</source>
         <translation>Windows Kimlik Bilgisi Yöneticisi</translation>
     </message>
@@ -24555,6 +24646,14 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>KWallet or the Secret Service</source>
         <translation>KWallet veya Secret Service</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
+        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız, bu yüzden parola saklanmadı. Depo parolayı yine de alırsa, parola yeniden silinir.</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store.</source>
+        <translation>Sistemin anahtar deposunu beklemeyi bıraktınız.</translation>
     </message>
     <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
@@ -24569,8 +24668,377 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
         <translation>anahtar deposu yok</translation>
     </message>
     <message>
+        <source>The saved secrets could not be read, so nothing was changed.</source>
+        <translation>Kayıtlı gizli bilgiler okunamadı, bu yüzden hiçbir şey değiştirilmedi.</translation>
+    </message>
+    <message>
+        <source>The saved secrets could not be moved, so nothing was changed.</source>
+        <translation>Kayıtlı gizli bilgiler taşınamadı, bu yüzden hiçbir şey değiştirilmedi.</translation>
+    </message>
+    <message>
         <source>The system&apos;s key store did not answer in time.</source>
         <translation>Sistemin anahtar deposu zamanında yanıt vermedi.</translation>
+    </message>
+    <message>
+        <source>This passphrase is too short: it needs at least %1 characters (or take the six words Quillbinder suggests).</source>
+        <translation>Bu parola çok kısa: en az %1 karakter olmalı (veya Quillbinder&apos;ın önerdiği altı sözcüğü kullanın).</translation>
+    </message>
+    <message>
+        <source>This passphrase is too easy to guess: it is made of few or common words, repeats, runs or keyboard rows. Add more words, or take the six words Quillbinder suggests.</source>
+        <translation>Bu parola tahmin edilmesi çok kolay: az sayıda veya yaygın sözcüklerden, tekrarlardan, dizilerden ya da klavye satırlarından oluşuyor. Daha fazla sözcük ekleyin veya Quillbinder&apos;ın önerdiği altı sözcüğü kullanın.</translation>
+    </message>
+    <message>
+        <source>This PIN is too short: it needs at least %1 characters, with at least one letter.</source>
+        <translation>Bu PIN çok kısa: en az %1 karakter olmalı ve en az bir harf içermeli.</translation>
+    </message>
+    <message>
+        <source>This PIN needs at least one letter.</source>
+        <translation>Bu PIN en az bir harf içermeli.</translation>
+    </message>
+    <message>
+        <source>This PIN is too easy to guess: it is made of common words, repeats, runs or keyboard rows.</source>
+        <translation>Bu PIN tahmin edilmesi çok kolay: yaygın sözcüklerden, tekrarlardan, dizilerden veya klavye satırlarından oluşuyor.</translation>
+    </message>
+    <message>
+        <source>The wallet file cannot be written.</source>
+        <translation>Cüzdan dosyası yazılamıyor.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no wallet.</source>
+        <translation>Quillbinder&apos;ın bu sürümünde cüzdan yok.</translation>
+    </message>
+    <message>
+        <source>There is a wallet already.</source>
+        <translation>Zaten bir cüzdan var.</translation>
+    </message>
+    <message>
+        <source>The wallet&apos;s passphrase must not be empty.</source>
+        <translation>Cüzdanın parolası boş olmamalı.</translation>
+    </message>
+    <message>
+        <source>There is no wallet yet.</source>
+        <translation>Henüz bir cüzdan yok.</translation>
+    </message>
+    <message>
+        <source>The wallet file is damaged.</source>
+        <translation>Cüzdan dosyası hasarlı.</translation>
+    </message>
+    <message>
+        <source>The wallet file is damaged or from a newer version.</source>
+        <translation>Cüzdan dosyası hasarlı veya daha yeni bir sürümden.</translation>
+    </message>
+    <message>
+        <source>The passphrase is wrong.</source>
+        <translation>Parola yanlış.</translation>
+    </message>
+    <message>
+        <source>The wallet is locked.</source>
+        <translation>Cüzdan kilitli.</translation>
+    </message>
+    <message>
+        <source>The wallet cannot be asked for its passphrase here.</source>
+        <translation>Cüzdanın parolası burada sorulamaz.</translation>
+    </message>
+    <message>
+        <source>The wallet stays locked.</source>
+        <translation>Cüzdan kilitli kalır.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no encryption.</source>
+        <translation>Quillbinder&apos;ın bu sürümünde şifreleme yok.</translation>
+    </message>
+    <message>
+        <source>The passphrase is not right.</source>
+        <translation>Parola doğru değil.</translation>
+    </message>
+    <message>
+        <source>The key is locked: enter its passphrase first.</source>
+        <translation>Anahtar kilitli: önce parolasını girin.</translation>
+    </message>
+    <message>
+        <source>The file is encrypted to a key whose secret part is not on this device.</source>
+        <translation>Dosya, gizli bölümü bu cihazda olmayan bir anahtara şifrelenmiş.</translation>
+    </message>
+    <message>
+        <source>The file is damaged or was changed after it was encrypted.</source>
+        <translation>Dosya hasarlı veya şifrelendikten sonra değiştirilmiş.</translation>
+    </message>
+    <message>
+        <source>The file was encrypted without an integrity check (an old kind of OpenPGP file) and is not opened.</source>
+        <translation>Dosya bütünlük denetimi olmadan şifrelenmiş (eski tür bir OpenPGP dosyası) ve açılmıyor.</translation>
+    </message>
+    <message>
+        <source>Quillbinder uses only OpenPGP keys of version 4 on Curve25519 (Ed25519 and Cv25519).</source>
+        <translation>Quillbinder yalnızca Curve25519 üzerindeki 4. sürüm OpenPGP anahtarlarını kullanır (Ed25519 ve Cv25519).</translation>
+    </message>
+    <message>
+        <source>The file holds no OpenPGP key.</source>
+        <translation>Dosyada OpenPGP anahtarı yok.</translation>
+    </message>
+    <message>
+        <source>The key is not in Quillbinder&apos;s key ring.</source>
+        <translation>Anahtar Quillbinder&apos;ın anahtar zincirinde değil.</translation>
+    </message>
+    <message>
+        <source>There is no key to encrypt to.</source>
+        <translation>Şifrelenecek anahtar yok.</translation>
+    </message>
+    <message>
+        <source>The decrypted text would be too large.</source>
+        <translation>Çözülen metin çok büyük olurdu.</translation>
+    </message>
+    <message>
+        <source>The file could not be read or written.</source>
+        <translation>Dosya okunamadı veya yazılamadı.</translation>
+    </message>
+    <message>
+        <source>The encryption failed.</source>
+        <translation>Şifreleme başarısız oldu.</translation>
+    </message>
+    <message>
+        <source>It is a key of version %1 (Quillbinder uses keys of version 4).</source>
+        <translation>Bu, %1. sürümde bir anahtar (Quillbinder 4. sürüm anahtarları kullanır).</translation>
+    </message>
+    <message>
+        <source>It uses an algorithm Quillbinder does not use (%1, possibly post-quantum).</source>
+        <translation>Quillbinder&apos;ın kullanmadığı bir algoritma kullanıyor (%1, belki kuantum sonrası).</translation>
+    </message>
+    <message>
+        <source>It is an %1 key (Quillbinder uses Ed25519 and Cv25519 keys only).</source>
+        <translation>Bu bir %1 anahtarı (Quillbinder yalnızca Ed25519 ve Cv25519 anahtarlarını kullanır).</translation>
+    </message>
+    <message>
+        <source>It uses the curve %1 (Quillbinder uses Ed25519 and Cv25519 keys only).</source>
+        <translation>%1 eğrisini kullanıyor (Quillbinder yalnızca Ed25519 ve Cv25519 anahtarlarını kullanır).</translation>
+    </message>
+    <message>
+        <source>The key was revoked.</source>
+        <translation>Anahtar iptal edilmiş.</translation>
+    </message>
+    <message>
+        <source>The key has expired.</source>
+        <translation>Anahtarın süresi dolmuş.</translation>
+    </message>
+    <message>
+        <source>The key has no valid subkey that encrypts (Cv25519).</source>
+        <translation>Anahtarın şifreleyen geçerli bir alt anahtarı (Cv25519) yok.</translation>
+    </message>
+    <message>
+        <source>Its secret part has no passphrase and was not taken (its public part was).</source>
+        <translation>Gizli bölümünün parolası yok ve alınmadı (genel bölümü alındı).</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 kaldırılamadı.</translation>
+    </message>
+    <message>
+        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <translation>Proje, yazarın anahtarını ve kurtarma anahtarını gerektirir.</translation>
+    </message>
+    <message>
+        <source>The key %1 is not in Quillbinder&apos;s key ring.</source>
+        <translation>%1 anahtarı Quillbinder&apos;ın anahtar zincirinde değil.</translation>
+    </message>
+    <message>
+        <source>The conversion was stopped after %1 of %2 files; the next opening of the project finishes it.</source>
+        <translation>Dönüştürme %2 dosyadan %1 tanesinden sonra durduruldu; projenin bir sonraki açılışı onu bitirir.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>ve %1 tane daha</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files could not be encrypted; the project opens as it is and the next opening tries again:
+%3</source>
+        <translation>%2 dosyadan %1 tanesi şifrelenemedi; proje olduğu gibi açılır ve bir sonraki açılışta yeniden denenir:
+%3</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files could not be decrypted; the project opens as it is and the next opening tries again:
+%3</source>
+        <translation>%2 dosyanın %1 tanesinin şifresi çözülemedi; proje olduğu gibi açılır ve bir sonraki açılışta yeniden denenir:
+%3</translation>
+    </message>
+    <message>
+        <source>A save of another computer is still arriving in the project folder (settings/journal.json). Open the project once, or try again in a few minutes.</source>
+        <translation>Başka bir bilgisayarın kaydı hâlâ proje klasörüne ulaşıyor (settings/journal.json). Projeyi bir kez açın veya birkaç dakika sonra yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>%1 is not Quillbinder&apos;s encryption marker.</source>
+        <translation>%1, Quillbinder&apos;ın şifreleme işareti değil.</translation>
+    </message>
+    <message>
+        <source>The file %1 of this project, which says whether its files and backups are encrypted, cannot be read. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Bu projenin, dosyalarının ve yedeklerinin şifrelenip şifrelenmediğini belirten %1 dosyası okunamıyor. Dosya geri gelene kadar hiçbir şey değiştirilmedi ve yedek alınmıyor (önceki bir sürümü bir yedekte veya eşitleme programınızın sürüm geçmişinde olabilir).</translation>
+    </message>
+    <message>
+        <source>The file %1 of this project does not name both keys of the project. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Bu projenin %1 dosyası projenin iki anahtarını da belirtmiyor. Dosya geri gelene kadar hiçbir şey değiştirilmedi ve yedek alınmıyor (önceki bir sürümü bir yedekte veya eşitleme programınızın sürüm geçmişinde olabilir).</translation>
+    </message>
+    <message>
+        <source>The project file of this project is encrypted, but its file %1 is missing. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Bu projenin proje dosyası şifrelenmiş, ancak %1 dosyası eksik. Dosya geri gelene kadar hiçbir şey değiştirilmedi ve yedek alınmıyor (önceki bir sürümü bir yedekte veya eşitleme programınızın sürüm geçmişinde olabilir).</translation>
+    </message>
+    <message>
+        <source>The backups of an encrypted project are always encrypted.</source>
+        <translation>Şifrelenmiş bir projenin yedekleri her zaman şifrelenir.</translation>
+    </message>
+    <message>
+        <source>The backups of an encrypted project are always encrypted, to the project&apos;s keys.</source>
+        <translation>Şifrelenmiş bir projenin yedekleri her zaman projenin anahtarlarıyla şifrelenir.</translation>
+    </message>
+    <message>
+        <source>A project in Scrivener format cannot be encrypted: Scrivener cannot read encrypted files. Its backups can be encrypted.</source>
+        <translation>Scrivener biçimindeki bir proje şifrelenemez: Scrivener şifrelenmiş dosyaları okuyamaz. Yedekleri şifrelenebilir.</translation>
+    </message>
+    <message>
+        <source>Another computer or another Quillbinder window has this project open. Close it there first: its saves would otherwise reach the project&apos;s folder in the old way while its files are converted.</source>
+        <translation>Başka bir bilgisayarda veya başka bir Quillbinder penceresinde bu proje açık. Önce orada kapatın: aksi halde dosyaları dönüştürülürken oradaki kayıtlar projenin klasörüne eski yöntemle ulaşır.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted. Enter the passphrase of your key to open it.</source>
+        <translation>Bu proje şifrelenmiş. Açmak için anahtarınızın parolasını girin.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted to keys whose secret part is not on this device:
+
+%1 (your key)
+%2 (the recovery key)
+
+Import your key on this device to open the project here. Nothing in the project was changed.</source>
+        <translation>Bu proje, gizli bölümü bu cihazda olmayan anahtarlarla şifrelenmiş:
+
+%1 (anahtarınız)
+%2 (kurtarma anahtarı)
+
+Projeyi burada açmak için anahtarınızı bu cihaza içe aktarın. Projede hiçbir şey değiştirilmedi.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, and this build of Quillbinder has no encryption. Nothing in the project was changed.</source>
+        <translation>Bu proje şifrelenmiş ve Quillbinder&apos;ın bu sürümünde şifreleme yok. Projede hiçbir şey değiştirilmedi.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted to two keys, and the public part of %1 is not on this device, so nothing could be saved in it here. Import it (the file recovery-key-public.asc or my-key-public.asc of your keys folder) to open the project here. Nothing in the project was changed.</source>
+        <translation>Bu proje iki anahtarla şifrelenmiş ve %1 anahtarının genel bölümü bu cihazda yok, bu yüzden burada hiçbir şey kaydedilemedi. Projeyi burada açmak için onu içe aktarın (anahtar klasörünüzdeki recovery-key-public.asc veya my-key-public.asc dosyası). Projede hiçbir şey değiştirilmedi.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::crypto::keyfolder</name>
+    <message>
+        <source>The file %1 could not be written.</source>
+        <translation>%1 dosyası yazılamadı.</translation>
+    </message>
+    <message>
+        <source>Choose a folder first.</source>
+        <translation>Önce bir klasör seçin.</translation>
+    </message>
+    <message>
+        <source>This is a project&apos;s folder. Keys must not be kept with the files they lock. Choose another place, for example a USB stick.</source>
+        <translation>Bu bir projenin klasörü. Anahtarlar, kilitledikleri dosyalarla birlikte saklanmamalıdır. Başka bir yer seçin, örneğin bir USB bellek.</translation>
+    </message>
+    <message>
+        <source>This is the backup folder. Keys must not be kept with the backups they open. Choose another place, for example a USB stick.</source>
+        <translation>Bu yedek klasörü. Anahtarlar, açtıkları yedeklerle birlikte saklanmamalıdır. Başka bir yer seçin, örneğin bir USB bellek.</translation>
+    </message>
+    <message>
+        <source>This folder belongs to %1, which copies it to other computers or to the internet. Choose another place, for example a USB stick.</source>
+        <translation>Bu klasör, onu başka bilgisayarlara veya internete kopyalayan %1 uygulamasına ait. Başka bir yer seçin, örneğin bir USB bellek.</translation>
+    </message>
+    <message>
+        <source>QUILLBINDER KEYS</source>
+        <translation>QUILLBINDER ANAHTARLARI</translation>
+    </message>
+    <message>
+        <source>Made by Quillbinder on %1. This folder holds the two keys that lock your encrypted Quillbinder projects and backups. There is no password and no secret written in this file.</source>
+        <translation>Quillbinder tarafından %1 tarihinde oluşturuldu. Bu klasör, şifrelenmiş Quillbinder projelerinizi ve yedeklerinizi kilitleyen iki anahtarı içerir. Bu dosyada yazılı bir parola veya gizli bilgi yoktur.</translation>
+    </message>
+    <message>
+        <source>The files:</source>
+        <translation>Dosyalar:</translation>
+    </message>
+    <message>
+        <source>my-key-secret.asc: your key. It is locked by your passphrase. With this file and the passphrase you can open your encrypted files.</source>
+        <translation>my-key-secret.asc: anahtarınız. Parolanızla kilitlidir. Bu dosya ve parolayla şifrelenmiş dosyalarınızı açabilirsiniz.</translation>
+    </message>
+    <message>
+        <source>my-key-public.asc: the public part of your key. It can only lock files, never open them. It is not secret.</source>
+        <translation>my-key-public.asc: anahtarınızın genel bölümü. Yalnızca dosya kilitleyebilir, asla açamaz. Gizli değildir.</translation>
+    </message>
+    <message>
+        <source>recovery-key-secret.asc: the recovery key, locked by its own passphrase. The recovery passphrase was shown once on the screen and was not saved anywhere: it is only on the paper you wrote it on.</source>
+        <translation>recovery-key-secret.asc: kendi parolasıyla kilitli kurtarma anahtarı. Kurtarma parolası ekranda bir kez gösterildi ve hiçbir yere kaydedilmedi: yalnızca yazdığınız kâğıttadır.</translation>
+    </message>
+    <message>
+        <source>The secret part of the recovery key is not in this folder: it is only in the folder that was made when the keys were created, and its passphrase is only on paper.</source>
+        <translation>Kurtarma anahtarının gizli bölümü bu klasörde değil: yalnızca anahtarlar oluşturulurken yapılan klasörde, parolası ise yalnızca kâğıttadır.</translation>
+    </message>
+    <message>
+        <source>recovery-key-public.asc: the public part of the recovery key. It is not secret.</source>
+        <translation>recovery-key-public.asc: kurtarma anahtarının genel bölümü. Gizli değildir.</translation>
+    </message>
+    <message>
+        <source>Where to keep this folder: on a USB stick or another drive that stays away from your computer, in a safe place. Do not keep it in a project folder, in a backup folder or in a folder that a sync program (OneDrive, Dropbox, Nextcloud, Google Drive, iCloud and others) copies. Keep the paper with the recovery passphrase in another place than the stick: the stick alone or the paper alone opens nothing.</source>
+        <translation>Bu klasörün saklanacağı yer: bilgisayarınızdan uzak duran bir USB bellek veya başka bir sürücü, güvenli bir yerde. Onu bir proje klasöründe, bir yedek klasöründe veya bir eşitleme programının (OneDrive, Dropbox, Nextcloud, Google Drive, iCloud ve diğerleri) kopyaladığı bir klasörde saklamayın. Kurtarma parolasının yazılı olduğu kâğıdı bellekten başka bir yerde saklayın: tek başına bellek de, tek başına kâğıt da hiçbir şey açmaz.</translation>
+    </message>
+    <message>
+        <source>If you lose your key and the recovery key, or the passphrases for both, your encrypted text is gone. Nobody can get it back, not even the makers of Quillbinder.</source>
+        <translation>Anahtarınızı ve kurtarma anahtarını ya da her ikisinin parolalarını kaybederseniz, şifrelenmiş metniniz sonsuza dek gider. Kimse onu geri getiremez, Quillbinder&apos;ın yapımcıları bile.</translation>
+    </message>
+    <message>
+        <source>Opening your files without Quillbinder: the files are standard OpenPGP files, so Kleopatra, Gpg4win (Windows) and GnuPG (the gpg command) open them. A backup is a file named like &lt;project&gt;.zip.gpg: it is a ZIP file locked by your key.</source>
+        <translation>Dosyalarınızı Quillbinder olmadan açma: dosyalar standart OpenPGP dosyalarıdır, bu yüzden Kleopatra, Gpg4win (Windows) ve GnuPG (gpg komutu) onları açar. Yedek, &lt;project&gt;.zip.gpg gibi adlandırılmış bir dosyadır: anahtarınızla kilitlenmiş bir ZIP dosyasıdır.</translation>
+    </message>
+    <message>
+        <source>With Kleopatra or Gpg4win: choose File &gt; Import, pick my-key-secret.asc (or recovery-key-secret.asc), then choose File &gt; Decrypt/Verify, pick the .zip.gpg file and type the passphrase. You get a .zip file, which you open like any ZIP file.</source>
+        <translation>Kleopatra veya Gpg4win ile: Dosya &gt; İçe Aktar&apos;ı seçin, my-key-secret.asc (veya recovery-key-secret.asc) dosyasını seçin, sonra Dosya &gt; Şifreyi Çöz/Doğrula&apos;yı seçin, .zip.gpg dosyasını seçin ve parolayı yazın. Her ZIP dosyası gibi açtığınız bir .zip dosyası elde edersiniz.</translation>
+    </message>
+    <message>
+        <source>With gpg on the command line: gpg --import my-key-secret.asc, then gpg --output backup.zip --decrypt backup.zip.gpg (gpg asks for the passphrase), then unzip backup.zip. For the recovery key use recovery-key-secret.asc and the recovery passphrase.</source>
+        <translation>Komut satırında gpg ile: gpg --import my-key-secret.asc, sonra gpg --output backup.zip --decrypt backup.zip.gpg (gpg parolayı sorar), sonra unzip backup.zip. Kurtarma anahtarı için recovery-key-secret.asc dosyasını ve kurtarma parolasını kullanın.</translation>
+    </message>
+    <message>
+        <source>On another computer or phone: in Quillbinder choose File &gt; Options &gt; Encryption &gt; Import Keys, pick this folder and type your passphrase once. Quillbinder takes your key and the public part of the recovery key; the recovery key&apos;s secret part stays on the stick.</source>
+        <translation>Başka bir bilgisayarda veya telefonda: Quillbinder&apos;da Dosya &gt; Seçenekler &gt; Şifreleme &gt; Anahtarları İçe Aktar&apos;ı seçin, bu klasörü seçin ve parolanızı bir kez yazın. Quillbinder anahtarınızı ve kurtarma anahtarının genel bölümünü alır; kurtarma anahtarının gizli bölümü bellekte kalır.</translation>
+    </message>
+    <message>
+        <source>Fingerprints (to check that a key is the right one):</source>
+        <translation>Parmak izleri (bir anahtarın doğru olduğunu denetlemek için):</translation>
+    </message>
+    <message>
+        <source>Your key: %1</source>
+        <translation>Anahtarınız: %1</translation>
+    </message>
+    <message>
+        <source>Recovery key: %1</source>
+        <translation>Kurtarma anahtarı: %1</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made.</source>
+        <translation>%1 klasörü oluşturulamadı.</translation>
+    </message>
+    <message>
+        <source>A key file is missing or empty.</source>
+        <translation>Bir anahtar dosyası eksik veya boş.</translation>
+    </message>
+    <message>
+        <source>A key file could not be read back.</source>
+        <translation>Bir anahtar dosyası geri okunamadı.</translation>
+    </message>
+    <message>
+        <source>This folder has no %1. Choose the folder &quot;Quillbinder Keys ...&quot; that Create Keys wrote.</source>
+        <translation>Bu klasörde %1 yok. Anahtar Oluştur&apos;un yazdığı &quot;Quillbinder Keys ...&quot; klasörünü seçin.</translation>
+    </message>
+    <message>
+        <source>The file %1 holds no usable key.</source>
+        <translation>%1 dosyası kullanılabilir bir anahtar içermiyor.</translation>
+    </message>
+    <message>
+        <source>The folder has no %1: files cannot be locked for the recovery key until it is added.</source>
+        <translation>Klasörde %1 yok: eklenene kadar dosyalar kurtarma anahtarı için kilitlenemez.</translation>
+    </message>
+    <message>
+        <source>This is the secret part of the recovery key. It is not your key and is not kept on a device: use your key&apos;s file (my-key-secret.asc) instead. Nothing was imported.</source>
+        <translation>Bu, kurtarma anahtarının gizli bölümü. Sizin anahtarınız değildir ve bir cihazda saklanmaz: bunun yerine anahtarınızın dosyasını (my-key-secret.asc) kullanın. Hiçbir şey içe aktarılmadı.</translation>
     </message>
 </context>
 <context>
@@ -24890,7 +25358,7 @@ Yazdığınız metin aşağıda toplanır.</translation>
         <translation>Saklanan Satırları Sil</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>%Ln dosya silinemedi ve hâlâ bu cihazda:</numerusform>
         </translation>
@@ -25219,6 +25687,33 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     </message>
 </context>
 <context>
+    <name>qb::livesync::AccessAskDialog</name>
+    <message>
+        <source>A Device Asks to Join</source>
+        <translation>Bir Cihaz Katılmak İstiyor</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot;, a device paired with this one, asks to join a project that you share. Allow it?</source>
+        <translation>Bu cihazla eşleştirilmiş &quot;%1&quot; cihazı, paylaştığınız bir projeye katılmak istiyor. İzin verilsin mi?</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Proje</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Düzenleyici Olarak İzin Ver</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Okuyucu Olarak İzin Ver</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Reddet</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::DraftsDialog</name>
     <message>
         <source>Recovery Drafts</source>
@@ -25290,6 +25785,22 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>Project</source>
         <translation>Proje</translation>
+    </message>
+    <message>
+        <source>Invite...</source>
+        <translation>Davet Et...</translation>
+    </message>
+    <message>
+        <source>In This Network, as Editor...</source>
+        <translation>Bu Ağda, Düzenleyici Olarak...</translation>
+    </message>
+    <message>
+        <source>In This Network, as Reader...</source>
+        <translation>Bu Ağda, Okuyucu Olarak...</translation>
+    </message>
+    <message>
+        <source>Over the Internet...</source>
+        <translation>İnternet Üzerinden...</translation>
     </message>
     <message>
         <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
@@ -25474,6 +25985,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Kapat</translation>
     </message>
     <message>
+        <source>Stop Asking</source>
+        <translation>Sormayı Durdur</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Proje kopyalanıyor...</translation>
     </message>
@@ -25490,12 +26005,24 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Projeye katılınamadı: %1</translation>
     </message>
     <message>
+        <source>Ask to Join</source>
+        <translation>Katılmayı İste</translation>
+    </message>
+    <message>
+        <source>Asking at &quot;%1&quot;. Allow it there: Quillbinder shows the question on that device.</source>
+        <translation>&quot;%1&quot; cihazına soruluyor. Orada izin verin: Quillbinder soruyu o cihazda gösterir.</translation>
+    </message>
+    <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync kapalı. Önce Dosya &gt; Seçenekler &gt; Live Sync altında açın.</translation>
     </message>
     <message>
         <source>%1 (not reachable)</source>
         <translation>%1 (ulaşılamıyor)</translation>
+    </message>
+    <message>
+        <source>Asks on that device to be let into one of its shared projects.</source>
+        <translation>O cihazdan, paylaştığı projelerden birine alınmayı ister.</translation>
     </message>
     <message>
         <source>Pair first</source>
@@ -25588,6 +26115,42 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Ana cihaz bu cihazı içeri almadı.</translation>
     </message>
     <message>
+        <source>Nobody answered on the other device. Ask again when someone is there.</source>
+        <translation>Diğer cihazda kimse yanıt vermedi. Biri başındayken yeniden isteyin.</translation>
+    </message>
+    <message>
+        <source>The other device shares no project with which this one does not work already. Share the project there first.</source>
+        <translation>Diğer cihaz, bu cihazın henüz birlikte çalışmadığı hiçbir proje paylaşmıyor. Önce projeyi orada paylaşın.</translation>
+    </message>
+    <message>
+        <source>The other device is asked already. Answer the question there.</source>
+        <translation>Diğer cihaza zaten soruldu. Soruyu orada yanıtlayın.</translation>
+    </message>
+    <message>
+        <source>The other device has an older version of Quillbinder that cannot be asked. Update Quillbinder on that device.</source>
+        <translation>Diğer cihazda Quillbinder&apos;ın, sorulamayan eski bir sürümü var. O cihazda Quillbinder&apos;ı güncelleyin.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device any more. Pair the two again.</source>
+        <translation>Diğer cihaz bu cihazı artık tanımıyor. İkisini yeniden eşleştirin.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke. Check that both devices are on and in the same network.</source>
+        <translation>Diğer cihazla bağlantı koptu. İki cihazın da açık ve aynı ağda olduğunu denetleyin.</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not start.</source>
+        <translation>Live Sync başlatılamadı.</translation>
+    </message>
+    <message>
+        <source>Live Sync could not start: %1</source>
+        <translation>Live Sync başlatılamadı: %1</translation>
+    </message>
+    <message>
         <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
         <translation>Yanıt veren cihaz, daveti oluşturan cihaz değil. Hiçbir şey eşleştirilmedi. Ana cihazdan yeni bir davet isteyin ve kodun ondan geldiğini denetleyin.</translation>
     </message>
@@ -25633,6 +26196,14 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>Turn on Live Sync</source>
         <translation>Live Sync&apos;i aç</translation>
+    </message>
+    <message>
+        <source>It starts when you use it or open a shared project. Until then, other devices cannot reach it.</source>
+        <translation>Onu kullandığınızda veya paylaşılan bir projeyi açtığınızda başlar. O zamana kadar diğer cihazlar ona ulaşamaz.</translation>
+    </message>
+    <message>
+        <source>Start Now</source>
+        <translation>Şimdi Başlat</translation>
     </message>
     <message>
         <source>This device&apos;s name:</source>
@@ -25813,6 +26384,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
     <message>
         <source>Turn on Live Sync first.</source>
         <translation>Önce Live Sync&apos;i açın.</translation>
+    </message>
+    <message>
+        <source>On, and not connected yet: Live Sync has not started.</source>
+        <translation>Açık, henüz bağlı değil: Live Sync başlamadı.</translation>
     </message>
     <message>
         <source>Off.</source>
@@ -26073,6 +26648,10 @@ Durum: %3</translation>
         </translation>
     </message>
     <message>
+        <source>It starts when you open a shared project or use it.</source>
+        <translation>Paylaşılan bir projeyi açtığınızda veya kullandığınızda başlar.</translation>
+    </message>
+    <message>
         <source>Leave</source>
         <translation>Ayrıl</translation>
     </message>
@@ -26198,6 +26777,18 @@ Durum: %3</translation>
     <message>
         <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
         <translation>Bu cihaz şu anda bulunamaz. Bu Cihaz Bulunabilsin düğmesine basın veya adresle bağlanın.</translation>
+    </message>
+    <message>
+        <source>The other device has access to &quot;%1&quot; now. There, choose Join a Project... in the Live Sync menu.</source>
+        <translation>Diğer cihaz artık &quot;%1&quot; projesine erişebilir. Orada Live Sync menüsünden Bir Projeye Katıl... seçeneğini seçin.</translation>
+    </message>
+    <message>
+        <source>The device you pair now gets access to &quot;%1&quot; as a reader. Open Pair a Device... on it too.</source>
+        <translation>Şimdi eşleştirdiğiniz cihaz &quot;%1&quot; projesine okuyucu olarak erişim kazanır. Onda da Bir Cihazı Eşleştir... seçeneğini açın.</translation>
+    </message>
+    <message>
+        <source>The device you pair now gets access to &quot;%1&quot; as an editor. Open Pair a Device... on it too.</source>
+        <translation>Şimdi eşleştirdiğiniz cihaz &quot;%1&quot; projesine düzenleyici olarak erişim kazanır. Onda da Bir Cihazı Eşleştir... seçeneğini açın.</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
@@ -26362,12 +26953,28 @@ Durum: %3</translation>
 <context>
     <name>qb::livesync::WalletPassphraseDialog</name>
     <message>
+        <source>Choose a Quillbinder PIN</source>
+        <translation>Bir Quillbinder PIN&apos;i Seçin</translation>
+    </message>
+    <message>
+        <source>Quillbinder PIN</source>
+        <translation>Quillbinder PIN&apos;i</translation>
+    </message>
+    <message>
         <source>Create the Quillbinder Wallet</source>
         <translation>Quillbinder Cüzdanını Oluştur</translation>
     </message>
     <message>
         <source>Unlock the Quillbinder Wallet</source>
         <translation>Quillbinder Cüzdanının Kilidini Aç</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of at least %1 characters, with at least one letter. Quillbinder asks for it once each time you start it, when it first needs a saved password or key. The PIN is saved nowhere.</source>
+        <translation>En az %1 karakterden oluşan ve en az bir harf içeren bir PIN seçin. Quillbinder, kayıtlı bir şifreye veya anahtara ilk kez ihtiyaç duyduğunda, her başlatışınızda bir kez PIN&apos;i sorar. PIN hiçbir yerde saklanmaz.</translation>
+    </message>
+    <message>
+        <source>Quillbinder needs a saved password or key. Type your PIN.</source>
+        <translation>Quillbinder&apos;ın kayıtlı bir şifreye veya anahtara ihtiyacı var. PIN&apos;inizi yazın.</translation>
     </message>
     <message>
         <source>This device has no system key store, so Quillbinder keeps its keys in its own wallet, a file locked with a master passphrase. Choose the passphrase now; it is asked once each time you start Quillbinder. It is never stored, and nobody can recover it for you: if you lose it, the keys in the wallet are lost.</source>
@@ -26382,8 +26989,36 @@ Durum: %3</translation>
         <translation>Parola:</translation>
     </message>
     <message>
+        <source>PIN:</source>
+        <translation>PIN:</translation>
+    </message>
+    <message>
         <source>Once more:</source>
         <translation>Bir kez daha:</translation>
+    </message>
+    <message>
+        <source>Forgot PIN...</source>
+        <translation>PIN&apos;i Unuttum...</translation>
+    </message>
+    <message>
+        <source>That is not the PIN. Try again.</source>
+        <translation>Bu PIN değil. Yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>That is not the passphrase. Try again.</source>
+        <translation>Bu parola değil. Yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>Forgot PIN</source>
+        <translation>PIN&apos;i Unuttum</translation>
+    </message>
+    <message>
+        <source>Without the PIN, nobody can open the saved passwords and keys. Quillbinder can start again without them: it asks for the passphrase of your encrypted projects once more, and your other Live Sync devices have to be paired with this one again. Your projects are not changed. Continue?</source>
+        <translation>PIN olmadan kayıtlı şifreleri ve anahtarları kimse açamaz. Quillbinder onlar olmadan yeniden başlayabilir: şifrelenmiş projelerinizin parolasını bir kez daha sorar ve diğer Live Sync cihazlarınız bu cihazla yeniden eşleştirilmelidir. Projeleriniz değişmez. Devam edilsin mi?</translation>
+    </message>
+    <message>
+        <source>Start Again</source>
+        <translation>Yeniden Başla</translation>
     </message>
     <message>
         <source>The two entries are not the same.</source>
@@ -26392,6 +27027,10 @@ Durum: %3</translation>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Bu parola kabul edildi.</translation>
+    </message>
+    <message>
+        <source>This PIN is accepted.</source>
+        <translation>Bu PIN kabul edildi.</translation>
     </message>
 </context>
 <context>
@@ -26613,6 +27252,10 @@ Durum: %3</translation>
         <translation>%1 okur: Qwen3-TTS, yeterli boş belleği olan bir grafik kartı gerektirir.</translation>
     </message>
     <message>
+        <source>The voice model is still busy with an earlier text. Choose another voice model, or start Quillbinder again.</source>
+        <translation>Ses modeli hâlâ önceki bir metinle meşgul. Başka bir ses modeli seçin veya Quillbinder&apos;ı yeniden başlatın.</translation>
+    </message>
+    <message>
         <source>%1 The other model could not be loaded either: %2</source>
         <translation>%1 Diğer model de yüklenemedi: %2</translation>
     </message>
@@ -26801,6 +27444,14 @@ Durum: %3</translation>
     <message>
         <source>Device:</source>
         <translation>Cihaz:</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Ends the speed test</source>
+        <translation>Hız testini sonlandırır</translation>
     </message>
     <message>
         <source>Model speed:</source>
@@ -27079,6 +27730,10 @@ Durum: %3</translation>
         <translation>Gerçek zamandan hızlı (bir saniyelik ses için %1 saniye iş).</translation>
     </message>
     <message>
+        <source>Measured on: %1.</source>
+        <translation>Ölçüm yapılan cihaz: %1.</translation>
+    </message>
+    <message>
         <source>The speed test failed: %1</source>
         <translation>Hız testi başarısız oldu: %1</translation>
     </message>
@@ -27089,6 +27744,14 @@ Durum: %3</translation>
 </context>
 <context>
     <name>qb::readaloud::Session</name>
+    <message>
+        <source>it was stopped after %1 seconds. This model is much slower than real time on this device.</source>
+        <translation>%1 saniye sonra durduruldu. Bu model bu cihazda gerçek zamandan çok daha yavaş.</translation>
+    </message>
+    <message>
+        <source>the model was not loaded after %1 seconds.</source>
+        <translation>model %1 saniye içinde yüklenemedi.</translation>
+    </message>
     <message>
         <source>Read Aloud is busy.</source>
         <translation>Sesli Oku meşgul.</translation>
@@ -27115,6 +27778,53 @@ Durum: %3</translation>
     <message>
         <source>Untitled</source>
         <translation>Adsız</translation>
+    </message>
+</context>
+<context>
+    <name>qb::secretplace::Box</name>
+    <message>
+        <source>Where This Device Keeps Passwords and Keys</source>
+        <translation>Bu Cihazın Şifreleri ve Anahtarları Sakladığı Yer</translation>
+    </message>
+    <message>
+        <source>Change PIN...</source>
+        <translation>PIN&apos;i Değiştir...</translation>
+    </message>
+    <message>
+        <source>Your saved passwords and keys are kept under the PIN now.</source>
+        <translation>Kayıtlı şifreleriniz ve anahtarlarınız artık PIN altında saklanıyor.</translation>
+    </message>
+    <message>
+        <source>Your saved passwords and keys are kept in the system&apos;s key store now.</source>
+        <translation>Kayıtlı şifreleriniz ve anahtarlarınız artık sistemin anahtar deposunda saklanıyor.</translation>
+    </message>
+    <message>
+        <source>Change PIN</source>
+        <translation>PIN&apos;i Değiştir</translation>
+    </message>
+    <message>
+        <source>PIN until now:</source>
+        <translation>Şimdiki PIN:</translation>
+    </message>
+    <message>
+        <source>New PIN:</source>
+        <translation>Yeni PIN:</translation>
+    </message>
+    <message>
+        <source>Once more:</source>
+        <translation>Bir kez daha:</translation>
+    </message>
+    <message>
+        <source>The two entries are not the same.</source>
+        <translation>İki giriş aynı değil.</translation>
+    </message>
+    <message>
+        <source>That is not the PIN.</source>
+        <translation>Bu PIN değil.</translation>
+    </message>
+    <message>
+        <source>The PIN is changed.</source>
+        <translation>PIN değiştirildi.</translation>
     </message>
 </context>
 <context>
@@ -27450,6 +28160,79 @@ Durum: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::ui::ProjectCrypto</name>
+    <message>
+        <source>Import Keys...</source>
+        <translation>Anahtarları İçe Aktar...</translation>
+    </message>
+    <message>
+        <source>Key: %1
+%2</source>
+        <translation>Anahtar: %1
+%2</translation>
+    </message>
+    <message>
+        <source>Passphrase</source>
+        <translation>Parola</translation>
+    </message>
+    <message>
+        <source>Quillbinder keeps the passphrase in the key store of this device (%1), so that it is asked for only once.</source>
+        <translation>Quillbinder parolayı bu cihazın anahtar deposunda (%1) saklar; böylece yalnızca bir kez sorulur.</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Kilidi Aç</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted. Enter the passphrase of your key to decrypt it.</source>
+        <translation>%1 şifrelenmiş. Şifresini çözmek için anahtarınızın parolasını girin.</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted to keys whose secret part is not on this device (key ids %2). Import your key on this device to decrypt it. Nothing was changed.</source>
+        <translation>%1, gizli bölümü bu cihazda olmayan anahtarlarla şifrelenmiş (anahtar kimlikleri %2). Şifresini çözmek için anahtarınızı bu cihaza içe aktarın. Hiçbir şey değiştirilmedi.</translation>
+    </message>
+    <message>
+        <source>Encrypting the project&apos;s files...</source>
+        <translation>Projenin dosyaları şifreleniyor...</translation>
+    </message>
+    <message>
+        <source>Decrypting the project&apos;s files...</source>
+        <translation>Projenin dosyalarının şifresi çözülüyor...</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Durdur</translation>
+    </message>
+    <message>
+        <source>Encrypt Project</source>
+        <translation>Projeyi Şifrele</translation>
+    </message>
+    <message>
+        <source>Decrypt Project</source>
+        <translation>Projenin Şifresini Çöz</translation>
+    </message>
+    <message>
+        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <translation>Proje, yazarın anahtarını ve kurtarma anahtarını gerektirir.</translation>
+    </message>
+    <message>
+        <source>The project could not be closed, so its files were not converted.</source>
+        <translation>Proje kapatılamadı, bu yüzden dosyaları dönüştürülmedi.</translation>
+    </message>
+    <message>
+        <source>Waiting for the key store</source>
+        <translation>Anahtar deposu bekleniyor</translation>
+    </message>
+    <message>
+        <source>Quillbinder is waiting for the system&apos;s key store (%1). It may be asking for the password of your wallet or keyring in a window of its own.</source>
+        <translation>Quillbinder sistemin anahtar deposunu (%1) bekliyor. Cüzdanınızın veya anahtar halkanızın şifresini kendi penceresinde soruyor olabilir.</translation>
+    </message>
+    <message>
+        <source>Stop waiting</source>
+        <translation>Beklemeyi bırak</translation>
+    </message>
+</context>
+<context>
     <name>qb::undonames</name>
     <message>
         <source>Change</source>
@@ -27466,6 +28249,25 @@ Durum: %3</translation>
     <message>
         <source>Delete</source>
         <translation>Silme</translation>
+    </message>
+</context>
+<context>
+    <name>qb::vault</name>
+    <message>
+        <source>%1: the encryption failed (a test&apos;s switch)</source>
+        <translation>%1: şifreleme başarısız oldu (bir testin ayarı)</translation>
+    </message>
+    <message>
+        <source>%1 could not be encrypted: %2</source>
+        <translation>%1 şifrelenemedi: %2</translation>
+    </message>
+    <message>
+        <source>only %1 of %2 bytes could be read</source>
+        <translation>%2 bayttan yalnızca %1 okunabildi</translation>
+    </message>
+    <message>
+        <source>There is no private folder for the decrypted copy.</source>
+        <translation>Şifresi çözülmüş kopya için özel klasör yok.</translation>
     </message>
 </context>
 <context>
@@ -27521,6 +28323,46 @@ Durum: %3</translation>
     <message>
         <source>The server&apos;s secret could not be kept in the key store: %1</source>
         <translation>Sunucunun gizli anahtarı anahtar deposunda saklanamadı: %1</translation>
+    </message>
+    <message>
+        <source>The part &quot;Live Sync over the Internet&quot; is not installed or switched off (Add-on Manager).</source>
+        <translation>&quot;İnternet Üzerinden Live Sync&quot; bölümü kurulu değil veya kapalı (Eklenti Yöneticisi).</translation>
+    </message>
+    <message>
+        <source>The library of Live Sync over the internet could not be loaded: %1</source>
+        <translation>İnternet üzerinden Live Sync kitaplığı yüklenemedi: %1</translation>
+    </message>
+    <message>
+        <source>The library of Live Sync over the internet is older than this version of Quillbinder needs.</source>
+        <translation>İnternet üzerinden Live Sync kitaplığı, Quillbinder&apos;ın bu sürümünün gerektirdiğinden eski.</translation>
+    </message>
+    <message>
+        <source>The internet key of Live Sync in the key store is damaged.</source>
+        <translation>Live Sync&apos;in anahtar deposundaki internet anahtarı bozuk.</translation>
+    </message>
+    <message>
+        <source>The key store does not answer.</source>
+        <translation>Anahtar deposu yanıt vermiyor.</translation>
+    </message>
+    <message>
+        <source>No new internet key could be made.</source>
+        <translation>Yeni internet anahtarı üretilemedi.</translation>
+    </message>
+    <message>
+        <source>The internet key of Live Sync cannot be kept in the key store.</source>
+        <translation>Live Sync&apos;in internet anahtarı anahtar deposunda saklanamıyor.</translation>
+    </message>
+    <message>
+        <source>The internet key is missing.</source>
+        <translation>İnternet anahtarı eksik.</translation>
+    </message>
+    <message>
+        <source>The sync server&apos;s address or its key fingerprint is not valid.</source>
+        <translation>Eşitleme sunucusunun adresi veya anahtar parmak izi geçerli değil.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet could not start: %1</source>
+        <translation>İnternet üzerinden Live Sync başlatılamadı: %1</translation>
     </message>
 </context>
 <context>

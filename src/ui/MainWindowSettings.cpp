@@ -129,7 +129,7 @@ bool MainWindow::importProjectSettings(const QString &fileIn)
     }
     QStringList notes;
     applyProjectSettings(take, &notes);
-    QString done = tr("%n section(s) of the project's settings were changed.", nullptr, int(take.size()));
+    QString done = tr("%n section(s) of the project's settings (was|were) changed.", nullptr, int(take.size()));
     done += QLatin1Char('\n') + tr("The settings as they were before are kept in %1; load that file to go back.")
                                     .arg(QDir::toNativeSeparators(backup));
     if (!notes.isEmpty())

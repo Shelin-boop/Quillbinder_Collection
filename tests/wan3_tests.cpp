@@ -534,6 +534,31 @@ static void testJoinOverRelay(const QString &tmp, Relay &relay)
               QStringLiteral("... and an edit there reaches the host"));
     }
 
+    // 0.103.0 (item 214): a code for another project of a host that is paired already: the host's writer is asked, nothing is paired again
+    {
+        Made m2 = makeProject(tmp + "/second", QStringLiteral("Second"));
+        QString e3;
+        const QString u2 = H->svc->shareProject(m2.folder, &e3);
+        const JoinCode c2 = H->svc->invite(u2, &e3);
+        QStringList asked;
+        QObject ctx;
+        QObject::connect(H->svc.get(), &Service::accessAsked, &ctx, [&](const QString &d, const QString &, const QString &u) { asked << d + QLatin1Char('|') + u; });
+        JoinWatch again;
+        again.watchHost(H->svc.get());
+        again.watchGuest(C->svc.get());
+        const int peers = int(H->svc->peers()->peers().size());
+        check(c2.isValid() && C->svc->joinWithCode(c2, &e3) && waitFor([&] { return !asked.isEmpty(); }, 30000) && asked.first() == C->deviceId() + QLatin1Char('|') + u2 && again.asked.isEmpty(),
+              QStringLiteral("item 214: a join code between two devices that are paired: the host is asked for that project"), e3 + asked.join(QLatin1Char(' ')));
+        H->svc->answerAccessAsk(C->deviceId(), u2, Role::Reader);
+        check(waitFor([&] { return !again.done.isEmpty(); }, 30000) && again.done.first().value(0).toBool() && again.done.first().value(1).toString() == u2,
+              QStringLiteral("... and lets it in"), again.done.isEmpty() ? QString() : again.done.first().value(2).toString());
+        check(waitFor([&] { return ready(*C, u2); }, 40000) && C->svc->hostLinkAddress(u2) == wanAddress(hostId) && int(H->svc->peers()->peers().size()) == peers,
+              QStringLiteral("... its copy comes over the internet, and nothing was paired a second time"), C->svc->hostLinkAddress(u2));
+        RegistryEntry e2;
+        check(H->svc->registry()->find(u2, &e2) && e2.access.value(C->deviceId()).toString() == QLatin1String("reader"), QStringLiteral("... with the access the writer chose"));
+        H->svc->endInvite(c2.secret);
+    }
+
     std::printf("---- refusals\n");
     auto D = makeDev(tmp, QStringLiteral("Phone"), true);
     check(wanOn(*D, relay.server()) && waitFor([&] { return D->svc->wanState().relay == QBWAN_OK; }, 20000), QStringLiteral("a third device is online"));

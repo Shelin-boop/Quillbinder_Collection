@@ -69,19 +69,19 @@ bool Engine::ensureLoaded(QString *error)
     };
     const QString path = libraryPath();
     if (path.isEmpty())
-        return failed(say("The part \"Live Sync over the Internet\" is not installed or switched off (Add-on Manager)."));
+        return failed(say(QT_TRANSLATE_NOOP("qb::wan", "The part \"Live Sync over the Internet\" is not installed or switched off (Add-on Manager).")));
     auto *lib = new QLibrary(path);
     if (!lib->load()) {
         const QString e = lib->errorString();
         delete lib;
-        return failed(say("The library of Live Sync over the internet could not be loaded: %1").arg(e));
+        return failed(say(QT_TRANSLATE_NOOP("qb::wan", "The library of Live Sync over the internet could not be loaded: %1")).arg(e));
     }
     auto get = reinterpret_cast<qbwan_get_api_fn>(lib->resolve("qbwan_get_api"));
     const qbwan_api *api = get ? get(QBWAN_API_VERSION) : nullptr;
     if (!api || api->version < QBWAN_API_VERSION || api->size < int(sizeof(qbwan_api))) {
         lib->unload();
         delete lib;
-        return failed(say("The library of Live Sync over the internet is older than this version of Quillbinder needs."));
+        return failed(say(QT_TRANSLATE_NOOP("qb::wan", "The library of Live Sync over the internet is older than this version of Quillbinder needs.")));
     }
     m_lib = lib;
     m_api = api;
@@ -108,25 +108,25 @@ bool deviceKey(crypto::KeyStore &keys, QByteArray *key, QString *error)
         QByteArray raw = QByteArray::fromBase64(stored);
         stored.fill('\0');
         if (raw.size() != 32)
-            return failed(say("The internet key of Live Sync in the key store is damaged."));
+            return failed(say(QT_TRANSLATE_NOOP("qb::wan", "The internet key of Live Sync in the key store is damaged.")));
         *key = raw;
         raw.fill('\0');
         return true;
     }
     if (st != Status::NotFound)
-        return failed(why.isEmpty() ? say("The key store does not answer.") : why);
+        return failed(why.isEmpty() ? say(QT_TRANSLATE_NOOP("qb::wan", "The key store does not answer.")) : why);
     if (!Engine::instance().ensureLoaded(error))
         return false;
     QByteArray made(32, '\0');
     if (Engine::instance().api()->new_secret_key(reinterpret_cast<uint8_t *>(made.data())) != QBWAN_OK)
-        return failed(say("No new internet key could be made."));
+        return failed(say(QT_TRANSLATE_NOOP("qb::wan", "No new internet key could be made.")));
     QByteArray b64 = made.toBase64();
     QString werr;
     const Status ws = keys.write(keyEntry(), b64, &werr);
     b64.fill('\0');
     if (ws != Status::Ok) {
         made.fill('\0');
-        return failed(werr.isEmpty() ? say("The internet key of Live Sync cannot be kept in the key store.") : werr);
+        return failed(werr.isEmpty() ? say(QT_TRANSLATE_NOOP("qb::wan", "The internet key of Live Sync cannot be kept in the key store.")) : werr);
     }
     *key = made;
     made.fill('\0');
@@ -151,7 +151,7 @@ std::unique_ptr<Endpoint> Endpoint::create(const Settings &s, QString *error)
         return nullptr;
     };
     if (s.key.size() != 32)
-        return failed(say("The internet key is missing."));
+        return failed(say(QT_TRANSLATE_NOOP("qb::wan", "The internet key is missing.")));
     if (!Engine::instance().ensureLoaded(error))
         return nullptr;
     std::unique_ptr<Endpoint> e(new Endpoint());
@@ -170,8 +170,8 @@ std::unique_ptr<Endpoint> Endpoint::create(const Settings &s, QString *error)
     const int rc = e->m_api->endpoint_new(&p, &e->m_ep);
     if (rc != QBWAN_OK || !e->m_ep) {
         e->m_ep = nullptr;
-        return failed(rc == QBWAN_BAD_ARGS ? say("The sync server's address or its key fingerprint is not valid.")
-                                           : say("Live Sync over the internet could not start: %1")
+        return failed(rc == QBWAN_BAD_ARGS ? say(QT_TRANSLATE_NOOP("qb::wan", "The sync server's address or its key fingerprint is not valid."))
+                                           : say(QT_TRANSLATE_NOOP("qb::wan", "Live Sync over the internet could not start: %1"))
                                                  .arg(QString::fromUtf8(e->m_api->last_error(nullptr))));
     }
     const qbwan_endpoint_info i = e->info();

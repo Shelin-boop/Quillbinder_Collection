@@ -50,6 +50,19 @@ const float kMinLevel = 0.01f;
 
 } // namespace
 
+void gain(QVector<float> &pcm, double db)
+{
+    if (std::fabs(db) < 0.05)
+        return;
+    const float factor = float(std::pow(10.0, db / 20.0)), knee = 0.85f, room = 1.0f - knee;
+    for (float &v : pcm) {
+        v *= factor;
+        const float a = std::fabs(v);
+        if (a > knee)
+            v = std::copysign(knee + room * std::tanh((a - knee) / room), v);
+    }
+}
+
 int sanitize(QVector<float> &pcm)
 {
     int changed = 0;

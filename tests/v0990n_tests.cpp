@@ -883,6 +883,22 @@ int main(int argc, char **argv)
         check(session.start(QStringLiteral("Short one."), 0, s, &e2) && waitFor([&] { return !fin2.isEmpty(); }), QStringLiteral("(reads on a chosen card)"), e2);
         stats(&loaded, &loads, &dev, &thr);
         check(dev > 0, QStringLiteral("a fixed card is used"), QString::number(dev));
+        // 0.103.0 (item 215): another device chosen while the model is loaded: until 0.102.0 it stayed where it was
+        const int loadsOnCard = loads;
+        s.device = QStringLiteral("cpu");
+        s.model = session.usedModelId(); // (the same model: Automatic takes a smaller one for the processor)
+        fin2.clear();
+        check(session.start(QStringLiteral("Short one."), 0, s, &e2) && waitFor([&] { return !fin2.isEmpty(); }), QStringLiteral("(reads with the model that is loaded)"), e2);
+        stats(&loaded, &loads, &dev, &thr);
+        check(dev == 0 && loads == loadsOnCard + 1 && loaded == 1, QStringLiteral("item 215: the device changed while the model is loaded: it is loaded again, on the new device"),
+              QStringLiteral("device %1, %2 loads, %3 loaded").arg(dev).arg(loads - loadsOnCard).arg(loaded));
+        const int loadsThen = loads;
+        const QString usedBefore = session.usedModelId();
+        fin2.clear();
+        check(session.start(QStringLiteral("Short one."), 0, s, &e2) && waitFor([&] { return !fin2.isEmpty(); }), QStringLiteral("(reads once more)"), e2);
+        stats(&loaded, &loads, &dev, &thr);
+        check(loads == loadsThen, QStringLiteral("... and it stays loaded while the device is the same"), QStringLiteral("%1 loads, %2 loaded, device %3, model %4 (%5)").arg(loads - loadsThen).arg(loaded).arg(dev).arg(session.usedModelId(), usedBefore));
+        s.model.clear();
         Session::forgetModels();
         mm.reset();
     }

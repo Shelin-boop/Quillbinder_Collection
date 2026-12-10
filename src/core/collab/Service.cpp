@@ -11,6 +11,7 @@
 #include "core/collab/ServiceProtocol.h"
 #include "core/WanEngine.h"
 
+#include <algorithm>
 #include <QCoreApplication>
 #include <cstdio>
 #include <cstdlib>
@@ -45,6 +46,16 @@ struct Service::CodeJoin {
     QString hostDevice;        // known once paired
     QString title;
     bool paired = false;
+};
+
+// 0.103.0 (item 214): this device's question to a paired one, while it waits for the answer
+struct Service::AskJoin {
+    QPointer<TlsLink> link;
+    QString deviceId, address;
+    quint16 port = 0;
+    JoinCode code;             // valid: a join code of a host that is paired already
+    QString id;                // of the question, on this device
+    QString message;           // the id of the message that asks
 };
 
 struct Service::MeshPeer {
@@ -335,6 +346,7 @@ bool Service::start(QString *error)
         }
         meshTick();
         refreshAnnouncedId();
+        tickAccessAsks();
     });
     m_presence.start();
     // the projects of the registry resume
@@ -361,6 +373,13 @@ void Service::stop()
     m_invites.clear();
     if (m_codeJoin)
         cancelCodeJoin();
+    cancelAskToJoin();
+    for (const QString &d : m_accessAsks.keys())
+        endAccessAsk(d, QJsonObject{{QStringLiteral("ok"), false}, {QStringLiteral("code"), QStringLiteral("REFUSED")}}, false);
+    m_remote.clear();
+    m_remoteHosts.clear();
+    m_remoteSeen.clear();
+    m_pairFor.clear();
     m_wan.reset(); // (its links end with it)
     const QList<Window *> windows = m_windows; // (closing a link removes its window from the list)
     for (Window *w : windows) {
@@ -2510,8 +2529,10 @@ void Service::onTlsLink(TlsLink *link)
                 m_pairCode = code;
                 emit pairingCodeReady(code, m_pairing ? m_pairing->peerName() : QString(), true);
             });
-            connect(m_pairing.data(), &net::PairingSession::finished, this, [this](bool ok, const QString &why) {
+            connect(m_pairing.data(), &net::PairingSession::finished, this, [this, l = QPointer<TlsLink>(link)](bool ok, const QString &why) {
                 m_pairCode.clear();
+                if (ok && l)
+                    pairedNow(l->peer().deviceId);
                 emit pairingFinished(ok, why);
                 emit devicesChanged();
             });
@@ -2556,6 +2577,10 @@ void Service::route(TlsLink *link, const Frame &first)
             return;
         }
         answerProjectList(link, m);
+        return;
+    }
+    if (ok && m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::JOIN_ASK)) { // 0.103.0 (item 214)
+        onJoinAsk(link, m);
         return;
     }
     if (ok && m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::PRESENCE)) {
@@ -2664,31 +2689,53 @@ QList<Service::DiscoveredPeer> Service::discovered() const
             }
         l << d;
     }
+    // 0.103.0 (item 214): while its pairing window is open a paired device announces a second, random id, which was taken for a device
+    // that is to be paired first; it is at the same address and port as the one that is known
+    for (DiscoveredPeer &d : l)
+        for (const DiscoveredPeer &known : std::as_const(l))
+            if (!d.paired && known.paired && known.port == d.port && !d.address.isEmpty() && known.address == d.address) {
+                d.paired = true;
+                d.name = known.name;
+            }
     return l;
+}
+
+// where a paired device can be reached now; false when it is not known
+bool Service::addressOfPeer(const net::PeerRecord &r, QString *address, quint16 *port) const
+{
+    address->clear();
+    if (m_peerAddr.contains(r.deviceId())) {
+        *address = m_peerAddr.value(r.deviceId()).first;
+        *port = m_peerAddr.value(r.deviceId()).second;
+    }
+    if (m_discovery)
+        for (const mdns::PeerInfo &pi : m_discovery->peers())
+            if (peerAnnounces(r, pi.id) && !pi.addresses.isEmpty()) {
+                *address = pi.addresses.first().toString();
+                *port = pi.port;
+            }
+    if (address->isEmpty() && m_wan && m_wanIds.contains(r.deviceId())) { // 1.0 (card N3): a paired device over the internet
+        *address = wanAddress(m_wanIds.value(r.deviceId()));
+        *port = 1;
+    }
+    return !address->isEmpty();
 }
 
 void Service::fetchRemoteProjects()
 {
-    m_remote.clear();
-    emit remoteProjectsChanged();
+    // (what is listed stays until the device answers again, or did not for a while: the list does not come and go)
+    const qint64 nowMs = m_clock ? m_clock->now() : 0;
+    for (const QString &d : m_remoteSeen.keys())
+        if (nowMs - m_remoteSeen.value(d) > 35000) {
+            m_remoteSeen.remove(d);
+            m_remote.removeIf([&d](const RemoteProject &p) { return p.hostDeviceId == d; });
+            m_remoteHosts.removeIf([&d](const RemoteHost &h) { return h.deviceId == d; });
+            emit remoteProjectsChanged();
+        }
     for (const net::PeerRecord &r : m_peers->peers()) {
         QString address;
         quint16 port = 0;
-        if (m_peerAddr.contains(r.deviceId())) {
-            address = m_peerAddr.value(r.deviceId()).first;
-            port = m_peerAddr.value(r.deviceId()).second;
-        }
-        if (m_discovery)
-            for (const mdns::PeerInfo &pi : m_discovery->peers())
-                if (peerAnnounces(r, pi.id) && !pi.addresses.isEmpty()) {
-                    address = pi.addresses.first().toString();
-                    port = pi.port;
-                }
-        if (address.isEmpty() && m_wan && m_wanIds.contains(r.deviceId())) { // 1.0 (card N3): a paired device over the internet
-            address = wanAddress(m_wanIds.value(r.deviceId()));
-            port = 1;
-        }
-        if (address.isEmpty())
+        if (!addressOfPeer(r, &address, &port))
             continue;
         TlsLink *link = dialTo(nullptr, address, port, TrustPolicy::pinned(r.pin, m_peers.get()));
         if (!link)
@@ -2703,6 +2750,11 @@ void Service::fetchRemoteProjects()
             const QJsonObject m = f.kind == Frame::Json ? f.object(&ok) : QJsonObject();
             if (!ok || m.value(QStringLiteral("t")).toString() != QLatin1String(proto::T::PROJECTS))
                 return;
+            m_remote.removeIf([&devId](const RemoteProject &p) { return p.hostDeviceId == devId; });
+            m_remoteHosts.removeIf([&devId](const RemoteHost &h) { return h.deviceId == devId; });
+            m_remoteHosts.append({devId, devName, address, port});
+            std::sort(m_remoteHosts.begin(), m_remoteHosts.end(), [](const RemoteHost &a, const RemoteHost &b) { return a.name < b.name || (a.name == b.name && a.deviceId < b.deviceId); });
+            m_remoteSeen.insert(devId, m_clock ? m_clock->now() : 0);
             for (const QJsonValue &v : m.value(QStringLiteral("projects")).toArray()) {
                 const QJsonObject o = v.toObject();
                 RemoteProject rp;
@@ -3009,8 +3061,10 @@ void Service::pairWith(const QString &host, quint16 port)
                 m_pairCode = code;
                 emit pairingCodeReady(code, m_pairing ? m_pairing->peerName() : QString(), false);
             });
-            connect(m_pairing.data(), &net::PairingSession::finished, this, [this](bool ok, const QString &why) {
+            connect(m_pairing.data(), &net::PairingSession::finished, this, [this, l = QPointer<TlsLink>(link)](bool ok, const QString &why) {
                 m_pairCode.clear();
+                if (ok && l)
+                    pairedNow(l->peer().deviceId);
                 emit pairingFinished(ok, why);
                 emit devicesChanged();
             });
@@ -3132,7 +3186,7 @@ bool Service::joinWithCode(const JoinCode &code, QString *why)
         return fail(tr("The join code is not whole. Copy it again, or ask the host for a new one."));
     if (!m_wan)
         return fail(tr("Sync over the internet is off."));
-    if (m_pairing || m_codeJoin)
+    if (m_pairing || m_codeJoin || m_ask)
         return fail(tr("Another pairing is under way on this device. Try again in a minute."));
     RegistryEntry known;
     if (m_registry->find(code.uuid, &known) && !known.stopped) { // (joined before: nothing to do)
@@ -3140,6 +3194,34 @@ bool Service::joinWithCode(const JoinCode &code, QString *why)
         QTimer::singleShot(0, this, [this, uuid = code.uuid, folder] { emit codeJoinFinished(true, uuid, folder); });
         return true;
     }
+    // 0.103.0 (item 214): the host is paired with this device already: it is only asked to let it in
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (!code.endpoint.isEmpty() && m_wanIds.value(r.deviceId()) == code.endpoint) {
+            m_codeJoinServer = code.server;
+            syncWanServers();
+            QString err;
+            if (net::IrohStream *stream = m_wan->dial(code.server, code.endpoint, nullptr, &err)) {
+                auto *link = new TlsLink(stream, TlsLink::Role::Client, m_id, TrustPolicy::pinned(r.pin, m_peers.get()), this);
+                emit codeJoinStep(QStringLiteral("CONNECTING"));
+                return startAsk(r, link, wanAddress(code.endpoint), 1, code);
+            }
+            m_codeJoinServer = WanServer();
+            syncWanServers();
+            break;
+        }
+    return joinByPairing(code, why);
+}
+
+// the rest of joinWithCode: the host is not paired with this device yet
+bool Service::joinByPairing(const JoinCode &code, QString *why)
+{
+    auto fail = [&](const QString &w) {
+        if (why)
+            *why = w;
+        return false;
+    };
+    if (!m_wan)
+        return fail(tr("Sync over the internet is off."));
     m_codeJoin = std::make_unique<CodeJoin>();
     m_codeJoin->code = code;
     m_codeJoinServer = code.server;
@@ -3283,12 +3365,285 @@ void Service::codeJoinEnd(bool ok, const QString &folderOrReason)
 
 void Service::cancelCodeJoin()
 {
+    if (m_ask && m_ask->code.isValid())
+        cancelAskToJoin();
     if (!m_codeJoin)
         return;
     if (m_pairing && m_pairing->isJoin())
         m_pairing->confirm(false);
     codeJoinEnd(false, QStringLiteral("CANCELED"));
 }
+
+// ---------------------------------------------------------------- a paired device asks to join (0.103.0, item 214)
+
+void Service::setPairingAccess(const QString &uuid, Role role)
+{
+    const Proj *p = m_projects.value(uuid);
+    const bool mine = p && p->entry.host && !p->retired && role != Role::None;
+    m_pairFor = mine ? uuid : QString();
+    m_pairForRole = mine ? role : Role::None;
+}
+
+// a device was paired by the writer's comparison of the code (either side): it gets the access the writer invited it with
+void Service::pairedNow(const QString &deviceId)
+{
+    if (m_pairFor.isEmpty() || deviceId.isEmpty())
+        return;
+    const QString uuid = m_pairFor;
+    m_pairFor.clear(); // (one device)
+    const Proj *p = m_projects.value(uuid);
+    if (p && p->entry.host && !p->retired)
+        setAccess(uuid, deviceId, m_pairForRole);
+}
+
+QList<QPair<QString, QString>> Service::projectsToOffer(const QString &deviceId) const
+{
+    QList<QPair<QString, QString>> l;
+    for (const Proj *p : m_projects)
+        if (p->entry.host && p->host && !p->retired && p->entry.access.value(deviceId).toString().isEmpty())
+            l.append({p->entry.uuid, p->entry.title});
+    std::sort(l.begin(), l.end(), [](const auto &a, const auto &b) { return a.second < b.second || (a.second == b.second && a.first < b.first); });
+    return l;
+}
+
+// the host: a device asks (its link's first message)
+void Service::onJoinAsk(TlsLink *link, const QJsonObject &m)
+{
+    const QString device = link->peer().deviceId;
+    auto refuse = [&](const char *code) {
+        link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::JOIN_ANSWER), QJsonObject{{QStringLiteral("ok"), false}, {QStringLiteral("code"), QLatin1String(code)}})));
+        QTimer::singleShot(200, link, [link] { link->close(); });
+    };
+    if (link->peer().trust != PeerInfo::Trust::Paired || device.isEmpty()) { // (only a device that the writers paired)
+        link->send(Frame::json(proto::errorMessage(QStringLiteral("NOT_PAIRED"), m.value(QStringLiteral("id")).toString())));
+        link->close(QStringLiteral("NOT_PAIRED"));
+        return;
+    }
+    const qint64 now = m_clock ? m_clock->now() : 0;
+    const QString want = m.value(QStringLiteral("want")).toString();
+    QString name = device.left(8);
+    for (const net::PeerRecord &r : m_peers->peers())
+        if (r.deviceId() == device)
+            name = r.name; // (the name this device knows it by, not one the message brings)
+    const QList<QPair<QString, QString>> offer = projectsToOffer(device);
+    bool there = want.isEmpty() ? !offer.isEmpty() : false;
+    for (const auto &o : offer)
+        there = there || o.first == want;
+    if (!want.isEmpty() && !there) {
+        // (a join code's project that it may join already)
+        if (const Proj *p = m_projects.value(want); p && p->entry.host && p->host && !p->retired && !p->entry.access.value(device).toString().isEmpty()) {
+            link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::JOIN_ANSWER),
+                                                  QJsonObject{{QStringLiteral("ok"), true}, {QStringLiteral("uuid"), want}, {QStringLiteral("title"), p->entry.title}})));
+            QTimer::singleShot(200, link, [link] { link->close(); });
+            return;
+        }
+    }
+    if (!there)
+        return refuse("NOTHING");
+    if (m_accessAsks.contains(device))
+        return refuse("BUSY");
+    if (m_askRefused.contains(device) && now - m_askRefused.value(device) < 30000) // (a refused device does not ask again at once)
+        return refuse("REFUSED");
+    AccessAsk a;
+    a.link = link;
+    a.request = m;
+    a.uuid = want;
+    a.until = now + kAskMs;
+    a.lastWait = now;
+    m_accessAsks.insert(device, a);
+    connect(link, &Link::closed, this, [this, device, link](const QString &) {
+        const auto it = m_accessAsks.constFind(device);
+        if (it != m_accessAsks.constEnd() && it->link == link) { // (the other device gave up)
+            m_accessAsks.erase(it);
+            emit accessAskEnded(device, false);
+        }
+    });
+    link->send(Frame::json(proto::replyTo(m, QLatin1String(proto::T::JOIN_WAIT))));
+    emit accessAsked(device, name, want);
+}
+
+void Service::endAccessAsk(const QString &deviceId, const QJsonObject &answer, bool joined)
+{
+    if (!m_accessAsks.contains(deviceId))
+        return;
+    const AccessAsk a = m_accessAsks.take(deviceId); // (first: the link's end is no news any more)
+    if (a.link && a.link->state() == Link::State::Ready) {
+        a.link->send(Frame::json(proto::replyTo(a.request, QLatin1String(proto::T::JOIN_ANSWER), answer)));
+        QPointer<TlsLink> link = a.link;
+        QTimer::singleShot(200, link, [link] {
+            if (link)
+                link->close();
+        });
+    }
+    emit accessAskEnded(deviceId, joined);
+}
+
+void Service::tickAccessAsks()
+{
+    const qint64 now = m_clock ? m_clock->now() : 0;
+    for (const QString &d : m_accessAsks.keys()) {
+        AccessAsk &a = m_accessAsks[d];
+        if (now >= a.until) {
+            endAccessAsk(d, QJsonObject{{QStringLiteral("ok"), false}, {QStringLiteral("code"), QStringLiteral("TIMEOUT")}}, false);
+        } else if (a.link && now - a.lastWait >= 10000) { // (the connection stays alive while the writer thinks)
+            a.lastWait = now;
+            a.link->send(Frame::json(proto::replyTo(a.request, QLatin1String(proto::T::JOIN_WAIT))));
+        }
+    }
+}
+
+void Service::answerAccessAsk(const QString &deviceId, const QString &uuid, Role role)
+{
+    if (!m_accessAsks.contains(deviceId))
+        return;
+    const Proj *p = m_projects.value(uuid);
+    bool paired = false; // (it may have been removed while the question stood)
+    for (const net::PeerRecord &r : m_peers->peers())
+        paired = paired || r.deviceId() == deviceId;
+    const QString want = m_accessAsks.value(deviceId).uuid;
+    if (role == Role::None || !paired || !p || !p->entry.host || !p->host || p->retired || (!want.isEmpty() && want != uuid)) {
+        m_askRefused.insert(deviceId, m_clock ? m_clock->now() : 0);
+        endAccessAsk(deviceId, QJsonObject{{QStringLiteral("ok"), false}, {QStringLiteral("code"), QStringLiteral("REFUSED")}}, false);
+        return;
+    }
+    const QString title = p->entry.title;
+    m_askRefused.remove(deviceId);
+    setAccess(uuid, deviceId, role);
+    endAccessAsk(deviceId, QJsonObject{{QStringLiteral("ok"), true}, {QStringLiteral("uuid"), uuid}, {QStringLiteral("title"), title}}, true);
+}
+
+bool Service::askToJoin(const QString &deviceId, QString *why)
+{
+    auto fail = [&](const QString &w) {
+        if (why)
+            *why = w;
+        return false;
+    };
+    if (!m_running)
+        return fail(tr("Live Sync is not running."));
+    if (m_ask || m_codeJoin)
+        return fail(tr("Another question to join is under way on this device."));
+    for (const net::PeerRecord &r : m_peers->peers()) {
+        if (r.deviceId() != deviceId)
+            continue;
+        QString address;
+        quint16 port = 0;
+        if (!addressOfPeer(r, &address, &port))
+            return fail(tr("The device cannot be reached now."));
+        TlsLink *link = dialTo(nullptr, address, port, TrustPolicy::pinned(r.pin, m_peers.get()));
+        if (!link)
+            return fail(tr("The device cannot be reached now."));
+        return startAsk(r, link, address, port, JoinCode());
+    }
+    return fail(tr("This device is not paired with the host."));
+}
+
+bool Service::startAsk(const net::PeerRecord &r, TlsLink *link, const QString &address, quint16 port, const JoinCode &code)
+{
+    m_ask = std::make_unique<AskJoin>();
+    m_ask->link = link;
+    m_ask->deviceId = r.deviceId();
+    m_ask->address = address;
+    m_ask->port = port;
+    m_ask->code = code;
+    m_ask->id = Registry::newUuid();
+    const QString id = m_ask->id;
+    auto mine = [this, id] { return m_ask && m_ask->id == id; };
+    connect(link, &Link::stateChanged, this, [this, link, mine](Link::State st) {
+        if (st != Link::State::Ready || !mine())
+            return;
+        QJsonObject body;
+        if (m_ask->code.isValid())
+            body.insert(QStringLiteral("want"), m_ask->code.uuid);
+        const QJsonObject ask = proto::make(QLatin1String(proto::T::JOIN_ASK), QString(), body);
+        m_ask->message = ask.value(QStringLiteral("id")).toString(); // (the answer names it)
+        link->send(Frame::json(ask));
+    });
+    connect(link, &Link::frameReceived, this, [this, mine](const Frame &f) {
+        if (!mine())
+            return;
+        bool ok = false;
+        const QJsonObject m = f.kind == Frame::Json ? f.object(&ok) : QJsonObject();
+        if (!ok)
+            return;
+        const QString t = m.value(QStringLiteral("t")).toString();
+        if (t == QLatin1String(proto::T::JOIN_WAIT)) {
+            if (m_ask->code.isValid())
+                emit codeJoinStep(QStringLiteral("ASKING"));
+            return;
+        }
+        if (t == QLatin1String(proto::T::ERROR)) { // (a version before 0.103.0 does not know the question)
+            if (m_ask->code.isValid()) {
+                const JoinCode code = m_ask->code;
+                const std::unique_ptr<AskJoin> old = std::move(m_ask);
+                if (old->link)
+                    old->link->close();
+                QString why;
+                if (!joinByPairing(code, &why))
+                    emit codeJoinFinished(false, code.uuid, why);
+                return;
+            }
+            askEnd(false, QString(), QStringLiteral("OLD_VERSION"));
+            return;
+        }
+        if (t != QLatin1String(proto::T::JOIN_ANSWER) || m_ask->message.isEmpty() || m.value(QStringLiteral("re")).toString() != m_ask->message)
+            return;
+        const QString uuid = m.value(QStringLiteral("uuid")).toString();
+        if (!m.value(QStringLiteral("ok")).toBool()) {
+            const QString code = m.value(QStringLiteral("code")).toString();
+            askEnd(false, QString(), code.isEmpty() ? QStringLiteral("REFUSED") : code.left(40));
+            return;
+        }
+        if (m_ask->code.isValid() && uuid != m_ask->code.uuid) { // (another project than the code's)
+            askEnd(false, QString(), QStringLiteral("JOIN_PROOF"));
+            return;
+        }
+        const QString title = m.value(QStringLiteral("title")).toString().left(200);
+        const WanServer own = m_ask->code.isValid() && !(m_ask->code.server.key() == m_wanCfg.server.key()) ? m_ask->code.server : WanServer();
+        if (m_ask->code.isValid())
+            emit codeJoinStep(QStringLiteral("COPYING"));
+        QString err;
+        const QString folder = joinProject(m_ask->deviceId, uuid, title.isEmpty() ? QStringLiteral("Project") : title, m_ask->address, m_ask->port, &err, own);
+        askEnd(!folder.isEmpty(), uuid, folder.isEmpty() ? err : folder);
+    });
+    connect(link, &Link::closed, this, [this, link, mine](const QString &code) {
+        link->deleteLater();
+        if (mine() && m_ask->code.isValid() && code == QLatin1String("NOT_PAIRED")) { // (the host does not know this device any more)
+            const JoinCode join = m_ask->code;
+            m_ask.reset();
+            QString why;
+            if (!joinByPairing(join, &why))
+                emit codeJoinFinished(false, join.uuid, why);
+            return;
+        }
+        if (mine())
+            askEnd(false, QString(), code.isEmpty() ? QStringLiteral("LINK") : code);
+    });
+    // (a host that never answers; its own time is kAskMs)
+    QTimer::singleShot(int(kAskMs) + 15000, link, [this, mine] {
+        if (mine())
+            askEnd(false, QString(), QStringLiteral("TIMEOUT"));
+    });
+    return true;
+}
+
+void Service::askEnd(bool ok, const QString &uuid, const QString &folderOrReason)
+{
+    if (!m_ask)
+        return;
+    const std::unique_ptr<AskJoin> a = std::move(m_ask);
+    if (a->link && a->link->state() != Link::State::Closed)
+        a->link->close();
+    if (a->code.isValid()) {
+        m_codeJoinServer = WanServer();
+        syncWanServers();
+        emit codeJoinFinished(ok, a->code.uuid, !ok && folderOrReason == QLatin1String("REFUSED") ? QStringLiteral("JOIN_REFUSED") : folderOrReason);
+    } else {
+        emit joinAskFinished(ok, a->deviceId, uuid, folderOrReason);
+    }
+}
+
+void Service::cancelAskToJoin() { askEnd(false, QString(), QStringLiteral("CANCELED")); }
 
 // ---------------------------------------------------------------- the windows
 
