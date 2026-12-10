@@ -369,7 +369,7 @@ std::unique_ptr<QLockFile> lockPlain(const QString &path)
 {
     auto l = std::make_unique<QLockFile>(path + QLatin1String(".lock"));
     l->setStaleLockTime(0); // (a lock is stale only when its process is gone)
-    l->tryLock(0);
+    (void)l->tryLock(0); // (without it the file is kept by its age alone)
     return l;
 }
 
@@ -417,7 +417,7 @@ void sweepFiles(const QString &dir, const QStringList &patterns)
             continue;
         QLockFile l(path);
         l.setStaleLockTime(0);
-        l.tryLock(0); // (a stale one goes when it is taken and given back)
+        (void)l.tryLock(0); // (a stale one goes when it is taken and given back)
     }
 }
 
