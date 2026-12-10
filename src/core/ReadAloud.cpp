@@ -358,6 +358,10 @@ Fit fitOf(const ai::CatalogModel &m, const QString &choice, const QList<ai::Devi
     // count it, so it would look as if there were no room for the model that is there
     for (const modelmem::LoadedModel &lm : modelmem::ModelMemory::instance().models())
         if (lm.id == QStringLiteral("read-aloud:") + m.id) {
+            // 0.103.0 (item 215): only where the writer wants it now: on another device it is loaded anew
+            if (choice == QLatin1String("cpu") ? lm.where != QLatin1String("ram")
+                                               : choice.startsWith(QLatin1String("gpu:")) && lm.where != ai::pickDevice(devices, choice, f.need).where())
+                break;
             f.fits = true;
             f.where = lm.where;
             f.text = tr("loaded");
