@@ -5,4 +5,5 @@ packaging/tools/
 .models/
 __pycache__/
 engines/qbwan/target/
+engines/qbvoice/target/
 .qbwan/

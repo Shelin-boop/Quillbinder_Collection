@@ -1,0 +1,4 @@
+# The Rust toolchain of libqbvoice (rustup reads this file; tools/build-qbvoice.sh installs it)
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"

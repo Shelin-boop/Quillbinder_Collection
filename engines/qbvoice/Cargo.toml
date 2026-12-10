@@ -1,0 +1,37 @@
+# libqbvoice (0.102.0, item 199): the engine of Read Aloud's small voices, Pocket TTS (Kyutai) and Phonon (Gradium), behind
+# the C interface src/tools/QbVoice.h. It runs on the processor only. Cargo.lock and rust-toolchain.toml pin every version;
+# tools/build-qbvoice.sh builds it (twice on x86-64: for every processor and for processors with AVX2) and collects the
+# licenses. src/pocket.rs and src/text.rs are adapted from Kyutai's pocket-tts (MIT License, LICENSE-pocket-tts.txt).
+[package]
+name = "qbvoice"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+rust-version = "1.91"
+description = "Quillbinder's engine of Read Aloud's small voices (src/tools/QbVoice.h)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[[example]]
+name = "say"
+path = "examples/say.rs"
+
+[dependencies]
+ptts = { version = "=0.8.4", default-features = false, features = ["hf"] }
+# must be the version ptts uses: its tensors cross the boundary
+xn = "0.2.15"
+anyhow = "1"
+half = { version = "2.7.1", features = ["num-traits"] }
+rayon = "1"
+serde_json = "1"
+tokenizers = { version = "0.23.1", default-features = false, features = ["fancy-regex"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+debug = false
