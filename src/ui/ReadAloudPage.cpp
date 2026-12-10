@@ -90,7 +90,7 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
     bl->addWidget(m_engineBar);
     m_form = new AiModelForm({QStringLiteral("tts")}, box);
     m_form->setLanguageRowAllowed(false);   // the language is chosen above (the program's languages, as the presets belong to them)
-    m_form->setAutomaticEngine(true);       // the engine row: Automatic / Qwen3-TTS / Kokoro (shown when the catalog has two engines)
+    m_form->setAutomaticEngine(true);       // the engine row: Automatic / Qwen3-TTS / Pocket TTS / Phonon
     bl->addWidget(m_form);
     m_engineReason = new QLabel(box);       // which engine reads and why, in one short line
     m_engineReason->setObjectName(QStringLiteral("raEngineReason"));
@@ -236,7 +236,14 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
         fill();
         measure();
     });
-    connect(m_form, &AiModelForm::modelChosen, this, [this] {
+    connect(m_form, &AiModelForm::modelChosen, this, [this](const QString &id) {
+        if (m_filling)
+            return;
+        // under Automatic: one that is there is the writer's choice from now on
+        const ai::CatalogModel *m = ai::Catalog::builtIn().model(id);
+        if (m_keep.engine == QLatin1String("auto") && m && ai::isInstalled(*m))
+            m_keep.engine = engineSettingOf(m->engine);
+        m_keep.model = keptModel(id);
         fill();
         measure();
     });
@@ -244,6 +251,7 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
         if (m_filling)
             return;
         m_keep.engine = engineSettingOf(key);
+        m_keep.model = keptModel(m_form->model());
         fill();
         measure();
     });
@@ -351,6 +359,16 @@ void ReadAloudPage::fill()
     else
         m_state->setText(tr("Ready: press Play on the Read Aloud toolbar."));
     m_form->setEngineChoice(engineKeyOf(m_keep.engine));
+    if (!m_keep.model.isEmpty())
+        m_form->setModel(m_keep.model);
+    else if (m_keep.engine == QLatin1String("auto")) {
+        // Automatic: the row shows the model it takes (the one to download when none is there)
+        const ai::CatalogModel *m = resolveModel(now, devices, true);
+        if (!m)
+            m = resolveModel(now, devices, false);
+        if (m)
+            m_form->setModel(m->id);
+    }
     m_filling = false;
     fillPresets();
     showEngine();
@@ -359,12 +377,21 @@ void ReadAloudPage::fill()
 
 QString ReadAloudPage::engineKeyOf(const QString &setting)
 {
-    return setting == QLatin1String("qwen") ? QStringLiteral("qwen3-tts") : setting == QLatin1String("kokoro") ? QStringLiteral("kokoro") : QStringLiteral("auto");
+    return setting == QLatin1String("qwen") ? QStringLiteral("qwen3-tts") : setting == QLatin1String("pocket") ? QStringLiteral("pocket-tts") :
+           setting == QLatin1String("phonon") ? QStringLiteral("phonon") : QStringLiteral("auto");
+}
+
+// the model the settings name: only the size of Qwen3-TTS is the writer's choice (the other engines have one model a language)
+QString ReadAloudPage::keptModel(const QString &id) const
+{
+    const ai::CatalogModel *m = m_keep.engine == QLatin1String("qwen") ? ai::Catalog::builtIn().model(id) : nullptr;
+    return m && m->engine == QLatin1String("qwen3-tts") ? id : QString();
 }
 
 QString ReadAloudPage::engineSettingOf(const QString &key)
 {
-    return key == QLatin1String("qwen3-tts") ? QStringLiteral("qwen") : key == QLatin1String("kokoro") ? QStringLiteral("kokoro") : QStringLiteral("auto");
+    return key == QLatin1String("qwen3-tts") ? QStringLiteral("qwen") : key == QLatin1String("pocket-tts") ? QStringLiteral("pocket") :
+           key == QLatin1String("phonon") ? QStringLiteral("phonon") : QStringLiteral("auto");
 }
 
 void ReadAloudPage::showEngine()
@@ -380,8 +407,8 @@ void ReadAloudPage::showEngine()
     }
     m_engineReason->setText(text);
     m_engineReason->setVisible(m_form->rowVisible(AiModelForm::Row::Engine) && !text.isEmpty());
-    // the controls the engine reading now offers: Kokoro has no emotion, expression, liveliness or fixed seed, and two voices
-    const Controls ctl = controlsFor(c.kokoro);
+    // the controls the engine reading now offers: a small voice has no emotion and expression
+    const Controls ctl = controlsFor(c.small);
     const QString was = m_voice->currentData().toString();
     const bool wasFilling = m_filling;
     m_filling = true;
@@ -613,7 +640,7 @@ void ReadAloudPage::showSpeed()
         m_speed->setText(tr("Measuring the speed with a short test sentence..."));
         return;
     }
-    const double r = measuredSpeed(m->id, s.device);
+    const double r = measuredSpeed(m->id, speedDeviceOf(m, s.device));
     if (r <= 0)
         m_speed->setText(tr("Not measured yet."));
     else if (r > 1.0)
@@ -641,13 +668,19 @@ void ReadAloudPage::measure()
     showSpeed();
 }
 
-void ReadAloudPage::onMeasured(const QString &, double, const QString &error)
+void ReadAloudPage::onMeasured(const QString &id, double, const QString &error)
 {
     m_measuring.clear();
     showSpeed();
-    showEngine();   // Automatic may take Kokoro now (Qwen3-TTS measured slower than real time)
-    if (!error.isEmpty())
+    showEngine();   // Automatic may take a smaller model now (this one measured slower than real time)
+    if (!error.isEmpty()) {
         m_speed->setText(tr("The speed test failed: %1").arg(error));
+        return;
+    }
+    const Settings s = shown();
+    const ai::CatalogModel *m = resolveModel(s, ai::Engine::instance().knownDevices(), true);
+    if (m && m->id != id && measuredSpeed(m->id, speedDeviceOf(m, s.device)) <= 0)
+        measure();   // ... and that one has not been measured yet
 }
 
 void ReadAloudPage::apply()

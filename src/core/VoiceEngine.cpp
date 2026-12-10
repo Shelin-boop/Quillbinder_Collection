@@ -1,0 +1,110 @@
+#include "core/VoiceEngine.h"
+
+#include "core/AiEngine.h"
+#include "core/TestSwitches.h"
+
+#include <QCoreApplication>
+#include <QFileInfo>
+#include <QLibrary>
+#include <QMutexLocker>
+
+namespace qb {
+namespace ai {
+
+QString voiceEngineId() { return QStringLiteral("voice-engine"); }
+
+QString voiceLibrary()
+{
+    if (QB_TEST_ENV_SET("QB_VOICE_ENGINE_LIB")) {
+        const QString f = QB_TEST_ENV("QB_VOICE_ENGINE_LIB");
+        return QFileInfo::exists(f) ? QFileInfo(f).absoluteFilePath() : QString();
+    }
+    const PackageState p = package(voiceEngineId());
+    if (!p.usable())
+        return QString();
+    const QString lib = p.dir + QStringLiteral("/engine/lib/");
+#if defined(Q_OS_WIN)
+    const QString f = lib + QLatin1String(QBVOICE_LIBRARY_WINDOWS);
+#elif defined(Q_OS_ANDROID)
+    const QString f = lib + QLatin1String(QBVOICE_LIBRARY_ANDROID);
+#else
+    QString f;
+#if defined(__x86_64__)
+    // the faster build needs what x86-64-v3 stands for (processors since about 2013); the other one runs everywhere
+    if (__builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma") && __builtin_cpu_supports("bmi2"))
+        f = lib + QLatin1String(QBVOICE_LIBRARY_LINUX_AVX2);
+#endif
+    if (f.isEmpty() || !QFileInfo::exists(f))
+        f = lib + QLatin1String(QBVOICE_LIBRARY_LINUX);
+#endif
+    return QFileInfo::exists(f) ? f : QString();
+}
+
+bool voiceEngineUsable(QString *why)
+{
+    if (voiceLibrary().isEmpty()) {
+        if (why)
+            *why = QCoreApplication::translate("qb::ai", "The engine of the small voices is not installed.");
+        return false;
+    }
+    if (why)
+        why->clear();
+    return true;
+}
+
+VoiceEngine &VoiceEngine::instance()
+{
+    static VoiceEngine e;
+    return e;
+}
+
+bool VoiceEngine::ensureLoaded(QString *error)
+{
+    QMutexLocker g(&m_mutex);
+    if (m_api)
+        return true;
+    auto failed = [&](const QString &why) {
+        if (error)
+            *error = why;
+        return false;
+    };
+    QString why;
+    if (!voiceEngineUsable(&why))
+        return failed(why);
+    auto *lib = new QLibrary(voiceLibrary());
+    if (!lib->load()) {
+        const QString e = lib->errorString();
+        delete lib;
+        return failed(QCoreApplication::translate("qb::ai", "The engine of the small voices could not be loaded: %1").arg(e));
+    }
+    auto get = reinterpret_cast<qbvoice_get_api_fn>(lib->resolve("qbvoice_get_api"));
+    const qbvoice_api *api = get ? get(QBVOICE_API_VERSION) : nullptr;
+    if (!api || api->version < QBVOICE_API_VERSION || api->size < int(sizeof(qbvoice_api))) {
+        lib->unload();
+        delete lib;
+        return failed(QCoreApplication::translate("qb::ai", "The installed engine of the small voices is older than this version of "
+                                                            "Quillbinder needs. Install it again from the settings page."));
+    }
+    m_lib = lib;
+    m_api = api;
+    return true;
+}
+
+QString VoiceEngine::version() const
+{
+    return m_api ? QString::fromUtf8(m_api->engine_version()) : QString();
+}
+
+void VoiceEngine::unloadForTests()
+{
+    QMutexLocker g(&m_mutex);
+    if (m_lib) {
+        m_lib->unload();
+        delete m_lib;
+    }
+    m_lib = nullptr;
+    m_api = nullptr;
+}
+
+} // namespace ai
+} // namespace qb

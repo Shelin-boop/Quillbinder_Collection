@@ -29,17 +29,14 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
     });
     connect(m_session, &Session::finished, this, [this](bool) { clearMark(); refresh(); });
     connect(m_session, &Session::failed, this, [this](const QString &why) { emit message(why); });
-    // Qwen3-TTS could not be loaded during the reading (the memory rule, most often): Kokoro took over; the writer is told which engine
-    // reads and why
+    // the chosen model could not be loaded during the reading (the memory rule, most often) and another took over: the writer is told
+    // which one reads and why
     connect(m_session, &Session::engineChanged, this, [this](const QString &id, const QString &reason) {
-        // (audit KOKORO-6) Automatic chose Kokoro and its load failed: Qwen3-TTS reads
-        if (!isKokoroModel(ai::Catalog::builtIn().model(id))) {
-            emit message(tr("Qwen3-TTS reads because Kokoro could not be loaded."));
-            return;
-        }
+        const ai::CatalogModel *m = ai::Catalog::builtIn().model(id);
+        const QString name = m ? m->title : id;
         emit message(reason == QLatin1String("memory")
-                         ? tr("Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.")
-                         : tr("Kokoro reads because Qwen3-TTS could not be loaded."));
+                         ? tr("%1 reads: there is not enough free memory for the bigger voice.").arg(name)
+                         : tr("%1 reads: the other voice could not be loaded.").arg(name));
     });
     // audit READALOUD-3: on a slow computer the model is slower than the voice: say why it is quiet (and that it is not stuck)
     connect(m_session, &Session::waiting, this, [this](bool on) {
@@ -192,11 +189,11 @@ void Controller::start()
         return;
     }
     m_started = true;
-    // which engine reads, when it is not the usual one (audit READALOUD-6, package P9): Kokoro because Qwen3-TTS is not installed,
-    // too slow here, or does not fit the memory
+    // which engine reads, when it is not the usual one (audit READALOUD-6, package P9): a small voice because Qwen3-TTS is
+    // too slow here or no graphics card holds it
     ai::Engine &e = ai::Engine::instance();
     const EngineChoice choice = chooseEngine(cfg, e.knownDevices(), true);   // (STF4b: the list read in a work thread)
-    if (choice.kokoro && cfg.engine == QLatin1String("auto") && !choice.text.isEmpty())
+    if (choice.small && cfg.engine == QLatin1String("auto") && !choice.text.isEmpty())
         emit message(choice.text);
 }
 

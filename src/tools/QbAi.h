@@ -74,11 +74,14 @@ enum qbai_model_kind {
     QBAI_ASR_WHISPER = 1,      /* model_path: whisper.cpp's ggml .bin */
     /* 2 was Pocket TTS (0.99.x); never reused */
     QBAI_TTS_QWEN = 3,         /* model_path: the Qwen3-TTS talker .gguf, extra_path: the 12 Hz tokenizer .gguf (qwentts.cpp) */
-    /* 0.100.0: Kokoro (model_path: the ONNX file, extra_path: the voices .npz). NOT implemented by libqbai: the program's
-       ai::Model hands this kind to libqbkokoro of the package "kokoro-engine" (src/tools/QbKokoro.h); libqbai refuses it with
-       QBAI_BAD_ARGS like every kind it does not know. The number lives here so that a catalog entry has one kind namespace. */
-    QBAI_TTS_KOKORO = 4
-    /* 5 and above: room for more */
+    /* 4 was Kokoro (0.100.0 to 0.101.x); never reused */
+    /* 0.102.0: the small voices Pocket TTS and Phonon (model_path: the weights in the model's folder). NOT implemented by libqbai:
+       the program's ai::Model hands these kinds to libqbvoice of the package "voice-engine" (src/tools/QbVoice.h); libqbai refuses
+       them with QBAI_BAD_ARGS like every kind it does not know. The numbers live here so that a catalog entry has one kind
+       namespace. */
+    QBAI_TTS_POCKET = 5,
+    QBAI_TTS_PHONON = 6
+    /* 7 and above: room for more */
 };
 
 typedef struct qbai_model qbai_model;   /* one loaded model */

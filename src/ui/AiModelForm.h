@@ -20,8 +20,8 @@
 //   setAllModelsButton(false)    hides the button "All Models..."
 //   setLanguageRowAllowed(false) never shows the language menu (a page that chooses the language itself, such as Read Aloud's)
 //   setAutomaticEngine(true)     the engine menu gets a first entry "Automatic" (key "auto") when there are two engines or more (Read Aloud's
-//                                choice Automatic / Qwen3-TTS / Kokoro); then the size menu lists the models of every engine
-//   engineChoice(), setEngineChoice(key)   the engine menu's key: "auto" or a catalog engine ("qwen3-tts", "kokoro")
+//                                choice Automatic / Qwen3-TTS / Pocket TTS / Phonon); then the size menu lists the models of every engine
+//   engineChoice(), setEngineChoice(key)   the engine menu's key: "auto" or a catalog engine ("qwen3-tts", "pocket-tts")
 //   refresh()                    reads the catalog and the disk again (also after every download and removal)
 //   rowVisible(Row)              which of the menus are shown
 //   signals: modelChosen(id)     the writer chose a model (any state); missingModelChosen(id): and it is not downloaded

@@ -2,7 +2,7 @@
 
 #include "core/ReadAloudPresets.h"
 
-#include "core/KokoroEngine.h"
+#include "core/VoiceEngine.h"
 #include "core/ModelMemory.h"
 #include "core/ReadAloudAudio.h"
 #include "core/TestSwitches.h"
@@ -75,11 +75,15 @@ double speedFactor(const QString &id)
     return 1.0;
 }
 
-QStringList engineIds() { return {QStringLiteral("auto"), QStringLiteral("qwen"), QStringLiteral("kokoro")}; }
+QStringList engineIds()
+{
+    return {QStringLiteral("auto"), QStringLiteral("qwen"), QStringLiteral("pocket"), QStringLiteral("phonon")};
+}
 QString engineLabel(const QString &id)
 {
     if (id == QLatin1String("qwen")) return tr("Qwen3-TTS");
-    if (id == QLatin1String("kokoro")) return tr("Kokoro");
+    if (id == QLatin1String("pocket")) return tr("Pocket TTS");
+    if (id == QLatin1String("phonon")) return tr("Phonon");
     return tr("Automatic");
 }
 
@@ -119,11 +123,11 @@ void Settings::clamp()
         engine = QStringLiteral("auto");
 }
 
-// 0.100.0: what a setting of 0.99.0 may name that is gone now: Pocket TTS and the other sizes of Qwen3-TTS. The settings switch to the
-// one model (an empty name), and the speed measured for a gone model is forgotten.
+// What a setting of an older version may name that is gone now: the Pocket TTS of 0.99.0 (in another form), Qwen3-TTS 1.7B in 4 bits and
+// Kokoro (0.100.0). The settings switch to Automatic's model (an empty name), and the speed measured for a gone model is forgotten.
 bool isRetiredModel(const QString &id)
 {
-    return id.startsWith(QLatin1String("pocket-tts-")) || id == QLatin1String("qwen3-tts-0.6b-q8") || id == QLatin1String("qwen3-tts-1.7b-q4");
+    return id.startsWith(QLatin1String("pocket-tts-")) || id == QLatin1String("qwen3-tts-1.7b-q4") || id.startsWith(QLatin1String("kokoro-"));
 }
 
 static void migrateSettings(QSettings &q)
@@ -131,7 +135,7 @@ static void migrateSettings(QSettings &q)
     // q is inside the group "readaloud"
     const QString m = q.value(QStringLiteral("model")).toString();
     const ai::Catalog &cat = ai::Catalog::builtIn();
-    if (!m.isEmpty() && !cat.model(m))   // (the catalog of this version has no Pocket TTS and only the one Qwen3-TTS)
+    if (!m.isEmpty() && !cat.model(m))   // (a model of an older version)
         q.setValue(QStringLiteral("model"), QString());
     if (q.childGroups().contains(QStringLiteral("rtf"))) {
         q.beginGroup(QStringLiteral("rtf"));
@@ -245,7 +249,7 @@ void Config::reload()
 bool languageHasModel(const QString &code)
 {
     static const QStringList spoken = {QStringLiteral("en"), QStringLiteral("de"), QStringLiteral("es"), QStringLiteral("fr"),
-                                       QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru")};
+                                       QStringLiteral("pt"), QStringLiteral("it"), QStringLiteral("ru"), QStringLiteral("nl")};
     return spoken.contains(code);
 }
 
@@ -263,7 +267,7 @@ bool languageHasVoice(const QString &code, const ai::Catalog &catalog)
 {
     if (!languageHasModel(code))
         return false;
-    if (languageHasKokoro(code, catalog))
+    if (languageHasSmallVoice(code, catalog))
         return true;
     const ai::CatalogModel *pack = voicePackModel(code, catalog);
     const ai::CatalogModel *styles = stylePackModel(code, catalog);
@@ -273,9 +277,9 @@ bool languageHasVoice(const QString &code, const ai::Catalog &catalog)
     return false;
 }
 
-// THE ONE TABLE of the models, best sounding first (the first that is installed and fits the memory becomes the model). An entry
-// is an id or the beginning of ids. Since 0.100.0 there is one model: Qwen3-TTS 1.7B Base Q8_0. A second engine (Kokoro) is added here.
-static const char *const kModelOrder[] = {"qwen3-tts-1.7b-q8"};
+// THE ONE TABLE of the models, best sounding first (the first that is installed and that this computer runs in real time reads). An
+// entry is an id or the beginning of ids.
+static const char *const kModelOrder[] = {"qwen3-tts-1.7b-q8", "qwen3-tts-0.6b-q8", "pocket-", "phonon-"};
 
 const QStringList &modelOrder()
 {
@@ -290,6 +294,12 @@ const QStringList &modelOrder()
 
 QString modelId() { return QString::fromLatin1(kModelOrder[0]); }
 
+// a speech model's engine as the setting `engine` names it
+static QString engineOf(const ai::CatalogModel &m)
+{
+    return m.engine == QLatin1String("pocket-tts") ? QStringLiteral("pocket") : m.engine == QLatin1String("phonon") ? QStringLiteral("phonon") : QStringLiteral("qwen");
+}
+
 bool modelUsable(QString *why, const ai::Catalog &catalog)
 {
     auto no = [&](const QString &text) {
@@ -297,40 +307,30 @@ bool modelUsable(QString *why, const ai::Catalog &catalog)
             *why = text;
         return false;
     };
-    // Qwen3-TTS: the AI engine and the model's files
-    QString qwenWhy;
-    bool qwenOk = true;
-    const ai::CatalogModel *m = catalog.model(modelId());
-    if (!m) {
-        qwenOk = false;
-        qwenWhy = tr("The speech model is not part of this version.");
-    } else if (!ai::Engine::instance().isInstalled()) {
-        qwenOk = false;
-        qwenWhy = tr("The AI engine is not installed.");
-    } else if (!ai::isInstalled(*m) || ai::modelFile(*m, QStringLiteral("model")).isEmpty()) {
-        qwenOk = false;
-        qwenWhy = tr("The speech model is not installed.");
-    }
-    // Kokoro (0.100.0): its package, the AI engine (sound) and an installed model; the voice of the settings' gender, any language
     const Settings &s = Config::instance().get();
-    QString kokoroWhy;
-    bool kokoroOk = false;
-    for (const ai::CatalogModel &km : catalog.models)
-        if (isKokoroModel(&km) && ai::isInstalled(km)) {
-            kokoroOk = true;
-            break;
+    // a model counts when its files are there and checked, and for a small voice its engine package too (any language)
+    bool any = false, small = false;
+    QString smallWhy;
+    for (const ai::CatalogModel &m : catalog.models) {
+        if (!m.is(QStringLiteral("tts")) || !ai::isInstalled(m) || ai::modelFile(m, QStringLiteral("model")).isEmpty())
+            continue;
+        const QString engine = engineOf(m);
+        if (s.engine != QLatin1String("auto") && s.engine != engine)
+            continue;
+        if (isSmallVoice(&m)) {
+            small = true;
+            if (!ai::voiceEngineUsable(&smallWhy))
+                continue;
         }
-    if (!kokoroOk)
-        kokoroWhy = tr("No Kokoro voice is installed.");
-    else if (!ai::Engine::instance().isInstalled()) {
-        kokoroOk = false;
-        kokoroWhy = tr("The AI engine is not installed.");
-    } else if (!ai::kokoroEngineUsable(&kokoroWhy)) {
-        kokoroOk = false;
+        any = true;
+        break;
     }
-    const bool ok = s.engine == QLatin1String("kokoro") ? kokoroOk : s.engine == QLatin1String("qwen") ? qwenOk : (qwenOk || kokoroOk);
-    if (!ok)
-        return no(s.engine == QLatin1String("kokoro") ? kokoroWhy : qwenWhy);
+    if (!catalog.model(modelId()))
+        return no(tr("The speech model is not part of this version."));
+    if (!ai::Engine::instance().isInstalled())
+        return no(tr("The AI engine is not installed."));
+    if (!any)
+        return no(small ? smallWhy : tr("The speech model is not installed."));
     if (why)
         why->clear();
     return true;
@@ -409,81 +409,73 @@ void rememberSpeed(const QString &modelId, const QString &deviceChoice, double r
     QSettings().setValue(speedKey(modelId, deviceChoice), ratio);
 }
 
-// ---- Kokoro (0.100.0, item 141)
+// ---- the small voices (0.102.0, item 199)
 
-namespace {
-struct KokoroVoiceGender {
-    const char *name;
-    bool female;
-};
-// the voices of the catalog's Kokoro entries and their gender (the English two are the best rated of Kokoro's American English voices:
-// af_heart A and am_michael C+, tied with am_fenrir and am_puck; the German two are the voices Victoria and Martin of kikiri-tts)
-const KokoroVoiceGender kKokoroVoices[] = {{"af_heart", true}, {"am_michael", false}, {"victoria", true}, {"martin", false}};
-
-bool isFemaleId(const QString &voiceId) { return voiceId.startsWith(QLatin1String("female")); }
-} // namespace
-
-bool isKokoroModel(const ai::CatalogModel *m) { return m && m->engine == QLatin1String("kokoro"); }
-
-QStringList kokoroVoiceIds() { return {QStringLiteral("female1"), QStringLiteral("male1")}; }
-
-QString kokoroVoiceName(const ai::CatalogModel &m, const QString &voiceId)
+bool isSmallVoice(const ai::CatalogModel *m)
 {
-    const bool female = isFemaleId(voiceId);
-    for (const QString &v : m.voices)
-        for (const KokoroVoiceGender &g : kKokoroVoices)
-            if (v == QLatin1String(g.name) && g.female == female)
-                return v;
-    return QString();
+    return m && (m->engine == QLatin1String("pocket-tts") || m->engine == QLatin1String("phonon"));
 }
 
-const ai::CatalogModel *kokoroModelFor(const QString &language, const QString &voiceId, const ai::Catalog &catalog)
+const ai::CatalogModel *smallVoiceFor(const QString &engine, const QString &language, const ai::Catalog &catalog)
 {
     for (const ai::CatalogModel &m : catalog.models)
-        if (isKokoroModel(&m) && m.languages.contains(language) && !kokoroVoiceName(m, voiceId).isEmpty())
+        if (isSmallVoice(&m) && engineOf(m) == engine && m.languages.contains(language))
             return &m;
     return nullptr;
 }
 
-bool languageHasKokoro(const QString &language, const ai::Catalog &catalog)
+QString smallVoiceName(const ai::CatalogModel &m, const QString &voiceId)
+{
+    return m.voices.value(int(voiceIds().indexOf(voiceId)));
+}
+
+bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog)
 {
     for (const ai::CatalogModel &m : catalog.models)
-        if (isKokoroModel(&m) && m.languages.contains(language))
+        if (isSmallVoice(&m) && m.languages.contains(language))
             return true;
     return false;
 }
 
-bool kokoroUsable(const QString &language, const QString &voiceId, QString *why, const ai::Catalog &catalog)
+bool smallVoiceUsable(const ai::CatalogModel *m, QString *why)
 {
     auto no = [&](const QString &text) {
         if (why)
             *why = text;
         return false;
     };
-    const ai::CatalogModel *m = kokoroModelFor(language, voiceId, catalog);
     if (!m)
-        return no(tr("Kokoro has no voice for this language."));
+        return no(tr("There is no small voice for this language."));
     if (!ai::isInstalled(*m))
-        return no(tr("The Kokoro voice is not installed."));
+        return no(tr("The small voice is not installed."));
     if (!ai::Engine::instance().isInstalled())
         return no(tr("The AI engine is not installed."));
     QString e;
-    if (!ai::kokoroEngineUsable(&e))
+    if (!ai::voiceEngineUsable(&e))
         return no(e);
     if (why)
         why->clear();
     return true;
 }
 
-Controls controlsFor(bool kokoro)
+const ai::CatalogModel *usableSmallVoice(const QString &language, const ai::Catalog &catalog)
+{
+    for (const char *engine : {"pocket", "phonon"}) {
+        const ai::CatalogModel *m = smallVoiceFor(QLatin1String(engine), language, catalog);
+        if (m && smallVoiceUsable(m))
+            return m;
+    }
+    return nullptr;
+}
+
+QString speedDeviceOf(const ai::CatalogModel *m, const QString &device) { return isSmallVoice(m) ? QStringLiteral("cpu") : device; }
+
+Controls controlsFor(bool small)
 {
     Controls c;
-    if (kokoro) {
-        c.style = c.emotionExpression = c.liveliness = c.seed = false;
-        c.voices = kokoroVoiceIds();
-    } else {
-        c.voices = voiceIds();
-    }
+    if (small)
+        c.style = c.emotionExpression = false;
+    c.voices = voiceIds();
     return c;
 }
 
@@ -491,81 +483,89 @@ EngineChoice chooseEngine(const Settings &s, const QList<ai::Device> &devices, b
 {
     EngineChoice r;
     const QString lang = effectiveLanguage(s);
-    auto usable = [&](const ai::CatalogModel *m) { return m && (!onlyInstalled || ai::isInstalled(*m)); };
+    // "can read": for a reading, installed (a small voice: with its engine); for the page, in the catalog
+    auto usable = [&](const ai::CatalogModel *m) {
+        return m && (!onlyInstalled || (isSmallVoice(m) ? smallVoiceUsable(m) : ai::isInstalled(*m)));
+    };
     auto speaks = [&](const ai::CatalogModel *m) { return m && (m->languages.contains(lang) || m->languages.contains(QStringLiteral("*"))); };
     auto give = [&](const ai::CatalogModel *m, const QString &reason, const QString &text) {
         r.model = m;
-        r.kokoro = isKokoroModel(m);
+        r.small = isSmallVoice(m);
         r.reason = reason;
         r.text = text;
         return r;
     };
-    // a model named in the settings (an older setting, the checks)
+    auto label = [](const ai::CatalogModel *m) { return engineLabel(engineOf(*m)); };
+    // a model named in the settings (the size of Qwen3-TTS that the writer chose, the checks)
     if (!s.model.isEmpty()) {
         const ai::CatalogModel *m = catalog.model(s.model);
         if (speaks(m) && usable(m))
             return give(m, QStringLiteral("setting"), tr("The model was chosen in the settings."));
     }
-    const ai::CatalogModel *qwen = catalog.model(modelId());
-    if (!speaks(qwen))
-        qwen = nullptr;
-    const ai::CatalogModel *kokoro = kokoroModelFor(lang, s.voice, catalog);
-    if (s.engine == QLatin1String("kokoro"))
-        return usable(kokoro) ? give(kokoro, QStringLiteral("setting"), tr("Kokoro reads because you chose it.")) : give(nullptr, QStringLiteral("none"), QString());
-    if (s.engine == QLatin1String("qwen")) {
-        if (!usable(qwen))
-            return give(nullptr, QStringLiteral("none"), QString());
-        // (audit READALOUD-6: an installed model whose memory is not free right now is still chosen; the load rule says why it
-        // cannot load, and then Kokoro takes over when it is installed)
-        return give(qwen, QStringLiteral("setting"), tr("Qwen3-TTS reads because you chose it."));
+    // the models of the language that can read, biggest first
+    QList<const ai::CatalogModel *> all, qwen, small;
+    for (const ai::CatalogModel *m : modelsFor(lang, catalog)) {
+        if (!usable(m))
+            continue;
+        all << m;
+        (isSmallVoice(m) ? small : qwen) << m;
     }
-    // Automatic: Kokoro counts only when its engine package works too (a reading with Kokoro must not fail when Qwen3-TTS would read)
-    auto kokoroReads = [&] { return usable(kokoro) && (!onlyInstalled || kokoroUsable(lang, s.voice, nullptr, catalog)); };
-    if (!usable(qwen)) {
-        if (kokoroReads())
-            return give(kokoro, QStringLiteral("only-kokoro"), tr("Kokoro reads because Qwen3-TTS is not installed."));
-        return give(nullptr, QStringLiteral("none"), QString());
-    }
-    const bool fits = fitOf(*qwen, s.device, devices).fits;
-    const bool slow = measuredSpeed(qwen->id, s.device) > 1.0;
-    if (!fits || slow) {
-        if (kokoroReads())
-            return give(kokoro, fits ? QStringLiteral("slow") : QStringLiteral("memory"),
-                        fits ? tr("Kokoro reads because Qwen3-TTS is slower than real time on this computer.")
-                             : tr("Kokoro reads because Qwen3-TTS does not fit this computer's memory."));
-    }
-    if (qwen && fits && !slow)
-        return give(qwen, QStringLiteral("default"), tr("Qwen3-TTS reads."));
-    // as before 0.100.0: another model of the language that fits and is not slower than real time comes first, then any that fits
-    const QList<const ai::CatalogModel *> all = modelsFor(lang, catalog);
-    for (int pass = 0; pass < 2; ++pass)
+    auto fits = [&](const ai::CatalogModel *m) { return fitOf(*m, s.device, devices); };
+    if (s.engine != QLatin1String("auto")) {
+        const ai::CatalogModel *first = nullptr, *fitting = nullptr;
         for (const ai::CatalogModel *m : all) {
-            if (isKokoroModel(m) || (onlyInstalled && !ai::isInstalled(*m)) || !fitOf(*m, s.device, devices).fits)
+            if (engineOf(*m) != s.engine)
                 continue;
-            if (pass == 0 && measuredSpeed(m->id, s.device) > 1.0)
-                continue;
-            return give(m, QStringLiteral("default"), tr("Qwen3-TTS reads."));
+            if (!first)
+                first = m;
+            if (!fitting && fits(m).fits)
+                fitting = m;
         }
-    return give(qwen, QStringLiteral("default"), tr("Qwen3-TTS reads."));
+        // (audit READALOUD-6: an installed model whose memory is not free right now is still chosen; the load rule says why it cannot
+        // load, and then a small voice takes over when it is installed)
+        const ai::CatalogModel *m = fitting ? fitting : first;
+        return m ? give(m, QStringLiteral("setting"), tr("%1 reads because you chose it.").arg(label(m))) : give(nullptr, QStringLiteral("none"), QString());
+    }
+    if (all.isEmpty())
+        return give(nullptr, QStringLiteral("none"), QString());
+    auto slow = [&](const ai::CatalogModel *m) { return measuredSpeed(m->id, speedDeviceOf(m, s.device)) > 1.0; };
+    // Automatic. 1: the biggest Qwen3-TTS that a graphics card holds (or that is known to be fast enough here) and that is not slower
+    // than real time
+    bool noCard = false, tooSlow = false;
+    for (const ai::CatalogModel *m : std::as_const(qwen)) {
+        const Fit f = fits(m);
+        const double speed = measuredSpeed(m->id, s.device);
+        if (speed > 1.0)
+            tooSlow = true;
+        else if (!f.fits || (f.where == QLatin1String("ram") && speed <= 0))
+            noCard = true;
+        else
+            return give(m, QStringLiteral("default"), tr("%1 reads.").arg(label(m)));
+    }
+    // 2: a small voice on the processor: Pocket TTS, or Phonon where that is slower than real time
+    for (const ai::CatalogModel *m : std::as_const(small)) {
+        if (slow(m) && m != small.last())
+            continue;
+        if (tooSlow)
+            return give(m, QStringLiteral("slow"), tr("%1 reads because Qwen3-TTS is slower than real time on this computer.").arg(label(m)));
+        if (noCard)
+            return give(m, QStringLiteral("memory"), tr("%1 reads: Qwen3-TTS needs a graphics card with enough free memory.").arg(label(m)));
+        return give(m, QStringLiteral("default"), tr("%1 reads.").arg(label(m)));
+    }
+    // 3: only Qwen3-TTS is there: one that fits and is not slow, then the smallest that fits (it is the fastest), then the smallest
+    for (const ai::CatalogModel *m : std::as_const(qwen))
+        if (fits(m).fits && measuredSpeed(m->id, s.device) > 0 && !slow(m))
+            return give(m, QStringLiteral("default"), tr("%1 reads.").arg(label(m)));
+    for (auto it = qwen.crbegin(); it != qwen.crend(); ++it)
+        if (fits(*it).fits)
+            return give(*it, QStringLiteral("default"), tr("%1 reads.").arg(label(*it)));
+    return give(qwen.last(), QStringLiteral("default"), tr("%1 reads.").arg(label(qwen.last())));
 }
 
 const ai::CatalogModel *speedTestModel(const Settings &s, const ai::Catalog &catalog)
 {
-    const QString lang = effectiveLanguage(s);
-    if (!s.model.isEmpty()) {
-        const ai::CatalogModel *m = catalog.model(s.model);
-        if (m && ai::isInstalled(*m) && (m->languages.contains(lang) || m->languages.contains(QStringLiteral("*"))))
-            return m;
-    }
-    const ai::CatalogModel *kokoro = kokoroModelFor(lang, s.voice, catalog);
-    if (kokoro && !ai::isInstalled(*kokoro))
-        kokoro = nullptr;
-    if (s.engine == QLatin1String("kokoro"))
-        return kokoro;
-    const ai::CatalogModel *qwen = catalog.model(modelId());
-    if (qwen && ai::isInstalled(*qwen))
-        return qwen;
-    return s.engine == QLatin1String("qwen") ? nullptr : kokoro;
+    ai::Engine &e = ai::Engine::instance();
+    return chooseEngine(s, e.devicesKnown() ? e.knownDevices() : e.devices(), true, catalog).model;
 }
 
 const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> &devices, bool onlyInstalled,
@@ -951,12 +951,10 @@ QString referenceClip(const QString &language, const QString &voiceId, const QSt
 Availability voiceAvailability(const ai::CatalogModel *m, const QString &language, const QString &voiceId, const QString &)
 {
     Availability a;
-    if (isKokoroModel(m)) {
-        // (Kokoro has one female and one male voice per language: Female 2 and 3 read with the female one when Automatic falls
-        // back to Kokoro; the page offers only controlsFor(true).voices)
-        if (kokoroVoiceName(*m, voiceId).isEmpty()) {
+    if (isSmallVoice(m)) {
+        if (smallVoiceName(*m, voiceId).isEmpty()) {
             a.ok = false;
-            a.reason = tr("This Kokoro model has no voice of this kind.");
+            a.reason = tr("This model has no voice of this kind.");
         }
         return a;
     }
@@ -1006,8 +1004,8 @@ static bool makeVoiceAt(const ai::CatalogModel &m, const QString &language, cons
             *why = va.reason;
         return false;
     }
-    if (isKokoroModel(&m)) {
-        out->preset = kokoroVoiceName(m, voiceId);   // Kokoro has no reference clips: the style, emotion and expression do not apply
+    if (isSmallVoice(&m)) {
+        out->preset = smallVoiceName(m, voiceId);   // no reference clips: the style, emotion and expression do not apply
         return true;
     }
     if (isQwen(&m)) {
@@ -1232,6 +1230,7 @@ static QString testSentence(const QString &lang)
         {QStringLiteral("fr"), QStringLiteral("Le rapide renard brun saute par-dessus le chien paresseux.")},
         {QStringLiteral("pt"), QStringLiteral("A rápida raposa marrom pula sobre o cão preguiçoso.")},
         {QStringLiteral("it"), QStringLiteral("La rapida volpe marrone salta sopra il cane pigro.")},
+        {QStringLiteral("nl"), QStringLiteral("De snelle bruine vos springt over de luie hond.")},
         {QStringLiteral("ru"), QStringLiteral("Быстрая коричневая лиса прыгает через ленивую собаку.")}};
     return t.value(lang, t.value(QStringLiteral("en")));
 }
@@ -1280,15 +1279,13 @@ public:
     QList<int> pauses;              // per text: the silence after it (ms)
     int ahead = 2;
     bool probe = false;
-    bool nativeSpeed = false;       // Kokoro: the model's own speed input; Sonic then leaves the speed alone (the pitch still goes through it)
-    // 0.100.0: Automatic with Qwen3-TTS: when its load is refused (the memory rule) or fails, Kokoro reads instead (an installed one)
+    // 0.100.0: Automatic with Qwen3-TTS: when its load is refused (the memory rule) or fails, a small voice reads instead (an installed
+    // one), and the other way round
     struct Fallback {
         ai::Model *model = nullptr;
         QString id;
         ai::ModelFiles files;
         ai::Voice voice;
-        ai::SynthOptions options;
-        bool nativeSpeed = false;   // the fallback is Kokoro
         QString device;
     } fallback;
     std::function<void(const QString &, const QString &)> switched;     // (model id, reason); called on the worker thread
@@ -1315,19 +1312,17 @@ protected:
                     done(false, err, 0);
                     return;
                 }
-                // Qwen3-TTS cannot be loaded (most often the memory rule says no): Kokoro takes over
+                // the chosen model cannot be loaded (most often the memory rule says no): the other one takes over
                 const QString first = err;
                 const bool refused = model->lastLoadRefused();
                 model = fallback.model;
                 files = fallback.files;
                 voice = fallback.voice;
-                options = fallback.options;
-                nativeSpeed = fallback.nativeSpeed;
                 device = fallback.device;
                 fallback.model = nullptr;
                 if (!model->isLoaded() && !model->load(files, device, &err)) {
                     // both loads failed: the writer and a support log see both reasons
-                    done(false, readaloud::tr("%1 Kokoro could not be loaded either: %2").arg(first, err), 0);
+                    done(false, readaloud::tr("%1 The other model could not be loaded either: %2").arg(first, err), 0);
                     return;
                 }
                 if (switched)
@@ -1375,10 +1370,9 @@ protected:
             // writer chose put after it (the sentence's pause is silence in real time: speed does not stretch it)
             if (i < inner.size() && inner[i] && !qFuzzyCompare(innerFactor, 1.0))
                 pcm = readaloud::audio::scaleGaps(pcm, rate, innerFactor);
-            const double sonicSpeed = nativeSpeed ? 1.0 : speed;
-            if (!qFuzzyCompare(sonicSpeed, 1.0) || !qFuzzyCompare(pitch, 1.0)) {
+            if (!qFuzzyCompare(speed, 1.0) || !qFuzzyCompare(pitch, 1.0)) {
                 QVector<float> out;
-                if (!ai::stretch(pcm, rate, sonicSpeed, pitch, &out, &err)) {
+                if (!ai::stretch(pcm, rate, speed, pitch, &out, &err)) {
                     done(false, err, 0);
                     return;
                 }
@@ -1480,21 +1474,20 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     ai::Voice voice;
     if (!makeVoice(*cm, lang, s, &voice, &why))
         return fail(why);
-    // Automatic with Qwen3-TTS and Kokoro installed too: Kokoro waits as the fallback of a refused load
+    // Automatic: another model waits as the fallback of a refused or failed load: a small voice for Qwen3-TTS, and Qwen3-TTS (one that
+    // fits) or the other small voice for a small voice (audit KOKORO-6)
     const ai::CatalogModel *fb = nullptr;
     ai::Voice fbVoice;
-    if (s.engine == QLatin1String("auto") && !isKokoroModel(cm) && kokoroUsable(lang, s.voice, nullptr)) {
-        fb = kokoroModelFor(lang, s.voice);
-        if (fb && !makeVoice(*fb, lang, s, &fbVoice, nullptr))
-            fb = nullptr;
-    }
-    // (audit KOKORO-6) Automatic chose Kokoro and Qwen3-TTS is installed and fits: it waits as the fallback of a failed Kokoro load
-    if (!fb && s.engine == QLatin1String("auto") && isKokoroModel(cm)) {
-        const ai::CatalogModel *q = ai::Catalog::builtIn().model(modelId());
-        if (q && !isKokoroModel(q) && (q->languages.contains(lang) || q->languages.contains(QStringLiteral("*"))) && ai::isInstalled(*q) &&
-            fitOf(*q, s.device, devices).fits && makeVoice(*q, lang, s, &fbVoice, nullptr))
-            fb = q;
-    }
+    if (s.engine == QLatin1String("auto"))
+        for (const ai::CatalogModel *m : modelsFor(lang)) {
+            const bool small = isSmallVoice(m);
+            if (m == cm || !(small ? smallVoiceUsable(m) : isSmallVoice(cm) && ai::isInstalled(*m) && fitOf(*m, s.device, devices).fits))
+                continue;
+            if (makeVoice(*m, lang, s, &fbVoice, nullptr)) {
+                fb = m;
+                break;
+            }
+        }
     const QList<Span> spans = splitSentences(text);
     if (spans.isEmpty())
         return fail(tr("There is no text to read."));
@@ -1551,7 +1544,7 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     m_maxAhead = 0;
     m_workerDone = false;
     m_started = false;
-    m_look = lookAheadFor(measuredSpeed(cm->id, s.device));
+    m_look = lookAheadFor(measuredSpeed(cm->id, speedDeviceOf(cm, s.device)));
     m_usedModel = cm->id;
     m_engineReason = choice.reason;
 
@@ -1559,31 +1552,19 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     w->setParent(this);
     w->model = modelFor(cm->id, m_memory, true);
     w->files = ai::modelFiles(*cm);
-    w->device = isKokoroModel(cm) ? QStringLiteral("cpu") : s.device;
+    w->device = speedDeviceOf(cm, s.device);
     w->language = lang;
     w->voice = voice;
     w->speed = m_settings.speedValue();
     w->pitch = m_settings.pitch;
-    w->nativeSpeed = isKokoroModel(cm);
-    if (w->nativeSpeed) {
-        w->options.speed = w->speed;   // Kokoro: its own speed input; no temperature (it does not sample), no seed (it is deterministic)
-    } else {
-        w->options.temperature = m_settings.temperature;
-        w->options.seed = m_settings.seed;
-    }
+    w->options.temperature = m_settings.temperature;
+    w->options.seed = m_settings.seed;
     if (fb) {
         w->fallback.model = modelFor(fb->id, m_memory, true);
         w->fallback.id = fb->id;
         w->fallback.files = ai::modelFiles(*fb);
         w->fallback.voice = fbVoice;
-        w->fallback.nativeSpeed = isKokoroModel(fb);
-        w->fallback.device = isKokoroModel(fb) ? QStringLiteral("cpu") : s.device;
-        if (w->fallback.nativeSpeed) {
-            w->fallback.options.speed = w->speed;
-        } else {
-            w->fallback.options.temperature = m_settings.temperature;
-            w->fallback.options.seed = m_settings.seed;
-        }
+        w->fallback.device = speedDeviceOf(fb, s.device);
     }
     w->innerFactor = m_settings.innerPauseFactor;
     w->texts = texts;
@@ -1785,7 +1766,7 @@ bool Session::measureSpeed(const Settings &s, QString *error)
     QString why;
     if (!engine.ensureLoaded(&why))
         return fail(why.isEmpty() ? tr("The AI engine is not installed.") : why);
-    const ai::CatalogModel *cm = speedTestModel(s);   // (Qwen3-TTS even when Automatic would use Kokoro: see speedTestModel)
+    const ai::CatalogModel *cm = speedTestModel(s);
     if (!cm)
         return fail(tr("No speech model is installed for this language."));
     const QString lang = effectiveLanguage(s);
@@ -1797,16 +1778,14 @@ bool Session::measureSpeed(const Settings &s, QString *error)
     w->probe = true;
     w->model = modelFor(cm->id, m_memory, true);
     w->files = ai::modelFiles(*cm);
-    w->device = isKokoroModel(cm) ? QStringLiteral("cpu") : s.device;
+    w->device = speedDeviceOf(cm, s.device);
     w->language = lang;
     w->voice = voice;
-    if (!isKokoroModel(cm)) {
-        w->options.temperature = s.temperature;
-        w->options.seed = s.seed;
-    }
+    w->options.temperature = s.temperature;
+    w->options.seed = s.seed;
     w->texts = {testSentence(lang)};
     m_probe = w;
-    const QString id = cm->id, device = isKokoroModel(cm) ? QStringLiteral("cpu") : s.device;
+    const QString id = cm->id, device = speedDeviceOf(cm, s.device);
     QPointer<Worker> guard(w);
     w->ready = [](int, const QVector<float> &, int) {};
     const auto alive = m_alive;

@@ -13,7 +13,7 @@
 // model is registered there before it loads (requestLoad), so the one rule for the AI's memory applies to it.
 #include "core/ModelMemory.h"
 #include "tools/QbAi.h"
-#include "tools/QbKokoro.h"
+#include "tools/QbVoice.h"
 
 #include <QList>
 #include <memory>
@@ -152,11 +152,12 @@ struct ModelFiles {
     QString model;               // whisper .bin, the Qwen talker .gguf
     QString extra;               // the 12 Hz tokenizer (Qwen); empty for whisper
     QString name;                // what the writer sees (the message line)
+    QString language;            // the language of a small voice's model ("en"); of no use to the others
     qint64 memoryBytes = 0;      // the catalog's figure; 0: the engine's estimate (qbai_api::model_memory)
 };
 
 struct Voice {
-    QString preset;              // a Qwen CustomVoice speaker ("": the model's default)
+    QString preset;              // a Qwen CustomVoice speaker or a small voice's name ("": the model's default)
     QVector<float> clip;         // a reference clip (Qwen Base), mono
     int clipRate = 0;
     QString clipText;            // what is said in the clip
@@ -167,7 +168,6 @@ struct Voice {
 struct SynthOptions {
     double temperature = 0;      // > 0: the sampling temperature ("liveliness"); 0: the engine's own default (nothing is passed)
     qint64 seed = -1;            // >= 0: a fixed seed ("the same reading every time"); -1: random
-    double speed = 0;            // Kokoro only: > 0: the model's own speed input (1.0 = its pace); 0: not passed (Qwen: Sonic does it afterwards)
 };
 
 // One model of a program function (Read Aloud, ...). It registers with ModelMemory under its id ("read-aloud:<model>") before it
@@ -219,16 +219,16 @@ signals:
 
 private:
     void freeModel();
-    bool loadKokoro(const ModelFiles &files, QString *error);
-    bool synthesizeKokoro(const QString &text, const QString &language, const Voice &voice, const std::function<bool(const float *, qint64)> &chunk,
-                          const std::atomic_bool *cancel, QVector<float> *pcm, QString *error, const SynthOptions &options);
+    bool loadSmallVoice(const ModelFiles &files, QString *error);
+    bool synthesizeSmallVoice(const QString &text, const Voice &voice, const std::function<bool(const float *, qint64)> &chunk,
+                              const std::atomic_bool *cancel, QVector<float> *pcm, QString *error, const SynthOptions &options);
     QString m_id;
     modelmem::ModelMemory *m_memory = nullptr;
     // m_lock guards m_model against an unload while a job runs. Nothing waits for the main thread while it is held (the calls
     // to ModelMemory are made outside it), so the main thread may take it.
     mutable QMutex m_lock;
     qbai_model *m_model = nullptr;
-    qbkokoro_model *m_kokoro = nullptr;   // 0.100.0: a Kokoro model (kind QBAI_TTS_KOKORO) of libqbkokoro instead of m_model
+    qbvoice_model *m_small = nullptr;   // 0.102.0: a small voice's model (QBAI_TTS_POCKET, QBAI_TTS_PHONON) of libqbvoice instead of m_model
     std::atomic<int> m_busy{0};
     // (STF4c) what the registry's unloader reaches from its work thread; cleared first thing in the destructor
     std::shared_ptr<modelmem::UnloadGuard<Model>> m_guard;
