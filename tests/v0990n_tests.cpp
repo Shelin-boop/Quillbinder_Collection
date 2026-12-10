@@ -214,10 +214,11 @@ int main(int argc, char **argv)
         check(speedFactor(QStringLiteral("medium")) == 1.0 && speedFactor(QStringLiteral("slow")) < 0.9 && speedFactor(QStringLiteral("slow")) > 0.8
                   && speedFactor(QStringLiteral("fast")) > 1.1 && speedFactor(QStringLiteral("fast")) < 1.2,
               QStringLiteral("speed: Medium is the model's own pace, Slow and Fast about 15 % slower and faster"));
-        check(modelOrder() == QStringList({QStringLiteral("qwen3-tts-1.7b-q8")}) && modelId() == QLatin1String("qwen3-tts-1.7b-q8"), QStringLiteral("the table of the models: one model since 0.100.0"));
+        check(modelOrder().value(0) == QLatin1String("qwen3-tts-1.7b-q8") && modelOrder().size() == 4 && modelId() == QLatin1String("qwen3-tts-1.7b-q8"),
+              QStringLiteral("the table of the models: the big one first, four kinds since 0.102.0"));
         check(languageHasModel(QStringLiteral("de")) && languageHasModel(QStringLiteral("ru")) && !languageHasModel(QStringLiteral("id"))
-                  && !languageHasModel(QStringLiteral("tr")) && !languageHasModel(QStringLiteral("pl")) && !languageHasModel(QStringLiteral("nl")),
-              QStringLiteral("id, tr, pl and nl have no model yet"));
+                  && !languageHasModel(QStringLiteral("tr")) && !languageHasModel(QStringLiteral("pl")) && languageHasModel(QStringLiteral("nl")),
+              QStringLiteral("id, tr and pl have no model yet, nl has one since 0.102.0"));
 
         const QString text = QStringLiteral("First one. Second one here! Is the third? \"Yes,\" he said. Dr. Smith agreed.\nNew line");
         const QList<Span> sp = splitSentences(text);
@@ -273,8 +274,8 @@ int main(int argc, char **argv)
     {
         check(!engine.isInstalled(), QStringLiteral("(no engine is installed)"));
         const ai::CatalogModel *def = resolveModel(Settings(), {}, false);
-        check(def && def->id == QLatin1String("qwen3-tts-1.7b-q8") && resolveModel(Settings(), {}, true) == nullptr,
-              QStringLiteral("the best candidate is named (the one model first), no model counts while none is installed"));
+        check(def && def->id == QLatin1String("qwen3-tts-0.6b-q8") && resolveModel(Settings(), {}, true) == nullptr,
+              QStringLiteral("the best candidate is named (the smaller one without a graphics card), no model counts while none is installed"), def ? def->id : QString());
     }
 
     // ======================================================================== the window
@@ -915,8 +916,8 @@ int main(int argc, char **argv)
         for (int i = 0; i < lang->count(); ++i)
             if (greyed.contains(lang->itemData(i).toString()))
                 says = says && lang->itemText(i).contains(QLatin1String("no model for this language yet"));
-        check(greyed == QStringList({QStringLiteral("id"), QStringLiteral("nl"), QStringLiteral("pl"), QStringLiteral("tr")}) && says,
-              QStringLiteral("languages: id, tr, pl and nl are greyed with \"no model for this language yet\""), greyed.join(QLatin1Char(' ')));
+        check(greyed == QStringList({QStringLiteral("id"), QStringLiteral("pl"), QStringLiteral("tr")}) && says,
+              QStringLiteral("languages: id, tr and pl are greyed with \"no model for this language yet\""), greyed.join(QLatin1Char(' ')));
         // the speed test of the model in use
         qputenv("QBAI_FAKE_SLOW_MS", "80");   // (a piece of 50 ms of sound takes 80 ms)
         page->measure();

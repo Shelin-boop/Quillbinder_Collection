@@ -337,7 +337,7 @@ static void designChecks()
               && entry2.contains(QLatin1String("folder sync")) && entry2.contains(QLatin1String("probeFolderSync")) && entry2.contains(QLatin1String("journal")),
           QStringLiteral("entry 2 says what 0.93.0 does with folder syncs"));
     const QString sb = readText(kRoot + QStringLiteral("/src/core/SaveBatch.cpp"));
-    check(sb.contains(QLatin1String("e == EBADF || e == EACCES || e == EPERM")), QStringLiteral("(the code entry 2 describes)"));
+    check(sb.contains(QLatin1String("return e == EINVAL || e == ENOTSUP || e == EOPNOTSUPP || e == ENOSYS;")), QStringLiteral("(the code entry 2 describes; item 187)"));
     QString who = doc.toLower();
     check(!who.contains(QLatin1String("claude")) && !who.contains(QRegularExpression(QStringLiteral("\\bchats?\\b"))),
           QStringLiteral("no names of chats or people in it"));

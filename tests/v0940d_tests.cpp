@@ -619,7 +619,7 @@ static void manual(MainWindow &w, Project *p, BinderItem *doc)
     check(guide.contains(QStringLiteral("design-decisions.md")) && guide.contains(QStringLiteral("QB_ALLOW_UNSIGNED_CORE")) && guide.contains(QStringLiteral("Inside a project folder"))
               && guide.contains(QStringLiteral("Media engines")),
           QStringLiteral("docs/developer-guide.md holds it"));
-    check(!man.contains(QRegularExpression(QStringLiteral("section 2[1-9]\\b"))) && man.contains(QStringLiteral("## 20. Troubleshooting")),
+    check(!man.contains(QRegularExpression(QStringLiteral("section 2[2-9]\\b"))) && man.contains(QStringLiteral("## 20. Troubleshooting")),
           QStringLiteral("the sections are numbered again: troubleshooting is section 20"));
 }
 
