@@ -256,7 +256,10 @@ Box::Box(QWidget *parent) : QGroupBox(tr("Where This Device Keeps Passwords and 
         b->setObjectName(QLatin1String(name));
         group->addButton(b);
         v->addWidget(b);
-        auto *line = new QLabel(placeLine(p), this);
+        QString text = placeLine(p);
+        if (const qsizetype cut = text.indexOf(QLatin1String(". ")); cut > 0)
+            text[cut + 1] = QLatin1Char('\n'); // (a line each: the pages of the options have short ones)
+        auto *line = new QLabel(text, this);
         line->setWordWrap(true);
         line->setContentsMargins(22, 0, 0, 4);
         hintlabel::style(line);

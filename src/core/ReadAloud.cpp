@@ -31,7 +31,7 @@ namespace readaloud {
 
 static QString tr(const char *text)
 {
-    return QCoreApplication::translate("readaloud", text);
+    return QCoreApplication::translate("qb::readaloud", text);
 }
 
 // ======================================================================================================== the choices

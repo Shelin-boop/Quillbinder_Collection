@@ -278,7 +278,7 @@ bool seal(const QString &path, QByteArray &data, QString *error)
     const QString fake = QB_TEST_ENV("QB_TEST_SEAL_FAILS");
     if (!fake.isEmpty() && path.contains(fake)) {
         if (error)
-            *error = say("%1: the encryption failed (a test's switch)").arg(QDir::toNativeSeparators(path));
+            *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1: the encryption failed (a test's switch)")).arg(QDir::toNativeSeparators(path));
         return false;
     }
     crypto::Error e = crypto::Error::None;
@@ -289,7 +289,7 @@ bool seal(const QString &path, QByteArray &data, QString *error)
     }
     if (e != crypto::Error::None) {
         if (error)
-            *error = say("%1 could not be encrypted: %2").arg(QDir::toNativeSeparators(path), crypto::errorText(e));
+            *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1 could not be encrypted: %2")).arg(QDir::toNativeSeparators(path), crypto::errorText(e));
         return false;
     }
     crypto::wipe(data);
@@ -323,7 +323,7 @@ SealPlan planSeal(const QString &path, QString *error)
         const QByteArray key = crypto::KeyRing::device().exportPublicKey(fp, &e);
         if (e != crypto::Error::None || key.isEmpty()) {
             if (error)
-                *error = say("%1 could not be encrypted: %2").arg(QDir::toNativeSeparators(path), crypto::errorText(e));
+                *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1 could not be encrypted: %2")).arg(QDir::toNativeSeparators(path), crypto::errorText(e));
             plan.failed = true; // sealWith says so
             plan.publicKeys.clear();
             return plan;
@@ -339,7 +339,7 @@ bool sealWith(const SealPlan &plan, QByteArray &data, QString *error)
         return true;
     if (plan.failed || plan.publicKeys.size() != plan.recipients.size()) {
         if (error)
-            *error = say("%1: the encryption failed (a test's switch)").arg(QDir::toNativeSeparators(plan.path));
+            *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1: the encryption failed (a test's switch)")).arg(QDir::toNativeSeparators(plan.path));
         return false;
     }
     crypto::KeyRing ring; // its own: only the public keys of the recipients
@@ -349,7 +349,7 @@ bool sealWith(const SealPlan &plan, QByteArray &data, QString *error)
     const QByteArray out = ring.encrypt(data, plan.recipients, &e);
     if (e != crypto::Error::None || out.isEmpty()) {
         if (error)
-            *error = say("%1 could not be encrypted: %2").arg(QDir::toNativeSeparators(plan.path), crypto::errorText(e));
+            *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1 could not be encrypted: %2")).arg(QDir::toNativeSeparators(plan.path), crypto::errorText(e));
         return false;
     }
     crypto::wipe(data);
@@ -373,7 +373,7 @@ bool sealFile(const QString &plainSource, const QString &decidesPath, const QStr
     const QString fake = QB_TEST_ENV("QB_TEST_SEAL_FAILS");
     if (!fake.isEmpty() && decidesPath.contains(fake)) {
         if (error)
-            *error = say("%1: the encryption failed (a test's switch)").arg(QDir::toNativeSeparators(decidesPath));
+            *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1: the encryption failed (a test's switch)")).arg(QDir::toNativeSeparators(decidesPath));
         return false;
     }
     crypto::Error e = crypto::Error::None;
@@ -383,7 +383,7 @@ bool sealFile(const QString &plainSource, const QString &decidesPath, const QStr
     }
     if (e != crypto::Error::None) {
         if (error)
-            *error = say("%1 could not be encrypted: %2").arg(QDir::toNativeSeparators(decidesPath), crypto::errorText(e));
+            *error = say(QT_TRANSLATE_NOOP("qb::vault", "%1 could not be encrypted: %2")).arg(QDir::toNativeSeparators(decidesPath), crypto::errorText(e));
         return false;
     }
     return true;
@@ -452,7 +452,7 @@ bool readFile(const QString &path, QByteArray *data, QString *error, crypto::Err
     if (f.error() != QFileDevice::NoError || (QFileInfo(path).isFile() && d.size() != f.size())) {
         if (error)
             *error = f.error() != QFileDevice::NoError ? f.errorString()
-                                                        : say("only %1 of %2 bytes could be read").arg(d.size()).arg(f.size());
+                                                        : say(QT_TRANSLATE_NOOP("qb::vault", "only %1 of %2 bytes could be read")).arg(d.size()).arg(f.size());
         if (kind)
             *kind = crypto::Error::Io;
         return false;
@@ -582,7 +582,7 @@ QString plainPath(const QString &path, QString *error)
     const QString dir = privateDir();
     if (dir.isEmpty()) {
         if (error)
-            *error = say("There is no private folder for the decrypted copy.");
+            *error = say(QT_TRANSLATE_NOOP("qb::vault", "There is no private folder for the decrypted copy."));
         return QString();
     }
     // a folder per original, so that the copy keeps the original's file name (viewers go by its type)
@@ -615,7 +615,7 @@ QString plainTree(const QString &path, QString *error)
     const QString dir = privateDir();
     if (dir.isEmpty()) {
         if (error)
-            *error = say("There is no private folder for the decrypted copy.");
+            *error = say(QT_TRANSLATE_NOOP("qb::vault", "There is no private folder for the decrypted copy."));
         return QString();
     }
     const QString from = QFileInfo(path).absolutePath();

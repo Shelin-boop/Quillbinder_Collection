@@ -83,7 +83,7 @@ bool DeviceIdentity::available() { return false; }
 static std::unique_ptr<DeviceIdentity> none(QString *error)
 {
     if (error)
-        *error = say("This build of Quillbinder has no Live Sync.");
+        *error = say(QT_TRANSLATE_NOOP("qb::collab", "This build of Quillbinder has no Live Sync."));
     return nullptr;
 }
 std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &, crypto::KeyStore &, QString *e,
@@ -202,7 +202,7 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
             der.fill('\0');
             stored.fill('\0');
             if (!k || k->algo_name() != "ECDSA")
-                return fail(say("The device key of Live Sync in the key store is damaged."), Status::Failed);
+                return fail(say(QT_TRANSLATE_NOOP("qb::collab", "The device key of Live Sync in the key store is damaged.")), Status::Failed);
             id->d->key = std::move(k);
         } else if (st == Status::NotFound) {
             id->d->key = std::make_shared<Botan::ECDSA_PrivateKey>(*sharedRng(), Botan::EC_Group::from_name("secp256r1"));
@@ -213,10 +213,10 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
             const Status ws = keys.write(keyEntry(), b64, &werr);
             b64.fill('\0');
             if (ws != Status::Ok)
-                return fail(werr.isEmpty() ? say("The device key of Live Sync cannot be kept in the key store.") : werr, ws);
+                return fail(werr.isEmpty() ? say(QT_TRANSLATE_NOOP("qb::collab", "The device key of Live Sync cannot be kept in the key store.")) : werr, ws);
             madeKey = true;
         } else {
-            return fail(why.isEmpty() ? say("The key store does not answer.") : why, st);
+            return fail(why.isEmpty() ? say(QT_TRANSLATE_NOOP("qb::collab", "The key store does not answer.")) : why, st);
         }
         // the certificate kept in device.json is used when it belongs to this key, otherwise it is made again (same
         // key = same device)
@@ -258,7 +258,7 @@ std::unique_ptr<DeviceIdentity> DeviceIdentity::loadOrCreate(const QString &dir,
             QSaveFile f(jsonPath);
             f.setDirectWriteFallback(false);
             if (!f.open(QIODevice::WriteOnly) || f.write(QJsonDocument(o).toJson()) < 0 || !f.commit())
-                return fail(say("The files of Live Sync cannot be written.") + QLatin1Char(' ') + f.errorString(), Status::Failed);
+                return fail(say(QT_TRANSLATE_NOOP("qb::collab", "The files of Live Sync cannot be written.")) + QLatin1Char(' ') + f.errorString(), Status::Failed);
         }
         if (keyStatus)
             *keyStatus = Status::Ok;

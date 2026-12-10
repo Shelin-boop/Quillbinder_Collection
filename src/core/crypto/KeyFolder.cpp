@@ -26,7 +26,7 @@ bool writeFile(const QString &path, const QByteArray &data, bool secret, QString
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size() || !f.commit()) {
         if (error)
-            *error = say("The file %1 could not be written.").arg(QDir::toNativeSeparators(path));
+            *error = say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "The file %1 could not be written.")).arg(QDir::toNativeSeparators(path));
         return false;
     }
     if (secret)
@@ -106,18 +106,18 @@ QString syncProgramIn(const QString &path)
 QString refusedPlace(const QString &folder, const QStringList &projectFolders, const QString &backupFolder)
 {
     if (folder.trimmed().isEmpty())
-        return say("Choose a folder first.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "Choose a folder first."));
     for (const QString &p : projectFolders)
         if (!p.isEmpty() && samePlaceOrInside(folder, p))
-            return say("This is a project's folder. Keys must not be kept with the files they lock. Choose another place, "
-                       "for example a USB stick.");
+            return say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "This is a project's folder. Keys must not be kept with the files they lock. Choose another place, "
+                       "for example a USB stick."));
     if (samePlaceOrInside(folder, backupFolder))
-        return say("This is the backup folder. Keys must not be kept with the backups they open. Choose another place, "
-                   "for example a USB stick.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "This is the backup folder. Keys must not be kept with the backups they open. Choose another place, "
+                   "for example a USB stick."));
     const QString sync = syncProgramIn(folder);
     if (!sync.isEmpty())
-        return say("This folder belongs to %1, which copies it to other computers or to the internet. Choose another place, "
-                   "for example a USB stick.")
+        return say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "This folder belongs to %1, which copies it to other computers or to the internet. Choose another place, "
+                   "for example a USB stick."))
             .arg(sync);
     return QString();
 }
@@ -127,44 +127,44 @@ QString refusedPlace(const QString &folder, const QStringList &projectFolders, c
 QString readmeText(const QString &myFingerprint, const QString &recoveryFingerprint, const QDate &date, bool withRecoverySecret)
 {
     QStringList p;
-    p << say("QUILLBINDER KEYS");
-    p << say("Made by Quillbinder on %1. This folder holds the two keys that lock your encrypted Quillbinder projects and "
-             "backups. There is no password and no secret written in this file.")
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "QUILLBINDER KEYS"));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "Made by Quillbinder on %1. This folder holds the two keys that lock your encrypted Quillbinder projects and "
+             "backups. There is no password and no secret written in this file."))
              .arg(date.toString(QStringLiteral("yyyy-MM-dd")));
-    p << say("The files:");
-    p << say("my-key-secret.asc: your key. It is locked by your passphrase. With this file and the passphrase you can open "
-             "your encrypted files.");
-    p << say("my-key-public.asc: the public part of your key. It can only lock files, never open them. It is not secret.");
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "The files:"));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "my-key-secret.asc: your key. It is locked by your passphrase. With this file and the passphrase you can open "
+             "your encrypted files."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "my-key-public.asc: the public part of your key. It can only lock files, never open them. It is not secret."));
     if (withRecoverySecret)
-        p << say("recovery-key-secret.asc: the recovery key, locked by its own passphrase. The recovery passphrase was shown "
-                 "once on the screen and was not saved anywhere: it is only on the paper you wrote it on.");
+        p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "recovery-key-secret.asc: the recovery key, locked by its own passphrase. The recovery passphrase was shown "
+                 "once on the screen and was not saved anywhere: it is only on the paper you wrote it on."));
     else
-        p << say("The secret part of the recovery key is not in this folder: it is only in the folder that was made when the "
-                 "keys were created, and its passphrase is only on paper.");
+        p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "The secret part of the recovery key is not in this folder: it is only in the folder that was made when the "
+                 "keys were created, and its passphrase is only on paper."));
     if (!recoveryFingerprint.isEmpty())
-        p << say("recovery-key-public.asc: the public part of the recovery key. It is not secret.");
-    p << say("Where to keep this folder: on a USB stick or another drive that stays away from your computer, in a safe place. "
+        p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "recovery-key-public.asc: the public part of the recovery key. It is not secret."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "Where to keep this folder: on a USB stick or another drive that stays away from your computer, in a safe place. "
              "Do not keep it in a project folder, in a backup folder or in a folder that a sync program (OneDrive, Dropbox, "
              "Nextcloud, Google Drive, iCloud and others) copies. Keep the paper with the recovery passphrase in another "
-             "place than the stick: the stick alone or the paper alone opens nothing.");
-    p << say("If you lose your key and the recovery key, or the passphrases for both, your encrypted text is gone. Nobody can "
-             "get it back, not even the makers of Quillbinder.");
-    p << say("Opening your files without Quillbinder: the files are standard OpenPGP files, so Kleopatra, Gpg4win (Windows) "
+             "place than the stick: the stick alone or the paper alone opens nothing."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "If you lose your key and the recovery key, or the passphrases for both, your encrypted text is gone. Nobody can "
+             "get it back, not even the makers of Quillbinder."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "Opening your files without Quillbinder: the files are standard OpenPGP files, so Kleopatra, Gpg4win (Windows) "
              "and GnuPG (the gpg command) open them. A backup is a file named like <project>.zip.gpg: it is a ZIP file "
-             "locked by your key.");
-    p << say("With Kleopatra or Gpg4win: choose File > Import, pick my-key-secret.asc (or recovery-key-secret.asc), then "
+             "locked by your key."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "With Kleopatra or Gpg4win: choose File > Import, pick my-key-secret.asc (or recovery-key-secret.asc), then "
              "choose File > Decrypt/Verify, pick the .zip.gpg file and type the passphrase. You get a .zip file, which you "
-             "open like any ZIP file.");
-    p << say("With gpg on the command line: gpg --import my-key-secret.asc, then gpg --output backup.zip --decrypt "
+             "open like any ZIP file."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "With gpg on the command line: gpg --import my-key-secret.asc, then gpg --output backup.zip --decrypt "
              "backup.zip.gpg (gpg asks for the passphrase), then unzip backup.zip. For the recovery key use "
-             "recovery-key-secret.asc and the recovery passphrase.");
-    p << say("On another computer or phone: in Quillbinder choose File > Options > Encryption > Import Keys, pick this "
+             "recovery-key-secret.asc and the recovery passphrase."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "On another computer or phone: in Quillbinder choose File > Options > Encryption > Import Keys, pick this "
              "folder and type your passphrase once. Quillbinder takes your key and the public part of the recovery key; "
-             "the recovery key's secret part stays on the stick.");
-    p << say("Fingerprints (to check that a key is the right one):");
-    p << say("Your key: %1").arg(groupedFingerprint(myFingerprint));
+             "the recovery key's secret part stays on the stick."));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "Fingerprints (to check that a key is the right one):"));
+    p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "Your key: %1")).arg(groupedFingerprint(myFingerprint));
     if (!recoveryFingerprint.isEmpty())
-        p << say("Recovery key: %1").arg(groupedFingerprint(recoveryFingerprint));
+        p << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "Recovery key: %1")).arg(groupedFingerprint(recoveryFingerprint));
     return p.join(QStringLiteral("\n\n")) + QLatin1Char('\n');
 }
 
@@ -211,7 +211,7 @@ Written writeFolder(const KeyRing &ring, const Roles &keys, const QString &paren
     for (int n = 2; QFileInfo::exists(dir); ++n)
         dir = QDir(parent).filePath(folderName(date) + QStringLiteral(" (%1)").arg(n));
     if (!QDir().mkpath(dir)) {
-        w.error = say("The folder %1 could not be made.").arg(QDir::toNativeSeparators(dir));
+        w.error = say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "The folder %1 could not be made.")).arg(QDir::toNativeSeparators(dir));
         return w;
     }
     bool ok = writeFile(dir + QLatin1Char('/') + myKeySecretName(), mySecret, true, &w.error)
@@ -245,7 +245,7 @@ CheckReport checkFolder(const QString &folder, const QByteArray &myPassphrase, c
     const QByteArray recPublic = readFile(d.filePath(recoveryPublicName()));
     r.readmeOk = QFileInfo(d.filePath(readmeName())).size() > 0;
     if (mySecret.isEmpty() || myPublic.isEmpty() || recSecret.isEmpty() || recPublic.isEmpty()) {
-        r.error = say("A key file is missing or empty.");
+        r.error = say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "A key file is missing or empty."));
         return r;
     }
     KeyRing a;     // what a device that takes the folder sees: the writer's key (secret), the recovery key (public)
@@ -256,7 +256,7 @@ CheckReport checkFolder(const QString &folder, const QByteArray &myPassphrase, c
     const ImportReport i4 = b.importKeys(recSecret);
     if (i1.imported.size() != 1 || i1.withSecret.size() != 1 || i2.imported.size() != 1 || i3.imported.size() != 1
         || i4.imported.size() != 1 || i4.withSecret.size() != 1) {
-        r.error = say("A key file could not be read back.");
+        r.error = say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "A key file could not be read back."));
         return r;
     }
     r.filesRead = true;
@@ -293,7 +293,7 @@ Written copyFolder(const QString &folder, const QString &parent)
     for (int n = 2; QFileInfo::exists(dir); ++n)
         dir = QDir(parent).filePath(name + QStringLiteral(" (%1)").arg(n));
     if (!QDir().mkpath(dir)) {
-        w.error = say("The folder %1 could not be made.").arg(QDir::toNativeSeparators(dir));
+        w.error = say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "The folder %1 could not be made.")).arg(QDir::toNativeSeparators(dir));
         return w;
     }
     const QStringList files = QDir(folder).entryList(QDir::Files);
@@ -332,14 +332,14 @@ Imported importFolder(KeyRing &ring, const QString &folder, const QByteArray &pa
     const QByteArray recPublic = readFile(d.filePath(recoveryPublicName()));
     if (mySecret.isEmpty()) {
         out.code = Error::NotAKey;
-        out.error = say("This folder has no %1. Choose the folder \"Quillbinder Keys ...\" that Create Keys wrote.").arg(myKeySecretName());
+        out.error = say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "This folder has no %1. Choose the folder \"Quillbinder Keys ...\" that Create Keys wrote.")).arg(myKeySecretName());
         return out;
     }
     // first into a ring of its own: a wrong passphrase must leave this device's ring as it was
     KeyRing probe;
     const ImportReport pr = probe.importKeys(mySecret);
     if (pr.imported.isEmpty() || pr.withSecret.isEmpty())
-        return refuse(pr, say("The file %1 holds no usable key.").arg(myKeySecretName()));
+        return refuse(pr, say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "The file %1 holds no usable key.")).arg(myKeySecretName()));
     const Error u = probe.unlock(pr.withSecret.first(), passphrase);
     if (u != Error::None) {
         out.code = u;
@@ -348,7 +348,7 @@ Imported importFolder(KeyRing &ring, const QString &folder, const QByteArray &pa
     }
     const ImportReport r1 = ring.importKeys(mySecret);
     if (r1.withSecret.isEmpty())
-        return refuse(r1, say("The file %1 holds no usable key.").arg(myKeySecretName()));
+        return refuse(r1, say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "The file %1 holds no usable key.")).arg(myKeySecretName()));
     out.mine = r1.withSecret.first();
     const QByteArray myPublic = readFile(d.filePath(myKeyPublicName()));
     if (!myPublic.isEmpty())
@@ -360,7 +360,7 @@ Imported importFolder(KeyRing &ring, const QString &folder, const QByteArray &pa
         else if (!r2.refused.isEmpty())
             out.notes << r2.refused.first().second;
     } else {
-        out.notes << say("The folder has no %1: files cannot be locked for the recovery key until it is added.").arg(recoveryPublicName());
+        out.notes << say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "The folder has no %1: files cannot be locked for the recovery key until it is added.")).arg(recoveryPublicName());
     }
     ring.unlock(out.mine, passphrase);
     out.ok = true;
@@ -380,8 +380,8 @@ Imported importKeyFile(KeyRing &ring, const QByteArray &data, const QByteArray &
         for (const KeyInfo &k : probe.keys())
             if (k.fingerprint == pr.withSecret.first() && k.userId == QLatin1String("Quillbinder recovery key")) {
                 out.code = Error::ForeignKey;
-                out.error = say("This is the secret part of the recovery key. It is not your key and is not kept on a device: use "
-                                "your key's file (my-key-secret.asc) instead. Nothing was imported.");
+                out.error = say(QT_TRANSLATE_NOOP("qb::crypto::keyfolder", "This is the secret part of the recovery key. It is not your key and is not kept on a device: use "
+                                "your key's file (my-key-secret.asc) instead. Nothing was imported."));
                 return out;
             }
     }

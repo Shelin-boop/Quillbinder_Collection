@@ -51,7 +51,7 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_waitBox = new QWidget(this);
     auto *wb = new QHBoxLayout(m_waitBox);
     wb->setContentsMargins(20, 0, 0, 0);
-    auto *waitText = new QLabel(tr("It starts when you open a shared project or use it. Until then your other devices cannot reach this one."), m_waitBox);
+    auto *waitText = new QLabel(tr("It starts when you use it or open a shared project. Until then, other devices cannot reach it."), m_waitBox);
     waitText->setWordWrap(true);
     hintlabel::style(waitText);
     waitText->setProperty("qbGuide", true);

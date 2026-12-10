@@ -70,7 +70,7 @@ bool removeMarker(const QString &folder, QString *error)
     const QString m = markerPath(folder);
     if (QFile::exists(m) && !QFile::remove(m)) {
         if (error)
-            *error = say("%1 could not be removed.").arg(QDir::toNativeSeparators(m));
+            *error = say(QT_TRANSLATE_NOOP("qb::crypto", "%1 could not be removed.")).arg(QDir::toNativeSeparators(m));
         return false;
     }
     savebatch::syncDir(folder);
@@ -81,14 +81,14 @@ bool publicKeysHere(const Recipients &r, QString *error)
 {
     if (!r.isComplete()) {
         if (error)
-            *error = say("The project needs the writer's key and the recovery key.");
+            *error = say(QT_TRANSLATE_NOOP("qb::crypto", "The project needs the writer's key and the recovery key."));
         return false;
     }
     std::lock_guard<std::recursive_mutex> g(deviceRingLock());
     for (const QString &f : r.list()) {
         if (!KeyRing::device().contains(f)) {
             if (error)
-                *error = say("The key %1 is not in Quillbinder's key ring.").arg(groupedFingerprint(f));
+                *error = say(QT_TRANSLATE_NOOP("qb::crypto", "The key %1 is not in Quillbinder's key ring.")).arg(groupedFingerprint(f));
             return false;
         }
     }
@@ -162,7 +162,7 @@ bool runConversion(const QString &folder, bool toEncrypted, const QStringList &r
     for (const QString &f : files) {
         if (progress && !progress(done, total)) {
             if (error)
-                *error = say("The conversion was stopped after %1 of %2 files; the next opening of the project finishes it.")
+                *error = say(QT_TRANSLATE_NOOP("qb::crypto", "The conversion was stopped after %1 of %2 files; the next opening of the project finishes it."))
                              .arg(done)
                              .arg(total);
             return false;
@@ -190,11 +190,11 @@ bool runConversion(const QString &folder, bool toEncrypted, const QStringList &r
         if (error) {
             QStringList named = failed.mid(0, 10);
             if (failed.size() > 10)
-                named << say("and %1 more").arg(failed.size() - 10);
-            *error = (toEncrypted ? say("%1 of %2 files could not be encrypted; the project opens as it is and the next opening "
-                                        "tries again:\n%3")
-                                  : say("%1 of %2 files could not be decrypted; the project opens as it is and the next opening "
+                named << say(QT_TRANSLATE_NOOP("qb::crypto", "and %1 more")).arg(failed.size() - 10);
+            *error = (toEncrypted ? say(QT_TRANSLATE_NOOP("qb::crypto", "%1 of %2 files could not be encrypted; the project opens as it is and the next opening "
                                         "tries again:\n%3"))
+                                  : say(QT_TRANSLATE_NOOP("qb::crypto", "%1 of %2 files could not be decrypted; the project opens as it is and the next opening "
+                                        "tries again:\n%3")))
                          .arg(failed.size())
                          .arg(total)
                          .arg(named.join(QLatin1Char('\n')));
@@ -208,8 +208,8 @@ bool journalWaiting(const QString &folder, QString *error)
 {
     if (QFile::exists(QDir(folder).filePath(QStringLiteral("settings/journal.json")))) {
         if (error)
-            *error = say("A save of another computer is still arriving in the project folder (settings/journal.json). Open the "
-                         "project once, or try again in a few minutes.");
+            *error = say(QT_TRANSLATE_NOOP("qb::crypto", "A save of another computer is still arriving in the project folder (settings/journal.json). Open the "
+                         "project once, or try again in a few minutes."));
         return true;
     }
     return false;
@@ -254,7 +254,7 @@ ProjectSettings settingsOf(const QString &projectFolder, QString *error)
     if (pe.error != QJsonParseError::NoError || o.value(QStringLiteral("format")).toString() != QLatin1String(kFormat)) {
         s.unreadable = true;
         if (error)
-            *error = say("%1 is not Quillbinder's encryption marker.").arg(QDir::toNativeSeparators(f.fileName()));
+            *error = say(QT_TRANSLATE_NOOP("qb::crypto", "%1 is not Quillbinder's encryption marker.")).arg(QDir::toNativeSeparators(f.fileName()));
         return s;
     }
     s.recipients.writer = o.value(QStringLiteral("writerKey")).toString().toUpper();
@@ -273,15 +273,15 @@ QString markerProblem(const QString &projectFolder)
 {
     const ProjectSettings s = settingsOf(projectFolder);
     if (s.unreadable)
-        return say("The file %1 of this project, which says whether its files and backups are encrypted, cannot be read. "
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "The file %1 of this project, which says whether its files and backups are encrypted, cannot be read. "
                    "Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a "
-                   "backup or in your sync program's version history).")
+                   "backup or in your sync program's version history)."))
             .arg(markerName());
     if (s.isEncryptedFolder()) {
         if (!s.recipients.isComplete())
-            return say("The file %1 of this project does not name both keys of the project. Nothing was changed, and no backup "
+            return say(QT_TRANSLATE_NOOP("qb::crypto", "The file %1 of this project does not name both keys of the project. Nothing was changed, and no backup "
                        "is made, until it is back (an earlier version of it may be in a backup or in your sync program's "
-                       "version history).")
+                       "version history)."))
                 .arg(markerName());
         return QString();
     }
@@ -290,9 +290,9 @@ QString markerProblem(const QString &projectFolder)
     for (const QString &f : files) {
         QFile in(QDir(projectFolder).filePath(f));
         if (in.open(QIODevice::ReadOnly) && vault::isSealedData(in.read(64)))
-            return say("The project file of this project is encrypted, but its file %1 is missing. Nothing was changed, and "
+            return say(QT_TRANSLATE_NOOP("qb::crypto", "The project file of this project is encrypted, but its file %1 is missing. Nothing was changed, and "
                        "no backup is made, until it is back (an earlier version of it may be in a backup or in your sync "
-                       "program's version history).")
+                       "program's version history)."))
                 .arg(markerName());
     }
     return QString();
@@ -324,7 +324,7 @@ bool canChangeBackupEncryption(const Project *p, QString *reason)
     }
     if (p && settingsOf(p->folderPath()).encryptedProject) {
         if (reason)
-            *reason = say("The backups of an encrypted project are always encrypted.");
+            *reason = say(QT_TRANSLATE_NOOP("qb::crypto", "The backups of an encrypted project are always encrypted."));
         return false;
     }
     return p != nullptr;
@@ -338,7 +338,7 @@ bool setBackupsEncrypted(Project *p, bool on, const Recipients &recipients, QStr
     if (s.encryptedProject) {
         if (!on || (recipients.isComplete() && recipients != s.recipients)) {
             if (error)
-                *error = say("The backups of an encrypted project are always encrypted, to the project's keys.");
+                *error = say(QT_TRANSLATE_NOOP("qb::crypto", "The backups of an encrypted project are always encrypted, to the project's keys."));
             return false;
         }
         return true;
@@ -375,8 +375,8 @@ bool canChangeProjectEncryption(const Project *p, QString *reason)
     }
     if (!p->scrivenerPath.isEmpty()) {
         if (reason)
-            *reason = say("A project in Scrivener format cannot be encrypted: Scrivener cannot read encrypted files. Its "
-                          "backups can be encrypted.");
+            *reason = say(QT_TRANSLATE_NOOP("qb::crypto", "A project in Scrivener format cannot be encrypted: Scrivener cannot read encrypted files. Its "
+                          "backups can be encrypted."));
         return false;
     }
     // 0.99.0 (encryption review M1): another computer or window that has the project open would write its files in the old
@@ -386,9 +386,9 @@ bool canChangeProjectEncryption(const Project *p, QString *reason)
                                                        syncsafe::staleAfterSeconds(), platform::processAlive);
         if (st == syncsafe::LockState::OtherDevice || st == syncsafe::LockState::OtherWindow) {
             if (reason)
-                *reason = say("Another computer or another Quillbinder window has this project open. Close it there first: its "
+                *reason = say(QT_TRANSLATE_NOOP("qb::crypto", "Another computer or another Quillbinder window has this project open. Close it there first: its "
                               "saves would otherwise reach the project's folder in the old way while its files are "
-                              "converted.");
+                              "converted."));
             return false;
         }
     }
@@ -599,15 +599,15 @@ QString accessText(Access access, const QString &projectFolder)
     case Access::Ready:
         return QString();
     case Access::NeedsPassphrase:
-        return say("This project is encrypted. Enter the passphrase of your key to open it.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "This project is encrypted. Enter the passphrase of your key to open it."));
     case Access::NoSecretKey:
-        return say("This project is encrypted to keys whose secret part is not on this device:\n\n%1 (your key)\n%2 (the "
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "This project is encrypted to keys whose secret part is not on this device:\n\n%1 (your key)\n%2 (the "
                    "recovery key)\n\nImport your key on this device to open the project here. Nothing in the project was "
-                   "changed.")
+                   "changed."))
             .arg(groupedFingerprint(s.recipients.writer), groupedFingerprint(s.recipients.recovery));
     case Access::Unavailable:
-        return say("This project is encrypted, and this build of Quillbinder has no encryption. Nothing in the project was "
-                   "changed.");
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "This project is encrypted, and this build of Quillbinder has no encryption. Nothing in the project was "
+                   "changed."));
     case Access::PublicKeyMissing: {
         QStringList absent;
         {
@@ -616,9 +616,9 @@ QString accessText(Access access, const QString &projectFolder)
                 if (!KeyRing::device().contains(f))
                     absent << groupedFingerprint(f);
         }
-        return say("This project is encrypted to two keys, and the public part of %1 is not on this device, so nothing could be "
+        return say(QT_TRANSLATE_NOOP("qb::crypto", "This project is encrypted to two keys, and the public part of %1 is not on this device, so nothing could be "
                    "saved in it here. Import it (the file recovery-key-public.asc or my-key-public.asc of your keys folder) to "
-                   "open the project here. Nothing in the project was changed.")
+                   "open the project here. Nothing in the project was changed."))
             .arg(absent.join(QStringLiteral(", ")));
     }
     case Access::MarkerDamaged:

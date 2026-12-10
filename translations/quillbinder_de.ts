@@ -4,6 +4,10 @@
 <context>
     <name>EncryptionPage</name>
     <message>
+        <source>The passphrase was not kept, because the PIN was not given. It is asked for once in each session.</source>
+        <translation>Die Passphrase wurde nicht gemerkt, weil die PIN nicht angegeben wurde. Sie wird einmal pro Sitzung abgefragt.</translation>
+    </message>
+    <message>
         <source>This system has no key store, so the passphrase is asked for once in each session.</source>
         <translation>Dieses System hat keinen Schlüsselspeicher, daher wird die Passphrase einmal pro Sitzung abgefragt.</translation>
     </message>
@@ -355,6 +359,10 @@
     <message>
         <source>Live Sync</source>
         <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Keys are kept in a file in the program&apos;s data folder, locked with your Quillbinder PIN (File &gt; Options &gt; Encryption).</source>
+        <translation>Die Schlüssel liegen in einer Datei im Datenordner des Programms, gesperrt mit Ihrer Quillbinder-PIN (Datei &gt; Einstellungen &gt; Verschlüsselung).</translation>
     </message>
     <message>
         <source>This device has no place to keep keys: the system has no key store and this build has no wallet.</source>
@@ -5089,6 +5097,49 @@ Sollen diese mit übernommen werden? Übernehmen Sie sie nur, wenn Sie die Datei
     <message>
         <source>This desktop does not let programs read the screen. On KDE Plasma, install Spectacle (sudo apt install kde-spectacle); it takes the picture for the scratch pad.</source>
         <translation>Dieser Desktop lässt nicht zu, dass Programme den Bildschirm lesen. Installieren Sie unter KDE Plasma Spectacle (sudo apt install kde-spectacle); es nimmt das Bild für den Notizblock auf.</translation>
+    </message>
+</context>
+<context>
+    <name>SecretPlace</name>
+    <message>
+        <source>A Quillbinder PIN</source>
+        <translation>Eine Quillbinder-PIN</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store (%1)</source>
+        <translation>Der Schlüsselspeicher des Systems (%1)</translation>
+    </message>
+    <message>
+        <source>Works without your system&apos;s key store. If you forget it, you have to set up your saved secrets again.</source>
+        <translation>Funktioniert ohne den Schlüsselspeicher Ihres Systems. Wenn Sie sie vergessen, müssen Sie Ihre gespeicherten Geheimnisse neu einrichten.</translation>
+    </message>
+    <message>
+        <source>Can open with your login, so you type nothing extra. If it is locked, your system asks for its password in its own window.</source>
+        <translation>Er kann sich mit Ihrer Anmeldung öffnen, Sie müssen also nichts extra eingeben. Ist er gesperrt, fragt Ihr System in einem eigenen Fenster nach seinem Passwort.</translation>
+    </message>
+    <message>
+        <source>Where to Keep Passwords and Keys</source>
+        <translation>Wo Passwörter und Schlüssel aufbewahrt werden</translation>
+    </message>
+    <message>
+        <source>Quillbinder keeps passwords and keys on this device, so that you do not type them again each time. Choose the place; you can change it later in File &gt; Options &gt; Encryption.</source>
+        <translation>Quillbinder bewahrt Passwörter und Schlüssel auf diesem Gerät auf, damit Sie sie nicht jedes Mal neu eingeben müssen. Wählen Sie den Ort; Sie können ihn später unter Datei &gt; Einstellungen &gt; Verschlüsselung ändern.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder cannot keep secrets under a PIN.</source>
+        <translation>Diese Quillbinder-Version kann Geheimnisse nicht unter einer PIN aufbewahren.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store still holds a copy of what was moved. You can delete it there: the entries under &quot;%1&quot;.</source>
+        <translation>Der Schlüsselspeicher des Systems enthält noch eine Kopie dessen, was verschoben wurde. Sie können sie dort löschen: die Einträge unter „%1“.</translation>
+    </message>
+    <message>
+        <source>This system has no key store that Quillbinder can use, so the PIN stays.</source>
+        <translation>Dieses System hat keinen Schlüsselspeicher, den Quillbinder verwenden kann, daher bleibt die PIN.</translation>
+    </message>
+    <message>
+        <source>The system&apos;s key store could not be opened, so the PIN stays.</source>
+        <translation>Der Schlüsselspeicher des Systems konnte nicht geöffnet werden, daher bleibt die PIN.</translation>
     </message>
 </context>
 <context>
@@ -11045,8 +11096,8 @@ Der Text des Schnappschusses „%2“ ist jetzt der Text des Dokuments; er kann 
         <translation>Noch einmal:</translation>
     </message>
     <message>
-        <source>Remember the passphrase on this device (in the system&apos;s key store)</source>
-        <translation>Passphrase auf diesem Gerät merken (im Schlüsselspeicher des Systems)</translation>
+        <source>Remember the passphrase on this device</source>
+        <translation>Passphrase auf diesem Gerät merken</translation>
     </message>
     <message>
         <source>This device already has keys. New keys cannot open files that were locked for the old ones; keep the old key folder.</source>
@@ -15657,8 +15708,16 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Nur aufnehmen ist aus: Es braucht die Spracherkennung, die ausgeschaltet ist oder fehlt. Der Add-on-Manager kann sie einschalten oder reparieren.</translation>
     </message>
     <message>
+        <source>Live Sync could not start. Close this shared project and open it again to try once more</source>
+        <translation>Live Sync konnte nicht gestartet werden. Schließen Sie dieses geteilte Projekt und öffnen Sie es erneut, um es noch einmal zu versuchen</translation>
+    </message>
+    <message>
         <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
         <translation>Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Einstellungen &gt; Live Sync ein, um an diesem geteilten Projekt zu arbeiten</translation>
+    </message>
+    <message>
+        <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
+        <translation>Dieses geteilte Projekt ist schreibgeschützt: Live Sync konnte nicht gestartet werden. Schließen Sie das Projekt und öffnen Sie es erneut, um es noch einmal zu versuchen.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -24330,6 +24389,26 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
         <translation>ihr Ordner enthält Dateien eines früheren Teilens dieses Projekts (ein Sync-Programm hat sie möglicherweise zurückgelegt). Wählen Sie im Menü von Live Sync „Teilen beenden“ und teilen Sie das Projekt dann erneut.</translation>
     </message>
+    <message>
+        <source>This build of Quillbinder has no Live Sync.</source>
+        <translation>Diese Quillbinder-Version hat kein Live Sync.</translation>
+    </message>
+    <message>
+        <source>The device key of Live Sync in the key store is damaged.</source>
+        <translation>Der Geräteschlüssel von Live Sync im Schlüsselspeicher ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>The device key of Live Sync cannot be kept in the key store.</source>
+        <translation>Der Geräteschlüssel von Live Sync kann nicht im Schlüsselspeicher abgelegt werden.</translation>
+    </message>
+    <message>
+        <source>The key store does not answer.</source>
+        <translation>Der Schlüsselspeicher antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>The files of Live Sync cannot be written.</source>
+        <translation>Die Dateien von Live Sync können nicht geschrieben werden.</translation>
+    </message>
 </context>
 <context>
     <name>qb::collab::Follower</name>
@@ -24567,6 +24646,14 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Der Sync-Server des Beitrittscodes kann nicht verwendet werden.</translation>
     </message>
     <message>
+        <source>Another question to join is under way on this device.</source>
+        <translation>Auf diesem Gerät läuft gerade eine andere Beitrittsanfrage.</translation>
+    </message>
+    <message>
+        <source>The device cannot be reached now.</source>
+        <translation>Das Gerät ist jetzt nicht erreichbar.</translation>
+    </message>
+    <message>
         <source>the project is not available</source>
         <translation>das Projekt ist nicht verfügbar</translation>
     </message>
@@ -24682,6 +24769,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>Diese Quillbinder-Version hat keinen Zugriff auf den Schlüsselspeicher des Systems.</translation>
     </message>
     <message>
+        <source>Quillbinder PIN</source>
+        <translation>Quillbinder-PIN</translation>
+    </message>
+    <message>
         <source>Windows Credential Manager</source>
         <translation>Windows-Anmeldeinformationsverwaltung</translation>
     </message>
@@ -24694,12 +24785,389 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
         <translation>KWallet oder der Secret Service</translation>
     </message>
     <message>
+        <source>You stopped waiting for the system&apos;s key store, so the passphrase was not kept. If the store takes it after all, it is removed again.</source>
+        <translation>Sie haben nicht mehr auf den Schlüsselspeicher des Systems gewartet, daher wurde die Passphrase nicht gespeichert. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt.</translation>
+    </message>
+    <message>
+        <source>You stopped waiting for the system&apos;s key store.</source>
+        <translation>Sie haben nicht mehr auf den Schlüsselspeicher des Systems gewartet.</translation>
+    </message>
+    <message>
         <source>The system&apos;s key store did not answer in time, so it is not certain that the passphrase was kept. If the store takes it after all, it is removed again.</source>
         <translation>Der Schlüsselspeicher des Systems hat nicht rechtzeitig geantwortet, daher ist nicht sicher, ob die Passphrase gespeichert wurde. Nimmt der Speicher sie doch noch an, wird sie wieder entfernt.</translation>
     </message>
     <message>
         <source>The system&apos;s key store is busy.</source>
         <translation>Der Schlüsselspeicher des Systems ist beschäftigt.</translation>
+    </message>
+    <message>
+        <source>The saved secrets could not be read, so nothing was changed.</source>
+        <translation>Die gespeicherten Geheimnisse konnten nicht gelesen werden, daher wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>The saved secrets could not be moved, so nothing was changed.</source>
+        <translation>Die gespeicherten Geheimnisse konnten nicht verschoben werden, daher wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>This passphrase is too short: it needs at least %1 characters (or take the six words Quillbinder suggests).</source>
+        <translation>Diese Passphrase ist zu kurz: Sie braucht mindestens %1 Zeichen (oder nehmen Sie die sechs Wörter, die Quillbinder vorschlägt).</translation>
+    </message>
+    <message>
+        <source>This passphrase is too easy to guess: it is made of few or common words, repeats, runs or keyboard rows. Add more words, or take the six words Quillbinder suggests.</source>
+        <translation>Diese Passphrase ist zu leicht zu erraten: Sie besteht aus wenigen oder häufigen Wörtern, Wiederholungen, Folgen oder Tastaturreihen. Fügen Sie weitere Wörter hinzu oder nehmen Sie die sechs Wörter, die Quillbinder vorschlägt.</translation>
+    </message>
+    <message>
+        <source>This PIN is too short: it needs at least %1 characters, with at least one letter.</source>
+        <translation>Diese PIN ist zu kurz: Sie braucht mindestens %1 Zeichen, davon mindestens einen Buchstaben.</translation>
+    </message>
+    <message>
+        <source>This PIN needs at least one letter.</source>
+        <translation>Diese PIN braucht mindestens einen Buchstaben.</translation>
+    </message>
+    <message>
+        <source>This PIN is too easy to guess: it is made of common words, repeats, runs or keyboard rows.</source>
+        <translation>Diese PIN ist zu leicht zu erraten: Sie besteht aus häufigen Wörtern, Wiederholungen, Folgen oder Tastaturreihen.</translation>
+    </message>
+    <message>
+        <source>The wallet file cannot be written.</source>
+        <translation>Die Wallet-Datei kann nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no wallet.</source>
+        <translation>Diese Quillbinder-Version hat keine Wallet.</translation>
+    </message>
+    <message>
+        <source>There is a wallet already.</source>
+        <translation>Es gibt bereits eine Wallet.</translation>
+    </message>
+    <message>
+        <source>The wallet&apos;s passphrase must not be empty.</source>
+        <translation>Die Passphrase der Wallet darf nicht leer sein.</translation>
+    </message>
+    <message>
+        <source>There is no wallet yet.</source>
+        <translation>Es gibt noch keine Wallet.</translation>
+    </message>
+    <message>
+        <source>The wallet file is damaged.</source>
+        <translation>Die Wallet-Datei ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>The wallet file is damaged or from a newer version.</source>
+        <translation>Die Wallet-Datei ist beschädigt oder stammt aus einer neueren Version.</translation>
+    </message>
+    <message>
+        <source>The passphrase is wrong.</source>
+        <translation>Die Passphrase ist falsch.</translation>
+    </message>
+    <message>
+        <source>The wallet is locked.</source>
+        <translation>Die Wallet ist gesperrt.</translation>
+    </message>
+    <message>
+        <source>The wallet cannot be asked for its passphrase here.</source>
+        <translation>Die Wallet kann hier nicht nach ihrer Passphrase gefragt werden.</translation>
+    </message>
+    <message>
+        <source>The wallet stays locked.</source>
+        <translation>Die Wallet bleibt gesperrt.</translation>
+    </message>
+    <message>
+        <source>This build of Quillbinder has no encryption.</source>
+        <translation>Diese Quillbinder-Version hat keine Verschlüsselung.</translation>
+    </message>
+    <message>
+        <source>The passphrase is not right.</source>
+        <translation>Die Passphrase ist nicht richtig.</translation>
+    </message>
+    <message>
+        <source>The key is locked: enter its passphrase first.</source>
+        <translation>Der Schlüssel ist gesperrt: Geben Sie zuerst seine Passphrase ein.</translation>
+    </message>
+    <message>
+        <source>The file is encrypted to a key whose secret part is not on this device.</source>
+        <translation>Die Datei ist für einen Schlüssel verschlüsselt, dessen geheimer Teil nicht auf diesem Gerät ist.</translation>
+    </message>
+    <message>
+        <source>The file is damaged or was changed after it was encrypted.</source>
+        <translation>Die Datei ist beschädigt oder wurde nach dem Verschlüsseln geändert.</translation>
+    </message>
+    <message>
+        <source>The file was encrypted without an integrity check (an old kind of OpenPGP file) and is not opened.</source>
+        <translation>Die Datei wurde ohne Integritätsprüfung verschlüsselt (eine alte Art von OpenPGP-Datei) und wird nicht geöffnet.</translation>
+    </message>
+    <message>
+        <source>Quillbinder uses only OpenPGP keys of version 4 on Curve25519 (Ed25519 and Cv25519).</source>
+        <translation>Quillbinder verwendet nur OpenPGP-Schlüssel der Version 4 auf Curve25519 (Ed25519 und Cv25519).</translation>
+    </message>
+    <message>
+        <source>The file holds no OpenPGP key.</source>
+        <translation>Die Datei enthält keinen OpenPGP-Schlüssel.</translation>
+    </message>
+    <message>
+        <source>The key is not in Quillbinder&apos;s key ring.</source>
+        <translation>Der Schlüssel ist nicht im Schlüsselbund von Quillbinder.</translation>
+    </message>
+    <message>
+        <source>There is no key to encrypt to.</source>
+        <translation>Es gibt keinen Schlüssel, für den verschlüsselt werden kann.</translation>
+    </message>
+    <message>
+        <source>The decrypted text would be too large.</source>
+        <translation>Der entschlüsselte Text wäre zu groß.</translation>
+    </message>
+    <message>
+        <source>The file could not be read or written.</source>
+        <translation>Die Datei konnte nicht gelesen oder geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>The encryption failed.</source>
+        <translation>Die Verschlüsselung ist fehlgeschlagen.</translation>
+    </message>
+    <message>
+        <source>It is a key of version %1 (Quillbinder uses keys of version 4).</source>
+        <translation>Es ist ein Schlüssel der Version %1 (Quillbinder verwendet Schlüssel der Version 4).</translation>
+    </message>
+    <message>
+        <source>It uses an algorithm Quillbinder does not use (%1, possibly post-quantum).</source>
+        <translation>Er verwendet einen Algorithmus, den Quillbinder nicht verwendet (%1, möglicherweise Post-Quanten).</translation>
+    </message>
+    <message>
+        <source>It is an %1 key (Quillbinder uses Ed25519 and Cv25519 keys only).</source>
+        <translation>Es ist ein %1-Schlüssel (Quillbinder verwendet nur Ed25519- und Cv25519-Schlüssel).</translation>
+    </message>
+    <message>
+        <source>It uses the curve %1 (Quillbinder uses Ed25519 and Cv25519 keys only).</source>
+        <translation>Er verwendet die Kurve %1 (Quillbinder verwendet nur Ed25519- und Cv25519-Schlüssel).</translation>
+    </message>
+    <message>
+        <source>The key was revoked.</source>
+        <translation>Der Schlüssel wurde widerrufen.</translation>
+    </message>
+    <message>
+        <source>The key has expired.</source>
+        <translation>Der Schlüssel ist abgelaufen.</translation>
+    </message>
+    <message>
+        <source>The key has no valid subkey that encrypts (Cv25519).</source>
+        <translation>Der Schlüssel hat keinen gültigen Unterschlüssel zum Verschlüsseln (Cv25519).</translation>
+    </message>
+    <message>
+        <source>Its secret part has no passphrase and was not taken (its public part was).</source>
+        <translation>Sein geheimer Teil hat keine Passphrase und wurde nicht übernommen (sein öffentlicher Teil schon).</translation>
+    </message>
+    <message>
+        <source>%1 could not be removed.</source>
+        <translation>%1 konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <translation>Das Projekt braucht den Schlüssel des Autors und den Wiederherstellungsschlüssel.</translation>
+    </message>
+    <message>
+        <source>The key %1 is not in Quillbinder&apos;s key ring.</source>
+        <translation>Der Schlüssel %1 ist nicht im Schlüsselbund von Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The conversion was stopped after %1 of %2 files; the next opening of the project finishes it.</source>
+        <translation>Die Umwandlung wurde nach %1 von %2 Dateien angehalten; beim nächsten Öffnen des Projekts wird sie beendet.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>und %1 weitere</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files could not be encrypted; the project opens as it is and the next opening tries again:
+%3</source>
+        <translation>%1 von %2 Dateien konnten nicht verschlüsselt werden; das Projekt wird so geöffnet, wie es ist, und beim nächsten Öffnen wird es erneut versucht:
+%3</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files could not be decrypted; the project opens as it is and the next opening tries again:
+%3</source>
+        <translation>%1 von %2 Dateien konnten nicht entschlüsselt werden; das Projekt wird so geöffnet, wie es ist, und beim nächsten Öffnen wird es erneut versucht:
+%3</translation>
+    </message>
+    <message>
+        <source>A save of another computer is still arriving in the project folder (settings/journal.json). Open the project once, or try again in a few minutes.</source>
+        <translation>Eine Speicherung von einem anderen Computer trifft noch im Projektordner ein (settings/journal.json). Öffnen Sie das Projekt einmal oder versuchen Sie es in einigen Minuten erneut.</translation>
+    </message>
+    <message>
+        <source>%1 is not Quillbinder&apos;s encryption marker.</source>
+        <translation>%1 ist nicht die Verschlüsselungsmarkierung von Quillbinder.</translation>
+    </message>
+    <message>
+        <source>The file %1 of this project, which says whether its files and backups are encrypted, cannot be read. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Die Datei %1 dieses Projekts, die angibt, ob seine Dateien und Sicherungen verschlüsselt sind, kann nicht gelesen werden. Es wurde nichts geändert, und es wird keine Sicherung erstellt, bis sie wieder da ist (eine frühere Version davon liegt vielleicht in einer Sicherung oder im Versionsverlauf Ihres Sync-Programms).</translation>
+    </message>
+    <message>
+        <source>The file %1 of this project does not name both keys of the project. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Die Datei %1 dieses Projekts nennt nicht beide Schlüssel des Projekts. Es wurde nichts geändert, und es wird keine Sicherung erstellt, bis sie wieder da ist (eine frühere Version davon liegt vielleicht in einer Sicherung oder im Versionsverlauf Ihres Sync-Programms).</translation>
+    </message>
+    <message>
+        <source>The project file of this project is encrypted, but its file %1 is missing. Nothing was changed, and no backup is made, until it is back (an earlier version of it may be in a backup or in your sync program&apos;s version history).</source>
+        <translation>Die Projektdatei dieses Projekts ist verschlüsselt, aber ihre Datei %1 fehlt. Es wurde nichts geändert, und es wird keine Sicherung erstellt, bis sie wieder da ist (eine frühere Version davon liegt vielleicht in einer Sicherung oder im Versionsverlauf Ihres Sync-Programms).</translation>
+    </message>
+    <message>
+        <source>The backups of an encrypted project are always encrypted.</source>
+        <translation>Die Sicherungen eines verschlüsselten Projekts sind immer verschlüsselt.</translation>
+    </message>
+    <message>
+        <source>The backups of an encrypted project are always encrypted, to the project&apos;s keys.</source>
+        <translation>Die Sicherungen eines verschlüsselten Projekts sind immer verschlüsselt, und zwar für die Schlüssel des Projekts.</translation>
+    </message>
+    <message>
+        <source>A project in Scrivener format cannot be encrypted: Scrivener cannot read encrypted files. Its backups can be encrypted.</source>
+        <translation>Ein Projekt im Scrivener-Format kann nicht verschlüsselt werden: Scrivener kann verschlüsselte Dateien nicht lesen. Seine Sicherungen können verschlüsselt werden.</translation>
+    </message>
+    <message>
+        <source>Another computer or another Quillbinder window has this project open. Close it there first: its saves would otherwise reach the project&apos;s folder in the old way while its files are converted.</source>
+        <translation>Ein anderer Computer oder ein anderes Quillbinder-Fenster hat dieses Projekt geöffnet. Schließen Sie es dort zuerst: Seine Speicherungen würden sonst auf die alte Weise in den Ordner des Projekts gelangen, während seine Dateien umgewandelt werden.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted. Enter the passphrase of your key to open it.</source>
+        <translation>Dieses Projekt ist verschlüsselt. Geben Sie die Passphrase Ihres Schlüssels ein, um es zu öffnen.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted to keys whose secret part is not on this device:
+
+%1 (your key)
+%2 (the recovery key)
+
+Import your key on this device to open the project here. Nothing in the project was changed.</source>
+        <translation>Dieses Projekt ist für Schlüssel verschlüsselt, deren geheimer Teil nicht auf diesem Gerät ist:
+
+%1 (Ihr Schlüssel)
+%2 (der Wiederherstellungsschlüssel)
+
+Importieren Sie Ihren Schlüssel auf diesem Gerät, um das Projekt hier zu öffnen. Im Projekt wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted, and this build of Quillbinder has no encryption. Nothing in the project was changed.</source>
+        <translation>Dieses Projekt ist verschlüsselt, und diese Quillbinder-Version hat keine Verschlüsselung. Im Projekt wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>This project is encrypted to two keys, and the public part of %1 is not on this device, so nothing could be saved in it here. Import it (the file recovery-key-public.asc or my-key-public.asc of your keys folder) to open the project here. Nothing in the project was changed.</source>
+        <translation>Dieses Projekt ist für zwei Schlüssel verschlüsselt, und der öffentliche Teil von %1 ist nicht auf diesem Gerät, daher konnte hier nichts darin gespeichert werden. Importieren Sie ihn (die Datei recovery-key-public.asc oder my-key-public.asc Ihres Schlüsselordners), um das Projekt hier zu öffnen. Im Projekt wurde nichts geändert.</translation>
+    </message>
+</context>
+<context>
+    <name>qb::crypto::keyfolder</name>
+    <message>
+        <source>The file %1 could not be written.</source>
+        <translation>Die Datei %1 konnte nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>Choose a folder first.</source>
+        <translation>Wählen Sie zuerst einen Ordner.</translation>
+    </message>
+    <message>
+        <source>This is a project&apos;s folder. Keys must not be kept with the files they lock. Choose another place, for example a USB stick.</source>
+        <translation>Dies ist der Ordner eines Projekts. Schlüssel dürfen nicht bei den Dateien aufbewahrt werden, die sie sperren. Wählen Sie einen anderen Ort, zum Beispiel einen USB-Stick.</translation>
+    </message>
+    <message>
+        <source>This is the backup folder. Keys must not be kept with the backups they open. Choose another place, for example a USB stick.</source>
+        <translation>Dies ist der Sicherungsordner. Schlüssel dürfen nicht bei den Sicherungen aufbewahrt werden, die sie öffnen. Wählen Sie einen anderen Ort, zum Beispiel einen USB-Stick.</translation>
+    </message>
+    <message>
+        <source>This folder belongs to %1, which copies it to other computers or to the internet. Choose another place, for example a USB stick.</source>
+        <translation>Dieser Ordner gehört zu %1, das ihn auf andere Computer oder ins Internet kopiert. Wählen Sie einen anderen Ort, zum Beispiel einen USB-Stick.</translation>
+    </message>
+    <message>
+        <source>QUILLBINDER KEYS</source>
+        <translation>QUILLBINDER-SCHLÜSSEL</translation>
+    </message>
+    <message>
+        <source>Made by Quillbinder on %1. This folder holds the two keys that lock your encrypted Quillbinder projects and backups. There is no password and no secret written in this file.</source>
+        <translation>Von Quillbinder am %1 erstellt. Dieser Ordner enthält die beiden Schlüssel, die Ihre verschlüsselten Quillbinder-Projekte und -Sicherungen sperren. In dieser Datei steht kein Passwort und kein Geheimnis.</translation>
+    </message>
+    <message>
+        <source>The files:</source>
+        <translation>Die Dateien:</translation>
+    </message>
+    <message>
+        <source>my-key-secret.asc: your key. It is locked by your passphrase. With this file and the passphrase you can open your encrypted files.</source>
+        <translation>my-key-secret.asc: Ihr Schlüssel. Er ist durch Ihre Passphrase gesperrt. Mit dieser Datei und der Passphrase können Sie Ihre verschlüsselten Dateien öffnen.</translation>
+    </message>
+    <message>
+        <source>my-key-public.asc: the public part of your key. It can only lock files, never open them. It is not secret.</source>
+        <translation>my-key-public.asc: der öffentliche Teil Ihres Schlüssels. Er kann Dateien nur sperren, nie öffnen. Er ist nicht geheim.</translation>
+    </message>
+    <message>
+        <source>recovery-key-secret.asc: the recovery key, locked by its own passphrase. The recovery passphrase was shown once on the screen and was not saved anywhere: it is only on the paper you wrote it on.</source>
+        <translation>recovery-key-secret.asc: der Wiederherstellungsschlüssel, durch seine eigene Passphrase gesperrt. Die Wiederherstellungs-Passphrase wurde einmal auf dem Bildschirm angezeigt und nirgends gespeichert: Sie steht nur auf dem Papier, auf das Sie sie geschrieben haben.</translation>
+    </message>
+    <message>
+        <source>The secret part of the recovery key is not in this folder: it is only in the folder that was made when the keys were created, and its passphrase is only on paper.</source>
+        <translation>Der geheime Teil des Wiederherstellungsschlüssels ist nicht in diesem Ordner: Er ist nur im Ordner, der beim Erstellen der Schlüssel angelegt wurde, und seine Passphrase steht nur auf Papier.</translation>
+    </message>
+    <message>
+        <source>recovery-key-public.asc: the public part of the recovery key. It is not secret.</source>
+        <translation>recovery-key-public.asc: der öffentliche Teil des Wiederherstellungsschlüssels. Er ist nicht geheim.</translation>
+    </message>
+    <message>
+        <source>Where to keep this folder: on a USB stick or another drive that stays away from your computer, in a safe place. Do not keep it in a project folder, in a backup folder or in a folder that a sync program (OneDrive, Dropbox, Nextcloud, Google Drive, iCloud and others) copies. Keep the paper with the recovery passphrase in another place than the stick: the stick alone or the paper alone opens nothing.</source>
+        <translation>Wo dieser Ordner aufbewahrt wird: auf einem USB-Stick oder einem anderen Laufwerk, das nicht bei Ihrem Computer bleibt, an einem sicheren Ort. Bewahren Sie ihn nicht in einem Projektordner, in einem Sicherungsordner oder in einem Ordner auf, den ein Sync-Programm (OneDrive, Dropbox, Nextcloud, Google Drive, iCloud und andere) kopiert. Bewahren Sie das Papier mit der Wiederherstellungs-Passphrase an einem anderen Ort als den Stick auf: Der Stick allein oder das Papier allein öffnet nichts.</translation>
+    </message>
+    <message>
+        <source>If you lose your key and the recovery key, or the passphrases for both, your encrypted text is gone. Nobody can get it back, not even the makers of Quillbinder.</source>
+        <translation>Wenn Sie Ihren Schlüssel und den Wiederherstellungsschlüssel verlieren oder die Passphrasen für beide, ist Ihr verschlüsselter Text für immer verloren. Niemand kann ihn zurückholen, nicht einmal die Entwickler von Quillbinder.</translation>
+    </message>
+    <message>
+        <source>Opening your files without Quillbinder: the files are standard OpenPGP files, so Kleopatra, Gpg4win (Windows) and GnuPG (the gpg command) open them. A backup is a file named like &lt;project&gt;.zip.gpg: it is a ZIP file locked by your key.</source>
+        <translation>Ihre Dateien ohne Quillbinder öffnen: Die Dateien sind Standard-OpenPGP-Dateien, daher öffnen Kleopatra, Gpg4win (Windows) und GnuPG (der Befehl gpg) sie. Eine Sicherung ist eine Datei mit einem Namen wie &lt;project&gt;.zip.gpg: Das ist eine ZIP-Datei, die durch Ihren Schlüssel gesperrt ist.</translation>
+    </message>
+    <message>
+        <source>With Kleopatra or Gpg4win: choose File &gt; Import, pick my-key-secret.asc (or recovery-key-secret.asc), then choose File &gt; Decrypt/Verify, pick the .zip.gpg file and type the passphrase. You get a .zip file, which you open like any ZIP file.</source>
+        <translation>Mit Kleopatra oder Gpg4win: Wählen Sie Datei &gt; Importieren, wählen Sie my-key-secret.asc (oder recovery-key-secret.asc), wählen Sie dann Datei &gt; Entschlüsseln/Überprüfen, wählen Sie die .zip.gpg-Datei und geben Sie die Passphrase ein. Sie erhalten eine .zip-Datei, die Sie wie jede ZIP-Datei öffnen.</translation>
+    </message>
+    <message>
+        <source>With gpg on the command line: gpg --import my-key-secret.asc, then gpg --output backup.zip --decrypt backup.zip.gpg (gpg asks for the passphrase), then unzip backup.zip. For the recovery key use recovery-key-secret.asc and the recovery passphrase.</source>
+        <translation>Mit gpg in der Befehlszeile: gpg --import my-key-secret.asc, dann gpg --output backup.zip --decrypt backup.zip.gpg (gpg fragt nach der Passphrase), dann unzip backup.zip. Für den Wiederherstellungsschlüssel verwenden Sie recovery-key-secret.asc und die Wiederherstellungs-Passphrase.</translation>
+    </message>
+    <message>
+        <source>On another computer or phone: in Quillbinder choose File &gt; Options &gt; Encryption &gt; Import Keys, pick this folder and type your passphrase once. Quillbinder takes your key and the public part of the recovery key; the recovery key&apos;s secret part stays on the stick.</source>
+        <translation>Auf einem anderen Computer oder Telefon: Wählen Sie in Quillbinder Datei &gt; Einstellungen &gt; Verschlüsselung &gt; Schlüssel importieren, wählen Sie diesen Ordner und geben Sie einmal Ihre Passphrase ein. Quillbinder übernimmt Ihren Schlüssel und den öffentlichen Teil des Wiederherstellungsschlüssels; der geheime Teil des Wiederherstellungsschlüssels bleibt auf dem Stick.</translation>
+    </message>
+    <message>
+        <source>Fingerprints (to check that a key is the right one):</source>
+        <translation>Fingerabdrücke (um zu prüfen, ob ein Schlüssel der richtige ist):</translation>
+    </message>
+    <message>
+        <source>Your key: %1</source>
+        <translation>Ihr Schlüssel: %1</translation>
+    </message>
+    <message>
+        <source>Recovery key: %1</source>
+        <translation>Wiederherstellungsschlüssel: %1</translation>
+    </message>
+    <message>
+        <source>The folder %1 could not be made.</source>
+        <translation>Der Ordner %1 konnte nicht erstellt werden.</translation>
+    </message>
+    <message>
+        <source>A key file is missing or empty.</source>
+        <translation>Eine Schlüsseldatei fehlt oder ist leer.</translation>
+    </message>
+    <message>
+        <source>A key file could not be read back.</source>
+        <translation>Eine Schlüsseldatei konnte nicht wieder eingelesen werden.</translation>
+    </message>
+    <message>
+        <source>This folder has no %1. Choose the folder &quot;Quillbinder Keys ...&quot; that Create Keys wrote.</source>
+        <translation>In diesem Ordner gibt es kein %1. Wählen Sie den Ordner „Quillbinder Keys ...“, den „Schlüssel erstellen“ geschrieben hat.</translation>
+    </message>
+    <message>
+        <source>The file %1 holds no usable key.</source>
+        <translation>Die Datei %1 enthält keinen verwendbaren Schlüssel.</translation>
+    </message>
+    <message>
+        <source>The folder has no %1: files cannot be locked for the recovery key until it is added.</source>
+        <translation>Im Ordner fehlt %1: Dateien können erst für den Wiederherstellungsschlüssel gesperrt werden, wenn er hinzugefügt ist.</translation>
+    </message>
+    <message>
+        <source>This is the secret part of the recovery key. It is not your key and is not kept on a device: use your key&apos;s file (my-key-secret.asc) instead. Nothing was imported.</source>
+        <translation>Dies ist der geheime Teil des Wiederherstellungsschlüssels. Er ist nicht Ihr Schlüssel und wird nicht auf einem Gerät aufbewahrt: Verwenden Sie stattdessen die Datei Ihres Schlüssels (my-key-secret.asc). Es wurde nichts importiert.</translation>
     </message>
 </context>
 <context>
@@ -25350,6 +25818,33 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     </message>
 </context>
 <context>
+    <name>qb::livesync::AccessAskDialog</name>
+    <message>
+        <source>A Device Asks to Join</source>
+        <translation>Ein Gerät bittet um Beitritt</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot;, a device paired with this one, asks to join a project that you share. Allow it?</source>
+        <translation>„%1“, ein mit diesem Gerät gekoppeltes Gerät, bittet darum, einem von Ihnen geteilten Projekt beizutreten. Erlauben?</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Projekt</translation>
+    </message>
+    <message>
+        <source>Allow as Editor</source>
+        <translation>Als Bearbeiter erlauben</translation>
+    </message>
+    <message>
+        <source>Allow as Reader</source>
+        <translation>Als Leser erlauben</translation>
+    </message>
+    <message>
+        <source>Refuse</source>
+        <translation>Ablehnen</translation>
+    </message>
+</context>
+<context>
     <name>qb::livesync::DraftsDialog</name>
     <message>
         <source>Recovery Drafts</source>
@@ -25421,6 +25916,22 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Project</source>
         <translation>Projekt</translation>
+    </message>
+    <message>
+        <source>Invite...</source>
+        <translation>Einladen...</translation>
+    </message>
+    <message>
+        <source>In This Network, as Editor...</source>
+        <translation>In diesem Netzwerk als Bearbeiter...</translation>
+    </message>
+    <message>
+        <source>In This Network, as Reader...</source>
+        <translation>In diesem Netzwerk als Leser...</translation>
+    </message>
+    <message>
+        <source>Over the Internet...</source>
+        <translation>Über das Internet...</translation>
     </message>
     <message>
         <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
@@ -25605,6 +26116,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Schließen</translation>
     </message>
     <message>
+        <source>Stop Asking</source>
+        <translation>Anfrage beenden</translation>
+    </message>
+    <message>
         <source>Copying the project...</source>
         <translation>Das Projekt wird kopiert...</translation>
     </message>
@@ -25621,12 +26136,24 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Dem Projekt konnte nicht beigetreten werden: %1</translation>
     </message>
     <message>
+        <source>Ask to Join</source>
+        <translation>Beitritt anfragen</translation>
+    </message>
+    <message>
+        <source>Asking at &quot;%1&quot;. Allow it there: Quillbinder shows the question on that device.</source>
+        <translation>Es wird bei „%1“ angefragt. Erlauben Sie es dort: Quillbinder zeigt die Frage auf jenem Gerät.</translation>
+    </message>
+    <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync ist aus. Schalten Sie es zuerst unter Datei &gt; Einstellungen &gt; Live Sync ein.</translation>
     </message>
     <message>
         <source>%1 (not reachable)</source>
         <translation>%1 (nicht erreichbar)</translation>
+    </message>
+    <message>
+        <source>Asks on that device to be let into one of its shared projects.</source>
+        <translation>Bittet auf jenem Gerät darum, in eines seiner geteilten Projekte hereingelassen zu werden.</translation>
     </message>
     <message>
         <source>Pair first</source>
@@ -25719,6 +26246,42 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Der Host hat dieses Gerät nicht hereingelassen.</translation>
     </message>
     <message>
+        <source>Nobody answered on the other device. Ask again when someone is there.</source>
+        <translation>Auf dem anderen Gerät hat niemand geantwortet. Fragen Sie erneut, wenn jemand da ist.</translation>
+    </message>
+    <message>
+        <source>The other device shares no project with which this one does not work already. Share the project there first.</source>
+        <translation>Das andere Gerät teilt kein Projekt, mit dem dieses nicht schon zusammenarbeitet. Teilen Sie das Projekt zuerst dort.</translation>
+    </message>
+    <message>
+        <source>The other device is asked already. Answer the question there.</source>
+        <translation>Das andere Gerät wurde schon gefragt. Beantworten Sie die Frage dort.</translation>
+    </message>
+    <message>
+        <source>The other device has an older version of Quillbinder that cannot be asked. Update Quillbinder on that device.</source>
+        <translation>Das andere Gerät hat eine ältere Version von Quillbinder, die nicht gefragt werden kann. Aktualisieren Sie Quillbinder auf dem anderen Gerät.</translation>
+    </message>
+    <message>
+        <source>The other device does not know this device any more. Pair the two again.</source>
+        <translation>Das andere Gerät kennt dieses Gerät nicht mehr. Koppeln Sie die beiden erneut.</translation>
+    </message>
+    <message>
+        <source>The connection to the other device broke. Check that both devices are on and in the same network.</source>
+        <translation>Die Verbindung zum anderen Gerät ist abgebrochen. Prüfen Sie, ob beide Geräte eingeschaltet und im selben Netzwerk sind.</translation>
+    </message>
+    <message>
+        <source>Live Sync</source>
+        <translation>Live Sync</translation>
+    </message>
+    <message>
+        <source>Live Sync could not start.</source>
+        <translation>Live Sync konnte nicht gestartet werden.</translation>
+    </message>
+    <message>
+        <source>Live Sync could not start: %1</source>
+        <translation>Live Sync konnte nicht gestartet werden: %1</translation>
+    </message>
+    <message>
         <source>The device that answered is not the one that made the invitation. Nothing was paired. Ask the host for a new invitation, and check that the code came from them.</source>
         <translation>Das Gerät, das geantwortet hat, ist nicht das, das die Einladung erstellt hat. Es wurde nichts gekoppelt. Bitten Sie den Host um eine neue Einladung und prüfen Sie, ob der Code von ihm stammt.</translation>
     </message>
@@ -25772,6 +26335,14 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Turn on Live Sync</source>
         <translation>Live Sync einschalten</translation>
+    </message>
+    <message>
+        <source>It starts when you use it or open a shared project. Until then, other devices cannot reach it.</source>
+        <translation>Es startet, wenn Sie es benutzen oder ein geteiltes Projekt öffnen. Bis dahin können andere Geräte es nicht erreichen.</translation>
+    </message>
+    <message>
+        <source>Start Now</source>
+        <translation>Jetzt starten</translation>
     </message>
     <message>
         <source>This device&apos;s name:</source>
@@ -25952,6 +26523,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
     <message>
         <source>Turn on Live Sync first.</source>
         <translation>Schalten Sie zuerst Live Sync ein.</translation>
+    </message>
+    <message>
+        <source>On, and not connected yet: Live Sync has not started.</source>
+        <translation>Eingeschaltet, aber noch nicht verbunden: Live Sync wurde nicht gestartet.</translation>
     </message>
     <message>
         <source>Off.</source>
@@ -26206,6 +26781,10 @@ Zustand: %3</translation>
         </translation>
     </message>
     <message>
+        <source>It starts when you open a shared project or use it.</source>
+        <translation>Es startet, wenn Sie ein geteiltes Projekt öffnen oder verwenden.</translation>
+    </message>
+    <message>
         <source>Leave</source>
         <translation>Verlassen</translation>
     </message>
@@ -26331,6 +26910,18 @@ Zustand: %3</translation>
     <message>
         <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
         <translation>Dieses Gerät ist jetzt nicht auffindbar. Drücken Sie „Dieses Gerät auffindbar machen“ oder verbinden Sie per Adresse.</translation>
+    </message>
+    <message>
+        <source>The other device has access to &quot;%1&quot; now. There, choose Join a Project... in the Live Sync menu.</source>
+        <translation>Das andere Gerät hat jetzt Zugriff auf „%1“. Wählen Sie dort im Menü „Live Sync“ „Projekt beitreten...“.</translation>
+    </message>
+    <message>
+        <source>The device you pair now gets access to &quot;%1&quot; as a reader. Open Pair a Device... on it too.</source>
+        <translation>Das Gerät, das Sie jetzt koppeln, erhält Zugriff auf „%1“ als Leser. Öffnen Sie auch dort „Gerät koppeln...“.</translation>
+    </message>
+    <message>
+        <source>The device you pair now gets access to &quot;%1&quot; as an editor. Open Pair a Device... on it too.</source>
+        <translation>Das Gerät, das Sie jetzt koppeln, erhält Zugriff auf „%1“ als Bearbeiter. Öffnen Sie auch dort „Gerät koppeln...“.</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
@@ -26495,12 +27086,28 @@ Zustand: %3</translation>
 <context>
     <name>qb::livesync::WalletPassphraseDialog</name>
     <message>
+        <source>Choose a Quillbinder PIN</source>
+        <translation>Quillbinder-PIN wählen</translation>
+    </message>
+    <message>
+        <source>Quillbinder PIN</source>
+        <translation>Quillbinder-PIN</translation>
+    </message>
+    <message>
         <source>Create the Quillbinder Wallet</source>
         <translation>Quillbinder-Wallet erstellen</translation>
     </message>
     <message>
         <source>Unlock the Quillbinder Wallet</source>
         <translation>Quillbinder-Wallet entsperren</translation>
+    </message>
+    <message>
+        <source>Choose a PIN of at least %1 characters, with at least one letter. Quillbinder asks for it once each time you start it, when it first needs a saved password or key. The PIN is saved nowhere.</source>
+        <translation>Wählen Sie eine PIN mit mindestens %1 Zeichen und mindestens einem Buchstaben. Quillbinder fragt sie bei jedem Start einmal ab, wenn es zum ersten Mal ein gespeichertes Passwort oder einen gespeicherten Schlüssel braucht. Die PIN wird nirgends gespeichert.</translation>
+    </message>
+    <message>
+        <source>Quillbinder needs a saved password or key. Type your PIN.</source>
+        <translation>Quillbinder braucht ein gespeichertes Passwort oder einen gespeicherten Schlüssel. Geben Sie Ihre PIN ein.</translation>
     </message>
     <message>
         <source>This device has no system key store, so Quillbinder keeps its keys in its own wallet, a file locked with a master passphrase. Choose the passphrase now; it is asked once each time you start Quillbinder. It is never stored, and nobody can recover it for you: if you lose it, the keys in the wallet are lost.</source>
@@ -26515,8 +27122,36 @@ Zustand: %3</translation>
         <translation>Passphrase:</translation>
     </message>
     <message>
+        <source>PIN:</source>
+        <translation>PIN:</translation>
+    </message>
+    <message>
         <source>Once more:</source>
         <translation>Noch einmal:</translation>
+    </message>
+    <message>
+        <source>Forgot PIN...</source>
+        <translation>PIN vergessen...</translation>
+    </message>
+    <message>
+        <source>That is not the PIN. Try again.</source>
+        <translation>Das ist nicht die PIN. Versuchen Sie es noch einmal.</translation>
+    </message>
+    <message>
+        <source>That is not the passphrase. Try again.</source>
+        <translation>Das ist nicht die Passphrase. Versuchen Sie es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Forgot PIN</source>
+        <translation>PIN vergessen</translation>
+    </message>
+    <message>
+        <source>Without the PIN, nobody can open the saved passwords and keys. Quillbinder can start again without them: it asks for the passphrase of your encrypted projects once more, and your other Live Sync devices have to be paired with this one again. Your projects are not changed. Continue?</source>
+        <translation>Ohne die PIN kann niemand die gespeicherten Passwörter und Schlüssel öffnen. Quillbinder kann ohne sie neu beginnen: Es fragt die Passphrase Ihrer verschlüsselten Projekte erneut ab, und Ihre anderen Geräte für Live Sync müssen erneut mit diesem Gerät gekoppelt werden. Ihre Projekte werden nicht geändert. Fortfahren?</translation>
+    </message>
+    <message>
+        <source>Start Again</source>
+        <translation>Neu beginnen</translation>
     </message>
     <message>
         <source>The two entries are not the same.</source>
@@ -26525,6 +27160,10 @@ Zustand: %3</translation>
     <message>
         <source>This passphrase is accepted.</source>
         <translation>Diese Passphrase wird akzeptiert.</translation>
+    </message>
+    <message>
+        <source>This PIN is accepted.</source>
+        <translation>Diese PIN wird akzeptiert.</translation>
     </message>
 </context>
 <context>
@@ -26716,6 +27355,10 @@ Zustand: %3</translation>
     <message>
         <source>Qwen3-TTS</source>
         <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>The voice model is still busy with an earlier text. Choose another voice model, or start Quillbinder again.</source>
+        <translation>Das Stimmmodell ist noch mit einem früheren Text beschäftigt. Wählen Sie ein anderes Stimmmodell oder starten Sie Quillbinder neu.</translation>
     </message>
     <message>
         <source>%1 The other model could not be loaded either: %2</source>
@@ -26976,12 +27619,24 @@ Zustand: %3</translation>
         <translation>Schneller als Echtzeit (%1 Sekunden Arbeit für eine Sekunde Ton).</translation>
     </message>
     <message>
+        <source>Measured on: %1.</source>
+        <translation>Gemessen auf: %1.</translation>
+    </message>
+    <message>
         <source>The speed test failed: %1</source>
         <translation>Der Geschwindigkeitstest ist fehlgeschlagen: %1</translation>
     </message>
     <message>
         <source>Model speed:</source>
         <translation>Modellgeschwindigkeit:</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Ends the speed test</source>
+        <translation>Beendet den Geschwindigkeitstest</translation>
     </message>
     <message>
         <source>Voices</source>
@@ -27223,6 +27878,14 @@ Zustand: %3</translation>
 <context>
     <name>qb::readaloud::Session</name>
     <message>
+        <source>it was stopped after %1 seconds. This model is much slower than real time on this device.</source>
+        <translation>es wurde nach %1 Sekunden gestoppt. Dieses Modell ist auf diesem Gerät viel langsamer als Echtzeit.</translation>
+    </message>
+    <message>
+        <source>the model was not loaded after %1 seconds.</source>
+        <translation>das Modell war nach %1 Sekunden nicht geladen.</translation>
+    </message>
+    <message>
         <source>Read Aloud is busy.</source>
         <translation>Vorlesen ist beschäftigt.</translation>
     </message>
@@ -27248,6 +27911,53 @@ Zustand: %3</translation>
     <message>
         <source>Untitled</source>
         <translation>Unbenannt</translation>
+    </message>
+</context>
+<context>
+    <name>qb::secretplace::Box</name>
+    <message>
+        <source>Where This Device Keeps Passwords and Keys</source>
+        <translation>Wo dieses Gerät Passwörter und Schlüssel aufbewahrt</translation>
+    </message>
+    <message>
+        <source>Change PIN...</source>
+        <translation>PIN ändern...</translation>
+    </message>
+    <message>
+        <source>Your saved passwords and keys are kept under the PIN now.</source>
+        <translation>Ihre gespeicherten Passwörter und Schlüssel sind jetzt mit der PIN gesperrt.</translation>
+    </message>
+    <message>
+        <source>Your saved passwords and keys are kept in the system&apos;s key store now.</source>
+        <translation>Ihre gespeicherten Passwörter und Schlüssel werden jetzt im Schlüsselspeicher des Systems aufbewahrt.</translation>
+    </message>
+    <message>
+        <source>Change PIN</source>
+        <translation>PIN ändern</translation>
+    </message>
+    <message>
+        <source>PIN until now:</source>
+        <translation>Bisherige PIN:</translation>
+    </message>
+    <message>
+        <source>New PIN:</source>
+        <translation>Neue PIN:</translation>
+    </message>
+    <message>
+        <source>Once more:</source>
+        <translation>Noch einmal:</translation>
+    </message>
+    <message>
+        <source>The two entries are not the same.</source>
+        <translation>Die beiden Eingaben stimmen nicht überein.</translation>
+    </message>
+    <message>
+        <source>That is not the PIN.</source>
+        <translation>Das ist nicht die PIN.</translation>
+    </message>
+    <message>
+        <source>The PIN is changed.</source>
+        <translation>Die PIN wurde geändert.</translation>
     </message>
 </context>
 <context>
@@ -27586,6 +28296,79 @@ Zustand: %3</translation>
     </message>
 </context>
 <context>
+    <name>qb::ui::ProjectCrypto</name>
+    <message>
+        <source>Import Keys...</source>
+        <translation>Schlüssel importieren...</translation>
+    </message>
+    <message>
+        <source>Key: %1
+%2</source>
+        <translation>Schlüssel: %1
+%2</translation>
+    </message>
+    <message>
+        <source>Passphrase</source>
+        <translation>Passphrase</translation>
+    </message>
+    <message>
+        <source>Quillbinder keeps the passphrase in the key store of this device (%1), so that it is asked for only once.</source>
+        <translation>Quillbinder bewahrt die Passphrase im Schlüsselspeicher dieses Geräts (%1) auf, damit sie nur einmal abgefragt wird.</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Entsperren</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted. Enter the passphrase of your key to decrypt it.</source>
+        <translation>%1 ist verschlüsselt. Geben Sie zum Entschlüsseln die Passphrase Ihres Schlüssels ein.</translation>
+    </message>
+    <message>
+        <source>%1 is encrypted to keys whose secret part is not on this device (key ids %2). Import your key on this device to decrypt it. Nothing was changed.</source>
+        <translation>%1 ist mit Schlüsseln verschlüsselt, deren geheimer Teil nicht auf diesem Gerät ist (Schlüssel-IDs %2). Importieren Sie Ihren Schlüssel auf diesem Gerät, um zu entschlüsseln. Es wurde nichts geändert.</translation>
+    </message>
+    <message>
+        <source>Encrypting the project&apos;s files...</source>
+        <translation>Die Dateien des Projekts werden verschlüsselt...</translation>
+    </message>
+    <message>
+        <source>Decrypting the project&apos;s files...</source>
+        <translation>Die Dateien des Projekts werden entschlüsselt...</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stopp</translation>
+    </message>
+    <message>
+        <source>Encrypt Project</source>
+        <translation>Projekt verschlüsseln</translation>
+    </message>
+    <message>
+        <source>Decrypt Project</source>
+        <translation>Projekt entschlüsseln</translation>
+    </message>
+    <message>
+        <source>The project needs the writer&apos;s key and the recovery key.</source>
+        <translation>Das Projekt braucht den Schlüssel des Autors und den Wiederherstellungsschlüssel.</translation>
+    </message>
+    <message>
+        <source>The project could not be closed, so its files were not converted.</source>
+        <translation>Das Projekt konnte nicht geschlossen werden, daher wurden seine Dateien nicht umgewandelt.</translation>
+    </message>
+    <message>
+        <source>Waiting for the key store</source>
+        <translation>Warten auf den Schlüsselspeicher</translation>
+    </message>
+    <message>
+        <source>Quillbinder is waiting for the system&apos;s key store (%1). It may be asking for the password of your wallet or keyring in a window of its own.</source>
+        <translation>Quillbinder wartet auf den Schlüsselspeicher des Systems (%1). Möglicherweise fragt er in einem eigenen Fenster nach dem Passwort Ihrer Wallet oder Ihres Schlüsselbunds.</translation>
+    </message>
+    <message>
+        <source>Stop waiting</source>
+        <translation>Nicht mehr warten</translation>
+    </message>
+</context>
+<context>
     <name>qb::undonames</name>
     <message>
         <source>Change</source>
@@ -27602,6 +28385,25 @@ Zustand: %3</translation>
     <message>
         <source>Delete</source>
         <translation>Löschen</translation>
+    </message>
+</context>
+<context>
+    <name>qb::vault</name>
+    <message>
+        <source>%1: the encryption failed (a test&apos;s switch)</source>
+        <translation>%1: Die Verschlüsselung ist fehlgeschlagen (Schalter eines Tests)</translation>
+    </message>
+    <message>
+        <source>%1 could not be encrypted: %2</source>
+        <translation>%1 konnte nicht verschlüsselt werden: %2</translation>
+    </message>
+    <message>
+        <source>only %1 of %2 bytes could be read</source>
+        <translation>nur %1 von %2 Bytes konnten gelesen werden</translation>
+    </message>
+    <message>
+        <source>There is no private folder for the decrypted copy.</source>
+        <translation>Es gibt keinen privaten Ordner für die entschlüsselte Kopie.</translation>
     </message>
 </context>
 <context>
@@ -27657,6 +28459,46 @@ Zustand: %3</translation>
     <message>
         <source>The server&apos;s secret could not be kept in the key store: %1</source>
         <translation>Das Geheimnis des Servers konnte nicht im Schlüsselspeicher abgelegt werden: %1</translation>
+    </message>
+    <message>
+        <source>The part &quot;Live Sync over the Internet&quot; is not installed or switched off (Add-on Manager).</source>
+        <translation>Der Teil „Live Sync über das Internet“ ist nicht installiert oder ausgeschaltet (Add-on-Manager).</translation>
+    </message>
+    <message>
+        <source>The library of Live Sync over the internet could not be loaded: %1</source>
+        <translation>Die Bibliothek von Live Sync über das Internet konnte nicht geladen werden: %1</translation>
+    </message>
+    <message>
+        <source>The library of Live Sync over the internet is older than this version of Quillbinder needs.</source>
+        <translation>Die Bibliothek von Live Sync über das Internet ist älter, als diese Version von Quillbinder braucht.</translation>
+    </message>
+    <message>
+        <source>The internet key of Live Sync in the key store is damaged.</source>
+        <translation>Der Internetschlüssel von Live Sync im Schlüsselspeicher ist beschädigt.</translation>
+    </message>
+    <message>
+        <source>The key store does not answer.</source>
+        <translation>Der Schlüsselspeicher antwortet nicht.</translation>
+    </message>
+    <message>
+        <source>No new internet key could be made.</source>
+        <translation>Es konnte kein neuer Internetschlüssel erzeugt werden.</translation>
+    </message>
+    <message>
+        <source>The internet key of Live Sync cannot be kept in the key store.</source>
+        <translation>Der Internetschlüssel von Live Sync kann nicht im Schlüsselspeicher abgelegt werden.</translation>
+    </message>
+    <message>
+        <source>The internet key is missing.</source>
+        <translation>Der Internetschlüssel fehlt.</translation>
+    </message>
+    <message>
+        <source>The sync server&apos;s address or its key fingerprint is not valid.</source>
+        <translation>Die Adresse des Sync-Servers oder der Fingerabdruck seines Schlüssels ist ungültig.</translation>
+    </message>
+    <message>
+        <source>Live Sync over the internet could not start: %1</source>
+        <translation>Live Sync über das Internet konnte nicht gestartet werden: %1</translation>
     </message>
 </context>
 <context>
