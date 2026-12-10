@@ -7,13 +7,17 @@
 //   - 193: what a crash left of a backup goes at the start
 //   - 182: Save and Save As on the main toolbar, put there once
 #include "core/Backup.h"
+#include "core/Paths.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Project.h"
 #include "core/ProjectTemplates.h"
 #include "core/Replace.h"
 #include "core/Search.h"
+#include "core/collab/Registry.h"
+#include "core/collab/net/PeerStore.h"
 #include "ui/AppSettings.h"
+#include "ui/SpellChecker.h"
 #include "ui/StartDialog.h"
 #include "ui/Theme.h"
 #include "ui/ToolbarConfig.h"
@@ -217,11 +221,8 @@ static void startTests()
         return nullptr;
     }();
     auto *hint = d.findChild<QLabel *>(QStringLiteral("startHint"));
-    for (int i = 0; cats && i < cats->count(); ++i) {
-        cats->setCurrentRow(i);
-        if (list->count() > 0 && !missing->isVisible() && d.selectedTemplate().id.size())
-            break;
-    }
+    if (cats)
+        cats->setCurrentRow(cats->count() - 1); // (a category of templates; the recent projects are the first)
     list->setCurrentRow(0);
     QLineEdit *name = nullptr;
     for (QLineEdit *e : d.findChildren<QLineEdit *>())
@@ -307,6 +308,77 @@ static void toolbarTests()
     }
 }
 
+// (the first use of the spelling checker in this program: run before everything else)
+static void personalDictionaryTests()
+{
+    std::printf("== the personal dictionary when its file cannot be read (item 176)\n");
+    const QString file = dataDir() + QStringLiteral("/personal-dictionary.txt");
+    QFile::remove(file);
+    QDir().mkpath(file); // (a folder under its name: it is there and cannot be opened)
+    SpellChecker &c = SpellChecker::instance();
+    c.addToPersonal(QStringLiteral("firstword"));
+    check(QFileInfo(file).isDir(), QStringLiteral("a personal dictionary that cannot be read is not written over"));
+    QDir().rmdir(file);
+    writeFile(file, "oldone\noldtwo\n");
+    c.addToPersonal(QStringLiteral("secondword"));
+    QFile f(file);
+    check(f.open(QIODevice::ReadOnly), QStringLiteral("(readable again)"));
+    const QStringList words = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    check(words.contains(QLatin1String("oldone")) && words.contains(QLatin1String("oldtwo")) && words.contains(QLatin1String("firstword")) && words.contains(QLatin1String("secondword")),
+          QStringLiteral("readable again: the old words and the new ones are in it"), words.join(QLatin1Char(' ')));
+}
+
+static void peerStoreTests()
+{
+    std::printf("== the list of paired devices (item 176)\n");
+    using collab::net::PeerRecord;
+    using collab::net::PeerStore;
+    QTemporaryDir tmp;
+    PeerStore s(tmp.path());
+    PeerRecord a, b;
+    a.pin = QByteArray(32, 'a');
+    b.pin = QByteArray(32, 'b');
+    a.name = QStringLiteral("A");
+    check(s.add(a) && s.peers().size() == 1, QStringLiteral("(a paired device)"));
+#ifdef Q_OS_UNIX
+    const auto others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther;
+    check(!(QFile::permissions(s.filePath()) & others), QStringLiteral("the file with the pairings' secrets is the writer's alone"));
+#endif
+    QFile::rename(s.filePath(), s.filePath() + QStringLiteral(".aside"));
+    QDir().mkpath(s.filePath());
+    s.reload();
+    QString why;
+    check(s.peers().size() == 1 && s.unreadable() && !s.add(b, &why) && !why.isEmpty() && !QFile::exists(s.filePath() + QStringLiteral(".bad")),
+          QStringLiteral("a list that cannot be opened now stays as it was known, and nothing is written over it"), why);
+    QDir().rmdir(s.filePath());
+    QFile::rename(s.filePath() + QStringLiteral(".aside"), s.filePath());
+    check(s.add(b) && s.peers().size() == 2, QStringLiteral("readable again: the next device joins the first"));
+}
+
+static void registryTests()
+{
+    std::printf("== the list of shared projects (item 176)\n");
+    QTemporaryDir tmp;
+    const QString file = tmp.path() + QStringLiteral("/registry.json");
+    collab::RegistryEntry e;
+    e.uuid = collab::Registry::newUuid();
+    e.folder = tmp.path();
+    e.title = QStringLiteral("One");
+    collab::Registry r(tmp.path());
+    check(r.upsert(e) && r.entries().size() == 1, QStringLiteral("(a project in the list)"));
+    // the file cannot be read for a moment: something else stands under its name
+    QFile::rename(file, file + QStringLiteral(".aside"));
+    QDir().mkpath(file);
+    collab::RegistryEntry e2 = e;
+    e2.uuid = collab::Registry::newUuid();
+    QString why;
+    check(!r.upsert(e2, &why) && !why.isEmpty() && r.entries().size() == 1, QStringLiteral("a list that cannot be read now is not taken for an empty one: nothing is written, the reason is told"), why);
+    check(!r.remove(e.uuid) && r.entries().size() == 1, QStringLiteral("... and nothing is taken off it"));
+    QDir().rmdir(file);
+    QFile::rename(file + QStringLiteral(".aside"), file);
+    check(r.upsert(e2) && r.entries().size() == 2, QStringLiteral("readable again: the next project joins the first"));
+}
+
 int main(int argc, char **argv)
 {
 #ifdef Q_OS_WIN
@@ -336,12 +408,15 @@ int main(int argc, char **argv)
     as.theme = QStringLiteral("light");
     as.save();
     theme::apply();
+    personalDictionaryTests();
     replaceTests();
     searchTests();
     learningTests();
     startTests();
     backupTests();
     toolbarTests();
+    registryTests();
+    peerStoreTests();
     std::printf("%d failure(s)\n", failures);
     return failures;
 }

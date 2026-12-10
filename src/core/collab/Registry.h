@@ -55,7 +55,7 @@ public:
     bool upsert(const RegistryEntry &e, QString *error = nullptr);
     bool remove(const QString &uuid, QString *error = nullptr);
     // reads the file again (another program may have changed it)
-    void reload();
+    bool reload(QString *error = nullptr); // false: the file is there but cannot be read now (the list stays as it was)
 
     // The folder holds Live Sync data of `uuid` but the registry places that project at another folder: it is a copy.
     bool isCopy(const QString &folder, const QString &uuid) const;

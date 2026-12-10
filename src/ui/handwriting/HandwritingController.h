@@ -119,7 +119,7 @@ private:
 
     QPointer<MainWindow> m_window;
     QPointer<Inspector> m_inspector;
-    HandwritingPanel *m_panel = nullptr;
+    QPointer<HandwritingPanel> m_panel;
     InkCanvas *m_canvas = nullptr;
     HandwritingButton *m_button = nullptr;
     QAction *m_showAction = nullptr;

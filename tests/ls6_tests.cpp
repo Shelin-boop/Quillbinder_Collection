@@ -810,7 +810,7 @@ static void testFailoverMajority()
         check(!B->auth->isHost() && !C->auth->isHost(), "three devices: not before 30 s");
         w.net.step(3000);
         check(B->auth->isHost() && B->auth->epoch() == 2, "one against two: the two elect the next device by priority (B)");
-        const Proof &p = B->auth->chain().last();
+        const Proof p = B->auth->chain().last();
         check(p.kind == Proof::Failover && p.votes.size() == 2 && verifyChain(B->auth->chain(), w.members).ok, "its proof holds the two signed votes");
         check(C->auth->host() == B->deviceId() && C->auth->epoch() == 2 && !C->auth->isHost(), "C follows B");
         check(A->auth->isHost() && A->auth->epoch() == 1, "the one device in the minority keeps hosting epoch 1");

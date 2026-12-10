@@ -188,6 +188,8 @@ bool applyToIndex(QByteArray *index, const OpList &ops, QString *error)
                     fresh.setAttribute(a, e.attribute(a));
             const QDomElement kids = e.firstChildElement(QStringLiteral("Children"));
             fresh.setAttribute(QStringLiteral("id"), op.id);
+            for (QDomElement own = fresh.firstChildElement(QStringLiteral("Children")); !own.isNull(); own = fresh.firstChildElement(QStringLiteral("Children")))
+                fresh.removeChild(own); // (item 176: a list in the operation would hide the item's real one)
             if (!kids.isNull())
                 fresh.appendChild(e.removeChild(kids));
             e.parentNode().replaceChild(fresh, e);

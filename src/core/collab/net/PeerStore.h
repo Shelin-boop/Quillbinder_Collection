@@ -38,7 +38,8 @@ class PeerStore : public QObject {
     Q_OBJECT
 public:
     // the list in <dir>/peers.json (read now; a missing file is an empty list, a damaged one is kept aside as peers.json.bad
-    // and the list starts empty: nothing is trusted that cannot be read)
+    // and the list starts empty: nothing is trusted that cannot be read; one that cannot be opened just now stays, and nothing is
+    // written over it, item 176)
     explicit PeerStore(const QString &dir, QObject *parent = nullptr);
 
     QString filePath() const { return file; }
@@ -51,6 +52,8 @@ public:
     bool remove(const QByteArray &pin, QString *error = nullptr);
     // reads the file again (another process may have changed it)
     void reload();
+    // the file is there but could not be opened at the last reading
+    bool unreadable() const { return m_unreadable; }
 
 signals:
     void changed();
@@ -59,6 +62,7 @@ private:
     bool save(const QList<PeerRecord> &next, QString *error) const;
     QString file;
     QList<PeerRecord> list;
+    bool m_unreadable = false;
 };
 
 } // namespace net

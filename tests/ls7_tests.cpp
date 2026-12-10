@@ -405,6 +405,8 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     {
         QMainWindow w2;
         LiveSyncUi ui2(&w2);
+        BinderPanel panel2;
+        ui2.attachFooter(&panel2, nullptr);
         fake.status.setState(uuid, col::ShareState::NotConnected);
         settle(30);
         check(ui2.button()->text() == QLatin1String("Not connected (draft kept)"), QStringLiteral("button: with no shared project open it shows the worst state of all"));
@@ -692,7 +694,7 @@ static void testDialogs(FakeLiveSyncControl &fake)
         check(showPairingDialog(nullptr) == pd, QStringLiteral("pairing: a second call raises the same window"));
         auto *open = child<QPushButton>(pd, "pairOpenWindow");
         open->click();
-        check(fake.calls.contains(QStringLiteral("openwindow")) && open->text() == QLatin1String("Close the Pairing Window"), QStringLiteral("pairing: the host side opens its window"));
+        check(fake.calls.contains(QStringLiteral("openwindow")) && open->text() == QLatin1String("Stop Being Found"), QStringLiteral("pairing: the host side opens its window"));
         open->click();
         check(fake.calls.contains(QStringLiteral("closewindow")), QStringLiteral("pairing: and closes it"));
         list->setCurrentRow(0);

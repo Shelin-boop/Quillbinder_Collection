@@ -312,7 +312,13 @@ void ClientSession::onJoined(const QJsonObject &m)
     }
     emit locksChanged();
     setState(State::Syncing);
-    if (!m_ready || epochDiffers) {
+    // (item 176, 0.102.0) a host whose state is older than this copy (its folder was set back, by a backup or a sync program): its next
+    // changes would be taken for old ones here and passed over, so the copy is made again from what the host has
+    if (!m_ready || epochDiffers || m_head < m_seq) {
+        if (m_ready && !epochDiffers && !m_cfg.loopback && m_hostOlder && !m_hostOlder(m_head)) {
+            fail(QStringLiteral("STORAGE_FAILED"), QStringLiteral("what was changed on this device could not be kept"));
+            return;
+        }
         startFullSync();
         return;
     }

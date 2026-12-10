@@ -3846,7 +3846,7 @@ bool MainWindow::closeProject()
             tellBackupProblem(ok, err, tr("when the project closed"));
         tellBackupCleanup(notes, true);
     }
-    liveSyncEnd(); // 0.99.0 (Live Sync): what was captured is handed over, the locks are given up
+    std::unique_ptr<QObject> live = liveSyncDetach(); // 0.99.0 (Live Sync): what was captured is handed over, the locks are given up
     releaseLocks();
     for (QWidget *w : QApplication::topLevelWidgets())
         if (auto *qr = qobject_cast<QuickRefWindow *>(w))
@@ -3865,6 +3865,7 @@ bool MainWindow::closeProject()
     if (m_readAloud)
         m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
     m_project.reset();
+    live.reset(); // (after the project, which points at its follower)
     crash::setSessionProject(QString());
     crash::note(QStringLiteral("project closed"));
     sysinfo::refresh(nullptr);

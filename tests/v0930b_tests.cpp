@@ -17,6 +17,7 @@
 #include "ui/ToolHost.h"
 #include "core/Zip.h"
 #include "WebImporter.h"
+#include "Html.h"
 #include "import/ImporterApi.h"
 #include "core/Project.h"
 #include "ui/AppSettings.h"
@@ -438,6 +439,22 @@ static void windowEnd(const QString &W)
     check(true, QStringLiteral("the window was deleted twice with the focus changing: no crash"));
 }
 
+// item 176 (0.102.0): a page nested without end
+static void deepPage()
+{
+    QString page = QStringLiteral("<html><body><p>Before.</p>");
+    for (int i = 0; i < 200000; ++i)
+        page += QLatin1String(i % 3 ? "<div>" : "<b><svg>");
+    page += QStringLiteral("<p>Inside.</p>");
+    qbweb::Document d;
+    d.parse(page);
+    const QString text = d.body()->textContent();
+    int seen = 0;
+    d.root()->forEach([&seen](qbweb::Node *) { ++seen; });
+    check(text.contains(QLatin1String("Before.")) && text.contains(QLatin1String("Inside.")) && seen > 200000,
+          QStringLiteral("a web page with 200,000 elements inside each other is read without ending the program"), QString::number(seen));
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -462,6 +479,7 @@ int main(int argc, char **argv)
     as.backupOnManualSave = false;
     QTemporaryDir work;
     const QString W = work.path();
+    deepPage();
     webPictures(W);
     limits(W);
     exports(W);

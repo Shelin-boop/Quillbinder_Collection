@@ -205,7 +205,12 @@ void MainWindow::liveSyncNetIcons()
     n->setProjectUuid(c ? c->uuid() : QString());
 }
 
-void MainWindow::liveSyncEnd()
+void MainWindow::liveSyncEnd() { liveSyncDetach(); }
+
+// Live Sync lets go of this window's project: what was captured is handed over, the locks are given up. The result holds the
+// window's connection and its follower, which the project still points at: it must live as long as the project does (item 176: it was
+// deleted before, and what the closing project asked its follower read freed memory).
+std::unique_ptr<QObject> MainWindow::liveSyncDetach()
 {
     if (m_liveSyncUi)
         m_liveSyncUi->setProject(nullptr);
@@ -214,10 +219,11 @@ void MainWindow::liveSyncEnd()
         n->setProjectUuid(QString());
     }
     if (!m_liveSync)
-        return;
+        return nullptr;
     m_liveSync->end();
-    delete m_liveSync;
+    std::unique_ptr<QObject> live(m_liveSync);
     m_liveSync = nullptr;
+    return live;
 }
 
 // ---------------------------------------------------------------- the glue

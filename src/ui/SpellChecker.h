@@ -49,6 +49,8 @@ public:
 
 private:
     bool writePersonalFile();
+    bool readPersonalFile();
+    bool m_personalUnread = false;
     SpellChecker();
     ~SpellChecker();
     void *m_handle = nullptr;

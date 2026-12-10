@@ -253,6 +253,10 @@ bool Service::start(QString *error)
         m_cfg.dir = net::DeviceIdentity::standardDir();
     m_cfg.dir = clean(m_cfg.dir);
     QDir().mkpath(m_cfg.dir);
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
+    // the pairings' secrets and the copies of projects: for this user alone (item 176)
+    QFile::setPermissions(m_cfg.dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+#endif
     if (m_cfg.replicasDir.isEmpty())
         m_cfg.replicasDir = m_cfg.dir + QStringLiteral("/replicas");
     if (m_cfg.identity) {
@@ -1374,10 +1378,18 @@ void Service::removeDevice(const QString &deviceId)
 
 QString Service::replicaFolderFor(const QString &uuid, const QString &title) const
 {
-    QString name = title;
-    name.replace(QRegularExpression(QStringLiteral("[^\\w .-]")), QStringLiteral("_"));
+    // (item 176: letters of every language stay; a title of any length; no name that Windows keeps for itself, or that ends in a dot)
+    static const QRegularExpression odd(QStringLiteral("[^\\w .-]"), QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression device(QStringLiteral("^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\.|$)"), QRegularExpression::CaseInsensitiveOption);
+    QString name = title.left(80);
+    name.replace(odd, QStringLiteral("_"));
+    name = name.trimmed();
+    while (name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' ')))
+        name.chop(1);
     if (name.isEmpty())
         name = QStringLiteral("project");
+    if (device.match(name).hasMatch())
+        name.prepend(QLatin1Char('_'));
     return m_cfg.replicasDir + QLatin1Char('/') + uuid + QLatin1Char('/') + name + QStringLiteral(".quillbinder");
 }
 
@@ -1526,6 +1538,18 @@ void Service::wireClient(Proj *p)
         emit projectChanged(uuid);
     });
     if (!c->isLoopback()) {
+        c->setHostOlderHandler([this, uuid](qint64 head) {
+            Proj *q = m_projects.value(uuid);
+            if (!q || !q->auth)
+                return true;
+            if (q->auth->keepOwnAfter(head) < 0)
+                return false;
+            emit notice(tr("The host of \"%1\" has an older state of the project than this device had (a backup or a sync program may have set "
+                           "its folder back). This device now gets the host's state; what was changed on this device since then is kept "
+                           "under Recovery Drafts.")
+                            .arg(q->entry.title));
+            return true;
+        });
         c->setExtensionHandler([this, uuid](const QJsonObject &m) {
             Proj *q = m_projects.value(uuid);
             if (!q)
@@ -1976,7 +2000,7 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
     if (!p->auth || p->auth->membership().isEmpty())
         return;
     const Membership &ms = p->auth->membership();
-    auto take = [&](const QJsonObject &r, const QString &seen) {
+    auto take = [&](const QJsonObject &r, const QString &seen, bool itself) {
         const QString device = r.value(QStringLiteral("device")).toString();
         const Member *mb = ms.find(device);
         if (!mb || device == m_id->deviceId())
@@ -1985,7 +2009,8 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
         if (!net::DeviceIdentity::verify(mb->key, presenceBytes(p->entry.uuid, r), sig))
             return; // only the device itself speaks for its address and name
         const double at = r.value(QStringLiteral("at")).toDouble();
-        if (at < p->bookAt.value(device, -1))
+        // (older ones are passed over, but not what the device says itself just now: its clock may have been set back, item 176)
+        if (!itself && at < p->bookAt.value(device, -1))
             return;
         p->bookAt.insert(device, at);
         const QString shown = plainAddress(seen);
@@ -2023,11 +2048,11 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
         }
     };
     if (m.value(QStringLiteral("rec")).toObject().value(QStringLiteral("device")).toString() == from)
-        take(m.value(QStringLiteral("rec")).toObject(), seenRaw);
+        take(m.value(QStringLiteral("rec")).toObject(), seenRaw, true);
     if (from == p->auth->host() || from == p->entry.hostDeviceId)
         for (const QJsonValue &v : m.value(QStringLiteral("relay")).toArray()) {
             const QJsonObject r = v.toObject();
-            take(r, r.value(QStringLiteral("seen")).toString());
+            take(r, r.value(QStringLiteral("seen")).toString(), false);
         }
 }
 
