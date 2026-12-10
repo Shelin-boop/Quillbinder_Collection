@@ -48,7 +48,7 @@
    "packaging/linux/licenses/crypto-sexpp.txt"
   ],
   "file": "rnp.txt",
-  "url": "https://github.com/rnpgp/rnp, tag v0.18.1 (commit aad1892e4d8423398a0b973bd0a7e4544c359afc), and https://github.com/rnpgp/sexpp (commit c641a2f36520bab783657a58650d9fda548b9dec); built by tools/get-crypto.sh",
+  "url": "https://github.com/rnpgp/rnp, tag v0.18.1 (commit aad1892e4d8423398a0b973bd0a7e4544c359afc) with the fix of CVE-2026-144690 from the same source (tools/crypto-patches), and https://github.com/rnpgp/sexpp (commit c641a2f36520bab783657a58650d9fda548b9dec); built by tools/get-crypto.sh",
   "common": [
    "Apache-2.0"
   ]

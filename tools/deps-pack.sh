@@ -94,6 +94,7 @@ recipe() {
         echo "python3: $(first python3 --version)"
         echo "make: $(first make --version)"
         echo "file tools/get-crypto.sh $(filehash tools/get-crypto.sh)"
+        echo "file tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch $(filehash tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch)"
         ;;
     onnxruntime)
         echo "file tools/get-onnxruntime.sh $(filehash tools/get-onnxruntime.sh)"

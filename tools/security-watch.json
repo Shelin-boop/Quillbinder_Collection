@@ -89,7 +89,7 @@
      "pin": {"file": "tools/get-crypto.sh", "pattern": "\\nBOTAN_TAG=([0-9.]+)"}},
     {"name": "RNP", "version": "0.18.1", "repo": "https://github.com/rnpgp/rnp", "tag": "v{v}",
      "uses": "the encryption built into the program (OpenPGP), linked statically (0.99.0; the pack crypto)",
-     "note": "RNP 0.18.0 was withdrawn by its makers; 0.18.2 was not tagged when this entry was made.",
+     "note": "RNP 0.18.0 was withdrawn by its makers; 0.18.2 was not tagged when this entry was made. Since Quillbinder 0.102.0 the Linux and Android builds carry the fix of CVE-2026-144690 from RNP's own source (tools/crypto-patches); CVE-2026-144689 is in RNP's OpenSSL backend, which Quillbinder does not use (Botan). Both end with RNP 0.19.0.",
      "pin": {"file": "tools/get-crypto.sh", "pattern": "\\nRNP_TAG=v([0-9.]+)"}},
     {"name": "sexpp (in RNP)", "version": "c641a2f36520bab783657a58650d9fda548b9dec", "repo": "https://github.com/rnpgp/sexpp", "tag": "{v}", "commit": true,
      "uses": "the encryption built into the program: RNP's S-expression library, a submodule of RNP at the commit RNP 0.18.1 names, linked statically (0.99.0)",
