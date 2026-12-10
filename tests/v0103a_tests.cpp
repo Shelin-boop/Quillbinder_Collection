@@ -97,8 +97,9 @@ struct Windows {
     {
         timer.setInterval(60);
         QObject::connect(&timer, &QTimer::timeout, [this] {
+            // (not in the timer's own call: a window that opens another one would stop the timer until both are closed)
             if (QWidget *w = QApplication::activeModalWidget())
-                answer(w);
+                QTimer::singleShot(0, w, [this, w] { answer(w); });
         });
         timer.start();
     }
