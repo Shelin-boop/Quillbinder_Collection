@@ -7,7 +7,8 @@ use ptts::synth::{DeviceKind, Quant, SpeechOptions, Synth, SynthBuilder};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const DEFAULT_TEMPERATURE: f32 = 0.6;
+// (what ptts' SynthBuilder takes when nothing is passed, ptts 0.8.4)
+const DEFAULT_TEMPERATURE: f32 = 0.3;
 
 pub struct Phonon {
     synth: Synth,

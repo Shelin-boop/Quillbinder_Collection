@@ -42,6 +42,13 @@ QString voiceLibrary()
 
 bool voiceEngineUsable(QString *why)
 {
+#if defined(__x86_64__) && defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    if (!__builtin_cpu_supports("sse4.2") || !__builtin_cpu_supports("popcnt")) { // (what x86-64-v2 stands for)
+        if (why)
+            *why = QCoreApplication::translate("qb::ai", "The small voices need a processor made after about 2009.");
+        return false;
+    }
+#endif
     if (voiceLibrary().isEmpty()) {
         if (why)
             *why = QCoreApplication::translate("qb::ai", "The engine of the small voices is not installed.");

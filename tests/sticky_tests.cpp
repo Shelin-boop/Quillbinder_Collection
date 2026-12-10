@@ -44,7 +44,10 @@
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QCheckBox>
 #include <QMenu>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QMenuBar>
 #include <QPlainTextEdit>
 #include <QSettings>
@@ -574,6 +577,45 @@ int main(int argc, char **argv)
               QStringLiteral("Window > Sticky Notes lists the program's note and the project's three, with their counts"), tabs);
     }
 
+    // ---- item 196: each note of the list has Go To and Delete; Go To closes the list and shows the note
+    {
+        QString seen;
+        int goes = 0, deletes = 0, off = 0;
+        bool clicked = false;
+        QTimer::singleShot(400, [&] {
+            auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dlg)
+                return;
+            for (QToolButton *b : dlg->findChildren<QToolButton *>(QStringLiteral("stickyNoteGoTo"))) {
+                ++goes;
+                off += b->isEnabled() ? 0 : 1;
+            }
+            deletes = int(dlg->findChildren<QToolButton *>(QStringLiteral("stickyNoteListDelete")).size());
+            auto *list = dlg->findChild<QTreeWidget *>(QStringLiteral("stickyNotesProject"));
+            for (int i = 0; list && i < list->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *it = list->topLevelItem(i);
+                if (it->data(0, Qt::UserRole).toString() != fileNote || !list->itemWidget(it, 2))
+                    continue;
+                if (auto *b = list->itemWidget(it, 2)->findChild<QToolButton *>(QStringLiteral("stickyNoteGoTo"))) {
+                    clicked = true;
+                    b->click();
+                }
+            }
+            if (dlg->isVisible())
+                dlg->reject();
+        });
+        aList->trigger();
+        settle(600);
+        stickynotes::Card *c = card(area, fileNote);
+        check(goes == 4 && deletes == 4 && off == 0, QStringLiteral("the list: every note has Go To and Delete"), QStringLiteral("%1, %2, %3 off").arg(goes).arg(deletes).arg(off));
+        check(clicked && c && c->isVisible() && c->isOpen(), QStringLiteral("the list: Go To closes it, the document shows and the note is open"));
+        v = host.editorView(); // (the editor was made anew with its document)
+        ed = qobject_cast<TextEditor *>(v.text);
+        if (ed)
+            ed->setFocus(Qt::MouseFocusReason);
+        settle(300);
+    }
+
     // ---- a change of scope moves the note to the other place
     {
         bool ok = false;
@@ -610,9 +652,46 @@ int main(int argc, char **argv)
 
     // ---- deleting
     {
-        bool ok = false;
-        QMetaObject::invokeMethod(g_part, "removeNote", Qt::DirectConnection, Q_RETURN_ARG(bool, ok), Q_ARG(QString, fileNote));
+        // items 196 and 197: from the list; the question has "Do not ask again", the list's check box brings it back
+        bool ok = false, defaultNo = false, askOff = false, gone = false;
+        QTimer::singleShot(400, [&] {
+            auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            auto *list = dlg ? dlg->findChild<QTreeWidget *>(QStringLiteral("stickyNotesProject")) : nullptr;
+            for (int i = 0; list && i < list->topLevelItemCount(); ++i) {
+                QTreeWidgetItem *it = list->topLevelItem(i);
+                if (it->data(0, Qt::UserRole).toString() != fileNote)
+                    continue;
+                auto *b = list->itemWidget(it, 2) ? list->itemWidget(it, 2)->findChild<QToolButton *>(QStringLiteral("stickyNoteListDelete")) : nullptr;
+                const int before = list->topLevelItemCount();
+                QTimer::singleShot(300, [&] {
+                    auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                    if (!box)
+                        return;
+                    ok = box->objectName() == QLatin1String("stickyNoteDeleteQuestion") && box->checkBox();
+                    defaultNo = box->defaultButton() == box->button(QMessageBox::No);
+                    if (box->checkBox())
+                        box->checkBox()->setChecked(true);
+                    box->button(QMessageBox::Yes)->click();
+                });
+                if (b)
+                    b->click();
+                settle(200);
+                gone = list->topLevelItemCount() == before - 1;
+                break;
+            }
+            auto *ask = dlg ? dlg->findChild<QCheckBox *>(QStringLiteral("stickyNotesAsk")) : nullptr;
+            askOff = ask && !ask->isChecked() && !QSettings().value(QStringLiteral("tools/sticky-notes/askBeforeDelete"), true).toBool();
+            if (ask)
+                ask->click();
+            if (dlg)
+                dlg->reject();
+        });
+        aList->trigger();
         settle(200);
+        check(ok && defaultNo, QStringLiteral("deleting from the list asks first, No is the default, with Do not ask again"));
+        check(gone, QStringLiteral("... and the note leaves the list"));
+        check(askOff, QStringLiteral("... Do not ask again unticks the list's Ask before a note is deleted"));
+        check(QSettings().value(QStringLiteral("tools/sticky-notes/askBeforeDelete"), false).toBool(), QStringLiteral("... which turns the question on again"));
         check(ok && !QFile::exists(noteFile(p, fileNote)) && !notes().contains(fileNote) && !card(area, fileNote),
               QStringLiteral("a deleted note leaves the project's files and the editor"));
     }

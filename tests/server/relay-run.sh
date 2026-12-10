@@ -176,6 +176,27 @@ check "... the old secret is turned away" test "${r%% *}" = denied
 r=$(client "$secret2")
 check "... the new one gets in" test "${r%% *}" = allowed
 
+# ---------------------------------------------------------------- a public server (item 181) and back
+on "/usr/local/sbin/$NAME --public" > /tmp/relay-public.log 2>&1; rc=$?
+code3=$(grep '^qbserver1~' /tmp/relay-public.log | tail -1)
+check "--public ends well: the same address and key, no secret in the code" test "$rc" = 0 -a "$code3" = "qbserver1~$host~$fp~-"
+[ "$rc" = 0 ] || tail -n 10 /tmp/relay-public.log
+check "... the settings hold no secret, the limits stay" on "! grep -q shared_token /etc/$NAME/relay.toml && grep -qx 'bytes_per_second = 16384' /etc/$NAME/relay.toml"
+r=$(client -); echo "      without a secret, public: $r"
+check "... a device without a secret gets in" test "${r%% *}" = allowed
+on "/usr/local/sbin/$NAME" > /tmp/relay-public2.log 2>&1; rc=$?
+check "... a run without options keeps it public" test "$rc" = 0 -a "$(grep '^qbserver1~' /tmp/relay-public2.log | tail -1)" = "$code3"
+out=$(on "/usr/local/sbin/$NAME --new-secret 2>&1"); rc=$?
+check "... --new-secret is refused, with the reason" test "$rc" != 0 -a -n "$(echo "$out" | grep 'public server')"
+on "/usr/local/sbin/$NAME --private" > /tmp/relay-private.log 2>&1; rc=$?
+code4=$(grep '^qbserver1~' /tmp/relay-private.log | tail -1)
+IFS='~' read -r _ host4 fp4 secret4 <<< "$code4"
+check "--private makes it a private one again, with a new secret" test "$rc" = 0 -a "$host4" = "$host" -a "$fp4" = "$fp" -a ${#secret4} = 43 -a "$secret4" != "$secret2"
+r=$(client -)
+check "... without the secret a device is turned away" test "${r%% *}" = denied
+r=$(client "$secret4")
+check "... with it, it gets in" test "${r%% *}" = allowed
+
 # ---------------------------------------------------------------- the removal
 on "/usr/local/sbin/$NAME --uninstall" > /tmp/relay-uninstall.log 2>&1; rc=$?
 check "--uninstall ends well" test "$rc" = 0
