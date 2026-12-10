@@ -1,5 +1,5 @@
 # Checks per suite on X11, written by tools/run-all-tests.sh after a full X11 run.
-# 2026-12-10, APP_VERSION 0.102.0
+# 2026-12-10, APP_VERSION 0.103.0 (the changed suites; the others as of 0.102.0)
 qb_tests 392
 ui 180
 m6 53
@@ -96,7 +96,7 @@ stshard 32
 v0990n 118
 v0100c 112
 v0100j 90
-v0100o 64
+v0100o 66
 v0100i 90
 models5 173
 models6 61
@@ -113,12 +113,12 @@ ls1 165
 welcdark 33
 ls3 139
 ls4 245
-ls5 225
+ls5 260
 ls6 217
-ls7 174
+ls7 200
 lsroute 15
 ls8 145
-ls9 96
+ls9 97
 ls10 143
 lsx 49
 v0100a 49
@@ -135,7 +135,8 @@ v0100t 42
 v0100l 27
 wan1 32
 wan2 60
-wan3 79
+wan3 83
 syncserver 43
 sticky 90
 v0102a 48
+v0103a 57
