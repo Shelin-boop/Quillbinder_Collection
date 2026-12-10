@@ -13,7 +13,8 @@ Manual in the program) describes every function.
   the others. The add-on **AI Engine** 1.2 comes with this version; with the older one Read Aloud is faster as well.
 - **Read Aloud: another device chosen while a model is loaded** is used from the next reading on; until now the model stayed
   where it was. The speed line says on which device the model was measured. The 0.6B model is now offered for a graphics card
-  with less free memory (calculated, not tried on a card).
+  with less free memory (calculated, not tried on a card). A small voice whose engine is missing is no longer reported as
+  a model that is not installed.
 - **Read Aloud: the voices have an order and the same loudness.** Female 1 and Male 1 are the deepest, Female 3 and Male 3
   the highest, with every model and in every language. A voice you chose before may sound like another one of the six now.
 - **New: a Quillbinder PIN for saved passwords and keys.** The first time the program keeps one, you choose: the system's

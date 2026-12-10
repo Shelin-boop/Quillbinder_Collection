@@ -679,6 +679,26 @@ int main(int argc, char **argv)
         check(reason->text().contains(QLatin1String("Pocket TTS reads because you chose it")), QStringLiteral("the line says why: you chose it"), reason->text());
         check(voice->count() == 6 && emotion->parentWidget()->isHidden() && !lively->parentWidget()->isHidden() && !same->isHidden(),
               QStringLiteral("with Pocket TTS: six voices, the liveliness and the fixed seed; emotion and expression are hidden"), QString::number(voice->count()));
+        {
+            // 0.103.0: the small voice is installed and its engine is not: the page does not say that the model is missing
+            const QByteArray lib = qgetenv("QB_VOICE_ENGINE_LIB");
+            const readaloud::Settings before = readaloud::Config::instance().get();
+            readaloud::Settings pocket = before;
+            pocket.engine = QStringLiteral("pocket");
+            readaloud::Config::instance().set(pocket);
+            readaloud::ReadAloudPage whole;
+            QTest::qWait(50);
+            const auto *there = whole.findChild<QLabel *>(QStringLiteral("raState"));
+            check(there && there->text().contains(QLatin1String("Ready")), QStringLiteral("(the small voice and its engine are here: the page says Ready)"), there ? there->text() : QString());
+            qputenv("QB_VOICE_ENGINE_LIB", QByteArray("/nonexistent/" QB_TEST_QBVOICE ""));
+            readaloud::ReadAloudPage other;
+            QTest::qWait(50);
+            const auto *state = other.findChild<QLabel *>(QStringLiteral("raState"));
+            check(state && state->text().contains(QLatin1String("engine of the small voices")),
+                  QStringLiteral("a small voice without its engine: the page names the engine, not the model"), state ? state->text() : QString());
+            qputenv("QB_VOICE_ENGINE_LIB", lib);
+            readaloud::Config::instance().set(before);
+        }
         // Automatic again, Qwen3-TTS measured slower than real time: the small voice reads, and the line says why
         readaloud::rememberSpeed(QStringLiteral("qwen3-tts-1.7b-q8"), QStringLiteral("cpu"), 3.0);
         form->choose(AiModelForm::Row::Engine, 0);

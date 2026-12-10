@@ -367,8 +367,13 @@ void ReadAloudPage::fill()
         m_state->setText(tr("The engine is not installed yet: install it above, then the model."));
     else if (checking)
         m_state->setText(tr("Checking the AI engine ..."));
-    else if (!resolveModel(now, devices, true))
-        m_state->setText(tr("The model is not installed yet: download it above."));
+    else if (!resolveModel(now, devices, true)) {
+        // (a small voice can be here while its engine is not: the line names the part that is missing)
+        const ai::CatalogModel *m = resolveModel(now, devices, false);
+        QString why;
+        const bool engineMissing = m && isSmallVoice(m) && ai::isInstalled(*m) && !smallVoiceUsable(m, &why);
+        m_state->setText(engineMissing ? why : tr("The model is not installed yet: download it above."));
+    }
     else
         m_state->setText(tr("Ready: press Play on the Read Aloud toolbar."));
     m_form->setEngineChoice(engineKeyOf(m_keep.engine));
