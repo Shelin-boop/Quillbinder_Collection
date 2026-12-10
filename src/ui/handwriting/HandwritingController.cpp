@@ -614,6 +614,8 @@ void HandwritingController::cancelPin()
     setCanvasTransparent(false);
 }
 
+HandwritingPanel *HandwritingController::panel() const { return m_panel; }
+
 bool HandwritingController::eventFilter(QObject *o, QEvent *e)
 {
     if (!m_panel) // (item 176: the window goes, its panel went before)
