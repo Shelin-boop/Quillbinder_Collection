@@ -102,6 +102,11 @@ public:
     virtual void setEnabled(bool on) = 0;
     // why it cannot be switched on here ("" when it can)
     virtual QString unavailableReason() const { return QString(); }
+    // 0.103.0 (item 212): Live Sync is switched on and has not started in this session yet: it starts (and asks for what it needs, the
+    // key store's password or the PIN) when a shared project is opened or the writer uses it, with wake(); enabled() is true meanwhile
+    virtual bool waiting() const { return false; }
+    // starts it now if it waits; true when it runs. False: it waits on (unavailableReason() says why)
+    virtual bool wake() { return true; }
     virtual QString deviceName() const = 0;
     virtual void setDeviceName(const QString &name) = 0;
     virtual bool keepHosting() const = 0;
@@ -149,6 +154,21 @@ public:
     }
     virtual QList<RemoteProject> remoteProjects() const { return {}; }
     virtual void join(const QString &deviceId, const QString &uuid) { Q_UNUSED(deviceId) Q_UNUSED(uuid) }
+
+    // ---- 0.103.0 (item 214): a paired device asks to join, without being paired again
+    // the paired devices that can be reached now (id, name)
+    virtual QList<QPair<QString, QString>> reachableHosts() const { return {}; }
+    // asks that device's writer; the result comes as for any join (joinProgress, joinFinished)
+    virtual void askToJoin(const QString &deviceId) { Q_UNUSED(deviceId) }
+    virtual void cancelAskToJoin() {}
+    // the host: the projects a device that asked (accessAsked) may be let into (uuid, title), and the writer's answer (None: no)
+    virtual QList<QPair<QString, QString>> projectsToOffer(const QString &deviceId) const { Q_UNUSED(deviceId) return {}; }
+    virtual void answerAccessAsk(const QString &deviceId, const QString &uuid, AccessEntry::Role role)
+    {
+        Q_UNUSED(deviceId) Q_UNUSED(uuid) Q_UNUSED(role)
+    }
+    // 0.103.0 (item 213): the device that is paired next gets into this project in the same step ("" = no more)
+    virtual void setPairingAccess(const QString &uuid, AccessEntry::Role role) { Q_UNUSED(uuid) Q_UNUSED(role) }
 
     // ---- 1.0 (card N4): a new device joins over the internet with a join code (core/collab/JoinCode.h)
     // the host: an invitation for a project this device hosts (an invalid code with *error when it cannot be made)
@@ -222,6 +242,9 @@ signals:
     // 1.0 (card N4) the host: a device with a join code asks to join; the question is over (joined or not)
     void joinAsked(const QString &uuid, const QString &deviceName, const QString &projectTitle);
     void joinAskEnded(const QString &uuid, const QString &deviceName, bool joined);
+    // 0.103.0 (item 214) the host: a paired device asks to join a project (`uuid` "" = the writer picks it); the question is over
+    void accessAsked(const QString &deviceId, const QString &deviceName, const QString &uuid);
+    void accessAskEnded(const QString &deviceId, bool joined);
     // the network state of the status icons changed
     void netChanged();
 };
@@ -238,6 +261,12 @@ void setQrScanner(QrScanner scanner);
 const QrScanner &qrScanner();
 // the sentence for a join's end code (JOIN_EXPIRED, JOIN_REFUSED, NO_DIRECT_PATH ...); a sentence stays as it is
 QString codeJoinReasonText(const QString &code);
+// 0.103.0 (item 214): the same for a paired device that asked to join (REFUSED, TIMEOUT, NOTHING, BUSY, OLD_VERSION ...); "" = no
+// sentence is needed (the writer stopped it)
+QString askReasonText(const QString &code);
+// 0.103.0 (item 212): Live Sync is started for something the writer does with it, if it waits; false (and a box says why) when it
+// could not start
+bool readyForUse(QWidget *parent);
 
 // The control the interface uses: the service's once it is set, else the stand-in. Never null. The service owns its control.
 LiveSyncControl &liveSyncControl();
@@ -338,6 +367,23 @@ public:
     }
     QList<RemoteProject> remoteProjects() const override { return remote; }
     void join(const QString &d, const QString &u) override { calls << QStringLiteral("join:%1:%2").arg(d, u); }
+    QList<QPair<QString, QString>> reachableHosts() const override { return hosts; }
+    void askToJoin(const QString &d) override { calls << QStringLiteral("ask:") + d; }
+    void cancelAskToJoin() override { calls << QStringLiteral("cancelask"); }
+    QList<QPair<QString, QString>> projectsToOffer(const QString &) const override { return offers; }
+    void answerAccessAsk(const QString &d, const QString &u, AccessEntry::Role r) override
+    {
+        calls << QStringLiteral("answerask:%1:%2:%3").arg(d, u).arg(int(r));
+    }
+    void setPairingAccess(const QString &u, AccessEntry::Role r) override { calls << QStringLiteral("pairaccess:%1:%2").arg(u).arg(int(r)); }
+    bool waiting() const override { return waits; }
+    bool wake() override
+    {
+        calls << QStringLiteral("wake");
+        if (wakes)
+            waits = false;
+        return wakes;
+    }
     QList<AccessEntry> access(const QString &uuid) const override { return accessList.value(uuid); }
     void setAccess(const QString &uuid, const QString &d, AccessEntry::Role r) override
     {
@@ -390,6 +436,8 @@ public:
     int portNumber = 0;
     QList<DiscoveredDevice> found;
     QList<RemoteProject> remote;
+    QList<QPair<QString, QString>> hosts, offers;
+    bool waits = false, wakes = true;
     QHash<QString, QList<AccessEntry>> accessList;
     QList<DraftInfo> draftList;
     bool windowOpen = false;

@@ -144,13 +144,13 @@
         <translation>&quot;%1&quot; projesinden ayrılınsın mı? Bu cihazdaki kopya, artık ana cihazı izlemeyen kendi projesi olarak kalır. Henüz gönderilmemiş değişiklikler kurtarma taslağı olarak saklanır.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>Şu anda %n başka cihaz bağlı.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n değişiklik henüz onaylanmadı.</numerusform>
         </translation>
@@ -1292,7 +1292,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 %3 içinde saklanıyor; bir sonraki yedekleme onu yerine koyacak.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>Yedek eksik: %n dosya okunamadı ve yedekte yok: %1. Eski yedekler korundu.</numerusform>
         </translation>
@@ -2310,7 +2310,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>Kaydın günlüğü ve dosyalarının tümü kenara taşınamadı; kalanlar proje klasöründe bırakıldı (günlük ve adı .qbstage ile biten dosyalar).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>O kaydın %n dosyası şuraya taşındı:
@@ -2462,31 +2462,31 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>kategorilerin alanları veya renkleri farklı</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>“%1” etiketi korundu: %n belgede var.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>“%1” durumu korundu: %n belgede var.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>“%1” kesim türü korundu: %n belgede var.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>“%1” özel üst verisi korundu: %n belgede bir değeri var.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>“%1” anahtar sözcüğü korundu: %n belgede var.</numerusform>
         </translation>
@@ -2806,7 +2806,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>Anlık Görüntü</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>Scrivener projesinin binder&apos;ı: burada açıkken başka bir yerde ona %n belge eklendi. Binder değiştirilmedi, böylece bu belgeler korunuyor; onları değişikliklerinizle birlikte görmek için projeyi kapatıp yeniden açın</numerusform>
         </translation>
@@ -12698,7 +12698,7 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>Bunların %Ln anlık görüntüsü de onlarla birlikte gider.</numerusform>
         </translation>
@@ -12918,7 +12918,7 @@ Projenin son açıldığı zamandan, %2 tarihli bir kopyası var. Bu kopya kulla
         <translation>Proje, proje dosyasının kopyasından açıldı. Hasarlı dosya %1 olarak saklandı.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>O kopyadan sonra yazılan %n belge, Araştırma içindeki “%1” klasöründe.</numerusform>
         </translation>
@@ -13032,7 +13032,7 @@ Onu bir kelime işlemcide açın veya belgeyi onarın (denetçide bir anlık gö
         <translation>Yedek</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13240,7 +13240,7 @@ Repair them first (Roll Back to a snapshot in the inspector, or repair the file 
         <translation>Şuraya Yedekle</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n eski yedek silinemedi ve yedek klasöründe kaldı:
@@ -13364,7 +13364,7 @@ En iyisi başka bir sürücüde (bir USB bellek, ikinci bir disk, eşitleme prog
         <translation>Eski Yedekleri Taşı</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14338,7 +14338,7 @@ Dosya başka bir projeye ait olabilir veya Derleme dosyadakileri dışarıda bı
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Yazıldı: %1
 
@@ -14348,7 +14348,7 @@ Dosya başka bir projeye ait olabilir veya Derleme dosyadakileri dışarıda bı
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Yazıldı: %1
 
@@ -14972,7 +14972,7 @@ No element of the same kind exists for: %1. Their paragraphs become general text
         <translation>Projenin ayarları dosyadakiyle aynı. Hiçbir şey değiştirilmedi.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>Projenin ayarlarının %n bölümü değiştirildi.</numerusform>
         </translation>
@@ -15606,7 +15606,7 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Kapat ve Barındırmayı Durdur</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>&quot;%1&quot; projesinde %n başka cihaz bu cihaz üzerinden çalışıyor. Son pencereyi kapatmak barındırmayı durdurur: proje yeniden barındırılana kadar projeyi değiştiremezler. Barındırmayı sürdürmek için Dosya &gt; Seçenekler &gt; Live Sync altında &quot;Son pencere kapatıldığında barındırmayı sürdür&quot; seçeneğini açın.</numerusform>
         </translation>
@@ -15727,7 +15727,7 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Simgeyi Sil</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>%n belge bu simgeyi kullanıyor; standart simgelerini geri alacaklar.</numerusform>
         </translation>
@@ -17901,7 +17901,7 @@ Okunabildiği kadarıyla gösteriliyor ve dosyasının üzerine yazılmaması i�
         <translation>Diğer</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n nesne, kaldırdığınız kategorilere ait. Onlar da silinsin mi? (Hayır: hiçbir şey değiştirilmez.)</numerusform>
         </translation>
@@ -20839,13 +20839,13 @@ Yazılmayanlar:
         <translation>%1, %2 programının bir proje dosyası değil (içinde &quot;%3&quot; var). Açılmadı ve değiştirilmedi.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%1 düzeyden daha derin iç içe olan %n öğe o düzeye yukarı taşındı.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>%n öğe başka bir öğeyle aynı kimliğe sahipti ve yeni bir kimlik verildi (her biri paylaştıkları metnin bir kopyasını tutar); bunları denetleyin.</numerusform>
         </translation>
@@ -24890,7 +24890,7 @@ Yazdığınız metin aşağıda toplanır.</translation>
         <translation>Saklanan Satırları Sil</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>%Ln dosya silinemedi ve hâlâ bu cihazda:</numerusform>
         </translation>

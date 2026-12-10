@@ -28,11 +28,8 @@ namespace ui {
 // socket (started when needed); Android and the tests give the service they run in their own process.
 void setInProcessLiveSyncService(collab::Service *service);
 collab::Service *inProcessLiveSyncService();
-// the program's own control of Live Sync (made at the first call; a service of its own that starts when Live Sync is on)
+// the program's own control of Live Sync (made at the first call; a service of its own that starts when Live Sync is on and is used)
 livesync::LiveSyncControl *programLiveSyncControl();
-// (0.102.0) the program's Live Sync is being started just now: a key store that asks for its password keeps it waiting, with the event
-// loop running. A shared project is opened after that (it needs the service).
-bool liveSyncStarting();
 // Live Sync's folder as this program uses it (the in-process service's, else the program's own)
 QString liveSyncDir();
 // "Keep hosting when the last window is closed" (File > Options > Live Sync): the windows tell it to the service when they attach

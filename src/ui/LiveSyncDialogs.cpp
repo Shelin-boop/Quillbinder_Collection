@@ -17,6 +17,7 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QListWidget>
+#include <QMenu>
 #include <QProgressBar>
 #include <QScrollArea>
 #include <QPushButton>
@@ -77,9 +78,9 @@ bool stopSharingFlow(QWidget *parent, const QString &uuid)
                                                         "follows the host. Changes not sent yet are kept as recovery drafts.")
                    .arg(p.title);
     if (online > 0)
-        text += QLatin1Char(' ') + QCoreApplication::translate("LiveSync", "%n other device(s) are connected now.", nullptr, online);
+        text += QLatin1Char(' ') + QCoreApplication::translate("LiveSync", "%n other device(s) (is|are) connected now.", nullptr, online);
     if (p.pendingChanges > 0)
-        text += QLatin1Char(' ') + QCoreApplication::translate("LiveSync", "%n change(s) are not confirmed yet.", nullptr, p.pendingChanges);
+        text += QLatin1Char(' ') + QCoreApplication::translate("LiveSync", "%n change(s) (is|are) not confirmed yet.", nullptr, p.pendingChanges);
     const QString action = p.thisDeviceHosts() ? QCoreApplication::translate("LiveSync", "Stop Sharing")
                                                : QCoreApplication::translate("LiveSync", "Leave");
     if (!confirmAction(parent, action, text, action))
@@ -200,6 +201,11 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
     far->setWordWrap(true);
     hintlabel::style(far);
     v->addWidget(far);
+    m_invite = new QLabel(this); // 0.103.0 (item 213)
+    m_invite->setObjectName(QStringLiteral("pairInvite"));
+    m_invite->setWordWrap(true);
+    m_invite->hide();
+    v->addWidget(m_invite);
     m_state = new QLabel(this);
     m_state->setObjectName(QStringLiteral("pairState"));
     m_state->setWordWrap(true);
@@ -386,6 +392,8 @@ PairingDialog::~PairingDialog()
     // a dialog closed while a code waits for an answer counts as "They Differ" (nothing is paired by closing)
     if (m_codeShown)
         liveSyncControl().cancelPairing();
+    if (!m_inviteTitle.isNull()) // (item 213) the invitation ends with the window
+        liveSyncControl().setPairingAccess(QString(), AccessEntry::None);
 }
 
 void PairingDialog::refreshList()
@@ -454,6 +462,23 @@ void PairingDialog::finished(bool ok, const QString &text)
     m_codeBox->hide();
     refreshState();
     m_state->setText(ok ? tr("Paired. %1").arg(text) : tr("Pairing failed. %1").arg(text));
+    if (ok && m_inviting) { // (item 213) one device
+        m_inviting = false;
+        m_invite->setText(tr("The other device has access to \"%1\" now. There, choose Join a Project... in the Live Sync menu.").arg(m_inviteTitle));
+    }
+}
+
+void PairingDialog::inviteInto(const QString &uuid, AccessEntry::Role role)
+{
+    LiveSyncControl &c = liveSyncControl();
+    c.setPairingAccess(uuid, role);
+    m_inviting = true;
+    m_inviteTitle = c.model()->project(uuid).title;
+    m_invite->setTextFormat(Qt::PlainText);
+    m_invite->setText(role == AccessEntry::Reader
+                          ? tr("The device you pair now gets access to \"%1\" as a reader. Open Pair a Device... on it too.").arg(m_inviteTitle)
+                          : tr("The device you pair now gets access to \"%1\" as an editor. Open Pair a Device... on it too.").arg(m_inviteTitle));
+    m_invite->show();
 }
 
 // ================================================================== join
@@ -526,16 +551,19 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     m_join->setEnabled(false);
     auto *close = new QPushButton(tr("Close"), this);
     close->setObjectName(QStringLiteral("joinClose"));
+    m_askCancel = new QPushButton(tr("Stop Asking"), this); // 0.103.0 (item 214)
+    m_askCancel->setObjectName(QStringLiteral("joinAskCancel"));
+    m_askCancel->hide();
     row->addWidget(m_pairFirst);
     row->addStretch(1);
+    row->addWidget(m_askCancel);
     row->addWidget(m_join);
     row->addWidget(close);
     v->addLayout(row);
 
     LiveSyncControl &c = liveSyncControl();
     connect(m_tree, &QTreeWidget::currentItemChanged, this, [this] {
-        QTreeWidgetItem *it = m_tree->currentItem();
-        m_join->setEnabled(it && !it->data(0, Qt::UserRole).toString().isEmpty());
+        chosen();
         if (!m_joinError.isEmpty() && !m_rebuilding) { // the choice changed: the old reason is no longer about it
             m_joinError.clear();
             if (m_progress->isHidden())
@@ -544,10 +572,15 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     });
     connect(m_join, &QPushButton::clicked, this, [&c, this] {
         QTreeWidgetItem *it = m_tree->currentItem();
+        if (it && !it->data(0, Qt::UserRole + 1).toString().isEmpty()) { // (item 214)
+            ask(it->data(0, Qt::UserRole + 1).toString(), it->text(1));
+            return;
+        }
         if (!it || it->data(0, Qt::UserRole).toString().isEmpty())
             return;
         m_join->setEnabled(false);
         m_joinError.clear();
+        m_progress->setRange(0, 100);
         m_progress->setValue(0);
         m_progress->show();
         m_note->setText(tr("Copying the project..."));
@@ -579,17 +612,27 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
             });
         }
     });
+    connect(m_askCancel, &QPushButton::clicked, this, [&c] { c.cancelAskToJoin(); });
     connect(m_pairFirst, &QPushButton::clicked, this, [this] { showPairingDialog(parentWidget()); });
     connect(close, &QPushButton::clicked, this, &QDialog::close);
     connect(&c, &LiveSyncControl::joinProgress, this, [this](const QString &, int percent, const QString &text) {
+        endAsk(); // (the host said yes: the copy is under way)
+        m_progress->setRange(0, 100);
         m_progress->show();
         m_progress->setValue(percent);
         if (!text.isEmpty())
             m_note->setText(text);
     });
     connect(&c, &LiveSyncControl::joinFinished, this, [this](const QString &, bool ok, const QString &folderOrError) {
+        const bool asked = m_asking;
+        endAsk();
         m_progress->hide();
-        if (ok) {
+        if (!ok && asked) { // (item 214) no sentence when the writer stopped it
+            m_joinError = folderOrError;
+            m_note->setText(m_joinError);
+            m_listSignature.clear();
+            refresh();
+        } else if (ok) {
             m_note->setText(tr("The project is here. Opening it..."));
             emit openProject(folderOrError);
             this->close();
@@ -602,6 +645,7 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
         }
     });
     connect(&c, &LiveSyncControl::discoveredChanged, this, &JoinDialog::refresh);
+    connect(&c, &LiveSyncControl::enabledChanged, this, &JoinDialog::refresh);
     connect(c.model(), &collab::StatusModel::devicesChanged, this, &JoinDialog::refresh);
     // the list of the paired devices' projects is asked for in the background and is some seconds old (remoteProjects()): the
     // window reads it again now and then, so that a device paired a moment ago, or a project shared a moment ago, shows up by itself
@@ -618,6 +662,52 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
         setCode(pending);
 }
 
+void JoinDialog::chosen()
+{
+    QTreeWidgetItem *it = m_tree->currentItem();
+    const bool asks = it && !it->data(0, Qt::UserRole + 1).toString().isEmpty();
+    m_join->setText(asks ? tr("Ask to Join") : tr("Join"));
+    m_join->setEnabled(!m_asking && it && (asks || !it->data(0, Qt::UserRole).toString().isEmpty()));
+}
+
+// 0.103.0 (item 214): the writer at the other device is asked to let this one in
+void JoinDialog::ask(const QString &deviceId, const QString &name)
+{
+    m_asking = true;
+    m_joinError.clear();
+    m_join->setEnabled(false);
+    m_codeJoin->setEnabled(false);
+    m_tree->setEnabled(false);
+    m_progress->setRange(0, 0);
+    m_progress->show();
+    m_askCancel->show();
+    m_note->setTextFormat(Qt::PlainText);
+    m_note->setText(tr("Asking at \"%1\". Allow it there: Quillbinder shows the question on that device.").arg(name));
+    liveSyncControl().askToJoin(deviceId);
+}
+
+void JoinDialog::endAsk()
+{
+    if (!m_asking)
+        return;
+    m_asking = false;
+    m_progress->setRange(0, 100);
+    m_progress->hide();
+    m_askCancel->hide();
+    m_tree->setEnabled(true);
+    m_codeJoin->setEnabled(collab::parseJoinCode(m_code->text(), nullptr));
+    chosen();
+}
+
+void JoinDialog::hideEvent(QHideEvent *e)
+{
+    QDialog::hideEvent(e);
+    if (m_asking && !e->spontaneous()) { // (the window is closed: the question is taken back)
+        endAsk();
+        liveSyncControl().cancelAskToJoin();
+    }
+}
+
 void JoinDialog::setCode(const QString &codeOrLink)
 {
     m_code->setText(codeOrLink.trimmed());
@@ -630,12 +720,15 @@ void JoinDialog::refresh()
 {
     LiveSyncControl &c = liveSyncControl();
     const QString keep = m_tree->currentItem() ? m_tree->currentItem()->data(0, Qt::UserRole).toString() : QString();
+    const QString keepAsk = m_tree->currentItem() ? m_tree->currentItem()->data(0, Qt::UserRole + 1).toString() : QString();
     // LIVESYNC-9: rebuild the tree (which a screen reader announces) only when its content changed
     QString sig = c.enabled() ? QStringLiteral("on") : QStringLiteral("off");
     if (c.enabled()) {
         for (const RemoteProject &r : c.remoteProjects())
             sig += QLatin1Char('\n') + r.uuid + QLatin1Char('|') + r.title + QLatin1Char('|') + r.hostDeviceId + QLatin1Char('|') + r.hostName +
                    QLatin1Char('|') + (r.hostOnline ? QLatin1Char('1') : QLatin1Char('0'));
+        for (const auto &h : c.reachableHosts())
+            sig += QLatin1Char('\n') + QStringLiteral("h|") + h.first + QLatin1Char('|') + h.second;
         for (const DiscoveredDevice &d : c.discovered())
             if (!d.paired)
                 sig += QLatin1Char('\n') + QStringLiteral("d|") + d.name + QLatin1Char('|') + d.address;
@@ -661,6 +754,16 @@ void JoinDialog::refresh()
             m_tree->setCurrentItem(it);
         pairedWithProjects << r.hostDeviceId;
     }
+    // 0.103.0 (item 214): paired devices that can be reached and share nothing with this one yet: they can be asked (their names
+    // only: what they share is their writer's to tell)
+    for (const auto &h : c.reachableHosts())
+        if (!pairedWithProjects.contains(h.first)) {
+            auto *it = new QTreeWidgetItem(m_tree, {tr("Ask to Join"), h.second});
+            it->setData(0, Qt::UserRole + 1, h.first);
+            it->setToolTip(0, tr("Asks on that device to be let into one of its shared projects."));
+            if (h.first == keepAsk)
+                m_tree->setCurrentItem(it);
+        }
     // hosts found in the network that are not paired: only a hint
     for (const DiscoveredDevice &d : c.discovered())
         if (!d.paired) {
@@ -669,6 +772,7 @@ void JoinDialog::refresh()
             it->setToolTip(0, tr("Pair this device first (Pair a Device...); then its projects are listed here."));
         }
     m_rebuilding = false;
+    chosen();
     if (m_tree->topLevelItemCount() == 0 && m_joinError.isEmpty()) // (card N4: a join's end stays in view)
         m_note->setText(tr("No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in "
                            "the menu of the Live Sync button, Hosted Projects... Or join with a code below."));
@@ -693,6 +797,21 @@ HostedProjectsDialog::HostedProjectsDialog(QWidget *parent) : QDialog(parent)
     m_projects->setObjectName(QStringLiteral("hostedProjects"));
     m_projects->setAccessibleName(tr("Project"));
     v->addWidget(m_projects);
+    // 0.103.0 (item 213): a device that is not paired yet: the invitation, where the devices are
+    m_invite = new QPushButton(tr("Invite..."), this);
+    m_invite->setObjectName(QStringLiteral("hostedInvite"));
+    auto *menu = new QMenu(m_invite);
+    menu->setObjectName(QStringLiteral("hostedInviteMenu"));
+    menu->addAction(tr("In This Network, as Editor..."), this, [this] { showNetworkInvite(parentWidget(), currentUuid(), AccessEntry::Editor); })
+        ->setObjectName(QStringLiteral("hostedInviteEditor"));
+    menu->addAction(tr("In This Network, as Reader..."), this, [this] { showNetworkInvite(parentWidget(), currentUuid(), AccessEntry::Reader); })
+        ->setObjectName(QStringLiteral("hostedInviteReader"));
+    m_inviteWan = menu->addAction(tr("Over the Internet..."), this, [this] { showInviteDialog(parentWidget(), currentUuid()); });
+    m_inviteWan->setObjectName(QStringLiteral("hostedInviteWan"));
+    connect(menu, &QMenu::aboutToShow, this, [this] {
+        m_inviteWan->setEnabled(liveSyncControl().wanEnabled());
+    });
+    m_invite->setMenu(menu);
     auto *who = new QLabel(tr("Under Access, choose which of your paired devices may join this project: as Editor, or as Reader."), this);
     who->setObjectName(QStringLiteral("hostedWho"));
     who->setWordWrap(true);
@@ -704,6 +823,10 @@ HostedProjectsDialog::HostedProjectsDialog(QWidget *parent) : QDialog(parent)
     m_devices->setRootIsDecorated(false);
     m_devices->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     v->addWidget(m_devices, 1);
+    auto *inviteRow = new QHBoxLayout;
+    inviteRow->addWidget(m_invite);
+    inviteRow->addStretch(1);
+    v->addLayout(inviteRow);
     auto *hint = new QLabel(tr("The order of the list is the order in which devices take over hosting if this one is lost."), this);
     hint->setWordWrap(true);
     hintlabel::style(hint);
@@ -801,6 +924,7 @@ void HostedProjectsDialog::refreshAccess()
     m_up->setEnabled(have);
     m_down->setEnabled(have);
     m_transfer->setEnabled(have);
+    m_invite->setEnabled(have);
     m_backup->setText(have ? backupText(p.backup) : tr("This device hosts no shared project."));
     if (!have)
         return;
@@ -1122,6 +1246,71 @@ void InviteDialog::answer(bool allow, AccessEntry::Role role)
     liveSyncControl().answerJoin(allow, role);
 }
 
+// ================================================================== a paired device asks to join (0.103.0, item 214)
+
+AccessAskDialog::AccessAskDialog(const QString &deviceName, const QString &uuid, const Offers &offers, Answer answer, QWidget *parent)
+    : QDialog(parent), m_answer(std::move(answer))
+{
+    setObjectName(QStringLiteral("accessAskDialog"));
+    setWindowTitle(tr("A Device Asks to Join"));
+    nonModal(this);
+    auto *v = new QVBoxLayout(this);
+    auto *text = new QLabel(tr("\"%1\", a device paired with this one, asks to join a project that you share. Allow it?").arg(deviceName), this);
+    text->setObjectName(QStringLiteral("accessAskText"));
+    text->setTextFormat(Qt::PlainText); // (the name comes from the other device)
+    text->setWordWrap(true);
+    v->addWidget(text);
+    m_project = new QComboBox(this);
+    m_project->setObjectName(QStringLiteral("accessAskProject"));
+    m_project->setAccessibleName(tr("Project"));
+    for (const auto &o : offers)
+        if (uuid.isEmpty() || o.first == uuid)
+            m_project->addItem(o.second, o.first);
+    m_project->setEnabled(m_project->count() > 1);
+    v->addWidget(m_project);
+    auto *row = new QHBoxLayout;
+    auto *allow = new QPushButton(tr("Allow as Editor"), this);
+    allow->setObjectName(QStringLiteral("accessAskEditor"));
+    auto *reader = new QPushButton(tr("Allow as Reader"), this);
+    reader->setObjectName(QStringLiteral("accessAskReader"));
+    auto *refuse = new QPushButton(tr("Refuse"), this);
+    refuse->setObjectName(QStringLiteral("accessAskRefuse"));
+    allow->setEnabled(m_project->count() > 0);
+    reader->setEnabled(m_project->count() > 0);
+    for (QPushButton *b : {allow, reader, refuse})
+        b->setAutoDefault(false); // (a key pressed by chance lets nobody in)
+    row->addWidget(allow);
+    row->addWidget(reader);
+    row->addStretch(1);
+    row->addWidget(refuse);
+    v->addLayout(row);
+    connect(allow, &QPushButton::clicked, this, [this] { give(AccessEntry::Editor); });
+    connect(reader, &QPushButton::clicked, this, [this] { give(AccessEntry::Reader); });
+    connect(refuse, &QPushButton::clicked, this, [this] { give(AccessEntry::None); });
+    setMinimumWidth(420);
+    refuse->setFocus();
+}
+
+void AccessAskDialog::give(AccessEntry::Role role)
+{
+    if (const Answer a = std::exchange(m_answer, Answer()))
+        a(role == AccessEntry::None ? QString() : m_project->currentData().toString(), role);
+    done(QDialog::Accepted);
+}
+
+void AccessAskDialog::over()
+{
+    m_answer = Answer();
+    done(QDialog::Rejected);
+}
+
+void AccessAskDialog::done(int r)
+{
+    if (const Answer a = std::exchange(m_answer, Answer())) // (closed without a choice)
+        a(QString(), AccessEntry::None);
+    QDialog::done(r);
+}
+
 namespace {
 template <class D> D *openOne(QPointer<D> &slot, QWidget *parent)
 {
@@ -1197,6 +1386,31 @@ PairingDialog *showPairingDialog(QWidget *parent)
     PairingDialog *p = openOne(d, parent);
     FrontKeeper::keep(p, parent);
     return p;
+}
+PairingDialog *showNetworkInvite(QWidget *parent, const QString &uuid, AccessEntry::Role role)
+{
+    PairingDialog *p = showPairingDialog(parent);
+    p->inviteInto(uuid, role);
+    return p;
+}
+AccessAskDialog *showAccessAsk(QWidget *parent, const QString &deviceId, const QString &deviceName, const QString &uuid)
+{
+    static QHash<QString, QPointer<AccessAskDialog>> open;
+    if (AccessAskDialog *old = open.value(deviceId); old && old->isVisible()) // (a question that ended a moment ago)
+        old->over();
+    LiveSyncControl &c = liveSyncControl();
+    auto *d = new AccessAskDialog(deviceName, uuid, c.projectsToOffer(deviceId),
+                                  [deviceId](const QString &u, AccessEntry::Role role) { liveSyncControl().answerAccessAsk(deviceId, u, role); }, parent);
+    open.insert(deviceId, d);
+    QObject::connect(&c, &LiveSyncControl::accessAskEnded, d, [d, deviceId](const QString &id, bool) {
+        if (id == deviceId)
+            d->over();
+    });
+    FrontKeeper::keep(d, parent);
+    d->show();
+    d->raise();
+    d->activateWindow();
+    return d;
 }
 JoinDialog *showJoinDialog(QWidget *parent)
 {

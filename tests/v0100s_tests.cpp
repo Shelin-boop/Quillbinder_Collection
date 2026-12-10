@@ -10,6 +10,7 @@
 #include "core/ModelMemory.h"
 #include "core/Pronunciation.h"
 #include "core/ReadAloud.h"
+#include "core/ReadAloudAudio.h"
 #include "core/VoiceEngine.h"
 
 #include <QCoreApplication>
@@ -191,6 +192,127 @@ static bool setUp(const QTemporaryDir &home)
     return QFileInfo::exists(g_voiceLib);
 }
 
+// 0.103.0, items 206 and 207: the speed test never stands in the way of a reading, and it ends; a reading that fails or hangs leaves
+// the others working
+static void readingAndSpeedTest(Session &session, const Settings &cpu)
+{
+    std::printf("== the speed test and the readings (0.103.0)\n");
+    uninstallAll();
+    install(QLatin1String(kMiddle));
+    install(QStringLiteral("pocket-en"));
+    forgetSpeeds();
+    Settings q = cpu;
+    q.engine = QStringLiteral("qwen");
+    auto fresh = [] {
+        modelmem::ModelMemory::instance().reset();
+        Session::forgetModels();
+    };
+    fresh();
+    QSignalSpy told(&session, &Session::speedMeasured);
+    auto lastTold = [&] { return told.isEmpty() ? QString() : told.last().value(0).toString() + QLatin1Char('|') + told.last().value(1).toString() + QLatin1Char('|') + told.last().value(2).toString(); };
+    QString e;
+    // a reading while the model is measured
+    qputenv("QBAI_FAKE_SLOW_MS", "200");
+    check(session.measureSpeed(q, &e), QStringLiteral("(the speed test starts)"), e);
+    QTest::qWait(300);
+    qunsetenv("QBAI_FAKE_SLOW_MS");
+    Run r = readText(session, QStringLiteral("One short sentence."), q);
+    check(r.ok, QStringLiteral("item 207: Play while the speed is measured reads (the test is ended)"), r.error);
+    check(!told.isEmpty() && told.last().value(1).toDouble() == 0.0 && told.last().value(2).toString().isEmpty() && measuredSpeed(QLatin1String(kMiddle), QStringLiteral("cpu")) <= 0,
+          QStringLiteral("... the page is told that the test ended, and no speed is kept"), lastTold());
+    // another model is measured while one is
+    qputenv("QBAI_FAKE_SLOW_MS", "200");
+    told.clear();
+    check(session.measureSpeed(q, &e), QStringLiteral("(the speed test starts again)"), e);
+    QTest::qWait(100);
+    Settings small = cpu;
+    small.engine = QStringLiteral("pocket");
+    check(session.measureSpeed(small, &e), QStringLiteral("item 207: another model chosen while one is measured: it is measured instead"), e);
+    check(waitFor([&] { return !told.isEmpty() && told.last().value(0).toString() == QLatin1String("pocket-en"); }, 20000), QStringLiteral("... and its speed is told"), lastTold());
+    // canceled by the writer
+    told.clear();
+    check(session.measureSpeed(q, &e), QStringLiteral("(once more)"), e);
+    QTest::qWait(150);
+    session.cancelMeasure();
+    check(told.size() == 1 && told.last().value(1).toDouble() == 0.0 && told.last().value(2).toString().isEmpty(), QStringLiteral("the writer ends the test with Cancel"), lastTold());
+    // it ends by itself
+    qputenv("QB_READ_ALOUD_PROBE_MS", "500");
+    told.clear();
+    check(session.measureSpeed(q, &e) && waitFor([&] { return !told.isEmpty(); }, 10000) && !told.last().value(2).toString().isEmpty(),
+          QStringLiteral("item 206: a test that takes too long is stopped, with a sentence"), lastTold());
+    qunsetenv("QB_READ_ALOUD_PROBE_MS");
+    qunsetenv("QBAI_FAKE_SLOW_MS");
+    check(measuredSpeed(QLatin1String(kMiddle), QStringLiteral("cpu")) > 1.0 && !measuredOn(QLatin1String(kMiddle), QStringLiteral("cpu")).isEmpty(),
+          QStringLiteral("... and the model counts as slower than real time, on the device it ran on"), measuredOn(QLatin1String(kMiddle), QStringLiteral("cpu")));
+    forgetSpeeds();
+    // a reading that fails leaves nothing behind
+    qputenv("QBAI_FAKE_SYNTH_FAIL", "1");
+    r = readText(session, QStringLiteral("One short sentence."), q);
+    qunsetenv("QBAI_FAKE_SYNTH_FAIL");
+    check(!r.ok && !r.error.isEmpty() && !modelmem::ModelMemory::instance().isLoaded(QStringLiteral("read-aloud:") + QLatin1String(kMiddle)),
+          QStringLiteral("item 207: a model that fails while it speaks is unloaded, and the reason is told"), r.error);
+    r = readText(session, QStringLiteral("One short sentence."), q);
+    check(r.ok, QStringLiteral("... and the next Play reads"), r.error);
+    // an engine call that does not come back: the model of it is told busy, another one reads
+    qputenv("QB_READ_ALOUD_BUSY_MS", "400");
+    qputenv("QBAI_FAKE_HANG_MS", "3000");
+    check(session.start(QStringLiteral("This one hangs in the driver."), 0, q, &e), QStringLiteral("(a reading that hangs)"), e);
+    QTest::qWait(300);
+    session.stop();
+    qunsetenv("QBAI_FAKE_HANG_MS");
+    r = readText(session, QStringLiteral("One short sentence."), q, 10000);
+    check(!r.ok && r.error.contains(QLatin1String("still busy")), QStringLiteral("item 207: the same model while an earlier reading hangs in it: told, not waited for without end"), r.error);
+    r = readText(session, QStringLiteral("One short sentence."), small, 10000);
+    check(r.ok, QStringLiteral("... another model reads meanwhile"), r.error);
+    QTest::qWait(3000);
+    r = readText(session, QStringLiteral("One short sentence."), q, 10000);
+    check(r.ok, QStringLiteral("... and when the engine came back, that model reads again"), r.error);
+    qunsetenv("QB_READ_ALOUD_BUSY_MS");
+
+    std::printf("== the voices' order and loudness (items 204, 205)\n");
+    QFile catalogFile(g_source + QStringLiteral("/resources/ai/models.json"));
+    check(catalogFile.open(QIODevice::ReadOnly), QStringLiteral("(the program's catalog)"), catalogFile.fileName());
+    const ai::Catalog real = ai::Catalog::fromJson(catalogFile.readAll());
+    int six = 0, packs = 0;
+    QStringList bad;
+    for (const ai::CatalogModel &m : real.models) {
+        const bool pack = m.is(QStringLiteral("voicepack")) || m.is(QStringLiteral("stylepack"));
+        if (!isSmallVoice(&m) && !pack)
+            continue;
+        (pack ? packs : six) += 1;
+        bool fine = m.voices.size() == 6 && m.gains.size() == 6 && QSet<QString>(m.voices.cbegin(), m.voices.cend()).size() == 6;
+        for (double g : m.gains)
+            fine = fine && g >= -12 && g <= 12;
+        if (pack) // (a pack's clips: its female voices are Female 1 to 3, its male voices Male 1 to 3)
+            for (int i = 0; i < 6; ++i)
+                fine = fine && m.voices.value(i).startsWith(i < 3 ? QLatin1String("female") : QLatin1String("male"));
+        if (!fine)
+            bad << m.id;
+    }
+    check(six == 8 && packs == 14 && bad.isEmpty(), QStringLiteral("every voice of Read Aloud has its place and its loudness (%1 small models, %2 packs)").arg(six).arg(packs), bad.join(QLatin1Char(' ')));
+    ai::CatalogModel pack;
+    pack.voices = QStringList{"female3", "female2", "female1", "male1", "male3", "male2"};
+    pack.gains = QList<double>{1.5, -2, 0, 0, 0, 3};
+    check(packVoiceName(&pack, QStringLiteral("female1")) == QLatin1String("female3") && packVoiceName(&pack, QStringLiteral("male3")) == QLatin1String("male2")
+              && packVoiceName(nullptr, QStringLiteral("male3")) == QLatin1String("male3") && qFuzzyCompare(voiceGain(&pack, QStringLiteral("female1")), 1.5)
+              && qFuzzyCompare(voiceGain(&pack, QStringLiteral("male3")), 3.0) && voiceGain(nullptr, QStringLiteral("male3")) == 0.0,
+          QStringLiteral("Female 1 is the first of a pack's list, with its own loudness; without a list the voice keeps its name"));
+    QVector<float> pcm(2400);
+    for (int i = 0; i < pcm.size(); ++i)
+        pcm[i] = 0.1f * float(std::sin(i * 0.2));
+    QVector<float> loud = pcm, much = pcm, same = pcm;
+    readaloud::audio::gain(loud, 6.0);
+    readaloud::audio::gain(much, 30.0);
+    readaloud::audio::gain(same, 0.0);
+    float top = 0, most = 0;
+    for (int i = 0; i < pcm.size(); ++i) {
+        top = qMax(top, std::abs(loud[i]));
+        most = qMax(most, std::abs(much[i]));
+    }
+    check(qAbs(top - 0.1995f) < 0.004f && same == pcm && most <= 1.0f && most > 0.8f, QStringLiteral("louder by 6 dB is twice the sound, and no sample goes over the limit"),
+          QStringLiteral("%1 %2").arg(top).arg(most));
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -287,6 +409,7 @@ int main(int argc, char **argv)
         check(!r.ok && r.error.contains(QLatin1String("damaged")) && r.error.contains(QLatin1String("other model")) && r.error.size() > 40,
               QStringLiteral("KOKORO-7: when both loads fail the error tells both reasons"), r.error);
     }
+    readingAndSpeedTest(session, s);
     std::printf("%d failure(s)\n", failures);
     return failures;
 }

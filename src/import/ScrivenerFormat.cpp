@@ -3137,7 +3137,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
             if (p->scrivenerBinderTold != stampNow) {
                 p->scrivenerBinderTold = stampNow;
                 emit p->conflictKept(QString(),
-                                     QObject::tr("the binder of the Scrivener project: %n document(s) were added to it "
+                                     QObject::tr("the binder of the Scrivener project: %n document(s) (was|were) added to it "
                                                  "elsewhere while it was open here. It was not replaced, so they are kept; "
                                                  "close the project and open it again to see them with your changes",
                                                  nullptr, int(addedElsewhere.size())),

@@ -144,14 +144,14 @@
         <translation>Quitter «&#xa0;%1&#xa0;»&#xa0;? La copie sur cet appareil reste comme un projet à part, qui ne suit plus l&apos;hôte. Les modifications pas encore envoyées sont conservées comme brouillons de récupération.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>%n autre appareil est connecté en ce moment.</numerusform>
             <numerusform>%n autres appareils sont connectés en ce moment.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n modification n&apos;est pas encore confirmée.</numerusform>
             <numerusform>%n modifications ne sont pas encore confirmées.</numerusform>
@@ -1296,7 +1296,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>La sauvegarde est incomplète&#xa0;: %n fichier n&apos;a pas pu être lu et manque dans la sauvegarde&#xa0;: %1. Les sauvegardes plus anciennes ont été conservées.</numerusform>
             <numerusform>La sauvegarde est incomplète&#xa0;: %n fichiers n&apos;ont pas pu être lus et manquent dans la sauvegarde&#xa0;: %1. Les sauvegardes plus anciennes ont été conservées.</numerusform>
@@ -1902,7 +1902,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
         <translation>Le journal et les fichiers de cet enregistrement n&apos;ont pas pu être tous écartés&#xa0;; ce qui reste a été laissé dans le dossier du projet (le journal, et les fichiers dont le nom se termine par .qbstage).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>%n fichier de cet enregistrement a été déplacé dans&#xa0;:
@@ -2058,35 +2058,35 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
         <translation>les champs ou les couleurs des catégories diffèrent</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Libellé «&#xa0;%1&#xa0;» conservé&#xa0;: %n document l&apos;utilise.</numerusform>
             <numerusform>Libellé «&#xa0;%1&#xa0;» conservé&#xa0;: %n documents l&apos;utilisent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Statut «&#xa0;%1&#xa0;» conservé&#xa0;: %n document l&apos;utilise.</numerusform>
             <numerusform>Statut «&#xa0;%1&#xa0;» conservé&#xa0;: %n documents l&apos;utilisent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Type de section «&#xa0;%1&#xa0;» conservé&#xa0;: %n document l&apos;utilise.</numerusform>
             <numerusform>Type de section «&#xa0;%1&#xa0;» conservé&#xa0;: %n documents l&apos;utilisent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>Métadonnée personnalisée «&#xa0;%1&#xa0;» conservée&#xa0;: %n document y a une valeur.</numerusform>
             <numerusform>Métadonnée personnalisée «&#xa0;%1&#xa0;» conservée&#xa0;: %n documents y ont une valeur.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Mot-clé «&#xa0;%1&#xa0;» conservé&#xa0;: %n document l&apos;utilise.</numerusform>
             <numerusform>Mot-clé «&#xa0;%1&#xa0;» conservé&#xa0;: %n documents l&apos;utilisent.</numerusform>
@@ -2408,7 +2408,7 @@ Elle est conservée dans %3, et la prochaine sauvegarde la mettra en place.</tra
         <translation>Instantané</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>le classeur du projet Scrivener&#xa0;: %n document y a été ajouté ailleurs pendant qu&apos;il était ouvert ici. Le classeur n&apos;a pas été remplacé, ce document est donc conservé&#xa0;; fermez le projet et rouvrez-le pour le voir avec vos modifications</numerusform>
             <numerusform>le classeur du projet Scrivener&#xa0;: %n documents y ont été ajoutés ailleurs pendant qu&apos;il était ouvert ici. Le classeur n&apos;a pas été remplacé, ces documents sont donc conservés&#xa0;; fermez le projet et rouvrez-le pour les voir avec vos modifications</numerusform>
@@ -12750,7 +12750,7 @@ Il s&apos;affiche vide et ne peut pas être modifié, afin que le fichier ne soi
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>Leur instantané disparaît avec eux.</numerusform>
             <numerusform>Leurs %Ln instantanés disparaissent avec eux.</numerusform>
@@ -12971,7 +12971,7 @@ Il en existe une copie du %2, la dernière fois que le projet s&apos;est ouvert.
         <translation>Le projet a été ouvert à partir de la copie de son fichier de projet. Le fichier endommagé est conservé sous le nom %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>%n document écrit après cette copie se trouve dans le dossier «&#xa0;%1&#xa0;» de la recherche.</numerusform>
             <numerusform>%n documents écrits après cette copie se trouvent dans le dossier «&#xa0;%1&#xa0;» de la recherche.</numerusform>
@@ -13087,7 +13087,7 @@ Ouvrez-la dans un traitement de texte, ou réparez le document (Revenir à un in
         <translation>Sauvegarde</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13298,7 +13298,7 @@ Réparez-les d&apos;abord (Revenir à un instantané dans l&apos;inspecteur, ou 
         <translation>Sauvegarder vers</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n ancienne sauvegarde n&apos;a pas pu être supprimée et reste dans le dossier de sauvegarde&#xa0;:
@@ -13424,7 +13424,7 @@ Idéalement sur un autre lecteur (une clé USB, un deuxième disque, un dossier 
         <translation>Déplacer les anciennes sauvegardes</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14407,7 +14407,7 @@ Le fichier appartient peut-être à un autre projet, ou Compiler omet ce que con
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Écrit&#xa0;: %1
 
@@ -14420,7 +14420,7 @@ Le fichier appartient peut-être à un autre projet, ou Compiler omet ce que con
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Écrit&#xa0;: %1
 
@@ -15055,7 +15055,7 @@ Aucun élément du même type n&apos;existe pour&#xa0;: %1. Leurs paragraphes de
         <translation>Les paramètres du projet sont identiques à ceux du fichier. Rien n&apos;a été modifié.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>%n section des paramètres du projet a été modifiée.</numerusform>
             <numerusform>%n sections des paramètres du projet ont été modifiées.</numerusform>
@@ -15697,7 +15697,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
         <translation>Fermer et arrêter l&apos;hébergement</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>%n autre appareil travaille sur «&#xa0;%1&#xa0;» par l&apos;intermédiaire de cet appareil. La fermeture de la dernière fenêtre arrête l&apos;hébergement&#xa0;: il ne pourra pas modifier le projet tant qu&apos;il ne sera pas de nouveau hébergé. Activez «&#xa0;Continuer l&apos;hébergement à la fermeture de la dernière fenêtre&#xa0;» dans Fichier &gt; Options &gt; Live Sync pour poursuivre l&apos;hébergement.</numerusform>
             <numerusform>%n autres appareils travaillent sur «&#xa0;%1&#xa0;» par l&apos;intermédiaire de cet appareil. La fermeture de la dernière fenêtre arrête l&apos;hébergement&#xa0;: ils ne pourront pas modifier le projet tant qu&apos;il ne sera pas de nouveau hébergé. Activez «&#xa0;Continuer l&apos;hébergement à la fermeture de la dernière fenêtre&#xa0;» dans Fichier &gt; Options &gt; Live Sync pour poursuivre l&apos;hébergement.</numerusform>
@@ -15819,7 +15819,7 @@ Un instantané peut être comparé au texte dans l&apos;onglet Instantanés de l
         <translation>Supprimer l&apos;icône</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>%n document utilise cette icône&#xa0;; il retrouve son icône standard.</numerusform>
             <numerusform>%n documents utilisent cette icône&#xa0;; ils retrouvent leur icône standard.</numerusform>
@@ -18002,7 +18002,7 @@ Elle est affichée dans la mesure où elle a pu être lue, et elle ne peut pas �
         <translation>Autre</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n objet appartient aux catégories que vous avez retirées. Le supprimer aussi&#xa0;? (Non&#xa0;: rien n&apos;est modifié.)</numerusform>
             <numerusform>%n objets appartiennent aux catégories que vous avez retirées. Les supprimer aussi&#xa0;? (Non&#xa0;: rien n&apos;est modifié.)</numerusform>
@@ -20947,14 +20947,14 @@ Non écrits&#xa0;:
         <translation>%1 n&apos;est pas un fichier de projet de %2 (il contient «&#xa0;%3&#xa0;»). Il n&apos;a pas été ouvert et n&apos;est pas modifié.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%n élément imbriqué à plus de %1 niveaux a été remonté à ce niveau.</numerusform>
             <numerusform>%n éléments imbriqués à plus de %1 niveaux ont été remontés à ce niveau.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>%n élément avait le même identifiant qu&apos;un autre élément et en a reçu un nouveau (chacun conserve une copie du texte qu&apos;ils partageaient)&#xa0;; vérifiez-le.</numerusform>
             <numerusform>%n éléments avaient le même identifiant qu&apos;un autre élément et en ont reçu un nouveau (chacun conserve une copie du texte qu&apos;ils partageaient)&#xa0;; vérifiez-les.</numerusform>
@@ -25019,7 +25019,7 @@ Le texte que vous écrivez est rassemblé ci-dessous.</translation>
         <translation>Supprimer les lignes conservées</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>%Ln fichier n&apos;a pas pu être supprimé et se trouve toujours sur cet appareil :</numerusform>
             <numerusform>%Ln fichiers n&apos;ont pas pu être supprimés et se trouvent toujours sur cet appareil :</numerusform>

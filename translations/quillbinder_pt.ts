@@ -144,14 +144,14 @@
         <translation>Sair de &quot;%1&quot;? A cópia neste dispositivo continua como um projeto independente, que não acompanha mais o anfitrião. As alterações ainda não enviadas são mantidas como rascunhos de recuperação.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>%n outro dispositivo está conectado agora.</numerusform>
             <numerusform>%n outros dispositivos estão conectados agora.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n alteração ainda não foi confirmada.</numerusform>
             <numerusform>%n alterações ainda não foram confirmadas.</numerusform>
@@ -1296,7 +1296,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 Ele está guardado em %3, e o próximo backup o colocará no lugar.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>O backup está incompleto: %n arquivo não pôde ser lido e está faltando nele: %1. Os backups mais antigos foram mantidos.</numerusform>
             <numerusform>O backup está incompleto: %n arquivos não puderam ser lidos e estão faltando nele: %1. Os backups mais antigos foram mantidos.</numerusform>
@@ -2318,7 +2318,7 @@ Ele está guardado em %3, e o próximo backup o colocará no lugar.</translation
         <translation>O registro e os arquivos daquele salvamento não puderam ser todos movidos para o lado; o que restou ficou na pasta do projeto (o registro e os arquivos cujos nomes terminam em .qbstage).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>%n arquivo daquele salvamento foi movido para:
@@ -2474,35 +2474,35 @@ Ele está guardado em %3, e o próximo backup o colocará no lugar.</translation
         <translation>os campos ou as cores das categorias são diferentes</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Etiqueta “%1” mantida: %n documento a tem.</numerusform>
             <numerusform>Etiqueta “%1” mantida: %n documentos a têm.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Status “%1” mantido: %n documento o tem.</numerusform>
             <numerusform>Status “%1” mantido: %n documentos o têm.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Tipo de seção “%1” mantido: %n documento o tem.</numerusform>
             <numerusform>Tipo de seção “%1” mantido: %n documentos o têm.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>Metadado personalizado “%1” mantido: %n documento tem um valor nele.</numerusform>
             <numerusform>Metadado personalizado “%1” mantido: %n documentos têm um valor nele.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Palavra-chave “%1” mantida: %n documento a tem.</numerusform>
             <numerusform>Palavra-chave “%1” mantida: %n documentos a têm.</numerusform>
@@ -2824,7 +2824,7 @@ Ele está guardado em %3, e o próximo backup o colocará no lugar.</translation
         <translation>Instantâneo</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>o fichário do projeto do Scrivener: %n documento foi adicionado a ele em outro lugar enquanto estava aberto aqui. Ele não foi substituído, por isso o documento foi mantido; feche o projeto e abra-o de novo para vê-lo com suas alterações</numerusform>
             <numerusform>o fichário do projeto do Scrivener: %n documentos foram adicionados a ele em outro lugar enquanto estava aberto aqui. Ele não foi substituído, por isso os documentos foram mantidos; feche o projeto e abra-o de novo para vê-los com suas alterações</numerusform>
@@ -12750,7 +12750,7 @@ Ele é mostrado vazio e não pode ser editado, para que o arquivo não seja sobr
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>Seu %Ln instantâneo vai junto.</numerusform>
             <numerusform>Seus %Ln instantâneos vão junto.</numerusform>
@@ -12971,7 +12971,7 @@ Há uma cópia dele de %2, da última vez que o projeto foi aberto. Usar essa c�
         <translation>O projeto foi aberto a partir da cópia do arquivo do projeto. O arquivo danificado foi mantido como %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>%n documento escrito depois dessa cópia está na pasta “%1” de Pesquisa.</numerusform>
             <numerusform>%n documentos escritos depois dessa cópia estão na pasta “%1” de Pesquisa.</numerusform>
@@ -13087,7 +13087,7 @@ Abra-o em um processador de texto ou repare o documento (Reverter a um instantâ
         <translation>Backup</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13298,7 +13298,7 @@ Repare-os primeiro (Reverter a um instantâneo no inspetor, ou repare o arquivo 
         <translation>Fazer backup em</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n backup mais antigo não pôde ser excluído e continua na pasta de backup:
@@ -13424,7 +13424,7 @@ O melhor é em outro disco (um pen drive, um segundo disco, uma pasta que seu pr
         <translation>Mover backups antigos</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14407,7 +14407,7 @@ O arquivo pode pertencer a outro projeto, ou a compilação omite o que o arquiv
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Gravado: %1
 
@@ -14420,7 +14420,7 @@ O arquivo pode pertencer a outro projeto, ou a compilação omite o que o arquiv
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Gravado: %1
 
@@ -15055,7 +15055,7 @@ Não existe elemento do mesmo tipo para: %1. Os parágrafos deles viram texto ge
         <translation>As configurações do projeto são as mesmas do arquivo. Nada foi alterado.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>%n seção das configurações do projeto foi alterada.</numerusform>
             <numerusform>%n seções das configurações do projeto foram alteradas.</numerusform>
@@ -15697,7 +15697,7 @@ Um instantâneo pode ser comparado com o texto na aba Instantâneos do inspetor.
         <translation>Fechar e parar de hospedar</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>%n outro dispositivo está trabalhando em &quot;%1&quot; por meio deste dispositivo. Fechar a última janela encerra a hospedagem: ele não poderá alterar o projeto até que ele seja hospedado de novo. Ative &quot;Continuar hospedando quando a última janela for fechada&quot; em Arquivo &gt; Opções &gt; Live Sync para continuar hospedando.</numerusform>
             <numerusform>%n outros dispositivos estão trabalhando em &quot;%1&quot; por meio deste dispositivo. Fechar a última janela encerra a hospedagem: eles não poderão alterar o projeto até que ele seja hospedado de novo. Ative &quot;Continuar hospedando quando a última janela for fechada&quot; em Arquivo &gt; Opções &gt; Live Sync para continuar hospedando.</numerusform>
@@ -15819,7 +15819,7 @@ Um instantâneo pode ser comparado com o texto na aba Instantâneos do inspetor.
         <translation>Excluir ícone</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>%n documento usa este ícone; ele recebe de volta o ícone padrão.</numerusform>
             <numerusform>%n documentos usam este ícone; eles recebem de volta o ícone padrão.</numerusform>
@@ -18002,7 +18002,7 @@ Ele é mostrado até onde foi possível ler e não pode ser alterado, para que s
         <translation>Outro</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n objeto pertence às categorias que você removeu. Excluí-lo também? (Não: nada é alterado.)</numerusform>
             <numerusform>%n objetos pertencem às categorias que você removeu. Excluí-los também? (Não: nada é alterado.)</numerusform>
@@ -20947,14 +20947,14 @@ Não gravados:
         <translation>%1 não é um arquivo de projeto do %2 (ele contém &quot;%3&quot;). Não foi aberto e não foi alterado.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%n item aninhado em mais de %1 níveis foi movido para esse nível.</numerusform>
             <numerusform>%n itens aninhados em mais de %1 níveis foram movidos para esse nível.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>%n item tinha o mesmo id que outro item e recebeu um novo (cada um guarda uma cópia do texto que compartilhavam); verifique-o.</numerusform>
             <numerusform>%n itens tinham o mesmo id que outro item e receberam um novo (cada um guarda uma cópia do texto que compartilhavam); verifique-os.</numerusform>
@@ -25019,7 +25019,7 @@ O texto que você escreve é reunido abaixo.</translation>
         <translation>Excluir as linhas mantidas</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>%Ln arquivo não pôde ser excluído e ainda está neste dispositivo:</numerusform>
             <numerusform>%Ln arquivos não puderam ser excluídos e ainda estão neste dispositivo:</numerusform>

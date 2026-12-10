@@ -16,10 +16,13 @@
 #include <QDateTime>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QEventLoop>
 #include <QFileInfo>
+#include <QFrame>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPainter>
 #include <QProgressDialog>
 #include <QPointer>
 #include <QPushButton>
@@ -296,35 +299,148 @@ QSet<QString> secretKeysHere()
 }
 } // namespace
 
-// REST-5: the wait for the system's key store that the window thread makes (a key read when a project opens): after a few seconds this
+namespace {
+// 0.103.0 (item 211): the note while the system's key store is waited for, inside the program's own window. It is no window: the key
+// store's window (KWallet's, GNOME's) asks for a password meanwhile, and a window of Quillbinder's would come in front of it and take
+// the keyboard. While it is there nothing else of the program takes the mouse or the keyboard, as with a modal window.
+class KeyStoreNote : public QWidget {
+public:
+    KeyStoreNote(QWidget *host, QEventLoop *loop) : QWidget(host), m_loop(loop)
+    {
+        setObjectName(QStringLiteral("keyStoreWait"));
+        setAttribute(Qt::WA_StyledBackground, true);
+        setGeometry(host->rect());
+        auto *outer = new QVBoxLayout(this);
+        auto *box = new QFrame(this);
+        box->setObjectName(QStringLiteral("keyStoreWaitBox"));
+        box->setFrameShape(QFrame::StyledPanel);
+        box->setAutoFillBackground(true);
+        box->setBackgroundRole(QPalette::Window);
+        box->setMaximumWidth(460);
+        auto *lay = new QVBoxLayout(box);
+        auto *title = new QLabel(say("Waiting for the key store"), box);
+        QFont f = title->font();
+        f.setBold(true);
+        title->setFont(f);
+        lay->addWidget(title);
+        auto *text = new QLabel(say("Quillbinder is waiting for the system's key store (%1). It may be asking for the password of your "
+                                    "wallet or keyring in a window of its own.")
+                                    .arg(crypto::KeyStore::at(crypto::KeyStore::Place::System).name()),
+                                box);
+        text->setWordWrap(true);
+        lay->addWidget(text);
+        auto *row = new QHBoxLayout;
+        row->addStretch(1);
+        auto *stop = new QPushButton(say("Stop waiting"), box);
+        stop->setObjectName(QStringLiteral("keyStoreWaitStop"));
+        stop->setAutoDefault(false);
+        row->addWidget(stop);
+        lay->addLayout(row);
+        outer->addStretch(1);
+        auto *middle = new QHBoxLayout;
+        middle->addStretch(1);
+        middle->addWidget(box, 4);
+        middle->addStretch(1);
+        outer->addLayout(middle);
+        outer->addStretch(1);
+        connect(stop, &QPushButton::clicked, this, [this] {
+            stopped = true;
+            m_loop->quit();
+        });
+        m_focusBefore = host->focusWidget();
+        show();
+        raise();
+        stop->setFocus(); // (the focus inside this window; the window itself is not brought to the front)
+        qApp->installEventFilter(this);
+    }
+    ~KeyStoreNote() override
+    {
+        qApp->removeEventFilter(this);
+        if (m_focusBefore)
+            m_focusBefore->setFocus();
+    }
+    bool stopped = false;
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        QColor c = palette().color(QPalette::Window);
+        c.setAlpha(170);
+        p.fillRect(rect(), c);
+    }
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        auto *w = qobject_cast<QWidget *>(o);
+        switch (e->type()) {
+        case QEvent::Resize:
+            if (w && w == parentWidget())
+                setGeometry(parentWidget()->rect());
+            return false;
+        case QEvent::Close:
+            if (w && w->isWindow()) { // (a window stays until the wait is over)
+                e->ignore();
+                return true;
+            }
+            return false;
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonRelease:
+        case QEvent::MouseButtonDblClick:
+        case QEvent::Wheel:
+        case QEvent::KeyPress:
+        case QEvent::KeyRelease:
+        case QEvent::Shortcut:
+        case QEvent::ShortcutOverride:
+        case QEvent::ContextMenu:
+        case QEvent::TouchBegin:
+        case QEvent::TouchUpdate:
+        case QEvent::TouchEnd:
+        case QEvent::DragEnter:
+        case QEvent::Drop:
+            // (a QWindow hands its events on to the widgets: they are looked at there)
+            return w && w != this && !isAncestorOf(w);
+        default:
+            return false;
+        }
+    }
+
+private:
+    QEventLoop *m_loop;
+    QPointer<QWidget> m_focusBefore;
+};
+} // namespace
+
+// REST-5: the wait for the system's key store that the window thread makes (a key read when a project opens): after a moment this
 // note comes with "Stop waiting"; the writer's wallet prompt may take as long as it takes, the writer ends the wait. True: stopped.
 bool waitForKeyStore(const std::function<bool()> &finished)
 {
-    QWidget *parent = QApplication::activeWindow();
-    QDialog dlg(parent);
-    dlg.setObjectName(QStringLiteral("keyStoreWait"));
-    dlg.setWindowTitle(say("Waiting for the key store"));
-    auto *lay = new QVBoxLayout(&dlg);
-    auto *text = new QLabel(say("Quillbinder is waiting for the system's key store (%1). It may be asking for the password of your "
-                                "wallet or keyring in a window of its own.")
-                                .arg(crypto::KeyStore::system().name()),
-                            &dlg);
-    text->setWordWrap(true);
-    lay->addWidget(text);
-    auto *buttons = new QDialogButtonBox(&dlg);
-    QPushButton *stop = buttons->addButton(say("Stop waiting"), QDialogButtonBox::RejectRole);
-    stop->setObjectName(QStringLiteral("keyStoreWaitStop"));
-    lay->addWidget(buttons);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    QTimer poll(&dlg);
+    QWidget *host = QApplication::activeModalWidget();
+    if (!host)
+        host = QApplication::activeWindow();
+    if (!host || !host->isVisible()) {
+        host = nullptr; // (the key store's window has the keyboard: the program's own window, if it shows one)
+        for (QWidget *w : QApplication::topLevelWidgets())
+            if (w->isVisible() && w->isWindow() && w->windowType() != Qt::Popup && w->windowType() != Qt::ToolTip && w->windowType() != Qt::SplashScreen
+                && (!host || w->width() * w->height() > host->width() * host->height()))
+                host = w;
+    }
+    QEventLoop loop;
+    QTimer poll;
     poll.setInterval(40);
-    QObject::connect(&poll, &QTimer::timeout, &dlg, [&] {
+    QObject::connect(&poll, &QTimer::timeout, &loop, [&] {
         if (finished())
-            dlg.accept();
+            loop.quit();
     });
     poll.start();
-    dlg.setMinimumWidth(420);
-    return dlg.exec() == QDialog::Rejected && !finished();
+    if (!host || host->width() < 200 || host->height() < 120) { // no window of the program's yet: nothing to stop it with
+        loop.exec();
+        return !finished();
+    }
+    QPointer<KeyStoreNote> note = new KeyStoreNote(host, &loop);
+    loop.exec();
+    const bool stopped = note && note->stopped;
+    delete note.data();
+    return stopped && !finished();
 }
 
 void connectWindow(MainWindow *window)

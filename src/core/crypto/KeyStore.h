@@ -17,6 +17,7 @@
 // password); meanwhile the program's windows are drawn, but take no input.
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 #include <atomic>
 #include <functional>
 #include <memory>
@@ -72,6 +73,19 @@ public:
     using WaitHandler = std::function<bool(const std::function<bool()> &finished)>;
     static void setWaitHandler(WaitHandler handler);
     static WaitHandler currentWaitHandler();
+
+    // ---- 0.103.0 (item 212): where this device keeps its secrets, by the writer's choice: the system's key store (with the Quillbinder
+    // wallet where a system has none), or the wallet alone, under a PIN of the writer's. Kept in the program's settings; System until the
+    // writer chose.
+    enum class Place { System, Pin };
+    static Place place();
+    static bool placeChosen();         // the writer chose, either way
+    static void setPlace(Place place); // the setting alone: what is kept is moved by moveSecrets()
+    // the two places themselves, whatever is chosen
+    static KeyStore &at(Place place);
+    // Copies `entries` (those that are there) from one store to the other, and reads each one back: all of them, or none (what was copied
+    // before a failure is taken out again) and false with *error. Nothing is removed from `from`; *moved gets the names that were copied.
+    static bool moveSecrets(KeyStore &from, KeyStore &to, const QStringList &entries, QStringList *moved, QString *error = nullptr);
 
     // the service name entries are kept under ("Quillbinder")
     static QString service();

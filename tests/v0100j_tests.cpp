@@ -695,13 +695,12 @@ int main(int argc, char **argv)
                                         QStringLiteral("Keyboard"), QStringLiteral("Sharing"), QStringLiteral("Backup"), QStringLiteral("Encryption"), QStringLiteral("Live Sync"),
                                         QStringLiteral("Read Aloud"), QStringLiteral("Extras")}),
                   QStringLiteral("%1: the icon row has twelve points, Read Aloud its own before Extras").arg(where), names.join(QLatin1String(", ")));
-            check(icons->iconSize().width() < 32 && icons->gridSize().width() < 98, QStringLiteral("%1: the icons and cells are smaller than before (32 px, 98 x 62)").arg(where),
-                  QStringLiteral("%1, %2").arg(icons->iconSize().width()).arg(icons->gridSize().width()));
+            check(icons->iconSize().width() < 32, QStringLiteral("%1: the icons are smaller than before (32 px)").arg(where), QString::number(icons->iconSize().width()));
             QFontMetrics fm(icons->font());
             bool fits = true;
             QString wide;
             for (int i = 0; i < icons->count(); ++i)
-                if (fm.horizontalAdvance(icons->item(i)->text()) > icons->gridSize().width() - 8) {
+                if (fm.horizontalAdvance(icons->item(i)->text()) > icons->item(i)->sizeHint().width() - 8) {
                     fits = false;
                     wide = icons->item(i)->text();
                 }
@@ -709,7 +708,16 @@ int main(int argc, char **argv)
             const QRect screen = QGuiApplication::primaryScreen()->availableGeometry();
             check(icons->minimumWidth() <= 700 && od.minimumSizeHint().width() <= 900 && od.minimumSizeHint().width() <= screen.width(),
                   QStringLiteral("%1: the row needs at most 700 px (it scrolls beyond), the window %2 px (the screen has %3)").arg(where).arg(od.minimumSizeHint().width()).arg(screen.width()));
-            check(icons->horizontalScrollBarPolicy() == Qt::ScrollBarAsNeeded, QStringLiteral("%1: a row wider than the window scrolls").arg(where));
+            // 0.103.0 (item 209): the whole row is seen, without a scroll bar; only a window that is too narrow even for small names scrolls it
+            check(!icons->horizontalScrollBar()->isVisible() && icons->visualItemRect(icons->item(icons->count() - 1)).right() <= icons->viewport()->width(),
+                  QStringLiteral("%1: all points are seen at once, without a scroll bar").arg(where),
+                  QStringLiteral("the last ends at %1 of %2").arg(icons->visualItemRect(icons->item(icons->count() - 1)).right()).arg(icons->viewport()->width()));
+            od.resize(qMax(400, od.minimumSizeHint().width()), 600);
+            settle(200);
+            check(icons->horizontalScrollBarPolicy() == Qt::ScrollBarAsNeeded || icons->visualItemRect(icons->item(icons->count() - 1)).right() <= icons->viewport()->width(),
+                  QStringLiteral("%1: in a narrow window the row fits or scrolls").arg(where));
+            od.resize(1080, 760);
+            settle(200);
             const QStringList general = od.pageNames(OptionsDialog::SGeneral);
             check(!general.contains(QStringLiteral("Read Aloud")) && od.pageNames(OptionsDialog::SReadAloud) == QStringList({QStringLiteral("Voice"), QStringLiteral("Pronunciation")}),
                   QStringLiteral("%1: Read Aloud is no page of General; its point has Voice and Pronunciation").arg(where), od.pageNames(OptionsDialog::SReadAloud).join(QLatin1Char(',')));

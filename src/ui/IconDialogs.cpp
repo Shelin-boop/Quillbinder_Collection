@@ -218,7 +218,7 @@ ManageIconsDialog::ManageIconsDialog(Project *project, QWidget *parent) : QDialo
             if (b->icon == QStringLiteral("custom:") + name)
                 ++users;
         if (users && ask::question(this, tr("Delete Icon"),
-                                           tr("%n document(s) use this icon; they get their standard icon back.", nullptr, users), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete Icon"))
+                                           tr("%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.", nullptr, users), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete Icon"))
                          != QMessageBox::Yes)
             return;
         for (BinderItem *b : m_project->allItems())

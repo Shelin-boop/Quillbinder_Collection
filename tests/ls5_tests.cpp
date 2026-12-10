@@ -453,8 +453,9 @@ static std::unique_ptr<Dev> makeDev(const QString &tmp, const QString &name, boo
     return d;
 }
 
-// (0.102.0) Live Sync is switched on, but a start of the program cannot start it (a key store whose password was not given; here an
-// address that is not this machine's): the next start tries again, until it is switched off by hand
+// Live Sync is switched on. 0.103.0 (item 212): the start of the program starts nothing and asks nothing: Live Sync waits until it is
+// used. A start that fails then (a key store whose password was not given; here an address that is not this machine's) leaves it
+// waiting, until it is switched off by hand.
 static void testSwitchStays(const QString &tmp)
 {
     const bool was = livesync::prefEnabled();
@@ -470,11 +471,35 @@ static void testSwitchStays(const QString &tmp)
     livesync::ServiceControl ctl(&svc);
     livesync::setPrefEnabled(true);
     ctl.startIfEnabled();
-    check(!svc.isRunning() && !livesync::prefEnabled() && livesync::prefTryAgain(), QStringLiteral("a start of Live Sync that fails is tried again at the next start of the program"));
-    ctl.startIfEnabled();
-    check(!svc.isRunning() && livesync::prefTryAgain(), QStringLiteral("... and at the one after it"));
+    check(!svc.isRunning() && ctl.waiting() && ctl.enabled() && ctl.unavailableReason().isEmpty(),
+          QStringLiteral("item 212: the program's start starts no service: Live Sync is on and waits"));
+    for (int i = 0; i < 2; ++i)
+        check(!ctl.wake() && !svc.isRunning() && ctl.waiting() && livesync::prefEnabled() && !ctl.unavailableReason().isEmpty(),
+              QStringLiteral("... a start that fails when it is used leaves it waiting, switched on, with the reason (%1)").arg(i + 1), ctl.unavailableReason());
     ctl.setEnabled(false);
-    check(!livesync::prefEnabled() && !livesync::prefTryAgain(), QStringLiteral("... until Live Sync is switched off by hand"));
+    check(!livesync::prefEnabled() && !ctl.waiting() && !ctl.enabled() && !ctl.wake(), QStringLiteral("... until Live Sync is switched off by hand"));
+    // the setting of a version before 0.103.0 whose last start failed: switched on
+    livesync::setPrefTryAgain(true);
+    ctl.startIfEnabled();
+    check(livesync::prefEnabled() && !livesync::prefTryAgain() && ctl.waiting(), QStringLiteral("... an older version's \"try again\" counts as switched on"));
+    ctl.setEnabled(false);
+    {
+        Service::Config good = cfg;
+        good.dir = tmp + "/stays2";
+        good.address = QHostAddress(QHostAddress::LocalHost);
+        good.port = 0;
+        Service svc2(good);
+        livesync::ServiceControl ctl2(&svc2);
+        livesync::setPrefEnabled(true);
+        ctl2.startIfEnabled();
+        check(ctl2.waiting() && !svc2.isRunning(), QStringLiteral("item 212: Live Sync waits ..."));
+        int changes = 0;
+        QObject::connect(&ctl2, &livesync::LiveSyncControl::enabledChanged, [&] { ++changes; });
+        check(ctl2.wake() && svc2.isRunning() && !ctl2.waiting() && ctl2.enabled() && changes > 0, QStringLiteral("... and starts when it is used"), ctl2.unavailableReason());
+        check(ctl2.wake(), QStringLiteral("... once"));
+        ctl2.setEnabled(false);
+        check(!svc2.isRunning(), QStringLiteral("... and ends when it is switched off"));
+    }
     livesync::setPrefEnabled(was);
 }
 
@@ -717,6 +742,130 @@ static void testServices(const QString &tmp)
     cw.client.reset();
     hw.project.reset();
     hw.client.reset();
+}
+
+// ---------------------------------------------------------------- 6a. inviting while pairing, and asking to join (0.103.0, items 213, 214)
+
+static QString roleOf(Dev &host, const QString &uuid, const Dev &guest)
+{
+    RegistryEntry e;
+    return host.svc->registry()->find(uuid, &e) ? e.access.value(guest.deviceId()).toString() : QStringLiteral("(not shared)");
+}
+
+static void testAsking(const QString &tmp)
+{
+    std::printf("== a device is invited while it is paired; a paired device asks to join (items 213, 214)\n");
+    if (!net::DeviceIdentity::available() || !net::TlsLink::available()) {
+        check(true, QStringLiteral("(this build has no Botan TLS: skipped)"));
+        return;
+    }
+    auto H = makeDev(tmp, "AskHost");
+    auto C = makeDev(tmp, "AskGuest");
+    QString err;
+    Made m1 = makeProject(tmp + "/ask1", "First"), m2 = makeProject(tmp + "/ask2", "Second secret title"), m3 = makeProject(tmp + "/ask3", "Third");
+    const QString u1 = H->svc->shareProject(m1.folder, &err);
+    check(!u1.isEmpty(), QStringLiteral("(the host shares a project)"), err);
+    check(!C->svc->askToJoin(H->deviceId(), &err) && !err.isEmpty(), QStringLiteral("item 214: a device that is not paired cannot be asked"), err);
+
+    // item 213: the invitation while pairing
+    H->svc->setPairingAccess(QStringLiteral("no such project"), Role::Editor);
+    H->svc->setPairingAccess(u1, Role::Reader);
+    check(pair(*H, *C), QStringLiteral("(the two devices pair)"));
+    check(waitFor([&] { return roleOf(*H, u1, *C) == QLatin1String("reader"); }, 3000), QStringLiteral("item 213: the device that was paired by the invitation gets into that project, as a reader"), roleOf(*H, u1, *C));
+    auto D = makeDev(tmp, "AskThird");
+    check(pair(*H, *D) && roleOf(*H, u1, *D).isEmpty(), QStringLiteral("... and the next device that is paired does not"), roleOf(*H, u1, *D));
+
+    const QString u2 = H->svc->shareProject(m2.folder, &err);
+    C->svc->setPeerAddress(H->deviceId(), "127.0.0.1", H->svc->port());
+    D->svc->setPeerAddress(H->deviceId(), "127.0.0.1", H->svc->port());
+    C->svc->fetchRemoteProjects();
+    check(waitFor([&] { return C->svc->remoteHosts().size() == 1 && C->svc->remoteProjects().size() == 1; }, 8000), QStringLiteral("the guest sees the host and the project it may join"));
+    check(C->svc->remoteHosts().value(0).deviceId == H->deviceId() && C->svc->remoteProjects().value(0).uuid == u1, QStringLiteral("... by its name, and no other project of it"));
+    D->svc->fetchRemoteProjects();
+    check(waitFor([&] { return D->svc->remoteHosts().size() == 1; }, 8000) && D->svc->remoteProjects().isEmpty(), QStringLiteral("a paired device without any access sees the host's name, and no title"));
+
+    QStringList asked, ended, answers;
+    QObject ctx;
+    QObject::connect(H->svc.get(), &Service::accessAsked, &ctx, [&](const QString &d, const QString &name, const QString &uuid) { asked << d + QLatin1Char('|') + name + QLatin1Char('|') + uuid; });
+    QObject::connect(H->svc.get(), &Service::accessAskEnded, &ctx, [&](const QString &d, bool joined) { ended << d + QLatin1Char('|') + (joined ? "1" : "0"); });
+    QObject::connect(C->svc.get(), &Service::joinAskFinished, &ctx, [&](bool ok, const QString &d, const QString &uuid, const QString &f) {
+        answers << QStringLiteral("%1|%2|%3|%4").arg(ok ? 1 : 0).arg(d, uuid, f);
+    });
+    auto last = [&] { return answers.isEmpty() ? QString() : answers.last(); };
+    auto offered = H->svc->projectsToOffer(C->deviceId());
+    check(offered.size() == 1 && offered.value(0).first == u2, QStringLiteral("item 214: the host's writer chooses from the projects the device has no access to"));
+
+    // asked, and let in
+    check(C->svc->askToJoin(H->deviceId(), &err) && C->svc->askingToJoin(), QStringLiteral("item 214: the paired device asks"), err);
+    check(!C->svc->askToJoin(H->deviceId(), &err) && !err.isEmpty(), QStringLiteral("... one question at a time"), err);
+    check(waitFor([&] { return asked.size() == 1; }, 8000) && asked.value(0) == C->deviceId() + QLatin1String("|AskGuest|"), QStringLiteral("... the host is asked, with the name it knows the device by"), asked.join(QLatin1Char(' ')));
+    check(answers.isEmpty() && roleOf(*H, u2, *C).isEmpty(), QStringLiteral("... and nothing is given before its writer answers"), last());
+    C->svc->fetchRemoteProjects();
+    QTest::qWait(600);
+    bool told = false;
+    for (const Service::RemoteProject &p : C->svc->remoteProjects())
+        told = told || p.uuid == u2 || p.title.contains(QLatin1String("secret"));
+    check(!told, QStringLiteral("... no title reaches the other device before that"));
+    H->svc->answerAccessAsk(C->deviceId(), u2, Role::Editor);
+    check(waitFor([&] { return !answers.isEmpty(); }, 8000) && last().startsWith(QLatin1String("1|") + H->deviceId() + QLatin1Char('|') + u2), QStringLiteral("Allow as Editor: the device is let in"), last());
+    check(roleOf(*H, u2, *C) == QLatin1String("editor") && ended == QStringList(C->deviceId() + QLatin1String("|1")), QStringLiteral("... with that access, and the question is over"), ended.join(QLatin1Char(' ')));
+    check(waitFor([&] { return C->svc->clientSession(u2) && C->svc->clientSession(u2)->state() == ClientSession::State::Ready; }, 25000), QStringLiteral("... and its copy is made"));
+
+    // nothing left to offer
+    answers.clear();
+    check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|NOTHING")) && asked.size() == 1,
+          QStringLiteral("item 214: a host with nothing more to share says so without asking its writer"), last());
+    // refused; a refused device is not asked about again at once
+    const QString u3 = H->svc->shareProject(m3.folder, &err);
+    answers.clear();
+    ended.clear();
+    check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return asked.size() == 2; }, 8000), QStringLiteral("(it asks for another project)"), err);
+    H->svc->answerAccessAsk(C->deviceId(), QString(), Role::None);
+    check(waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|REFUSED")) && roleOf(*H, u3, *C).isEmpty() && ended.value(0).endsWith(QLatin1String("|0")),
+          QStringLiteral("Refuse: the device is told, and has no access"), last());
+    answers.clear();
+    check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|REFUSED")) && asked.size() == 2,
+          QStringLiteral("... asked again at once, the host's writer is left alone"), last());
+    // taken back by the one who asks; and a device that is removed while it asks
+    asked.clear();
+    ended.clear();
+    QStringList third;
+    QObject::connect(D->svc.get(), &Service::joinAskFinished, &ctx, [&](bool ok, const QString &, const QString &, const QString &f) { third << QStringLiteral("%1|%2").arg(ok ? 1 : 0).arg(f); });
+    check(D->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return asked.size() == 1; }, 8000), QStringLiteral("(a third device asks)"), err);
+    D->svc->cancelAskToJoin();
+    check(waitFor([&] { return ended.size() == 1; }, 8000) && third.value(0) == QLatin1String("0|CANCELED") && !D->svc->askingToJoin(), QStringLiteral("item 214: the question is taken back: it ends on both sides"), third.join(QLatin1Char(' ')));
+    third.clear();
+    check(D->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return asked.size() == 2; }, 8000), QStringLiteral("(it asks again)"), err);
+    H->svc->removeDevice(D->deviceId());
+    H->svc->answerAccessAsk(D->deviceId(), u3, Role::Editor);
+    check(waitFor([&] { return !third.isEmpty(); }, 8000) && third.value(0).startsWith(QLatin1String("0|")) && roleOf(*H, u3, *D).isEmpty(),
+          QStringLiteral("a device whose pairing was removed meanwhile gets nothing, whatever is answered"), third.join(QLatin1Char(' ')));
+    third.clear();
+    asked.clear();
+    check(D->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return !third.isEmpty(); }, 10000) && third.value(0).startsWith(QLatin1String("0|")) && asked.isEmpty(),
+          QStringLiteral("... and cannot ask any more"), third.join(QLatin1Char(' ')));
+    // nobody answers (a host whose time the check moves)
+    auto S = makeDev(tmp, "AskSlow", false, true);
+    if (!pair(*S, *D)) {
+        check(false, QStringLiteral("(a fourth device pairs)"));
+        return;
+    }
+    Made m4 = makeProject(tmp + "/ask4", "Fourth");
+    const QString u4 = S->svc->shareProject(m4.folder, &err);
+    D->svc->setPeerAddress(S->deviceId(), "127.0.0.1", S->svc->port());
+    int slowAsked = 0;
+    QObject::connect(S->svc.get(), &Service::accessAsked, &ctx, [&] { ++slowAsked; });
+    third.clear();
+    check(D->svc->askToJoin(S->deviceId(), &err) && waitFor([&] { return slowAsked == 1; }, 8000), QStringLiteral("(it asks there)"), err);
+    for (qint64 t = 0; t < Service::kAskMs - 20000; t += 5000) {
+        S->clock->advance(5000, 1000);
+        QCoreApplication::processEvents();
+    }
+    QTest::qWait(1200);
+    check(third.isEmpty(), QStringLiteral("item 214: the question waits nearly five minutes for the host's writer"), third.join(QLatin1Char(' ')));
+    S->clock->advance(30000, 1000);
+    check(waitFor([&] { return !third.isEmpty(); }, 8000) && third.value(0) == QLatin1String("0|TIMEOUT") && roleOf(*S, u4, *D).isEmpty(),
+          QStringLiteral("... and then ends without an answer: no access"), third.join(QLatin1Char(' ')));
 }
 
 // ---------------------------------------------------------------- 6b. who hosts: hand-over, failover, unknown device
@@ -1656,6 +1805,8 @@ int main(int argc, char **argv)
     }
     if (want("services"))
         testServices(tmp);
+    if (want("asking"))
+        testAsking(tmp);
     if (want("hosting"))
         testHosting(tmp);
     if (want("window"))

@@ -392,6 +392,10 @@ int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
         while (int64_t(whole.size()) < minimum)
             whole.push_back(0.3f * float(std::sin(2.0 * M_PI * 440.0 * double(whole.size()) / rate + phase0)));
     }
+    if (const char *hang = std::getenv("QBAI_FAKE_HANG_MS")) // (a driver that does not come back for a while: not to be stopped)
+        std::this_thread::sleep_for(std::chrono::milliseconds(std::atoi(hang)));
+    if (std::getenv("QBAI_FAKE_SYNTH_FAIL"))
+        return fail(QBAI_NO_MEMORY, "the fake model cannot speak now");
     const int64_t total = int64_t(whole.size());
     const char *slow = std::getenv("QBAI_FAKE_SLOW_MS");
     const int waitMs = slow ? std::atoi(slow) : 0;

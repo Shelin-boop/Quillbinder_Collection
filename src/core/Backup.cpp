@@ -1033,7 +1033,7 @@ bool backupProject(Project *p, const QString &dirIn, int keep, QString *outPath,
     if (outPath)
         *outPath = path;
     if (error && !res.skipped.isEmpty())
-        *error = QObject::tr("The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older "
+        *error = QObject::tr("The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older "
                              "backups were kept.", nullptr, int(res.skipped.size()))
                      .arg(res.skipped.join(QLatin1String(", ")));
     if (keep > 0 && where == Where::BackupFolder) {

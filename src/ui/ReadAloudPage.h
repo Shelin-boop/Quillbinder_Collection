@@ -78,6 +78,7 @@ private:
     presets::Preset presetFromControls() const;
 
     QComboBox *m_language = nullptr, *m_device = nullptr, *m_voice = nullptr;
+    QPushButton *m_speedCancel = nullptr;   // 0.103.0 (item 207): ends the speed test
     QLabel *m_speed = nullptr, *m_state = nullptr, *m_availability = nullptr, *m_engineReason = nullptr;
     QFormLayout *m_readingForm = nullptr;
     AiEngineBar *m_engineBar = nullptr;

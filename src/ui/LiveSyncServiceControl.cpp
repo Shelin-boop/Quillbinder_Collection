@@ -127,7 +127,9 @@ bool ServiceControl::handOffHosting(const QString &program, QString *problem)
     if (QProcess::startDetached(app, {QStringLiteral("--live-sync-service")})) {
         QElapsedTimer t;
         t.start();
-        while (!(served = collab::LocalServer::isServed(name, 200)) && t.elapsed() < 20000) {
+        // (0.103.0: with a Quillbinder PIN the service asks for it first, in a window of its own)
+        const int limit = crypto::KeyStore::place() == crypto::KeyStore::Place::Pin ? 180000 : 20000;
+        while (!(served = collab::LocalServer::isServed(name, 200)) && t.elapsed() < limit) {
             QEventLoop l;
             QTimer::singleShot(100, &l, &QEventLoop::quit);
             l.exec();
@@ -222,6 +224,15 @@ void ServiceControl::wire()
         emit joinAskEnded(uuid, name, joined);
         emit accessChanged(uuid);
         emit discoveredChanged();
+    });
+    // 0.103.0 (item 214): a paired device asks to join
+    connect(m_svc, &Service::accessAsked, this, &LiveSyncControl::accessAsked);
+    connect(m_svc, &Service::accessAskEnded, this, &LiveSyncControl::accessAskEnded);
+    connect(m_svc, &Service::joinAskFinished, this, [this](bool ok, const QString &, const QString &uuid, const QString &folderOrReason) {
+        if (ok)
+            followJoin(uuid, folderOrReason);
+        else
+            emit joinFinished(uuid, false, askReasonText(folderOrReason));
     });
     connect(m_svc, &Service::codeJoinStep, this, [this](const QString &step) {
         if (step == QLatin1String("CONNECTING"))
@@ -327,6 +338,12 @@ void ServiceControl::applyWan()
 void ServiceControl::setWanEnabled(bool on)
 {
     setPrefWanOn(on);
+    if (waiting()) { // 0.103.0 (item 212): Live Sync has not started yet: it starts now, over the internet too; switched off, it waits on
+        if (on)
+            wake();
+        emit wanChanged();
+        return;
+    }
     applyWan();
 }
 
@@ -384,37 +401,68 @@ void ServiceControl::startIfEnabled()
 {
     resetWanAtStart(); // 1.0 (card N3): WAN is off after a restart unless the writer keeps it on
     if ((prefEnabled() || prefTryAgain()) && !m_svc->isRunning()) {
-        setEnabled(true);
-        if (!m_svc->isRunning())
-            setPrefTryAgain(true); // (it stays switched on: the next start tries again)
+        setPrefEnabled(true);
+        if (prefTryAgain()) // (a start of an older version that failed: Live Sync stayed switched on)
+            setPrefTryAgain(false);
+        m_waiting = true;
+        emit enabledChanged();
     }
+}
+
+bool ServiceControl::wake()
+{
+    if (m_svc->isRunning())
+        return true;
+    if (!m_waiting || m_waking) // (switched off; or it is starting just now and the event loop runs meanwhile)
+        return false;
+    m_waking = true;
+    // the passphrases of the shared encrypted projects that are kept in no key store (0.99.0, AU-16): asked before the service
+    // opens the projects
+    if (m_owned)
+        unlockSharedProjects(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
+    const bool ok = startService();
+    m_waking = false;
+    if (ok)
+        m_waiting = false;
+    emit enabledChanged();
+    return ok;
+}
+
+bool ServiceControl::startService()
+{
+    m_unavailable.clear();
+    QString err;
+    if (m_owned) {
+        const QString legacy = collab::LocalLink::legacyServerName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
+        if (!legacy.isEmpty() && collab::LocalServer::isServed(legacy, 200))
+            stopServiceOn(legacy, 5000); // LIVESYNC-15: a 0.99.0 service that survived the update (it holds the hosting)
+    }
+    if (!m_svc->start(&err) && m_owned && err.contains(QLatin1String("already")) && takeBackFromServiceProcess()) {
+        err.clear();
+        m_svc->start(&err); // the hosting a service process kept goes on here
+    }
+    if (!m_svc->isRunning()) {
+        m_unavailable = err.contains(QLatin1String("already")) ? tr("Another program of this device runs Live Sync's service.") : err;
+        return false;
+    }
+    m_svc->setKeepHosting(prefKeepHosting());
+    ui::setInProcessLiveSyncService(m_svc);
+    applyWan(); // 1.0 (card N3): over the internet too, when it is on
+    return true;
 }
 
 void ServiceControl::setEnabled(bool on)
 {
+    if (m_waking) // (the key store or the PIN is asked for just now)
+        return;
     setPrefEnabled(on);
     if (prefTryAgain())
         setPrefTryAgain(false);
     m_unavailable.clear();
+    m_waiting = false;
     if (on && !m_svc->isRunning()) {
-        QString err;
-        if (m_owned) {
-            const QString legacy = collab::LocalLink::legacyServerName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());
-            if (!legacy.isEmpty() && collab::LocalServer::isServed(legacy, 200))
-                stopServiceOn(legacy, 5000); // LIVESYNC-15: a 0.99.0 service that survived the update (it holds the hosting)
-        }
-        if (!m_svc->start(&err) && m_owned && err.contains(QLatin1String("already")) && takeBackFromServiceProcess()) {
-            err.clear();
-            m_svc->start(&err); // the hosting a service process kept goes on here
-        }
-        if (!m_svc->isRunning()) {
-            m_unavailable = err.contains(QLatin1String("already")) ? tr("Another program of this device runs Live Sync's service.") : err;
+        if (!startService())
             setPrefEnabled(false);
-        } else {
-            m_svc->setKeepHosting(prefKeepHosting());
-            ui::setInProcessLiveSyncService(m_svc);
-            applyWan(); // 1.0 (card N3): over the internet too, when it is on
-        }
     } else if (!on && m_svc->isRunning()) {
         if (ui::inProcessLiveSyncService() == m_svc)
             ui::setInProcessLiveSyncService(nullptr);
@@ -542,6 +590,34 @@ void ServiceControl::join(const QString &deviceId, const QString &uuid)
         return;
     }
     followJoin(uuid, folder);
+}
+
+// ---- 0.103.0: a paired device asks to join (item 214), a device is invited while it is paired (item 213)
+
+QList<QPair<QString, QString>> ServiceControl::reachableHosts() const
+{
+    QList<QPair<QString, QString>> l;
+    for (const Service::RemoteHost &h : m_svc->remoteHosts())
+        l.append({h.deviceId, h.name});
+    return l;
+}
+
+void ServiceControl::askToJoin(const QString &deviceId)
+{
+    QString why;
+    if (!m_svc->askToJoin(deviceId, &why))
+        emit joinFinished(QString(), false, why);
+}
+
+void ServiceControl::answerAccessAsk(const QString &deviceId, const QString &uuid, AccessEntry::Role role)
+{
+    m_svc->answerAccessAsk(deviceId, uuid, role == AccessEntry::Editor ? Role::Editor : role == AccessEntry::Reader ? Role::Reader : Role::None);
+    emit accessChanged(uuid);
+}
+
+void ServiceControl::setPairingAccess(const QString &uuid, AccessEntry::Role role)
+{
+    m_svc->setPairingAccess(uuid, role == AccessEntry::Editor ? Role::Editor : role == AccessEntry::Reader ? Role::Reader : Role::None);
 }
 
 void ServiceControl::followJoin(const QString &uuid, const QString &folder)

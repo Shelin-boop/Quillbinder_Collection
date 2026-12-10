@@ -31,12 +31,15 @@ public:
     ~ServiceControl() override;
 
     collab::Service *service() const { return m_svc; }
-    // starts the service when Live Sync is switched on in the settings (called once when the program starts)
+    // called once when the program starts: with Live Sync switched on in the settings it waits to be used (0.103.0, item 212: until
+    // 0.102.0 the service started here, and the key store asked for its password at every start of the program)
     void startIfEnabled();
+    bool waiting() const override { return m_waiting && !m_svc->isRunning(); }
+    bool wake() override;
 
     collab::StatusModel *model() override { return m_svc->statusModel(); }
     collab::StatusActions *actions() override { return m_svc->statusActions(); }
-    bool enabled() const override { return m_svc->isRunning(); }
+    bool enabled() const override { return m_svc->isRunning() || m_waiting; }
     void setEnabled(bool on) override;
     QString unavailableReason() const override { return m_unavailable; }
     QString deviceName() const override { return prefDeviceName(); }
@@ -49,7 +52,7 @@ public:
     QString protocolText() const override;
     void removeDevice(const QString &deviceId) override;
 
-    bool wanEnabled() const override { return m_svc->wanOn(); }
+    bool wanEnabled() const override { return m_svc->isRunning() || !m_waiting ? m_svc->wanOn() : prefWanOn(); }
     void setWanEnabled(bool on) override;
     WanInfo wanInfo() const override;
     void wanSettingsChanged() override;
@@ -68,6 +71,12 @@ public:
     bool shareProject(const QString &folder, QString *error) override;
     QList<RemoteProject> remoteProjects() const override;
     void join(const QString &deviceId, const QString &uuid) override;
+    QList<QPair<QString, QString>> reachableHosts() const override;
+    void askToJoin(const QString &deviceId) override;
+    void cancelAskToJoin() override { m_svc->cancelAskToJoin(); }
+    QList<QPair<QString, QString>> projectsToOffer(const QString &deviceId) const override { return m_svc->projectsToOffer(deviceId); }
+    void answerAccessAsk(const QString &deviceId, const QString &uuid, AccessEntry::Role role) override;
+    void setPairingAccess(const QString &uuid, AccessEntry::Role role) override;
 
     QList<AccessEntry> access(const QString &uuid) const override;
     void setAccess(const QString &uuid, const QString &deviceId, AccessEntry::Role role) override;
@@ -99,6 +108,8 @@ public:
     void decline(const QString &uuid, const QString &resource) override { m_svc->answerEditRequest(uuid, resource, false); }
 
 private:
+    bool startService(); // false: m_unavailable says why
+    bool m_waiting = false, m_waking = false;
     void draftAction(DraftAction::Kind kind, const QString &id);
     // a join whose copy is under way: done when the copy is whole (or the service says it cannot)
     void followJoin(const QString &uuid, const QString &folder);

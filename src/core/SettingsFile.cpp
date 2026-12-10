@@ -481,7 +481,7 @@ static void applyLabels(Project *p, const QJsonObject &o, QStringList *notes)
         if (n > 0) {
             out << old;
             if (notes)
-                *notes << QObject::tr("Label “%1” kept: %n document(s) have it.", nullptr, n).arg(old.name);
+                *notes << QObject::tr("Label “%1” kept: %n document(s) (has|have) it.", nullptr, n).arg(old.name);
         }
     }
     p->labelTitle = o.value(QStringLiteral("title")).toString(p->labelTitle);
@@ -515,7 +515,7 @@ static void applyStatus(Project *p, const QJsonObject &o, QStringList *notes)
         if (n > 0) {
             out << old;
             if (notes)
-                *notes << QObject::tr("Status “%1” kept: %n document(s) have it.", nullptr, n).arg(old.name);
+                *notes << QObject::tr("Status “%1” kept: %n document(s) (has|have) it.", nullptr, n).arg(old.name);
         }
     }
     p->statusTitle = o.value(QStringLiteral("title")).toString(p->statusTitle);
@@ -554,7 +554,7 @@ static void applySectionTypes(Project *p, const QJsonObject &o, QStringList *not
             out << old;
             taken.insert(old.id);
             if (notes)
-                *notes << QObject::tr("Section type “%1” kept: %n document(s) have it.", nullptr, n).arg(old.name);
+                *notes << QObject::tr("Section type “%1” kept: %n document(s) (has|have) it.", nullptr, n).arg(old.name);
         }
     }
     p->sectionTypes = out;
@@ -602,7 +602,7 @@ static void applyCustomMetadata(Project *p, const QJsonArray &a, QStringList *no
         if (n > 0) {
             out << old;
             if (notes)
-                *notes << QObject::tr("Custom metadata “%1” kept: %n document(s) have a value in it.", nullptr, n).arg(old.title);
+                *notes << QObject::tr("Custom metadata “%1” kept: %n document(s) (has|have) a value in it.", nullptr, n).arg(old.title);
         }
     }
     p->customFields = out;
@@ -640,7 +640,7 @@ static void applyKeywords(Project *p, const QJsonArray &a, QStringList *notes)
             const Keyword *par = old.parentId.isEmpty() ? nullptr : p->keywordById(old.parentId);
             parentName.insert(k.id, par ? par->name : QString());
             if (notes)
-                *notes << QObject::tr("Keyword “%1” kept: %n document(s) have it.", nullptr, n).arg(old.name);
+                *notes << QObject::tr("Keyword “%1” kept: %n document(s) (has|have) it.", nullptr, n).arg(old.name);
         }
     }
     for (Keyword &k : out) {

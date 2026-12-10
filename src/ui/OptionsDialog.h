@@ -130,7 +130,11 @@ public:
     // 0.95.0 (item 95): Manage > Profiles (the window and the file questions are the main window's)
     bool exportProfileToFile(const QString &file, QString *error = nullptr);
 
+protected:
+    void resizeEvent(QResizeEvent *e) override;
+
 private:
+    void fitPages();   // 0.103.0 (item 209): the icon row in one line, as wide as the window
     // building blocks
     QWidget *subPages(int section, const QList<std::pair<QString, QWidget *>> &pages, const QString &listName);
     QWidget *tabbed(int section, const QList<std::pair<QString, QWidget *>> &pages, const QString &tabsName);
@@ -160,8 +164,9 @@ private:
     // sections of writing tools on the General page (tools/ToolApi.h)
     std::vector<std::unique_ptr<tools::OptionsSection>> m_toolSections;
     QStringList m_toolSectionIds;   // tools with a section of their own, in the order of the icon row
-    QListWidget *m_pages;                       // the icon row ("optionPages")
-    QStackedWidget *m_stack;                    // one widget per section
+    QListWidget *m_pages = nullptr;             // the icon row ("optionPages")
+    QFont m_pagesFont;                          // its font as it is without fitPages()
+    QStackedWidget *m_stack = nullptr;          // one widget per section, each in a scrolling area ("optionsScroll")
     QHash<int, QListWidget *> m_subLists;       // the page list of a section
     QHash<int, QTabWidget *> m_tabs;            // ... or its tabs
     KeyboardPage *m_keyboard = nullptr;

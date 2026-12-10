@@ -166,6 +166,10 @@ bool isSmallVoice(const ai::CatalogModel *m);
 const ai::CatalogModel *smallVoiceFor(const QString &engine, const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
 // the voice's name inside the model ("anna"); "" when the model has none for this voice
 QString smallVoiceName(const ai::CatalogModel &m, const QString &voiceId);
+// 0.103.0 (items 204 and 205): the name the clips of `voiceId` have in a voice pack or style pack (its entry's `voices`; without
+// them, or without an entry, the voice's own id), and how much louder the voice of an entry is played (its `gains`; 0 without)
+QString packVoiceName(const ai::CatalogModel *pack, const QString &voiceId);
+double voiceGain(const ai::CatalogModel *entry, const QString &voiceId);
 // the language has a small voice in the catalog
 bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
 // this model can read now: it is installed, and so are the packages "voice-engine" and "ai-engine" (the sound output, speed and pitch);
@@ -223,9 +227,12 @@ struct Fit {
 Fit fitOf(const ai::CatalogModel &m, const QString &choice, const QList<ai::Device> &devices);
 
 // The measured speed of a model on a device: seconds of work per second of audio (below 1: faster than real time); 0 = never
-// measured. Kept per device with the model.
+// measured. Kept per device with the model (since 0.103.0 in a place of its own: the figures of older versions were measured with
+// an engine several times slower, and some on another device than the one they are kept under).
 double measuredSpeed(const QString &modelId, const QString &deviceChoice);
-void rememberSpeed(const QString &modelId, const QString &deviceChoice, double ratio);
+// the device the model really ran on when it was measured, in words ("" when not known)
+QString measuredOn(const QString &modelId, const QString &deviceChoice);
+void rememberSpeed(const QString &modelId, const QString &deviceChoice, double ratio, const QString &ranOn = QString());
 // The model that Read Aloud uses for these settings: the chosen one, or the default. `onlyInstalled`: a model that is not
 // installed does not count (for reading); without it the best candidate is named (for the page). Null: no model at all.
 const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> &devices, bool onlyInstalled,
@@ -360,9 +367,17 @@ public:
     void resume();
     void stop();
     // The speed test of a model: loads it (the writer's device choice), makes one test sentence and measures the work against
-    // the audio. The result is remembered (measuredSpeed) and told by speedMeasured(). false when busy.
+    // the audio. The result is remembered (measuredSpeed) and told by speedMeasured(). false when a text is read.
+    // 0.103.0 (item 207): a test never stands in the way: start() ends it, a test of another model or device takes its place,
+    // cancelMeasure() ends it (speedMeasured() with 0 and no error), and it ends by itself when the model is not loaded after
+    // kProbeLoadMs or the sentence is not spoken kProbeSpeakMs after that (then it counts as slower than real time).
     bool measureSpeed(const Settings &s, QString *error);
+    void cancelMeasure();
     bool measuring() const { return m_probe != nullptr; }
+    static constexpr int kProbeLoadMs = 120000;
+    static constexpr int kProbeSpeakMs = 45000;
+    // how long a new reading waits for one that was told to stop and is still busy in the engine
+    static constexpr int kBusyMs = 30000;
 
     // what the checks look at
     int generated() const { return m_generated; }          // sentences made in this reading
@@ -405,6 +420,9 @@ private:
     void endReading(bool completed);
     void dropWorker();
     void setWaiting(bool on);
+    void letGo(Worker *w);          // told to stop; it ends when the engine lets it, and deletes itself
+    bool dropProbe();               // ends the speed test without a word; false when there was none
+    void onProbeTimeout();
 
     modelmem::ModelMemory *m_memory = nullptr;
     State m_state = Idle;
@@ -417,6 +435,16 @@ private:
     std::shared_ptr<std::atomic_bool> m_alive = std::make_shared<std::atomic_bool>(true);
     Worker *m_worker = nullptr;
     Worker *m_probe = nullptr;
+    QString m_probeId, m_probeDevice;
+    bool m_probeSpeaks = false;     // its model is loaded
+    QTimer *m_probeTimer = nullptr;
+    // 0.103.0: the workers that were told to stop and may still be busy inside the engine, with their model
+    struct Busy {
+        std::shared_ptr<std::atomic_bool> ended;
+        QString modelId;
+    };
+    QList<Busy> m_busy;
+    QList<Busy> busyWorkers();      // m_busy without those that have ended
     Output *m_out = nullptr;
     QTimer *m_timer = nullptr;
     int m_rate = 0;

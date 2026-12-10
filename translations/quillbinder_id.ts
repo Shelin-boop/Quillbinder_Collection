@@ -144,13 +144,13 @@
         <translation>Keluar dari &quot;%1&quot;? Salinan di perangkat ini tetap ada sebagai proyek tersendiri yang tidak lagi mengikuti host. Perubahan yang belum terkirim disimpan sebagai draf pemulihan.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>%n perangkat lain terhubung sekarang.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n perubahan belum dikonfirmasi.</numerusform>
         </translation>
@@ -1292,7 +1292,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>Cadangan tidak lengkap: %n berkas tidak dapat dibaca dan tidak ada di dalamnya: %1. Cadangan yang lebih lama dipertahankan.</numerusform>
         </translation>
@@ -2310,7 +2310,7 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>Jurnal dan berkas penyimpanan itu tidak semuanya dapat dipindahkan; yang tersisa dibiarkan di folder proyek (jurnal, dan berkas dengan nama berakhiran .qbstage).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>%n berkas dari penyimpanan itu dipindahkan ke:
@@ -2462,31 +2462,31 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>kolom atau warna kategori berbeda</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Label “%1” dipertahankan: %n dokumen memakainya.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Status “%1” dipertahankan: %n dokumen memakainya.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Tipe seksi “%1” dipertahankan: %n dokumen memakainya.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>Metadata kustom “%1” dipertahankan: %n dokumen memiliki nilai di dalamnya.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Kata kunci “%1” dipertahankan: %n dokumen memilikinya.</numerusform>
         </translation>
@@ -2806,7 +2806,7 @@ Cadangan disimpan di %3, dan pencadangan berikutnya akan menempatkannya.</transl
         <translation>Snapshot</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>binder proyek Scrivener: %n dokumen ditambahkan ke dalamnya di tempat lain saat proyek terbuka di sini. Binder tidak diganti, sehingga dokumen-dokumen itu dipertahankan; tutup proyek dan buka lagi untuk melihatnya beserta perubahan Anda</numerusform>
         </translation>
@@ -12698,7 +12698,7 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>%Ln snapshot milik dokumen itu ikut terhapus.</numerusform>
         </translation>
@@ -12918,7 +12918,7 @@ Ada salinannya dari %2, saat terakhir proyek dibuka. Pakai salinan itu? Perubaha
         <translation>Proyek dibuka dari salinan berkas proyeknya. Berkas yang rusak disimpan sebagai %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>%n dokumen yang ditulis setelah salinan itu ada di folder “%1” pada Riset.</numerusform>
         </translation>
@@ -13032,7 +13032,7 @@ Buka di pengolah kata, atau perbaiki dokumennya (Kembalikan ke snapshot di inspe
         <translation>Cadangan</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13240,7 +13240,7 @@ Perbaiki dulu (Kembalikan ke snapshot di inspektor, atau perbaiki berkas di prog
         <translation>Cadangkan ke</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n cadangan lama tidak dapat dihapus dan tetap berada di folder cadangan:
@@ -13364,7 +13364,7 @@ Paling baik di drive lain (flash disk USB, disk kedua, folder yang disalin progr
         <translation>Pindahkan Cadangan Lama</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14338,7 +14338,7 @@ Berkas mungkin milik proyek lain, atau Kompilasi melewatkan isi berkas (dokumen 
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Tertulis: %1
 
@@ -14348,7 +14348,7 @@ Berkas mungkin milik proyek lain, atau Kompilasi melewatkan isi berkas (dokumen 
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Tertulis: %1
 
@@ -14972,7 +14972,7 @@ Tidak ada elemen sejenis untuk: %1. Paragrafnya menjadi teks umum yang mempertah
         <translation>Pengaturan proyek sama dengan yang ada di berkas. Tidak ada yang diubah.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>%n bagian pengaturan proyek diubah.</numerusform>
         </translation>
@@ -15606,7 +15606,7 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Tutup dan Hentikan Hosting</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>%n perangkat lain sedang mengerjakan &quot;%1&quot; melalui perangkat ini. Menutup jendela terakhir menghentikan hosting: mereka tidak dapat mengubah proyek sampai proyek di-host lagi. Nyalakan &quot;Tetap menjadi host saat jendela terakhir ditutup&quot; di Berkas &gt; Opsi &gt; Live Sync untuk melanjutkan hosting.</numerusform>
         </translation>
@@ -15727,7 +15727,7 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Hapus Ikon</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>%n dokumen memakai ikon ini; dokumen itu mendapatkan ikon standarnya kembali.</numerusform>
         </translation>
@@ -17901,7 +17901,7 @@ Ditampilkan sejauh dapat dibaca, dan tidak dapat diubah, agar berkasnya tidak te
         <translation>Lainnya</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n objek termasuk dalam kategori yang Anda hapus. Hapus juga? (Tidak: tidak ada yang diubah.)</numerusform>
         </translation>
@@ -20839,13 +20839,13 @@ Tidak ditulis:
         <translation>%1 bukan berkas proyek %2 (berisi &quot;%3&quot;). Berkas tidak dibuka dan tidak diubah.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%n item yang bersarang lebih dalam dari %1 tingkat dipindahkan naik ke tingkat itu.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>%n item memiliki id yang sama dengan item lain dan diberi id baru (masing-masing menyimpan salinan teks yang dahulu mereka bagi); periksalah.</numerusform>
         </translation>
@@ -24890,7 +24890,7 @@ Teks yang Anda tulis dikumpulkan di bawah.</translation>
         <translation>Hapus Baris yang Disimpan</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>%Ln berkas tidak dapat dihapus dan masih ada di perangkat ini:</numerusform>
         </translation>

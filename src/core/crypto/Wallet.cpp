@@ -14,8 +14,10 @@
 #include <QJsonObject>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QRecursiveMutex>
 #include <QSaveFile>
 #include <QStringList>
+#include <atomic>
 
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 #include <sys/resource.h>
@@ -43,6 +45,11 @@ constexpr qint64 kMaxFile = 16 * 1024 * 1024;
 
 QString say(const char *text) { return QCoreApplication::translate("qb::crypto", text); }
 
+std::atomic<bool> &answeredWrong()
+{
+    static std::atomic<bool> b{false};
+    return b;
+}
 QMutex handlerMutex;
 Wallet::UnlockHandler &handler()
 {
@@ -97,6 +104,8 @@ void wipeEntries(QHash<QString, QByteArray> &entries)
 } // namespace
 
 struct Wallet::Impl {
+    // 0.103.0: the key store's calls come from several threads; held only for a call, never while the writer is asked
+    QRecursiveMutex mutex;
     QString file;
     bool unlocked = false;
     QHash<QString, QByteArray> entries;
@@ -346,12 +355,45 @@ Wallet &Wallet::standard()
 
 QString Wallet::filePath() const { return d->file; }
 bool Wallet::exists() const { return QFileInfo::exists(d->file); }
-bool Wallet::isUnlocked() const { return d->unlocked; }
+bool Wallet::isUnlocked() const
+{
+    QMutexLocker g(&d->mutex);
+    return d->unlocked;
+}
 
-void Wallet::lock() { d->wipe(); }
+void Wallet::lock()
+{
+    QMutexLocker g(&d->mutex);
+    d->wipe();
+}
+
+bool Wallet::discard(bool keepBeside, QString *error)
+{
+    QMutexLocker g(&d->mutex);
+    d->wipe();
+    if (!QFileInfo::exists(d->file))
+        return true;
+    QFile f(d->file);
+    if (keepBeside) {
+        const QString beside = d->file + QStringLiteral(".forgotten");
+        if ((QFileInfo::exists(beside) && !QFile::remove(beside)) || !f.rename(beside)) {
+            if (error)
+                *error = say("The wallet file cannot be written.") + QLatin1Char(' ') + f.errorString();
+            return false;
+        }
+        return true;
+    }
+    if (!f.remove()) {
+        if (error)
+            *error = say("The wallet file cannot be written.") + QLatin1Char(' ') + f.errorString();
+        return false;
+    }
+    return true;
+}
 
 QStringList Wallet::entries() const
 {
+    QMutexLocker g(&d->mutex);
     QStringList l = d->entries.keys();
     l.sort();
     return l;
@@ -403,6 +445,7 @@ static Wallet::Result save(Wallet::Impl &d, const QHash<QString, QByteArray> &en
 
 Wallet::Result Wallet::create(const QString &passphrase, QString *error)
 {
+    QMutexLocker g(&d->mutex);
     if (exists()) {
         if (error)
             *error = say("There is a wallet already.");
@@ -438,6 +481,7 @@ Wallet::Result Wallet::create(const QString &passphrase, QString *error)
 
 Wallet::Result Wallet::unlock(const QString &passphrase, QString *error)
 {
+    QMutexLocker g(&d->mutex);
     QFile f(d->file);
     if (!f.open(QIODevice::ReadOnly)) {
         if (error)
@@ -514,6 +558,7 @@ Wallet::Result Wallet::unlock(const QString &passphrase, QString *error)
 
 Wallet::Result Wallet::changePassphrase(const QString &oldPassphrase, const QString &newPassphrase, QString *error)
 {
+    QMutexLocker g(&d->mutex);
     if (!d->unlocked) {
         if (error)
             *error = say("The wallet is locked.");
@@ -560,6 +605,7 @@ Wallet::Result Wallet::changePassphrase(const QString &oldPassphrase, const QStr
 
 Wallet::Result Wallet::write(const QString &entry, const QByteArray &secret, QString *error)
 {
+    QMutexLocker g(&d->mutex);
     if (!d->unlocked) {
         if (error)
             *error = say("The wallet is locked.");
@@ -581,6 +627,7 @@ Wallet::Result Wallet::write(const QString &entry, const QByteArray &secret, QSt
 
 Wallet::Result Wallet::read(const QString &entry, QByteArray *secret, QString *error) const
 {
+    QMutexLocker g(&d->mutex);
     if (!d->unlocked) {
         if (error)
             *error = say("The wallet is locked.");
@@ -596,6 +643,7 @@ Wallet::Result Wallet::read(const QString &entry, QByteArray *secret, QString *e
 
 Wallet::Result Wallet::remove(const QString &entry, QString *error)
 {
+    QMutexLocker g(&d->mutex);
     if (!d->unlocked) {
         if (error)
             *error = say("The wallet is locked.");
@@ -637,7 +685,7 @@ Wallet::Result Wallet::ensureUnlocked(QString *error)
             *error = say("This build of Quillbinder has no wallet.");
         return Result::Failed;
     }
-    if (d->unlocked)
+    if (isUnlocked())
         return Result::Ok;
     UnlockHandler h;
     {
@@ -659,11 +707,16 @@ Wallet::Result Wallet::ensureUnlocked(QString *error)
     const bool creating = !exists();
     for (int attempt = 0; attempt < 3; ++attempt) {
         QString pw;
-        if (!h(creating, &pw)) {
+        answeredWrong().store(attempt > 0);
+        const bool answered = h(creating, &pw);
+        answeredWrong().store(false);
+        if (!answered) {
             if (error)
                 *error = say("The wallet stays locked.");
             return Result::Locked;
         }
+        if (isUnlocked()) // (another call that waited for the same answer was first)
+            return Result::Ok;
         const Result r = creating ? create(pw, error) : unlock(pw, error);
         if (r == Result::Ok)
             return r;
@@ -672,6 +725,8 @@ Wallet::Result Wallet::ensureUnlocked(QString *error)
     }
     return Result::WrongPassphrase;
 }
+
+bool Wallet::lastAnswerWrong() { return answeredWrong().load(); }
 
 } // namespace crypto
 } // namespace qb

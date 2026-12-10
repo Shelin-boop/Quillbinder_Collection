@@ -272,6 +272,29 @@ Strength check(const QString &passphrase)
     return s;
 }
 
+Strength checkPin(const QString &pin)
+{
+    Strength s;
+    const QString text = pin.normalized(QString::NormalizationForm_C).left(256);
+    const QList<uint> code = text.toUcs4();
+    s.bits = check(pin).bits;
+    bool letter = false;
+    QSet<uint> kinds;
+    for (uint c : code) {
+        letter = letter || QChar::isLetter(c);
+        kinds.insert(QChar::toLower(c));
+    }
+    if (code.size() < kMinimumPin)
+        s.reason = say("This PIN is too short: it needs at least %1 characters, with at least one letter.").arg(kMinimumPin);
+    else if (!letter)
+        s.reason = say("This PIN needs at least one letter.");
+    else if (kinds.size() < 5 || s.bits < kMinimumPinBits)
+        s.reason = say("This PIN is too easy to guess: it is made of common words, repeats, runs or keyboard rows.");
+    else
+        s.ok = true;
+    return s;
+}
+
 } // namespace passphrase
 } // namespace crypto
 } // namespace qb

@@ -76,8 +76,6 @@ collab::Service *MainWindow::liveSyncService() const
     return ui::inProcessLiveSyncService();
 }
 
-bool MainWindow::waitsForLiveSync(const QString &projectFile) const { return ui::liveSyncStarting() && liveSyncShared(projectFile); }
-
 bool MainWindow::liveSyncShared(const QString &projectFile) const
 {
     const QString dir = liveSyncService() ? liveSyncService()->dir() : ui::liveSyncDir();
@@ -91,14 +89,30 @@ collab::Follower *MainWindow::liveSyncFollower() const { return m_liveSync ? m_l
 
 // 0.99.0 (AU-15): with Live Sync turned off a shared project is a read-only copy: it opens without a service (no listening,
 // no announcing, no connections); the follower here only keeps every write away from the shared files
-void MainWindow::liveSyncOpenWithoutService()
+void MainWindow::liveSyncOpenWithoutService(bool notStarted)
 {
     m_offFollower = std::make_shared<collab::Follower>();
-    const QString why = tr("Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on this shared project");
+    // 0.103.0 (item 212): switched on, but it could not start (the key store's password or the PIN was not given)
+    const QString why = notStarted ? tr("Live Sync could not start. Close this shared project and open it again to try once more")
+                                   : tr("Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on this shared project");
     m_offFollower->setReadOnly(true, why);
-    QTimer::singleShot(0, this, [this] { // (S-F06) said where the reasons show
-        showStatusNote(tr("This shared project is read-only: Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on it."), 0);
+    QTimer::singleShot(0, this, [this, notStarted] { // (S-F06) said where the reasons show
+        showStatusNote(notStarted ? tr("This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.")
+                                  : tr("This shared project is read-only: Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on it."), 0);
     });
+}
+
+// 0.103.0 (item 212): a shared project is opened: Live Sync, when it is switched on and waits to be used, starts now. False: it waits
+// on (the writer did not give the key store's password or the PIN), and no other program of this device runs the service.
+bool MainWindow::liveSyncWakeFor(const QString &projectFile)
+{
+    if (!liveSyncShared(projectFile) || liveSyncService())
+        return true;
+    ui::programLiveSyncControl(); // (a project that opens before the window's own parts were made)
+    livesync::LiveSyncControl &c = livesync::liveSyncControl();
+    if (!c.waiting() || c.wake())
+        return true;
+    return collab::LocalServer::isServed(collab::LocalLink::serverName(ui::liveSyncDir()), 300);
 }
 
 bool MainWindow::liveSyncBegin(const QString &projectFile)
@@ -175,7 +189,7 @@ bool MainWindow::liveSyncConfirmClose()
     if (others == 0)
         return true;
     return livesync::confirmAction(this, tr("Close and Stop Hosting"),
-                                   tr("%n other device(s) are working on \"%1\" through this device. Closing the last window stops the hosting: they cannot "
+                                   tr("%n other device(s) (is|are) working on \"%1\" through this device. Closing the last window stops the hosting: they cannot "
                                       "change the project until it is hosted again. Turn on \"Keep hosting when the last window is closed\" in File > Options > "
                                       "Live Sync to go on hosting.",
                                       nullptr, others)
@@ -560,9 +574,6 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
 namespace qb {
 namespace ui {
 
-static bool g_starting = false;
-bool liveSyncStarting() { return g_starting; }
-
 // the program's control of Live Sync: made once, with a service of its own that starts when Live Sync is on in the settings
 livesync::LiveSyncControl *programLiveSyncControl()
 {
@@ -570,20 +581,15 @@ livesync::LiveSyncControl *programLiveSyncControl()
     if (!control && !livesync::hasLiveSyncControl()) {
         control = new livesync::ServiceControl(nullptr, qApp);
         livesync::setLiveSyncControl(control);
-        g_starting = true; // (the key store may ask for its password below, and the event loop runs meanwhile)
         crypto::KeyStore::setWaitHandler(waitForKeyStore); // (as long as the writer needs for it)
-        // 0.99.0 (AU-16): the wallet's and the keys' passphrase questions work before the service starts (it needs the device's key)
-        if (livesync::prefEnabled() || livesync::prefTryAgain()) {
-            livesync::installWalletDialogs();
-            livesync::unlockSharedProjects(collab::net::DeviceIdentity::standardDir());
-        }
+        // 0.99.0 (AU-16): the wallet's passphrase question works before the service starts (it needs the device's key)
+        livesync::installWalletDialogs();
         // 1.0 (card N3): a connection over the internet without a direct path: the help window (once a minute per device at most)
         QObject::connect(control, &livesync::LiveSyncControl::wanNoDirectPath, qApp, [](const QString &device) {
             if (!qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
                 livesync::showWanHelp(QApplication::activeWindow(), device);
         });
-        control->startIfEnabled();
-        g_starting = false;
+        control->startIfEnabled(); // (0.103.0: it starts when it is used)
     }
     return control;
 }

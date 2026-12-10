@@ -2283,7 +2283,7 @@ bool ObjectTemplatesDialog::run(Project *project, const QString &category, QWidg
             doomed << o->id;
     if (!doomed.isEmpty()
         && ask::question(parent, dlg.windowTitle(),
-                                 tr("%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)",
+                                 tr("%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)",
                                     nullptr, int(doomed.size())), QMessageBox::Yes | QMessageBox::No, QMessageBox::No, tr("Delete Them"))
                != QMessageBox::Yes)
         return false;

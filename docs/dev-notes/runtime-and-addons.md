@@ -678,8 +678,9 @@ a tag points elsewhere), none changed except where said here.
   Qwen3-TTS (0.9): the small voices get it in relation to their own.
 - **Which model reads**: `readaloud::chooseEngine()`: Automatic takes the biggest Qwen3-TTS that a graphics card holds (or that was measured faster than
   real time), else Pocket TTS, else (English, Pocket TTS slower than real time) Phonon. `Settings::model` names only a size of Qwen3-TTS.
-  The memory figure of 0.6B (2,900 MB) is calculated: weights 1,225 MB, the attention's memory 448 MB (28 layers, 8 heads of 128, 4,096
-  positions, 16-bit), about 700 MB for decoding 4 s of sound, and room.
+  The memory figure of 0.6B (2,400 MB; 2,900 before 0.103.0) is calculated from parts measured on a processor: weights 1,270 MB, the
+  attention's memory 448 MB (28 layers, 8 heads of 128, 4,096 positions, 16-bit), the reading of the reference clip up to 290 MB, decoding
+  in short pieces 170 MB, and room. It was never measured on a card.
 - **Package**: `tools/build-qbvoice.sh linux` builds `libqbvoice.so.1` (x86-64-v2) and `libqbvoice-avx2.so.1` (x86-64-v3; `xn` chooses its 8-bit kernels when
   it is compiled) into `<build>/qbvoice`; `addons/voice-engine/stage.sh` packs them; `ui/AiDownloads` installs it after the first small voice.
 - **The voices**: only those whose recordings' license is stated (VCTK CC BY 4.0, Voice-Zero, Unmute's own and donated recordings CC0;

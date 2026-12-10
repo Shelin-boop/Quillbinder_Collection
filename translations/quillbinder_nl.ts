@@ -144,14 +144,14 @@
         <translation>&quot;%1&quot; verlaten? De kopie op dit apparaat blijft een eigen project dat de host niet meer volgt. Wijzigingen die nog niet zijn verzonden, worden bewaard als herstelconcepten.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>%n ander apparaat is nu verbonden.</numerusform>
             <numerusform>%n andere apparaten zijn nu verbonden.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n wijziging is nog niet bevestigd.</numerusform>
             <numerusform>%n wijzigingen zijn nog niet bevestigd.</numerusform>
@@ -1296,7 +1296,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>De back-up is onvolledig: %n bestand kon niet worden gelezen en ontbreekt erin: %1. Oudere back-ups zijn bewaard.</numerusform>
             <numerusform>De back-up is onvolledig: %n bestanden konden niet worden gelezen en ontbreken erin: %1. Oudere back-ups zijn bewaard.</numerusform>
@@ -2318,7 +2318,7 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
         <translation>Het journaal en de bestanden van dat opslaan konden niet allemaal opzij worden gezet; wat is blijven staan, ligt nog in de projectmap (het journaal en bestanden waarvan de naam op .qbstage eindigt).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>%n bestand van dat opslaan is verplaatst naar:
@@ -2474,35 +2474,35 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
         <translation>velden of kleuren van de categorieën verschillen</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Label “%1” blijft behouden: %n document heeft het.</numerusform>
             <numerusform>Label “%1” blijft behouden: %n documenten hebben het.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Status “%1” blijft behouden: %n document heeft het.</numerusform>
             <numerusform>Status “%1” blijft behouden: %n documenten hebben het.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Sectietype “%1” blijft behouden: %n document heeft het.</numerusform>
             <numerusform>Sectietype “%1” blijft behouden: %n documenten hebben het.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>Aangepaste metagegevens “%1” blijven behouden: %n document heeft er een waarde in.</numerusform>
             <numerusform>Aangepaste metagegevens “%1” blijven behouden: %n documenten hebben er een waarde in.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Trefwoord “%1” blijft behouden: %n document heeft het.</numerusform>
             <numerusform>Trefwoord “%1” blijft behouden: %n documenten hebben het.</numerusform>
@@ -2824,7 +2824,7 @@ Hij wordt bewaard in %3 en de volgende back-up plaatst hem op zijn plek.</transl
         <translation>Momentopname</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>de Binder van het Scrivener-project: er is %n document elders aan toegevoegd terwijl het hier open was. Het is niet vervangen, zodat dit document behouden blijft; sluit het project en open het opnieuw om het met je wijzigingen te zien</numerusform>
             <numerusform>de Binder van het Scrivener-project: er zijn %n documenten elders aan toegevoegd terwijl het hier open was. Het is niet vervangen, zodat die documenten behouden blijven; sluit het project en open het opnieuw om ze met je wijzigingen te zien</numerusform>
@@ -12750,7 +12750,7 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>De bijbehorende %Ln momentopname gaat mee.</numerusform>
             <numerusform>De bijbehorende %Ln momentopnamen gaan mee.</numerusform>
@@ -12971,7 +12971,7 @@ Er is een kopie ervan van %2, de laatste keer dat het project werd geopend. Die 
         <translation>Het project is geopend vanuit de kopie van zijn projectbestand. Het beschadigde bestand is bewaard als %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>%n document dat na die kopie is geschreven, staat in de map “%1” van Onderzoek.</numerusform>
             <numerusform>%n documenten die na die kopie zijn geschreven, staan in de map “%1” van Onderzoek.</numerusform>
@@ -13087,7 +13087,7 @@ Open de kopie in een tekstverwerker, of herstel het document (Terugzetten naar e
         <translation>Back-up</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13298,7 +13298,7 @@ Herstel ze eerst (Terugzetten naar een momentopname in de Inspector, of herstel 
         <translation>Back-up maken naar</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n oudere back-up kon niet worden verwijderd en blijft in de back-upmap staan:
@@ -13424,7 +13424,7 @@ Het best op een andere schijf (een USB-stick, een tweede schijf, een map die je 
         <translation>Oude back-ups verplaatsen</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14407,7 +14407,7 @@ Het bestand hoort mogelijk bij een ander project, of Samenstellen laat weg wat h
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Geschreven: %1
 
@@ -14420,7 +14420,7 @@ Het bestand hoort mogelijk bij een ander project, of Samenstellen laat weg wat h
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Geschreven: %1
 
@@ -15055,7 +15055,7 @@ Er bestaat geen element van dezelfde soort voor: %1. Hun alinea&apos;s worden al
         <translation>De instellingen van het project zijn dezelfde als in het bestand. Er is niets gewijzigd.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>%n sectie van de projectinstellingen is gewijzigd.</numerusform>
             <numerusform>%n secties van de projectinstellingen zijn gewijzigd.</numerusform>
@@ -15697,7 +15697,7 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Sluiten en hosting stoppen</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>%n ander apparaat werkt via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt de hosting: het project kan niet worden gewijzigd totdat het weer wordt gehost. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
             <numerusform>%n andere apparaten werken via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt de hosting: zij kunnen het project niet wijzigen totdat het weer wordt gehost. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
@@ -15819,7 +15819,7 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Pictogram verwijderen</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>%n document gebruikt dit pictogram; het krijgt zijn standaardpictogram terug.</numerusform>
             <numerusform>%n documenten gebruiken dit pictogram; ze krijgen hun standaardpictogram terug.</numerusform>
@@ -18002,7 +18002,7 @@ Hij wordt getoond voor zover hij kon worden gelezen en kan niet worden gewijzigd
         <translation>Overig</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n object hoort bij de categorieën die je hebt verwijderd. Ook verwijderen? (Nee: er wordt niets gewijzigd.)</numerusform>
             <numerusform>%n objecten horen bij de categorieën die je hebt verwijderd. Ook verwijderen? (Nee: er wordt niets gewijzigd.)</numerusform>
@@ -20947,14 +20947,14 @@ Niet geschreven:
         <translation>%1 is geen projectbestand van %2 (het bevat &quot;%3&quot;). Het is niet geopend en niet gewijzigd.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%n item dat dieper dan %1 niveaus genest was, is naar dat niveau omhoog verplaatst.</numerusform>
             <numerusform>%n items die dieper dan %1 niveaus genest waren, zijn naar dat niveau omhoog verplaatst.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>%n item had dezelfde id als een ander item en kreeg een nieuwe (elk bewaart een kopie van de tekst die ze deelden); controleer ze.</numerusform>
             <numerusform>%n items hadden dezelfde id als een ander item en kregen een nieuwe (elk bewaart een kopie van de tekst die ze deelden); controleer ze.</numerusform>
@@ -25019,7 +25019,7 @@ De tekst die je schrijft wordt hieronder verzameld.</translation>
         <translation>De bewaarde regels verwijderen</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>%Ln bestand kon niet worden verwijderd en staat nog op dit apparaat:</numerusform>
             <numerusform>%Ln bestanden konden niet worden verwijderd en staan nog op dit apparaat:</numerusform>

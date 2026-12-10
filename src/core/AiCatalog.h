@@ -13,7 +13,10 @@
 //      "kinds": ["tts"],                        "tts", "asr", "handwriting": which settings pages show it
 //      "engine": "qwen3-tts",                   "whisper", "qwen3-tts" (the AI engine), "pocket-tts" and "phonon" (0.102.0: the package "voice-engine"; model = the weights, "voices" = the model's six voices in the order female 1 to 3, male 1 to 3, each a file voice-<name>.safetensors) or "onnx" (handwriting)
 //      "languages": ["en"],                     ISO 639-1 codes; ["*"]: many
-//      "voices": ["ryan", "vivian"],            optional: the speakers of a CustomVoice model (for the page; the engine lists them too)
+//      "voices": ["ryan", "vivian"],            optional: the speakers of a CustomVoice model (for the page; the engine lists them too);
+//                                               of a voice pack or a style pack (0.103.0): the names its clips have for female 1 to 3, male 1 to 3
+//                                               (in every model 1 is the deepest voice and 3 the highest, item 205)
+//      "gains": [0, 2.5],                       0.103.0, optional: per voice, how much louder it is played (dB), so that all are equally loud
 //      "license": "CC-BY-4.0", "licenseUrl": "...", "credit": "...", "source": "<the original, with its commit>",
 //      "nonCommercial": false,                  true: shown with the license before the download
 //      "sizeMB": 236,                           the download
@@ -51,6 +54,7 @@ struct CatalogFile {
 struct CatalogModel {
     QString id, title, summary, engine;
     QStringList kinds, languages, voices;
+    QList<double> gains;          // 0.103.0 (item 204): per entry of `voices`, how much louder it is played (dB)
     QString license, licenseUrl, credit, source, release;
     bool nonCommercial = false;
     int sizeMB = 0, memoryMB = 0;

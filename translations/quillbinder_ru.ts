@@ -144,7 +144,7 @@
         <translation>Выйти из проекта «%1»? Копия на этом устройстве останется отдельным проектом, который больше не следует за хостом. Неотправленные изменения сохранятся как черновики восстановления.</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are connected now.</source>
+        <source>%n other device(s) (is|are) connected now.</source>
         <translation>
             <numerusform>Сейчас подключено %n другое устройство.</numerusform>
             <numerusform>Сейчас подключены %n других устройства.</numerusform>
@@ -152,7 +152,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n change(s) are not confirmed yet.</source>
+        <source>%n change(s) (is|are) not confirmed yet.</source>
         <translation>
             <numerusform>%n изменение ещё не подтверждено.</numerusform>
             <numerusform>%n изменения ещё не подтверждены.</numerusform>
@@ -1300,7 +1300,7 @@ It is kept in %3, and the next backup will put it in place.</source>
 Она сохранена в %3, и при следующем резервном копировании будет перенесена на место.</translation>
     </message>
     <message numerus="yes">
-        <source>The backup is incomplete: %n file(s) could not be read and are missing from it: %1. Older backups were kept.</source>
+        <source>The backup is incomplete: %n file(s) could not be read and (is|are) missing from it: %1. Older backups were kept.</source>
         <translation>
             <numerusform>Резервная копия неполная: не удалось прочитать %n файл, и его нет в копии: %1. Прежние резервные копии сохранены.</numerusform>
             <numerusform>Резервная копия неполная: не удалось прочитать %n файла, и их нет в копии: %1. Прежние резервные копии сохранены.</numerusform>
@@ -2326,7 +2326,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>Журнал и файлы того сохранения удалось отодвинуть в сторону не все; оставшееся лежит в папке проекта (журнал и файлы, имена которых заканчиваются на .qbstage).</translation>
     </message>
     <message numerus="yes">
-        <source>%n file(s) of that save were moved into:
+        <source>%n file(s) of that save (was|were) moved into:
 %1</source>
         <translation>
             <numerusform>Перемещён %n файл того сохранения в:
@@ -2486,7 +2486,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>поля или цвета категорий различаются</translation>
     </message>
     <message numerus="yes">
-        <source>Label “%1” kept: %n document(s) have it.</source>
+        <source>Label “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Метка «%1» сохранена: она есть у %n документа.</numerusform>
             <numerusform>Метка «%1» сохранена: она есть у %n документов.</numerusform>
@@ -2494,7 +2494,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Status “%1” kept: %n document(s) have it.</source>
+        <source>Status “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Статус «%1» сохранён: он есть у %n документа.</numerusform>
             <numerusform>Статус «%1» сохранён: он есть у %n документов.</numerusform>
@@ -2502,7 +2502,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Section type “%1” kept: %n document(s) have it.</source>
+        <source>Section type “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Тип раздела «%1» сохранён: он есть у %n документа.</numerusform>
             <numerusform>Тип раздела «%1» сохранён: он есть у %n документов.</numerusform>
@@ -2510,7 +2510,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Custom metadata “%1” kept: %n document(s) have a value in it.</source>
+        <source>Custom metadata “%1” kept: %n document(s) (has|have) a value in it.</source>
         <translation>
             <numerusform>Пользовательские метаданные «%1» сохранены: значение есть у %n документа.</numerusform>
             <numerusform>Пользовательские метаданные «%1» сохранены: значение есть у %n документов.</numerusform>
@@ -2518,7 +2518,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Keyword “%1” kept: %n document(s) have it.</source>
+        <source>Keyword “%1” kept: %n document(s) (has|have) it.</source>
         <translation>
             <numerusform>Ключевое слово «%1» сохранено: оно есть у %n документа.</numerusform>
             <numerusform>Ключевое слово «%1» сохранено: оно есть у %n документов.</numerusform>
@@ -2842,7 +2842,7 @@ It is kept in %3, and the next backup will put it in place.</source>
         <translation>Снимок</translation>
     </message>
     <message numerus="yes">
-        <source>the binder of the Scrivener project: %n document(s) were added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
+        <source>the binder of the Scrivener project: %n document(s) (was|were) added to it elsewhere while it was open here. It was not replaced, so they are kept; close the project and open it again to see them with your changes</source>
         <translation>
             <numerusform>Биндер проекта Scrivener: в него добавлен %n документ в другом месте, пока он был открыт здесь. Биндер не заменён, поэтому документы сохранены; закройте проект и откройте его снова, чтобы увидеть их вместе со своими изменениями</numerusform>
             <numerusform>Биндер проекта Scrivener: в него добавлено %n документа в другом месте, пока он был открыт здесь. Биндер не заменён, поэтому документы сохранены; закройте проект и откройте его снова, чтобы увидеть их вместе со своими изменениями</numerusform>
@@ -12802,7 +12802,7 @@ It is shown empty and cannot be edited, so that the file is not overwritten. Clo
         </translation>
     </message>
     <message numerus="yes">
-        <source>Their %Ln snapshot(s) go with them.</source>
+        <source>Their %Ln snapshot(s) (goes|go) with them.</source>
         <translation>
             <numerusform>Вместе с ними удаляются их снимки: %n.</numerusform>
             <numerusform>Вместе с ними удаляются их снимки: %n.</numerusform>
@@ -13024,7 +13024,7 @@ There is a copy of it from %2, the last time the project opened. Use that copy? 
         <translation>Проект открыт из копии файла проекта. Повреждённый файл сохранён как %1.</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) written after that copy are in the folder “%1” of Research.</source>
+        <source>%n document(s) written after that copy (is|are) in the folder “%1” of Research.</source>
         <translation>
             <numerusform>%n документ, записанный после этой копии, находится в папке «%1» в исследованиях.</numerusform>
             <numerusform>%n документа, записанные после этой копии, находятся в папке «%1» в исследованиях.</numerusform>
@@ -13142,7 +13142,7 @@ Open it in a word processor, or repair the document (Roll Back to a snapshot in 
         <translation>Резервная копия</translation>
     </message>
     <message numerus="yes">
-        <source>The backup was made, but %n older backup(s) could not be deleted and stay in the backup folder. Delete them by hand, or check who may delete there:
+        <source>The backup was made, but %n older backup(s) could not be deleted and (stays|stay) in the backup folder. Delete them by hand, or check who may delete there:
 
 %1</source>
         <translation>
@@ -13356,7 +13356,7 @@ Repair them first (Roll Back to a snapshot in the inspector, or repair the file 
         <translation>Сделать копию в</translation>
     </message>
     <message numerus="yes">
-        <source>%n older backup(s) could not be deleted and stay in the backup folder:
+        <source>%n older backup(s) could not be deleted and (stays|stay) in the backup folder:
 %1</source>
         <translation>
             <numerusform>%n старую копию удалить не удалось, и она осталась в папке резервных копий:
@@ -13484,7 +13484,7 @@ Best on another drive (a USB stick, a second disk, a folder your sync program co
         <translation>Перенос старых резервных копий</translation>
     </message>
     <message numerus="yes">
-        <source>%n old backup(s) of this project are in its own folder inside the backup folder:
+        <source>%n old backup(s) of this project (is|are) in its own folder inside the backup folder:
 %1
 
 Versions 0.70.0 to 0.90.4 kept them there. Move them into the backup folder itself, under their names? A backup whose name is already there stays where it is.</source>
@@ -14476,7 +14476,7 @@ The file may belong to another project, or Compile leaves out what the file has 
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
+%n change(s) (is|are) marked in it. Open it in Word or LibreOffice to accept or reject each of them. The file you compared is unchanged.</source>
         <translation>
             <numerusform>Записано: %1
 
@@ -14492,7 +14492,7 @@ The file may belong to another project, or Compile leaves out what the file has 
     <message numerus="yes">
         <source>Written: %1
 
-%n change(s) are made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
+%n change(s) (is|are) made in it (LibreOffice files get the changes directly, without change marks). The file you compared is unchanged.</source>
         <translation>
             <numerusform>Записано: %1
 
@@ -15138,7 +15138,7 @@ No element of the same kind exists for: %1. Their paragraphs become general text
         <translation>Настройки проекта такие же, как в файле. Ничего не изменено.</translation>
     </message>
     <message numerus="yes">
-        <source>%n section(s) of the project&apos;s settings were changed.</source>
+        <source>%n section(s) of the project&apos;s settings (was|were) changed.</source>
         <translation>
             <numerusform>Изменён %n раздел настроек проекта.</numerusform>
             <numerusform>Изменено %n раздела настроек проекта.</numerusform>
@@ -15788,7 +15788,7 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
         <translation>Закрыть и остановить хостинг</translation>
     </message>
     <message numerus="yes">
-        <source>%n other device(s) are working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
         <translation>
             <numerusform>С проектом «%1» через это устройство работает %n другое устройство. Закрытие последнего окна остановит хостинг: пока проект снова не будет на хостинге, они не смогут его менять. Чтобы хостинг продолжался, включите «Продолжать хостинг после закрытия последнего окна» в разделе Файл &gt; Параметры &gt; Live Sync.</numerusform>
             <numerusform>С проектом «%1» через это устройство работают %n других устройства. Закрытие последнего окна остановит хостинг: пока проект снова не будет на хостинге, они не смогут его менять. Чтобы хостинг продолжался, включите «Продолжать хостинг после закрытия последнего окна» в разделе Файл &gt; Параметры &gt; Live Sync.</numerusform>
@@ -15911,7 +15911,7 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
         <translation>Удаление значка</translation>
     </message>
     <message numerus="yes">
-        <source>%n document(s) use this icon; they get their standard icon back.</source>
+        <source>%n document(s) (uses|use) this icon; (it gets its|they get their) standard icon back.</source>
         <translation>
             <numerusform>Этот значок используют %n документ; они получат обратно свой стандартный значок.</numerusform>
             <numerusform>Этот значок используют %n документа; они получат обратно свой стандартный значок.</numerusform>
@@ -18103,7 +18103,7 @@ It is shown as far as it could be read, and it cannot be changed, so that its fi
         <translation>Другое</translation>
     </message>
     <message numerus="yes">
-        <source>%n object(s) belong to the categories you removed. Delete them as well? (No: nothing is changed.)</source>
+        <source>%n object(s) (belongs|belong) to the categories you removed. Delete (it|them) as well? (No: nothing is changed.)</source>
         <translation>
             <numerusform>%n объект принадлежит удалённым вами категориям. Удалить его тоже? («Нет»: ничего не меняется.)</numerusform>
             <numerusform>%n объекта принадлежат удалённым вами категориям. Удалить их тоже? («Нет»: ничего не меняется.)</numerusform>
@@ -21055,7 +21055,7 @@ Not written:
         <translation>%1 не является файлом проекта %2 (в нём «%3»). Он не открыт и не изменён.</translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) nested deeper than %1 levels were moved up to that level.</source>
+        <source>%n item(s) nested deeper than %1 levels (was|were) moved up to that level.</source>
         <translation>
             <numerusform>%n элемент, вложенный глубже %1 уровней, перемещён на этот уровень.</numerusform>
             <numerusform>%n элемента, вложенных глубже %1 уровней, перемещены на этот уровень.</numerusform>
@@ -21063,7 +21063,7 @@ Not written:
         </translation>
     </message>
     <message numerus="yes">
-        <source>%n item(s) had the same id as another item and were given a new one (each keeps a copy of the text they shared); check them.</source>
+        <source>%n item(s) had the same id as another item and (was|were) given a new one (each keeps a copy of the text they shared); check them.</source>
         <translation>
             <numerusform>У %n элемента был тот же идентификатор, что у другого элемента, и ему присвоен новый (у каждого сохранилась копия общего текста); проверьте его.</numerusform>
             <numerusform>У %n элементов был тот же идентификатор, что у других элементов, и им присвоены новые (у каждого сохранилась копия общего текста); проверьте их.</numerusform>
@@ -25148,7 +25148,7 @@ The text you write is collected below.</source>
         <translation>Удалить сохранённые строки</translation>
     </message>
     <message numerus="yes">
-        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <source>%Ln file(s) could not be deleted and (is|are) still on this device:</source>
         <translation>
             <numerusform>Не удалось удалить %Ln файл, он всё ещё на этом устройстве:</numerusform>
             <numerusform>Не удалось удалить %Ln файла, они всё ещё на этом устройстве:</numerusform>

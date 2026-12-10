@@ -6,6 +6,9 @@
 // are never written in plain form. The system's key store (KWallet, Secret Service, Credential Manager, Android
 // Keystore) stays first where there is one: KeyStore::system() asks this wallet only when the system has no store.
 //
+// 0.103.0 (item 212): where the writer chose it (KeyStore::Place::Pin) the wallet keeps every secret, under a PIN of the writer's, in
+// place of the system's key store.
+//
 // The window code sets the unlock handler (a dialog asking for the passphrase, or for a new one when the wallet does
 // not exist yet); without a handler the wallet stays locked and a KeyStore call says "no key store", as before.
 #include <QByteArray>
@@ -55,6 +58,9 @@ public:
     Result read(const QString &entry, QByteArray *secret, QString *error = nullptr) const;
     Result remove(const QString &entry, QString *error = nullptr);
     QStringList entries() const;
+    // 0.103.0: locks the wallet and takes its file away: for good (its entries are kept elsewhere now), or, when the writer forgot the PIN,
+    // beside it under another name ("wallet.qbw.forgotten"). False with *error when the file could not be taken away.
+    bool discard(bool keepBeside, QString *error = nullptr);
 
     // what the handler is asked: creating = there is no wallet yet (ask for a new passphrase and its repetition);
     // returns false when the writer cancels
@@ -63,6 +69,8 @@ public:
     static bool hasUnlockHandler();
     // unlocks (or creates) through the handler; Ok when it is unlocked afterwards. Locked: no handler or cancelled.
     Result ensureUnlocked(QString *error = nullptr);
+    // 0.103.0: while the handler runs: the answer before was wrong (the dialog says so)
+    static bool lastAnswerWrong();
 
     // Argon2id cost in the file's header; the limits a file may name (a damaged or planted file cannot make the
     // program allocate more): memory in KiB, passes, lanes

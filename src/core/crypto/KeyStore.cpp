@@ -12,6 +12,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QSettings>
 #include <QElapsedTimer>
 #include <QCursor>
 #include <QGuiApplication>
@@ -132,73 +133,17 @@ private:
     QString path;
 };
 
-// the system's store first; where the system has none, the Quillbinder wallet (Wallet.h)
-class FallbackStore : public KeyStore {
+// the Quillbinder wallet (Wallet.h) as a store: it asks for its passphrase (or PIN) once in a session, when it is first needed
+class WalletStore : public KeyStore {
 public:
-    explicit FallbackStore(std::unique_ptr<KeyStore> primary, Wallet *wallet) : primary(std::move(primary)), wallet(wallet) {}
-    QString name() const override { return viaWallet ? say(QT_TRANSLATE_NOOP("qb::crypto", "The Quillbinder wallet")) : primary->name(); }
+    explicit WalletStore(Wallet *wallet) : wallet(wallet) {}
+    QString name() const override { return say(QT_TRANSLATE_NOOP("qb::crypto", "The Quillbinder wallet")); }
     Status write(const QString &entry, const QByteArray &secret, QString *error) override
-    {
-        const Status s = primary->write(entry, secret, error);
-        return s != Status::NoBackend ? s : walletWrite(entry, secret, error);
-    }
-    Status read(const QString &entry, QByteArray *secret, QString *error) override
-    {
-        const Status s = primary->read(entry, secret, error);
-        return s != Status::NoBackend ? s : walletRead(entry, secret, error);
-    }
-    Status remove(const QString &entry, QString *error) override
-    {
-        const Status s = primary->remove(entry, error);
-        return s != Status::NoBackend ? s : walletRemove(entry, error);
-    }
-    // REST-5: the system's store answers without blocking the caller; the wallet (a file and a prompt of the program's own) is
-    // asked in the context's thread, as it must be
-    std::shared_ptr<Pending> readAsync(const QString &entry, QObject *context, Done done) override
-    {
-        return primary->readAsync(entry, context, [this, entry, done](Status s, const QByteArray &secret, const QString &err) {
-            if (s != Status::NoBackend) {
-                done(s, secret, err);
-                return;
-            }
-            QByteArray v;
-            QString e;
-            const Status w = walletRead(entry, &v, &e);
-            done(w, v, e);
-        });
-    }
-    std::shared_ptr<Pending> writeAsync(const QString &entry, const QByteArray &secret, QObject *context, Done done) override
-    {
-        return primary->writeAsync(entry, secret, context, [this, entry, secret, done](Status s, const QByteArray &, const QString &err) {
-            if (s != Status::NoBackend) {
-                done(s, QByteArray(), err);
-                return;
-            }
-            QString e;
-            const Status w = walletWrite(entry, secret, &e);
-            done(w, QByteArray(), e);
-        });
-    }
-    std::shared_ptr<Pending> removeAsync(const QString &entry, QObject *context, Done done) override
-    {
-        return primary->removeAsync(entry, context, [this, entry, done](Status s, const QByteArray &, const QString &err) {
-            if (s != Status::NoBackend) {
-                done(s, QByteArray(), err);
-                return;
-            }
-            QString e;
-            const Status w = walletRemove(entry, &e);
-            done(w, QByteArray(), e);
-        });
-    }
-
-private:
-    Status walletWrite(const QString &entry, const QByteArray &secret, QString *error)
     {
         const Status w = unlocked(error);
         return w != Status::Ok ? w : map(wallet->write(entry, secret, error));
     }
-    Status walletRead(const QString &entry, QByteArray *secret, QString *error)
+    Status read(const QString &entry, QByteArray *secret, QString *error) override
     {
         // a wallet that does not exist has nothing to read: no question to the writer for that
         if (!wallet->exists())
@@ -206,13 +151,16 @@ private:
         const Status w = unlocked(error);
         return w != Status::Ok ? w : map(wallet->read(entry, secret, error));
     }
-    Status walletRemove(const QString &entry, QString *error)
+    Status remove(const QString &entry, QString *error) override
     {
         if (!wallet->exists())
             return Status::NotFound;
         const Status w = unlocked(error);
         return w != Status::Ok ? w : map(wallet->remove(entry, error));
     }
+    std::atomic<bool> used{false};
+
+private:
     Status unlocked(QString *error)
     {
         if (!Wallet::available()) {
@@ -222,7 +170,7 @@ private:
         }
         const Wallet::Result r = wallet->ensureUnlocked(error);
         if (r == Wallet::Result::Ok) {
-            viaWallet = true;
+            used = true;
             return Status::Ok;
         }
         if (r == Wallet::Result::Locked && !Wallet::hasUnlockHandler())
@@ -239,9 +187,91 @@ private:
         default: return Status::Failed;
         }
     }
-    std::unique_ptr<KeyStore> primary;
     Wallet *wallet;
-    bool viaWallet = false;
+};
+
+// the system's store first; where the system has none, the Quillbinder wallet. 0.103.0 (item 212): where the writer chose a PIN, the
+// wallet alone: the system's store is not asked for anything then.
+class FallbackStore : public KeyStore {
+public:
+    explicit FallbackStore(std::unique_ptr<KeyStore> primary, Wallet *wallet) : primary(std::move(primary)), second(wallet) {}
+    QString name() const override
+    {
+        if (place() == Place::Pin)
+            return say(QT_TRANSLATE_NOOP("qb::crypto", "Quillbinder PIN"));
+        return second.used ? second.name() : primary->name();
+    }
+    Status write(const QString &entry, const QByteArray &secret, QString *error) override
+    {
+        if (place() == Place::Pin)
+            return second.write(entry, secret, error);
+        const Status s = primary->write(entry, secret, error);
+        return s != Status::NoBackend ? s : second.write(entry, secret, error);
+    }
+    Status read(const QString &entry, QByteArray *secret, QString *error) override
+    {
+        if (place() == Place::Pin)
+            return second.read(entry, secret, error);
+        const Status s = primary->read(entry, secret, error);
+        return s != Status::NoBackend ? s : second.read(entry, secret, error);
+    }
+    Status remove(const QString &entry, QString *error) override
+    {
+        if (place() == Place::Pin)
+            return second.remove(entry, error);
+        const Status s = primary->remove(entry, error);
+        return s != Status::NoBackend ? s : second.remove(entry, error);
+    }
+    // REST-5: the system's store answers without blocking the caller; the wallet (a file and a prompt of the program's own) is
+    // asked in the context's thread, as it must be
+    std::shared_ptr<Pending> readAsync(const QString &entry, QObject *context, Done done) override
+    {
+        if (place() == Place::Pin)
+            return second.readAsync(entry, context, std::move(done));
+        return primary->readAsync(entry, context, [this, entry, done](Status s, const QByteArray &secret, const QString &err) {
+            if (s != Status::NoBackend) {
+                done(s, secret, err);
+                return;
+            }
+            QByteArray v;
+            QString e;
+            const Status w = second.read(entry, &v, &e);
+            done(w, v, e);
+        });
+    }
+    std::shared_ptr<Pending> writeAsync(const QString &entry, const QByteArray &secret, QObject *context, Done done) override
+    {
+        if (place() == Place::Pin)
+            return second.writeAsync(entry, secret, context, std::move(done));
+        return primary->writeAsync(entry, secret, context, [this, entry, secret, done](Status s, const QByteArray &, const QString &err) {
+            if (s != Status::NoBackend) {
+                done(s, QByteArray(), err);
+                return;
+            }
+            QString e;
+            const Status w = second.write(entry, secret, &e);
+            done(w, QByteArray(), e);
+        });
+    }
+    std::shared_ptr<Pending> removeAsync(const QString &entry, QObject *context, Done done) override
+    {
+        if (place() == Place::Pin)
+            return second.removeAsync(entry, context, std::move(done));
+        return primary->removeAsync(entry, context, [this, entry, done](Status s, const QByteArray &, const QString &err) {
+            if (s != Status::NoBackend) {
+                done(s, QByteArray(), err);
+                return;
+            }
+            QString e;
+            const Status w = second.remove(entry, &e);
+            done(w, QByteArray(), e);
+        });
+    }
+    KeyStore &part(Place which) { return which == Place::Pin ? static_cast<KeyStore &>(second) : *primary; }
+
+private:
+    std::unique_ptr<KeyStore> primary;
+    WalletStore second;
 };
 
 #ifdef QB_HAVE_QTKEYCHAIN
@@ -336,7 +366,7 @@ private:
     {
         bool ok = false;
         const int t = QB_TEST_ENV("QB_TEST_KEYSTORE_ASK_MS").toInt(&ok);
-        return ok && t > 0 ? t : 3000;
+        return ok && t > 0 ? t : 1000; // (0.103.0: one second; the note is no window of its own any more)
     }
     // REST-3 (0.100.0): after a timeout the key store is not asked again by the program on its own (a read when a project
     // opens) for a while, so that a hang does not stop every opening for 20 seconds. It does not last the session: a late
@@ -731,17 +761,105 @@ QString KeyStore::passphraseEntry(const QString &fingerprint)
     return QStringLiteral("OpenPGP passphrase %1").arg(fingerprint.toUpper());
 }
 
-KeyStore &KeyStore::system()
+namespace {
+FallbackStore &programStore()
 {
-    static const std::unique_ptr<KeyStore> store = []() -> std::unique_ptr<KeyStore> {
+    static const std::unique_ptr<FallbackStore> store = [] {
         const QString test = QB_TEST_ENV("QB_TEST_KEYSTORE");
+        std::unique_ptr<KeyStore> primary;
         if (test == QLatin1String("memory"))
-            return std::make_unique<MemoryStore>();
-        if (test.startsWith(QLatin1String("file:")))
-            return std::make_unique<FileStore>(test.mid(5));
-        return std::make_unique<FallbackStore>(std::make_unique<SystemStore>(), &Wallet::standard());
+            primary = std::make_unique<MemoryStore>();
+        else if (test.startsWith(QLatin1String("file:")))
+            primary = std::make_unique<FileStore>(test.mid(5));
+        else
+            primary = std::make_unique<SystemStore>();
+        return std::make_unique<FallbackStore>(std::move(primary), &Wallet::standard());
     }();
     return *store;
+}
+
+const char kPlaceKey[] = "secrets/place";
+// -1: not read yet; 0: not chosen (System); 1: System; 2: Pin
+std::atomic<int> &placeNow()
+{
+    static std::atomic<int> v{-1};
+    return v;
+}
+int readPlace()
+{
+    int v = placeNow().load();
+    if (v < 0) {
+        const QString t = QSettings().value(QLatin1String(kPlaceKey)).toString();
+        v = t == QLatin1String("pin") ? 2 : t == QLatin1String("system") ? 1 : 0;
+        placeNow().store(v);
+    }
+    return v;
+}
+} // namespace
+
+KeyStore &KeyStore::system() { return programStore(); }
+
+KeyStore &KeyStore::at(Place place) { return programStore().part(place); }
+
+KeyStore::Place KeyStore::place() { return readPlace() == 2 ? Place::Pin : Place::System; }
+
+bool KeyStore::placeChosen() { return readPlace() != 0; }
+
+void KeyStore::setPlace(Place place)
+{
+    QSettings s;
+    s.setValue(QLatin1String(kPlaceKey), place == Place::Pin ? QStringLiteral("pin") : QStringLiteral("system"));
+    s.sync();
+    placeNow().store(place == Place::Pin ? 2 : 1);
+}
+
+bool KeyStore::moveSecrets(KeyStore &from, KeyStore &to, const QStringList &entries, QStringList *moved, QString *error)
+{
+    const auto wipe = [](QByteArray &b) {
+        if (b.isEmpty())
+            return;
+        volatile char *p = b.data();
+        for (qsizetype i = 0; i < b.size(); ++i)
+            p[i] = 0;
+        b.clear();
+    };
+    QList<std::pair<QString, QByteArray>> all;
+    QStringList done;
+    auto fail = [&](const QString &why) {
+        for (auto &e : all)
+            wipe(e.second);
+        for (const QString &n : std::as_const(done)) // (all or none)
+            to.remove(n);
+        if (error)
+            *error = why;
+        return false;
+    };
+    for (const QString &name : entries) {
+        QByteArray secret;
+        QString why;
+        const Status st = from.read(name, &secret, &why);
+        if (st == Status::Ok)
+            all.append({name, secret});
+        else if (st != Status::NotFound && st != Status::NoBackend) // (a store that is not there has nothing)
+            return fail(why.isEmpty() ? say(QT_TRANSLATE_NOOP("qb::crypto", "The saved secrets could not be read, so nothing was changed.")) : why);
+        wipe(secret);
+    }
+    for (auto &e : all) {
+        QString why;
+        QByteArray back;
+        const Status st = to.write(e.first, e.second, &why);
+        if (st == Status::Ok)
+            done << e.first;
+        const bool whole = st == Status::Ok && to.read(e.first, &back, &why) == Status::Ok && back == e.second;
+        wipe(back);
+        if (!whole)
+            return fail(why.isEmpty() ? say(QT_TRANSLATE_NOOP("qb::crypto", "The saved secrets could not be moved, so nothing was changed.")) : why);
+    }
+    for (auto &e : all)
+        wipe(e.second);
+    if (moved)
+        *moved = done;
+    return true;
 }
 
 std::unique_ptr<KeyStore> KeyStore::withWallet(std::unique_ptr<KeyStore> primary, Wallet *wallet)

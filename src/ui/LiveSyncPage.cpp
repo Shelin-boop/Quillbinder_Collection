@@ -6,6 +6,7 @@
 #include "ui/LiveSyncControl.h"
 #include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncWallet.h"
+#include "ui/SecretPlace.h"
 
 #include <QCheckBox>
 #include <QFormLayout>
@@ -46,6 +47,19 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_reason->setObjectName(QStringLiteral("liveSyncReason"));
     m_reason->setWordWrap(true);
     v->addWidget(m_reason);
+    // 0.103.0 (item 212): switched on, and not started yet
+    m_waitBox = new QWidget(this);
+    auto *wb = new QHBoxLayout(m_waitBox);
+    wb->setContentsMargins(20, 0, 0, 0);
+    auto *waitText = new QLabel(tr("It starts when you open a shared project or use it. Until then your other devices cannot reach this one."), m_waitBox);
+    waitText->setWordWrap(true);
+    hintlabel::style(waitText);
+    waitText->setProperty("qbGuide", true);
+    wb->addWidget(waitText, 1);
+    m_start = new QPushButton(tr("Start Now"), m_waitBox);
+    m_start->setObjectName(QStringLiteral("liveSyncStart"));
+    wb->addWidget(m_start, 0, Qt::AlignTop);
+    v->addWidget(m_waitBox);
 
     auto *form = new QFormLayout;
     m_name = new QLineEdit(this);
@@ -184,7 +198,16 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     connect(m_on, &QCheckBox::toggled, this, [this](bool on) {
         if (m_loading)
             return;
+        // (item 212: the first time, where this device keeps the key it makes now)
+        if (on && !secretplace::ask(this)) {
+            refresh();
+            return;
+        }
         liveSyncControl().setEnabled(on);
+        refresh();
+    });
+    connect(m_start, &QPushButton::clicked, this, [this] {
+        liveSyncControl().wake(); // (what keeps it from starting shows in the line below the switch)
         refresh();
     });
     connect(m_name, &QLineEdit::editingFinished, this, [this] {
@@ -195,8 +218,13 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
         if (!m_loading)
             liveSyncControl().setKeepHosting(on);
     });
-    connect(m_pair, &QPushButton::clicked, this, [this] { showPairingDialog(window()); });
+    connect(m_pair, &QPushButton::clicked, this, [this] {
+        if (readyForUse(window()))
+            showPairingDialog(window());
+    });
     connect(m_byAddress, &QPushButton::clicked, this, [this] {
+        if (!readyForUse(window()))
+            return;
         const QString a = inputText(this, tr("Connect by Address"), tr("Address of the other device (name or number, and a port if it is not the usual one):"));
         if (a.isEmpty())
             return;
@@ -219,6 +247,10 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     connect(m_wanOn, &QCheckBox::toggled, this, [this](bool on) {
         if (m_loading)
             return;
+        if (on && !readyForUse(window())) {
+            refreshWan();
+            return;
+        }
         // 1.0 (card N4): asked once, the first time: invitation links open the Join window of this program
         if (on && joinlink::answer() == joinlink::Answer::Unasked && (dialogHooks().confirm || !QB_TEST_ENV_SET("QB_NO_DIALOGS")))
             joinlink::setAnswer(confirmAction(this, tr("Invitation Links"),
@@ -299,6 +331,7 @@ void LiveSyncPage::refresh()
     m_on->setEnabled(true); // (0.102.0) also after it could not be turned on: the writer tries again (a key store that was slow)
     m_reason->setText(why);
     m_reason->setVisible(!why.isEmpty());
+    m_waitBox->setVisible(c.waiting());
     if (!m_name->hasFocus())
         m_name->setText(c.deviceName());
     m_keep->setChecked(c.keepHosting());
@@ -348,6 +381,8 @@ void LiveSyncPage::refreshWan()
     QString state;
     if (!sync)
         state = tr("Turn on Live Sync first.");
+    else if (c.waiting() && c.wanEnabled())
+        state = tr("On, and not connected yet: Live Sync has not started.");
     else if (!w.error.isEmpty())
         state = w.error;
     else if (!c.wanEnabled())

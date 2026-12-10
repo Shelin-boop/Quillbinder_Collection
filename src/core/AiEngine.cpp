@@ -603,8 +603,14 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     const qbai_api *api = engine.api();
     if (isLoaded()) {
         const ModelFiles had = this->files();
-        if (had.model == files.model && had.extra == files.extra && had.kind == files.kind)
-            return true;
+        if (had.model == files.model && had.extra == files.extra && had.kind == files.kind) {
+            // 0.103.0 (item 215): it stays only when it is where the writer wants it now; until 0.102.0 it stayed on its device
+            QMutexLocker g(&m_infoLock);
+            if (m_choice == deviceChoice || m_device.choice() == deviceChoice) {
+                m_choice = deviceChoice;
+                return true;
+            }
+        }
         unload();
     }
     const QList<Device> devices = engine.devices(true);
@@ -681,6 +687,7 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
         m_model = loaded;
         QMutexLocker f(&m_infoLock);
         m_device = device;
+        m_choice = deviceChoice;
         m_files = files;
         m_bytes = bytes;
         m_rate = haveInfo ? info.sample_rate : 0;
@@ -786,6 +793,8 @@ struct SynthCall {
 int synthChunk(const float *pcm, int64_t samples, void *user)
 {
     auto *c = static_cast<SynthCall *>(user);
+    if (c->cancel && c->cancel->load())
+        return 0;
     return (*c->chunk)(pcm, qint64(samples)) ? 1 : 0;
 }
 
@@ -843,8 +852,17 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
     v.clip_rate = voice.clipRate;
     v.clip_text = clipText.isEmpty() ? nullptr : clipText.constData();
     v.instruct = instruct.isEmpty() ? nullptr : instruct.constData();
+    // 0.103.0 (item 206): the sentence is always asked for in pieces. An engine package before 1.2 decodes a sentence that is asked
+    // for whole several times over (a minute instead of seconds on a processor) and cannot be stopped meanwhile.
+    QVector<float> whole;
+    const std::function<bool(const float *, qint64)> collect = [&whole](const float *samples, qint64 count) {
+        const qsizetype at = whole.size();
+        whole.resize(at + count);
+        std::memcpy(whole.data() + at, samples, size_t(count) * sizeof(float));
+        return true;
+    };
     SynthCall call;
-    call.chunk = &chunk;
+    call.chunk = chunk ? &chunk : &collect;
     call.cancel = cancel;
     qbai_synth_params p{};
     p.size = int(sizeof p);
@@ -853,7 +871,7 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
     p.voice = &v;
     p.seed = options.seed >= 0 ? options.seed : -1;
     p.temperature = options.temperature > 0 ? float(options.temperature) : 0.0f;   // version 3: an older engine does not read it
-    p.chunk = chunk ? synthChunk : nullptr;
+    p.chunk = synthChunk;
     p.cancel = synthCancel;
     p.user = &call;
     qbai_pcm out{};
@@ -871,11 +889,8 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
             *error = rc == QBAI_CANCELLED ? QCoreApplication::translate("qb::ai", "Stopped.") : QString::fromUtf8(api->last_error());
         return false;
     }
-    if (pcm) {
-        pcm->resize(int(out.count));
-        if (out.count > 0)
-            std::memcpy(pcm->data(), out.samples, size_t(out.count) * sizeof(float));
-    }
+    if (pcm)
+        *pcm = whole;
     api->free_pcm(&out);
     return true;
 }

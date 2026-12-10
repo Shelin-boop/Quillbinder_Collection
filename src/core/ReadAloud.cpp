@@ -124,7 +124,7 @@ void Settings::clamp()
 }
 
 // What a setting of an older version may name that is gone now: the Pocket TTS of 0.99.0 (in another form), Qwen3-TTS 1.7B in 4 bits and
-// Kokoro (0.100.0). The settings switch to Automatic's model (an empty name), and the speed measured for a gone model is forgotten.
+// Kokoro (0.100.0). The settings switch to Automatic's model (an empty name).
 bool isRetiredModel(const QString &id)
 {
     return id.startsWith(QLatin1String("pocket-tts-")) || id == QLatin1String("qwen3-tts-1.7b-q4") || id.startsWith(QLatin1String("kokoro-"));
@@ -137,13 +137,7 @@ static void migrateSettings(QSettings &q)
     const ai::Catalog &cat = ai::Catalog::builtIn();
     if (!m.isEmpty() && !cat.model(m))   // (a model of an older version)
         q.setValue(QStringLiteral("model"), QString());
-    if (q.childGroups().contains(QStringLiteral("rtf"))) {
-        q.beginGroup(QStringLiteral("rtf"));
-        for (const QString &id : q.childGroups())
-            if (isRetiredModel(id) && !cat.model(id))
-                q.remove(id);
-        q.endGroup();
-    }
+    q.remove(QStringLiteral("rtf"));   // (the speeds an older version measured: see measuredSpeed)
 }
 
 Settings Settings::load()
@@ -398,15 +392,20 @@ static QString speedKey(const QString &id, const QString &device)
 {
     QString d = device;
     d.replace(QLatin1Char('/'), QLatin1Char('_')).replace(QLatin1Char(':'), QLatin1Char('_'));
-    return QStringLiteral("readaloud/rtf/") + id + QLatin1Char('/') + d;
+    return QStringLiteral("readaloud/measured/") + id + QLatin1Char('/') + d;
 }
 double measuredSpeed(const QString &modelId, const QString &deviceChoice)
 {
     return QSettings().value(speedKey(modelId, deviceChoice), 0.0).toDouble();
 }
-void rememberSpeed(const QString &modelId, const QString &deviceChoice, double ratio)
+QString measuredOn(const QString &modelId, const QString &deviceChoice)
+{
+    return QSettings().value(speedKey(modelId, deviceChoice) + QStringLiteral("-on")).toString();
+}
+void rememberSpeed(const QString &modelId, const QString &deviceChoice, double ratio, const QString &ranOn)
 {
     QSettings().setValue(speedKey(modelId, deviceChoice), ratio);
+    QSettings().setValue(speedKey(modelId, deviceChoice) + QStringLiteral("-on"), ranOn);
 }
 
 // ---- the small voices (0.102.0, item 199)
@@ -427,6 +426,17 @@ const ai::CatalogModel *smallVoiceFor(const QString &engine, const QString &lang
 QString smallVoiceName(const ai::CatalogModel &m, const QString &voiceId)
 {
     return m.voices.value(int(voiceIds().indexOf(voiceId)));
+}
+
+QString packVoiceName(const ai::CatalogModel *pack, const QString &voiceId)
+{
+    const QString name = pack ? pack->voices.value(int(voiceIds().indexOf(voiceId))) : QString();
+    return name.isEmpty() ? voiceId : name;
+}
+
+double voiceGain(const ai::CatalogModel *entry, const QString &voiceId)
+{
+    return entry ? entry->gains.value(int(voiceIds().indexOf(voiceId)), 0.0) : 0.0;
 }
 
 bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog)
@@ -944,17 +954,22 @@ static bool isQwen(const ai::CatalogModel *m) { return m && m->engine == QLatin1
 
 QString referenceClip(const QString &language, const QString &voiceId, const QString &styleId, StylePoint point)
 {
-    const QString own = styleClipFile(language, voiceId, point);
-    if (!own.isEmpty())
-        return own;
-    // until the style pack is installed: the voice pack's clip of the built-in style that is this point (0.99.0's clips)
     Q_UNUSED(styleId)
-    for (const QString &id : styleIds())
-        if (stylePoint(id) == point) {
-            const QString f = qwenClipFile(language, voiceId, id);
-            if (QFileInfo::exists(f))
-                return f;
-        }
+    // (0.103.0: the catalog says which clip of a pack is the voice; a pack without that clip: the one that has the voice's own name)
+    QString names[2] = {packVoiceName(stylePackModel(language), voiceId), voiceId};
+    QString inPack[2] = {packVoiceName(voicePackModel(language), voiceId), voiceId};
+    for (int i = 0; i < 2; ++i) {
+        const QString own = styleClipFile(language, names[i], point);
+        if (!own.isEmpty())
+            return own;
+        // until the style pack is installed: the voice pack's clip of the built-in style that is this point (0.99.0's clips)
+        for (const QString &id : styleIds())
+            if (stylePoint(id) == point) {
+                const QString f = qwenClipFile(language, inPack[i], id);
+                if (QFileInfo::exists(f))
+                    return f;
+            }
+    }
     return QString();
 }
 
@@ -1016,6 +1031,7 @@ static bool makeVoiceAt(const ai::CatalogModel &m, const QString &language, cons
     }
     if (isSmallVoice(&m)) {
         out->preset = smallVoiceName(m, voiceId);   // no reference clips: the style, emotion and expression do not apply
+        out->gainDb = voiceGain(&m, voiceId);
         return true;
     }
     if (isQwen(&m)) {
@@ -1028,6 +1044,7 @@ static bool makeVoiceAt(const ai::CatalogModel &m, const QString &language, cons
             return false;
         }
         out->clipText = clipTextOf(file, language);
+        out->gainDb = voiceGain(file.startsWith(stylesDir(language) + QLatin1Char('/')) ? stylePackModel(language) : voicePackModel(language), voiceId);
     }
     return true;
 }
@@ -1303,6 +1320,13 @@ public:
     std::atomic<int> consumed{0};
     std::function<void(int, const QVector<float> &, int)> ready;     // called on the worker thread
     std::function<void(bool, const QString &, double)> done;
+    std::function<void()> loaded;                                    // the model is there (called on the worker thread)
+    QString modelId;
+    // 0.103.0 (item 207): set when run() ends; `before` are the workers that were told to stop: this one begins after them
+    std::shared_ptr<std::atomic_bool> ended = std::make_shared<std::atomic_bool>(false);
+    QList<Busy> before;
+    int busyMs = Session::kBusyMs;
+    QString ranOn;                  // the device's name, for the speed test
 
     void wake()
     {
@@ -1314,35 +1338,70 @@ protected:
     void run() override
     {
         modelmem::ModelMemory::lowerThreadPriority();
-        QString err;
-        const ai::ModelFiles cur = model->files();
-        if (!model->isLoaded() || cur.model != files.model || cur.extra != files.extra) {
-            if (!model->load(files, device, &err)) {
-                if (!fallback.model || cancel.load()) {
-                    done(false, err, 0);
-                    return;
+        read();
+        ended->store(true);
+    }
+
+    // Waits until the workers that were told to stop are out of the engine; false when one that uses this worker's model never is
+    // (a graphics card's driver that hangs, for example): nothing can be done with that model then, but the others still read.
+    bool othersEnded()
+    {
+        QElapsedTimer t;
+        t.start();
+        for (const Busy &b : std::as_const(before))
+            while (!b.ended->load()) {
+                if (cancel.load())
+                    return true;
+                if (t.elapsed() > busyMs) {
+                    if (b.modelId == modelId)
+                        return false;
+                    break;
                 }
-                // the chosen model cannot be loaded (most often the memory rule says no): the other one takes over
-                const QString first = err;
-                const bool refused = model->lastLoadRefused();
-                model = fallback.model;
-                files = fallback.files;
-                voice = fallback.voice;
-                device = fallback.device;
-                fallback.model = nullptr;
-                if (!model->isLoaded() && !model->load(files, device, &err)) {
-                    // both loads failed: the writer and a support log see both reasons
-                    done(false, readaloud::tr("%1 The other model could not be loaded either: %2").arg(first, err), 0);
-                    return;
-                }
-                if (switched)
-                    switched(fallback.id, refused ? QStringLiteral("memory") : QStringLiteral("load"));
+                QThread::msleep(10);
             }
+        return true;
+    }
+
+    void read()
+    {
+        QString err;
+        if (!othersEnded()) {
+            done(false, readaloud::tr("The voice model is still busy with an earlier text. Choose another voice model, or start Quillbinder again."), 0);
+            return;
         }
         if (cancel.load()) {
             done(true, QString(), 0);
             return;
         }
+        // (a model that is loaded already, for this device, is loaded at once)
+        if (!model->load(files, device, &err)) {
+            if (!fallback.model || cancel.load()) {
+                done(false, err, 0);
+                return;
+            }
+            // the chosen model cannot be loaded (most often the memory rule says no): the other one takes over
+            const QString first = err;
+            const bool refused = model->lastLoadRefused();
+            model = fallback.model;
+            files = fallback.files;
+            voice = fallback.voice;
+            device = fallback.device;
+            fallback.model = nullptr;
+            if (!model->load(files, device, &err)) {
+                // both loads failed: the writer and a support log see both reasons
+                done(false, readaloud::tr("%1 The other model could not be loaded either: %2").arg(first, err), 0);
+                return;
+            }
+            if (switched)
+                switched(fallback.id, refused ? QStringLiteral("memory") : QStringLiteral("load"));
+        }
+        if (cancel.load()) {
+            done(true, QString(), 0);
+            return;
+        }
+        ranOn = model->device().name;
+        if (loaded)
+            loaded();
         if (const int ms = QB_TEST_ENV("QB_READ_ALOUD_START_MS").toInt())   // tests (STF4c): a moment between the look and the reading
             QThread::msleep(ms);
         int rate = model->sampleRate();
@@ -1367,6 +1426,7 @@ protected:
             if (!made) {
                 if (cancel.load())
                     break;
+                model->unload();   // 0.103.0 (item 207): nothing of a model that failed stays behind for the next reading
                 done(false, err, 0);
                 return;
             }
@@ -1376,6 +1436,7 @@ protected:
                 ratio = pcm.isEmpty() ? 0 : work / (double(pcm.size()) / double(rate));
                 break;
             }
+            readaloud::audio::gain(pcm, voice.gainDb);   // 0.103.0 (item 204): all voices equally loud
             // gaps inside the sentence, then speed and pitch, then the model's own silence at both ends cut down and the pause the
             // writer chose put after it (the sentence's pause is silence in real time: speed does not stretch it)
             if (i < inner.size() && inner[i] && !qFuzzyCompare(innerFactor, 1.0))
@@ -1415,11 +1476,15 @@ Session::Session(modelmem::ModelMemory *memory, QObject *parent) : QObject(paren
     m_timer = new QTimer(this);
     m_timer->setInterval(40);
     connect(m_timer, &QTimer::timeout, this, &Session::poll);
+    m_probeTimer = new QTimer(this);
+    m_probeTimer->setSingleShot(true);
+    connect(m_probeTimer, &QTimer::timeout, this, &Session::onProbeTimeout);
 }
 
 Session::~Session()
 {
     m_alive->store(false);
+    dropProbe();
     stop();
     // a worker that still loads waits for the main thread: keep it going while we wait. 0.100.0: not without limit (an engine
     // that is inside a slow synthesis does not look at the cancel flag at once): after 3 s the worker is let go; it deletes
@@ -1453,10 +1518,61 @@ void Session::dropWorker()
 {
     if (!m_worker)
         return;
-    m_worker->cancel = true;
-    m_worker->wake();
-    connect(m_worker, &QThread::finished, m_worker, &QObject::deleteLater);
+    Worker *w = m_worker;
     m_worker = nullptr;
+    letGo(w);
+}
+
+void Session::letGo(Worker *w)
+{
+    w->cancel = true;
+    w->wake();
+    m_busy = busyWorkers();
+    m_busy.append({w->ended, w->modelId});
+    connect(w, &QThread::finished, w, &QObject::deleteLater);
+    if (w->isFinished())   // (its signal is past)
+        w->deleteLater();
+}
+
+QList<Session::Busy> Session::busyWorkers()
+{
+    m_busy.removeIf([](const Busy &b) { return b.ended->load(); });
+    return m_busy;
+}
+
+bool Session::dropProbe()
+{
+    m_probeTimer->stop();
+    if (!m_probe)
+        return false;
+    Worker *w = m_probe;
+    m_probe = nullptr;
+    letGo(w);
+    return true;
+}
+
+void Session::cancelMeasure()
+{
+    if (dropProbe())
+        emit speedMeasured(m_probeId, 0.0, QString());
+}
+
+// The speed test did not end in its time (item 207): it is ended. A model that was loaded and did not speak its sentence counts as
+// slower than real time, so that Automatic takes a smaller one.
+void Session::onProbeTimeout()
+{
+    if (!m_probe)
+        return;
+    const int seconds = m_probeTimer->interval() / 1000;
+    const bool spoke = m_probeSpeaks;
+    if (spoke) {
+        const double audio = qMax(1.0, double(m_probe->texts.value(0).size()) / 14.0);   // (about 14 letters a second)
+        rememberSpeed(m_probeId, m_probeDevice, qMax(1.1, double(m_probeTimer->interval()) / 1000.0 / audio), m_probe->ranOn);
+    }
+    dropProbe();
+    emit speedMeasured(m_probeId, 0.0,
+                       spoke ? tr("it was stopped after %1 seconds. This model is much slower than real time on this device.").arg(seconds)
+                             : tr("the model was not loaded after %1 seconds.").arg(seconds));
 }
 
 // a sentence is at most 280 characters; with respellings it may grow, but not past this (then it is split again)
@@ -1464,13 +1580,17 @@ static const int kMaxSpokenPiece = 600;
 
 bool Session::start(const QString &text, int offset, const Settings &s, QString *error)
 {
+    bool ended = false;   // a speed test was ended: told when this reading runs, or cannot run
     auto fail = [&](const QString &why) {
         if (error)
             *error = why;
+        if (ended)
+            emit speedMeasured(m_probeId, 0.0, QString());
         return false;
     };
-    if (m_state != Idle || m_probe)
+    if (m_state != Idle)
         return fail(tr("Read Aloud is busy."));
+    ended = dropProbe();   // 0.103.0 (item 207): reading goes before the speed test
     ai::Engine &engine = ai::Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why))   // (STF4b: the window's Play has it loaded in a work thread first: this returns at once)
@@ -1561,6 +1681,10 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     auto *w = new Worker;
     w->setParent(this);
     w->model = modelFor(cm->id, m_memory, true);
+    w->modelId = cm->id;
+    w->before = busyWorkers();
+    if (const int ms = QB_TEST_ENV("QB_READ_ALOUD_BUSY_MS").toInt())   // tests
+        w->busyMs = ms;
     w->files = ai::modelFiles(*cm);
     w->device = speedDeviceOf(cm, s.device);
     w->language = lang;
@@ -1614,6 +1738,8 @@ bool Session::start(const QString &text, int offset, const Settings &s, QString 
     setState(Loading);
     m_timer->start();
     w->start();
+    if (ended)
+        emit speedMeasured(m_probeId, 0.0, QString());
     return true;
 }
 
@@ -1770,7 +1896,7 @@ bool Session::measureSpeed(const Settings &s, QString *error)
             *error = why;
         return false;
     };
-    if (m_state != Idle || m_probe)
+    if (m_state != Idle)
         return fail(tr("Read Aloud is busy."));
     ai::Engine &engine = ai::Engine::instance();
     QString why;
@@ -1783,10 +1909,18 @@ bool Session::measureSpeed(const Settings &s, QString *error)
     ai::Voice voice;
     if (!makeVoice(*cm, lang, s, &voice, &why))
         return fail(why);
+    const QString id = cm->id, device = speedDeviceOf(cm, s.device);
+    if (m_probe && m_probeId == id && m_probeDevice == device)
+        return true;   // it is being measured
+    dropProbe();
     auto *w = new Worker;
     w->setParent(this);
     w->probe = true;
     w->model = modelFor(cm->id, m_memory, true);
+    w->modelId = id;
+    w->before = busyWorkers();
+    if (const int ms = QB_TEST_ENV("QB_READ_ALOUD_BUSY_MS").toInt())   // tests
+        w->busyMs = ms;
     w->files = ai::modelFiles(*cm);
     w->device = speedDeviceOf(cm, s.device);
     w->language = lang;
@@ -1795,23 +1929,37 @@ bool Session::measureSpeed(const Settings &s, QString *error)
     w->options.seed = s.seed;
     w->texts = {testSentence(lang)};
     m_probe = w;
-    const QString id = cm->id, device = speedDeviceOf(cm, s.device);
+    m_probeId = id;
+    m_probeDevice = device;
+    m_probeSpeaks = false;
     QPointer<Worker> guard(w);
     w->ready = [](int, const QVector<float> &, int) {};
     const auto alive = m_alive;
+    const int limit = QB_TEST_ENV("QB_READ_ALOUD_PROBE_MS").toInt();   // tests
+    w->loaded = [this, guard, alive, limit] {
+        if (!alive->load())
+            return;
+        QMetaObject::invokeMethod(this, [this, guard, limit] {
+            if (!guard || guard != m_probe)
+                return;
+            m_probeSpeaks = true;
+            m_probeTimer->start(limit > 0 ? limit : kProbeSpeakMs);
+        }, Qt::QueuedConnection);
+    };
     w->done = [this, guard, id, device, alive](bool ok, const QString &err, double ratio) {
         if (!alive->load())
             return;
         QMetaObject::invokeMethod(this, [this, guard, id, device, ok, err, ratio] {
-            if (!guard)
-                return;
-            m_probe = nullptr;
-            connect(guard.data(), &QThread::finished, guard.data(), &QObject::deleteLater);
+            if (!guard || guard != m_probe)
+                return;   // (the test was ended meanwhile)
+            const QString ranOn = guard->ranOn;
+            dropProbe();
             if (ok && ratio > 0)
-                rememberSpeed(id, device, ratio);
+                rememberSpeed(id, device, ratio, ranOn);
             emit speedMeasured(id, ok ? ratio : 0.0, ok ? QString() : err);
         }, Qt::QueuedConnection);
     };
+    m_probeTimer->start(limit > 0 ? limit : kProbeLoadMs);
     w->start();
     return true;
 }

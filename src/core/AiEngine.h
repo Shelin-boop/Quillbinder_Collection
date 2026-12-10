@@ -161,6 +161,7 @@ struct Voice {
     QVector<float> clip;         // a reference clip (Qwen Base), mono
     int clipRate = 0;
     QString clipText;            // what is said in the clip
+    double gainDb = 0;           // 0.103.0 (item 204): how much louder Read Aloud plays this voice, so that all voices are equally loud
     QString instruct;            // Qwen CustomVoice: a style
 };
 
@@ -185,7 +186,8 @@ public:
 
     QString id() const { return m_id; }
     // Loads the model on the device the choice gives ("auto", "cpu", "gpu:<name>"). Automatic falls back to the CPU when the
-    // card is refused by the memory rule. Loading again with other files unloads the old model first.
+    // card is refused by the memory rule. Loading again with other files, or (0.103.0, item 215) for another device, unloads the
+    // old model first.
     bool load(const ModelFiles &files, const QString &deviceChoice, QString *error);
     // true when the last load() was refused by the memory rule (ModelMemory), false when it failed for another reason or worked
     bool lastLoadRefused() const { return m_refused.load(); }
@@ -236,6 +238,7 @@ private:
     std::atomic<bool> m_refused{false};
     mutable QMutex m_infoLock;       // the facts below; held only for a copy
     Device m_device;
+    QString m_choice;                // 0.103.0: the device setting it was loaded for
     ModelFiles m_files;
     qint64 m_bytes = 0;
     int m_rate = 0;

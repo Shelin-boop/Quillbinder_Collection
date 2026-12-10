@@ -87,7 +87,6 @@ public:
     ~MainWindow() override;
 
     bool openProject(const QString &path);
-    bool waitsForLiveSync(const QString &projectFile) const; // (0.102.0) a shared project, and Live Sync is being started just now
     // a .scriv folder or its .scrivx (MainWindowFormat.cpp)
     bool openScrivenerProject(const QString &path);
     static QString projectFileFilter();
@@ -594,7 +593,8 @@ private:
     void liveSyncSelected(const QString &docId);
     bool liveSyncShared(const QString &projectFile) const;
     bool liveSyncBegin(const QString &projectFile);
-    void liveSyncOpenWithoutService(); // (AU-15) the switch is off: the shared folder opens read-only, nothing is started
+    void liveSyncOpenWithoutService(bool notStarted = false); // (AU-15) the switch is off (0.103.0: or it could not start): the shared folder opens read-only, nothing is started
+    bool liveSyncWakeFor(const QString &projectFile); // 0.103.0 (item 212)
     collab::Follower *liveSyncFollower() const;
     void liveSyncAdopted();
     bool liveSyncConfirmClose(); // the last window of a hosted project with devices online, hosting not kept: asks first

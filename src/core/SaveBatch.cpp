@@ -819,7 +819,7 @@ QString Recovery::text() const
                                                 "stayed is left in the project folder (the journal, and files whose names "
                                                 "end in .qbstage).");
             if (keptFiles > 0)
-                s += QLatin1Char(' ') + QObject::tr("%n file(s) of that save were moved into:\n%1", nullptr, keptFiles)
+                s += QLatin1Char(' ') + QObject::tr("%n file(s) of that save (was|were) moved into:\n%1", nullptr, keptFiles)
                                             .arg(QDir::toNativeSeparators(keptIn));
         }
         else

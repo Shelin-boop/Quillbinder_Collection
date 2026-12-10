@@ -6,6 +6,7 @@
 #include "core/crypto/KeyStore.h"
 
 #include <QCoreApplication>
+#include <QMessageBox>
 #include <QSettings>
 #include <QSysInfo>
 
@@ -238,6 +239,43 @@ static QrScanner &scannerSlot()
 
 void setQrScanner(QrScanner scanner) { scannerSlot() = std::move(scanner); }
 const QrScanner &qrScanner() { return scannerSlot(); }
+
+QString askReasonText(const QString &code)
+{
+    if (code == QLatin1String("CANCELED"))
+        return QString();
+    if (code == QLatin1String("REFUSED"))
+        return LiveSyncControl::tr("The host did not let this device in.");
+    if (code == QLatin1String("TIMEOUT"))
+        return LiveSyncControl::tr("Nobody answered on the other device. Ask again when someone is there.");
+    if (code == QLatin1String("NOTHING"))
+        return LiveSyncControl::tr("The other device shares no project with which this one does not work already. Share the project there first.");
+    if (code == QLatin1String("BUSY"))
+        return LiveSyncControl::tr("The other device is asked already. Answer the question there.");
+    if (code == QLatin1String("OLD_VERSION"))
+        return LiveSyncControl::tr("The other device has an older version of Quillbinder that cannot be asked. Update Quillbinder on that device.");
+    if (code == QLatin1String("NOT_PAIRED"))
+        return LiveSyncControl::tr("The other device does not know this device any more. Pair the two again.");
+    if (code.contains(QLatin1Char(' ')) || code != code.toUpper()) // a sentence already
+        return code;
+    return LiveSyncControl::tr("The connection to the other device broke. Check that both devices are on and in the same network.");
+}
+
+bool readyForUse(QWidget *parent)
+{
+    LiveSyncControl &c = liveSyncControl();
+    if (!c.waiting() || c.wake())
+        return true;
+    if (!QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
+        const QString why = c.unavailableReason();
+        QMessageBox box(QMessageBox::Warning, LiveSyncControl::tr("Live Sync"),
+                        why.isEmpty() ? LiveSyncControl::tr("Live Sync could not start.") : LiveSyncControl::tr("Live Sync could not start: %1").arg(why),
+                        QMessageBox::Ok, parent);
+        box.setObjectName(QStringLiteral("liveSyncNotStarted"));
+        box.exec();
+    }
+    return false;
+}
 
 QString codeJoinReasonText(const QString &code)
 {

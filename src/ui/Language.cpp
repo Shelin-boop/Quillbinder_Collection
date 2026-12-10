@@ -214,7 +214,9 @@ QString englishPlural(const QString &source, int n)
     QString out = source;
     out.replace(QLatin1String("(s)"), n == 1 ? QString() : QStringLiteral("s"));
     out.replace(QLatin1String("(es)"), n == 1 ? QString() : QStringLiteral("es"));
-    out.replace(QLatin1String("(y|ies)"), n == 1 ? QStringLiteral("y") : QStringLiteral("ies"));
+    // 0.103.0 (item 203): "(y|ies)", "(is|are)", "(has|have)" ...: the first for 1, the second otherwise
+    static const QRegularExpression pair(QStringLiteral("\\(([a-z ]+)\\|([a-z ]+)\\)"));
+    out.replace(pair, n == 1 ? QStringLiteral("\\1") : QStringLiteral("\\2"));
     return out;
 }
 
