@@ -485,6 +485,19 @@ static void makeReadyToShare(const QString &folder)
     removeSharingFiles(folder);
 }
 
+// the device that shares this very folder as its host, "" when there is none (or the file cannot be read): a folder that two devices
+// reach (in a cloud or on a network drive) can be one device's hosted project when the other one wants to share it
+static QString hostOfFolder(const QString &folder)
+{
+    if (QFileInfo::exists(folder + QStringLiteral("/livesync-replica.json")))
+        return QString(); // (this device's own copy of a project it had joined, never the host's folder)
+    const vault::Scope scope(folder);
+    QByteArray raw;
+    if (!vault::readFile(folder + QStringLiteral("/livesync/authority.json"), &raw))
+        return QString();
+    return QJsonDocument::fromJson(raw).object().value(QStringLiteral("host")).toString();
+}
+
 static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs)
 {
     QDir(folder + QStringLiteral("/livesync/log")).removeRecursively();
@@ -1251,6 +1264,11 @@ QString Service::shareProject(const QString &folder, QString *error)
     RegistryEntry known;
     if (m_registry->findByFolder(dir, &known))
         return known.uuid;
+    const QString host = hostOfFolder(dir);
+    if (!host.isEmpty() && host != m_id->deviceId())
+        return fail(tr("Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a "
+                       "Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder "
+                       "\"livesync\" in the project's folder."));
     RegistryEntry e;
     e.uuid = Registry::newUuid();
     e.host = true;

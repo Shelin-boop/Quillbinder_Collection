@@ -53,6 +53,7 @@
 #include <QToolButton>
 #include <QTreeWidget>
 #include <cstdio>
+#include <functional>
 
 using namespace qb;
 using namespace qb::livesync;
@@ -127,6 +128,15 @@ static QStringList entryTexts(QMenu *m)
         if (!a->isSeparator())
             out << a->text();
     return out;
+}
+
+static bool waitFor(const std::function<bool()> &cond, int ms)
+{
+    QElapsedTimer t;
+    t.start();
+    while (!cond() && t.elapsed() < ms)
+        settle(50);
+    return cond();
 }
 
 static QAction *entry(QMenu *m, const QString &object)
@@ -740,6 +750,56 @@ static void testDialogs(FakeLiveSyncControl &fake)
             settle(50);
             check(fake.calls.contains(QStringLiteral("cancelpair")) && !fake.calls.contains(QStringLiteral("answer:1")), QStringLiteral("pairing: closing the window pairs nothing"));
         }
+    }
+    // ---- item 180: the pairing window says what to do for a device that is far away
+    {
+        fake.found = {};
+        PairingDialog *pd = showPairingDialog(nullptr);
+        settle(50);
+        check(child<QLabel>(pd, "pairFar") && child<QLabel>(pd, "pairFar")->isVisible() && child<QLabel>(pd, "pairFar")->text().contains(QLatin1String("Invite")),
+              QStringLiteral("pairing: for a device in another network the window names Invite over the Internet"), child<QLabel>(pd, "pairFar") ? child<QLabel>(pd, "pairFar")->text() : QString());
+        // ---- item 179: nothing found for a while: what to check
+        check(child<QLabel>(pd, "pairHint")->isHidden(), QStringLiteral("pairing: no advice in the first seconds"));
+        check(waitFor([&] { return !child<QLabel>(pd, "pairHint")->isHidden(); }, 14000) && child<QLabel>(pd, "pairHint")->text().size() > 60,
+              QStringLiteral("pairing: nothing found after some seconds: the window says what to check"), child<QLabel>(pd, "pairHint")->text());
+        shot(pd, QStringLiteral("pairing-hint"));
+        DiscoveredDevice d;
+        d.key = QStringLiteral("inst9");
+        d.name = QStringLiteral("Tablet");
+        d.pairingOpen = true;
+        fake.found = {d};
+        emit fake.discoveredChanged();
+        check(waitFor([&] { return child<QLabel>(pd, "pairHint")->isHidden(); }, 5000), QStringLiteral("pairing: a device found: the advice goes"));
+        pd->close();
+        settle(50);
+    }
+    // ---- item 201: a code that arrives while a modal window is open (the options): the window is in front of it, can be answered, and
+    // stays when that window closes
+    {
+        QWidget top;
+        top.resize(600, 400);
+        top.show();
+        QDialog modal(&top);
+        modal.setModal(true);
+        modal.resize(300, 200);
+        modal.show();
+        settle(80);
+        check(QApplication::activeModalWidget() == &modal, QStringLiteral("(a modal window is open)"));
+        PairingDialog *pd = showPairingDialog(&top);
+        pd->showCode(QStringLiteral("Laptop"), QStringLiteral("424242"));
+        settle(80);
+        check(pd->isVisible() && pd->parentWidget() == &modal && child<QPushButton>(pd, "pairMatch")->isEnabled(), QStringLiteral("pairing: the code window belongs to the modal window, so it can be answered"));
+        fake.calls.clear();
+        modal.close();
+        settle(120);
+        check(pd->isVisible() && pd->parentWidget() == &top, QStringLiteral("pairing: the modal window closed: the code window stays, over the window behind it"));
+        check(!fake.calls.contains(QStringLiteral("cancelpair")), QStringLiteral("pairing: ... and the pairing goes on"), fake.calls.join(QLatin1Char(' ')));
+        child<QPushButton>(pd, "pairMatch")->click();
+        check(fake.calls.contains(QStringLiteral("answer:1")), QStringLiteral("pairing: ... and can be confirmed"));
+        emit fake.pairingFinished(true, QStringLiteral("Laptop can now share projects with you."));
+        settle(30);
+        pd->close();
+        settle(50);
     }
     // ---- join
     {

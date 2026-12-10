@@ -310,6 +310,7 @@ runx v0100s $B/tests/qb_v0100s_tests $B/tests/qb_v0100s_tests "$OUT/shots-v0100s
 runx v0100o $B/tests/qb_v0100o_tests $B/tests/qb_v0100o_tests "$OUT/shots-v0100o"
 runx v0100r $B/tests/qb_v0100r_tests $B/tests/qb_v0100r_tests "$OUT/shots-v0100r"
 runx v0100i $B/tests/qb_v0100i_tests $B/tests/qb_v0100i_tests "$OUT/shots-v0100i"
+runx v0102a $B/tests/qb_v0102a_tests $B/tests/qb_v0102a_tests "$OUT/shots-v0102a"
 runx notesplain $B/tests/qb_notesplain_tests $B/tests/qb_notesplain_tests "$OUT/shots-notesplain"
 runx mmoverview $B/tests/qb_mmoverview_tests $B/tests/qb_mmoverview_tests "$OUT/shots-mmoverview"
 runx mmfmt $B/tests/qb_mmfmt_tests $B/tests/qb_mmfmt_tests "$OUT/shots-mmfmt"

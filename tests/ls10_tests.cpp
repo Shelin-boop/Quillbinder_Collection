@@ -820,6 +820,30 @@ static void testStopShare(const QString &tmp)
     // (with the authority's 30 s without the host, a device that may host would have taken over)
     const bool noneHosts = !waitFor([&] { return t.B->svc->isHosting(t.uuid) || t.C->svc->isHosting(t.uuid); }, 3000);
     check(noneHosts && !t.B->svc->authority(t.uuid) && !t.C->svc->authority(t.uuid), QStringLiteral("none of them is left to take over hosting"));
+    // item 183 (0.102.0): the project is shared again, also with files of the sharing before in its folder (a sync program put them back)
+    {
+        auto put = [&](const QString &rel, const QByteArray &b) {
+            QDir().mkpath(QFileInfo(t.folder + rel).absolutePath());
+            QFile f(t.folder + rel);
+            if (f.open(QIODevice::WriteOnly))
+                f.write(b);
+        };
+        check(!QFile::exists(t.folder + QStringLiteral("/livesync/state.json")) && !QFile::exists(t.folder + QStringLiteral("/livesync/authority.json"))
+                  && !QFile::exists(t.folder + QStringLiteral("/livesync-local/loopback.json")),
+              QStringLiteral("Stop Sharing leaves none of the sharing's own files in the project folder"));
+        put(QStringLiteral("/livesync/state.json"), QByteArray("{\"v\":1,\"p\":\"") + t.uuid.toUtf8() + "\",\"epoch\":1,\"seq\":3,\"revs\":{}}");
+        put(QStringLiteral("/livesync-local/loopback.json"), QByteArray("{\"p\":\"") + t.uuid.toUtf8() + "\"}");
+        QString serr;
+        const QString again = t.H->svc->shareProject(t.folder, &serr);
+        check(!again.isEmpty() && again != t.uuid && t.H->svc->isHosting(again), QStringLiteral("... and the project can be shared again, whatever the old sharing left there"), serr);
+        check(t.H->svc->stopSharing(again, &serr), QStringLiteral("(stopped again)"), serr);
+        // a folder that another device reaches too and shares as its host is never taken over
+        put(QStringLiteral("/livesync/authority.json"), QByteArray("{\"v\":1,\"p\":\"some-project\",\"host\":\"another-device\"}"));
+        const QString other = t.H->svc->shareProject(t.folder, &serr);
+        check(other.isEmpty() && serr.contains(QStringLiteral("Another device")) && QFile::exists(t.folder + QStringLiteral("/livesync/authority.json")),
+              QStringLiteral("a folder that another device shares is not shared a second time, and its files stay"), serr);
+        QFile::remove(t.folder + QStringLiteral("/livesync/authority.json"));
+    }
 }
 
 // ---------------------------------------------------------------- processes
