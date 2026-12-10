@@ -468,7 +468,15 @@ void LiveSyncUi::share()
         box->setAttribute(Qt::WA_DeleteOnClose);
         box->setModal(false);
         box->show();
+        return;
     }
+    // (0.102.0) a paired device may join only when it was given access: the window for it comes by itself
+    const QString folder = m_project->folderPath();
+    QTimer::singleShot(0, this, [this, folder] {
+        const QString uuid = liveSyncControl().model()->projectOfFolder(folder).uuid;
+        if (!uuid.isEmpty() && !liveSyncControl().access(uuid).isEmpty())
+            showHostedProjectsDialog(m_window, uuid);
+    });
 }
 
 } // namespace livesync

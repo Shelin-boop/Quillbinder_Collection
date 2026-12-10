@@ -59,6 +59,16 @@ void setPrefEnabled(bool on)
     s.setValue(kGroup + QStringLiteral("enabled"), on);
     s.sync();
 }
+bool prefTryAgain() { return prefs().value(kGroup + QStringLiteral("tryAgain"), false).toBool(); }
+void setPrefTryAgain(bool on)
+{
+    QSettings &s = prefs();
+    if (on)
+        s.setValue(kGroup + QStringLiteral("tryAgain"), true);
+    else
+        s.remove(kGroup + QStringLiteral("tryAgain"));
+    s.sync();
+}
 QString prefDeviceName()
 {
     const QString n = prefs().value(kGroup + QStringLiteral("deviceName")).toString().trimmed();

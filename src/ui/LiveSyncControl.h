@@ -246,6 +246,10 @@ void setLiveSyncControl(LiveSyncControl *control);   // nullptr: the stand-in ag
 
 // This program's three settings of Live Sync (File > Options > Live Sync), for the stand-in and for the service.
 bool prefEnabled();
+// (0.102.0) Live Sync is switched on, but at a start of the program it could not start (the key store's password was not given in time):
+// it is off until the next start, which tries again. Switching it on or off by hand ends that.
+bool prefTryAgain();
+void setPrefTryAgain(bool on);
 // 0.99.0 (AU-15): whether Live Sync may run on this device: the switch is on (the suites' switch QB_LS_SWITCH_ON stands in for it)
 bool switchOn();
 void setPrefEnabled(bool on);

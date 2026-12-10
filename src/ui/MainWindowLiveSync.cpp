@@ -14,6 +14,7 @@
 #include "core/collab/Service.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/SafeSave.h"
+#include "core/crypto/KeyStore.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/CompareDialog.h"
@@ -24,6 +25,7 @@
 #include "import/Compare.h"
 #include "import/CompareFiles.h"
 #include "ui/MainWindow.h"
+#include "ui/ProjectCryptoUi.h"
 #include "ui/NetStatusIcons.h"
 #include "ui/ToolHost.h"
 #include "ui/Corkboard.h"
@@ -73,6 +75,8 @@ collab::Service *MainWindow::liveSyncService() const
         return s;
     return ui::inProcessLiveSyncService();
 }
+
+bool MainWindow::waitsForLiveSync(const QString &projectFile) const { return ui::liveSyncStarting() && liveSyncShared(projectFile); }
 
 bool MainWindow::liveSyncShared(const QString &projectFile) const
 {
@@ -556,6 +560,9 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
 namespace qb {
 namespace ui {
 
+static bool g_starting = false;
+bool liveSyncStarting() { return g_starting; }
+
 // the program's control of Live Sync: made once, with a service of its own that starts when Live Sync is on in the settings
 livesync::LiveSyncControl *programLiveSyncControl()
 {
@@ -563,8 +570,10 @@ livesync::LiveSyncControl *programLiveSyncControl()
     if (!control && !livesync::hasLiveSyncControl()) {
         control = new livesync::ServiceControl(nullptr, qApp);
         livesync::setLiveSyncControl(control);
+        g_starting = true; // (the key store may ask for its password below, and the event loop runs meanwhile)
+        crypto::KeyStore::setWaitHandler(waitForKeyStore); // (as long as the writer needs for it)
         // 0.99.0 (AU-16): the wallet's and the keys' passphrase questions work before the service starts (it needs the device's key)
-        if (livesync::prefEnabled()) {
+        if (livesync::prefEnabled() || livesync::prefTryAgain()) {
             livesync::installWalletDialogs();
             livesync::unlockSharedProjects(collab::net::DeviceIdentity::standardDir());
         }
@@ -574,6 +583,7 @@ livesync::LiveSyncControl *programLiveSyncControl()
                 livesync::showWanHelp(QApplication::activeWindow(), device);
         });
         control->startIfEnabled();
+        g_starting = false;
     }
     return control;
 }

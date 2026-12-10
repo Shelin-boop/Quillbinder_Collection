@@ -25292,6 +25292,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Proyek</translation>
     </message>
     <message>
+        <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
+        <translation>Di bawah Akses, pilih perangkat Anda yang berpasangan mana yang boleh bergabung ke proyek ini: sebagai Editor, atau sebagai Pembaca.</translation>
+    </message>
+    <message>
         <source>Device</source>
         <translation>Perangkat</translation>
     </message>
@@ -25502,8 +25506,8 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Pasangkan perangkat ini dulu (Pasangkan Perangkat...); setelah itu proyeknya terdaftar di sini.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
-        <translation>Tidak ada proyek bersama yang ditemukan. Pasangkan dulu perangkat yang membagikan proyek, atau gabung dengan kode di bawah.</translation>
+        <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
+        <translation>Tidak ada proyek yang dibagikan. Perangkat yang membagikan proyek harus dipasangkan dengan perangkat ini dan harus memberinya akses: di sana, di menu tombol Live Sync, Proyek yang Di-host... Atau gabung dengan kode di bawah.</translation>
     </message>
 </context>
 <context>

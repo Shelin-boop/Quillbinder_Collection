@@ -13,14 +13,19 @@ Manual in the program) describes every function.
 - **Live Sync: the button and the four status icons moved** to the bottom of the binder, next to each other, and to the
   bottom left of the editor while the binder is hidden. The icons now follow what Live Sync really does: they showed
   "offline" and "not connected" all the time. In composition mode they are at the bottom left.
-- **Live Sync finds your devices.** Two devices in one network often did not see each other, because some routers and
-  firewalls drop the kind of message used: the devices now also look for each other in a second way, start again after the
-  computer slept or changed its network, and forget addresses that no longer work. The pairing window lets this device be
-  found by itself, renews that while it stays open, and after a few seconds without a find says what to check and which
-  address to type in on the other device.
-- **Live Sync says where to begin**: the settings page names the first step (share a project, or join one), what the two
-  kinds of sync are for (devices in one network are paired once; the internet needs a sync server and an invitation), and
-  the pairing window says what to do for a device that is far away.
+- **Live Sync finds your devices.** Two devices with their pairing windows open did not find each other: since 0.100.0 the
+  program refused its own announcement in the network (the id in it was too long), so that pairing worked only with an
+  address typed in. It is sent now. The devices also look for each other in a second way (some routers and firewalls drop
+  the first), start again after the computer slept or changed its network, and forget addresses that no longer work. The
+  pairing window lets this device be found by itself, renews that while it stays open, and after a few seconds without a
+  find says what to check and which address to type in on the other device.
+- **Live Sync says where to begin**: the settings page says what to do in one network and what over the internet, the
+  pairing window what to do for a device that is far away, and the Join window what is missing when it finds no project.
+  After **Share This Project...** the window where you give your paired devices access opens by itself.
+- **Live Sync and a locked key store**: while the key store asks for its password the program waits as long as you need (it
+  gave up after 20 seconds). A shared project opens after that at the start of the program (it told that the Live Sync
+  service did not start), Live Sync stays switched on when the password was not given, and after a failed try it can be
+  switched on again without a new start of the program.
 - **The sync server comes in two kinds**: a private one, as before, that only devices with its secret may use, and a public
   one that anyone may use (`--public` in its install script). **QB official connecting server** in Live Sync's settings is
   quillbinder.net, the public server of the project; until it runs as one, the program says so.

@@ -670,7 +670,8 @@ void JoinDialog::refresh()
         }
     m_rebuilding = false;
     if (m_tree->topLevelItemCount() == 0 && m_joinError.isEmpty()) // (card N4: a join's end stays in view)
-        m_note->setText(tr("No shared projects found. Pair the device that shares the project first, or join with a code below."));
+        m_note->setText(tr("No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in "
+                           "the menu of the Live Sync button, Hosted Projects... Or join with a code below."));
     else if (!m_progress->isVisible()) {
         if (m_joinError.isEmpty())
             m_note->clear();
@@ -692,6 +693,11 @@ HostedProjectsDialog::HostedProjectsDialog(QWidget *parent) : QDialog(parent)
     m_projects->setObjectName(QStringLiteral("hostedProjects"));
     m_projects->setAccessibleName(tr("Project"));
     v->addWidget(m_projects);
+    auto *who = new QLabel(tr("Under Access, choose which of your paired devices may join this project: as Editor, or as Reader."), this);
+    who->setObjectName(QStringLiteral("hostedWho"));
+    who->setWordWrap(true);
+    hintlabel::style(who);
+    v->addWidget(who);
     m_devices = new QTreeWidget(this);
     m_devices->setObjectName(QStringLiteral("hostedDevices"));
     m_devices->setHeaderLabels({tr("Device"), tr("Access"), tr("State")});

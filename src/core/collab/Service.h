@@ -57,6 +57,7 @@ public:
         QHostAddress address = QHostAddress::AnyIPv4;
         quint16 port = net::TlsServer::kPreferredPort; // 0 = any free port
         bool discovery = true;       // mDNS
+        mdns::UdpOptions discoveryUdp; // (a suite: another port, the loopback interface alone)
         bool localSocket = true;     // the socket of the windows
         QString localName;           // "" = LocalLink::serverName(dir)
         bool quitWhenIdle = false;   // the service process: ends after the last window unless it keeps hosting

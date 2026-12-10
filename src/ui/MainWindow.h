@@ -87,6 +87,7 @@ public:
     ~MainWindow() override;
 
     bool openProject(const QString &path);
+    bool waitsForLiveSync(const QString &projectFile) const; // (0.102.0) a shared project, and Live Sync is being started just now
     // a .scriv folder or its .scrivx (MainWindowFormat.cpp)
     bool openScrivenerProject(const QString &path);
     static QString projectFileFilter();

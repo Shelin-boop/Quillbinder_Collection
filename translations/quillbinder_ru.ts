@@ -25554,6 +25554,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Проект</translation>
     </message>
     <message>
+        <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
+        <translation>В столбце «Доступ» выберите, какие из ваших сопряжённых устройств могут присоединяться к этому проекту: как редактор или как читатель.</translation>
+    </message>
+    <message>
         <source>Device</source>
         <translation>Устройство</translation>
     </message>
@@ -25764,8 +25768,8 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Сначала сопрягите это устройство (Сопрячь устройство...); тогда его проекты появятся здесь.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
-        <translation>Общих проектов не найдено. Сначала сопрягите устройство, которое делится проектом, или присоединитесь по коду ниже.</translation>
+        <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
+        <translation>Общие проекты не найдены. Устройство, которое делится проектом, должно быть сопряжено с этим устройством и предоставить ему доступ: там в меню кнопки Live Sync выберите «Проекты на хостинге...». Или присоединитесь по коду ниже.</translation>
     </message>
 </context>
 <context>

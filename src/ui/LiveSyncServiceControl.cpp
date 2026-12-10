@@ -383,13 +383,18 @@ bool ServiceControl::setProjectServer(const QString &uuid, const collab::WanServ
 void ServiceControl::startIfEnabled()
 {
     resetWanAtStart(); // 1.0 (card N3): WAN is off after a restart unless the writer keeps it on
-    if (prefEnabled() && !m_svc->isRunning())
+    if ((prefEnabled() || prefTryAgain()) && !m_svc->isRunning()) {
         setEnabled(true);
+        if (!m_svc->isRunning())
+            setPrefTryAgain(true); // (it stays switched on: the next start tries again)
+    }
 }
 
 void ServiceControl::setEnabled(bool on)
 {
     setPrefEnabled(on);
+    if (prefTryAgain())
+        setPrefTryAgain(false);
     m_unavailable.clear();
     if (on && !m_svc->isRunning()) {
         QString err;

@@ -289,8 +289,9 @@ bool Service::start(QString *error)
         connect(m_server.get(), &net::TlsServer::newLink, this, &Service::onTlsLink);
     }
     if (m_cfg.discovery) {
-        m_discovery.reset(Discovery::createUdp());
+        m_discovery.reset(Discovery::createUdp(m_cfg.discoveryUdp));
         if (m_discovery) {
+            m_discovery->setAcceptLoopback(m_cfg.discoveryUdp.onlyLoopback);
             connect(m_discovery.get(), &Discovery::restarted, this, [this] {
                 m_announcedKey.clear(); // (announced again, at the addresses there are now)
                 refreshAnnouncedId();
@@ -2614,12 +2615,19 @@ QList<Discovery::Pub> Service::announcedNow()
     return l;
 }
 
+// an id for one pairing window: random, in the form that the announcements take (mdns::validInstanceId). Until 0.102.0 it had 32
+// digits: the announcement was refused, and a device with its pairing window open was never found (item 179)
+static QString newPairId()
+{
+    return QString::fromLatin1(net::DeviceIdentity::newDiscoveryKey().left(8).toHex());
+}
+
 void Service::refreshAnnouncedId()
 {
     if (!m_discovery || !m_server || !m_discovery->running())
         return;
     if (m_pairWindow.isOpen() && m_pairId.isEmpty())
-        m_pairId = net::DeviceIdentity::newDiscoveryKey().toHex();
+        m_pairId = newPairId();
     const QList<Discovery::Pub> now = announcedNow();
     QStringList ids;
     QString key;
@@ -2631,7 +2639,8 @@ void Service::refreshAnnouncedId()
         return;
     m_announcedKey = key;
     m_announced = ids;
-    m_discovery->publishSet(now, m_server->port()); // (an id that is not announced any more says goodbye)
+    if (!m_discovery->publishSet(now, m_server->port())) // (an id that is not announced any more says goodbye)
+        qWarning("Live Sync: this device could not be announced in the network");
 }
 
 QList<Service::DiscoveredPeer> Service::discovered() const
@@ -2958,7 +2967,7 @@ bool Service::openPairing(QString *why)
 {
     if (!m_pairWindow.open(why))
         return false;
-    m_pairId = net::DeviceIdentity::newDiscoveryKey().toHex();
+    m_pairId = newPairId();
     if (m_discovery)
         m_discovery->setEager(true); // (item 179; until the window closes)
     refreshAnnouncedId();

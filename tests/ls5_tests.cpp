@@ -453,6 +453,87 @@ static std::unique_ptr<Dev> makeDev(const QString &tmp, const QString &name, boo
     return d;
 }
 
+// (0.102.0) Live Sync is switched on, but a start of the program cannot start it (a key store whose password was not given; here an
+// address that is not this machine's): the next start tries again, until it is switched off by hand
+static void testSwitchStays(const QString &tmp)
+{
+    const bool was = livesync::prefEnabled();
+    const auto id = net::DeviceIdentity::createEphemeral(QStringLiteral("Stays"));
+    Service::Config cfg;
+    cfg.dir = tmp + "/stays";
+    cfg.identity = id.get();
+    cfg.address = QHostAddress(QStringLiteral("203.0.113.1"));
+    cfg.port = 9;
+    cfg.discovery = false;
+    cfg.localSocket = false;
+    Service svc(cfg);
+    livesync::ServiceControl ctl(&svc);
+    livesync::setPrefEnabled(true);
+    ctl.startIfEnabled();
+    check(!svc.isRunning() && !livesync::prefEnabled() && livesync::prefTryAgain(), QStringLiteral("a start of Live Sync that fails is tried again at the next start of the program"));
+    ctl.startIfEnabled();
+    check(!svc.isRunning() && livesync::prefTryAgain(), QStringLiteral("... and at the one after it"));
+    ctl.setEnabled(false);
+    check(!livesync::prefEnabled() && !livesync::prefTryAgain(), QStringLiteral("... until Live Sync is switched off by hand"));
+    livesync::setPrefEnabled(was);
+}
+
+// (0.102.0, item 179) two devices that know nothing of each other: each opens its pairing window, each finds the other in the network
+// (real packets, on the loopback interface), and pairing starts from the list. Until 0.102.0 the window's announcement was refused
+// (its id was too long) and no device was ever found; every other check gives the address itself.
+static void testFinding(const QString &tmp)
+{
+    mdns::UdpOptions udp;
+    udp.port = quint16(45700 + QCoreApplication::applicationPid() % 900);
+    udp.onlyLoopback = true;
+    auto device = [&](const QString &name) {
+        auto d = std::make_unique<Dev>();
+        d->name = name;
+        d->dir = tmp + "/find-" + name;
+        d->id = net::DeviceIdentity::createEphemeral(name);
+        Service::Config cfg;
+        cfg.dir = d->dir;
+        cfg.identity = d->id.get();
+        cfg.deviceName = name;
+        cfg.address = QHostAddress::LocalHost;
+        cfg.port = 0;
+        cfg.discoveryUdp = udp;
+        cfg.localSocket = false;
+        d->svc = std::make_unique<Service>(cfg);
+        QString err;
+        check(d->svc->start(&err), QStringLiteral("finding: %1 starts").arg(name), err);
+        return d;
+    };
+    {
+        mdns::UdpTransport probe(udp);
+        QString why;
+        if (!probe.start(&why)) {
+            std::printf("SKIP  finding: this machine's loopback interface does no multicast (%s)\n", qPrintable(why));
+            return;
+        }
+    }
+    auto A = device(QStringLiteral("Desk"));
+    auto B = device(QStringLiteral("Tablet"));
+    auto other = [](Dev &d) {
+        for (const Service::DiscoveredPeer &p : d.svc->discovered())
+            if (p.pairingOpen)
+                return p;
+        return Service::DiscoveredPeer();
+    };
+    check(other(*A).key.isEmpty() && other(*B).key.isEmpty(), QStringLiteral("finding: with no pairing window open nothing is found"));
+    check(A->svc->openPairing() && B->svc->openPairing(), QStringLiteral("finding: both open their pairing window"));
+    check(waitFor([&] { return !other(*A).key.isEmpty() && !other(*B).key.isEmpty(); }, 8000), QStringLiteral("finding: each device finds the other within seconds"));
+    check(other(*A).port == B->svc->port() && other(*B).port == A->svc->port(), QStringLiteral("finding: at the other's port"));
+    QString ca, cb;
+    QObject ctx;
+    QObject::connect(A->svc.get(), &Service::pairingCodeReady, &ctx, [&](const QString &c, const QString &, bool) { ca = c; });
+    QObject::connect(B->svc.get(), &Service::pairingCodeReady, &ctx, [&](const QString &c, const QString &, bool) { cb = c; });
+    B->svc->pairWith(other(*B).address, other(*B).port);
+    check(waitFor([&] { return !ca.isEmpty() && ca == cb; }, 8000), QStringLiteral("finding: pairing from the list shows the same code on both"), ca + QLatin1Char('/') + cb);
+    A->svc->closePairing();
+    check(waitFor([&] { return other(*B).key.isEmpty(); }, 8000), QStringLiteral("finding: a closed pairing window is not found any more"));
+}
+
 static bool pair(Dev &host, Dev &guest, QString *codeA = nullptr, QString *codeB = nullptr)
 {
     QString ca, cb;
@@ -1202,6 +1283,12 @@ static void testScreens(const QString &tmp)
     const QStringList uuids = A->svc->projectUuids();
     const QString uuid = uuids.value(0);
     check(uuids.size() == 1 && A->svc->isHosting(uuid), QStringLiteral("this device hosts it"));
+    check(waitFor([&] {
+              for (QWidget *w : QApplication::topLevelWidgets())
+                  if (qobject_cast<livesync::HostedProjectsDialog *>(w) && w->isVisible())
+                      return true;
+              return false;
+          }, 5000), QStringLiteral("after sharing, the window for the paired devices' access opens by itself"));
     // access for the other device, from the Hosted Projects window
     auto *hd = livesync::showHostedProjectsDialog(&wa, uuid);
     waitFor([&] { return hd->findChild<QComboBox *>("accessCombo:" + B->deviceId()) != nullptr; }, 3000);
@@ -1564,6 +1651,8 @@ int main(int argc, char **argv)
         testUnits(tmp);
         testLocalLink(tmp);
         testFakeStatus();
+        testFinding(tmp);
+        testSwitchStays(tmp);
     }
     if (want("services"))
         testServices(tmp);

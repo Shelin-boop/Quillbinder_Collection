@@ -303,8 +303,8 @@ static void testOptionsPage(FakeLiveSyncControl &fake)
     fake.on = false;
     fake.unavailable = QStringLiteral("There is no place for the keys.");
     page.refresh();
-    check(!on->isEnabled() && child<QLabel>(&page, "liveSyncReason")->text().contains(QLatin1String("no place")),
-          QStringLiteral("page: where Live Sync cannot be switched on, the page says why"));
+    check(on->isEnabled() && child<QLabel>(&page, "liveSyncReason")->text().contains(QLatin1String("no place")),
+          QStringLiteral("page: where Live Sync cannot be switched on, the page says why, and it can be tried again"));
     fake.unavailable.clear();
     page.refresh();
 
@@ -323,6 +323,9 @@ static void testOptionsPage(FakeLiveSyncControl &fake)
         od.showSection(OptionsDialog::SLiveSync);
         settle(200);
         check(od.findChild<LiveSyncPage *>() && od.findChild<LiveSyncPage *>()->isVisible(), QStringLiteral("options: the section shows the Live Sync page"));
+        for (const char *guide : {"liveSyncWhereToStart", "liveSyncWanHow"}) // 0.102.0: no tool tip but a text on the page
+            check(od.findChild<QLabel *>(QLatin1String(guide)) && od.findChild<QLabel *>(QLatin1String(guide))->isVisible(),
+                  QStringLiteral("options: the Live Sync page says what to do first (%1)").arg(QLatin1String(guide)));
         shot(&od, QStringLiteral("options-window"));
         od.showSection(OptionsDialog::SEncryption);
         settle(200);

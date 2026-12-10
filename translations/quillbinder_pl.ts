@@ -25554,6 +25554,10 @@ Nie jest otwierany stąd. Jeśli mu ufasz, otwórz go sam(a) z menedżera plikó
         <translation>Projekt</translation>
     </message>
     <message>
+        <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
+        <translation>W kolumnie Dostęp wybierz, które z twoich sparowanych urządzeń mogą dołączyć do tego projektu: jako Edytor lub jako Czytelnik.</translation>
+    </message>
+    <message>
         <source>Device</source>
         <translation>Urządzenie</translation>
     </message>
@@ -25764,8 +25768,8 @@ Nie jest otwierany stąd. Jeśli mu ufasz, otwórz go sam(a) z menedżera plikó
         <translation>Najpierw sparuj to urządzenie (Sparuj urządzenie...); wtedy jego projekty pojawią się tutaj.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
-        <translation>Nie znaleziono udostępnionych projektów. Najpierw sparuj urządzenie, które udostępnia projekt, albo dołącz za pomocą kodu poniżej.</translation>
+        <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
+        <translation>Nie znaleziono udostępnionych projektów. Urządzenie, które udostępnia projekt, musi być sparowane z tym urządzeniem i musi nadać mu dostęp: tam, w menu przycisku Live Sync, Projekty hostowane... Możesz też dołączyć za pomocą kodu poniżej.</translation>
     </message>
 </context>
 <context>

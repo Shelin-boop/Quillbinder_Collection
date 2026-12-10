@@ -25292,6 +25292,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Proje</translation>
     </message>
     <message>
+        <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
+        <translation>Erişim sütunundan, eşleştirilmiş cihazlarınızdan hangisinin bu projeye katılabileceğini seçin: Düzenleyici veya Okuyucu olarak.</translation>
+    </message>
+    <message>
         <source>Device</source>
         <translation>Cihaz</translation>
     </message>
@@ -25502,8 +25506,8 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Önce bu cihazı eşleştirin (Bir Cihazı Eşleştir...); projeleri sonra burada listelenir.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
-        <translation>Paylaşılan proje bulunamadı. Önce projeyi paylaşan cihazı eşleştirin veya aşağıdan kodla katılın.</translation>
+        <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
+        <translation>Paylaşılan proje bulunamadı. Projeyi paylaşan cihaz bu cihazla eşleştirilmiş olmalı ve ona erişim vermelidir: orada, Live Sync düğmesinin menüsünde, Barındırılan Projeler... Ya da aşağıdan kodla katılın.</translation>
     </message>
 </context>
 <context>

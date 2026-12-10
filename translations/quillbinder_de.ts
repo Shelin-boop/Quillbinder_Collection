@@ -25423,6 +25423,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Projekt</translation>
     </message>
     <message>
+        <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
+        <translation>Wählen Sie unter „Zugriff“, welche Ihrer gekoppelten Geräte diesem Projekt beitreten dürfen: als Bearbeiter oder als Leser.</translation>
+    </message>
+    <message>
         <source>Device</source>
         <translation>Gerät</translation>
     </message>
@@ -25633,8 +25637,8 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Koppeln Sie dieses Gerät zuerst (Gerät koppeln...); dann werden seine Projekte hier aufgelistet.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
-        <translation>Keine geteilten Projekte gefunden. Koppeln Sie zuerst das Gerät, das das Projekt teilt, oder treten Sie unten mit einem Code bei.</translation>
+        <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
+        <translation>Keine geteilten Projekte gefunden. Das Gerät, das das Projekt teilt, muss mit diesem Gerät gekoppelt sein und ihm Zugriff geben: dort im Menü der Schaltfläche Live Sync unter „Gehostete Projekte...“. Oder treten Sie unten mit einem Code bei.</translation>
     </message>
 </context>
 <context>

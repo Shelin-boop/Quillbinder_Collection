@@ -196,7 +196,25 @@ int main(int argc, char **argv)
             const auto st = store.remove(qc::KeyStore::passphraseEntry(QStringLiteral("EF02")), &err);
             check(asked == 1 && st == qc::KeyStore::Status::Failed && t.elapsed() < 1400 && err.contains(QLatin1String("stopped")),
                   QStringLiteral("REST-5: the window thread's wait asks the writer after a few seconds; Stop waiting ends it (%1 ms)").arg(t.elapsed()), err);
+            // 0.102.0: while "Stop waiting" is on the screen the writer may take longer than the usual wait (typing the wallet's password)
+            qputenv("QB_TEST_KEYSTORE_PATIENT_MS", "20000");
+            bool endedByItself = false;
+            qc::KeyStore::setWaitHandler([&](const std::function<bool()> &finished) {
+                QElapsedTimer h;
+                h.start();
+                while (!finished() && h.elapsed() < 3500)
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                endedByItself = finished();
+                return !finished();
+            });
+            const auto slow = store.remove(qc::KeyStore::passphraseEntry(QStringLiteral("EF03")), &err);
+            check(slow == qc::KeyStore::Status::Failed && !endedByItself && err.contains(QLatin1String("stopped")),
+                  QStringLiteral("the wait is not cut off while the writer answers the wallet: only Stop waiting ends it"), err);
             qc::KeyStore::setWaitHandler(nullptr);
+            qunsetenv("QB_TEST_KEYSTORE_PATIENT_MS");
+            t.restart();
+            store.remove(qc::KeyStore::passphraseEntry(QStringLiteral("EF04")), &err);
+            check(t.elapsed() < 4000 && !err.contains(QLatin1String("stopped")), QStringLiteral("... and after it the key store is free for the next call (%1 ms)").arg(t.elapsed()), err);
             qunsetenv("QB_TEST_KEYSTORE_ASK_MS");
         }
     }

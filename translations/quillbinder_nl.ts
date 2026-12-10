@@ -25423,6 +25423,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Project</translation>
     </message>
     <message>
+        <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
+        <translation>Kies onder Toegang welke van je gekoppelde apparaten aan dit project mogen deelnemen: als bewerker of als lezer.</translation>
+    </message>
+    <message>
         <source>Device</source>
         <translation>Apparaat</translation>
     </message>
@@ -25633,8 +25637,8 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Koppel dit apparaat eerst (Een apparaat koppelen...); dan staan zijn projecten hier.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
-        <translation>Geen gedeelde projecten gevonden. Koppel eerst het apparaat dat het project deelt, of neem hieronder deel met een code.</translation>
+        <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
+        <translation>Geen gedeelde projecten gevonden. Het apparaat dat het project deelt, moet met dit apparaat zijn gekoppeld en er toegang toe geven: ga daar naar Gehoste projecten... in het menu van de knop Live Sync. Of neem hieronder deel met een code.</translation>
     </message>
 </context>
 <context>

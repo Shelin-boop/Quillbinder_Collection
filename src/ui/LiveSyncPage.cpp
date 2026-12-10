@@ -79,6 +79,7 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     where->setObjectName(QStringLiteral("liveSyncWhereToStart"));
     where->setWordWrap(true);
     hintlabel::style(where);
+    where->setProperty("qbGuide", true);
     dv->addWidget(where);
     auto *row = new QHBoxLayout;
     m_pair = new QPushButton(tr("Pair a Device..."), dev);
@@ -141,6 +142,7 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     how->setObjectName(QStringLiteral("liveSyncWanHow"));
     how->setWordWrap(true);
     hintlabel::style(how);
+    how->setProperty("qbGuide", true);
     wv->addWidget(how);
     auto *hrow = new QHBoxLayout;
     m_wanHelp = new QPushButton(tr("Connection Help..."), wan);
@@ -293,7 +295,7 @@ void LiveSyncPage::refresh()
     m_loading = true;
     const QString why = c.unavailableReason();
     m_on->setChecked(c.enabled());
-    m_on->setEnabled(c.enabled() || why.isEmpty());
+    m_on->setEnabled(true); // (0.102.0) also after it could not be turned on: the writer tries again (a key store that was slow)
     m_reason->setText(why);
     m_reason->setVisible(!why.isEmpty());
     if (!m_name->hasFocus())

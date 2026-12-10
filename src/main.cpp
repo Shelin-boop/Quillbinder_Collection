@@ -621,7 +621,18 @@ int main(int argc, char **argv)
         }
     }
 
-    QTimer::singleShot(0, &w, [&w, toOpen, toInstall, previous, reopening, joinLinkArg]() mutable {
+    auto *begin = new QTimer(&w);
+    QObject::connect(begin, &QTimer::timeout, &w, [&w, begin, toOpen, toInstall, previous, reopening, joinLinkArg]() mutable {
+        // (0.102.0) the last project is a shared one and Live Sync is still starting (the key store asks for its password): after that.
+        // Until then this ran inside that wait, found no service, and told that the project could not be opened
+        if (!toOpen.isEmpty() && w.waitsForLiveSync(toOpen)) {
+            if (begin->interval() > 0 && !w.isVisible())
+                w.show();
+            begin->setInterval(100);
+            return;
+        }
+        begin->stop();
+        begin->deleteLater();
         if (!joinLinkArg.isEmpty()) // (once the window is shown: the Join window filled in)
             QTimer::singleShot(500, &w, [] { emit qb::joinlink::Notifier::instance().linkOpened(); });
         w.showStartNotice();
@@ -665,6 +676,7 @@ int main(int argc, char **argv)
         if (!w.project())
             w.close(); // start window cancelled: nothing to show
     });
+    begin->start(0);
     // 0.92.0: the check for updates, a few seconds after the start (the first start shows its note before any
     // contact; switched off in the Help menu, or with QB_NO_UPDATE_CHECK set, the program contacts nothing)
     if (!qEnvironmentVariableIsSet("QB_NO_UPDATE_CHECK") && !QB_TEST_ENV_SET("QB_NO_DIALOGS")) {
