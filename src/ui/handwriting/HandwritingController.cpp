@@ -614,15 +614,19 @@ void HandwritingController::cancelPin()
     setCanvasTransparent(false);
 }
 
+HandwritingPanel *HandwritingController::panel() const { return m_panel; }
+
 bool HandwritingController::eventFilter(QObject *o, QEvent *e)
 {
+    if (!m_panel) // (item 176: the window goes, its panel went before)
+        return QObject::eventFilter(o, e);
     switch (e->type()) {
     case QEvent::Resize:
     case QEvent::Move:
     case QEvent::Show:
     case QEvent::Hide:
     case QEvent::LayoutRequest:
-        if (o == m_window || o == m_panel || o == m_panel->padHolder() || (m_window && o == m_window->editorAreaWidget()))
+        if (o == m_window || o == m_panel.data() || o == m_panel->padHolder() || (m_window && o == m_window->editorAreaWidget()))
             if (m_mode == Mode::Editor || m_mode == Mode::Both)
                 scheduleLayout();
         break;

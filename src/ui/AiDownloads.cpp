@@ -5,7 +5,7 @@
 #include "core/AiCatalog.h"
 #include "core/Dictionaries.h"
 #include "core/AiEngine.h"
-#include "core/KokoroEngine.h"
+#include "core/VoiceEngine.h"
 #include "core/ReadAloud.h"
 
 #include <QCoreApplication>
@@ -30,8 +30,8 @@ QString engineName(const QString &engineId)
 {
     if (const dictionaries::Entry *d = dictionaries::forId(engineId)) // 0.100.0 (item 145): a spelling dictionary
         return QCoreApplication::translate("qb::AiDownloads", "The %1 dictionary").arg(dictionaries::languageName(*d));
-    if (engineId == ai::kokoroEngineId())
-        return QCoreApplication::translate("qb::AiDownloads", "Kokoro Engine");
+    if (engineId == ai::voiceEngineId())
+        return QCoreApplication::translate("qb::AiDownloads", "Small Voices Engine");
     return engineId == ai::handwritingEngineId() ? QCoreApplication::translate("qb::AiDownloads", "Handwriting Engine")
                                                  : QCoreApplication::translate("qb::AiDownloads", "AI Engine");
 }
@@ -733,8 +733,8 @@ void AiDownloads::finish(bool ok, const QString &message)
     const ai::CatalogModel *done = m_engineJob ? nullptr : ai::Catalog::builtIn().model(what);
     const bool qwen = ok && done && done->engine == QLatin1String("qwen3-tts");
     const bool voices = ok && done && done->is(QStringLiteral("voicepack"));   // the style pack of the language follows its voices
-    // 0.100.0: a Kokoro model needs the package "kokoro-engine" (libqbkokoro, espeak-ng, ONNX Runtime): it follows the model
-    const bool kokoro = ok && done && done->engine == QLatin1String("kokoro") && ai::kokoroLibrary().isEmpty();
+    // 0.102.0: a small voice needs the package "voice-engine" (libqbvoice): it follows the model
+    const bool small = ok && done && readaloud::isSmallVoice(done) && ai::voiceLibrary().isEmpty();
     m_job.clear();
     m_pieces.clear();
     m_reply = nullptr;
@@ -749,8 +749,8 @@ void AiDownloads::finish(bool ok, const QString &message)
     // the slots of finished() have run)
     if (qwen || voices)
         QTimer::singleShot(0, this, [this] { ensureReadAloudPacks(readaloud::effectiveLanguage(readaloud::Config::instance().get())); });
-    if (kokoro)
-        QTimer::singleShot(0, this, [this] { installEngine(ai::kokoroEngineId()); });
+    if (small)
+        QTimer::singleShot(0, this, [this] { installEngine(ai::voiceEngineId()); });
 }
 
 } // namespace qb

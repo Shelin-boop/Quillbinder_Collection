@@ -442,8 +442,8 @@ void caseSZ04()
     const QString docFile = p ? p->docs()->textPath(textItems(p.get()).value(3)->id) : QString();
     const QString docText = p ? p->docs()->text(textItems(p.get()).value(3)->id)->toPlainText() : QString();
     p.reset();
-    const QString gh = ctx().work + QStringLiteral("/z04-gnupg");
-    QDir().mkpath(gh);
+    const QTemporaryDir ghDir(QDir::tempPath() + QStringLiteral("/qbz-XXXXXX")); // (a short path: gpg-agent's sockets lie in it)
+    const QString gh = ghDir.path();
     QFile::setPermissions(gh, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     auto gpg = [&](const QStringList &args, const QByteArray &pass, QByteArray *out, int *rc) {
         QProcess pr;
@@ -579,8 +579,8 @@ void caseSZ06()
     }
     check(!hasPk, QStringLiteral("the backup shows no ZIP structure from outside"));
     // the secret key goes to a gpg home of its own
-    const QString gh = ctx().work + QStringLiteral("/z06-gnupg");
-    QDir().mkpath(gh);
+    const QTemporaryDir ghDir(QDir::tempPath() + QStringLiteral("/qbz-XXXXXX")); // (a short path: gpg-agent's sockets lie in it)
+    const QString gh = ghDir.path();
     QFile::setPermissions(gh, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const QByteArray secret = qc::KeyRing::device().exportSecretKey(g_mine);
     check(!secret.isEmpty(), QStringLiteral("(the writer's secret key is exported)"));

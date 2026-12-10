@@ -213,12 +213,59 @@ ReplaceResult run(Project *p, const ReplaceOptions &o, const ChangeFinder &find,
     DocumentStore *docs = p->docs();
     (void)docs->takeSkippedUnreadable(); // 0.81.1 (F-01): from here on, the ones this run leaves out
     int done = 0;
+    r.all = int(items.size());
     for (BinderItem *it : items) {
-        if (progress && !progress(done, int(items.size())))
+        if (progress && !progress(done, int(items.size()))) {
+            r.stopped = true; // item 188: "stopped after X of Y", never a normal finish
             break;
+        }
         ++done;
         int here = 0;
         bool metaChanged = false;
+        // item 186: the text first, so that a document whose promised snapshot cannot be taken stays as it is altogether
+        bool noSnapshot = false;
+        if ((o.inText || o.inComments) && it->hasText()) {
+            // look at the plain text first: most documents have no match and need not be read as rich text
+            const bool maybeText = o.inText && mayChange(docs->plainText(it->id));
+            if (maybeText || o.inComments) {
+                int nText = 0, nComments = 0;
+                bool snapshotTaken = false;
+                const int res = docs->editStored(it->id, false, [&](QTextDocument *doc) {
+                    if (o.inText)
+                        nText = inDocument(doc, find, true);
+                    if (o.inComments)
+                        nComments = inNoteTexts(doc, find, true);
+                    if (countOnly || nText + nComments == 0)
+                        return nText + nComments;
+                    if (o.snapshotFirst) {
+                        QString why;
+                        snapshotTaken = snapshots::take(p, it->id, o.snapshotTitle, &why, doc);
+                        if (!snapshotTaken) {
+                            noSnapshot = true;
+                            if (r.snapshotError.isEmpty())
+                                r.snapshotError = why;
+                            return 0; // nothing is changed
+                        }
+                    }
+                    if (nText)
+                        inDocument(doc, find, false);
+                    if (nComments)
+                        inNoteTexts(doc, find, false);
+                    return nText + nComments;
+                }, &r.error);
+                if (noSnapshot) {
+                    r.noSnapshot << (it->title.isEmpty() ? QCoreApplication::translate("qb::replace", "Untitled") : it->title);
+                    continue;
+                }
+                if (res >= 0) {
+                    r.texts += nText;
+                    r.comments += nComments;
+                    here += nText + nComments;
+                    if (snapshotTaken)
+                        ++r.snapshots;
+                }
+            }
+        }
         if (o.inTitles && !it->isRootFolder()) {
             const int n = inString(&it->title, find, countOnly);
             r.titles += n;
@@ -241,36 +288,6 @@ ReplaceResult run(Project *p, const ReplaceOptions &o, const ChangeFinder &find,
                 metaChanged |= n > 0;
             }
         }
-        if ((o.inText || o.inComments) && it->hasText()) {
-            // look at the plain text first: most documents have no match and need not be read as rich text
-            const bool maybeText = o.inText && mayChange(docs->plainText(it->id));
-            if (maybeText || o.inComments) {
-                int nText = 0, nComments = 0;
-                bool snapshotTaken = false;
-                const int res = docs->editStored(it->id, false, [&](QTextDocument *doc) {
-                    if (o.inText)
-                        nText = inDocument(doc, find, true);
-                    if (o.inComments)
-                        nComments = inNoteTexts(doc, find, true);
-                    if (countOnly || nText + nComments == 0)
-                        return nText + nComments;
-                    if (o.snapshotFirst && snapshots::take(p, it->id, o.snapshotTitle, nullptr, doc))
-                        snapshotTaken = true;
-                    if (nText)
-                        inDocument(doc, find, false);
-                    if (nComments)
-                        inNoteTexts(doc, find, false);
-                    return nText + nComments;
-                }, &r.error);
-                if (res >= 0) {
-                    r.texts += nText;
-                    r.comments += nComments;
-                    here += nText + nComments;
-                    if (snapshotTaken)
-                        ++r.snapshots;
-                }
-            }
-        }
         if (o.inNotes && mayChange(docs->notesPlainText(it->id))) {
             const int res = docs->editStored(it->id, true, [&](QTextDocument *doc) {
                 return inDocument(doc, find, countOnly);
@@ -285,7 +302,8 @@ ReplaceResult run(Project *p, const ReplaceOptions &o, const ChangeFinder &find,
         if (metaChanged && !countOnly)
             p->notifyItemChanged(it, true);
     }
-    if (progress)
+    r.looked = done;
+    if (progress && !r.stopped)
         progress(int(items.size()), int(items.size()));
     r.skipped = docs->takeSkippedUnreadable();
     if (!countOnly && r.total() > 0)

@@ -7,6 +7,7 @@
 #include "core/collab/PathClass.h"
 #include "core/crypto/Vault.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -136,7 +137,9 @@ bool HostSession::start(QString *error)
             return fail(QStringLiteral("the state of Live Sync cannot be read"));
         const QJsonObject o = QJsonDocument::fromJson(raw).object();
         if (o.value(QStringLiteral("v")).toInt() != 1 || o.value(QStringLiteral("p")).toString() != m_uuid)
-            return fail(QStringLiteral("the state of Live Sync belongs to another project"));
+            return fail(QCoreApplication::translate("qb::collab", "its folder holds files of an earlier sharing of this project (a sync program "
+                                                                  "may have put them back). Choose Stop Sharing in the Live Sync menu, then "
+                                                                  "share the project again."));
         m_epoch = qint64(o.value(QStringLiteral("epoch")).toDouble(1));
         m_seq = qint64(o.value(QStringLiteral("seq")).toDouble());
         m_genReserve = qint64(o.value(QStringLiteral("genReserve")).toDouble());

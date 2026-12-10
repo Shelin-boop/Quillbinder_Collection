@@ -2961,7 +2961,7 @@ bool write(Project *p, const QString &scrivDirIn, SyncState &state, WriteReport 
         for (auto it = state.theirs.cbegin(); it != state.theirs.cend(); ++it)
             known.insert(it.key().section(QLatin1Char('/'), 0, 0));
         for (const QString &uuid : std::as_const(known)) {
-            if (uuid.isEmpty() || present.contains(uuid))
+            if (uuid.isEmpty() || present.contains(uuid) || !pathsafety::isSafeId(uuid)) // (a name that is no id never becomes a folder to remove)
                 continue;
             const QString dir = data + uuid;
             if (QDir(dir).exists()) {

@@ -76,7 +76,7 @@ public:
     void setBarAction(QAction *barAction);                       // the toolbar's widget action that holds the button
     QMenu *showChoices(const QPoint &globalPos = QPoint());      // the four choices (a menu of checkable entries)
     InkCanvas *canvas() const { return m_canvas; }
-    HandwritingPanel *panel() const { return m_panel; }
+    HandwritingPanel *panel() const;
     static QString modeName(Mode m);
     static QString iconName(Mode m);
     int settingsRequests() const { return m_settingsRequests; }
@@ -119,7 +119,7 @@ private:
 
     QPointer<MainWindow> m_window;
     QPointer<Inspector> m_inspector;
-    HandwritingPanel *m_panel = nullptr;
+    QPointer<HandwritingPanel> m_panel;
     InkCanvas *m_canvas = nullptr;
     HandwritingButton *m_button = nullptr;
     QAction *m_showAction = nullptr;

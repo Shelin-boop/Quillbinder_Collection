@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a finished engine package (0.99.0): "ai-engine", "handwriting-engine", (0.100.0) "kokoro-engine" or (1.0) the part "wan-sync" (addons/ai-engine, addons/handwriting-engine, addons/kokoro-engine, addons/wan-sync).
+"""Checks a finished engine package (0.99.0): "ai-engine", "handwriting-engine", (0.102.0) "voice-engine", (Windows and Android until 0.102.0) "kokoro-engine" or (1.0) the part "wan-sync" (addons/<id>).
 
   check-engine-package.py <package.qbpkg> ...
 
@@ -16,14 +16,17 @@ EXPECTED = {
                   "libqwentts.so.0", "libsonic.so.0", "libggml-cpu-*.so"],
     "handwriting-engine": ["libonnxruntime.so.1"],
     "kokoro-engine": ["libqbkokoro.so.1", "libonnxruntime.so.1"],
+    "voice-engine": ["libqbvoice.so.1", "libqbvoice-avx2.so.1"],
     "wan-sync": ["libqbwan.so"],
 }
-OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": [], "kokoro-engine": [], "wan-sync": []}
+OPTIONAL = {"ai-engine": ["libggml-vulkan.so"], "handwriting-engine": [], "kokoro-engine": [], "voice-engine": [], "wan-sync": []}
 # the license text of each library's own project
 LICENSES = {"ai-engine": ["LICENSE-ggml.txt", "LICENSE-whisper.cpp.txt", "LICENSE-qwentts.cpp.txt",
                           "LICENSE-sonic.txt", "miniaudio.txt", "llamafile-sgemm-MIT.txt"],
             "handwriting-engine": ["LICENSE-onnxruntime.txt"],
             "kokoro-engine": ["LICENSE-onnxruntime.txt", "COPYING-espeak-ng.txt"],
+            # (0.102.0) every crate of libqbvoice with its license (tools/build-qbvoice.sh)
+            "voice-engine": ["THIRD-PARTY-qbvoice.txt", "LICENSE-pocket-tts.txt"],
             # (1.0) every crate of libqbwan with its license, made by cargo-about (tools/build-qbwan.sh)
             "wan-sync": ["THIRD-PARTY-qbwan.txt"]}
 # 0.100.0: the data of espeak-ng that the Kokoro engine needs (English and German)

@@ -1,7 +1,7 @@
 #include "core/AiEngine.h"
 
 #include "core/Addons.h"
-#include "core/KokoroEngine.h"
+#include "core/VoiceEngine.h"
 #include "core/ModelMemory.h"
 #include "core/TestSwitches.h"
 #include "core/Timing.h"
@@ -551,10 +551,10 @@ void Model::freeModel()
             api->unload(m_model);
         m_model = nullptr;
     }
-    if (m_kokoro) {
-        if (const qbkokoro_api *api = KokoroEngine::instance().api())
-            api->unload(m_kokoro);
-        m_kokoro = nullptr;
+    if (m_small) {
+        if (const qbvoice_api *api = VoiceEngine::instance().api())
+            api->unload(m_small);
+        m_small = nullptr;
     }
 }
 
@@ -564,7 +564,7 @@ bool Model::unloadIfIdle()
         QThread::msleep(ms);
     if (m_busy.load() > 0 || !m_lock.tryLock())
         return false;
-    const bool had = m_model != nullptr || m_kokoro != nullptr;
+    const bool had = m_model != nullptr || m_small != nullptr;
     freeModel();
     m_lock.unlock();
     if (had)
@@ -575,7 +575,7 @@ bool Model::unloadIfIdle()
 void Model::unload()
 {
     m_lock.lock();
-    const bool had = m_model != nullptr || m_kokoro != nullptr;
+    const bool had = m_model != nullptr || m_small != nullptr;
     freeModel();
     m_lock.unlock();
     if (had) {
@@ -594,8 +594,8 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
         return false;
     };
     m_refused.store(false);
-    if (files.kind == QBAI_TTS_KOKORO)
-        return loadKokoro(files, error);
+    if (files.kind == QBAI_TTS_POCKET || files.kind == QBAI_TTS_PHONON)
+        return loadSmallVoice(files, error);
     Engine &engine = Engine::instance();
     QString why;
     if (!engine.ensureLoaded(&why))
@@ -694,18 +694,18 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
     return true;
 }
 
-// 0.100.0: Kokoro runs on the processor only (ONNX Runtime's CPU provider), in libqbkokoro of the package "kokoro-engine"; it registers
-// with ModelMemory like every other model (the memory figure is the catalog's).
-bool Model::loadKokoro(const ModelFiles &files, QString *error)
+// 0.102.0: the small voices run on the processor only, in libqbvoice of the package "voice-engine"; they register with ModelMemory
+// like every other model (the memory figure is the catalog's).
+bool Model::loadSmallVoice(const ModelFiles &files, QString *error)
 {
     auto failed = [error](const QString &why) {
         if (error)
             *error = why;
         return false;
     };
-    KokoroEngine &ke = KokoroEngine::instance();
+    VoiceEngine &ve = VoiceEngine::instance();
     QString why;
-    if (!ke.ensureLoaded(&why))
+    if (!ve.ensureLoaded(&why))
         return failed(why);
     if (isLoaded()) {
         const ModelFiles had = this->files();
@@ -713,7 +713,7 @@ bool Model::loadKokoro(const ModelFiles &files, QString *error)
             return true;
         unload();
     }
-    const qbkokoro_api *api = ke.api();
+    const qbvoice_api *api = ve.api();
     const qint64 bytes = files.memoryBytes > 0 ? files.memoryBytes : qint64(600) * 1024 * 1024;
     auto unloader = [guard = m_guard](const QString &) {   // (STF4c) may run in the registry's work thread
         QMutexLocker g(&guard->lock);
@@ -731,32 +731,30 @@ bool Model::loadKokoro(const ModelFiles &files, QString *error)
         m_refused.store(true);
         return failed(decision.reason);
     }
-    const QByteArray model = QFile::encodeName(files.model), voices = QFile::encodeName(files.extra), data = QFile::encodeName(kokoroEspeakData()),
-                     ort = QFile::encodeName(kokoroOnnxRuntime());
-    qbkokoro_load_params p{};
+    const QByteArray dir = QFile::encodeName(QFileInfo(files.model).absolutePath()), language = files.language.toUtf8();
+    qbvoice_load_params p{};
     p.size = int(sizeof p);
-    p.model_path = model.constData();
-    p.voices_path = voices.constData();
-    p.espeak_data = data.constData();
-    p.ort_library = ort.constData();
+    p.family = files.kind == QBAI_TTS_PHONON ? "phonon" : "pocket";
+    p.dir = dir.constData();
+    p.language = language.constData();
     p.threads = modelmem::ModelMemory::instance().aiThreads();
     m_busy.fetch_add(1);
-    qbkokoro_model *loaded = api->load(&p);
+    qbvoice_model *loaded = api->load(&p);
     m_busy.fetch_sub(1);
     if (!loaded) {
         const QString text = QString::fromUtf8(api->last_error());
         onThreadOf(mm, "cancelLoad", [mm, id] { mm->cancelLoad(id); });
         return failed(QCoreApplication::translate("qb::ai", "The model \"%1\" could not be loaded: %2").arg(name, text));
     }
-    qbkokoro_model_info info{};
+    qbvoice_model_info info{};
     info.size = int(sizeof info);
-    const bool haveInfo = api->model_info(loaded, &info) == QBKOKORO_OK;
+    const bool haveInfo = api->model_info(loaded, &info) == QBVOICE_OK;
     QStringList voiceNames;
     for (int i = 0; const char *v = api->voice_name(loaded, i); ++i)
         voiceNames << QString::fromUtf8(v);
     {
         QMutexLocker g(&m_lock);
-        m_kokoro = loaded;
+        m_small = loaded;
         QMutexLocker f(&m_infoLock);
         m_device = cpu;
         m_files = files;
@@ -764,7 +762,7 @@ bool Model::loadKokoro(const ModelFiles &files, QString *error)
         m_rate = haveInfo ? info.sample_rate : 24000;
         m_clone = false;
         m_voices = voiceNames;
-        m_languages = {QStringLiteral("en"), QStringLiteral("de")};
+        m_languages = {files.language};
         m_loaded = true;
     }
     onThreadOf(mm, "modelLoaded", [mm, id, unloader] { mm->modelLoaded(id, unloader); });
@@ -821,8 +819,8 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
                        const std::function<bool(const float *, qint64)> &chunk, const std::atomic_bool *cancel,
                        QVector<float> *pcm, QString *error, const SynthOptions &options)
 {
-    if (files().kind == QBAI_TTS_KOKORO)
-        return synthesizeKokoro(text, language, voice, chunk, cancel, pcm, error, options);
+    if (files().kind == QBAI_TTS_POCKET || files().kind == QBAI_TTS_PHONON)
+        return synthesizeSmallVoice(text, voice, chunk, cancel, pcm, error, options);
     Busy busy(m_busy);   // from here ModelMemory's request to unload is refused
     const qbai_api *api = Engine::instance().api();
     auto *mm = m_memory;
@@ -882,20 +880,11 @@ bool Model::synthesize(const QString &text, const QString &language, const Voice
     return true;
 }
 
-namespace {
-int kokoroCancel(void *user)
-{
-    const auto *c = static_cast<const std::atomic_bool *>(user);
-    return c && c->load() ? 1 : 0;
-}
-} // namespace
-
-bool Model::synthesizeKokoro(const QString &text, const QString &language, const Voice &voice,
-                             const std::function<bool(const float *, qint64)> &chunk, const std::atomic_bool *cancel, QVector<float> *pcm,
-                             QString *error, const SynthOptions &options)
+bool Model::synthesizeSmallVoice(const QString &text, const Voice &voice, const std::function<bool(const float *, qint64)> &chunk,
+                                 const std::atomic_bool *cancel, QVector<float> *pcm, QString *error, const SynthOptions &options)
 {
     Busy busy(m_busy);   // from here ModelMemory's request to unload is refused
-    const qbkokoro_api *api = KokoroEngine::instance().api();
+    const qbvoice_api *api = VoiceEngine::instance().api();
     auto *mm = m_memory;
     const QString id = m_id;
     auto notLoaded = [error] {
@@ -906,32 +895,35 @@ bool Model::synthesizeKokoro(const QString &text, const QString &language, const
     if (!isLoaded() || !api)
         return notLoaded();
     onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });   // before the lock: the main thread may wait for it
-    const QByteArray t = text.toUtf8(), lang = language.left(2).toUtf8(), v = voice.preset.toUtf8();
-    qbkokoro_synth_params p{};
+    const QByteArray t = text.toUtf8(), v = voice.preset.toUtf8();
+    SynthCall call;
+    call.chunk = &chunk;
+    call.cancel = cancel;
+    qbvoice_synth_params p{};
     p.size = int(sizeof p);
     p.text = t.constData();
-    p.language = lang.constData();
-    p.voice = v.constData();
-    p.speed = options.speed > 0 ? float(options.speed) : 1.0f;
-    p.cancel = cancel ? kokoroCancel : nullptr;
-    p.user = const_cast<std::atomic_bool *>(cancel);
-    qbkokoro_pcm out{};
-    int rc = QBKOKORO_ERROR;
+    p.voice = v.isEmpty() ? nullptr : v.constData();
+    // the writer's liveliness is kept as a temperature of Qwen3-TTS, whose own is 0.9: the small voices get it in relation to theirs
+    p.liveliness = options.temperature > 0 ? float(options.temperature / 0.9) : 1.0f;
+    p.seed = options.seed >= 0 ? options.seed : -1;
+    p.chunk = chunk ? synthChunk : nullptr;
+    p.cancel = synthCancel;
+    p.user = &call;
+    qbvoice_pcm out{};
+    int rc = QBVOICE_ERROR;
     {
         QMutexLocker g(&m_lock);
-        if (!m_kokoro)
+        if (!m_small)
             return notLoaded();
-        rc = api->synthesize(m_kokoro, &p, &out);
+        rc = api->synthesize(m_small, &p, &out);
     }
     onThreadOf(mm, "modelUsed", [mm, id] { mm->modelUsed(id); });
-    if (rc != QBKOKORO_OK) {
+    if (rc != QBVOICE_OK) {
         api->free_pcm(&out);
         if (error)
-            *error = rc == QBKOKORO_CANCELLED ? QCoreApplication::translate("qb::ai", "Stopped.") : QString::fromUtf8(api->last_error());
+            *error = rc == QBVOICE_CANCELLED ? QCoreApplication::translate("qb::ai", "Stopped.") : QString::fromUtf8(api->last_error());
         return false;
     }
-    if (chunk && out.count > 0)
-        chunk(out.samples, qint64(out.count));   // the whole sentence in one piece (Kokoro does not stream)
     if (pcm) {
         pcm->resize(int(out.count));
         if (out.count > 0)

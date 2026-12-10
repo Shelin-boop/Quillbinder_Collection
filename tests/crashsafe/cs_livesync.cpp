@@ -791,11 +791,11 @@ void caseSF01()
     settle(400);
     check(click(a, QStringLiteral("liveSyncPair")), QStringLiteral("Desk: the Live Sync page has Pair a Device..."));
     check(waitWindow(a, QStringLiteral("pairingDialog")), QStringLiteral("Desk: the pairing window opens"));
-    check(click(a, QStringLiteral("pairOpenWindow"), QStringLiteral("pairingDialog")), QStringLiteral("Desk: Open the Pairing Window on This Device"));
     {
-        const bool waited = waitFor([&] { return op(a, "find", {{"name", "pairState"}}).value(QStringLiteral("text")).toString().contains(QLatin1String("pairing window of this device is open")); }, 10000);
+        // (0.102.0, item 179) the window makes the device findable by itself: no button to press
+        const bool waited = waitFor([&] { return op(a, "find", {{"name", "pairState"}, {"in", "pairingDialog"}}).value(QStringLiteral("text")).toString().contains(QLatin1String("This device can be found now")); }, 10000);
         check(waited,
-          QStringLiteral("Desk: it says that its pairing window is open"));
+          QStringLiteral("Desk: it says that it can be found, without a button pressed"));
     }
     // the laptop pairs from Join a Project (a device not paired yet), by the desk's address
     trigger(b, QStringLiteral("lsJoinProject"));
@@ -1546,7 +1546,7 @@ void caseSF06()
         check(socks.isEmpty(), QStringLiteral("%1: nothing listens (%2: no TCP listener, no UDP socket of the program)").arg(d->name, how), socks.join(QLatin1String(", ")));
         check(serviceProcessesOf(*d).isEmpty() && !col::LocalServer::isServed(col::LocalLink::serverName(d->lsdir), 300),
               QStringLiteral("%1: no Live Sync service process runs, its socket is not served").arg(d->name));
-        check(propOf(*d, QStringLiteral("liveSyncButton"), "text").isEmpty(), QStringLiteral("%1: no Live Sync button shows").arg(d->name));
+        check(propOf(*d, QStringLiteral("liveSyncButton"), "visible") != QLatin1String("true"), QStringLiteral("%1: no Live Sync button shows").arg(d->name));
         grabOn(*d, QStringLiteral("off-") + d->name.toLower());
         quit(*d);
         check(serviceProcessesOf(*d).isEmpty(), QStringLiteral("%1: closing the program leaves no service process behind").arg(d->name));

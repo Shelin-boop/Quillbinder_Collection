@@ -131,6 +131,9 @@ public:
     void setFreeSpaceProbe(std::function<qint64()> probe) { m_free = std::move(probe); }
     // makes the replica again from the host's manifest (repairs files that differ; also what a gap in the log leads to)
     void resync() { startFullSync(); }
+    // (item 176) asked before this copy is replaced by the state of a host that is older than it (`head`: how far the host is): keeps
+    // what this device changed since then; false = it could not, and the session stops
+    void setHostOlderHandler(std::function<bool(qint64 head)> h) { m_hostOlder = std::move(h); }
     // the number of full copies made (tests: a resync by manifest happened)
     int fullSyncCount() const { return m_fullSyncs; }
 
@@ -243,6 +246,7 @@ private:
     QStringList m_releasing;
     QSet<QString> m_forceOffered;
     Extension m_extension;
+    std::function<bool(qint64)> m_hostOlder;
     std::function<qint64()> m_free;
 };
 

@@ -238,6 +238,9 @@ public:
     void abortHandover(const QString &reason = QStringLiteral("cancelled"));
     // the text of the warning for an unknown device (translated)
     QString unknownDeviceWarning() const;
+    // (item 176) what this device changed after the state `seq`, kept as recovery drafts before its copy is replaced by a host's older
+    // state; the number of drafts, -1 when they could not be kept (failed() says why)
+    int keepOwnAfter(qint64 seq);
     // the dialog of a drafts list reads this store
     RecoveryDrafts &drafts() { return m_drafts; }
 

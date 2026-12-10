@@ -60,8 +60,10 @@ int CatalogModel::engineKind() const
         return QBAI_ASR_WHISPER;
     if (engine == QLatin1String("qwen3-tts"))
         return QBAI_TTS_QWEN;
-    if (engine == QLatin1String("kokoro"))
-        return QBAI_TTS_KOKORO;   // (libqbkokoro of the package "kokoro-engine", not libqbai)
+    if (engine == QLatin1String("pocket-tts"))
+        return QBAI_TTS_POCKET;   // (libqbvoice of the package "voice-engine", not libqbai)
+    if (engine == QLatin1String("phonon"))
+        return QBAI_TTS_PHONON;
     return 0;
 }
 
@@ -210,6 +212,7 @@ ModelFiles modelFiles(const CatalogModel &m)
     f.model = modelFile(m, QStringLiteral("model"));
     f.extra = modelFile(m, QStringLiteral("extra"));
     f.name = m.title;
+    f.language = m.languages.value(0);
     f.memoryBytes = qint64(m.memoryMB) * 1024 * 1024;
     return f;
 }

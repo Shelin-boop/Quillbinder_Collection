@@ -890,6 +890,7 @@ void Panel::startWork()
         return;
     }
     updateNotice();
+    r.cache = m_cache; // (item 200)
     m_stopped = false;
     const quint64 gen = ++m_gen;
     setBusy(true);
@@ -926,6 +927,14 @@ void Panel::startWork()
                 }, Qt::QueuedConnection);
         },
         QStringLiteral("run"));
+}
+
+// the panel closes (its tab or window is left): the results kept for its sentences go (item 200)
+void Panel::hideEvent(QHideEvent *e)
+{
+    QWidget::hideEvent(e);
+    if (!e->spontaneous())
+        m_cache = std::make_shared<ResultCache>();
 }
 
 void Panel::deliver(quint64 gen, const Outcome &o)

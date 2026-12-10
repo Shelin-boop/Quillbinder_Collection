@@ -22,13 +22,20 @@ PeerStore::PeerStore(const QString &dir, QObject *parent) : QObject(parent), fil
 
 void PeerStore::reload()
 {
-    list.clear();
     QFile f(file);
-    if (!f.exists())
+    m_unreadable = false;
+    if (!f.exists()) {
+        list.clear();
         return;
-    bool good = f.open(QIODevice::ReadOnly);
+    }
+    if (!f.open(QIODevice::ReadOnly)) { // (another program holds it, the drive: that is no damaged list)
+        m_unreadable = true;
+        return;
+    }
+    list.clear();
+    bool good = true;
     QList<PeerRecord> read;
-    if (good) {
+    {
         QJsonParseError e;
         const QJsonDocument d = QJsonDocument::fromJson(f.readAll(), &e);
         f.close();
@@ -134,7 +141,11 @@ bool PeerStore::save(const QList<PeerRecord> &next, QString *error) const
     QDir().mkpath(QFileInfo(file).absolutePath());
     QSaveFile f(file);
     f.setDirectWriteFallback(false);
-    if (!f.open(QIODevice::WriteOnly) || f.write(QJsonDocument(root).toJson()) < 0 || !f.commit()) {
+    // (the secrets of the pairings are in it: for this user alone, item 176)
+    const bool opened = f.open(QIODevice::WriteOnly);
+    if (opened)
+        f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner); // (a drive without such rights: as it was)
+    if (!opened || f.write(QJsonDocument(root).toJson()) < 0 || !f.commit()) {
         if (error)
             *error = f.errorString();
         return false;
@@ -147,6 +158,13 @@ bool PeerStore::add(const PeerRecord &peer, QString *error)
     if (peer.pin.size() != 32) {
         if (error)
             *error = QStringLiteral("pin");
+        return false;
+    }
+    if (m_unreadable)
+        reload();
+    if (m_unreadable) {
+        if (error)
+            *error = QStringLiteral("the list of paired devices cannot be read");
         return false;
     }
     QList<PeerRecord> next = list;

@@ -20,7 +20,7 @@ QString WanServer::relayUrl() const
     return (a.protocol() == QAbstractSocket::IPv6Protocol ? QStringLiteral("https://[%1]").arg(host) : QStringLiteral("https://") + host) + p;
 }
 
-QString officialServerHost() { return QStringLiteral("127.0.0.1"); }
+QString officialServerHost() { return QStringLiteral("quillbinder.net"); }
 
 QString cleanServerHost(const QString &text)
 {
@@ -67,13 +67,13 @@ bool parseServerCode(const QString &code, WanServer *out, QString *why)
     const QString fp = parts.at(2).toLower();
     if (fp != QLatin1String("-") && !hex.match(fp).hasMatch())
         return no(QCoreApplication::translate("qb::wan", "The server code's key fingerprint is not valid."));
-    static const QRegularExpression token(QStringLiteral("^[A-Za-z0-9_-]{16,128}$"));
+    static const QRegularExpression token(QStringLiteral("^([A-Za-z0-9_-]{16,128}|-)$")); // ("-": a public server has no secret)
     if (!token.match(parts.at(3)).hasMatch())
         return no(QCoreApplication::translate("qb::wan", "The server code's secret is not valid."));
     if (out) {
         out->host = host;
         out->pin = fp == QLatin1String("-") ? QString() : fp;
-        out->secret = parts.at(3);
+        out->secret = parts.at(3) == QLatin1String("-") ? QString() : parts.at(3);
         out->quicPort = 0;
     }
     return true;

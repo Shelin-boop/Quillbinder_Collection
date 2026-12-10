@@ -531,9 +531,10 @@ packs (`styles.json`, a bad zip, a foreign file, the clip chosen by emotion and 
 list (`core/Pronunciation`: whole words, case-insensitive, one list for all languages, applied before synthesis; in the project file, the
 backup, the encrypted project and the Live Sync diff), `modelUsable()`, and the waiting signal. One real-model check runs when `QB_V0100C_REAL_DIR` (a folder with `talker.gguf` and `tokenizer-12hz-Q8_0.gguf`), `QB_V0100C_REAL_CLIP` (a reference clip, .wav) and `QB_V0100C_REAL_CLIP_TEXT` are set and `<build>/qbai/libqbai.so.1` is the real engine; otherwise it prints a "skipped" line.
 
-## v0100s (0.100.0, audit fixes: the Kokoro engine)
+## v0100s (0.100.0 and 0.102.0: the fallbacks of a reading)
 
-`qb_v0100s_tests` (a window; the fake libqbai; the voices reader `engines/kokoro/npz.cpp` is compiled into the test): hostile voices files built by hand (shapes with letters, minus signs, huge numbers, a product that overflows, 65,000 directory entries, entries that share one array, a file above 64 MB; none may throw), libqbkokoro with the stand-in models `tests/data/fake-kokoro-f16.onnx` (float16 output, refused) and `fake-kokoro-first-duration.onnx` (the waveform is the second output, found by its name; both made by `tests/make-fake-kokoro.py <file> f16|first-duration`, Python package onnx), the engine choice with the Kokoro engine package missing, the fallbacks of a reading in both directions with the reason (`load` / `memory`, `Model::lastLoadRefused()`) and the error that names both reasons. The model and session parts print a SKIP line without libqbkokoro, ONNX Runtime and espeak-ng's data. `xvfb-run -a build/tests/qb_v0100s_tests /tmp/shots`.
+`qb_v0100s_tests` (no window; the fake libqbai and the stand-in for libqbvoice): Automatic without the small voices' engine, a load refused by the memory
+rule or failing otherwise, another model taking over in the same reading, both reasons told when both fail.
 
 ## v0100o (0.100.0, audit fixes: AI models, downloads, Read Aloud)
 
@@ -801,20 +802,16 @@ Help > Add to / Remove from Application Menu with a fake AppImage in a temporary
 updater's `.before-update` copy), the full AppImage's window and `quillbinder --install-folder` (with and without display,
 needs `build/quillbinder`), the start script and the download page's size note.
 
-## v0100i and models7 (0.100.0, item 141: Kokoro)
+## v0100i (0.102.0, item 199: Read Aloud's small voices)
 
-`tests/v0100i_tests.cpp` (C++, 89 checks): the catalog entries and their agreement with `tools/models/models-7.json`, the automatic choice (a slow
-speed test, the memory rule, the setting, only Kokoro installed, German voices, Spanish without Kokoro), the controls and the setting, the
-phonemizer on fixed English and German sentences (stable phoneme strings, every symbol in Kokoro's vocabulary, the respelling before phonemizing),
-the model route with `tests/data/fake-kokoro.onnx` (tokens, speed and the style row are read back from the PCM; cancel, unknown voice, more than 510
-tokens, bad voices files), a reading through the Session and the fall back to Kokoro when Qwen3-TTS cannot be loaded. libqbai is loaded first: the
-system's libespeak-ng (used when `build/espeak-ng` is missing) brings a libsonic that libqbai refuses to meet. A part whose files are missing prints
-SKIP; the real-model check runs when `QB_V0100I_REAL_DIR` (English: `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin`) and `QB_V0100I_REAL_DE_DIR`
-(`kokoro-de-<voice>.int8.onnx`, `voices-de-<voice>.npz`) are set (on a VM). `tests/models7_tests.py` (Python, 17 checks) checks the workflow, the
-definitions, the pins and the catalog. The system-test case S-J06 (`cs_new099c.cpp`) reads with Kokoro chosen.
-`tools/real-model-checks.sh [build] [models dir]` runs the real-model checks of v0100i (Kokoro English and German), v0100c (Qwen3-TTS 1.7B
-with the first clip of the English style pack, no clip text) and v0990m (Whisper large-v3-turbo) with the published files (about 3.6 GB,
-checked against `resources/ai/models.json`), and v0100s; for a VM with 12 GB whose build has libqbkokoro (`tools/get-espeak.sh` first).
+`tests/v0100i_tests.cpp` (no window): the program's catalog entries (languages, licenses, fixed addresses, six voices each, none without a license), which
+model reads (cards with 7, 3.2 and 1.5 GB free, no card, the speed test, the writer's choice, what is installed), the controls, the model through the
+stand-in for libqbvoice (`tests/fakeqbvoice`, `<build>/tests/fake-voice-engine/libqbvoice.so.1`, the test switch `QB_VOICE_ENGINE_LIB`), a reading
+through the Session. Real voices: `QB_V0100I_REAL_LIB` (a built libqbvoice) and `QB_V0100I_REAL_DIR` (a folder per catalog id) let every voice
+of the catalog read a sentence (`tools/real-model-checks.sh`). The system-test case S-J06 (`cs_new099c.cpp`) reads with Pocket TTS chosen.
+
+`tools/real-model-checks.sh [build] [models dir]` also runs the real-model checks of v0100c (Qwen3-TTS 1.7B) and v0990m (Whisper) with the files of the
+releases (checked against `resources/ai/models.json`), and v0100s.
 
 ## v0100q (0.100.0, the audit of the Translation Helper)
 

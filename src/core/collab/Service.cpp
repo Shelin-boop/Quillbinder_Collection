@@ -228,6 +228,8 @@ Service::Service(const Config &config, QObject *parent)
         });
     });
     connect(&m_pairWindow, &net::PairingWindow::closed, this, [this] {
+        if (m_discovery)
+            m_discovery->setEager(false);
         m_pairId.clear();
         refreshAnnouncedId();
     });
@@ -251,6 +253,10 @@ bool Service::start(QString *error)
         m_cfg.dir = net::DeviceIdentity::standardDir();
     m_cfg.dir = clean(m_cfg.dir);
     QDir().mkpath(m_cfg.dir);
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)
+    // the pairings' secrets and the copies of projects: for this user alone (item 176)
+    QFile::setPermissions(m_cfg.dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+#endif
     if (m_cfg.replicasDir.isEmpty())
         m_cfg.replicasDir = m_cfg.dir + QStringLiteral("/replicas");
     if (m_cfg.identity) {
@@ -283,10 +289,16 @@ bool Service::start(QString *error)
         connect(m_server.get(), &net::TlsServer::newLink, this, &Service::onTlsLink);
     }
     if (m_cfg.discovery) {
-        m_discovery.reset(Discovery::createUdp());
-        if (m_discovery && m_discovery->start() && m_server)
-            refreshAnnouncedId();
+        m_discovery.reset(Discovery::createUdp(m_cfg.discoveryUdp));
         if (m_discovery) {
+            m_discovery->setAcceptLoopback(m_cfg.discoveryUdp.onlyLoopback);
+            connect(m_discovery.get(), &Discovery::restarted, this, [this] {
+                m_announcedKey.clear(); // (announced again, at the addresses there are now)
+                refreshAnnouncedId();
+            });
+            m_discovery->startAndKeep(); // (item 179: also when the network comes later, or changes)
+            if (m_discovery->running() && m_server)
+                refreshAnnouncedId();
             connect(m_discovery.get(), &Discovery::peerFound, this, &Service::discoveredChanged);
             connect(m_discovery.get(), &Discovery::peerChanged, this, &Service::discoveredChanged);
             connect(m_discovery.get(), &Discovery::peerLost, this, &Service::discoveredChanged);
@@ -449,11 +461,46 @@ static void sealLiveSyncFiles(const QString &folder)
     }
 }
 
-// the files Live Sync keeps in a hosted folder for one project's authority
-static void removeAuthorityFiles(const QString &folder)
+// the files Live Sync keeps in a hosted folder for one sharing of the project: its authority, its state and log, and this
+// device's own copy state. Item 183: a new sharing has a new id, and any one of these files left by the sharing before (or put
+// back by a sync program) made it impossible. Protective snapshots and recovery drafts stay.
+static void removeSharingFiles(const QString &folder)
 {
-    for (const char *n : {"/livesync/authority.json", "/livesync/membership.json", "/livesync-local/ledger.json"})
+    for (const char *n : {"/livesync/authority.json", "/livesync/membership.json", "/livesync/state.json", "/livesync/hashes.json",
+                          "/livesync/job-pending.json", "/livesync/backup-state.json", "/livesync-local/ledger.json",
+                          "/livesync-local/loopback.json", "/livesync-local/hashes.json", "/livesync-replica.json"})
         QFile::remove(folder + QLatin1String(n));
+    for (const char *n : {"/livesync/log", "/livesync/incoming"})
+        QDir(folder + QLatin1String(n)).removeRecursively();
+}
+
+// before a folder is shared anew: what an earlier sharing left there goes; changes that were never confirmed are kept as recovery
+// drafts
+static void makeReadyToShare(const QString &folder)
+{
+    const vault::Scope scope(folder); // (an encrypted project's files are read through the keys)
+    if (QDir(folder + QStringLiteral("/livesync-local")).exists()) {
+        Outbox ob(folder + QStringLiteral("/livesync-local"));
+        if (ob.load()) {
+            const QList<OutboxEntry> pending = ob.pending();
+            for (const OutboxEntry &e : pending)
+                ob.toDraft(e.opId, Service::tr("Sharing ended before the host confirmed it"));
+        }
+    }
+    removeSharingFiles(folder);
+}
+
+// the device that shares this very folder as its host, "" when there is none (or the file cannot be read): a folder that two devices
+// reach (in a cloud or on a network drive) can be one device's hosted project when the other one wants to share it
+static QString hostOfFolder(const QString &folder)
+{
+    if (QFileInfo::exists(folder + QStringLiteral("/livesync-replica.json")))
+        return QString(); // (this device's own copy of a project it had joined, never the host's folder)
+    const vault::Scope scope(folder);
+    QByteArray raw;
+    if (!vault::readFile(folder + QStringLiteral("/livesync/authority.json"), &raw))
+        return QString();
+    return QJsonDocument::fromJson(raw).object().value(QStringLiteral("host")).toString();
 }
 
 static bool writeHostState(const QString &folder, const QString &uuid, qint64 epoch, qint64 seq, const QHash<QString, qint64> &revs)
@@ -1222,6 +1269,11 @@ QString Service::shareProject(const QString &folder, QString *error)
     RegistryEntry known;
     if (m_registry->findByFolder(dir, &known))
         return known.uuid;
+    const QString host = hostOfFolder(dir);
+    if (!host.isEmpty() && host != m_id->deviceId())
+        return fail(tr("Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a "
+                       "Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder "
+                       "\"livesync\" in the project's folder."));
     RegistryEntry e;
     e.uuid = Registry::newUuid();
     e.host = true;
@@ -1233,12 +1285,13 @@ QString Service::shareProject(const QString &folder, QString *error)
     QString why;
     if (!m_registry->upsert(e, &why))
         return fail(why);
+    makeReadyToShare(dir);
     startHost(e);
     Proj *p = m_projects.value(e.uuid);
     if (!p || !p->host) {
         const QString reason = p ? p->problem : QStringLiteral("unknown");
         stopProject(e.uuid, true);
-        removeAuthorityFiles(dir);
+        removeSharingFiles(dir);
         return fail(reason);
     }
     return e.uuid;
@@ -1264,7 +1317,7 @@ bool Service::stopSharing(const QString &uuid, QString *error)
         p->client->pendingToDrafts(tr("Sharing ended before the host confirmed it"));
     stopProject(uuid, false);
     if (host)
-        removeAuthorityFiles(e.folder);
+        removeSharingFiles(e.folder);
     // the entry stays, marked, so that the folder is never taken for a copy of a project that is shared elsewhere
     e.stopped = true;
     if (host)
@@ -1326,10 +1379,18 @@ void Service::removeDevice(const QString &deviceId)
 
 QString Service::replicaFolderFor(const QString &uuid, const QString &title) const
 {
-    QString name = title;
-    name.replace(QRegularExpression(QStringLiteral("[^\\w .-]")), QStringLiteral("_"));
+    // (item 176: letters of every language stay; a title of any length; no name that Windows keeps for itself, or that ends in a dot)
+    static const QRegularExpression odd(QStringLiteral("[^\\w .-]"), QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression device(QStringLiteral("^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\.|$)"), QRegularExpression::CaseInsensitiveOption);
+    QString name = title.left(80);
+    name.replace(odd, QStringLiteral("_"));
+    name = name.trimmed();
+    while (name.endsWith(QLatin1Char('.')) || name.endsWith(QLatin1Char(' ')))
+        name.chop(1);
     if (name.isEmpty())
         name = QStringLiteral("project");
+    if (device.match(name).hasMatch())
+        name.prepend(QLatin1Char('_'));
     return m_cfg.replicasDir + QLatin1Char('/') + uuid + QLatin1Char('/') + name + QStringLiteral(".quillbinder");
 }
 
@@ -1478,6 +1539,18 @@ void Service::wireClient(Proj *p)
         emit projectChanged(uuid);
     });
     if (!c->isLoopback()) {
+        c->setHostOlderHandler([this, uuid](qint64 head) {
+            Proj *q = m_projects.value(uuid);
+            if (!q || !q->auth)
+                return true;
+            if (q->auth->keepOwnAfter(head) < 0)
+                return false;
+            emit notice(tr("The host of \"%1\" has an older state of the project than this device had (a backup or a sync program may have set "
+                           "its folder back). This device now gets the host's state; what was changed on this device since then is kept "
+                           "under Recovery Drafts.")
+                            .arg(q->entry.title));
+            return true;
+        });
         c->setExtensionHandler([this, uuid](const QJsonObject &m) {
             Proj *q = m_projects.value(uuid);
             if (!q)
@@ -1928,7 +2001,7 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
     if (!p->auth || p->auth->membership().isEmpty())
         return;
     const Membership &ms = p->auth->membership();
-    auto take = [&](const QJsonObject &r, const QString &seen) {
+    auto take = [&](const QJsonObject &r, const QString &seen, bool itself) {
         const QString device = r.value(QStringLiteral("device")).toString();
         const Member *mb = ms.find(device);
         if (!mb || device == m_id->deviceId())
@@ -1937,7 +2010,8 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
         if (!net::DeviceIdentity::verify(mb->key, presenceBytes(p->entry.uuid, r), sig))
             return; // only the device itself speaks for its address and name
         const double at = r.value(QStringLiteral("at")).toDouble();
-        if (at < p->bookAt.value(device, -1))
+        // (older ones are passed over, but not what the device says itself just now: its clock may have been set back, item 176)
+        if (!itself && at < p->bookAt.value(device, -1))
             return;
         p->bookAt.insert(device, at);
         const QString shown = plainAddress(seen);
@@ -1975,11 +2049,11 @@ void Service::onPresence(Proj *p, const QString &from, const QJsonObject &m, con
         }
     };
     if (m.value(QStringLiteral("rec")).toObject().value(QStringLiteral("device")).toString() == from)
-        take(m.value(QStringLiteral("rec")).toObject(), seenRaw);
+        take(m.value(QStringLiteral("rec")).toObject(), seenRaw, true);
     if (from == p->auth->host() || from == p->entry.hostDeviceId)
         for (const QJsonValue &v : m.value(QStringLiteral("relay")).toArray()) {
             const QJsonObject r = v.toObject();
-            take(r, r.value(QStringLiteral("seen")).toString());
+            take(r, r.value(QStringLiteral("seen")).toString(), false);
         }
 }
 
@@ -2208,19 +2282,20 @@ void Service::meshFrame(Proj *p, const QString &device, const Frame &f)
 
 // ---------------------------------------------------------------- Live Sync over the internet (1.0, card N3)
 
-WanServer Service::serverOf(const Proj *p) const
+WanServer Service::serverOf(const Proj *p, bool toConnect) const
 {
     if (p && !p->entry.wanHost.isEmpty()) {
         WanServer s;
         s.host = p->entry.wanHost;
         s.pin = p->entry.wanPin;
-        s.secret = m_wanCfg.secretFor ? m_wanCfg.secretFor(s.host) : QString();
+        if (toConnect) // (item 198: what only shows or checks never asks the key store)
+            s.secret = m_wanCfg.secretFor ? m_wanCfg.secretFor(s.host) : QString();
         return s;
     }
     return m_wanCfg.server;
 }
 
-WanServer Service::serverFor(const QString &uuid) const { return serverOf(m_projects.value(uuid)); }
+WanServer Service::serverFor(const QString &uuid) const { return serverOf(m_projects.value(uuid), false); }
 
 QString Service::hostLinkAddress(const QString &uuid) const
 {
@@ -2233,7 +2308,7 @@ void Service::addWanTarget(const Proj *p, const QString &device, QList<std::pair
     if (m_cfg.wanOnly) // (a suite: as if the devices were in two networks)
         where.removeIf([](const std::pair<QString, quint16> &a) { return !isWanAddress(a.first); });
     where.removeIf([this](const std::pair<QString, quint16> &a) { return isWanAddress(a.first) && !m_wan; });
-    if (!m_wan || !serverOf(p).isSet())
+    if (!m_wan || !serverOf(p, false).isSet())
         return;
     QString id = m_wanIds.value(device);
     if (id.isEmpty() && p && !p->entry.host && p->entry.hostDeviceId == device)
@@ -2540,12 +2615,19 @@ QList<Discovery::Pub> Service::announcedNow()
     return l;
 }
 
+// an id for one pairing window: random, in the form that the announcements take (mdns::validInstanceId). Until 0.102.0 it had 32
+// digits: the announcement was refused, and a device with its pairing window open was never found (item 179)
+static QString newPairId()
+{
+    return QString::fromLatin1(net::DeviceIdentity::newDiscoveryKey().left(8).toHex());
+}
+
 void Service::refreshAnnouncedId()
 {
     if (!m_discovery || !m_server || !m_discovery->running())
         return;
     if (m_pairWindow.isOpen() && m_pairId.isEmpty())
-        m_pairId = net::DeviceIdentity::newDiscoveryKey().toHex();
+        m_pairId = newPairId();
     const QList<Discovery::Pub> now = announcedNow();
     QStringList ids;
     QString key;
@@ -2557,7 +2639,8 @@ void Service::refreshAnnouncedId()
         return;
     m_announcedKey = key;
     m_announced = ids;
-    m_discovery->publishSet(now, m_server->port()); // (an id that is not announced any more says goodbye)
+    if (!m_discovery->publishSet(now, m_server->port())) // (an id that is not announced any more says goodbye)
+        qWarning("Live Sync: this device could not be announced in the network");
 }
 
 QList<Service::DiscoveredPeer> Service::discovered() const
@@ -2884,7 +2967,9 @@ bool Service::openPairing(QString *why)
 {
     if (!m_pairWindow.open(why))
         return false;
-    m_pairId = net::DeviceIdentity::newDiscoveryKey().toHex();
+    m_pairId = newPairId();
+    if (m_discovery)
+        m_discovery->setEager(true); // (item 179; until the window closes)
     refreshAnnouncedId();
     return true;
 }
@@ -3265,7 +3350,7 @@ QJsonObject Service::netJson(const QString &uuid) const
     const Proj *p = m_projects.value(uuid);
     const WanState w = wanState();
     o.insert(QStringLiteral("wan"), w.on);
-    const WanServer server = serverOf(p);
+    const WanServer server = serverOf(p, false);
     bool online = false;
     if (m_wan && server.isSet())
         if (wan::Endpoint *e = m_wan->made(server))

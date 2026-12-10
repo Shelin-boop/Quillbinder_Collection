@@ -174,6 +174,7 @@ signals:
 
 protected:
     void showEvent(QShowEvent *e) override;
+    void hideEvent(QHideEvent *e) override;
     bool eventFilter(QObject *watched, QEvent *e) override;
 
 private:
@@ -240,6 +241,7 @@ private:
     bool m_stopped = false;
     QTimer m_pause;
     Outcome m_out;
+    std::shared_ptr<ResultCache> m_cache = std::make_shared<ResultCache>(); // (item 200) of the sentences worked on
     bool m_hasResult = false;
     QPointer<QMenu> m_wordMenu;
     int m_altRequest = 0;

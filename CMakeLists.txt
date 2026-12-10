@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.16)
 # ---------------------------------------------------------------------------
 set(APP_NAME "Quillbinder")
 set(APP_ID   "quillbinder")
-set(APP_VERSION "0.101.0")
+set(APP_VERSION "0.102.0")
 # 0.93.0: a version line per system (working rules, section 8). The first two numbers (the functional level) are the same
 # on every system; the last number counts each system's own fixes, so that a system is released as soon as its own
 # tests pass. "APP_VERSION" is the Linux line (the AppImage, the update package; every script that reads it for
@@ -32,7 +32,7 @@ endif()
 # line below, which must stay in the first column); the Windows and Android builds take their own label as
 # APP_VERSION_LABEL, so that the program, AppInfo.h and the shown version see one label. A normal release has an
 # empty label (names without a word after the number: Quillbinder-1.0.0-x86_64.AppImage, tag v1.0.0).
-set(APP_VERSION_LABEL "rc1")
+set(APP_VERSION_LABEL "rc2")
 set(APP_VERSION_LABEL_WINDOWS "experimental")
 set(APP_VERSION_LABEL_ANDROID "rc1")
 if(WIN32)
@@ -482,8 +482,11 @@ endif()
 # packaging/android/android-engines.sh packs them, they are no part of the APK.
 if((UNIX AND NOT APPLE) OR WIN32)
   add_subdirectory(engines/qbai)
-  # 0.100.0: libqbkokoro (Read Aloud's Kokoro for low-end computers): built when espeak-ng is there (tools/get-espeak.sh)
-  add_subdirectory(engines/kokoro)
+  # 0.100.0: libqbkokoro (Read Aloud's Kokoro): since 0.102.0 libqbvoice (engines/qbvoice, tools/build-qbvoice.sh) is in its place.
+  # Windows and Android build the old package until their own 0.102.0.
+  if(WIN32 OR ANDROID)
+    add_subdirectory(engines/kokoro)
+  endif()
 endif()
 
 # Importers (src/import/ImporterApi.h): .doc files and web pages, add-ons as well (addons/import-*).

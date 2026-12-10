@@ -11,6 +11,7 @@
 #include "core/crypto/Wallet.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
+#include "ui/EditorPane.h"
 #include "ui/EncryptionPage.h"
 #include "ui/Inspector.h"
 #include "ui/LiveSyncControl.h"
@@ -20,6 +21,7 @@
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncUi.h"
 #include "ui/LiveSyncWallet.h"
+#include "ui/NetStatusIcons.h"
 #include "ui/OptionsDialog.h"
 #include "ui/ProjectLook.h"
 #include "ui/Theme.h"
@@ -31,6 +33,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QPointer>
 #include <QLineEdit>
@@ -50,6 +53,7 @@
 #include <QToolButton>
 #include <QTreeWidget>
 #include <cstdio>
+#include <functional>
 
 using namespace qb;
 using namespace qb::livesync;
@@ -126,6 +130,15 @@ static QStringList entryTexts(QMenu *m)
     return out;
 }
 
+static bool waitFor(const std::function<bool()> &cond, int ms)
+{
+    QElapsedTimer t;
+    t.start();
+    while (!cond() && t.elapsed() < ms)
+        settle(50);
+    return cond();
+}
+
 static QAction *entry(QMenu *m, const QString &object)
 {
     for (QAction *a : m->actions())
@@ -140,17 +153,16 @@ static void testOff(const QString &tmp, FakeLiveSyncControl &fake)
 {
     fake.on = false;
     QMainWindow w;
-    auto *bar = w.addToolBar(QStringLiteral("Main"));
     Inspector insp;
     BinderPanel panel;
     LiveSyncUi ui(&w);
-    QAction *a = ui.installToolbarButton(bar);
+    ui.attachFooter(&panel, nullptr);
     ui.installInspectorTab(&insp);
     ui.attachBinder(&panel);
     w.setCentralWidget(&insp);
     w.show();
     settle();
-    check(!a && !ui.button() && bar->actions().isEmpty(), QStringLiteral("off: the toolbar has no Live Sync button at all (it holds what it held before Live Sync)"));
+    check(ui.place()->isHidden() && panel.isAncestorOf(ui.place()), QStringLiteral("off: the binder's footer shows no Live Sync button and no status icons"));
     check(!insp.extraTabVisible(QStringLiteral("livesync")), QStringLiteral("off: the inspector's Live Sync tab is not visible"));
     check(!ui.bars()->isVisible() && ui.barsWidget()->barCount() == 0, QStringLiteral("off: no bar"));
     check(!ui.active(), QStringLiteral("off: the interface says it is not active"));
@@ -159,7 +171,7 @@ static void testOff(const QString &tmp, FakeLiveSyncControl &fake)
     ui.setProject(p.get());
     fake.status.setProject(makeStatus(QStringLiteral("u1"), p->folderPath(), col::ShareRole::Host, col::ShareState::UpToDate));
     settle();
-    check(bar->actions().isEmpty() && !insp.extraTabVisible(QStringLiteral("livesync")) && ui.barsWidget()->barCount() == 0,
+    check(ui.place()->isHidden() && !insp.extraTabVisible(QStringLiteral("livesync")) && ui.barsWidget()->barCount() == 0,
           QStringLiteral("off: even with a shared project in the model nothing shows"));
     check(panel.tree()->lockTip(QStringLiteral("x")).isEmpty(), QStringLiteral("off: no binder mark"));
     fake.status.removeProject(QStringLiteral("u1"));
@@ -291,8 +303,8 @@ static void testOptionsPage(FakeLiveSyncControl &fake)
     fake.on = false;
     fake.unavailable = QStringLiteral("There is no place for the keys.");
     page.refresh();
-    check(!on->isEnabled() && child<QLabel>(&page, "liveSyncReason")->text().contains(QLatin1String("no place")),
-          QStringLiteral("page: where Live Sync cannot be switched on, the page says why"));
+    check(on->isEnabled() && child<QLabel>(&page, "liveSyncReason")->text().contains(QLatin1String("no place")),
+          QStringLiteral("page: where Live Sync cannot be switched on, the page says why, and it can be tried again"));
     fake.unavailable.clear();
     page.refresh();
 
@@ -311,6 +323,9 @@ static void testOptionsPage(FakeLiveSyncControl &fake)
         od.showSection(OptionsDialog::SLiveSync);
         settle(200);
         check(od.findChild<LiveSyncPage *>() && od.findChild<LiveSyncPage *>()->isVisible(), QStringLiteral("options: the section shows the Live Sync page"));
+        for (const char *guide : {"liveSyncWhereToStart", "liveSyncWanHow"}) // 0.102.0: no tool tip but a text on the page
+            check(od.findChild<QLabel *>(QLatin1String(guide)) && od.findChild<QLabel *>(QLatin1String(guide))->isVisible(),
+                  QStringLiteral("options: the Live Sync page says what to do first (%1)").arg(QLatin1String(guide)));
         shot(&od, QStringLiteral("options-window"));
         od.showSection(OptionsDialog::SEncryption);
         settle(200);
@@ -333,13 +348,12 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     fake.on = true;
     fake.status.setRunning(true);
     QMainWindow w;
-    auto *bar = w.addToolBar(QStringLiteral("Main"));
     auto *central = new QWidget;
     auto *lay = new QVBoxLayout(central);
     Inspector insp;
     BinderPanel panel;
     LiveSyncUi ui(&w);
-    QPointer<QAction> act = ui.installToolbarButton(bar);
+    ui.attachFooter(&panel, nullptr);
     ui.installInspectorTab(&insp);
     ui.attachBinder(&panel);
     lay->addWidget(ui.bars());
@@ -356,7 +370,7 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     w.show();
     settle(200);
     QToolButton *btn = ui.button();
-    check(btn && act && act->isVisible(), QStringLiteral("on: the toolbar button shows"));
+    check(btn && btn->isVisible() && panel.isAncestorOf(btn), QStringLiteral("on: the button shows, in the binder's footer"));
     check(insp.extraTabVisible(QStringLiteral("livesync")), QStringLiteral("on: the inspector tab shows"));
 
     // ---- the five states
@@ -393,9 +407,9 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     // a window without a shared project shows the worst state of all
     {
         QMainWindow w2;
-        auto *bar2 = w2.addToolBar(QStringLiteral("x"));
         LiveSyncUi ui2(&w2);
-        ui2.installToolbarButton(bar2);
+        BinderPanel panel2;
+        ui2.attachFooter(&panel2, nullptr);
         fake.status.setState(uuid, col::ShareState::NotConnected);
         settle(30);
         check(ui2.button()->text() == QLatin1String("Not connected (draft kept)"), QStringLiteral("button: with no shared project open it shows the worst state of all"));
@@ -620,22 +634,41 @@ static void testWindowParts(const QString &tmp, FakeLiveSyncControl &fake)
     fake.on = false;
     emit fake.enabledChanged();
     settle(50);
-    check(!act && bar->actions().isEmpty() && !insp.extraTabVisible(QStringLiteral("livesync")), QStringLiteral("off again: button and tab go"));
-    // switching on adds the button again, at the end of the bar; a bar built again keeps it
+    check(!btn->isVisible() && !insp.extraTabVisible(QStringLiteral("livesync")), QStringLiteral("off again: button and tab go"));
     fake.on = true;
     emit fake.enabledChanged();
     settle(50);
-    check(bar->actions().size() == 1 && bar->actions().first()->objectName() == QLatin1String("liveSyncButtonAction") && ui.button(),
-          QStringLiteral("on again: the button is added to the bar"));
-    auto *other = bar->addAction(QStringLiteral("Other"));
-    bar->removeAction(bar->actions().first());
-    ui.syncToolbarButton();
-    check(bar->actions().size() == 2 && bar->actions().first() == other && bar->actions().last()->objectName() == QLatin1String("liveSyncButtonAction"),
-          QStringLiteral("a bar cleared and filled again gets the button back at its end"));
-    fake.on = false;
-    emit fake.enabledChanged();
-    settle(50);
-    check(bar->actions().size() == 1 && bar->actions().first() == other, QStringLiteral("off again: only the button goes, the other actions stay"));
+    check(btn->isVisible(), QStringLiteral("on again: the button is back"));
+    // ---- item 177: the binder hidden, the button at the left end of the editor's footer; shown again, back in the binder
+    {
+        QMainWindow w3;
+        auto *c3 = new QWidget;
+        auto *l3 = new QHBoxLayout(c3);
+        BinderPanel binder3;
+        EditorPane pane3;
+        l3->addWidget(&binder3);
+        l3->addWidget(&pane3, 1);
+        w3.setCentralWidget(c3);
+        w3.resize(1100, 600);
+        LiveSyncUi ui3(&w3);
+        ui3.attachFooter(&binder3, &pane3);
+        w3.show();
+        settle(100);
+        check(binder3.isAncestorOf(ui3.place()) && ui3.button()->isVisible(), QStringLiteral("the binder there: the button is in its footer"));
+        check(ui3.netIcons() && binder3.isAncestorOf(ui3.netIcons()), QStringLiteral("... and the status icons beside it"));
+        binder3.hide();
+        settle(100);
+        check(pane3.isAncestorOf(ui3.place()) && ui3.button()->isVisible(), QStringLiteral("the binder hidden: the button is in the editor's footer"));
+        const QPoint at = ui3.button()->mapTo(&pane3, QPoint(0, 0));
+        check(at.x() < pane3.width() / 4 && at.y() > pane3.height() / 2, QStringLiteral("... at the bottom left"), QStringLiteral("%1,%2 of %3x%4").arg(at.x()).arg(at.y()).arg(pane3.width()).arg(pane3.height()));
+        shot(&w3, QStringLiteral("button-binder-hidden"));
+        binder3.show();
+        settle(100);
+        check(binder3.isAncestorOf(ui3.place()) && ui3.button()->isVisible(), QStringLiteral("the binder shown again: the button is back there"));
+        shot(&w3, QStringLiteral("button-binder-shown"));
+        binder3.setParent(nullptr);
+        pane3.setParent(nullptr);
+    }
     fake.on = true;
 }
 
@@ -663,10 +696,10 @@ static void testDialogs(FakeLiveSyncControl &fake)
         check(list && list->count() == 1 && list->item(0)->text() == QLatin1String("Studio PC"), QStringLiteral("pairing: only devices with an open pairing window are listed"));
         check(showPairingDialog(nullptr) == pd, QStringLiteral("pairing: a second call raises the same window"));
         auto *open = child<QPushButton>(pd, "pairOpenWindow");
+        // item 179: the window makes this device findable by itself
+        check(fake.calls.contains(QStringLiteral("openwindow")) && open->text() == QLatin1String("Stop Being Found"), QStringLiteral("pairing: the window makes this device findable by itself"), open->text());
         open->click();
-        check(fake.calls.contains(QStringLiteral("openwindow")) && open->text() == QLatin1String("Close the Pairing Window"), QStringLiteral("pairing: the host side opens its window"));
-        open->click();
-        check(fake.calls.contains(QStringLiteral("closewindow")), QStringLiteral("pairing: and closes it"));
+        check(fake.calls.contains(QStringLiteral("closewindow")) && open->text() == QLatin1String("Let This Device Be Found"), QStringLiteral("pairing: ... and its button ends that"), open->text());
         list->setCurrentRow(0);
         child<QPushButton>(pd, "pairSelected")->click();
         check(fake.calls.contains(QStringLiteral("pair:inst1")), QStringLiteral("pairing: the other side pairs with the picked device"));
@@ -722,6 +755,56 @@ static void testDialogs(FakeLiveSyncControl &fake)
             settle(50);
             check(fake.calls.contains(QStringLiteral("cancelpair")) && !fake.calls.contains(QStringLiteral("answer:1")), QStringLiteral("pairing: closing the window pairs nothing"));
         }
+    }
+    // ---- item 180: the pairing window says what to do for a device that is far away
+    {
+        fake.found = {};
+        PairingDialog *pd = showPairingDialog(nullptr);
+        settle(50);
+        check(child<QLabel>(pd, "pairFar") && child<QLabel>(pd, "pairFar")->isVisible() && child<QLabel>(pd, "pairFar")->text().contains(QLatin1String("Invite")),
+              QStringLiteral("pairing: for a device in another network the window names Invite over the Internet"), child<QLabel>(pd, "pairFar") ? child<QLabel>(pd, "pairFar")->text() : QString());
+        // ---- item 179: nothing found for a while: what to check
+        check(child<QLabel>(pd, "pairHint")->isHidden(), QStringLiteral("pairing: no advice in the first seconds"));
+        check(waitFor([&] { return !child<QLabel>(pd, "pairHint")->isHidden(); }, 14000) && child<QLabel>(pd, "pairHint")->text().size() > 60,
+              QStringLiteral("pairing: nothing found after some seconds: the window says what to check"), child<QLabel>(pd, "pairHint")->text());
+        shot(pd, QStringLiteral("pairing-hint"));
+        DiscoveredDevice d;
+        d.key = QStringLiteral("inst9");
+        d.name = QStringLiteral("Tablet");
+        d.pairingOpen = true;
+        fake.found = {d};
+        emit fake.discoveredChanged();
+        check(waitFor([&] { return child<QLabel>(pd, "pairHint")->isHidden(); }, 5000), QStringLiteral("pairing: a device found: the advice goes"));
+        pd->close();
+        settle(50);
+    }
+    // ---- item 201: a code that arrives while a modal window is open (the options): the window is in front of it, can be answered, and
+    // stays when that window closes
+    {
+        QWidget top;
+        top.resize(600, 400);
+        top.show();
+        QDialog modal(&top);
+        modal.setModal(true);
+        modal.resize(300, 200);
+        modal.show();
+        settle(80);
+        check(QApplication::activeModalWidget() == &modal, QStringLiteral("(a modal window is open)"));
+        PairingDialog *pd = showPairingDialog(&top);
+        pd->showCode(QStringLiteral("Laptop"), QStringLiteral("424242"));
+        settle(80);
+        check(pd->isVisible() && pd->parentWidget() == &modal && child<QPushButton>(pd, "pairMatch")->isEnabled(), QStringLiteral("pairing: the code window belongs to the modal window, so it can be answered"));
+        fake.calls.clear();
+        modal.close();
+        settle(120);
+        check(pd->isVisible() && pd->parentWidget() == &top, QStringLiteral("pairing: the modal window closed: the code window stays, over the window behind it"));
+        check(!fake.calls.contains(QStringLiteral("cancelpair")), QStringLiteral("pairing: ... and the pairing goes on"), fake.calls.join(QLatin1Char(' ')));
+        child<QPushButton>(pd, "pairMatch")->click();
+        check(fake.calls.contains(QStringLiteral("answer:1")), QStringLiteral("pairing: ... and can be confirmed"));
+        emit fake.pairingFinished(true, QStringLiteral("Laptop can now share projects with you."));
+        settle(30);
+        pd->close();
+        settle(50);
     }
     // ---- join
     {

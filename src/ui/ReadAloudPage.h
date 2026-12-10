@@ -7,10 +7,10 @@
 //   - the reading of the preset chosen: the voice, emotion (whiny to happy) and expression (calm to active) in five steps each, and the
 //     sliders for the speed, the pitch, the pauses after a sentence and a paragraph and inside a sentence, the liveliness, and the tick
 //     "Same reading every time" (a fixed seed).
-// The place for the engine choice (Automatic, Qwen3-TTS, Kokoro) is the form's engine row of the model part (Settings::engine): the page shows
+// The place for the engine choice (Automatic, Qwen3-TTS, Pocket TTS, Phonon) is the form's engine row of the model part (Settings::engine): the page shows
 // it as soon as the catalog has a second speech engine, with one short line (raEngineReason) that says which engine reads and why
-// (chooseEngine()). With Kokoro the controls it cannot do (emotion, expression, liveliness, the fixed seed) are hidden (controlsFor()) and the
-// voice list holds Kokoro's voices; Kokoro's models appear only under the engine choice (the form's size menu), never as voices of Qwen3-TTS.
+// (chooseEngine()). With a small voice (Pocket TTS, Phonon) the controls it cannot do (emotion, expression) are hidden (controlsFor()); the
+// small voices' models appear only under the engine choice (the form's size menu), never as voices of Qwen3-TTS.
 //
 // What the preset buttons do is kept at once (presets are per computer, core/ReadAloudPresets.h); the language, the preset chosen and
 // the values of the controls are kept by OK and Apply of the Options window (apply()). Kept per device (readaloud::Config).
@@ -72,6 +72,7 @@ private:
     void showEngine();               // the engine line (which engine reads and why) and the controls that engine offers
     static QString engineKeyOf(const QString &setting);       // Settings::engine -> the form's key
     static QString engineSettingOf(const QString &key);       // the form's key -> Settings::engine
+    QString keptModel(const QString &id) const;               // what Settings::model names after `id` was chosen in the form
     void onMeasured(const QString &id, double ratio, const QString &error);
     QString language() const;
     presets::Preset presetFromControls() const;

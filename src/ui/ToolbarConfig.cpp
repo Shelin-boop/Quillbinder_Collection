@@ -183,9 +183,9 @@ QStringList standard(Bar bar)
 {
     switch (bar) {
     case Bar::Main:
-        // Undo and Redo after Move to Trash (0.61, where the writer put them)
-        return {QStringLiteral("view"), Separator, QStringLiteral("add"), QStringLiteral("newFolder"), QStringLiteral("trash"),
-                QStringLiteral("undo"), QStringLiteral("redo")};
+        // Undo and Redo after Move to Trash (0.61, where the writer put them); Save and Save As before it (0.102.0, item 182)
+        return {QStringLiteral("view"), Separator, QStringLiteral("add"), QStringLiteral("newFolder"), QStringLiteral("save"),
+                QStringLiteral("saveAs"), QStringLiteral("trash"), QStringLiteral("undo"), QStringLiteral("redo")};
     case Bar::Themes:
         return {QStringLiteral("themePicker")};
     case Bar::Search:

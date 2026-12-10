@@ -50,7 +50,7 @@ QString ServiceControl::pairingReasonText(const QString &code)
     if (code == QLatin1String("PAIRING_LIMIT"))
         return tr("The other device has had too many pairing attempts. Wait a few minutes and try again.");
     if (code == QLatin1String("PAIRING_CLOSED"))
-        return tr("The pairing window of the other device is closed. Open its pairing window and try again.");
+        return tr("The other device cannot be found now. Open Pair a Device... on it and try again.");
     if (code == QLatin1String("MISMATCH") || code == QLatin1String("COMMITMENT"))
         return tr("The pairing was stopped: the other device did not take part as it should. This can mean that someone on the "
                   "network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a "
@@ -267,7 +267,7 @@ void ServiceControl::joinWithCode(const QString &codeOrLink)
     // the code's server: the program's (the same address and key), or the project's own on this device; its secret goes into the
     // key store either way (the program's is there already when it is the same)
     const collab::WanServer program = programWanServer();
-    if (code.server.key() != program.key() && !setWanSecret(code.server.host, code.server.secret, &why)) {
+    if (code.server.key() != program.key() && !code.server.secret.isEmpty() && !setWanSecret(code.server.host, code.server.secret, &why)) {
         emit joinFinished(code.uuid, false, why);
         return;
     }
@@ -295,7 +295,7 @@ LiveSyncControl::NetState ServiceControl::netState(const QString &uuid) const
 collab::Service::WanConfig wanConfigFromSettings(bool on, QString *error)
 {
     collab::Service::WanConfig c;
-    c.server = programWanServer();
+    c.server = on ? programWanServerToConnect() : programWanServer(); // (item 198)
     c.secretFor = [](const QString &host) { return wanSecret(host); };
     c.testFlags = QB_TEST_ENV("QB_WAN_TEST_FLAGS").toInt(); // (a suite's device without a direct path)
     if (!on)
@@ -383,13 +383,18 @@ bool ServiceControl::setProjectServer(const QString &uuid, const collab::WanServ
 void ServiceControl::startIfEnabled()
 {
     resetWanAtStart(); // 1.0 (card N3): WAN is off after a restart unless the writer keeps it on
-    if (prefEnabled() && !m_svc->isRunning())
+    if ((prefEnabled() || prefTryAgain()) && !m_svc->isRunning()) {
         setEnabled(true);
+        if (!m_svc->isRunning())
+            setPrefTryAgain(true); // (it stays switched on: the next start tries again)
+    }
 }
 
 void ServiceControl::setEnabled(bool on)
 {
     setPrefEnabled(on);
+    if (prefTryAgain())
+        setPrefTryAgain(false);
     m_unavailable.clear();
     if (on && !m_svc->isRunning()) {
         QString err;

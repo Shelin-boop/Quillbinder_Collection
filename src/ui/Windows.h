@@ -15,6 +15,7 @@ class QPlainTextEdit;
 
 namespace qb {
 
+class NetStatusIcons;
 class TextColumnView;
 class TextEditor;
 class MediaView;
@@ -47,6 +48,7 @@ private:
     QPointer<Project> m_project;
     TextColumnView *m_view;
     QWidget *m_bar;
+    NetStatusIcons *m_net = nullptr;
     QWidget *m_side;
     QLineEdit *m_sideTitle;
     QPlainTextEdit *m_sideSynopsis;

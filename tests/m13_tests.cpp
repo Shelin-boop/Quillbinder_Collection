@@ -1256,8 +1256,6 @@ int main(int argc, char **argv)
         auto proj = Project::create(lsTmp.path(), QStringLiteral("LsAudit"), nullptr);
         QMainWindow lw;
         LiveSyncUi ui(&lw);
-        auto *bar = lw.addToolBar(QStringLiteral("t"));
-        ui.installToolbarButton(bar);
         auto *lm = lw.menuBar()->addMenu(QStringLiteral("Live Sync"));
         lm->setObjectName(QStringLiteral("auditLiveSyncMenu"));
         for (QAction *act : ui.menu()->actions())

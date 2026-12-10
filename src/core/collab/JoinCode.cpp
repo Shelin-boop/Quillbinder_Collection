@@ -14,7 +14,7 @@ namespace collab {
 QString JoinCode::text() const
 {
     QStringList parts{QStringLiteral("qbjoin1"), server.host, server.pin.isEmpty() ? QStringLiteral("-") : server.pin.toLower(),
-                      server.secret, endpoint.toLower(),
+                      server.secret.isEmpty() ? QStringLiteral("-") : server.secret, endpoint.toLower(),
                       QString::fromLatin1(secret.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals)), uuid};
     if (server.port > 0 || server.quicPort > 0)
         parts << QString::number(server.port) << QString::number(server.quicPort);

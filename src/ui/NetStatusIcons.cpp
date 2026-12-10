@@ -31,13 +31,32 @@ NetStatusIcons::NetStatusIcons(QWidget *parent) : QWidget(parent)
         m_phase = (m_phase + 1) % 4;
         update();
     });
+    refresh();
+}
+
+// The program's control can be set after these icons were made (a window's editor is built before Live Sync's part of the
+// window): the icons then hear the new one, not the stand-in that was there first (item 177).
+void NetStatusIcons::follow()
+{
     LiveSyncControl &c = liveSyncControl();
+    if (m_control == &c)
+        return;
+    if (m_control) {
+        disconnect(m_control, nullptr, this, nullptr);
+        disconnect(m_control->model(), nullptr, this, nullptr);
+    }
+    m_control = &c;
     connect(&c, &LiveSyncControl::netChanged, this, &NetStatusIcons::refresh);
     connect(&c, &LiveSyncControl::enabledChanged, this, &NetStatusIcons::refresh);
     connect(&c, &LiveSyncControl::wanChanged, this, &NetStatusIcons::refresh);
     connect(c.model(), &collab::StatusModel::projectChanged, this, &NetStatusIcons::refresh);
     connect(c.model(), &collab::StatusModel::projectsChanged, this, &NetStatusIcons::refresh);
-    refresh();
+}
+
+void NetStatusIcons::setBackdrop(bool on)
+{
+    m_backdrop = on;
+    update();
 }
 
 void NetStatusIcons::setSource(std::function<LiveSyncControl::NetState()> source)
@@ -60,6 +79,7 @@ void NetStatusIcons::setAllowed(bool on)
 
 void NetStatusIcons::refresh()
 {
+    follow();
     m_state = m_source ? m_source() : liveSyncControl().netState(m_uuid);
     if (m_state.transfer && !m_anim->isActive())
         m_anim->start();
@@ -74,6 +94,11 @@ void NetStatusIcons::refresh()
     setAccessibleDescription(all.join(QLatin1Char(' ')));
     updateGeometry();
     update();
+    const int shown = isHidden() ? 0 : markCount();
+    if (shown != m_shown) {
+        m_shown = shown;
+        emit sizeChanged();
+    }
 }
 
 int NetStatusIcons::markCount() const
@@ -156,6 +181,11 @@ void NetStatusIcons::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
+    if (m_backdrop) { // (over the writer's own background in composition mode)
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(20, 22, 26, 200));
+        p.drawRoundedRect(rect(), 5, 5);
+    }
     const QColor grey = palette().color(QPalette::Disabled, QPalette::WindowText);
     const LiveSyncControl::NetState &s = m_state;
     auto pen = [&](const QColor &c, qreal w = 1.6) {

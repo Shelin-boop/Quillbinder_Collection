@@ -351,8 +351,39 @@ Message browseQuery()
 struct UdpTransport::Impl {
     UdpOptions opt;
     QUdpSocket *socket = nullptr;
+    QUdpSocket *broadcast = nullptr;
     QList<QNetworkInterface> interfaces;
     QList<QHostAddress> addresses;
+    QList<QHostAddress> broadcastTo; // the broadcast address of each interface in use
+
+    // the interfaces that count, with their IPv4 addresses
+    static QList<QNetworkInterface> usable(const UdpOptions &opt, QList<QHostAddress> *addresses, QList<QHostAddress> *broadcasts = nullptr)
+    {
+        QList<QNetworkInterface> out;
+        const auto all = QNetworkInterface::allInterfaces();
+        for (const QNetworkInterface &ni : all) {
+            const auto f = ni.flags();
+            if (!(f & QNetworkInterface::IsUp) || !(f & QNetworkInterface::IsRunning) || (f & QNetworkInterface::IsPointToPoint))
+                continue;
+            const bool loop = f & QNetworkInterface::IsLoopBack;
+            if (opt.onlyLoopback && !loop)
+                continue;
+            if (loop ? !(opt.includeLoopback || opt.onlyLoopback) : !(f & QNetworkInterface::CanMulticast))
+                continue;
+            QList<QHostAddress> v4;
+            for (const QNetworkAddressEntry &e : ni.addressEntries())
+                if (e.ip().protocol() == QAbstractSocket::IPv4Protocol) {
+                    v4 << e.ip();
+                    if (broadcasts && !loop && (f & QNetworkInterface::CanBroadcast) && !e.broadcast().isNull())
+                        *broadcasts << e.broadcast();
+                }
+            if (v4.isEmpty())
+                continue;
+            out << ni;
+            *addresses << v4;
+        }
+        return out;
+    }
 };
 
 UdpTransport::UdpTransport(const UdpOptions &o, QObject *parent) : Transport(parent), d(new Impl)
@@ -372,25 +403,7 @@ QList<QHostAddress> UdpTransport::localAddresses() const { return d->addresses; 
 bool UdpTransport::start(QString *error)
 {
     stop();
-    const auto all = QNetworkInterface::allInterfaces();
-    for (const QNetworkInterface &ni : all) {
-        const auto f = ni.flags();
-        if (!(f & QNetworkInterface::IsUp) || !(f & QNetworkInterface::IsRunning) || (f & QNetworkInterface::IsPointToPoint))
-            continue;
-        const bool loop = f & QNetworkInterface::IsLoopBack;
-        if (d->opt.onlyLoopback && !loop)
-            continue;
-        if (loop ? !(d->opt.includeLoopback || d->opt.onlyLoopback) : !(f & QNetworkInterface::CanMulticast))
-            continue;
-        QList<QHostAddress> v4;
-        for (const QNetworkAddressEntry &e : ni.addressEntries())
-            if (e.ip().protocol() == QAbstractSocket::IPv4Protocol)
-                v4 << e.ip();
-        if (v4.isEmpty())
-            continue;
-        d->interfaces << ni;
-        d->addresses << v4;
-    }
+    d->interfaces = Impl::usable(d->opt, &d->addresses, &d->broadcastTo);
     if (d->interfaces.isEmpty()) {
         if (error)
             *error = QStringLiteral("no network interface can do multicast");
@@ -404,6 +417,7 @@ bool UdpTransport::start(QString *error)
         d->socket = nullptr;
         d->interfaces.clear();
         d->addresses.clear();
+        d->broadcastTo.clear();
         return false;
     }
     d->socket->setSocketOption(QAbstractSocket::MulticastTtlOption, QVariant(255));
@@ -418,15 +432,42 @@ bool UdpTransport::start(QString *error)
         stop();
         return false;
     }
-    connect(d->socket, &QUdpSocket::readyRead, this, [this]() {
-        while (d->socket && d->socket->hasPendingDatagrams()) {
-            QNetworkDatagram dg = d->socket->receiveDatagram(kMaxPacket + 1);
-            if (!dg.isValid())
-                continue;
-            emit datagram(dg.data(), dg.senderAddress());
+    auto reads = [this](QUdpSocket *UdpTransport::Impl::*which) {
+        connect(d->*which, &QUdpSocket::readyRead, this, [this, which]() {
+            while (d->*which && (d->*which)->hasPendingDatagrams()) {
+                QNetworkDatagram dg = (d->*which)->receiveDatagram(kMaxPacket + 1);
+                if (!dg.isValid())
+                    continue;
+                emit datagram(dg.data(), dg.senderAddress());
+            }
+        });
+    };
+    reads(&Impl::socket);
+    // (the broadcasts are an extra: without them the multicast goes on alone)
+    if (d->opt.broadcasts() && !d->broadcastTo.isEmpty()) {
+        d->broadcast = new QUdpSocket(this);
+        if (d->broadcast->bind(QHostAddress::AnyIPv4, d->opt.broadcastPort, QUdpSocket::ShareAddress | QUdpSocket::ReuseAddressHint)) {
+            reads(&Impl::broadcast);
+        } else {
+            delete d->broadcast;
+            d->broadcast = nullptr;
         }
-    });
+    }
     return true;
+}
+
+bool UdpTransport::stale() const
+{
+    if (!d->socket)
+        return false;
+    QList<QHostAddress> now;
+    const QList<QNetworkInterface> found = Impl::usable(d->opt, &now);
+    if (found.size() != d->interfaces.size() || now != d->addresses)
+        return true;
+    for (int i = 0; i < int(found.size()); ++i)
+        if (found.at(i).index() != d->interfaces.at(i).index())
+            return true;
+    return false;
 }
 
 void UdpTransport::stop()
@@ -436,8 +477,14 @@ void UdpTransport::stop()
         delete d->socket;
         d->socket = nullptr;
     }
+    if (d->broadcast) {
+        d->broadcast->close();
+        delete d->broadcast;
+        d->broadcast = nullptr;
+    }
     d->interfaces.clear();
     d->addresses.clear();
+    d->broadcastTo.clear();
 }
 
 void UdpTransport::send(const QByteArray &packet)
@@ -448,6 +495,9 @@ void UdpTransport::send(const QByteArray &packet)
         d->socket->setMulticastInterface(ni);
         d->socket->writeDatagram(packet, d->opt.group, d->opt.port);
     }
+    if (d->broadcast)
+        for (const QHostAddress &to : std::as_const(d->broadcastTo))
+            d->broadcast->writeDatagram(packet, to, d->opt.broadcastPort);
 }
 
 } // namespace mdns

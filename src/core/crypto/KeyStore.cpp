@@ -320,6 +320,17 @@ private:
         const int t = QB_TEST_ENV("QB_TEST_KEYSTORE_TIMEOUT_MS").toInt(&ok);
         return ok && t > 0 ? t : 20000;
     }
+    // 0.102.0: how long a call of the window thread may take once "Stop waiting" is on the screen: the writer may be typing the
+    // wallet's password, or setting up a new wallet, and ends the wait by the button (until then it was cut off after waitMs())
+    static int patientMs()
+    {
+        bool ok = false;
+        const int t = QB_TEST_ENV("QB_TEST_KEYSTORE_PATIENT_MS").toInt(&ok);
+        if (ok && t > 0)
+            return t;
+        QB_TEST_ENV("QB_TEST_KEYSTORE_TIMEOUT_MS").toInt(&ok);
+        return ok ? waitMs() : 10 * 60 * 1000;
+    }
     // REST-5: how long the window thread waits before it shows "Stop waiting" (tests: QB_TEST_KEYSTORE_ASK_MS)
     static int askAfterMs()
     {
@@ -370,8 +381,8 @@ private:
         bool stopped = false; // the writer chose "Stop waiting"
     };
 
-    // runs one job to its end in the calling thread (an event loop of its own); gives up after `ms`
-    static Answer execute(const Request &r, int ms)
+    // runs one job to its end in the calling thread (an event loop of its own); gives up after `ms`, or soon after `cancelled` says so
+    static Answer execute(const Request &r, int ms, const std::function<bool()> &cancelled = {})
     {
         QKeychain::Job *job = nullptr;
         switch (r.kind) {
@@ -409,6 +420,15 @@ private:
             late = true;
             loop.quit();
         });
+        QTimer asked; // (the writer stopped waiting: the thread is free for the next call)
+        QObject::connect(&asked, &QTimer::timeout, &loop, [&] {
+            if (cancelled && cancelled()) {
+                late = true;
+                loop.quit();
+            }
+        });
+        if (cancelled)
+            asked.start(100);
         timer.start(ms);
         job->start();
         if (!done)
@@ -488,8 +508,9 @@ private:
     {
         WaitCursor cursor;
         auto shared = std::make_shared<Shared>();
-        QMetaObject::invokeMethod(worker(), [shared, r, ms] {
-            shared->answer = execute(r, ms);
+        const int limit = cursor.on && currentWaitHandler() ? qMax(ms, patientMs()) : ms;
+        QMetaObject::invokeMethod(worker(), [shared, r, limit] {
+            shared->answer = execute(r, limit, [shared] { return shared->abandoned.load(); });
             // REST-5: a passphrase that the store took after the writer stopped waiting (told: not kept) is removed again
             if (shared->abandoned.load() && r.kind == Request::Write && !shared->answer.timedOut && shared->answer.code == QKeychain::NoError) {
                 bool newest = false;

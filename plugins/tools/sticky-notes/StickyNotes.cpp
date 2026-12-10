@@ -1,6 +1,8 @@
 #include "StickyNotes.h"
 
 #include <QApplication>
+#include <QAction>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -1161,19 +1163,79 @@ void StickyNotes::layoutCards()
 
 void StickyNotes::deleteNote(const QString &noteId)
 {
-    Card *card = m_cards.value(noteId);
+    QPointer<Card> card = m_cards.value(noteId);
     if (card)
         card->setProperty("dialogOpen", true);
-    // (No is the default: Enter deletes nothing)
-    const auto answer = QMessageBox::question(card ? card->window() : m_host->window(), tr("Delete Sticky Note"),
-                                              tr("Delete this note? This cannot be undone."),
-                                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    const bool yes = confirmDelete(card ? card->window() : m_host->window());
     if (card)
         card->setProperty("dialogOpen", false);
-    if (answer == QMessageBox::Yes)
+    if (yes)
         removeNote(noteId);
     else
         layoutCards();
+}
+
+// The question before a note is deleted, unless the writer does not want it any more (item 197; the list window's check box
+// "Ask before a note is deleted" brings it back).
+bool StickyNotes::confirmDelete(QWidget *parent)
+{
+    if (!m_host->setting(id(), QStringLiteral("askBeforeDelete"), true).toBool())
+        return true;
+    // (No is the default: Enter deletes nothing)
+    QMessageBox box(QMessageBox::Question, tr("Delete Sticky Note"), tr("Delete this note? This cannot be undone."),
+                    QMessageBox::Yes | QMessageBox::No, parent);
+    box.setObjectName(QStringLiteral("stickyNoteDeleteQuestion"));
+    box.setDefaultButton(QMessageBox::No);
+    auto *again = new QCheckBox(tr("Do not ask again"), &box);
+    again->setObjectName(QStringLiteral("stickyNoteDoNotAsk"));
+    box.setCheckBox(again);
+    const bool yes = box.exec() == QMessageBox::Yes;
+    if (yes && again->isChecked()) {
+        m_host->setSetting(id(), QStringLiteral("askBeforeDelete"), false);
+        if (m_askBox)
+            m_askBox->setChecked(false);
+    }
+    return yes;
+}
+
+// Shows a note: its document in the editor (a note of a place in the text: at its place), a note of the project or the
+// program in the editor as it is now, or in the project's first document when none is open (item 196).
+void StickyNotes::goTo(const QString &noteId, const QString &firstDocument)
+{
+    if (!m_notes.contains(noteId))
+        return;
+    const Note n = m_notes.value(noteId);
+    if (!m_shown)
+        setShown(true);
+    if (n.scope == Scope::File || n.scope == Scope::Text)
+        m_host->showDocument(n.document);
+    else if (!noteRoom(m_host->editorView()).isValid() && !firstDocument.isEmpty())
+        m_host->showDocument(firstDocument);
+    if (QWidget *w = m_host->window())
+        w->activateWindow();
+    // (a card is open while the focus is in it, and the window gets the focus back from the list only in a moment)
+    QTimer::singleShot(250, this, [this, noteId] {
+        const Card *c = m_cards.value(noteId);
+        if (c && c->isVisible() && !c->isOpen() && !QApplication::activeModalWidget())
+            cardOpened(noteId);
+    });
+    // (the editor shows the document in a moment; the note's card is there then)
+    QTimer::singleShot(0, this, [this, noteId] {
+        if (!m_notes.contains(noteId))
+            return;
+        onEditorChanged();
+        const tools::EditorView v = m_host->editorView();
+        if (m_notes.value(noteId).scope == Scope::Text && v.text && v.documentId == m_notes.value(noteId).document) {
+            QTextCursor at = m_anchors.value(noteId);
+            if (!at.isNull()) {
+                at.clearSelection();
+                v.text->setTextCursor(at);
+                v.text->ensureCursorVisible();
+                onEditorChanged();
+            }
+        }
+        cardOpened(noteId);
+    });
 }
 
 bool StickyNotes::removeNote(const QString &noteId)
@@ -1195,6 +1257,20 @@ bool StickyNotes::removeNote(const QString &noteId)
 }
 
 namespace {
+// the first text of the binder (the Draft comes first in it), "" when there is none
+QString firstText(const QJsonArray &nodes)
+{
+    for (const QJsonValue &value : nodes) {
+        const QJsonObject node = value.toObject();
+        if (node.value(QStringLiteral("text")).toBool())
+            return node.value(QStringLiteral("id")).toString();
+        const QString inside = firstText(node.value(QStringLiteral("children")).toArray());
+        if (!inside.isEmpty())
+            return inside;
+    }
+    return QString();
+}
+
 void binderPaths(const QJsonArray &nodes, const QString &prefix, QHash<QString, QString> &out)
 {
     for (const QJsonValue &value : nodes) {
@@ -1212,11 +1288,12 @@ void StickyNotes::showList()
     recordAnchors(true);
     writeDirty();
     QHash<QString, QString> paths;
-    QString projectTitle;
+    QString projectTitle, firstDocument;
     if (m_host->hasProject()) {
         for (const tools::ProjectInfo &p : m_host->openProjects())
             if (p.thisWindow) {
                 projectTitle = p.title;
+                firstDocument = firstText(p.binder);
                 binderPaths(p.binder, QString(), paths);
             }
     }
@@ -1230,17 +1307,40 @@ void StickyNotes::showList()
     auto makeList = [&](const QString &objectName) {
         auto *list = new QTreeWidget(tabs);
         list->setObjectName(objectName);
-        list->setHeaderLabels({tr("Note"), tr("Where")});
+        list->setHeaderLabels({tr("Note"), tr("Where"), QString()});
         list->setRootIsDecorated(false);
         list->setAlternatingRowColors(true);
         list->setUniformRowHeights(true);
-        list->header()->setSectionResizeMode(QHeaderView::Interactive);
-        list->header()->setStretchLastSection(true);
-        list->header()->setDefaultSectionSize(26 * unit());
+        list->header()->setStretchLastSection(false);
+        list->header()->setDefaultSectionSize(20 * unit());
+        list->header()->setSectionResizeMode(0, QHeaderView::Interactive);
+        list->header()->setSectionResizeMode(1, QHeaderView::Stretch);
+        list->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
         return list;
     };
     QTreeWidget *program = makeList(QStringLiteral("stickyNotesProgram"));
     QTreeWidget *project = makeList(QStringLiteral("stickyNotesProject"));
+    auto tabNames = [this, tabs, program, project] {
+        tabs->setTabText(0, tr("Program (%1)").arg(program->topLevelItemCount()));
+        tabs->setTabText(1, m_host->hasProject() ? tr("Project (%1)").arg(project->topLevelItemCount()) : tr("Project"));
+    };
+    QString chosen; // the note to go to when the window closes
+    auto go = [&dlg, &chosen](QTreeWidgetItem *item) {
+        if (!item || !item->data(0, Qt::UserRole + 2).toBool())
+            return;
+        chosen = item->data(0, Qt::UserRole).toString();
+        dlg.accept();
+    };
+    auto removeItem = [this, &dlg, tabNames](QTreeWidgetItem *item) {
+        if (!item || !confirmDelete(&dlg))
+            return;
+        if (removeNote(item->data(0, Qt::UserRole).toString())) {
+            QTimer::singleShot(0, item->treeWidget(), [item, tabNames] { // (its button was just clicked)
+                delete item;
+                tabNames();
+            });
+        }
+    };
     QList<Note> notes = m_notes.values();
     std::sort(notes.begin(), notes.end(), [](const Note &a, const Note &b) { return a.modified > b.modified; });
     for (const Note &n : std::as_const(notes)) {
@@ -1263,45 +1363,80 @@ void StickyNotes::showList()
         item->setToolTip(0, n.text);
         item->setToolTip(1, where);
         item->setData(0, Qt::UserRole, n.id);
-        if ((n.scope == Scope::File || n.scope == Scope::Text) && paths.contains(n.document))
-            item->setData(0, Qt::UserRole + 1, n.document);
+        const bool ofDocument = n.scope == Scope::File || n.scope == Scope::Text;
+        const bool there = !ofDocument || paths.contains(n.document);
+        item->setData(0, Qt::UserRole + 2, there);
+        // item 196: per note, Go To and Delete
+        auto *cell = new QWidget;
+        auto *cl = new QHBoxLayout(cell);
+        cl->setContentsMargins(2, 1, 2, 1);
+        cl->setSpacing(2);
+        auto *goButton = new QToolButton(cell);
+        goButton->setObjectName(QStringLiteral("stickyNoteGoTo"));
+        goButton->setText(tr("Go To"));
+        goButton->setToolTip(!there        ? tr("The note's document is not in the project any more")
+                             : ofDocument ? tr("Opens the note's document and shows the note")
+                                          : tr("Shows the note in the editor"));
+        goButton->setEnabled(there);
+        auto *deleteButton = new QToolButton(cell);
+        deleteButton->setObjectName(QStringLiteral("stickyNoteListDelete"));
+        deleteButton->setText(tr("Delete"));
+        deleteButton->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete")));
+        deleteButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        deleteButton->setToolTip(tr("Delete the note"));
+        for (QToolButton *b : {goButton, deleteButton}) {
+            b->setAccessibleName(QStringLiteral("%1: %2").arg(b->text(), title));
+            b->setAutoRaise(false);
+            cl->addWidget(b);
+        }
+        connect(goButton, &QToolButton::clicked, &dlg, [item, go] { go(item); });
+        connect(deleteButton, &QToolButton::clicked, &dlg, [item, removeItem] { removeItem(item); });
+        QTreeWidget *list = n.scope == Scope::Program ? program : project;
+        list->setItemWidget(item, 2, cell);
+        item->setSizeHint(2, cell->sizeHint());
     }
-    tabs->addTab(program, tr("Program (%1)").arg(program->topLevelItemCount()));
-    tabs->addTab(project, m_host->hasProject() ? tr("Project (%1)").arg(project->topLevelItemCount()) : tr("Project"));
+    tabs->addTab(program, QString());
+    tabs->addTab(project, QString());
+    tabNames();
     tabs->setTabToolTip(0, tr("Notes shown in every project"));
     tabs->setTabToolTip(1, projectTitle.isEmpty() ? tr("Open a project to see its notes") : projectTitle);
     if (project->topLevelItemCount() > 0 || program->topLevelItemCount() == 0)
         tabs->setCurrentIndex(1);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
-    QPushButton *open = buttons->addButton(tr("Open Document"), QDialogButtonBox::ActionRole);
-    open->setObjectName(QStringLiteral("stickyNotesOpenDocument"));
-    auto selectedDocument = [tabs, project] {
-        QTreeWidgetItem *item = project->currentItem();
-        return tabs->currentWidget() == project && item ? item->data(0, Qt::UserRole + 1).toString() : QString();
-    };
-    auto update = [open, selectedDocument] { open->setEnabled(!selectedDocument().isEmpty()); };
-    connect(tabs, &QTabWidget::currentChanged, &dlg, update);
-    connect(project, &QTreeWidget::itemSelectionChanged, &dlg, update);
-    connect(project, &QTreeWidget::itemDoubleClicked, &dlg, [&dlg, selectedDocument] {
-        if (!selectedDocument().isEmpty())
-            dlg.accept();
-    });
+    for (QTreeWidget *list : {program, project}) {
+        connect(list, &QTreeWidget::itemActivated, &dlg, [go](QTreeWidgetItem *item, int) { go(item); }); // (Enter, a double click)
+        auto *del = new QAction(list);
+        del->setShortcut(QKeySequence(Qt::Key_Delete));
+        del->setShortcutContext(Qt::WidgetShortcut);
+        list->addAction(del);
+        connect(del, &QAction::triggered, &dlg, [list, removeItem] { removeItem(list->currentItem()); });
+    }
     connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-    connect(open, &QPushButton::clicked, &dlg, &QDialog::accept);
-    lay->addWidget(buttons);
-    update();
-    program->header()->restoreState(m_host->setting(id(), QStringLiteral("list/programColumns")).toByteArray());
-    project->header()->restoreState(m_host->setting(id(), QStringLiteral("list/projectColumns")).toByteArray());
+    auto *ask = new QCheckBox(tr("Ask before a note is deleted"), &dlg);
+    ask->setObjectName(QStringLiteral("stickyNotesAsk"));
+    ask->setChecked(m_host->setting(id(), QStringLiteral("askBeforeDelete"), true).toBool());
+    connect(ask, &QCheckBox::toggled, &dlg, [this](bool on) { m_host->setSetting(id(), QStringLiteral("askBeforeDelete"), on); });
+    m_askBox = ask;
+    auto *bottom = new QHBoxLayout;
+    bottom->addWidget(ask);
+    bottom->addStretch(1);
+    bottom->addWidget(buttons);
+    lay->addLayout(bottom);
+    // (the width of the first column: a state kept by a version with two columns is not used)
+    for (const auto &[list, key] : {std::pair<QTreeWidget *, QString>{program, QStringLiteral("list/programNoteWidth")},
+                                    {project, QStringLiteral("list/projectNoteWidth")}})
+        if (const int w = m_host->setting(id(), key).toInt(); w >= 4 * unit() && w <= 80 * unit())
+            list->setColumnWidth(0, w);
     const QSize want(48 * unit(), 22 * unit());
     if (QWidget *w = m_host->window())
         dlg.resize(want.boundedTo(w->size() * 0.9));
     else
         dlg.resize(want);
-    const int result = dlg.exec();
-    m_host->setSetting(id(), QStringLiteral("list/programColumns"), program->header()->saveState());
-    m_host->setSetting(id(), QStringLiteral("list/projectColumns"), project->header()->saveState());
-    if (result == QDialog::Accepted && !selectedDocument().isEmpty())
-        m_host->showDocument(selectedDocument());
+    dlg.exec();
+    m_host->setSetting(id(), QStringLiteral("list/programNoteWidth"), program->columnWidth(0));
+    m_host->setSetting(id(), QStringLiteral("list/projectNoteWidth"), project->columnWidth(0));
+    if (!chosen.isEmpty())
+        goTo(chosen, firstDocument);
 }
 
 // ---- for the suite

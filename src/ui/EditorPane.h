@@ -32,7 +32,6 @@ class Ruler;
 class Copyholder;
 class FilterBar;
 class FooterStatus;
-class NetStatusIcons;
 class WritingProgress;
 
 enum class ViewMode { Single = 0, Combined = 1, Corkboard = 2, Outliner = 3, Media = 4, Empty = 5 };
@@ -123,9 +122,10 @@ public:
     void updateFooter();
     // 0.93.0: the save text, the warning link and the short messages of the window (only the first editor's is filled)
     FooterStatus *footerStatus() const { return m_status; }
-    // (1.0, card N4) Live Sync's status icons at the footer's right end; the window shows them in its first editor only
-    NetStatusIcons *netIcons() const { return m_net; }
-    void setNetIconsShown(bool on);
+    // items 177 and 178: a widget at the left end of the footer shown now (Live Sync's button and status icons while the
+    // binder is hidden; the window's first editor only). Null gives it back.
+    void setFooterLeft(QWidget *w);
+    QWidget *footerLeft() const { return m_footerLeft; }
     // 0.94.0 (item 74): session and draft progress beside the word count (a target <= 0 hides that part); a click on it
     // sends targetsRequested()
     WritingProgress *writingProgress() const { return m_progress; }
@@ -250,8 +250,7 @@ private:
     // footer
     QStackedWidget *m_footer;
     FooterStatus *m_status = nullptr;
-    NetStatusIcons *m_net = nullptr;
-    bool m_netShown = false;
+    QPointer<QWidget> m_footerLeft;
     WritingProgress *m_progress = nullptr;
     struct StatusPlace { QHBoxLayout *layout = nullptr; int index = 0; };
     StatusPlace m_statusPlaces[6]; // text, corkboard, outliner, picture, player, nothing

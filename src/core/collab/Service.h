@@ -57,6 +57,7 @@ public:
         QHostAddress address = QHostAddress::AnyIPv4;
         quint16 port = net::TlsServer::kPreferredPort; // 0 = any free port
         bool discovery = true;       // mDNS
+        mdns::UdpOptions discoveryUdp; // (a suite: another port, the loopback interface alone)
         bool localSocket = true;     // the socket of the windows
         QString localName;           // "" = LocalLink::serverName(dir)
         bool quitWhenIdle = false;   // the service process: ends after the last window unless it keeps hosting
@@ -344,7 +345,7 @@ private:
     // where a device can be reached over the internet, added to a list of addresses to knock at (WAN on only), and only
     // those when the suite's switch says so
     void addWanTarget(const Proj *p, const QString &device, QList<std::pair<QString, quint16>> &where) const;
-    WanServer serverOf(const Proj *p) const;
+    WanServer serverOf(const Proj *p, bool toConnect = true) const; // toConnect: with the secret from the key store
     void syncWanServers();
     void startWan();
     void noteNoDirect(const QString &device, const QString &code);

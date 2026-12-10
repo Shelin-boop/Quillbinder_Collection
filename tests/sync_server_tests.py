@@ -29,7 +29,7 @@ FAILS = 0
 
 def check(name, ok, detail=""):
     global FAILS
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else ": %s" % detail))
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else ": %s" % (detail,)))
     if not ok:
         FAILS += 1
 
@@ -107,8 +107,8 @@ need = {
     "back to the old program when the new one does not start": ["iroh-relay.old", "back to"],
     "the certificates: Let's Encrypt with a domain, else a self-signed ECDSA P-256 whose key is pinned":
         ['cert_mode = \\"LetsEncrypt\\"', 'cert_mode = \\"Manual\\"', "prime256v1", "-outform DER | sha256sum"],
-    "the options --domain, --contact, --address, --new-secret, --uninstall, --update, --dry-run":
-        ["--domain)", "--contact)", "--address)", "--new-secret)", "--uninstall)", "--update)", "--dry-run)"],
+    "the options --domain, --contact, --address, --public, --private, --new-secret, --uninstall, --update, --dry-run":
+        ["--domain)", "--contact)", "--address)", "--public)", "--private)", "--new-secret)", "--uninstall)", "--update)", "--dry-run)"],
     "the server code: qbserver1~<address>~<fingerprint>~<secret>": ["printf 'qbserver1~%s~%s~%s'"],
 }
 for what, parts in need.items():
@@ -122,8 +122,9 @@ doc_v4 = re.compile(r"^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$")
 for rel, text in (("packaging/server/install-relay.sh", SCRIPT), ("packaging/server/README.md", README)):
     v4 = [m for m in re.findall(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])", text) if not doc_v4.match(m)]
     hosts = set(re.findall(r"(?:https?://)?((?:[a-z0-9-]+\.)+(?:org|com|net|io|de|computer|link|rs))\b", text))
-    hosts -= {"github.com", "api.github.com", "sh.rustup.rs", "example.org", "sync.example.org"}
-    check("%s: no address but the documentation's, no host name but GitHub's, rustup's and example.org" % rel,
+    # (quillbinder.net: the project's own public server, which the program names too, item 181)
+    hosts -= {"github.com", "api.github.com", "sh.rustup.rs", "example.org", "sync.example.org", "quillbinder.net"}
+    check("%s: no address but the documentation's, no host name but GitHub's, rustup's, example.org and the public server's" % rel,
           not v4 and not hosts, (v4, sorted(hosts)))
     check("%s: no secret written in it (no 43-character token)" % rel,
           not re.search(r"(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])", text))

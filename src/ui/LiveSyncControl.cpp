@@ -59,6 +59,16 @@ void setPrefEnabled(bool on)
     s.setValue(kGroup + QStringLiteral("enabled"), on);
     s.sync();
 }
+bool prefTryAgain() { return prefs().value(kGroup + QStringLiteral("tryAgain"), false).toBool(); }
+void setPrefTryAgain(bool on)
+{
+    QSettings &s = prefs();
+    if (on)
+        s.setValue(kGroup + QStringLiteral("tryAgain"), true);
+    else
+        s.remove(kGroup + QStringLiteral("tryAgain"));
+    s.sync();
+}
 QString prefDeviceName()
 {
     const QString n = prefs().value(kGroup + QStringLiteral("deviceName")).toString().trimmed();
@@ -134,15 +144,21 @@ bool setWanSecret(const QString &host, const QString &secret, QString *error)
 collab::WanServer programWanServer()
 {
     collab::WanServer s;
-    if (prefWanOfficial()) { // (no official server exists yet)
+    if (prefWanOfficial()) { // (item 181: a public server: no pin and no secret)
         s.host = collab::officialServerHost();
         return s;
     }
     s.host = collab::cleanServerHost(prefWanServer());
-    if (s.host.isEmpty())
-        return s;
-    s.pin = prefWanPin(s.host);
-    s.secret = wanSecret(s.host);
+    if (!s.host.isEmpty())
+        s.pin = prefWanPin(s.host);
+    return s;
+}
+
+collab::WanServer programWanServerToConnect()
+{
+    collab::WanServer s = programWanServer();
+    if (s.isSet() && !prefWanOfficial())
+        s.secret = wanSecret(s.host);
     return s;
 }
 
@@ -152,7 +168,7 @@ bool applyServerCode(const QString &code, QString *why)
     if (!collab::parseServerCode(code, &s, why))
         return false;
     QString err;
-    if (!setWanSecret(s.host, s.secret, &err)) {
+    if (!s.secret.isEmpty() && !setWanSecret(s.host, s.secret, &err)) { // (a public server's code has no secret)
         if (why)
             *why = QCoreApplication::translate("qb::wan", "The server's secret could not be kept in the key store: %1").arg(err);
         return false;

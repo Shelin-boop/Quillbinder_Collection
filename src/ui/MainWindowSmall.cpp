@@ -279,6 +279,8 @@ void MainWindow::buildSmallButtons()
             connect(ac, &QAction::changed, b, tip);
     }
     withAction(QStringLiteral("new"), QStringLiteral("newText"));
+    withAction(QStringLiteral("save"), QStringLiteral("save")); // (item 182)
+    withAction(QStringLiteral("saveAs"), QStringLiteral("saveAs"));
     withAction(QStringLiteral("bold"), QStringLiteral("bold"));
     withAction(QStringLiteral("italic"), QStringLiteral("italic"));
     {

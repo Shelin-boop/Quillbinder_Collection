@@ -394,6 +394,10 @@ void TlsLink::onReadyRead()
     }
     if (d->cb->closeNotify && st != State::Closed) // (1.0, card L) the peer ended the link: everything it sent before is read
         failWith(helloSeen ? QStringLiteral("CONNECTION_LOST") : QStringLiteral("HANDSHAKE_FAILED"));
+    // (0.102.0) bytes that came while the frames above were worked on, when that ran an event loop of its own (a question, the key
+    // store): Qt does not signal them again, and they would wait for the next packet
+    if (st != State::Closed && sock->bytesAvailable() > 0)
+        QMetaObject::invokeMethod(this, &TlsLink::onReadyRead, Qt::QueuedConnection);
 }
 
 void TlsLink::sendRaw(const Frame &f)

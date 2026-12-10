@@ -240,10 +240,10 @@ const std::vector<Case> &cases()
         {QStringLiteral("S-J03"), QStringLiteral("Read Aloud: Pause and Stop"), 60, 60, QString(), caseSJ03, false},
         {QStringLiteral("S-J04"), QStringLiteral("Read Aloud: a voice the model lacks is greyed"), 45, 45, QString(), caseSJ04, false},
         {QStringLiteral("S-J05"), QStringLiteral("Read Aloud: a model that does not fit is refused with its reason"), 60, 60, QString(), caseSJ05, false},
-        {QStringLiteral("S-J06"), QStringLiteral("Read Aloud: Kokoro chosen in the settings reads (the engine of low-end computers)"), 60, 60, QString(), caseSJ06, false},
+        {QStringLiteral("S-J06"), QStringLiteral("Read Aloud: a small voice chosen in the settings reads (Pocket TTS)"), 60, 60, QString(), caseSJ06, false},
         {QStringLiteral("S-J07"), QStringLiteral("Read Aloud: its page, sliders, presets, the toolbar's drop-down"), 60, 60, QString(), caseSJ07, false},
         {QStringLiteral("S-J08"), QStringLiteral("Read Aloud: without the model, then with it (Play, Stop, the waiting note)"), 75, 75, QString(), caseSJ08, false},
-        {QStringLiteral("S-J09"), QStringLiteral("Read Aloud: the engine choice and the controls Kokoro hides"), 45, 45, QString(), caseSJ09, false},
+        {QStringLiteral("S-J09"), QStringLiteral("Read Aloud: the engine choice and the controls a small voice hides"), 45, 45, QString(), caseSJ09, false},
         {QStringLiteral("S-J10"), QStringLiteral("Read Aloud: the pronunciation dialog, kept in the project and its backup"), 60, 60, QString(), caseSJ10, false},
         {QStringLiteral("S-J11"), QStringLiteral("Read Aloud: the settings of 0.99.0 come over to the one model"), 45, 45, QString(), caseSJ11, false},
         // ---- data safety

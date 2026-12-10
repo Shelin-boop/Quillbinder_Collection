@@ -5,6 +5,7 @@
 
 #include "text/TextUtil.h"
 
+#include <QBitArray>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -59,24 +60,24 @@ struct Matcher {
         }
         any = q.anyWord && !q.exactPhrase;
     }
-    // returns bitmask of matched terms
-    quint64 match(const QString &s) const
+    // the terms found so far, one bit each (item 191: any number of terms, not the first 64)
+    QBitArray none() const { return QBitArray(res.size()); }
+    void match(const QString &s, QBitArray *found) const
     {
-        quint64 m = 0;
-        for (int i = 0; i < res.size() && i < 64; ++i)
-            if (res[i].match(s).hasMatch())
-                m |= (quint64(1) << i);
-        return m;
+        for (qsizetype i = 0; i < res.size(); ++i)
+            if (!found->testBit(i) && res[i].match(s).hasMatch())
+                found->setBit(i);
     }
-    bool complete(quint64 m) const
+    bool complete(const QBitArray &found) const
     {
-        if (res.isEmpty())
-            return false;
-        if (any)
-            return m != 0;
-        const int n = qMin(64, int(res.size()));
-        const quint64 all = (n == 64) ? ~quint64(0) : ((quint64(1) << n) - 1);
-        return (m & all) == all;
+        const qsizetype n = found.count(true);
+        return !res.isEmpty() && (any ? n > 0 : n == res.size());
+    }
+    bool matches(const QString &s) const
+    {
+        QBitArray found = none();
+        match(s, &found);
+        return complete(found);
     }
 };
 } // namespace
@@ -105,29 +106,29 @@ QList<BinderItem *> searchProject(Project *p, const SearchQuery &q)
             continue;
         if ((q.compile == 1 && !it->includeInCompile) || (q.compile == 2 && it->includeInCompile))
             continue;
-        quint64 found = 0;
+        QBitArray found = m.none();
         if (q.inTitle)
-            found |= m.match(it->title);
+            m.match(it->title, &found);
         if (q.inSynopsis && !m.complete(found))
-            found |= m.match(it->synopsis);
+            m.match(it->synopsis, &found);
         if (q.inKeywords && !m.complete(found)) {
             for (const QString &k : it->keywords)
                 if (const Keyword *kw = p->keywordById(k))
-                    found |= m.match(kw->name);
+                    m.match(kw->name, &found);
         }
         if (q.inLabel && !m.complete(found))
             if (const Label *l = p->labelById(it->label))
-                found |= m.match(l->name);
+                m.match(l->name, &found);
         if (q.inStatus && !m.complete(found))
             if (const Status *s = p->statusById(it->status))
-                found |= m.match(s->name);
+                m.match(s->name, &found);
         if (q.inCustom && !m.complete(found))
             for (const QString &v : it->custom)
-                found |= m.match(v);
+                m.match(v, &found);
         if (q.inText && it->hasText() && !m.complete(found))
-            found |= m.match(p->docs()->plainText(it->id));
+            m.match(p->docs()->plainText(it->id), &found);
         if (q.inNotes && !m.complete(found))
-            found |= m.match(p->docs()->notesPlainText(it->id));
+            m.match(p->docs()->notesPlainText(it->id), &found);
         if (m.complete(found) != q.invert)
             out << it;
     }
@@ -178,7 +179,7 @@ QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind)
     for (BinderItem *it : items) {
         if (titles.size() >= perKind)
             break;
-        if (usable(it) && m.complete(m.match(it->title))) {
+        if (usable(it) && m.matches(it->title)) {
             titles.append({it, QuickHit::Title, QString()});
             taken.insert(it);
         }
@@ -186,7 +187,7 @@ QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind)
     for (BinderItem *it : items) {
         if (synopses.size() >= perKind)
             break;
-        if (usable(it) && m.complete(m.match(it->synopsis))) {
+        if (usable(it) && m.matches(it->synopsis)) {
             synopses.append({it, QuickHit::Synopsis, search::excerpt(it->synopsis, first)});
             taken.insert(it);
         }
@@ -197,7 +198,7 @@ QList<QuickHit> quickSearchGrouped(Project *p, const QString &text, int perKind)
         if (!usable(it) || !it->hasText())
             continue;
         const QString plain = p->docs()->plainText(it->id);
-        if (m.complete(m.match(plain))) {
+        if (m.matches(plain)) {
             texts.append({it, QuickHit::Text, search::excerpt(plain, first)});
             taken.insert(it);
         }

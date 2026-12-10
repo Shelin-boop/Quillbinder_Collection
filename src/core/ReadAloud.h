@@ -1,7 +1,6 @@
 #pragma once
 // 0.99.0 (item 114): Read Aloud, the program's own reading of the text with a speech model (ai::Model of the AI engine; since
-// 0.100.0 only Qwen3-TTS 1.7B Base Q8_0, "qwen3-tts-1.7b-q8"; the table of models and the Voice/Output interfaces stay open for a
-// second engine such as Kokoro). Built into the program on every system, off by default: nothing is installed and nothing loaded until the
+// 0.102.0 Qwen3-TTS 1.7B and 0.6B, Pocket TTS and Phonon). Built into the program on every system, off by default: nothing is installed and nothing loaded until the
 // writer installs the engine and a model on File > Options > Read Aloud and presses Play. This file is the part without
 // windows: the choices, the models, the voices, the sentences and the reading itself (Session). The toolbar and the page are
 // in ui/ReadAloud*.h.
@@ -21,11 +20,11 @@
 //  - Speed and pitch: the finished audio of a sentence is stretched (ai::stretch, Sonic): Medium is the model's own pace, Slow and
 //    Fast about 15 % slower and faster. Pauses: the model's own silence at both ends of a sentence is cut down and the pause the
 //    writer chose is put after it; gaps inside a sentence are scaled (core/ReadAloudAudio.h).
-//  - 0.100.0 (item 141): Kokoro-82M (int8, ONNX Runtime, espeak-ng for the phonemes; the package "kokoro-engine", core/KokoroEngine.h) for
-//    low-end computers, English and German, one female and one male voice per language. The setting `engine` ("auto", "qwen", "kokoro")
-//    decides: Automatic takes Qwen3-TTS and Kokoro when the speed test found Qwen3-TTS slower than real time or the memory rule refuses it
-//    (chooseEngine()); a load that the memory rule refuses while reading falls back to Kokoro in the same reading. With Kokoro the
-//    controls it cannot do are not offered (controlsFor()).
+//  - 0.102.0 (item 199): the models by hardware: Qwen3-TTS 1.7B and 0.6B for a graphics card, and two small voices that read on the
+//    processor (the package "voice-engine", core/VoiceEngine.h): Pocket TTS (seven languages) and Phonon (English, for very slow
+//    computers). The setting `engine` ("auto", "qwen", "pocket", "phonon") decides: Automatic takes the biggest that this computer
+//    can run in real time (chooseEngine()); a load that the memory rule refuses while reading falls back to a small voice in the
+//    same reading. With a small voice the controls it cannot do are not offered (controlsFor()). Kokoro (0.100.0) is gone.
 //  - The pronunciation list of the project (core/Pronunciation.h) is applied to the text of each sentence before it is given to
 //    the engine (Session::setPronunciations).
 //  - Session reads sentence by sentence on one worker thread at low priority; it generates only a few sentences ahead of what is
@@ -94,7 +93,7 @@ struct Settings {
     QString presetId;
     double speedValue() const { return speedRate > 0 ? speedRate : speedFactor(speed); }
     // ---- 0.100.0 (item 141)
-    QString engine = QStringLiteral("auto");   // "auto" (Automatic), "qwen" (Qwen3-TTS) or "kokoro" (Kokoro): the writer's override of the program's choice
+    QString engine = QStringLiteral("auto");   // "auto" (Automatic), "qwen" (Qwen3-TTS), "pocket" (Pocket TTS) or "phonon" (Phonon): the writer's override of the program's choice
     StylePoint point() const { return emotion >= 1 && expression >= 1 ? StylePoint{emotion, expression} : stylePoint(style); }
     bool barShown = true;                // the toolbar (View > Toolbars > Read Aloud): Android off, else on
     bool settingsOpened = false;         // the first click of Play has opened File > Options > Read Aloud
@@ -125,7 +124,7 @@ private:
     Settings m_s;
 };
 
-// 0.100.0: the setting `engine`: "auto", "qwen", "kokoro" (the page's Automatic / Qwen3-TTS / Kokoro)
+// 0.100.0: the setting `engine`: "auto", "qwen", "pocket", "phonon" (the page's Automatic / Qwen3-TTS / Pocket TTS / Phonon)
 QStringList engineIds();
 QString engineLabel(const QString &id);
 
@@ -135,20 +134,20 @@ bool languageHasModel(const QString &code);
 // the language of a Settings: its own, else the program's language when a model and a voice can be had for it (languageHasVoice),
 // else English
 QString effectiveLanguage(const Settings &s);
-// A speech model of the catalog speaks the language and its voices are there or can be downloaded: Qwen3-TTS with a published voice
+// A speech model of the catalog speaks the language and its voices are there or can be downloaded: a small voice, or Qwen3-TTS with a published voice
 // pack or style pack of that language (installed already, or in the catalog)
 bool languageHasVoice(const QString &code, const ai::Catalog &catalog = ai::Catalog::builtIn());
-// The order of the models, best sounding first: ids (or the beginning of ids). Since 0.100.0 one entry.
+// The order of the models, best sounding first: ids (or the beginning of ids).
 const QStringList &modelOrder();
-// The id of the one model Read Aloud uses since 0.100.0: Qwen3-TTS 1.7B Base Q8_0
+// The id of the biggest model: Qwen3-TTS 1.7B Base Q8_0
 QString modelId();
 // 0.100.0: "the Read Aloud model is installed and usable": the AI engine package is installed and usable and the model's files are
 // there and checked. Cheap (no library is loaded, no model touched), for the struck-through Play button; `why` gets the reason
 // ("engine", "model" or "") in words for a tool tip.
 bool modelUsable(QString *why = nullptr, const ai::Catalog &catalog = ai::Catalog::builtIn());
-// a model of 0.99.0 that is gone from the catalog (Pocket TTS, Qwen3-TTS 0.6B, Qwen3-TTS 1.7B Q4)
+// a model of an older version that is gone from the catalog (the Pocket TTS of 0.99.0, Qwen3-TTS 1.7B Q4, Kokoro)
 bool isRetiredModel(const QString &id);
-// The files that models of 0.99.0 that are gone left on the disk, to be offered for removal by the download window: path, size
+// The files that models of older versions that are gone left on the disk, to be offered for removal by the download window: path, size
 // and the model they belong to. Empty when there are none. Only files below the models folder.
 struct RemovedFile {
     QString path;
@@ -159,48 +158,45 @@ QList<RemovedFile> removedModelFiles();
 // Removes those files (and their emptied folders); only a path that removedModelFiles() lists is touched. false with the reason
 // when one could not be removed (the others are removed anyway).
 bool removeRemovedFiles(const QList<RemovedFile> &files, QString *error = nullptr);
-// ---- Kokoro (0.100.0, item 141) ----------------------------------------------------------------------------------------
-// Catalog entries with engine "kokoro": "kokoro-en" (American English: af_heart, female 1, and am_michael, male 1), "kokoro-de-victoria"
-// and "kokoro-de-martin" (German: one model per voice, as the voices are fine-tuned models). Kokoro has one female and one male voice
-// per language: the voices "Female 1" and "Male 1" of the page; the other four are not offered with Kokoro.
-bool isKokoroModel(const ai::CatalogModel *m);
-QStringList kokoroVoiceIds();                                 // "female1", "male1"
-// the entry that holds the Kokoro voice of the gender of `voiceId` (female2 is a female voice) in `language`; null: none (the language
-// has no Kokoro voice)
-const ai::CatalogModel *kokoroModelFor(const QString &language, const QString &voiceId, const ai::Catalog &catalog = ai::Catalog::builtIn());
-// the voice's name inside the model ("af_heart"); "" when the model has none of that gender
-QString kokoroVoiceName(const ai::CatalogModel &m, const QString &voiceId);
-// the language has a Kokoro voice in the catalog
-bool languageHasKokoro(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
-// Kokoro can read now: the package "kokoro-engine" and the AI engine (sound output, pitch) are usable and a model with a voice of `voiceId`'s
-// gender is installed for `language`; `why` gets the reason in words
-bool kokoroUsable(const QString &language, const QString &voiceId, QString *why = nullptr, const ai::Catalog &catalog = ai::Catalog::builtIn());
+// ---- the small voices (0.102.0, item 199) -------------------------------------------------------------------------------
+// Catalog entries with the engines "pocket-tts" (one model per language: "pocket-en", "pocket-de", ...) and "phonon" ("phonon-en"). Each
+// has six voices, in the order female 1 to 3, male 1 to 3 of its list `voices`: the voices of the page.
+bool isSmallVoice(const ai::CatalogModel *m);
+// the entry of `engine` ("pocket" or "phonon") for `language`; null: it does not speak it
+const ai::CatalogModel *smallVoiceFor(const QString &engine, const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
+// the voice's name inside the model ("anna"); "" when the model has none for this voice
+QString smallVoiceName(const ai::CatalogModel &m, const QString &voiceId);
+// the language has a small voice in the catalog
+bool languageHasSmallVoice(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
+// this model can read now: it is installed, and so are the packages "voice-engine" and "ai-engine" (the sound output, speed and pitch);
+// `why` gets the reason in words
+bool smallVoiceUsable(const ai::CatalogModel *m, QString *why = nullptr);
+// the small voice that can read `language` now: Pocket TTS, else Phonon; null: none
+const ai::CatalogModel *usableSmallVoice(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
+// where a model's speed is measured: the processor for a small voice, else the writer's device
+QString speedDeviceOf(const ai::CatalogModel *m, const QString &device);
 
 // Which engine reads for these settings and why.
-//  reason: "setting"      the writer chose it (engine "qwen" or "kokoro", or a model named in `model`)
-//          "only-kokoro"  Automatic, and Qwen3-TTS is not installed (or has no model for the language) while Kokoro is
-//          "slow"         Automatic, and the speed test found Qwen3-TTS slower than real time (measuredSpeed above 1)
-//          "memory"       Automatic, and Qwen3-TTS does not fit this computer's memory (fitOf)
-//          "default"      Automatic, Qwen3-TTS
+//  reason: "setting"      the writer chose it (an engine, or a model named in `model`)
+//          "slow"         Automatic, and the speed test found a bigger one slower than real time (measuredSpeed above 1)
+//          "memory"       Automatic, and no graphics card holds Qwen3-TTS (fitOf): a small voice on the processor
+//          "default"      Automatic, the biggest model there is, or the only one
 //          "none"         no model at all
 struct EngineChoice {
     const ai::CatalogModel *model = nullptr;
-    bool kokoro = false;
+    bool small = false;         // a small voice (isSmallVoice)
     QString reason;
-    QString text;               // the reason in words for the page ("Kokoro reads because Qwen3-TTS is slower than real time here.")
+    QString text;               // the reason in words for the page ("Pocket TTS reads because ...")
 };
 // `onlyInstalled`: as resolveModel (a model that is not installed does not count; for reading); without it the one that would be
 // downloaded is named (for the page)
 EngineChoice chooseEngine(const Settings &s, const QList<ai::Device> &devices, bool onlyInstalled,
                           const ai::Catalog &catalog = ai::Catalog::builtIn());
-// The model the speed test measures: a model named in `model`, else (engine "kokoro") Kokoro, else Qwen3-TTS when it is installed, else
-// Kokoro. So that Automatic can find out that Qwen3-TTS is too slow, the test never measures the engine that Automatic has picked instead.
+// The model the speed test measures: the one that reads now. Automatic goes on to the next smaller one when it is too slow.
 const ai::CatalogModel *speedTestModel(const Settings &s, const ai::Catalog &catalog = ai::Catalog::builtIn());
 
 // The controls an engine offers (the page hides what is false; the toolbar's menus follow):
-//  Qwen3-TTS: all. Kokoro: no style, emotion or expression (it has no reference clips), no liveliness (it does not sample) and no seed (the
-//  same text always gives the same reading); the speed, the pitch (Sonic works after any engine), the pauses and the gaps inside a
-//  sentence work as before; two voices.
+//  Qwen3-TTS: all. A small voice: no style, emotion or expression (it has no reference clips of them); everything else works.
 struct Controls {
     bool style = true;            // the styles Calm, Neutral, Action
     bool emotionExpression = true;
@@ -212,7 +208,7 @@ struct Controls {
     bool innerPauses = true;
     QStringList voices;           // the voice ids the engine offers
 };
-Controls controlsFor(bool kokoro);
+Controls controlsFor(bool small);
 
 // the catalog's speech models of a language, in modelOrder() (then the others)
 QList<const ai::CatalogModel *> modelsFor(const QString &language, const ai::Catalog &catalog = ai::Catalog::builtIn());
@@ -233,6 +229,10 @@ void rememberSpeed(const QString &modelId, const QString &deviceChoice, double r
 // The model that Read Aloud uses for these settings: the chosen one, or the default. `onlyInstalled`: a model that is not
 // installed does not count (for reading); without it the best candidate is named (for the page). Null: no model at all.
 const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> &devices, bool onlyInstalled,
+                                     const ai::Catalog &catalog = ai::Catalog::builtIn());
+// The model to judge the voices and styles by (the voice menu, the page): the one that reads, or when none can read yet the one that
+// would be downloaded.
+const ai::CatalogModel *readingModel(const Settings &s, const QList<ai::Device> &devices,
                                      const ai::Catalog &catalog = ai::Catalog::builtIn());
 // ---- voices and styles -------------------------------------------------------------------------------------------------
 // Where the reference clips of Qwen3-TTS' voices are: <models>/read-aloud-voices/<lang>/<voice>-<style>.wav with the spoken
@@ -374,7 +374,7 @@ public:
     // the texts as they were given to the engine (after the pronunciation list), for the checks
     QStringList spokenTexts() const { return m_spoken; }
     // 0.100.0: the catalog id of the model that reads now (or read last), and the reason of the engine's choice (EngineChoice::reason, or
-    // "memory" / "load" when the load of the first choice failed and Automatic fell back to Kokoro)
+    // "memory" / "load" when the load of the first choice failed and Automatic fell back to another)
     QString usedModelId() const { return m_usedModel; }
     QString engineReason() const { return m_engineReason; }
     LookAhead lookAhead() const { return m_look; }
@@ -389,7 +389,7 @@ signals:
     void failed(const QString &message);
     void waiting(bool waiting);                // true: the speech is not ready (say so); false: it goes on
     void speedMeasured(const QString &modelId, double ratio, const QString &error);
-    void engineChanged(const QString &modelId, const QString &reason);   // 0.100.0: the model that reads is another than chosen (the fallback to Kokoro)
+    void engineChanged(const QString &modelId, const QString &reason);   // 0.100.0: the model that reads is another than chosen (the fallback)
 
 private:
     class Worker;

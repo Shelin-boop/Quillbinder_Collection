@@ -49,8 +49,13 @@ bool writeMimeApps(const QString &value, QString *why)
     const QString path = mimeAppsFile();
     QStringList lines;
     QFile in(path);
-    if (in.open(QIODevice::ReadOnly | QIODevice::Text))
+    if (in.open(QIODevice::ReadOnly | QIODevice::Text)) {
         lines = QString::fromUtf8(in.readAll()).split(QLatin1Char('\n'));
+    } else if (in.exists()) { // (item 176: never written over without having read it)
+        if (why)
+            *why = QCoreApplication::translate("JoinLinks", "%1 could not be read.").arg(path);
+        return false;
+    }
     in.close();
     while (!lines.isEmpty() && lines.last().isEmpty())
         lines.removeLast();

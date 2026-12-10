@@ -172,12 +172,25 @@ SpellChecker &SpellChecker::instance()
 
 SpellChecker::SpellChecker()
 {
+    readPersonalFile();
+}
+
+// false: the file is there but cannot be read now (another program holds it ...). It is never written over then (item 176: a list that
+// could not be read was taken for an empty one, and the next learned word replaced it).
+bool SpellChecker::readPersonalFile()
+{
     QFile f(personalFile());
-    if (f.open(QIODevice::ReadOnly)) {
-        for (const QByteArray &line : f.readAll().split('\n'))
-            if (!line.trimmed().isEmpty())
-                m_personal.insert(QString::fromUtf8(line.trimmed()));
+    m_personalUnread = false;
+    if (!f.exists())
+        return true;
+    if (!f.open(QIODevice::ReadOnly)) {
+        m_personalUnread = true;
+        return false;
     }
+    for (const QByteArray &line : f.readAll().split('\n'))
+        if (!line.trimmed().isEmpty())
+            m_personal.insert(QString::fromUtf8(line.trimmed()));
+    return true;
 }
 
 SpellChecker::~SpellChecker()
@@ -338,6 +351,10 @@ void SpellChecker::addToPersonal(const QString &word)
 // complete (before: the file was emptied first and written word by word, unchecked)
 bool SpellChecker::writePersonalFile()
 {
+    if (m_personalUnread && !readPersonalFile()) {
+        qWarning("%s: the personal dictionary cannot be read, so it is not written over", QB_APP_NAME);
+        return false;
+    }
     QDir().mkpath(QFileInfo(personalFile()).absolutePath());
     QByteArray data;
     for (const QString &w : personalWords())

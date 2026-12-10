@@ -27,6 +27,9 @@ ZLIB_TAG=v1.4
 ZLIB_COMMIT=99623ef7097352da7993ba614161fd6a311e046e
 RNP_TAG=v0.18.1
 RNP_COMMIT=aad1892e4d8423398a0b973bd0a7e4544c359afc
+# 0.102.0 (item 194): the fix of CVE-2026-144690 from RNP's own source on top of 0.18.1, until 0.19.0, which has it, is
+# released (on 2026-12-10 there was only a release candidate)
+RNP_PATCH=tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch
 # RNP's own submodule (the S-expression library), at the commit RNP v0.18.1 names
 SEXPP_COMMIT=c641a2f36520bab783657a58650d9fda548b9dec
 # Botan's modules: the list of RNP's own CI for Botan 3 (rnp ci/botan3-modules, v0.18.1), minimized build; Botan 3.14 made
@@ -37,7 +40,7 @@ BOTAN_MODULES="aead aes auto_rng bigint blowfish camellia cast128 cbc cfb crc24 
 # telephone_number, uri, dh, gcm, ghash, hkdf and tls with them); the module list is part of the stamp below, so that a
 # finished build with an older list is built again
 BOTAN_MODULES="$BOTAN_MODULES x509 tls13 argon2"
-STAMP="botan $BOTAN_TAG $BOTAN_COMMIT [$BOTAN_MODULES]; json-c $JSONC_TAG $JSONC_COMMIT; bzip2 $BZIP2_TAG $BZIP2_COMMIT; zlib $ZLIB_TAG $ZLIB_COMMIT; rnp $RNP_TAG $RNP_COMMIT; sexpp $SEXPP_COMMIT"
+STAMP="botan $BOTAN_TAG $BOTAN_COMMIT [$BOTAN_MODULES]; json-c $JSONC_TAG $JSONC_COMMIT; bzip2 $BZIP2_TAG $BZIP2_COMMIT; zlib $ZLIB_TAG $ZLIB_COMMIT; rnp $RNP_TAG $RNP_COMMIT + $(sha256sum < "$ROOT/$RNP_PATCH" | cut -c1-16); sexpp $SEXPP_COMMIT"
 
 done_here() { [ "$(cat "$PREFIX/version.txt" 2>/dev/null)" = "$STAMP" ] && [ -f "$PREFIX/lib/librnp.a" ] && [ -f "$PREFIX/lib/libbotan-3.a" ]; }
 if done_here; then
@@ -71,6 +74,8 @@ fi
 test "$(git -C "$WORK/sexpp" rev-parse HEAD)" = "$SEXPP_COMMIT"
 # RNP wants sexpp in src/libsexpp (a submodule: not part of the clone); it must be the one RNP v0.18.1 names
 test "$(git -C "$WORK/rnp" ls-tree HEAD src/libsexpp | awk '{print $3}')" = "$SEXPP_COMMIT"
+git -C "$WORK/rnp" checkout -q -- src/librepgp
+git -C "$WORK/rnp" apply "$ROOT/$RNP_PATCH"
 rm -rf "$WORK/rnp/src/libsexpp"
 cp -a "$WORK/sexpp" "$WORK/rnp/src/libsexpp"
 rm -rf "$WORK/rnp/src/libsexpp/.git"

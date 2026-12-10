@@ -2,7 +2,7 @@
 // Checked:
 //   - the server code (qbserver1~<host>~<fingerprint or ->~<secret>) and the server field: read, refused with a sentence
 //   - the settings: WAN off by default and off again at a start unless kept on; the server's secret in the key store, never
-//     in the settings file; its key fingerprint kept with its address; the official choice points at 127.0.0.1
+//     in the settings file; its key fingerprint kept with its address; the official choice points at quillbinder.net
 //   - WAN off: two services sync in the local network and nothing of libqbwan is loaded
 //   - through a test relay (engines/qbwan/testrelay; on Android the runner starts it): two services online at it; a project
 //     shared by one and joined by the other over the internet only (the suite's switch: no local addresses), its link on a
@@ -368,7 +368,8 @@ static void testCodeAndSettings()
     check(!prefWanOn() && !prefWanKeep() && prefWanServer().isEmpty() && !programWanServer().isSet(),
           QStringLiteral("at installation: WAN off, not kept on, no server"));
     check(applyServerCode(QStringLiteral("qbserver1~sync.example.org~%1~%2").arg(fp, secret), &why), QStringLiteral("a server code is taken"), why);
-    const WanServer ps = programWanServer();
+    const WanServer ps = programWanServerToConnect(); // (item 198: only what connects reads the secret from the key store)
+    check(programWanServer().host == ps.host && programWanServer().secret.isEmpty(), QStringLiteral("what only shows the server does not ask the key store"));
     check(ps.host == "sync.example.org" && ps.pin == fp && ps.secret == secret && prefWanServer() == "sync.example.org" && prefWanPin(ps.host) == fp,
           QStringLiteral("the field becomes its host; the fingerprint is kept with the address, the secret in the key store"));
     QSettings settings;
@@ -380,8 +381,8 @@ static void testCodeAndSettings()
     check(crypto::KeyStore::system().read(wanSecretEntry(ps.host), &kept) == crypto::KeyStore::Status::Ok && kept == secret.toUtf8(),
           QStringLiteral("... it is in the key store as \"%1\"").arg(wanSecretEntry(ps.host)));
     setPrefWanOfficial(true);
-    check(programWanServer().host == "127.0.0.1" && programWanServer().secret.isEmpty(),
-          QStringLiteral("\"QB official connecting server\" points at 127.0.0.1 (none exists yet)"));
+    check(programWanServer().host == "quillbinder.net" && programWanServer().secret.isEmpty() && programWanServerToConnect().secret.isEmpty(),
+          QStringLiteral("\"QB official connecting server\" is quillbinder.net, a server without a secret"));
     setPrefWanOfficial(false);
     setPrefWanOn(true);
     resetWanAtStart();
@@ -607,8 +608,8 @@ static void testScreens()
         if (official)
             official->click();
         check(official && official->isChecked() && field && field->text().isEmpty() && !field->isEnabled() && livesync::prefWanOfficial() &&
-                  official->toolTip().contains(QStringLiteral("127.0.0.1")),
-              QStringLiteral("\"QB official connecting server\" blanks the field; its tool tip says none exists yet"));
+                  official->toolTip().contains(QStringLiteral("quillbinder.net")),
+              QStringLiteral("\"QB official connecting server\" blanks the field; its tool tip names the server"));
         fake.wan.on = true;
         fake.wan.server = QStringLiteral("sync.example.org");
         fake.wan.relay = QBWAN_OK;

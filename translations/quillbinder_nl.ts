@@ -89,6 +89,10 @@
 <context>
     <name>JoinLinks</name>
     <message>
+        <source>%1 could not be read.</source>
+        <translation>%1 kon niet worden gelezen.</translation>
+    </message>
+    <message>
         <source>%1 could not be written.</source>
         <translation>%1 kon niet worden geschreven.</translation>
     </message>
@@ -228,6 +232,10 @@
     <message>
         <source>The certificate of the sync server (%1) is not valid for its name. Paste its server code, which has the key fingerprint.</source>
         <translation>Het certificaat van de syncserver (%1) is niet geldig voor zijn naam. Plak zijn servercode, met de vingerafdruk van de sleutel.</translation>
+    </message>
+    <message>
+        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
+        <translation>De officiële verbindingsserver (%1) is nog niet voor iedereen open. Gebruik tot die tijd een eigen syncserver.</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -4960,6 +4968,10 @@ Deze ook overnemen? Neem ze alleen over als je het bestand zelf hebt gemaakt of 
         <translation>Notitie in platte tekst</translation>
     </message>
     <message>
+        <source>The note could not be read: %1</source>
+        <translation>De notitie kon niet worden gelezen: %1</translation>
+    </message>
+    <message>
         <source>Click + to start a note.</source>
         <translation>Klik op + om een notitie te beginnen.</translation>
     </message>
@@ -6345,8 +6357,8 @@ Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; Onderdelen herstellen probee
         <translation>Het %1-woordenboek</translation>
     </message>
     <message>
-        <source>Kokoro Engine</source>
-        <translation>Kokoro-engine</translation>
+        <source>Small Voices Engine</source>
+        <translation>Engine voor kleine stemmen</translation>
     </message>
     <message>
         <source>Handwriting Engine</source>
@@ -6678,8 +6690,8 @@ Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; Onderdelen herstellen probee
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
     </message>
     <message>
         <source>Line model (ONNX)</source>
@@ -8093,8 +8105,8 @@ Ze kunnen niet opnieuw worden gedownload als je ze zelf hebt gemaakt.</translati
         <translation>Voordat naar rechte aanhalingstekens werd omgezet</translation>
     </message>
     <message>
-        <source>Left as they are, because their file cannot be read (such a file is never written over): %1.</source>
-        <translation>Gelaten zoals ze zijn, omdat hun bestand niet kan worden gelezen (zo&apos;n bestand wordt nooit overschreven): %1.</translation>
+        <source>Nothing was converted.</source>
+        <translation>Er is niets omgezet.</translation>
     </message>
     <message>
         <source>No quote marks to convert.</source>
@@ -12073,6 +12085,10 @@ Sneltoetsen die je zelf hebt ingesteld, blijven zoals ze zijn.</translation>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Een schrijfstudio voor lange teksten: binder, prikbord, outliner, gecombineerde tekst, momentopnamen, mindmaps, objecten en compileren.&lt;/p&gt;&lt;p&gt;Gebouwd met Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Medewerkers&lt;/b&gt;&lt;br&gt;Hoofdontwikkelaar: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licentie&lt;/b&gt;&lt;br&gt;%1 is vrije software onder de GNU General Public License, versie 3 of een latere versie: iedereen mag het gebruiken, kopiëren, wijzigen en doorgeven, zolang kopieën en wijzigingen onder dezelfde licentie blijven en vergezeld gaan van hun broncode. Versies vóór 0.100.0 vielen onder de Apache License 2.0. De licentietekst en het NOTICE-bestand, dat het project en zijn bron noemt, vormen het eerste item van &lt;b&gt;Licenties van derden…&lt;/b&gt;. Zonder garantie.&lt;/p&gt;&lt;p&gt;Het programma gebruikt onderdelen van andere projecten (Qt, Hunspell, ICU, de Breeze-pictogrammen en meer), elk onder een eigen licentie. &lt;b&gt;Licenties van derden…&lt;/b&gt; hieronder (ook in het menu Help) toont ze met hun volledige teksten.&lt;/p&gt;&lt;p&gt;De add-ons voor audio en video gebruiken code van FFmpeg, onder de GNU LGPL 2.1 of later; de broncode ervan, zoals gebruikt, staat in de release &quot;Third-party source code&quot; van %4.&lt;/p&gt;&lt;p&gt;Scrivener en Scapple zijn producten van Literature &amp;amp; Latte. %1 is een onafhankelijk programma, niet gemaakt door of verbonden met Literature &amp;amp; Latte; het leest en schrijft hun bestandsformaten zodat je projecten tussen de programma&apos;s kunt verplaatsen.&lt;/p&gt;</translation>
     </message>
     <message>
+        <source>If it is on a drive that is not connected, connect the drive and try again. File &gt; New Project &gt; Recent Projects can look for it elsewhere or take it off the list.</source>
+        <translation>Als het project op een schijf staat die niet is aangesloten, sluit dan de schijf aan en probeer het opnieuw. Via Bestand &gt; Nieuw project &gt; Recente projecten kun je er elders naar zoeken of het van de lijst halen.</translation>
+    </message>
+    <message>
         <source>Unlock the Key</source>
         <translation>Sleutel ontgrendelen</translation>
     </message>
@@ -12094,6 +12110,19 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
     <message>
         <source>Empty Trash</source>
         <translation>Prullenbak legen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n unencrypted work file(s) of an encrypted backup could not be removed. They hold the project&apos;s content readable for anyone who can use this computer. Please delete them by hand:
+
+%1</source>
+        <translation>
+            <numerusform>%n onversleuteld werkbestand van een versleutelde back-up kon niet worden verwijderd. Het bevat de inhoud van het project leesbaar voor iedereen die deze computer kan gebruiken. Verwijder het alsjeblieft met de hand:
+
+%1</numerusform>
+            <numerusform>%n onversleutelde werkbestanden van een versleutelde back-up konden niet worden verwijderd. Ze bevatten de inhoud van het project leesbaar voor iedereen die deze computer kan gebruiken. Verwijder ze alsjeblieft met de hand:
+
+%1</numerusform>
+        </translation>
     </message>
     <message>
         <source>&amp;Delete Old Snapshots…</source>
@@ -21051,8 +21080,28 @@ Niet geschreven:
         <translation>Gelaten zoals ze zijn, omdat hun bestand niet kan worden gelezen (zo&apos;n bestand wordt nooit overschreven): %1.</translation>
     </message>
     <message>
+        <source>Left as they are, because their snapshot could not be taken: %1.</source>
+        <translation>Gelaten zoals ze zijn, omdat hun momentopname niet kon worden gemaakt: %1.</translation>
+    </message>
+    <message>
+        <source>The reason: %1</source>
+        <translation>De reden: %1</translation>
+    </message>
+    <message>
+        <source>Stopped after %1 of %2 documents.</source>
+        <translation>Gestopt na %1 van %2 documenten.</translation>
+    </message>
+    <message>
+        <source>The documents after that are unchanged.</source>
+        <translation>De documenten daarna zijn ongewijzigd.</translation>
+    </message>
+    <message>
         <source>Nothing found.</source>
         <translation>Niets gevonden.</translation>
+    </message>
+    <message>
+        <source>Nothing was replaced.</source>
+        <translation>Er is niets vervangen.</translation>
     </message>
     <message>
         <source>%1 in %2</source>
@@ -22237,6 +22286,22 @@ Opgeslagen %2 uit het project “%3” door %4.</translation>
         <translation>Recente projecten</translation>
     </message>
     <message>
+        <source>Locate…</source>
+        <translation>Zoeken…</translation>
+    </message>
+    <message>
+        <source>Show where the project is now</source>
+        <translation>Tonen waar het project nu is</translation>
+    </message>
+    <message>
+        <source>Remove from List</source>
+        <translation>Van lijst verwijderen</translation>
+    </message>
+    <message>
+        <source>Take the project off this list; nothing on the drive changes</source>
+        <translation>Het project van deze lijst halen; op de schijf verandert niets</translation>
+    </message>
+    <message>
         <source>Name:</source>
         <translation>Naam:</translation>
     </message>
@@ -22299,6 +22364,30 @@ Opgeslagen %2 uit het project “%3” door %4.</translation>
     <message>
         <source>Open</source>
         <translation>Openen</translation>
+    </message>
+    <message>
+        <source>%1 (not available)</source>
+        <translation>%1 (niet beschikbaar)</translation>
+    </message>
+    <message>
+        <source>This project is not there right now. If it is on a drive that is not connected, connect the drive and open this window again.</source>
+        <translation>Dit project is er nu niet. Als het op een schijf staat die niet is aangesloten, sluit dan de schijf aan en open dit venster opnieuw.</translation>
+    </message>
+    <message>
+        <source>Choose a template for the new project.</source>
+        <translation>Kies een sjabloon voor het nieuwe project.</translation>
+    </message>
+    <message>
+        <source>Type a name for the new project.</source>
+        <translation>Typ een naam voor het nieuwe project.</translation>
+    </message>
+    <message>
+        <source>Choose the folder to save the new project in.</source>
+        <translation>Kies de map om het nieuwe project in op te slaan.</translation>
+    </message>
+    <message>
+        <source>Where is &quot;%1&quot; now?</source>
+        <translation>Waar is &quot;%1&quot; nu?</translation>
     </message>
 </context>
 <context>
@@ -24171,20 +24260,20 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>De opdracht voor de testtranscriptie is er niet.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is not installed.</source>
-        <translation>De Kokoro-engine is niet geïnstalleerd.</translation>
+        <source>The small voices need a processor made after about 2009.</source>
+        <translation>De kleine stemmen hebben een processor nodig die na ongeveer 2009 is gemaakt.</translation>
     </message>
     <message>
-        <source>The Kokoro engine is incomplete. Install it again from the settings page.</source>
-        <translation>De Kokoro-engine is onvolledig. Installeer hem opnieuw vanaf de instellingenpagina.</translation>
+        <source>The engine of the small voices is not installed.</source>
+        <translation>De engine van de kleine stemmen is niet geïnstalleerd.</translation>
     </message>
     <message>
-        <source>The Kokoro engine could not be loaded: %1</source>
-        <translation>De Kokoro-engine kon niet worden geladen: %1</translation>
+        <source>The engine of the small voices could not be loaded: %1</source>
+        <translation>De engine van de kleine stemmen kon niet worden geladen: %1</translation>
     </message>
     <message>
-        <source>The installed Kokoro engine is older than this version of Quillbinder needs. Install the engine again from the settings page.</source>
-        <translation>De geïnstalleerde Kokoro-engine is ouder dan deze versie van Quillbinder nodig heeft. Installeer de engine opnieuw vanaf de instellingenpagina.</translation>
+        <source>The installed engine of the small voices is older than this version of Quillbinder needs. Install it again from the settings page.</source>
+        <translation>De geïnstalleerde engine van de kleine stemmen is ouder dan deze versie van Quillbinder nodig heeft. Installeer hem opnieuw vanaf de instellingenpagina.</translation>
     </message>
 </context>
 <context>
@@ -24236,6 +24325,10 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>An unknown device tried to take over hosting of &apos;%1&apos;. It was refused.</source>
         <translation>Een onbekend apparaat probeerde de hosting van &apos;%1&apos; over te nemen. Het is geweigerd.</translation>
+    </message>
+    <message>
+        <source>its folder holds files of an earlier sharing of this project (a sync program may have put them back). Choose Stop Sharing in the Live Sync menu, then share the project again.</source>
+        <translation>de map bevat bestanden van een eerder delen van dit project (een syncprogramma kan ze hebben teruggezet). Kies Delen stoppen in het menu van Live Sync en deel het project daarna opnieuw.</translation>
     </message>
 </context>
 <context>
@@ -24366,6 +24459,10 @@ Of download de huidige versie van de pagina van het project.</translation>
         <translation>Het delen eindigde voordat de host het bevestigde</translation>
     </message>
     <message>
+        <source>Another device shares this project from this same folder (a cloud or network folder, for example). Join it with Join a Project..., or choose Stop Sharing on that device first. If no device shares it any more, delete the folder &quot;livesync&quot; in the project&apos;s folder.</source>
+        <translation>Een ander apparaat deelt dit project vanuit dezelfde map (bijvoorbeeld een cloud- of netwerkmap). Neem eraan deel met Deelnemen aan een project..., of kies eerst Delen stoppen op dat apparaat. Als geen enkel apparaat het nog deelt, verwijder dan de map &quot;livesync&quot; in de map van het project.</translation>
+    </message>
+    <message>
         <source>The other device sent a project that cannot be joined.</source>
         <translation>Het andere apparaat stuurde een project waaraan niet kan worden deelgenomen.</translation>
     </message>
@@ -24380,6 +24477,10 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>The copy of &quot;%1&quot; cannot be used: %2</source>
         <translation>De kopie van &quot;%1&quot; kan niet worden gebruikt: %2</translation>
+    </message>
+    <message>
+        <source>The host of &quot;%1&quot; has an older state of the project than this device had (a backup or a sync program may have set its folder back). This device now gets the host&apos;s state; what was changed on this device since then is kept under Recovery Drafts.</source>
+        <translation>De host van &quot;%1&quot; heeft een oudere staat van het project dan dit apparaat had (een back-up of een syncprogramma kan de map hebben teruggezet). Dit apparaat krijgt nu de staat van de host; wat sinds die tijd op dit apparaat is gewijzigd, wordt bewaard onder Herstelconcepten.</translation>
     </message>
     <message>
         <source>The host&apos;s list of devices cannot be used: %1</source>
@@ -24917,6 +25018,13 @@ De tekst die je schrijft wordt hieronder verzameld.</translation>
         <source>Delete the Kept Lines</source>
         <translation>De bewaarde regels verwijderen</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln file(s) could not be deleted and are still on this device:</source>
+        <translation>
+            <numerusform>%Ln bestand kon niet worden verwijderd en staat nog op dit apparaat:</numerusform>
+            <numerusform>%Ln bestanden konden niet worden verwijderd en staan nog op dit apparaat:</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Installed.</source>
         <translation>Geïnstalleerd.</translation>
@@ -25315,6 +25423,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Project</translation>
     </message>
     <message>
+        <source>Under Access, choose which of your paired devices may join this project: as Editor, or as Reader.</source>
+        <translation>Kies onder Toegang welke van je gekoppelde apparaten aan dit project mogen deelnemen: als bewerker of als lezer.</translation>
+    </message>
+    <message>
         <source>Device</source>
         <translation>Apparaat</translation>
     </message>
@@ -25525,8 +25637,8 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Koppel dit apparaat eerst (Een apparaat koppelen...); dan staan zijn projecten hier.</translation>
     </message>
     <message>
-        <source>No shared projects found. Pair the device that shares the project first, or join with a code below.</source>
-        <translation>Geen gedeelde projecten gevonden. Koppel eerst het apparaat dat het project deelt, of neem hieronder deel met een code.</translation>
+        <source>No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in the menu of the Live Sync button, Hosted Projects... Or join with a code below.</source>
+        <translation>Geen gedeelde projecten gevonden. Het apparaat dat het project deelt, moet met dit apparaat zijn gekoppeld en er toegang toe geven: ga daar naar Gehoste projecten... in het menu van de knop Live Sync. Of neem hieronder deel met een code.</translation>
     </message>
 </context>
 <context>
@@ -25674,6 +25786,14 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Laatst gezien</translation>
     </message>
     <message>
+        <source>In one network: pair the devices here, once. Over the internet: send an invitation, no pairing.</source>
+        <translation>In één netwerk: koppel de apparaten hier, één keer. Via internet: stuur een uitnodiging, zonder koppelen.</translation>
+    </message>
+    <message>
+        <source>In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the Live Sync button under the binder).</source>
+        <translation>In hetzelfde netwerk: koppel de apparaten hier, één keer. Via internet: koppelen is niet nodig; het apparaat met het project kiest Uitnodigen via internet..., het andere Deelnemen aan een project... (beide in het menu van de Live Sync-knop onder de binder).</translation>
+    </message>
+    <message>
         <source>Pair a Device...</source>
         <translation>Een apparaat koppelen...</translation>
     </message>
@@ -25706,6 +25826,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Syncserver:</translation>
     </message>
     <message>
+        <source>A server of your own. A private server has a secret: paste its server code. A public one needs only its name.</source>
+        <translation>Een eigen server. Een privéserver heeft een geheim: plak de servercode. Een openbare heeft alleen zijn naam nodig.</translation>
+    </message>
+    <message>
         <source>host name or IP address</source>
         <translation>hostnaam of IP-adres</translation>
     </message>
@@ -25726,8 +25850,16 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Officiële verbindingsserver van QB</translation>
     </message>
     <message>
-        <source>There is no official connecting server yet: this choice points at this device itself (127.0.0.1).</source>
-        <translation>Er is nog geen officiële verbindingsserver: deze keuze wijst naar dit apparaat zelf (127.0.0.1).</translation>
+        <source>The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your devices find each other; they connect only after an invitation, and it never carries project data.</source>
+        <translation>De openbare server van het Quillbinder-project (%1): die heeft geen code en geen geheim nodig. Hij helpt je apparaten alleen elkaar te vinden; ze verbinden pas na een uitnodiging, en hij draagt nooit projectgegevens.</translation>
+    </message>
+    <message>
+        <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
+        <translation>Alleen online zijn verbindt niemand: nodig het andere apparaat uit via de Live Sync-knop onder de binder.</translation>
+    </message>
+    <message>
+        <source>Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other device Join a Project... in the same menu.</source>
+        <translation>Online zijn bij dezelfde server verbindt niemand: apparaten verbinden alleen via een uitnodiging. Kies bij een gedeeld project Uitnodigen via internet... in het menu van de Live Sync-knop onder de binder, en op het andere apparaat Deelnemen aan een project... in hetzelfde menu.</translation>
     </message>
     <message>
         <source>Connection Help...</source>
@@ -26113,16 +26245,20 @@ Status: %3</translation>
         <translation>Een apparaat koppelen</translation>
     </message>
     <message>
-        <source>To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick that device here on the other. Both show the same six digits: compare them and confirm.</source>
-        <translation>Om twee apparaten te koppelen open je op één ervan het koppelvenster (het blijft twee minuten open) en kies je dat apparaat hier op het andere. Beide tonen dezelfde zes cijfers: vergelijk ze en bevestig.</translation>
-    </message>
-    <message>
         <source>Devices with an open pairing window</source>
         <translation>Apparaten met een open koppelvenster</translation>
     </message>
     <message>
-        <source>Open the Pairing Window on This Device</source>
-        <translation>Het koppelvenster op dit apparaat openen</translation>
+        <source>Open this window on both devices, in the same network: each then shows in the other&apos;s list. Pick the other device on one of them. Both show the same six digits: compare them and confirm.</source>
+        <translation>Open dit venster op beide apparaten, in hetzelfde netwerk: elk verschijnt dan in de lijst van het andere. Kies op een van beide het andere apparaat. Beide tonen dezelfde zes cijfers: vergelijk ze en bevestig.</translation>
+    </message>
+    <message>
+        <source>A device in another network needs no pairing here: share the project, then choose Invite over the Internet... in the menu of the Live Sync button under the binder.</source>
+        <translation>Een apparaat in een ander netwerk hoeft hier niet te worden gekoppeld: deel het project en kies dan Uitnodigen via internet... in het menu van de Live Sync-knop onder de binder.</translation>
+    </message>
+    <message>
+        <source>Let This Device Be Found</source>
+        <translation>Dit apparaat vindbaar maken</translation>
     </message>
     <message>
         <source>Pair With Selected Device</source>
@@ -26169,24 +26305,36 @@ Status: %3</translation>
         <translation>Het koppelen is gestopt: de codes verschillen. Misschien zit iemand anders tussen de apparaten; koppel ze niet.</translation>
     </message>
     <message>
-        <source>Close the Pairing Window</source>
-        <translation>Het koppelvenster sluiten</translation>
+        <source>Nothing found yet. Is this window open on the other device too, and are both in the same network? A guest network, and some routers, keep their devices apart.</source>
+        <translation>Nog niets gevonden. Is dit venster ook op het andere apparaat open, en zitten beide in hetzelfde netwerk? Een gastnetwerk en sommige routers houden hun apparaten gescheiden.</translation>
+    </message>
+    <message>
+        <source>You can also press Connect by Address... on the other device and type this device&apos;s address: %1</source>
+        <translation>Je kunt ook op het andere apparaat op Verbinden via adres... drukken en het adres van dit apparaat typen: %1</translation>
+    </message>
+    <message>
+        <source> or </source>
+        <translation> of </translation>
+    </message>
+    <message>
+        <source>Stop Being Found</source>
+        <translation>Vindbaar zijn stoppen</translation>
+    </message>
+    <message>
+        <source>Pick the device to pair with, here or on the other device.</source>
+        <translation>Kies het apparaat om mee te koppelen, hier of op het andere apparaat.</translation>
+    </message>
+    <message>
+        <source>Looking for the other device... This device can be found now.</source>
+        <translation>Zoeken naar het andere apparaat... Dit apparaat kan nu worden gevonden.</translation>
+    </message>
+    <message>
+        <source>This device cannot be found now. Press Let This Device Be Found, or connect by address.</source>
+        <translation>Dit apparaat kan nu niet worden gevonden. Druk op Dit apparaat vindbaar maken, of verbind via adres.</translation>
     </message>
     <message>
         <source>Live Sync is off. Turn it on in File &gt; Options &gt; Live Sync first.</source>
         <translation>Live Sync staat uit. Zet het eerst aan in Bestand &gt; Opties &gt; Live Sync.</translation>
-    </message>
-    <message>
-        <source>The pairing window of this device is open. On the other device, pick this one.</source>
-        <translation>Het koppelvenster van dit apparaat is open. Kies op het andere apparaat dit apparaat.</translation>
-    </message>
-    <message>
-        <source>No device with an open pairing window was found. Open the window on the other device, or connect by address.</source>
-        <translation>Er is geen apparaat met een open koppelvenster gevonden. Open het venster op het andere apparaat, of verbind via adres.</translation>
-    </message>
-    <message>
-        <source>Pick the device to pair with.</source>
-        <translation>Kies het apparaat om mee te koppelen.</translation>
     </message>
     <message>
         <source>Pairing with %1</source>
@@ -26214,10 +26362,6 @@ Status: %3</translation>
     <message>
         <source>The other device has had too many pairing attempts. Wait a few minutes and try again.</source>
         <translation>Het andere apparaat heeft te veel koppelpogingen gehad. Wacht een paar minuten en probeer het opnieuw.</translation>
-    </message>
-    <message>
-        <source>The pairing window of the other device is closed. Open its pairing window and try again.</source>
-        <translation>Het koppelvenster van het andere apparaat is gesloten. Open het koppelvenster ervan en probeer het opnieuw.</translation>
     </message>
     <message>
         <source>The pairing was stopped: the other device did not take part as it should. This can mean that someone on the network is trying to listen in. Nothing was paired. Do not try again on this network; pair the devices on a network you trust.</source>
@@ -26314,6 +26458,10 @@ Status: %3</translation>
     <message>
         <source>Copying the project...</source>
         <translation>Het project wordt gekopieerd...</translation>
+    </message>
+    <message>
+        <source>The other device cannot be found now. Open Pair a Device... on it and try again.</source>
+        <translation>Het andere apparaat kan nu niet worden gevonden. Open Een apparaat koppelen... erop en probeer het opnieuw.</translation>
     </message>
     <message>
         <source>The copy did not finish in time.</source>
@@ -26566,8 +26714,40 @@ Status: %3</translation>
         <translation>Qwen3-TTS</translation>
     </message>
     <message>
-        <source>Kokoro</source>
-        <translation>Kokoro</translation>
+        <source>Pocket TTS</source>
+        <translation>Pocket TTS</translation>
+    </message>
+    <message>
+        <source>Phonon</source>
+        <translation>Phonon</translation>
+    </message>
+    <message>
+        <source>There is no small voice for this language.</source>
+        <translation>Er is geen kleine stem voor deze taal.</translation>
+    </message>
+    <message>
+        <source>The small voice is not installed.</source>
+        <translation>De kleine stem is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>%1 reads because you chose it.</source>
+        <translation>%1 leest voor omdat je het zo hebt gekozen.</translation>
+    </message>
+    <message>
+        <source>%1 reads.</source>
+        <translation>%1 leest voor.</translation>
+    </message>
+    <message>
+        <source>%1 reads because Qwen3-TTS is slower than real time on this computer.</source>
+        <translation>%1 leest voor omdat Qwen3-TTS op deze computer langzamer is dan realtime.</translation>
+    </message>
+    <message>
+        <source>%1 reads: Qwen3-TTS needs a graphics card with enough free memory.</source>
+        <translation>%1 leest voor: Qwen3-TTS heeft een videokaart met genoeg vrij geheugen nodig.</translation>
+    </message>
+    <message>
+        <source>%1 The other model could not be loaded either: %2</source>
+        <translation>%1 Het andere model kon ook niet worden geladen: %2</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -26586,10 +26766,6 @@ Status: %3</translation>
         <translation>Het spraakmodel is niet geïnstalleerd.</translation>
     </message>
     <message>
-        <source>No Kokoro voice is installed.</source>
-        <translation>Er is geen Kokoro-stem geïnstalleerd.</translation>
-    </message>
-    <message>
         <source>loaded</source>
         <translation>geladen</translation>
     </message>
@@ -26604,42 +26780,6 @@ Status: %3</translation>
     <message>
         <source>fits in RAM</source>
         <translation>past in RAM</translation>
-    </message>
-    <message>
-        <source>Kokoro has no voice for this language.</source>
-        <translation>Kokoro heeft geen stem voor deze taal.</translation>
-    </message>
-    <message>
-        <source>The Kokoro voice is not installed.</source>
-        <translation>De Kokoro-stem is niet geïnstalleerd.</translation>
-    </message>
-    <message>
-        <source>The model was chosen in the settings.</source>
-        <translation>Het model is gekozen in de instellingen.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because you chose it.</source>
-        <translation>Kokoro leest voor omdat je het hebt gekozen.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads because you chose it.</source>
-        <translation>Qwen3-TTS leest voor omdat je het hebt gekozen.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is not installed.</source>
-        <translation>Kokoro leest voor omdat Qwen3-TTS niet is geïnstalleerd.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS is slower than real time on this computer.</source>
-        <translation>Kokoro leest voor omdat Qwen3-TTS op deze computer langzamer is dan realtime.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS does not fit this computer&apos;s memory.</source>
-        <translation>Kokoro leest voor omdat Qwen3-TTS niet in het geheugen van deze computer past.</translation>
-    </message>
-    <message>
-        <source>Qwen3-TTS reads.</source>
-        <translation>Qwen3-TTS leest voor.</translation>
     </message>
     <message>
         <source>%1 could not be removed.</source>
@@ -26682,16 +26822,8 @@ Status: %3</translation>
         <translation>Het stempakket is leeg.</translation>
     </message>
     <message>
-        <source>This Kokoro model has no voice of this kind.</source>
-        <translation>Dit Kokoro-model heeft geen stem van dit soort.</translation>
-    </message>
-    <message>
         <source>This style is not in the style pack.</source>
         <translation>Deze stijl zit niet in het stijlpakket.</translation>
-    </message>
-    <message>
-        <source>%1 Kokoro could not be loaded either: %2</source>
-        <translation>%1 Kokoro kon ook niet worden geladen: %2</translation>
     </message>
     <message>
         <source>%1 could not be made.</source>
@@ -26704,6 +26836,10 @@ Status: %3</translation>
     <message>
         <source>The voice pack has no file.</source>
         <translation>Het stempakket bevat geen bestand.</translation>
+    </message>
+    <message>
+        <source>This model has no voice of this kind.</source>
+        <translation>Dit model heeft geen stem van dit soort.</translation>
     </message>
     <message>
         <source>Voice not installed yet.</source>
@@ -26721,16 +26857,12 @@ Status: %3</translation>
 <context>
     <name>qb::readaloud::Controller</name>
     <message>
-        <source>Qwen3-TTS reads because Kokoro could not be loaded.</source>
-        <translation>Qwen3-TTS leest voor omdat Kokoro niet kon worden geladen.</translation>
+        <source>%1 reads: there is not enough free memory for the bigger voice.</source>
+        <translation>%1 leest voor: er is niet genoeg vrij geheugen voor de grotere stem.</translation>
     </message>
     <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded: there is not enough free memory for it.</source>
-        <translation>Kokoro leest voor omdat Qwen3-TTS niet kon worden geladen: er is niet genoeg vrij geheugen voor.</translation>
-    </message>
-    <message>
-        <source>Kokoro reads because Qwen3-TTS could not be loaded.</source>
-        <translation>Kokoro leest voor omdat Qwen3-TTS niet kon worden geladen.</translation>
+        <source>%1 reads: the other voice could not be loaded.</source>
+        <translation>%1 leest voor: de andere stem kon niet worden geladen.</translation>
     </message>
     <message>
         <source>Read Aloud is waiting for the next sentence...</source>
@@ -27113,6 +27245,10 @@ Status: %3</translation>
         <source>The regular expression has a mistake: %1</source>
         <translation>De reguliere expressie bevat een fout: %1</translation>
     </message>
+    <message>
+        <source>Untitled</source>
+        <translation>Naamloos</translation>
+    </message>
 </context>
 <context>
     <name>qb::smallui::SlidePanel</name>
@@ -27289,6 +27425,10 @@ Status: %3</translation>
         <translation>Deze notitie verwijderen? Dit kan niet ongedaan worden gemaakt.</translation>
     </message>
     <message>
+        <source>Do not ask again</source>
+        <translation>Niet meer vragen</translation>
+    </message>
+    <message>
         <source>Note</source>
         <translation>Notitie</translation>
     </message>
@@ -27325,6 +27465,10 @@ Status: %3</translation>
         <translation>Lege notitie</translation>
     </message>
     <message>
+        <source>Ask before a note is deleted</source>
+        <translation>Vragen voordat een notitie wordt verwijderd</translation>
+    </message>
+    <message>
         <source>Program (%1)</source>
         <translation>Programma (%1)</translation>
     </message>
@@ -27337,16 +27481,36 @@ Status: %3</translation>
         <translation>Project</translation>
     </message>
     <message>
+        <source>Go To</source>
+        <translation>Ga naar</translation>
+    </message>
+    <message>
+        <source>The note&apos;s document is not in the project any more</source>
+        <translation>Het document van de notitie staat niet meer in het project</translation>
+    </message>
+    <message>
+        <source>Opens the note&apos;s document and shows the note</source>
+        <translation>Opent het document van de notitie en toont de notitie</translation>
+    </message>
+    <message>
+        <source>Shows the note in the editor</source>
+        <translation>Toont de notitie in de editor</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Delete the note</source>
+        <translation>De notitie verwijderen</translation>
+    </message>
+    <message>
         <source>Notes shown in every project</source>
         <translation>Notities die in elk project staan</translation>
     </message>
     <message>
         <source>Open a project to see its notes</source>
         <translation>Open een project om de notities te zien</translation>
-    </message>
-    <message>
-        <source>Open Document</source>
-        <translation>Document openen</translation>
     </message>
 </context>
 <context>

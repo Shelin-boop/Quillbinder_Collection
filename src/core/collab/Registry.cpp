@@ -76,13 +76,21 @@ Registry::~Registry()
         (*it)->unlock();
 }
 
-void Registry::reload()
+// (item 176, 0.102.0) a list that is there but cannot be read now (another program holds it, the drive) is no empty list: what is
+// known stays, and nothing is written over the file meanwhile (upsert and remove fail with the reason)
+bool Registry::reload(QString *error)
 {
     QList<RegistryEntry> list;
     QFile f(m_file);
     if (f.open(QIODevice::ReadOnly)) {
         const QByteArray raw = f.readAll();
+        const bool readError = f.error() != QFileDevice::NoError;
         f.close();
+        if (readError) {
+            if (error)
+                *error = QStringLiteral("the list of shared projects cannot be read");
+            return false;
+        }
         QJsonParseError pe;
         const QJsonDocument d = QJsonDocument::fromJson(raw, &pe);
         if (pe.error != QJsonParseError::NoError || !d.isObject()) {
@@ -96,8 +104,13 @@ void Registry::reload()
                     list << e;
             }
         }
+    } else if (QFile::exists(m_file)) {
+        if (error)
+            *error = QStringLiteral("the list of shared projects cannot be read: %1").arg(f.errorString());
+        return false;
     }
     m_list = list;
+    return true;
 }
 
 bool Registry::find(const QString &uuid, RegistryEntry *out) const
@@ -143,7 +156,8 @@ bool Registry::upsert(const RegistryEntry &entry, QString *error)
             *error = QStringLiteral("the project id is not valid");
         return false;
     }
-    reload(); // another program of this device may have written since
+    if (!reload(error)) // another program of this device may have written since
+        return false;
     RegistryEntry e = entry;
     e.folder = clean(e.folder);
     QList<RegistryEntry> next = m_list;
@@ -164,7 +178,8 @@ bool Registry::upsert(const RegistryEntry &entry, QString *error)
 
 bool Registry::remove(const QString &uuid, QString *error)
 {
-    reload();
+    if (!reload(error))
+        return false;
     QList<RegistryEntry> next;
     for (const RegistryEntry &x : m_list)
         if (x.uuid != uuid)

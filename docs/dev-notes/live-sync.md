@@ -5,6 +5,26 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.102.0: finding each other, the start with a locked key store (items 176, 179, 180)
+
+- **The announcement of an open pairing window was never sent** (0.100.0 to 0.101.0): its id had 32 digits, `mdns::validInstanceId`
+  takes 16, and `Discovery::publishSet` refused the whole set without a word. `newPairId()` in `Service.cpp` makes it now, and a
+  refused set is a warning. Every suite had `cfg.discovery = false` and gave the address itself: **`ls5`'s `testFinding` lets two
+  services look for each other over real packets (loopback)**; keep it that way. Beside multicast every packet goes out as a
+  broadcast (UDP 50573).
+- **The start**: `programLiveSyncControl()` starts the service from a single shot of the first window; the key store may ask for its
+  password there, and the event loop runs meanwhile. `ui::liveSyncStarting()` says so; `main.cpp` opens a shared last project only
+  after it (`MainWindow::waitsForLiveSync`). Waiting for it inside would never end (it lies below on the stack). A start that fails
+  leaves `livesync/tryAgain`: the next start tries again.
+- **The key store's wait** (`KeyStore.cpp`): a call of the window thread that shows "Stop waiting" may take 10 minutes
+  (`patientMs`), any other 20 seconds; Stop frees the key store's thread at once.
+- **A nested event loop under `TlsLink::onReadyRead`**: Qt does not signal bytes that come meanwhile; the link reads on in a queued call.
+- A hint of the Options window longer than 100 characters becomes a tool tip (`condenseHints`), in every language by its own
+  length: what must be seen is shorter in English and has the property `qbGuide`.
+- **The audit's findings** (item 176): a host whose state is older than the copy (`ClientSession::onJoined`, `keepOwnAfter`); files that
+  cannot be read for a moment are no empty files (`Registry::reload`, `PeerStore::unreadable`); the glue of a window lives until its
+  project is gone (`MainWindow::liveSyncDetach`).
+
 ## 1.0 (card N4, item 164): the join code, the link, the QR code, the status icons
 
 - **The code** (`collab/JoinCode.*`): `qbjoin1~<server host>~<fingerprint or ->~<server secret>~<host's endpoint id>~<one-time

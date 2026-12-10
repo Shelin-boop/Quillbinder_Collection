@@ -72,6 +72,16 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_devices->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_devices->setMinimumHeight(100);
     dv->addWidget(m_devices);
+    // (one short line on the page, the whole in its tool tip: the rule of the Options window)
+    auto *where = new QLabel(tr("In one network: pair the devices here, once. Over the internet: send an invitation, no pairing."), dev);
+    where->setToolTip(tr("In the same network: pair the devices here, once. Over the internet: no pairing is needed; the device with "
+                         "the project chooses Invite over the Internet..., the other one Join a Project... (both in the menu of the "
+                         "Live Sync button under the binder)."));
+    where->setObjectName(QStringLiteral("liveSyncWhereToStart"));
+    where->setWordWrap(true);
+    hintlabel::style(where);
+    where->setProperty("qbGuide", true);
+    dv->addWidget(where);
     auto *row = new QHBoxLayout;
     m_pair = new QPushButton(tr("Pair a Device..."), dev);
     m_pair->setObjectName(QStringLiteral("liveSyncPair"));
@@ -99,6 +109,7 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     auto *srow = new QHBoxLayout;
     m_wanOwn = new QRadioButton(tr("Sync server:"), wan);
     m_wanOwn->setObjectName(QStringLiteral("liveSyncWanOwn"));
+    m_wanOwn->setToolTip(tr("A server of your own. A private server has a secret: paste its server code. A public one needs only its name."));
     m_wanServer = new QLineEdit(wan);
     m_wanServer->setObjectName(QStringLiteral("liveSyncWanServer"));
     m_wanServer->setPlaceholderText(tr("host name or IP address"));
@@ -113,8 +124,9 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     wv->addLayout(srow);
     m_wanOfficial = new QRadioButton(tr("QB official connecting server"), wan);
     m_wanOfficial->setObjectName(QStringLiteral("liveSyncWanOfficial"));
-    m_wanOfficial->setToolTip(tr("There is no official connecting server yet: this choice points at this device itself "
-                                 "(127.0.0.1)."));
+    m_wanOfficial->setToolTip(tr("The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your "
+                                 "devices find each other; they connect only after an invitation, and it never carries project data.")
+                                  .arg(collab::officialServerHost()));
     wv->addWidget(m_wanOfficial);
     auto *group = new QButtonGroup(wan);
     group->addButton(m_wanOwn);
@@ -124,6 +136,15 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_wanState->setWordWrap(true);
     m_wanState->setTextInteractionFlags(Qt::TextSelectableByMouse);
     wv->addWidget(m_wanState);
+    auto *how = new QLabel(tr("Online alone connects nobody: invite the other device from the Live Sync button under the binder."), wan);
+    how->setToolTip(tr("Being online at the same server connects nobody: devices connect only by an invitation. With a project shared, "
+                       "choose Invite over the Internet... in the menu of the Live Sync button under the binder, and on the other "
+                       "device Join a Project... in the same menu."));
+    how->setObjectName(QStringLiteral("liveSyncWanHow"));
+    how->setWordWrap(true);
+    hintlabel::style(how);
+    how->setProperty("qbGuide", true);
+    wv->addWidget(how);
     auto *hrow = new QHBoxLayout;
     m_wanHelp = new QPushButton(tr("Connection Help..."), wan);
     m_wanHelp->setObjectName(QStringLiteral("liveSyncWanHelp"));
@@ -275,7 +296,7 @@ void LiveSyncPage::refresh()
     m_loading = true;
     const QString why = c.unavailableReason();
     m_on->setChecked(c.enabled());
-    m_on->setEnabled(c.enabled() || why.isEmpty());
+    m_on->setEnabled(true); // (0.102.0) also after it could not be turned on: the writer tries again (a key store that was slow)
     m_reason->setText(why);
     m_reason->setVisible(!why.isEmpty());
     if (!m_name->hasFocus())

@@ -6,7 +6,7 @@
 //          removed, the toolbar's drop-down lists the ticked ones, and the values reach the engine
 //   S-J08  without the model: Play opens the page, the pronunciation dialog's Play is struck through and opens the download window;
 //          then with the model: Play reads, Stop, the note while it waits for the next sentence
-//   S-J09  the engine choice Automatic / Qwen3-TTS / Kokoro on the page and the controls Kokoro hides
+//   S-J09  the engine choice Automatic / Qwen3-TTS / Pocket TTS on the page and the controls a small voice hides
 //   S-J10  the pronunciation dialog: a made-up word with its respelling, Play, the reading uses it, the list kept after closing and
 //          opening the project and in a backup
 //   S-J11  0.99.0's settings (Pocket TTS, another Qwen3-TTS size, a voice and a style) come over to the one model and a built-in preset
@@ -119,8 +119,8 @@ QJsonObject ttsEntry(const QString &id, const QString &title, const QString &eng
     QJsonArray vs;
     for (const QString &v : voices)
         vs << v;
-    const bool kokoro = engine == QLatin1String("kokoro");
-    const QString a = kokoro ? QStringLiteral("kokoro.onnx") : QStringLiteral("talker.gguf"), b = kokoro ? QStringLiteral("voices.npz") : QStringLiteral("tok.gguf");
+    const bool small = engine == QLatin1String("pocket-tts");
+    const QString a = small ? QStringLiteral("model.safetensors") : QStringLiteral("talker.gguf"), b = small ? QStringLiteral("voice-anna.safetensors") : QStringLiteral("tok.gguf");
     const QString sha(64, QLatin1Char('0'));   // (a full checksum: the model counts as published)
     return QJsonObject{{"id", id}, {"title", title}, {"kinds", QJsonArray{"tts"}}, {"engine", engine}, {"languages", QJsonArray{"en", "de"}}, {"voices", vs},
                        {"memoryMB", memoryMB}, {"sizeMB", 2}, {"model", a}, {"extra", b}, {"license", "Apache-2.0"},
@@ -135,15 +135,15 @@ void writeCatalog(const QJsonArray &models)
     writeText(file, QJsonDocument(QJsonObject{{"format", 1}, {"release", "models-7"}, {"models", models}}).toJson());
 }
 
-void installModel(const QString &id, bool on, bool kokoro = false)
+void installModel(const QString &id, bool on, bool small = false)
 {
     const QString dir = ai::modelDir(id);
     if (!on) {
         QDir(dir).removeRecursively();
         return;
     }
-    writeText(dir + (kokoro ? QStringLiteral("/kokoro.onnx") : QStringLiteral("/talker.gguf")), QByteArray(2000, 'm'));
-    writeText(dir + (kokoro ? QStringLiteral("/voices.npz") : QStringLiteral("/tok.gguf")), QByteArray(500, 't'));
+    writeText(dir + (small ? QStringLiteral("/model.safetensors") : QStringLiteral("/talker.gguf")), QByteArray(2000, 'm'));
+    writeText(dir + (small ? QStringLiteral("/voice-anna.safetensors") : QStringLiteral("/tok.gguf")), QByteArray(500, 't'));
     writeText(dir + QStringLiteral("/.checked"), "ok");
 }
 
@@ -628,10 +628,11 @@ void caseSJ09()
 {
     Ra r;
     const QJsonArray catalog{ttsEntry(kQwen, QStringLiteral("Qwen3-TTS 1.7B (8-bit)"), QStringLiteral("qwen3-tts"), 50),
-                             ttsEntry(QStringLiteral("kokoro-en"), QStringLiteral("Kokoro"), QStringLiteral("kokoro"), 50, {QStringLiteral("af_heart"), QStringLiteral("am_michael")})};
+                             ttsEntry(QStringLiteral("pocket-en"), QStringLiteral("Pocket TTS, English"), QStringLiteral("pocket-tts"), 50, {QStringLiteral("anna"), QStringLiteral("anna"), QStringLiteral("anna"), QStringLiteral("anna"), QStringLiteral("anna"), QStringLiteral("anna")})};
     if (!raStart(r, catalog, true, kBody))
         return;
-    installModel(QStringLiteral("kokoro-en"), true, true);
+    qputenv("QB_VOICE_ENGINE_LIB", (ctx().buildDir + QStringLiteral("/tests/fake-voice-engine/" QB_TEST_QBVOICE)).toUtf8());
+    installModel(QStringLiteral("pocket-en"), true, true);
     struct Look {
         QStringList engines, voices;
         bool emotion = false, lively = false, same = false, engineRow = false;
@@ -672,8 +673,8 @@ void caseSJ09()
         settle(300);
         return true;
     };
-    Look automatic, kokoro, qwen, back;
-    bool pickedKokoro = false, pickedQwen = false, pickedAuto = false;
+    Look automatic, small, qwen, back;
+    bool pickedSmall = false, pickedQwen = false, pickedAuto = false;
     step(QStringLiteral("File > Options > Read Aloud: the engine"));
     {
         ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
@@ -681,21 +682,21 @@ void caseSJ09()
             clickSection(d, QStringLiteral("Read Aloud"));
             automatic = look(d);
             shot(d, QStringLiteral("j09-automatic"));
-            pickedKokoro = chooseEngine(d, QStringLiteral("Kokoro"));
-            kokoro = look(d);
-            shot(d, QStringLiteral("j09-kokoro"));
+            pickedSmall = chooseEngine(d, QStringLiteral("Pocket TTS"));
+            small = look(d);
+            shot(d, QStringLiteral("j09-pocket"));
             pressOk(d);
         }, 100, waiter.alive);
         chooseByMenu(r.w, QStringLiteral("options"));
         settle(500);
     }
     check(automatic.engineRow && automatic.engines.size() == 3 && automatic.engines.value(0).startsWith(QLatin1String("Automatic")),
-          QStringLiteral("with a second engine in the catalog the page has the engine menu: Automatic, Qwen3-TTS, Kokoro"), automatic.engines.join(QLatin1String(", ")));
+          QStringLiteral("with a second engine in the catalog the page has the engine menu: Automatic, Qwen3-TTS, Pocket TTS"), automatic.engines.join(QLatin1String(", ")));
     check(automatic.emotion && automatic.lively && automatic.same, QStringLiteral("Automatic with Qwen3-TTS installed: emotion, expression, liveliness and the fixed seed are shown"));
     fact(QStringLiteral("S-J09 the reason line with Automatic"), automatic.reason);
-    check(pickedKokoro && !kokoro.emotion && !kokoro.lively && !kokoro.same, QStringLiteral("Kokoro chosen: emotion, expression, liveliness and the fixed seed are hidden"));
-    check(kokoro.voices.size() == 2, QStringLiteral("... and the voice list holds Kokoro's two voices"), kokoro.voices.join(QLatin1String(", ")));
-    check(Config::instance().get().engine == QLatin1String("kokoro"), QStringLiteral("OK keeps the choice Kokoro"), Config::instance().get().engine);
+    check(pickedSmall && !small.emotion && small.lively && small.same, QStringLiteral("Pocket TTS chosen: emotion and expression are hidden, the rest stays"));
+    check(small.voices.size() == voiceIds().size(), QStringLiteral("... and the voice list holds its six voices"), small.voices.join(QLatin1String(", ")));
+    check(Config::instance().get().engine == QLatin1String("pocket"), QStringLiteral("OK keeps the choice Pocket TTS"), Config::instance().get().engine);
     {
         ScopedWaiter waiter(OptionsDialog::staticMetaObject.className());
         withModal<OptionsDialog>(400, [&](OptionsDialog *d) {
@@ -709,7 +710,7 @@ void caseSJ09()
         chooseByMenu(r.w, QStringLiteral("options"));
         settle(500);
     }
-    check(!back.emotion && back.voices.size() == 2, QStringLiteral("opened again: still Kokoro with its controls"));
+    check(!back.emotion && back.lively, QStringLiteral("opened again: still Pocket TTS with its controls"));
     check(pickedQwen && qwen.emotion && qwen.lively && qwen.same && qwen.voices.size() == voiceIds().size(),
           QStringLiteral("Qwen3-TTS chosen: the controls and the six voices come back"), qwen.voices.join(QLatin1String(", ")));
     check(pickedAuto && Config::instance().get().engine == QLatin1String("auto"), QStringLiteral("Automatic chosen and kept"));
@@ -831,7 +832,7 @@ void caseSJ11()
         q.sync();
     }
     writeText(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/pocket-tts.gguf"), QByteArray(3000, 'p'));
-    writeText(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8")) + QStringLiteral("/talker.gguf"), QByteArray(1500, 'q'));
+    writeText(ai::modelDir(QStringLiteral("kokoro-en")) + QStringLiteral("/kokoro.onnx"), QByteArray(1500, 'q')); // (0.102.0: Kokoro is gone)
     writeCatalog({ttsEntry(kQwen, QStringLiteral("Qwen3-TTS 1.7B (8-bit)"), QStringLiteral("qwen3-tts"), 50)});
     Config::forceAndroid(0);
     Config::instance().reload();
@@ -886,8 +887,8 @@ void caseSJ11()
         settle(500);
     }
     check(presetShown == QLatin1String("builtin:en:male2:action"), QStringLiteral("the page shows that voice chosen"), presetShown);
-    check(leftovers.contains(QLatin1String("pocket-tts")) && leftovers.contains(QLatin1String("qwen3-tts-0.6b")),
-          QStringLiteral("the download window lists the files of Pocket TTS and the smaller Qwen3-TTS for removal"), leftovers);
+    check(leftovers.contains(QLatin1String("pocket-tts")) && leftovers.contains(QLatin1String("kokoro-en")),
+          QStringLiteral("the download window lists the files of the old Pocket TTS and Kokoro for removal"), leftovers);
     step(QStringLiteral("another Qwen3-TTS size of 0.99.0"));
     {
         QSettings q;
@@ -938,7 +939,7 @@ void caseSG05()
     writeText(stylesDir(QStringLiteral("en")) + QStringLiteral("/female1-e3x3.wav"), wav(24000, 2400));
     writeText(ai::modelsRoot() + QStringLiteral("/read-aloud-styles/en.new/female1-e1x1.wav"), wav(24000, 2400));
     writeText(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/pocket-tts.gguf"), QByteArray(3000, 'p'));
-    writeText(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8")) + QStringLiteral("/talker.gguf"), QByteArray(1500, 'q'));
+    writeText(ai::modelDir(QStringLiteral("kokoro-en")) + QStringLiteral("/kokoro.onnx"), QByteArray(1500, 'q')); // (0.102.0: Kokoro is gone)
     const QString voiceClip = voicesDir(QStringLiteral("en")) + QStringLiteral("/female1-neutral.wav");
     struct Seen {
         bool window = false, listed = false, noPacks = false, tooLarge = false, downloadOff = false, downloaded = false, askedNo = false, keptNo = false,
@@ -1034,17 +1035,17 @@ void caseSG05()
     check(s.downloaded, QStringLiteral("Download fetches a model (checked by its SHA-256)"), s.message);
     check(s.askedNo && s.keptNo && s.askText.contains(QLatin1String("Test Speech Model")), QStringLiteral("Remove asks first; No keeps the model"), s.askText);
     check(s.removed, QStringLiteral("Remove and Yes: the model is gone, its row says \"Not downloaded\""));
-    check(s.leftovers.contains(QLatin1String("pocket-tts")) && s.leftovers.contains(QLatin1String("qwen3-tts-0.6b")) && !s.leftovers.contains(QLatin1String("read-aloud")),
-          QStringLiteral("the files of removed models: Pocket TTS and the smaller Qwen3-TTS, never the voice or style packs"), s.leftovers);
+    check(s.leftovers.contains(QLatin1String("pocket-tts")) && s.leftovers.contains(QLatin1String("kokoro-en")) && !s.leftovers.contains(QLatin1String("read-aloud")),
+          QStringLiteral("the files of removed models: the old Pocket TTS and Kokoro, never the voice or style packs"), s.leftovers);
     check(s.leftoverAsked && s.leftoversGone, QStringLiteral("Remove These Files asks (No is the default); Yes removes them"));
     check(QFileInfo::exists(voiceClip) && QFileInfo::exists(stylesDir(QStringLiteral("en")) + QStringLiteral("/female1-e3x3.wav")),
           QStringLiteral("the voice and style packs are still there"));
     check(!QFileInfo::exists(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/pocket-tts.gguf"))
-              && !QFileInfo::exists(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8")) + QStringLiteral("/talker.gguf")),
+              && !QFileInfo::exists(ai::modelDir(QStringLiteral("kokoro-en")) + QStringLiteral("/kokoro.onnx")),
           QStringLiteral("the files of the removed models are gone"));
     fact(QStringLiteral("S-G05 the folders of the removed models after the removal"),
-         QStringLiteral("pocket-tts-en %1, qwen3-tts-0.6b-q8 %2").arg(QFileInfo::exists(ai::modelDir(QStringLiteral("pocket-tts-en"))) ? QStringLiteral("stays") : QStringLiteral("gone"),
-                                                                    QFileInfo::exists(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8"))) ? QStringLiteral("stays") : QStringLiteral("gone")));
+         QStringLiteral("pocket-tts-en %1, kokoro-en %2").arg(QFileInfo::exists(ai::modelDir(QStringLiteral("pocket-tts-en"))) ? QStringLiteral("stays") : QStringLiteral("gone"),
+                                                                    QFileInfo::exists(ai::modelDir(QStringLiteral("kokoro-en"))) ? QStringLiteral("stays") : QStringLiteral("gone")));
     qunsetenv("QB_AI_MODEL_SOURCE");
     finishProject(r.w);
 }

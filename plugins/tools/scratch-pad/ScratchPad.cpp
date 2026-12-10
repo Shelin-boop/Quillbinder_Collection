@@ -500,7 +500,18 @@ void ScratchPadWindow::load(const QString &file)
     m_edit->setAcceptRichText(m_rich);
     if (!file.isEmpty()) {
         QFile f(file);
-        if (f.open(QIODevice::ReadOnly)) {
+        const bool opened = f.open(QIODevice::ReadOnly);
+        if (!opened && f.exists()) {
+            // 1.5.1: a note that cannot be read now is not shown as an empty one (what was typed then would replace it)
+            m_status->setText(tr("The note could not be read: %1").arg(f.errorString()));
+            m_file.clear();
+            m_title->setText(QString());
+            m_edit->document()->setModified(false);
+            m_loading = false;
+            updateUi();
+            return;
+        }
+        if (opened) {
             const QString text = QString::fromUtf8(f.readAll());
             if (m_rich) {
                 m_edit->document()->setBaseUrl(QUrl::fromLocalFile(m_folder + QLatin1Char('/')));

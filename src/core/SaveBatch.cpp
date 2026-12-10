@@ -60,9 +60,11 @@ QByteArray shaOfFile(const QString &path, bool *exists = nullptr)
 QByteArray shaOf(const QByteArray &data) { return QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex(); }
 
 // the folder's entry of a renamed or new file reaches the disk (POSIX: the rename itself is in the folder).
-// 0.93.0: the result is told. "This file system cannot sync" (EINVAL, ENOTSUP, EOPNOTSUPP, ENOSYS: as for files) and a
-// folder that cannot be opened for reading are no error; any other error of the sync (EIO and the like) is: the drive
-// reported it. `number` gets the error number then.
+// 0.93.0: the result is told. "This file system cannot sync" (EINVAL, ENOTSUP, EOPNOTSUPP, ENOSYS: as for files) is no
+// error; any other error of the sync (EIO and the like) is: the drive reported it. `number` gets the error number then.
+// 0.102.0 (item 187): a folder that cannot be opened (gone, no permission, too many open files) is an error too, and
+// so are EBADF, EACCES and EPERM: nothing says then that the files are safe. A drive that answers a folder's sync with
+// one of them already when the project opens is remembered as one that cannot sync folders (probeFolderSync).
 QSet<quint64> g_noFolderSync;  // devices whose folders cannot be synced (probeFolderSync)
 QMutex g_noFolderSyncLock;     // read by a backup's worker thread (syncDir), written by a project that opens meanwhile
 QSet<QString> g_unsynced;      // folders whose checked sync failed and has not worked since
@@ -72,15 +74,23 @@ std::function<void()> g_writeHold; // (for the checks) Batch::setWriteHold
 // Why "cannot sync" counts as success and a real error does not: docs/design-decisions.md, entry 2.
 bool cannotSync(int e)
 {
-    return e == EINVAL || e == ENOTSUP || e == EOPNOTSUPP || e == ENOSYS || e == EBADF || e == EACCES || e == EPERM;
+    return e == EINVAL || e == ENOTSUP || e == EOPNOTSUPP || e == ENOSYS;
 }
 
-bool syncFolder(const QString &dir, int *number = nullptr)
+bool syncFolder(const QString &dir, int *number = nullptr, bool *notOpened = nullptr)
 {
 #ifdef Q_OS_UNIX
     const int fd = ::open(QFile::encodeName(dir).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
-    if (fd < 0)
-        return true;
+    if (fd < 0) {
+        const int e = errno;
+        if (cannotSync(e))
+            return true;
+        if (number)
+            *number = e;
+        if (notOpened)
+            *notOpened = true;
+        return false;
+    }
     struct stat st;
     bool noSync = false;
     if (::fstat(fd, &st) == 0) {
@@ -108,8 +118,21 @@ bool syncFolder(const QString &dir, int *number = nullptr)
 #else
     Q_UNUSED(dir);
     Q_UNUSED(number);
+    Q_UNUSED(notOpened);
     return true;
 #endif
+}
+
+// a folder whose sync failed before and that is gone since (its document was deleted): the nearest folder that is there
+QString nearestFolder(QString dir)
+{
+    while (!dir.isEmpty() && !QFileInfo(dir).isDir()) {
+        const QString up = QFileInfo(dir).absolutePath();
+        if (up == dir)
+            break;
+        dir = up;
+    }
+    return dir;
 }
 
 // `source` (0.100.0, AU-25): when not empty, the content is copied from that file in pieces instead of taken from `data`
@@ -234,8 +257,11 @@ bool probeFolderSync(const QString &folder)
 {
 #ifdef Q_OS_UNIX
     int number = 0;
-    if (syncFolder(folder, &number))
+    bool notOpened = false;
+    if (syncFolder(folder, &number, &notOpened))
         return true;
+    if (notOpened)
+        return false; // (item 187) that says nothing about what the drive can do
     struct stat st;
     if (::stat(QFile::encodeName(folder).constData(), &st) == 0) {
         QMutexLocker lock(&g_noFolderSyncLock);
@@ -590,9 +616,17 @@ void Batch::writeFiles()
     const QString root = QDir::cleanPath(QFileInfo(m_folder).absoluteFilePath());
     {
         QMutexLocker lock(&g_unsyncedLock);
-        for (const QString &d : std::as_const(g_unsynced))
-            if (QDir::cleanPath(d) == root || QDir::cleanPath(d).startsWith(root + QLatin1Char('/')))
+        const QSet<QString> before = g_unsynced;
+        for (const QString &d : before) {
+            if (!(QDir::cleanPath(d) == root || QDir::cleanPath(d).startsWith(root + QLatin1Char('/'))))
+                continue;
+            if (QFileInfo(d).isDir()) {
                 toSync.insert(d);
+                continue;
+            }
+            g_unsynced.remove(d); // the folder is gone: the folder above holds that
+            toSync.insert(nearestFolder(d));
+        }
     }
     int syncNumber = 0;
     QString syncedFolder;
@@ -1001,7 +1035,7 @@ Recovery recover(const QString &folder, const QString &journal, const QString &s
                 if (!(QDir::cleanPath(d) == rootDir || QDir::cleanPath(d).startsWith(rootDir + QLatin1Char('/'))))
                     continue;
                 int n = 0;
-                if (syncFolder(d, &n)) {
+                if (syncFolder(nearestFolder(d), &n)) {
                     QMutexLocker lock(&g_unsyncedLock);
                     g_unsynced.remove(d);
                 } else {

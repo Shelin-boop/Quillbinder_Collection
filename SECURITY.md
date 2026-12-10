@@ -30,10 +30,8 @@ What helps in a report:
   download yourself: the user manual, section 17).
 - A project, an imported file, a web page or a package that makes Quillbinder run code, or read or write
   files outside the folders it works in.
-- Anything that sends data from the computer without the writer starting it. Quillbinder contacts the
-  internet for one thing only: to look for updates. It fetches one small file, sends nothing about you, and
-  you can switch it off in the Help menu (the user manual, section 1, "Privacy: what leaves your computer",
-  and section 17, "Checking for updates").
+- Anything that sends data from the computer without the writer starting it or switching it on (the table
+  "What can go online" below is the whole list).
 - A way to make the check for updates offer or install something the project did not release: the list it
   reads counts only with the release key's signature, and every download is checked against that list.
 - A fault in the release workflows (`.github/workflows`) that could let someone else's code reach a
@@ -46,6 +44,21 @@ An unsigned add-on is not a security problem either: Quillbinder installs one on
 add-on is a program that can do what any program on the computer can do. Install only add-ons whose source
 you trust.
 
+## What can go online
+
+By itself, Quillbinder contacts the internet for one thing only: the check for updates. Everything else
+happens only when the writer starts it or has switched it on. There are no usage statistics, and crash
+reports stay on the computer. As with every connection, the other side sees the computer's internet address.
+
+| What | When | What is sent | To whom |
+|---|---|---|---|
+| The check for updates | at a start, at most once a day, unless switched off (Help menu); or on **Check for Updates Now** | the program's name | the project's page on GitHub |
+| An update, an add-on, a dictionary, an engine or a language model | when the writer presses its download button | the program's (or add-on's) name, for some its version | the project's releases on GitHub; the speech model: Hugging Face |
+| **File > Import > Web Page** | when the writer imports a page | a common browser's name and the system's languages | the site of that page and of its pictures |
+| A link the writer clicks | when it is clicked | what the writer's own browser sends | the site, in that browser |
+| Live Sync in the local network | while Live Sync is on (off at first) | an announcement with an id that changes every hour; the shared projects, encrypted | the paired devices in the same network, nobody outside it |
+| Live Sync over the internet | while that is on as well (off at first) | to the sync server: the device's connection key, its addresses, the server's secret; to the invited devices directly, encrypted: the shared projects | the sync server the writer chose (never any project data) and the devices the writer let in |
+
 ## Third-party parts
 
 The third-party parts Quillbinder ships (Qt and the libraries inside it, FFmpeg, OpenSSL, the add-ons' libraries,
@@ -56,7 +69,7 @@ rated High or Critical for a version Quillbinder ships becomes an issue with the
 
 Only the newest published version of each system: Linux (beta), Windows (experimental) and Android
 (experimental). They are listed on the [download page](https://shelin-boop.github.io/Quillbinder_Collection/).
-Quillbinder is rc1 software, the first release candidate for 1.0.0.
+Quillbinder is rc2 software, the second release candidate for 1.0.0.
 
 ## Choices that look like faults
 

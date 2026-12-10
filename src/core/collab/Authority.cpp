@@ -932,6 +932,16 @@ bool Authority::adopt(const QList<Proof> &chain, const ChainResult &r, const QSt
     return true;
 }
 
+int Authority::keepOwnAfter(qint64 seq)
+{
+    QString err;
+    const int made = makeSplitDrafts(m_drafts, m_cfg.folder, m_cfg.project, selfId(), m_cfg.backend->authoredCommits(seq, m_rec.epoch + 1), m_rec.epoch, seq,
+                                     QStringLiteral("split"), m_cfg.clock ? m_cfg.clock->wallMs() : 0, &err);
+    if (made < 0)
+        emit failed(err);
+    return made;
+}
+
 bool Authority::publishMembership(QList<Member> members, QString *error)
 {
     auto fail = [&](const QString &w) {

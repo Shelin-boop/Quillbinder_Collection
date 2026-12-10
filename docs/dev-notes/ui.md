@@ -34,7 +34,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **Download rules** (`AiDownloads::nextPiece`): only status 200 / 206 write bytes (`m_badStatus` drops the body of anything else); a kept `.part` is bound to its file by `<file>.part.for` (the file's SHA-256);
   a failing piece shortens the `.part` to its own `fileOffset`; hashing of kept data calls `breathe()` (`processEvents` without user input every 4 MiB); the engine package goes into a `QTemporaryDir` (`m_engineDir`), opened `NewOnly`.
 - **Memory text**: `ai::fitsOnACard()` asks `ModelMemory` for the cards the engine reported (known after the engine was loaded once).
-- **Engine choice on the page**: `AiModelForm::setAutomaticEngine(true)` adds the first entry "Automatic" to the form's engine menu (`engineChosen(key)`, `setEngineChoice`); the page maps the key to `Settings::engine`, shows `chooseEngine().text` in `raEngineReason`, and `showEngine()` hides what `controlsFor(kokoro)` says is missing and fills the voice list from `controls.voices`. `Controller` shows the reason when Automatic picks Kokoro and on `Session::engineChanged`.
+- **Engine choice on the page**: `AiModelForm::setAutomaticEngine(true)` adds the first entry "Automatic" to the form's engine menu (`engineChosen(key)`, `setEngineChoice`); the page maps the key to `Settings::engine`, shows `chooseEngine().text` in `raEngineReason`, and `showEngine()` hides what `controlsFor(small)` (the small voices; Kokoro before 0.102.0) says is missing and fills the voice list from `controls.voices`. `Controller` shows the reason when Automatic picks a small voice and on `Session::engineChanged`.
 - **Read Aloud**: `resolveModel(.., onlyInstalled=true)` returns an installed model even when its memory is not free now; `fitOf` counts a loaded model as fitting;
   `audio::sanitize()` runs on every sentence the engine returns; the pronunciation list is limited in `normalized()` (`kMaxEntries`, `kMaxWord`, `kMaxSpoken`) and `Session::start` re-splits sentences longer than 600 characters after the respellings.
 
@@ -51,7 +51,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **The page's buttons act at once** on the presets (the Options window's Cancel does not undo them); the language, the preset chosen and the controls are kept by `apply()`.
   Changing the language chooses the same voice of the new language (`presets::counterpart`).
 - **The model part** is `AiEngineBar` + `AiModelForm` with `setLanguageRowAllowed(false)` (the page's own language list has the program's languages). The engine row of the form appears
-  by itself when the catalog has a second speech engine (package P9's Kokoro): that is the place for the engine choice; the page has no other engine setting.
+  by itself when the catalog has a second speech engine (Pocket TTS and Phonon since 0.102.0): that is the place for the engine choice; the page has no other engine setting.
 - **Pronunciation**: `PronunciationPage` keeps a copy of the open project's list (`look::project()`), `apply()` writes `Project::setPronunciations` and `Session::setPronunciations`;
   `Controller::start()` passes the project's list to the session at every start. `PronunciationDialog::play()` reads the respelling through `Session::shared()` with the list set empty for that call;
   without `modelUsable()` the button is struck through and the click opens `AiModelWindow::open({"tts"})`. The hints are `PronunciationDialog::hintFor(lang)`, one `tr()` text per language.

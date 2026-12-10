@@ -973,13 +973,50 @@ static void testGapsAndReplay()
     b->s->resync();
     check(waitFor([&] { return b->s->fullSyncCount() == 3 && b->s->state() == ClientSession::State::Ready && treeHash(b->folder) == treeHash(w.hostFolder); }),
           QStringLiteral("a copy by manifest fetches what differs and removes what the host does not have"));
+    // item 176 (0.102.0): the host's folder was set back (a backup, a sync program): its state is older than B's copy. Before, B took
+    // the host's next changes for old ones and passed them over
+    {
+        w.cut(*a);
+        w.cut(*b);
+        const QByteArray state8 = readFileBytes(w.hostFolder + "/livesync/state.json");
+        const QByteArray text8 = readFileBytes(w.hostFolder + "/content/docA/text.md");
+        w.link(*a);
+        waitFor([&] { return a->s->state() == ClientSession::State::Ready; });
+        w.link(*b);
+        waitFor([&] { return b->s->state() == ClientSession::State::Ready; });
+        commitText(*a, "docA", "version 9");
+        waitCommitted(*a, 9);
+        check(waitFor([&] { return b->s->seq() == 9; }), QStringLiteral("(B has commit 9)"));
+        qint64 asked = -1;
+        b->s->setHostOlderHandler([&](qint64 head) {
+            asked = head;
+            return true;
+        });
+        w.cut(*a);
+        w.cut(*b);
+        w.host->stop();
+        QFile::remove(w.hostFolder + QString("/livesync/log/%1.json").arg(9, 12, 10, QLatin1Char('0')));
+        writeBytes(w.hostFolder + "/livesync/state.json", state8);
+        writeBytes(w.hostFolder + "/content/docA/text.md", text8);
+        const Role ra = Role::Editor;
+        w.startHost();
+        w.host->setRole(a->device, ra);
+        w.host->setRole(b->device, ra);
+        check(w.host->seq() == 8, QStringLiteral("(the host is back at commit 8)"), QString::number(w.host->seq()));
+        w.link(*b);
+        check(waitFor([&] { return b->s->state() == ClientSession::State::Ready && b->s->seq() == 8; }) && asked == 8 && treeHash(b->folder) == treeHash(w.hostFolder),
+              QStringLiteral("a host whose state is older than the copy: the device's own changes are kept, then the copy is the host's again"),
+              QStringLiteral("seq %1, asked %2").arg(b->s->seq()).arg(asked));
+        w.link(*a);
+        waitFor([&] { return a->s->state() == ClientSession::State::Ready; });
+    }
     // a client that cannot reach the host keeps its request and sends it when it can
     w.cut(*a);
     const QString op = commitText(*a, "docB", "written offline");
     settle();
     check(!op.isEmpty() && a->s->outbox().pending().size() == 1 && w.host->seq() == 8, QStringLiteral("offline: the request waits in the outbox, nothing is sent"));
     w.link(*a);
-    check(waitCommitted(*a, 9) && w.host->seq() == 9 && hostText(w, "docB") == "written offline", QStringLiteral("when the link is back the outbox goes through by itself"));
+    check(waitCommitted(*a, 10) && w.host->seq() == 9 && hostText(w, "docB") == "written offline", QStringLiteral("when the link is back the outbox goes through by itself"));
 }
 
 // ---------------------------------------------------------------- 7. locks over the network

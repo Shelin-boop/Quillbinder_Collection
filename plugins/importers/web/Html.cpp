@@ -368,6 +368,9 @@ void Document::parse(const QString &h)
     static const QSet<QString> pScope = {QStringLiteral("button"), QStringLiteral("table"), QStringLiteral("td"),
                                          QStringLiteral("th"), QStringLiteral("caption"), QStringLiteral("html"),
                                          QStringLiteral("object"), QStringLiteral("marquee"), QStringLiteral("applet")};
+    // 1.2.1 (item 176): a page nested without end (a broken or a malicious one) ran the tree's functions, which call themselves, out
+    // of memory for their calls: what is deeper than this stays at this depth (a real page is below 100)
+    constexpr int kMaxDepth = 400;
     QVector<Node *> stack{m_root};
     int foreign = 0; // inside svg / math: "/>" closes
     auto top = [&]() { return stack.last(); };
@@ -588,13 +591,15 @@ void Document::parse(const QString &h)
         if (name == QLatin1String("svg") || name == QLatin1String("math")) {
             if (!selfClosing) {
                 ++foreign;
-                stack << el;
+                if (stack.size() < kMaxDepth)
+                    stack << el;
             }
             continue;
         }
         if (voids.contains(name) || (selfClosing && foreign > 0))
             continue;
-        stack << el;
+        if (stack.size() < kMaxDepth)
+            stack << el;
     }
     flush();
 }

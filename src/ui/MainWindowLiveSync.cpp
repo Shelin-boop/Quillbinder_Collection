@@ -14,6 +14,7 @@
 #include "core/collab/Service.h"
 #include "core/collab/net/DeviceIdentity.h"
 #include "core/SafeSave.h"
+#include "core/crypto/KeyStore.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/CompareDialog.h"
@@ -24,6 +25,7 @@
 #include "import/Compare.h"
 #include "import/CompareFiles.h"
 #include "ui/MainWindow.h"
+#include "ui/ProjectCryptoUi.h"
 #include "ui/NetStatusIcons.h"
 #include "ui/ToolHost.h"
 #include "ui/Corkboard.h"
@@ -73,6 +75,8 @@ collab::Service *MainWindow::liveSyncService() const
         return s;
     return ui::inProcessLiveSyncService();
 }
+
+bool MainWindow::waitsForLiveSync(const QString &projectFile) const { return ui::liveSyncStarting() && liveSyncShared(projectFile); }
 
 bool MainWindow::liveSyncShared(const QString &projectFile) const
 {
@@ -188,14 +192,13 @@ void MainWindow::liveSyncAdopted()
     liveSyncNetIcons();
 }
 
-// 1.0 (card N4): the status icons of the first editor: this program's Live Sync, or, for a window whose project is served by the
-// service of another program process of this device, the service's W_NET messages
+// 1.0 (card N4): the window's status icons: this program's Live Sync, or, for a window whose project is served by the service
+// of another program process of this device, the service's W_NET messages
 void MainWindow::liveSyncNetIcons()
 {
-    if (!m_panes[0])
+    NetStatusIcons *n = m_liveSyncUi ? m_liveSyncUi->netIcons() : nullptr;
+    if (!n)
         return;
-    NetStatusIcons *n = m_panes[0]->netIcons();
-    m_panes[0]->setNetIconsShown(true);
     collab::ServiceClient *c = m_liveSync ? m_liveSync->client() : nullptr;
     if (c && !liveSyncService()) {
         n->setSource([c] { return livesync::netStateFromJson(c->netState()); });
@@ -206,19 +209,25 @@ void MainWindow::liveSyncNetIcons()
     n->setProjectUuid(c ? c->uuid() : QString());
 }
 
-void MainWindow::liveSyncEnd()
+void MainWindow::liveSyncEnd() { liveSyncDetach(); }
+
+// Live Sync lets go of this window's project: what was captured is handed over, the locks are given up. The result holds the
+// window's connection and its follower, which the project still points at: it must live as long as the project does (item 176: it was
+// deleted before, and what the closing project asked its follower read freed memory).
+std::unique_ptr<QObject> MainWindow::liveSyncDetach()
 {
     if (m_liveSyncUi)
         m_liveSyncUi->setProject(nullptr);
-    if (m_panes[0]) { // (the icons let go of the window's link to the service first)
-        m_panes[0]->netIcons()->setSource(nullptr);
-        m_panes[0]->netIcons()->setProjectUuid(QString());
+    if (NetStatusIcons *n = m_liveSyncUi ? m_liveSyncUi->netIcons() : nullptr) { // (the icons let go of the window's link to the service first)
+        n->setSource(nullptr);
+        n->setProjectUuid(QString());
     }
     if (!m_liveSync)
-        return;
+        return nullptr;
     m_liveSync->end();
-    delete m_liveSync;
+    std::unique_ptr<QObject> live(m_liveSync);
     m_liveSync = nullptr;
+    return live;
 }
 
 // ---------------------------------------------------------------- the glue
@@ -551,6 +560,9 @@ void LiveSyncGlue::onEvent(qint64, const QString &, const QString &, bool own, c
 namespace qb {
 namespace ui {
 
+static bool g_starting = false;
+bool liveSyncStarting() { return g_starting; }
+
 // the program's control of Live Sync: made once, with a service of its own that starts when Live Sync is on in the settings
 livesync::LiveSyncControl *programLiveSyncControl()
 {
@@ -558,8 +570,10 @@ livesync::LiveSyncControl *programLiveSyncControl()
     if (!control && !livesync::hasLiveSyncControl()) {
         control = new livesync::ServiceControl(nullptr, qApp);
         livesync::setLiveSyncControl(control);
+        g_starting = true; // (the key store may ask for its password below, and the event loop runs meanwhile)
+        crypto::KeyStore::setWaitHandler(waitForKeyStore); // (as long as the writer needs for it)
         // 0.99.0 (AU-16): the wallet's and the keys' passphrase questions work before the service starts (it needs the device's key)
-        if (livesync::prefEnabled()) {
+        if (livesync::prefEnabled() || livesync::prefTryAgain()) {
             livesync::installWalletDialogs();
             livesync::unlockSharedProjects(collab::net::DeviceIdentity::standardDir());
         }
@@ -569,6 +583,7 @@ livesync::LiveSyncControl *programLiveSyncControl()
                 livesync::showWanHelp(QApplication::activeWindow(), device);
         });
         control->startIfEnabled();
+        g_starting = false;
     }
     return control;
 }
@@ -582,7 +597,7 @@ void MainWindow::liveSyncInstallUi()
     ui::programLiveSyncControl();
     m_liveSyncService = ui::inProcessLiveSyncService();
     m_liveSyncUi = new livesync::LiveSyncUi(this);
-    m_liveSyncUi->installToolbarButton(m_toolbar);
+    m_liveSyncUi->attachFooter(m_binder, m_panes[0]);
     m_liveSyncUi->installInspectorTab(m_inspector);
     m_liveSyncUi->attachBinder(m_binder);
     if (auto *lay = qobject_cast<QVBoxLayout *>(m_editorArea->layout()))

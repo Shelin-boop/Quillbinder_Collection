@@ -4,6 +4,7 @@
 // the settings have an off switch and a delete. No learning itself happens in this part: a later part reads these files.
 #include <QImage>
 #include <QString>
+#include <QStringList>
 
 namespace qb {
 namespace handwriting {
@@ -21,7 +22,8 @@ public:
     // 0.100.0 (AU-06): at most this many lines are kept; the oldest are dropped when a new one comes (a few thousand lines,
     // some hundred MB at most)
     static constexpr int kMaxLines = 3000;
-    static int removeAll();   // returns the number of lines deleted
+    // Returns the number of lines deleted (the picture and the text both gone); `left`: the files that could not be deleted.
+    static int removeAll(QStringList *left = nullptr);
 };
 
 } // namespace handwriting

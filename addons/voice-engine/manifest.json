@@ -1,0 +1,15 @@
+{
+  "id": "voice-engine",
+  "name": "Small Voices Engine",
+  "version": "1.0",
+  "description": "The engine of the small reading voices of Read Aloud, Pocket TTS and Phonon, which read on the processor alone, without a graphics card. It comes with the first small voice you download on the settings page of Read Aloud and is loaded only while such a voice reads. It holds no voices: they are downloaded on that page. Nothing is sent anywhere.",
+  "author": "Quillbinder",
+  "minApp": "0.102.0",
+  "whatsNew": [
+    "The first version"
+  ],
+  "details": [
+    "libqbvoice, Quillbinder's own library over the open source program code of Gradium (Phonon) and Kyutai (Pocket TTS), written in Rust; the program itself links none of it. The package holds it twice: for processors with AVX2 and for older ones.",
+    "The sound and the pitch of the reading come from the AI Engine package, which Read Aloud needs as well."
+  ]
+}

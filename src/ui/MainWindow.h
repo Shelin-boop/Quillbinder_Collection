@@ -87,6 +87,7 @@ public:
     ~MainWindow() override;
 
     bool openProject(const QString &path);
+    bool waitsForLiveSync(const QString &projectFile) const; // (0.102.0) a shared project, and Live Sync is being started just now
     // a .scriv folder or its .scrivx (MainWindowFormat.cpp)
     bool openScrivenerProject(const QString &path);
     static QString projectFileFilter();
@@ -599,6 +600,7 @@ private:
     bool liveSyncConfirmClose(); // the last window of a hosted project with devices online, hosting not kept: asks first
     void liveSyncDraftAction(livesync::DraftAction *action); // Compare, Keep as Copy, Take Over of a recovery draft
     void liveSyncEnd();
+    std::unique_ptr<QObject> liveSyncDetach();
     void liveSyncNetIcons(); // (1.0, card N4) the first editor's status icons follow this window's project
     BinderPanel *m_binder = nullptr;
     Inspector *m_inspector = nullptr;

@@ -188,17 +188,42 @@ void ProjectReplaceDialog::updateButtons()
     m_replaceButton->setEnabled(ok);
 }
 
+// what a replacement or a conversion left out, and whether it was stopped (for both windows)
+static QString leftOut(const ReplaceResult &r)
+{
+    QString s;
+    // 0.81.1 (audit of 0.81.0, F-01): documents left out because their file cannot be read are named
+    if (!r.skipped.isEmpty())
+        s += QLatin1Char('\n') + ProjectReplaceDialog::tr("Left as they are, because their file cannot be read "
+                                       "(such a file is never written over): %1.")
+                                        .arg(r.skipped.join(QLatin1String(", ")));
+    // item 186: no text is changed without the snapshot that was promised
+    if (!r.noSnapshot.isEmpty()) {
+        s += QLatin1Char('\n') + ProjectReplaceDialog::tr("Left as they are, because their snapshot could not be taken: %1.")
+                                        .arg(r.noSnapshot.join(QLatin1String(", ")));
+        if (!r.snapshotError.isEmpty())
+            s += QLatin1Char(' ') + ProjectReplaceDialog::tr("The reason: %1").arg(r.snapshotError);
+    }
+    return s;
+}
+
+// item 188: a run that was stopped says so, with how far it came
+static QString stoppedText(const ReplaceResult &r, bool done)
+{
+    if (!r.stopped)
+        return QString();
+    const QString s = ProjectReplaceDialog::tr("Stopped after %1 of %2 documents.").arg(r.looked).arg(r.all);
+    return (done ? s + QLatin1Char(' ') + ProjectReplaceDialog::tr("The documents after that are unchanged.") : s) + QLatin1Char('\n');
+}
+
 QString ProjectReplaceDialog::describe(const ReplaceResult &r, bool done)
 {
-    // 0.81.1 (audit of 0.81.0, F-01): documents left out because their file cannot be read are named
-    const QString skipped = r.skipped.isEmpty() ? QString()
-                                                : QLatin1Char('\n') + tr("Left as they are, because their file cannot be read "
-                                                                         "(such a file is never written over): %1.")
-                                                                          .arg(r.skipped.join(QLatin1String(", ")));
+    const QString skipped = leftOut(r);
+    const QString stopped = stoppedText(r, done);
     if (!r.error.isEmpty() && r.total() == 0)
-        return r.error + skipped;
+        return stopped + r.error + skipped;
     if (r.total() == 0)
-        return tr("Nothing found.") + skipped;
+        return stopped + (done && (r.stopped || !r.noSnapshot.isEmpty()) ? tr("Nothing was replaced.") : tr("Nothing found.")) + skipped;
     QStringList parts;
     auto add = [&parts](int n, const QString &where) {
         if (n > 0)
@@ -217,7 +242,7 @@ QString ProjectReplaceDialog::describe(const ReplaceResult &r, bool done)
         s += QLatin1Char(' ') + tr("Snapshots taken: %1.").arg(r.snapshots);
     if (!r.error.isEmpty())
         s += QLatin1Char('\n') + r.error;
-    return s + skipped;
+    return stopped + s + skipped;
 }
 
 QString ProjectReplaceDialog::resultText() const { return m_result->text(); }
@@ -419,16 +444,14 @@ void ConvertQuotesDialog::updateButtons()
 
 static QString describeQuotes(const ReplaceResult &r, bool done)
 {
-    // 0.81.1 (audit of 0.81.0, F-01): documents left out because their file cannot be read are named
-    const QString skipped = r.skipped.isEmpty() ? QString()
-                                                : QLatin1Char('\n') + ConvertQuotesDialog::tr("Left as they are, because their file "
-                                                                                              "cannot be read (such a file is never "
-                                                                                              "written over): %1.")
-                                                                          .arg(r.skipped.join(QLatin1String(", ")));
+    const QString skipped = leftOut(r);
+    const QString stopped = stoppedText(r, done);
     if (!r.error.isEmpty() && r.total() == 0)
-        return r.error + skipped;
+        return stopped + r.error + skipped;
     if (r.total() == 0)
-        return ConvertQuotesDialog::tr("No quote marks to convert.") + skipped;
+        return stopped + (done && (r.stopped || !r.noSnapshot.isEmpty()) ? ConvertQuotesDialog::tr("Nothing was converted.")
+                                                                        : ConvertQuotesDialog::tr("No quote marks to convert."))
+               + skipped;
     QStringList parts;
     auto add = [&parts](int n, const QString &where) {
         if (n > 0)
@@ -448,7 +471,7 @@ static QString describeQuotes(const ReplaceResult &r, bool done)
         s += QLatin1Char(' ') + ConvertQuotesDialog::tr("Snapshots taken: %1.").arg(r.snapshots);
     if (!r.error.isEmpty())
         s += QLatin1Char('\n') + r.error;
-    return s + skipped;
+    return stopped + s + skipped;
 }
 
 QString ConvertQuotesDialog::resultText() const { return m_result->text(); }

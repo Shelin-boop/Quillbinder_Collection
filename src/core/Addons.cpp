@@ -160,11 +160,16 @@ QStringList summarize(const QList<FileEntry> &files)
     return out;
 }
 
-QJsonObject readAddonState()
+QJsonObject readAddonState(bool *unreadable = nullptr)
 {
     QFile f(addonsRoot() + QLatin1String("/state.json"));
-    if (!f.open(QIODevice::ReadOnly))
+    if (unreadable)
+        *unreadable = false;
+    if (!f.open(QIODevice::ReadOnly)) {
+        if (unreadable)
+            *unreadable = f.exists();
         return {};
+    }
     return QJsonDocument::fromJson(f.readAll()).object();
 }
 
@@ -1316,7 +1321,13 @@ bool setEnabled(const QString &id, bool on, QString *error)
         off.remove(id);
     else
         off.insert(id);
-    QJsonObject st = readAddonState();
+    bool unreadable = false;
+    QJsonObject st = readAddonState(&unreadable);
+    if (unreadable) { // (item 176: not written over without having read it)
+        if (error)
+            *error = tr("Cannot read %1").arg(QDir::toNativeSeparators(addonsRoot() + QLatin1String("/state.json")));
+        return false;
+    }
     QStringList l = off.values();
     l.sort();
     st.insert(QStringLiteral("disabled"), QJsonArray::fromStringList(l));

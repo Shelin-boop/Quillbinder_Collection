@@ -36,8 +36,8 @@ QString engineLabel(const QString &key)
         return AiModelForm::tr("Pocket TTS");
     if (key == QLatin1String("qwen3-tts"))
         return AiModelForm::tr("Qwen3-TTS");
-    if (key == QLatin1String("kokoro"))
-        return AiModelForm::tr("Kokoro");
+    if (key == QLatin1String("phonon"))
+        return AiModelForm::tr("Phonon");
     if (key == QLatin1String("onnx"))
         return AiModelForm::tr("Line model (ONNX)");
     if (key == QLatin1String("kind:wordlist"))
@@ -85,6 +85,9 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
     makeRow(tr("Engine:"), "aiFormEngine", &m_engine, &m_engineRow);
     makeRow(tr("Language:"), "aiFormLanguage", &m_language, &m_languageRow);
     makeRow(tr("Size:"), "aiFormSize", &m_size, &m_sizeRow);
+#ifndef Q_OS_ANDROID
+    m_size->setMinimumContentsLength(34); // ("Pocket TTS, English, 244 MB, not downloaded" was cut after the language)
+#endif
     auto *bottom = new QHBoxLayout;
     m_state = new QLabel(this);
     m_state->setObjectName(QStringLiteral("aiFormState"));
@@ -112,8 +115,11 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
         chosen();
     });
     connect(m_size, &QComboBox::activated, this, [this] {
-        if (!m_filling)
-            chosen();
+        if (m_filling)
+            return;
+        if (!model().isEmpty())
+            emit sizeChosen(model());
+        chosen();
     });
     connect(m_all, &QPushButton::clicked, this, [this] { AiModelWindow::open({}, this, model()); });
     connect(&AiDownloads::instance(), &AiDownloads::changed, this, &AiModelForm::refresh);

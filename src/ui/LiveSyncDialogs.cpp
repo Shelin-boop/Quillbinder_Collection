@@ -9,6 +9,7 @@
 #include <QClipboard>
 #include <QDateTime>
 #include <QGroupBox>
+#include <QHideEvent>
 #include <QLineEdit>
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -185,12 +186,20 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
     setWindowTitle(tr("Pair a Device"));
     nonModal(this);
     auto *v = new QVBoxLayout(this);
-    auto *intro = new QLabel(tr("To pair two devices, open the pairing window on one of them (it stays open for two minutes), then pick "
-                                "that device here on the other. Both show the same six digits: compare them and confirm."),
+    auto *intro = new QLabel(tr("Open this window on both devices, in the same network: each then shows in the other's list. Pick the other "
+                                "device on one of them. Both show the same six digits: compare them and confirm."),
                              this);
     intro->setWordWrap(true);
     hintlabel::style(intro);
     v->addWidget(intro);
+    // item 180: over the internet the invitation is the way
+    auto *far = new QLabel(tr("A device in another network needs no pairing here: share the project, then choose Invite over the Internet... in "
+                              "the menu of the Live Sync button under the binder."),
+                           this);
+    far->setObjectName(QStringLiteral("pairFar"));
+    far->setWordWrap(true);
+    hintlabel::style(far);
+    v->addWidget(far);
     m_state = new QLabel(this);
     m_state->setObjectName(QStringLiteral("pairState"));
     m_state->setWordWrap(true);
@@ -201,8 +210,15 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
     m_list->setAccessibleName(tr("Devices with an open pairing window"));
     m_list->setMinimumHeight(90);
     v->addWidget(m_list);
+    // item 179: what to do when nothing is found after some seconds
+    m_hint = new QLabel(this);
+    m_hint->setObjectName(QStringLiteral("pairHint"));
+    m_hint->setWordWrap(true);
+    m_hint->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_hint->hide();
+    v->addWidget(m_hint);
     auto *row = new QHBoxLayout;
-    m_openWindow = new QPushButton(tr("Open the Pairing Window on This Device"), this);
+    m_openWindow = new QPushButton(tr("Let This Device Be Found"), this);
     m_openWindow->setObjectName(QStringLiteral("pairOpenWindow"));
     m_pair = new QPushButton(tr("Pair With Selected Device"), this);
     m_pair->setObjectName(QStringLiteral("pairSelected"));
@@ -250,16 +266,20 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
 
     LiveSyncControl &c = liveSyncControl();
     connect(m_openWindow, &QPushButton::clicked, this, [&c, this] {
-        if (c.pairingWindowOpen())
-            c.closePairingWindow();
-        else
+        m_renewals = 0;
+        m_answered = false;
+        m_findable = !c.pairingWindowOpen();
+        if (m_findable)
             c.openPairingWindow();
+        else
+            c.closePairingWindow();
         refreshState();
     });
     connect(m_pair, &QPushButton::clicked, this, [&c, this] {
         QListWidgetItem *it = m_list->currentItem();
         if (!it)
             return;
+        m_answered = false;
         c.pairWith(it->data(Qt::UserRole).toString());
         m_state->setText(tr("Waiting for the other device..."));
     });
@@ -284,6 +304,7 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
         c.answerPairing(false);
         m_codeBox->hide();
         m_codeShown = false;
+        m_findable = false; // (not found again by itself after codes that differed)
         m_state->setText(tr("Pairing stopped: the codes differ. Someone else may be between the devices; do not pair them."));
     });
     connect(close, &QPushButton::clicked, this, &QDialog::close);
@@ -293,10 +314,71 @@ PairingDialog::PairingDialog(QWidget *parent) : QDialog(parent)
     connect(&c, &LiveSyncControl::pairingFinished, this, &PairingDialog::finished);
     m_timer = new QTimer(this);
     m_timer->setInterval(1000);
-    connect(m_timer, &QTimer::timeout, this, &PairingDialog::refreshList);
+    connect(m_timer, &QTimer::timeout, this, &PairingDialog::tick);
     m_timer->start();
+    m_shown.start();
     refreshList();
     refreshState();
+    // item 179: the window itself makes this device findable (before, a button had to be pressed for it, and with the window
+    // open on both devices neither found the other); not when it opens to show a code
+    QTimer::singleShot(0, this, [this] {
+        if (!m_codeShown && !m_answered) {
+            m_findable = true;
+            renewWindow();
+        }
+    });
+}
+
+// The pairing window of the service closes after two minutes (and opens five times in ten minutes at most): while this window
+// is open it is opened again, four times; after that the writer's button does it.
+void PairingDialog::renewWindow()
+{
+    LiveSyncControl &c = liveSyncControl();
+    if (!m_findable || m_codeShown || !isVisible() || !c.enabled() || c.pairingWindowOpen())
+        return;
+    if (m_renewals >= 4) {
+        m_findable = false;
+        refreshState();
+        return;
+    }
+    ++m_renewals;
+    c.openPairingWindow();
+    refreshState();
+}
+
+void PairingDialog::tick()
+{
+    refreshList();
+    renewWindow();
+    refreshHint();
+}
+
+void PairingDialog::refreshHint()
+{
+    LiveSyncControl &c = liveSyncControl();
+    const bool nothing = c.enabled() && !m_codeShown && !m_answered && m_list->count() == 0 && m_shown.elapsed() > 8000;
+    if (nothing) {
+        QStringList at;
+        const QStringList own = c.addresses();
+        for (const QString &a : own)
+            at << QStringLiteral("%1:%2").arg(a).arg(c.port());
+        QString t = tr("Nothing found yet. Is this window open on the other device too, and are both in the same network? A guest network, and "
+                       "some routers, keep their devices apart.");
+        if (!at.isEmpty())
+            t += QLatin1Char(' ') + tr("You can also press Connect by Address... on the other device and type this device's address: %1").arg(at.mid(0, 3).join(tr(" or ")));
+        m_hint->setText(t);
+    }
+    if (m_hint->isHidden() == nothing) {
+        m_hint->setVisible(nothing);
+        adjustSize();
+    }
+}
+
+void PairingDialog::hideEvent(QHideEvent *e)
+{
+    QDialog::hideEvent(e);
+    if (!e->spontaneous() && !isVisible() && m_findable && !m_codeShown && liveSyncControl().pairingWindowOpen())
+        liveSyncControl().closePairingWindow(); // (this device is findable only while its window is open)
 }
 
 PairingDialog::~PairingDialog()
@@ -332,25 +414,27 @@ void PairingDialog::refreshList()
 void PairingDialog::refreshState()
 {
     LiveSyncControl &c = liveSyncControl();
-    m_openWindow->setText(c.pairingWindowOpen() ? tr("Close the Pairing Window") : tr("Open the Pairing Window on This Device"));
+    m_openWindow->setText(c.pairingWindowOpen() ? tr("Stop Being Found") : tr("Let This Device Be Found"));
     m_pair->setEnabled(c.enabled() && m_list->currentItem() != nullptr && !m_codeShown);
     m_address->setEnabled(c.enabled() && !m_codeShown);
     m_openWindow->setEnabled(c.enabled() && !m_codeShown);
-    if (m_codeShown)
+    if (m_codeShown || m_answered) // (the result of a pairing stays to be read)
         return;
     if (!c.enabled())
         m_state->setText(tr("Live Sync is off. Turn it on in File > Options > Live Sync first."));
+    else if (m_list->count() > 0)
+        m_state->setText(tr("Pick the device to pair with, here or on the other device."));
     else if (c.pairingWindowOpen())
-        m_state->setText(tr("The pairing window of this device is open. On the other device, pick this one."));
-    else if (m_list->count() == 0)
-        m_state->setText(tr("No device with an open pairing window was found. Open the window on the other device, or connect by address."));
+        m_state->setText(tr("Looking for the other device... This device can be found now."));
     else
-        m_state->setText(tr("Pick the device to pair with."));
+        m_state->setText(tr("This device cannot be found now. Press Let This Device Be Found, or connect by address."));
 }
 
 void PairingDialog::showCode(const QString &otherName, const QString &code)
 {
     m_codeShown = true;
+    m_answered = false;
+    m_hint->hide();
     m_other->setText(tr("Pairing with %1").arg(otherName));
     m_code->setText(groupedCode(code));
     m_match->setEnabled(true);
@@ -366,11 +450,10 @@ void PairingDialog::showCode(const QString &otherName, const QString &code)
 void PairingDialog::finished(bool ok, const QString &text)
 {
     m_codeShown = false;
+    m_answered = ok;
     m_codeBox->hide();
-    m_state->setText(ok ? tr("Paired. %1").arg(text) : tr("Pairing failed. %1").arg(text));
     refreshState();
-    if (ok)
-        m_state->setText(tr("Paired. %1").arg(text));
+    m_state->setText(ok ? tr("Paired. %1").arg(text) : tr("Pairing failed. %1").arg(text));
 }
 
 // ================================================================== join
@@ -587,7 +670,8 @@ void JoinDialog::refresh()
         }
     m_rebuilding = false;
     if (m_tree->topLevelItemCount() == 0 && m_joinError.isEmpty()) // (card N4: a join's end stays in view)
-        m_note->setText(tr("No shared projects found. Pair the device that shares the project first, or join with a code below."));
+        m_note->setText(tr("No shared projects found. The device that shares the project must be paired with this one and must give it access: there, in "
+                           "the menu of the Live Sync button, Hosted Projects... Or join with a code below."));
     else if (!m_progress->isVisible()) {
         if (m_joinError.isEmpty())
             m_note->clear();
@@ -609,6 +693,11 @@ HostedProjectsDialog::HostedProjectsDialog(QWidget *parent) : QDialog(parent)
     m_projects->setObjectName(QStringLiteral("hostedProjects"));
     m_projects->setAccessibleName(tr("Project"));
     v->addWidget(m_projects);
+    auto *who = new QLabel(tr("Under Access, choose which of your paired devices may join this project: as Editor, or as Reader."), this);
+    who->setObjectName(QStringLiteral("hostedWho"));
+    who->setWordWrap(true);
+    hintlabel::style(who);
+    v->addWidget(who);
     m_devices = new QTreeWidget(this);
     m_devices->setObjectName(QStringLiteral("hostedDevices"));
     m_devices->setHeaderLabels({tr("Device"), tr("Access"), tr("State")});
@@ -1046,10 +1135,68 @@ template <class D> D *openOne(QPointer<D> &slot, QWidget *parent)
 }
 } // namespace
 
+// Item 201: a window that asks something (a pairing's code, a device that wants to join) must be answerable whatever is open: a
+// modal window (the options) blocks every window that is not its own child. So the asking window becomes its child, and when
+// that one closes it moves on to the window behind it instead of going with it.
+class FrontKeeper : public QObject
+{
+public:
+    static void keep(QDialog *d, QWidget *parent)
+    {
+        QWidget *front = QApplication::activeModalWidget();
+        if (!front || front == d || d->isAncestorOf(front))
+            front = parent ? parent->window() : nullptr;
+        auto *k = static_cast<FrontKeeper *>(d->findChild<QObject *>(QStringLiteral("frontKeeper"), Qt::FindDirectChildrenOnly));
+        if (!k)
+            k = new FrontKeeper(d);
+        k->over(front);
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o == m_host && e->type() == QEvent::Hide && !e->spontaneous()) {
+            QWidget *next = m_host->parentWidget();
+            while (next && !next->window()->isVisible())
+                next = next->window()->parentWidget();
+            if (next)
+                over(next->window());
+        }
+        return QObject::eventFilter(o, e);
+    }
+
+private:
+    explicit FrontKeeper(QDialog *d) : QObject(d), m_dialog(d) { setObjectName(QStringLiteral("frontKeeper")); }
+    void over(QWidget *front)
+    {
+        if (m_host)
+            m_host->removeEventFilter(this);
+        m_host = front;
+        if (!front)
+            return;
+        front->installEventFilter(this);
+        if (m_dialog->parentWidget() == front)
+            return;
+        const bool shown = m_dialog->isVisible();
+        const QPoint at = m_dialog->pos();
+        m_dialog->setParent(front, m_dialog->windowFlags()); // (hides it)
+        if (shown) {
+            m_dialog->move(at);
+            m_dialog->show();
+            m_dialog->raise();
+            m_dialog->activateWindow();
+        }
+    }
+    QDialog *m_dialog;
+    QPointer<QWidget> m_host;
+};
+
 PairingDialog *showPairingDialog(QWidget *parent)
 {
     static QPointer<PairingDialog> d;
-    return openOne(d, parent);
+    PairingDialog *p = openOne(d, parent);
+    FrontKeeper::keep(p, parent);
+    return p;
 }
 JoinDialog *showJoinDialog(QWidget *parent)
 {
@@ -1068,6 +1215,7 @@ InviteDialog *showInviteDialog(QWidget *parent, const QString &uuid, bool makeCo
 {
     static QPointer<InviteDialog> d;
     if (d && d->isVisible() && d->uuid() == uuid) {
+        FrontKeeper::keep(d, parent);
         d->raise();
         d->activateWindow();
         return d;
@@ -1075,6 +1223,7 @@ InviteDialog *showInviteDialog(QWidget *parent, const QString &uuid, bool makeCo
     if (d)
         d->close();
     d = new InviteDialog(uuid, makeCode, parent);
+    FrontKeeper::keep(d, parent);
     d->show();
     d->raise();
     d->activateWindow();
@@ -1106,6 +1255,9 @@ QString wanRelaySentence(int code, const QString &server)
         return QCoreApplication::translate("LiveSync", "The certificate of the sync server (%1) is not valid for its name. Paste its "
                                                        "server code, which has the key fingerprint.").arg(name);
     case QBWAN_RELAY_NO_SECRET:
+        if (server == collab::officialServerHost()) // (item 181: public from 1.0.0 on)
+            return QCoreApplication::translate("LiveSync", "The official connecting server (%1) is not open to everyone yet. Until then use a "
+                                                           "sync server of your own.").arg(name);
         return QCoreApplication::translate("LiveSync", "The sync server (%1) refused this device: no secret is set. Paste the server "
                                                        "code its install script printed.").arg(name);
     case QBWAN_RELAY_DENIED:

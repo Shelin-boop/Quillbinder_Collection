@@ -111,6 +111,12 @@ MoveReport moveFormerBackups(const Project *p, const QString &dir);
 // *stop to cancel. The window shows a progress window with it.
 void setProgressHandler(std::function<void(const QString &what, qint64 done, qint64 total, bool *stop)> handler);
 
+// 0.102.0 (item 193): what a crash left of a backup or a restore in the work folder goes at the start of the program
+// (a file of another window that is still working stays). The handler is told the unencrypted work files of an encrypted
+// backup that could not be removed.
+void sweepLeftovers();
+void setPlainLeftHandler(std::function<void(const QStringList &files)> handler);
+
 // 0.81.0 (audit of 0.80.0, S-03): a backup that the closing would have made but the program was ended by a signal
 // (a kill command, a shutdown that does not wait): the project is noted in <data>/backups-due.txt, and the next
 // opening makes the backup and says so. takeDue: true when the project was noted (the note goes).

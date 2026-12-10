@@ -6,6 +6,8 @@
 
 #include <QString>
 
+#include <functional>
+
 class QWidget;
 
 namespace qb {
@@ -37,6 +39,8 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
 // (crypto::keyfolder::roles()). Switch 2 is changed once no dialog is open any more (the page is applied while File >
 // Options is open, and the conversion closes and opens the project); until then the switch shows the state asked for.
 void connectWindow(MainWindow *window);
+// the wait for the system's key store with "Stop waiting" (crypto::KeyStore::setWaitHandler); true: the writer stopped it
+bool waitForKeyStore(const std::function<bool()> &finished);
 
 } // namespace ui
 } // namespace qb

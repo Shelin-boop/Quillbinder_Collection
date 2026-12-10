@@ -246,6 +246,10 @@ void setLiveSyncControl(LiveSyncControl *control);   // nullptr: the stand-in ag
 
 // This program's three settings of Live Sync (File > Options > Live Sync), for the stand-in and for the service.
 bool prefEnabled();
+// (0.102.0) Live Sync is switched on, but at a start of the program it could not start (the key store's password was not given in time):
+// it is off until the next start, which tries again. Switching it on or off by hand ends that.
+bool prefTryAgain();
+void setPrefTryAgain(bool on);
 // 0.99.0 (AU-15): whether Live Sync may run on this device: the switch is on (the suites' switch QB_LS_SWITCH_ON stands in for it)
 bool switchOn();
 void setPrefEnabled(bool on);
@@ -272,7 +276,11 @@ QString wanSecretEntry(const QString &host);
 QString wanSecret(const QString &host);    // "" = none kept
 bool setWanSecret(const QString &host, const QString &secret, QString *error = nullptr);
 // the program's server with its pin and secret ("" host when none is set)
+// the server's address and key fingerprint, for every display and check: never asks the key store (item 198: a wallet that is
+// locked asked for its password when the options opened)
 collab::WanServer programWanServer();
+// the same with the server's secret from the key store: only for connecting
+collab::WanServer programWanServerToConnect();
 // takes a server code (the field becomes its host, the fingerprint and the secret are kept); false with a sentence
 bool applyServerCode(const QString &code, QString *why = nullptr);
 // called once when the program starts: WAN off unless it is to stay on after a restart

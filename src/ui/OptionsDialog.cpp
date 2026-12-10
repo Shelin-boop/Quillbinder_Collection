@@ -175,6 +175,8 @@ void condenseHints(QWidget *root)
     for (QLabel *l : labels) {
         if (!l->property("qbHint").toBool() || l->property("qbHintMoved").toBool() || l->text().simplified().size() <= kShortLine)
             continue;
+        if (l->property("qbGuide").toBool())
+            continue; // (0.102.0) a short line that must be seen (Live Sync: what to do first), also where a language needs more room
         QWidget *parent = l->parentWidget();
         QLayout *in = nullptr;
         int index = -1;

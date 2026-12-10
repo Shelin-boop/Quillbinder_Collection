@@ -19,7 +19,7 @@
 # (/sdcard/Download/qbsuites/source; tests/android/suites/CMakeLists.txt names it to the suites).
 #
 # Not on Android, and why (the Linux full test runs them; they are counted there):
-#   secwatch, deps, verlines, addonentry, stshard, models5, models6, models7, v0100q  Python checks of the repository's
+#   secwatch, deps, verlines, addonentry, stshard, models5, models6, v0100q  Python checks of the repository's
 #          tools, pins and workflow files, not of the program: the same files on every system
 # Android 0.100.0 (the writer's rule for Windows 0.90.4, taken over): every suite was tried on the tablet (runs 3 and 4 of
 # android-st/0.100.0, 2026-12-05); those that pass are counted (SUITES), the rest stay Linux only, listed here with the

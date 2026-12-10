@@ -2,7 +2,6 @@
 #include "core/TargetMath.h"
 #include "ui/TargetSpinBox.h"
 #include "ui/FooterStatus.h"
-#include "ui/NetStatusIcons.h"
 #include "ui/WritingProgress.h"
 #include <cmath>
 #include "ui/Zoom.h"
@@ -507,8 +506,6 @@ void EditorPane::buildFooter()
     m_status = new FooterStatus(tf);
     m_statusPlaces[0] = {tl, int(tl->count())};
     tl->addWidget(m_status, 1);
-    m_net = new NetStatusIcons(tf); // (placed at the footer's right end by placeStatus)
-    m_net->setAllowed(false);
     m_countButton = new QToolButton(tf);
     m_countButton->setAutoRaise(true);
     m_countButton->setToolTip(tr("Click for details"));
@@ -735,24 +732,28 @@ void EditorPane::placeStatus()
     const StatusPlace &pl = m_statusPlaces[at];
     if (!pl.layout || !m_status)
         return;
-    // (1.0, card N4) Live Sync's status icons: the right end of the footer shown now
-    if (m_net && pl.layout->indexOf(m_net) < 0) {
-        m_net->setParent(pl.layout->parentWidget());
-        pl.layout->addWidget(m_net, 0, Qt::AlignRight | Qt::AlignVCenter);
-        m_net->setAllowed(m_netShown);
+    if (pl.layout->indexOf(m_status) < 0) {
+        // (a widget at the left end that is still in this footer from before counts)
+        const int shift = m_footerLeft && pl.layout->indexOf(m_footerLeft) == 0 ? 1 : 0;
+        m_status->setParent(pl.layout->parentWidget());
+        pl.layout->insertWidget(qMin(pl.index + shift, int(pl.layout->count())), m_status, at == 4 ? 0 : 1);
+        m_status->show();
     }
-    if (pl.layout->indexOf(m_status) >= 0)
-        return;
-    m_status->setParent(pl.layout->parentWidget());
-    pl.layout->insertWidget(qMin(pl.index, int(pl.layout->count())), m_status, at == 4 ? 0 : 1);
-    m_status->show();
+    // Live Sync's button and status icons while the binder is hidden (items 177 and 178): the left end of the footer
+    if (m_footerLeft && pl.layout->indexOf(m_footerLeft) < 0) {
+        const bool hidden = m_footerLeft->isHidden();
+        m_footerLeft->setParent(pl.layout->parentWidget());
+        pl.layout->insertWidget(0, m_footerLeft, 0, Qt::AlignVCenter);
+        m_footerLeft->setVisible(!hidden);
+    }
 }
 
-void EditorPane::setNetIconsShown(bool on)
+void EditorPane::setFooterLeft(QWidget *w)
 {
-    m_netShown = on;
-    if (m_net)
-        m_net->setAllowed(on); // (it shows itself only while Live Sync is on)
+    if (m_footerLeft && m_footerLeft != w && isAncestorOf(m_footerLeft))
+        m_footerLeft->setParent(nullptr);
+    m_footerLeft = w;
+    placeStatus();
 }
 
 void EditorPane::setProject(Project *p)

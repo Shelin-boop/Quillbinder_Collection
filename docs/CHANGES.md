@@ -3,8 +3,65 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
-## Next version (not released yet)
+## 0.102.0 rc2
 
+- **New: Read Aloud picks the voice that fits your computer.** Four voice models instead of two: **Qwen3-TTS 1.7B** for a
+  graphics card of 8 GB, the smaller **Qwen3-TTS 0.6B** for a card of 4 GB, **Pocket TTS**, which reads on the processor
+  alone and several times faster than it speaks (English, German, French, Spanish, Italian, Portuguese and, new for Read
+  Aloud, Dutch), and **Phonon** for English on very slow computers. Automatic takes the biggest one your computer runs; the
+  settings page lets you choose another. Kokoro, the small voice until now, is gone.
+- **Live Sync: the button and the four status icons moved** to the bottom of the binder, next to each other, and to the
+  bottom left of the editor while the binder is hidden. The icons now follow what Live Sync really does: they showed
+  "offline" and "not connected" all the time. In composition mode they are at the bottom left.
+- **Live Sync finds your devices.** Two devices with their pairing windows open did not find each other: since 0.100.0 the
+  program refused its own announcement in the network (the id in it was too long), so that pairing worked only with an
+  address typed in. It is sent now. The devices also look for each other in a second way (some routers and firewalls drop
+  the first), start again after the computer slept or changed its network, and forget addresses that no longer work. The
+  pairing window lets this device be found by itself, renews that while it stays open, and after a few seconds without a
+  find says what to check and which address to type in on the other device.
+- **Live Sync says where to begin**: the settings page says what to do in one network and what over the internet, the
+  pairing window what to do for a device that is far away, and the Join window what is missing when it finds no project.
+  After **Share This Project...** the window where you give your paired devices access opens by itself.
+- **Live Sync and a locked key store**: while the key store asks for its password the program waits as long as you need (it
+  gave up after 20 seconds). A shared project opens after that at the start of the program (it told that the Live Sync
+  service did not start), Live Sync stays switched on when the password was not given, and after a failed try it can be
+  switched on again without a new start of the program.
+- **The sync server comes in two kinds**: a private one, as before, that only devices with its secret may use, and a public
+  one that anyone may use (`--public` in its install script). **QB official connecting server** in Live Sync's settings is
+  quillbinder.net, the public server of the project; until it runs as one, the program says so.
+- **A shared project could not be shared again** after Stop Sharing in some folders (a cloud folder, for example): files of
+  the old sharing stayed behind and were in the way. Stop Sharing now removes them, and sharing clears what is left.
+- **The key store no longer asks for its password when you open the settings**: the sync server's secret is read only when
+  Live Sync connects.
+- **The code window of a pairing and an invitation's window open in front** of the window you are in, File > Options
+  included, and stay when you close it: before, they could open behind it, and closing the options ended the pairing.
+- **New: Save and Save As on the toolbar**, in blue, left of the trash can, also among the tablet's round buttons. Your own
+  arrangement of the toolbar is kept; the two buttons are added to it once, and you can take them out.
+- **Sticky notes**: the list of all notes (Window > Sticky Notes...) has **Go To** and **Delete** at every note. The question
+  before a note is deleted can be switched off ("Do not ask again"), and on again in that list.
+- **Translation Helper** keeps the results of sentences that did not change while its panel is open, so a long text is no
+  longer worked through again at every pause in your typing.
+- **Replace in the whole project, and Convert Quotes**: a document whose snapshot could not be taken is not changed any
+  more (it was changed without one), and the result names it and says why. A change that you stopped says so, with how many
+  documents were looked through, instead of looking finished.
+- **Saving**: when the system reports that a folder could not be written to the disk for certain, the program now treats it
+  as a fault and keeps its safety copy of the save; before, some of these reports counted as success.
+- **Backups of an encrypted project** work in a folder only you can read, check that the plain files they need for a moment
+  are gone again, tell you if one is not, and clean up what a crash left behind at the next start.
+- **The start window** keeps a recent project whose drive is not connected: it is shown as not available, with **Locate...**
+  and **Remove from List**. Before, it vanished from the list. **Create** is off until the new project has a name and a
+  place, and a line says what is missing.
+- **The search** finds all words of a long query: from the 65th word on they were not looked for.
+- **Handwriting**: the lines kept for learning your hand are written and deleted safely, and a file that cannot be deleted
+  is named.
+- **Security**: the encryption library RNP has the fix of CVE-2026-144690 (a hole in its check of damaged encrypted data).
+- **An audit of the whole program** for this version found and fixed: closing a shared project, or a window, could use memory
+  that was given back already (a possible crash); when the folder of a project's host was set back to an older state (by a
+  sync program or a restored backup), the other devices silently passed over its next changes: they now take the host's
+  state, and what was changed on them since is kept as recovery drafts; a file that cannot be read for a moment (the
+  personal dictionary, the lists of shared projects and paired devices, a note of the Scratch Pad) is no longer taken for
+  an empty one and written over; the file with the pairings' secrets is readable by you alone; a web page nested without
+  end no longer ends the program when it is imported.
 - **Linux: the license list is complete again.** Help > Third-Party Licenses and the AppImage's list of licenses now also
   name the parts that are built into the program, with their license texts: ZXing-C++ (the QR code of Live Sync's
   invitations), and Botan, RNP, json-c, bzip2, QtKeychain and the EFF word list of the built-in encryption. Windows and

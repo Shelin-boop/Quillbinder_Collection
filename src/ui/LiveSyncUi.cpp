@@ -5,10 +5,12 @@
 
 #include "core/Project.h"
 #include "ui/BinderPanel.h"
+#include "ui/EditorPane.h"
 #include "ui/Inspector.h"
 #include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncTab.h"
 #include "ui/LiveSyncWallet.h"
+#include "ui/NetStatusIcons.h"
 #include "ui/WindowCare.h"
 
 #include <QAction>
@@ -19,7 +21,6 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
-#include <QToolBar>
 #include <QToolButton>
 
 namespace qb {
@@ -106,6 +107,68 @@ QIcon stateIcon(collab::ShareState state, const QColor &ink, int side)
     return icon;
 }
 
+// ---------------------------------------------------------------- the button and the status icons in a footer
+
+namespace {
+constexpr int kPlaceGap = 4;
+}
+
+LiveSyncPlace::LiveSyncPlace(QWidget *parent) : QWidget(parent)
+{
+    setObjectName(QStringLiteral("liveSyncPlace"));
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    m_button = new QToolButton(this);
+    m_button->setObjectName(QStringLiteral("liveSyncButton"));
+    m_button->setPopupMode(QToolButton::InstantPopup);
+    m_button->setAutoRaise(true);
+    if (windowcare::tabletMode())
+        m_button->setMinimumSize(48, 48); // a finger's size
+    m_icons = new NetStatusIcons(this);
+    connect(m_icons, &NetStatusIcons::sizeChanged, this, &LiveSyncPlace::measure);
+    measure();
+}
+
+int LiveSyncPlace::iconsWidth() const { return m_icons->isHidden() ? 0 : kPlaceGap + m_icons->sizeHint().width(); }
+
+void LiveSyncPlace::measure()
+{
+    m_button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_small = m_button->sizeHint().expandedTo(m_button->minimumSize());
+    m_button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_full = m_button->sizeHint().expandedTo(m_button->minimumSize());
+    updateGeometry();
+    arrange();
+}
+
+QSize LiveSyncPlace::sizeHint() const
+{
+    return QSize(m_full.width() + iconsWidth(), qMax(m_full.height(), m_icons->sizeHint().height()));
+}
+
+QSize LiveSyncPlace::minimumSizeHint() const { return QSize(m_small.width() + iconsWidth(), sizeHint().height()); }
+
+void LiveSyncPlace::arrange()
+{
+    const bool word = width() >= m_full.width() + iconsWidth();
+    const QSize b = word ? m_full : m_small;
+    m_button->setToolButtonStyle(word ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
+    const QSize i = m_icons->sizeHint();
+    QRect br(QPoint(0, (height() - b.height()) / 2), b);
+    QRect ir(QPoint(b.width() + kPlaceGap, (height() - i.height()) / 2), i);
+    if (layoutDirection() == Qt::RightToLeft) {
+        br.moveLeft(width() - br.right() - 1);
+        ir.moveLeft(width() - ir.right() - 1);
+    }
+    m_button->setGeometry(br);
+    m_icons->setGeometry(ir);
+}
+
+void LiveSyncPlace::resizeEvent(QResizeEvent *e)
+{
+    QWidget::resizeEvent(e);
+    arrange();
+}
+
 LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
 {
     installWalletDialogs();
@@ -145,6 +208,9 @@ LiveSyncUi::LiveSyncUi(QWidget *window) : QObject(window), m_window(window)
     connect(m_stop, &QAction::triggered, this, [this] { stopSharingFlow(m_window, projectUuid()); });
     connect(m_menu, &QMenu::aboutToShow, this, [this] { refreshMenu(); });
 
+    m_place = new LiveSyncPlace(window);
+    m_place->hide(); // (until attachFooter)
+    m_place->button()->setMenu(m_menu);
     m_tab = new LiveSyncTab;
     m_bars = new LiveSyncBars;
     m_tab->setContext(QString(), QString(), [this](const QString &id) { return documentTitle(id); });
@@ -198,35 +264,40 @@ LiveSyncUi::~LiveSyncUi()
         delete m_bars;
 }
 
-QAction *LiveSyncUi::installToolbarButton(QToolBar *bar)
+QToolButton *LiveSyncUi::button() const { return m_place ? m_place->button() : nullptr; }
+NetStatusIcons *LiveSyncUi::netIcons() const { return m_place ? m_place->icons() : nullptr; }
+
+void LiveSyncUi::attachFooter(BinderPanel *binder, EditorPane *pane)
 {
-    // the button exists only while Live Sync is on: with it off the bar holds exactly what it held before Live Sync
-    m_bar = bar;
+    m_footerBinder = binder;
+    m_footerPane = pane;
+    if (binder)
+        binder->installEventFilter(this);
+    updatePlace();
     refreshButton();
-    return m_buttonAction.data();
 }
 
-void LiveSyncUi::syncToolbarButton()
+bool LiveSyncUi::eventFilter(QObject *o, QEvent *e)
 {
-    if (!m_bar)
+    // (later: the binder is on its way in or out, and the small interface moves it between two places)
+    if (o == m_footerBinder && (e->type() == QEvent::Show || e->type() == QEvent::Hide || e->type() == QEvent::ParentChange))
+        QTimer::singleShot(0, this, &LiveSyncUi::updatePlace);
+    return QObject::eventFilter(o, e);
+}
+
+void LiveSyncUi::updatePlace()
+{
+    if (!m_place || !m_footerBinder)
         return;
-    if (active() && !m_buttonAction) {
-        m_button = new QToolButton;
-        m_button->setObjectName(QStringLiteral("liveSyncButton"));
-        m_button->setMenu(m_menu);
-        m_button->setPopupMode(QToolButton::InstantPopup);
-        m_button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        m_button->setAutoRaise(true);
-        if (windowcare::tabletMode())
-            m_button->setMinimumSize(48, 48); // a finger's size
-        m_buttonAction = m_bar->addWidget(m_button); // the end of the bar; the action owns the button
-        m_buttonAction->setObjectName(QStringLiteral("liveSyncButtonAction"));
-    } else if (active() && m_buttonAction && !m_bar->actions().contains(m_buttonAction)) {
-        m_bar->addAction(m_buttonAction); // the bar was built again (Customize Toolbars, Standard Set)
-    } else if (!active() && m_buttonAction) {
-        m_bar->removeAction(m_buttonAction);
-        delete m_buttonAction.data(); // takes the button with it (the menu belongs to this object)
+    const bool inBinder = m_footerBinder->isVisibleTo(m_window) || !m_footerPane;
+    if (inBinder) {
+        m_footerBinder->setFooterWidget(m_place);
+        if (m_footerPane)
+            m_footerPane->setFooterLeft(nullptr);
+    } else {
+        m_footerPane->setFooterLeft(m_place);
     }
+    m_place->setVisible(active());
 }
 
 void LiveSyncUi::installInspectorTab(Inspector *inspector)
@@ -292,9 +363,10 @@ void LiveSyncUi::refresh()
 
 void LiveSyncUi::refreshButton()
 {
-    syncToolbarButton();
-    if (!m_button)
+    if (!m_place || !m_footerBinder)
         return;
+    m_place->setVisible(active()); // (with Live Sync off nothing of it shows)
+    QToolButton *m_button = m_place->button();
     LiveSyncControl &c = liveSyncControl();
     const collab::ProjectStatus p = c.model()->project(projectUuid());
     collab::ShareState state = p.valid ? p.state : c.model()->overallState();
@@ -313,6 +385,7 @@ void LiveSyncUi::refreshButton()
         tip += QLatin1Char('\n') + backupText(p.backup);
     }
     m_button->setToolTip(tip);
+    m_place->measure();
 }
 
 void LiveSyncUi::refreshMenu()
@@ -395,7 +468,15 @@ void LiveSyncUi::share()
         box->setAttribute(Qt::WA_DeleteOnClose);
         box->setModal(false);
         box->show();
+        return;
     }
+    // (0.102.0) a paired device may join only when it was given access: the window for it comes by itself
+    const QString folder = m_project->folderPath();
+    QTimer::singleShot(0, this, [this, folder] {
+        const QString uuid = liveSyncControl().model()->projectOfFolder(folder).uuid;
+        if (!uuid.isEmpty() && !liveSyncControl().access(uuid).isEmpty())
+            showHostedProjectsDialog(m_window, uuid);
+    });
 }
 
 } // namespace livesync

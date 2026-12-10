@@ -19,6 +19,7 @@
 #include <QTextCursor>
 #include <QTimer>
 
+class QCheckBox;
 class QLabel;
 class QPlainTextEdit;
 class QTextDocument;
@@ -167,6 +168,8 @@ private:
     void cardOpened(const QString &id);
     void choosePlacement(const QString &id);
     void deleteNote(const QString &id);
+    bool confirmDelete(QWidget *parent);
+    void goTo(const QString &id, const QString &firstDocument);
     QRect noteRoom(const tools::EditorView &v) const;
     int unit() const;                      // the size the cards are measured in: the program's line height
 
@@ -179,6 +182,7 @@ private:
     QPointer<QTextDocument> m_textDoc;
     QMetaObject::Connection m_textChanges; // the shown document's changes: its text notes' places follow at once
     QPointer<Placer> m_placer;
+    QPointer<QCheckBox> m_askBox;          // the open list window's "Ask before a note is deleted"
     QPointer<QWidget> m_area;
     QTimer m_saveTimer;
     QTimer m_anchorTimer;

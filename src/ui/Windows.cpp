@@ -167,11 +167,14 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
     auto *exit = new QToolButton(m_bar);
     exit->setText(tr("Exit (Esc)"));
     bl->addWidget(exit);
-    // (1.0, card N4) Live Sync's status icons at the bar's right end (shown while Live Sync is on)
-    auto *net = new NetStatusIcons(m_bar);
-    net->setProjectUuid(livesync::liveSyncControl().model()->projectOfFolder(p->folderPath()).uuid);
-    bl->addWidget(net);
     m_bar->hide();
+    // Live Sync's status icons at the bottom left, always in view while Live Sync is on (item 177); the bar starts beside
+    // them when it shows
+    m_net = new NetStatusIcons(this);
+    m_net->setPalette(bp);
+    m_net->setBackdrop(true);
+    m_net->setProjectUuid(livesync::liveSyncControl().model()->projectOfFolder(p->folderPath()).uuid);
+    connect(m_net, &NetStatusIcons::sizeChanged, this, &CompositionWindow::updateLayout);
 
     m_oldZoom = p->docs()->zoom();
     const int wantZoom = s.compositionZoomPercent;
@@ -225,6 +228,7 @@ CompositionWindow::CompositionWindow(Project *p, const QList<BinderItem *> &item
         if (near != m_bar->isVisible()) {
             m_bar->setVisible(near);
             m_bar->raise();
+            m_net->raise();
         }
     });
     m_hover.start();
@@ -301,6 +305,12 @@ void CompositionWindow::updateLayout()
     m_view->setTopMargin(qMax(24, height() / 9));
     m_side->setGeometry(width() - sideW, 0, sideW, height());
     m_bar->setGeometry(0, height() - 48, width(), 48);
+    if (m_net) {
+        const QSize s = m_net->sizeHint();
+        m_net->setGeometry(12, height() - 24 - s.height() / 2, s.width(), s.height());
+        m_net->raise();
+        m_bar->layout()->setContentsMargins(m_net->isHidden() ? 12 : 24 + s.width(), 6, 12, 6);
+    }
 }
 
 void CompositionWindow::resizeEvent(QResizeEvent *e)
