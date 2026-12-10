@@ -368,7 +368,8 @@ static void testCodeAndSettings()
     check(!prefWanOn() && !prefWanKeep() && prefWanServer().isEmpty() && !programWanServer().isSet(),
           QStringLiteral("at installation: WAN off, not kept on, no server"));
     check(applyServerCode(QStringLiteral("qbserver1~sync.example.org~%1~%2").arg(fp, secret), &why), QStringLiteral("a server code is taken"), why);
-    const WanServer ps = programWanServer();
+    const WanServer ps = programWanServerToConnect(); // (item 198: only what connects reads the secret from the key store)
+    check(programWanServer().host == ps.host && programWanServer().secret.isEmpty(), QStringLiteral("what only shows the server does not ask the key store"));
     check(ps.host == "sync.example.org" && ps.pin == fp && ps.secret == secret && prefWanServer() == "sync.example.org" && prefWanPin(ps.host) == fp,
           QStringLiteral("the field becomes its host; the fingerprint is kept with the address, the secret in the key store"));
     QSettings settings;
