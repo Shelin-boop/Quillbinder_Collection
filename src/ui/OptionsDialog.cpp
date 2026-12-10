@@ -1651,6 +1651,9 @@ QWidget *OptionsDialog::appearanceSection()
     }
     areas->addWidget(m_areas);
     areas->addWidget(m_areaStack, 1);
+    // 0.103.0 (item 210): its pages scroll for themselves: their height is no reason for the point to scroll as well
+    m_areaStack->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
+    m_areaStack->setMinimumHeight(200);
     v->addLayout(areas, 1);
     connect(m_areas, &QListWidget::currentRowChanged, m_areaStack, &QStackedWidget::setCurrentIndex);
     m_areas->setCurrentRow(0);
