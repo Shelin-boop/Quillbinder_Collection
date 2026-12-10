@@ -891,11 +891,12 @@ int main(int argc, char **argv)
         stats(&loaded, &loads, &dev, &thr);
         check(dev == 0 && loads == loadsOnCard + 1 && loaded == 1, QStringLiteral("item 215: the device changed while the model is loaded: it is loaded again, on the new device"),
               QStringLiteral("device %1, %2 loads, %3 loaded").arg(dev).arg(loads - loadsOnCard).arg(loaded));
+        const int loadsThen = loads;
+        const QString usedBefore = session.usedModelId();
         fin2.clear();
         check(session.start(QStringLiteral("Short one."), 0, s, &e2) && waitFor([&] { return !fin2.isEmpty(); }), QStringLiteral("(reads once more)"), e2);
-        const int loadsThen = loads;
         stats(&loaded, &loads, &dev, &thr);
-        check(loads == loadsThen, QStringLiteral("... and it stays loaded while the device is the same"), QStringLiteral("%1 loads, %2 loaded, device %3").arg(loads - loadsThen).arg(loaded).arg(dev));
+        check(loads == loadsThen, QStringLiteral("... and it stays loaded while the device is the same"), QStringLiteral("%1 loads, %2 loaded, device %3, model %4 (%5)").arg(loads - loadsThen).arg(loaded).arg(dev).arg(session.usedModelId(), usedBefore));
         Session::forgetModels();
         mm.reset();
     }
