@@ -583,6 +583,12 @@ const ai::CatalogModel *resolveModel(const Settings &s, const QList<ai::Device> 
     return all.isEmpty() ? nullptr : all.first();
 }
 
+const ai::CatalogModel *readingModel(const Settings &s, const QList<ai::Device> &devices, const ai::Catalog &catalog)
+{
+    const ai::CatalogModel *m = resolveModel(s, devices, true, catalog);
+    return m ? m : resolveModel(s, devices, false, catalog);
+}
+
 // ============================================================================================ models that are gone
 
 QList<RemovedFile> removedModelFiles()

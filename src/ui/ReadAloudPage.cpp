@@ -368,10 +368,7 @@ void ReadAloudPage::fill()
         m_form->setModel(m_keep.model);
     else if (m_keep.engine == QLatin1String("auto")) {
         // Automatic: the row shows the model it takes (the one to download when none is there)
-        const ai::CatalogModel *m = resolveModel(now, devices, true);
-        if (!m)
-            m = resolveModel(now, devices, false);
-        if (m)
+        if (const ai::CatalogModel *m = readingModel(now, devices))
             m_form->setModel(m->id);
     }
     m_filling = false;
@@ -508,7 +505,7 @@ void ReadAloudPage::showReadouts()
     // can the voice read this style? (the style pack of the language is needed for the steps beside the three built-in styles)
     const Settings s = shown();
     ai::Engine &e = ai::Engine::instance();
-    const ai::CatalogModel *model = resolveModel(s, e.knownDevices(), false);
+    const ai::CatalogModel *model = readingModel(s, e.knownDevices());
     const Availability a = pointAvailability(model, effectiveLanguage(s), s.voice, s.point());
     m_availability->setText(a.ok ? QString() : a.reason);
 }

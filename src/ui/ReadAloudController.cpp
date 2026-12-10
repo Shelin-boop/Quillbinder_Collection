@@ -232,7 +232,7 @@ void Controller::fillMenu()
     m_menu->clear();
     const Settings s = Config::instance().get();
     const QList<ai::Device> devices = ai::Engine::instance().knownDevices();   // (STF4b: the list read in a work thread)
-    const ai::CatalogModel *model = resolveModel(s, devices, false);
+    const ai::CatalogModel *model = readingModel(s, devices);
     const QString lang = effectiveLanguage(s);
     m_menu->addSection(tr("Voice"));
     auto *g = new QActionGroup(m_menu);

@@ -832,7 +832,7 @@ void caseSJ11()
         q.sync();
     }
     writeText(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/pocket-tts.gguf"), QByteArray(3000, 'p'));
-    writeText(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8")) + QStringLiteral("/talker.gguf"), QByteArray(1500, 'q'));
+    writeText(ai::modelDir(QStringLiteral("kokoro-en")) + QStringLiteral("/kokoro.onnx"), QByteArray(1500, 'q')); // (0.102.0: Kokoro is gone)
     writeCatalog({ttsEntry(kQwen, QStringLiteral("Qwen3-TTS 1.7B (8-bit)"), QStringLiteral("qwen3-tts"), 50)});
     Config::forceAndroid(0);
     Config::instance().reload();
@@ -887,8 +887,8 @@ void caseSJ11()
         settle(500);
     }
     check(presetShown == QLatin1String("builtin:en:male2:action"), QStringLiteral("the page shows that voice chosen"), presetShown);
-    check(leftovers.contains(QLatin1String("pocket-tts")) && leftovers.contains(QLatin1String("qwen3-tts-0.6b")),
-          QStringLiteral("the download window lists the files of Pocket TTS and the smaller Qwen3-TTS for removal"), leftovers);
+    check(leftovers.contains(QLatin1String("pocket-tts")) && leftovers.contains(QLatin1String("kokoro-en")),
+          QStringLiteral("the download window lists the files of the old Pocket TTS and Kokoro for removal"), leftovers);
     step(QStringLiteral("another Qwen3-TTS size of 0.99.0"));
     {
         QSettings q;
@@ -939,7 +939,7 @@ void caseSG05()
     writeText(stylesDir(QStringLiteral("en")) + QStringLiteral("/female1-e3x3.wav"), wav(24000, 2400));
     writeText(ai::modelsRoot() + QStringLiteral("/read-aloud-styles/en.new/female1-e1x1.wav"), wav(24000, 2400));
     writeText(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/pocket-tts.gguf"), QByteArray(3000, 'p'));
-    writeText(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8")) + QStringLiteral("/talker.gguf"), QByteArray(1500, 'q'));
+    writeText(ai::modelDir(QStringLiteral("kokoro-en")) + QStringLiteral("/kokoro.onnx"), QByteArray(1500, 'q')); // (0.102.0: Kokoro is gone)
     const QString voiceClip = voicesDir(QStringLiteral("en")) + QStringLiteral("/female1-neutral.wav");
     struct Seen {
         bool window = false, listed = false, noPacks = false, tooLarge = false, downloadOff = false, downloaded = false, askedNo = false, keptNo = false,
@@ -1035,17 +1035,17 @@ void caseSG05()
     check(s.downloaded, QStringLiteral("Download fetches a model (checked by its SHA-256)"), s.message);
     check(s.askedNo && s.keptNo && s.askText.contains(QLatin1String("Test Speech Model")), QStringLiteral("Remove asks first; No keeps the model"), s.askText);
     check(s.removed, QStringLiteral("Remove and Yes: the model is gone, its row says \"Not downloaded\""));
-    check(s.leftovers.contains(QLatin1String("pocket-tts")) && s.leftovers.contains(QLatin1String("qwen3-tts-0.6b")) && !s.leftovers.contains(QLatin1String("read-aloud")),
-          QStringLiteral("the files of removed models: Pocket TTS and the smaller Qwen3-TTS, never the voice or style packs"), s.leftovers);
+    check(s.leftovers.contains(QLatin1String("pocket-tts")) && s.leftovers.contains(QLatin1String("kokoro-en")) && !s.leftovers.contains(QLatin1String("read-aloud")),
+          QStringLiteral("the files of removed models: the old Pocket TTS and Kokoro, never the voice or style packs"), s.leftovers);
     check(s.leftoverAsked && s.leftoversGone, QStringLiteral("Remove These Files asks (No is the default); Yes removes them"));
     check(QFileInfo::exists(voiceClip) && QFileInfo::exists(stylesDir(QStringLiteral("en")) + QStringLiteral("/female1-e3x3.wav")),
           QStringLiteral("the voice and style packs are still there"));
     check(!QFileInfo::exists(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/pocket-tts.gguf"))
-              && !QFileInfo::exists(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8")) + QStringLiteral("/talker.gguf")),
+              && !QFileInfo::exists(ai::modelDir(QStringLiteral("kokoro-en")) + QStringLiteral("/kokoro.onnx")),
           QStringLiteral("the files of the removed models are gone"));
     fact(QStringLiteral("S-G05 the folders of the removed models after the removal"),
-         QStringLiteral("pocket-tts-en %1, qwen3-tts-0.6b-q8 %2").arg(QFileInfo::exists(ai::modelDir(QStringLiteral("pocket-tts-en"))) ? QStringLiteral("stays") : QStringLiteral("gone"),
-                                                                    QFileInfo::exists(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8"))) ? QStringLiteral("stays") : QStringLiteral("gone")));
+         QStringLiteral("pocket-tts-en %1, kokoro-en %2").arg(QFileInfo::exists(ai::modelDir(QStringLiteral("pocket-tts-en"))) ? QStringLiteral("stays") : QStringLiteral("gone"),
+                                                                    QFileInfo::exists(ai::modelDir(QStringLiteral("kokoro-en"))) ? QStringLiteral("stays") : QStringLiteral("gone")));
     qunsetenv("QB_AI_MODEL_SOURCE");
     finishProject(r.w);
 }
