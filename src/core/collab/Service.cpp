@@ -3608,6 +3608,14 @@ bool Service::startAsk(const net::PeerRecord &r, TlsLink *link, const QString &a
     });
     connect(link, &Link::closed, this, [this, link, mine](const QString &code) {
         link->deleteLater();
+        if (mine() && m_ask->code.isValid() && code == QLatin1String("NOT_PAIRED")) { // (the host does not know this device any more)
+            const JoinCode join = m_ask->code;
+            m_ask.reset();
+            QString why;
+            if (!joinByPairing(join, &why))
+                emit codeJoinFinished(false, join.uuid, why);
+            return;
+        }
         if (mine())
             askEnd(false, QString(), code.isEmpty() ? QStringLiteral("LINK") : code);
     });
