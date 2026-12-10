@@ -2,6 +2,22 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.103.0: Qwen3-TTS on the processor (items 204 to 207, 215); AI Engine 1.2
+
+- **Why it was slow**: `qt_synthesize` without `on_chunk` decodes the whole sentence at the end in windows of `codec_chunk_sec` (4 s) that
+  each carry 144 frames on their left, and the reference clip's frames as well: about nine times the work, in one call that cannot be
+  canceled. Measured on a processor (0.6B, 3 threads, 5 s of sound): 36 s; in pieces (`on_chunk`) and with the clip read once
+  (`qt_extract_voice_ref`, the last four clips are kept): 8 s. So `engines/qbai` always streams, and `ai::Model::synthesize` always asks for
+  pieces (an engine package of before 1.2 is fast that way too). `qwentts` uses half the logical cores; the program's number of
+  cores does not reach it.
+- **A reading and the speed test**: a worker that is told to stop is let go (`Session::letGo`) and ends when the engine lets it; the next one
+  waits for it at most `kBusyMs` and then reads with another model, or says that this one is busy. `start()` ends a speed test.
+- **The device**: `ai::Model::load()` loads again when another device is chosen. Speeds are kept under `readaloud/measured/` (the old
+  `readaloud/rtf/` held figures of the slow engine).
+- **The voices' order and loudness**: `voices` and `gains` (dB) of a model's and a pack's entry in `resources/ai/models.json`, measured
+  2026-12-10: the pitch decides the order (1 the deepest), the gain brings each to -21 LUFS; `readaloud::audio::gain` keeps the peaks below
+  full scale. A new voice needs both.
+
 ## Sticky Notes, a part of the program; the tool interface 1.5 (1.0, card S1, item 170)
 
 - **The part**: `plugins/tools/sticky-notes` (`libqb-sticky-notes`), add-on folder `addons/sticky-notes` (manifest, `plugins.txt`),

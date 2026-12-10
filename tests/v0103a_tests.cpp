@@ -45,7 +45,7 @@ using namespace qb;
 using crypto::KeyStore;
 using crypto::Wallet;
 using Place = crypto::KeyStore::Place;
-using Status = crypto::KeyStore::Status;
+using KS = crypto::KeyStore::Status;
 
 static int failures = 0;
 static QString outDir;
@@ -192,7 +192,7 @@ static int keptIn(KeyStore &store)
     const auto all = secrets();
     for (auto it = all.begin(); it != all.end(); ++it) {
         QByteArray out;
-        n += store.read(it.key(), &out) == Status::Ok && out == it.value();
+        n += store.read(it.key(), &out) == KS::Ok && out == it.value();
     }
     return n;
 }
@@ -226,19 +226,19 @@ public:
         if (++writes > 1) {
             if (error)
                 *error = QStringLiteral("the store is full");
-            return Status::Failed;
+            return KS::Failed;
         }
         map.insert(e, s);
-        return Status::Ok;
+        return KS::Ok;
     }
     Status read(const QString &e, QByteArray *s, QString *) override
     {
         if (!map.contains(e))
-            return Status::NotFound;
+            return KS::NotFound;
         *s = map.value(e);
-        return Status::Ok;
+        return KS::Ok;
     }
-    Status remove(const QString &e, QString *) override { return map.remove(e) ? Status::Ok : Status::NotFound; }
+    Status remove(const QString &e, QString *) override { return map.remove(e) ? KS::Ok : KS::NotFound; }
 };
 
 static void pinTests(const QString &home)
@@ -280,20 +280,20 @@ static void pinTests(const QString &home)
     const int askedSoFar = g_asked;
     check(keptIn(KeyStore::system()) == all.size() && g_asked == askedSoFar, QStringLiteral("the PIN is asked for once in a session"));
     QByteArray out;
-    check(KeyStore::system().read(QStringLiteral("no such entry"), &out) == Status::NotFound, QStringLiteral("what was never kept is not found"));
-    check(KeyStore::system().write(QStringLiteral("later"), "later-secret") == Status::Ok && sys.read(QStringLiteral("later"), &out) == Status::NotFound, QStringLiteral("a new secret goes under the PIN as well"));
+    check(KeyStore::system().read(QStringLiteral("no such entry"), &out) == KS::NotFound, QStringLiteral("what was never kept is not found"));
+    check(KeyStore::system().write(QStringLiteral("later"), "later-secret") == KS::Ok && sys.read(QStringLiteral("later"), &out) == KS::NotFound, QStringLiteral("a new secret goes under the PIN as well"));
 
     // the next session: a wrong PIN, the right one
     Wallet::standard().lock();
     g_pin = QStringLiteral("wrong-123x");
     g_asked = 0;
     out.clear();
-    check(KeyStore::system().read(wan::keyEntry(), &out) == Status::Denied && out.isEmpty() && g_asked == 3, QStringLiteral("a wrong PIN opens nothing (it is asked three times)"), QString::number(g_asked));
-    check(KeyStore::system().write(wan::keyEntry(), "other") == Status::Denied && sys.read(wan::keyEntry(), &out) == Status::NotFound,
+    check(KeyStore::system().read(wan::keyEntry(), &out) == KS::Denied && out.isEmpty() && g_asked == 3, QStringLiteral("a wrong PIN opens nothing (it is asked three times)"), QString::number(g_asked));
+    check(KeyStore::system().write(wan::keyEntry(), "other") == KS::Denied && sys.read(wan::keyEntry(), &out) == KS::NotFound,
           QStringLiteral("... and what is to be kept meanwhile goes nowhere else"));
     check(!secretplace::change(Place::System, &error) && KeyStore::place() == Place::Pin && keptIn(sys) == 0 && !error.isEmpty(), QStringLiteral("... nor back to the key store"), error);
     g_pin = QStringLiteral("mk7pq2xz");
-    check(KeyStore::system().read(wan::keyEntry(), &out) == Status::Ok && out == all.value(wan::keyEntry()), QStringLiteral("the right PIN opens it"));
+    check(KeyStore::system().read(wan::keyEntry(), &out) == KS::Ok && out == all.value(wan::keyEntry()), QStringLiteral("the right PIN opens it"));
 
     // the PIN changed
     QString why;
@@ -301,7 +301,7 @@ static void pinTests(const QString &home)
               && Wallet::standard().changePassphrase(g_pin, QStringLiteral("tannen-77x"), &why) == Wallet::Result::Ok,
           QStringLiteral("the PIN is changed only with the one until now"), why);
     Wallet::standard().lock();
-    check(KeyStore::system().read(wan::keyEntry(), &out) == Status::Denied, QStringLiteral("... the old one opens nothing then"));
+    check(KeyStore::system().read(wan::keyEntry(), &out) == KS::Denied, QStringLiteral("... the old one opens nothing then"));
     g_pin = QStringLiteral("tannen-77x");
     check(keptIn(KeyStore::system()) == all.size(), QStringLiteral("... the new one everything"));
 
@@ -317,8 +317,8 @@ static void pinTests(const QString &home)
             f.write(bad);
         f.close();
         out.clear();
-        const Status st = KeyStore::system().read(wan::keyEntry(), &out);
-        check(st != Status::Ok && out.isEmpty() && !secretplace::change(Place::System, &error) && KeyStore::place() == Place::Pin && keptIn(sys) == 0 && readAll(file) == bad,
+        const KS st = KeyStore::system().read(wan::keyEntry(), &out);
+        check(st != KS::Ok && out.isEmpty() && !secretplace::change(Place::System, &error) && KeyStore::place() == Place::Pin && keptIn(sys) == 0 && readAll(file) == bad,
               QStringLiteral("a damaged file (at %1): nothing is read, nothing is changed").arg(at), error);
     }
     Wallet::standard().lock();
@@ -331,7 +331,7 @@ static void pinTests(const QString &home)
 
     // and back
     check(secretplace::change(Place::System, &error, &note) && KeyStore::place() == Place::System, QStringLiteral("back to the system's key store"), error + note);
-    check(keptIn(sys) == all.size() && sys.read(QStringLiteral("later"), &out) == Status::Ok && out == "later-secret" && !QFileInfo::exists(file),
+    check(keptIn(sys) == all.size() && sys.read(QStringLiteral("later"), &out) == KS::Ok && out == "later-secret" && !QFileInfo::exists(file),
           QStringLiteral("... all secrets are there again, and the file is gone"), QString::number(keptIn(sys)));
     check(QSettings().value(QStringLiteral("secrets/place")).toString() == QLatin1String("system"), QStringLiteral("... and it stays so"));
     sys.remove(QStringLiteral("later"));
@@ -401,7 +401,7 @@ static void windowTests()
                 notes << l->text();
         });
         look.timer.setInterval(20);
-        check(KeyStore::system().read(wan::keyEntry(), &out) == Status::Denied, QStringLiteral("(a wrong PIN)"));
+        check(KeyStore::system().read(wan::keyEntry(), &out) == KS::Denied, QStringLiteral("(a wrong PIN)"));
     }
     check(notes.contains(QStringLiteral("That is not the PIN. Try again.")), QStringLiteral("a wrong PIN: the window says so when it asks again"), notes.join(QLatin1Char('|')));
     // two that need it at once get one window
@@ -416,8 +416,8 @@ static void windowTests()
     Wallet::standard().lock();
     accept = false;
     titles.clear();
-    const Status one = KeyStore::system().read(wan::keyEntry(), &out), two = KeyStore::system().read(all.firstKey(), &out);
-    check(one == Status::Denied && two == Status::Denied && titles.size() == 1, QStringLiteral("canceled: the next one that needs it does not ask at once"), QString::number(titles.size()));
+    const KS one = KeyStore::system().read(wan::keyEntry(), &out), two = KeyStore::system().read(all.firstKey(), &out);
+    check(one == KS::Denied && two == KS::Denied && titles.size() == 1, QStringLiteral("canceled: the next one that needs it does not ask at once"), QString::number(titles.size()));
     settle(2200);
     accept = true;
     // forgotten
@@ -435,18 +435,18 @@ static void windowTests()
                 press(d, "walletForgot");
             }
         });
-        check(KeyStore::system().read(wan::keyEntry(), &out) != Status::Ok, QStringLiteral("(the PIN is forgotten)"));
+        check(KeyStore::system().read(wan::keyEntry(), &out) != KS::Ok, QStringLiteral("(the PIN is forgotten)"));
     }
     check(!QFileInfo::exists(file) && QFileInfo::exists(file + QStringLiteral(".forgotten")), QStringLiteral("Forgot PIN: the file is put aside, not thrown away"));
-    check(KeyStore::system().read(wan::keyEntry(), &out) == Status::NotFound, QStringLiteral("... nothing is kept any more, and nothing is asked for that"));
+    check(KeyStore::system().read(wan::keyEntry(), &out) == KS::NotFound, QStringLiteral("... nothing is kept any more, and nothing is asked for that"));
     settle(2100);
     w.timer.start();
     titles.clear();
-    check(KeyStore::system().write(wan::keyEntry(), "new") == Status::Ok && titles == QStringList(QStringLiteral("Choose a Quillbinder PIN")), QStringLiteral("... the next secret starts with a new PIN"), titles.join(QLatin1Char(' ')));
+    check(KeyStore::system().write(wan::keyEntry(), "new") == KS::Ok && titles == QStringList(QStringLiteral("Choose a Quillbinder PIN")), QStringLiteral("... the next secret starts with a new PIN"), titles.join(QLatin1Char(' ')));
     titles.clear();
     box.refresh();
     system->click();
-    check(KeyStore::place() == Place::System && system->isChecked() && sys.read(wan::keyEntry(), &out) == Status::Ok && out == "new", QStringLiteral("... and the options bring it back to the key store"));
+    check(KeyStore::place() == Place::System && system->isChecked() && sys.read(wan::keyEntry(), &out) == KS::Ok && out == "new", QStringLiteral("... and the options bring it back to the key store"));
     w.timer.stop();
     Wallet::setUnlockHandler(nullptr);
 }

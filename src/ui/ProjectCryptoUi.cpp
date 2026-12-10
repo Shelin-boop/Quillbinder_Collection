@@ -45,7 +45,7 @@ bool missingKeys(QWidget *parent, const QString &what, const QString &text, cons
     box.setObjectName(QStringLiteral("encryptionKeyMissing"));
     QPushButton *import = nullptr;
     if (crypto::importKeysHandler()) {
-        import = box.addButton(say("Import Keys..."), QMessageBox::AcceptRole);
+        import = box.addButton(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Import Keys...")), QMessageBox::AcceptRole);
         import->setObjectName(QStringLiteral("encryptionImportKeys"));
     }
     box.addButton(QMessageBox::Cancel);
@@ -86,7 +86,7 @@ bool unlockKey(QWidget *parent, const QString &fingerprint, const QString &what,
     dlg.setWindowTitle(what);
     auto *lay = new QVBoxLayout(&dlg);
     auto *intro = new QLabel(why + QStringLiteral("\n\n")
-                                 + say("Key: %1\n%2").arg(info.userId, crypto::groupedFingerprint(fingerprint)),
+                                 + say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Key: %1\n%2")).arg(info.userId, crypto::groupedFingerprint(fingerprint)),
                              &dlg);
     intro->setWordWrap(true);
     intro->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -94,21 +94,21 @@ bool unlockKey(QWidget *parent, const QString &fingerprint, const QString &what,
     auto *pass = new QLineEdit(&dlg);
     pass->setObjectName(QStringLiteral("unlockPassphrase"));
     pass->setEchoMode(QLineEdit::Password);
-    pass->setPlaceholderText(say("Passphrase"));
+    pass->setPlaceholderText(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Passphrase")));
     lay->addWidget(pass);
     auto *wrong = new QLabel(&dlg);
     wrong->setObjectName(QStringLiteral("unlockWrong"));
     wrong->setStyleSheet(QStringLiteral("color: #c0392b;"));
     wrong->hide();
     lay->addWidget(wrong);
-    auto *kept = new QLabel(say("Quillbinder keeps the passphrase in the key store of this device (%1), so that it is asked "
-                                "for only once.")
+    auto *kept = new QLabel(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Quillbinder keeps the passphrase in the key store of this device (%1), so that it is asked "
+                                "for only once."))
                                 .arg(crypto::KeyStore::system().name()),
                             &dlg);
     kept->setWordWrap(true);
     lay->addWidget(kept);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
-    buttons->button(QDialogButtonBox::Ok)->setText(say("Unlock"));
+    buttons->button(QDialogButtonBox::Ok)->setText(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Unlock")));
     lay->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     bool done = false;
@@ -180,10 +180,10 @@ bool unlockForFile(QWidget *parent, const QString &file, const QString &what)
             return true;
         if (!keys.isEmpty())
             return unlockKey(parent, keys.first(), what,
-                             say("%1 is encrypted. Enter the passphrase of your key to decrypt it.").arg(QFileInfo(file).fileName()));
+                             say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "%1 is encrypted. Enter the passphrase of your key to decrypt it.")).arg(QFileInfo(file).fileName()));
         if (!missingKeys(parent, what,
-                         say("%1 is encrypted to keys whose secret part is not on this device (key ids %2). Import your key "
-                             "on this device to decrypt it. Nothing was changed.")
+                         say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "%1 is encrypted to keys whose secret part is not on this device (key ids %2). Import your key "
+                             "on this device to decrypt it. Nothing was changed."))
                              .arg(QFileInfo(file).fileName(), ids.join(QStringLiteral(", "))),
                          ids))
             return false;
@@ -200,9 +200,9 @@ bool finishConversion(QWidget *parent, const QString &projectFolder, QString *er
     const bool mine = s.convertingDevice == syncsafe::machineKey();
     if (!mine && since.isValid() && since.secsTo(QDateTime::currentDateTimeUtc()) < savebatch::kOtherSaveWait)
         return true; // another computer is at it (its files may still be arriving): it finishes it
-    QProgressDialog dlg(s.converting == QLatin1String("encrypt") ? say("Encrypting the project's files...")
-                                                                  : say("Decrypting the project's files..."),
-                        say("Stop"), 0, 100, parent);
+    QProgressDialog dlg(s.converting == QLatin1String("encrypt") ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files..."))
+                                                                  : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypting the project's files...")),
+                        say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Stop")), 0, 100, parent);
     dlg.setObjectName(QStringLiteral("encryptionProgress"));
     dlg.setWindowModality(Qt::WindowModal);
     dlg.setMinimumDuration(300);
@@ -232,7 +232,7 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
     }
     if (on == crypto::projectEncrypted(p) && crypto::settingsOf(p->folderPath()).converting.isEmpty())
         return true;
-    const QString title = on ? say("Encrypt Project") : say("Decrypt Project");
+    const QString title = on ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypt Project")) : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypt Project"));
     if (!on && !unlockForFolder(window, p->folderPath(), title)) {
         if (error)
             *error = crypto::errorText(crypto::Error::Locked);
@@ -240,7 +240,7 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
     }
     if (on && !recipients.isComplete()) {
         if (error)
-            *error = say("The project needs the writer's key and the recovery key.");
+            *error = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The project needs the writer's key and the recovery key."));
         return false;
     }
     const QString folder = p->folderPath();
@@ -249,10 +249,10 @@ bool changeProjectEncryption(MainWindow *window, bool on, const crypto::Recipien
         return false;
     if (!window->closeProject()) {
         if (error)
-            *error = say("The project could not be closed, so its files were not converted.");
+            *error = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The project could not be closed, so its files were not converted."));
         return false;
     }
-    QProgressDialog dlg(on ? say("Encrypting the project's files...") : say("Decrypting the project's files..."), say("Stop"), 0,
+    QProgressDialog dlg(on ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypting the project's files...")) : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypting the project's files...")), say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Stop")), 0,
                         100, window);
     dlg.setObjectName(QStringLiteral("encryptionProgress"));
     dlg.setWindowModality(Qt::WindowModal);
@@ -318,20 +318,20 @@ public:
         box->setBackgroundRole(QPalette::Window);
         box->setMaximumWidth(460);
         auto *lay = new QVBoxLayout(box);
-        auto *title = new QLabel(say("Waiting for the key store"), box);
+        auto *title = new QLabel(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Waiting for the key store")), box);
         QFont f = title->font();
         f.setBold(true);
         title->setFont(f);
         lay->addWidget(title);
-        auto *text = new QLabel(say("Quillbinder is waiting for the system's key store (%1). It may be asking for the password of your "
-                                    "wallet or keyring in a window of its own.")
+        auto *text = new QLabel(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Quillbinder is waiting for the system's key store (%1). It may be asking for the password of your "
+                                    "wallet or keyring in a window of its own."))
                                     .arg(crypto::KeyStore::at(crypto::KeyStore::Place::System).name()),
                                 box);
         text->setWordWrap(true);
         lay->addWidget(text);
         auto *row = new QHBoxLayout;
         row->addStretch(1);
-        auto *stop = new QPushButton(say("Stop waiting"), box);
+        auto *stop = new QPushButton(say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Stop waiting")), box);
         stop->setObjectName(QStringLiteral("keyStoreWaitStop"));
         stop->setAutoDefault(false);
         row->addWidget(stop);
@@ -480,7 +480,7 @@ void connectWindow(MainWindow *window)
         const crypto::Recipients r = on ? deviceRecipients() : crypto::recipientsOf(p);
         if (on && !r.isComplete()) {
             if (error)
-                *error = say("The project needs the writer's key and the recovery key.");
+                *error = say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "The project needs the writer's key and the recovery key."));
             return false;
         }
         pending() = Pending{p->folderPath(), on};
@@ -495,7 +495,7 @@ void connectWindow(MainWindow *window)
             pending() = Pending();
             QString err;
             if (!changeProjectEncryption(win, on, r, &err) && !err.isEmpty() && !qEnvironmentVariableIsSet("QB_NO_DIALOGS"))
-                QMessageBox::warning(win, on ? say("Encrypt Project") : say("Decrypt Project"), err);
+                QMessageBox::warning(win, on ? say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Encrypt Project")) : say(QT_TRANSLATE_NOOP("qb::ui::ProjectCrypto", "Decrypt Project")), err);
         };
         QTimer::singleShot(0, win, *run);
         return true;

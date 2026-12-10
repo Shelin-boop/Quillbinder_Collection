@@ -3,6 +3,34 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.103.0 rc2
+
+- **Read Aloud with Qwen3-TTS is much faster on the processor, and nothing hangs any more.** The engine decoded every
+  sentence several times over, could not be stopped meanwhile, and **Play** did nothing until it was done: a speed test of
+  the model could block Read Aloud for minutes. In our measurements the same sentence now takes less than a quarter of the
+  time; on most processors Qwen3-TTS still speaks slower than real time. **Play** works while the speed is measured (it ends
+  the test), **Cancel** ends the test, a test that takes too long ends by itself, and a model that failed no longer blocks
+  the others. The add-on **AI Engine** 1.2 comes with this version; with the older one Read Aloud is faster as well.
+- **Read Aloud: another device chosen while a model is loaded** is used from the next reading on; until now the model stayed
+  where it was. The speed line says on which device the model was measured. The 0.6B model is now offered for a graphics card
+  with less free memory (calculated, not tried on a card).
+- **Read Aloud: the voices have an order and the same loudness.** Female 1 and Male 1 are the deepest, Female 3 and Male 3
+  the highest, with every model and in every language. A voice you chose before may sound like another one of the six now.
+- **New: a Quillbinder PIN for saved passwords and keys.** The first time the program keeps one, you choose: the system's
+  key store, or a PIN of your own. **File > Options > Encryption** has the choice as well and moves what is kept already.
+- **Nothing asks for a password at the start any more.** Live Sync stays on, but starts only when you open a shared project
+  or use it (or press **Start Now** on its page).
+- **The wizard that makes your keys no longer hangs when the key store is locked**: it says that it waits, with **Stop
+  waiting**, inside its own window; the note no longer covers the window in which your system asks for the password.
+- **New: Ask to Join.** A paired device that has no access yet can ask for it from **Join a Project...**; the other device's
+  writer picks the project and lets it in as an editor or a reader, or not. A join code now also works between two devices
+  that are paired already.
+- **New: Invite... in Hosted Projects**: in this network (the device you pair gets its access in the same step) or over the
+  internet.
+- **The options' window**: all points of its row fit without a scroll bar, and a page has only one scroll bar.
+- **Texts**: "1 other device is", "1 change is": sentences with a number are right for one, too. Several messages of
+  the encryption, until now in English only, are translated.
+
 ## 0.102.0 rc2
 
 - **New: Read Aloud picks the voice that fits your computer.** Four voice models instead of two: **Qwen3-TTS 1.7B** for a

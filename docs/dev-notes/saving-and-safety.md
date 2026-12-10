@@ -2,6 +2,20 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.103.0: the saved secrets under a PIN (item 212; suite `v0103a`)
+
+- `crypto::KeyStore::place()` (`secrets/place` in the settings): `System` or `Pin`. The program's one store (`KeyStore::system()`) asks
+  the place at every call; with `Pin` it uses the wallet file (`wallet.qbw`) alone and never the system's store, with `System` the
+  system's store and the wallet only where there is none, as before. `KeyStore::at(place)` is one of the two whatever is chosen.
+- Moving (`secretplace::change()`): the known names (`secretplace::knownEntries()`) are copied with `KeyStore::moveSecrets()` (each read
+  back; all or none), then the place is set, then they are removed at the old place. **A new kind of secret needs its name in
+  `knownEntries()`**, or it stays behind in the system's store when the writer goes over to a PIN.
+- The question comes once, before the first secret is kept (`secretplace::ask()`: the key wizard, Import Keys, Live Sync switched on), and
+  never on a device that keeps something already. The wallet's window speaks of the PIN while the place is `Pin` or
+  `secretplace::pinWanted()`; there is one window at a time (others wait for its answer), and for 2 s after Cancel none.
+- **The wait for the system's key store (item 211)** is a note inside the program's window (`KeyStoreNote` in `ProjectCryptoUi.cpp`),
+  no window: a window of ours would come in front of the key store's. An event filter keeps everything else from the mouse and the keyboard.
+
 ## F1: the Scrivener format in threads too (item 155's rest; suite `v064`, "a project in Scrivener format")
 
 - **Found**: with the working copy's write moved, Windows' system test (win-st/f1-155) still had 18 freeze reports, all in the

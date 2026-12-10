@@ -261,11 +261,11 @@ Strength check(const QString &passphrase)
     }
     s.bits = best[size_t(n)];
     if (n < kMinimumLength) {
-        s.reason = say("This passphrase is too short: it needs at least %1 characters (or take the six words Quillbinder suggests).")
+        s.reason = say(QT_TRANSLATE_NOOP("qb::crypto", "This passphrase is too short: it needs at least %1 characters (or take the six words Quillbinder suggests)."))
                        .arg(kMinimumLength);
     } else if (s.bits < kMinimumBits) {
-        s.reason = say("This passphrase is too easy to guess: it is made of few or common words, repeats, runs or keyboard "
-                       "rows. Add more words, or take the six words Quillbinder suggests.");
+        s.reason = say(QT_TRANSLATE_NOOP("qb::crypto", "This passphrase is too easy to guess: it is made of few or common words, repeats, runs or keyboard "
+                       "rows. Add more words, or take the six words Quillbinder suggests."));
     } else {
         s.ok = true;
     }
@@ -285,11 +285,11 @@ Strength checkPin(const QString &pin)
         kinds.insert(QChar::toLower(c));
     }
     if (code.size() < kMinimumPin)
-        s.reason = say("This PIN is too short: it needs at least %1 characters, with at least one letter.").arg(kMinimumPin);
+        s.reason = say(QT_TRANSLATE_NOOP("qb::crypto", "This PIN is too short: it needs at least %1 characters, with at least one letter.")).arg(kMinimumPin);
     else if (!letter)
-        s.reason = say("This PIN needs at least one letter.");
+        s.reason = say(QT_TRANSLATE_NOOP("qb::crypto", "This PIN needs at least one letter."));
     else if (kinds.size() < 5 || s.bits < kMinimumPinBits)
-        s.reason = say("This PIN is too easy to guess: it is made of common words, repeats, runs or keyboard rows.");
+        s.reason = say(QT_TRANSLATE_NOOP("qb::crypto", "This PIN is too easy to guess: it is made of common words, repeats, runs or keyboard rows."));
     else
         s.ok = true;
     return s;

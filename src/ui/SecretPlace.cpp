@@ -59,13 +59,13 @@ Hooks &hooks()
 
 QString placeName(Place place)
 {
-    return place == Place::Pin ? say("A Quillbinder PIN") : say("The system's key store (%1)").arg(KeyStore::at(Place::System).name());
+    return place == Place::Pin ? say(QT_TRANSLATE_NOOP("SecretPlace", "A Quillbinder PIN")) : say(QT_TRANSLATE_NOOP("SecretPlace", "The system's key store (%1)")).arg(KeyStore::at(Place::System).name());
 }
 
 QString placeLine(Place place)
 {
-    return place == Place::Pin ? say("Works without your system's key store. If you forget it, you have to set up your saved secrets again.")
-                               : say("Can open with your login, so you type nothing extra. If it is locked, your system asks for its password in its own window.");
+    return place == Place::Pin ? say(QT_TRANSLATE_NOOP("SecretPlace", "Works without your system's key store. If you forget it, you have to set up your saved secrets again."))
+                               : say(QT_TRANSLATE_NOOP("SecretPlace", "Can open with your login, so you type nothing extra. If it is locked, your system asks for its password in its own window."));
 }
 
 QStringList knownEntries()
@@ -117,10 +117,10 @@ bool choosePlace(QWidget *parent, Place *place)
         return hooks().choose(place);
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("secretPlaceDialog"));
-    dlg.setWindowTitle(say("Where to Keep Passwords and Keys"));
+    dlg.setWindowTitle(say(QT_TRANSLATE_NOOP("SecretPlace", "Where to Keep Passwords and Keys")));
     auto *v = new QVBoxLayout(&dlg);
-    auto *intro = new QLabel(say("Quillbinder keeps passwords and keys on this device, so that you do not type them again each time. Choose the place; you can "
-                                 "change it later in File > Options > Encryption."),
+    auto *intro = new QLabel(say(QT_TRANSLATE_NOOP("SecretPlace", "Quillbinder keeps passwords and keys on this device, so that you do not type them again each time. Choose the place; you can "
+                                 "change it later in File > Options > Encryption.")),
                              &dlg);
     intro->setWordWrap(true);
     v->addWidget(intro);
@@ -194,7 +194,7 @@ bool change(Place to, QString *error, QString *note)
     };
     Wallet &wallet = Wallet::standard();
     if (!Wallet::available())
-        return fail(say("This build of Quillbinder cannot keep secrets under a PIN."));
+        return fail(say(QT_TRANSLATE_NOOP("SecretPlace", "This build of Quillbinder cannot keep secrets under a PIN.")));
     KeyStore &system = KeyStore::at(Place::System), &pin = KeyStore::at(Place::Pin);
     PinWanted wanted;
     QString why;
@@ -219,16 +219,16 @@ bool change(Place to, QString *error, QString *note)
                 left << n;
         }
         if (!left.isEmpty() && note)
-            *note = say("The system's key store still holds a copy of what was moved. You can delete it there: the entries under \"%1\".").arg(KeyStore::service());
+            *note = say(QT_TRANSLATE_NOOP("SecretPlace", "The system's key store still holds a copy of what was moved. You can delete it there: the entries under \"%1\".")).arg(KeyStore::service());
         return true;
     }
     // back to the system's key store: it must be there
     QByteArray nothing;
     const KeyStore::Status probe = system.read(QStringLiteral("Quillbinder key store check"), &nothing, &why);
     if (probe == KeyStore::Status::NoBackend)
-        return fail(say("This system has no key store that Quillbinder can use, so the PIN stays."));
+        return fail(say(QT_TRANSLATE_NOOP("SecretPlace", "This system has no key store that Quillbinder can use, so the PIN stays.")));
     if (probe != KeyStore::Status::Ok && probe != KeyStore::Status::NotFound)
-        return fail(why.isEmpty() ? say("The system's key store could not be opened, so the PIN stays.") : why);
+        return fail(why.isEmpty() ? say(QT_TRANSLATE_NOOP("SecretPlace", "The system's key store could not be opened, so the PIN stays.")) : why);
     if (wallet.exists()) {
         const Wallet::Result r = wallet.ensureUnlocked(&why);
         if (r == Wallet::Result::Locked)

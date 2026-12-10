@@ -603,9 +603,9 @@ private:
                 return;
             abandoned->store(true);
             done(Status::Failed, QByteArray(),
-                 isWrite ? say("You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes it "
-                               "after all, it is removed again.")
-                         : say("You stopped waiting for the system's key store."));
+                 isWrite ? say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes it "
+                               "after all, it is removed again."))
+                         : say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store.")));
         };
         Request req = r;
         QThread *t = QThread::create([req, pending, abandoned, context, done, entry, isWrite]() mutable {
@@ -658,9 +658,9 @@ private:
         if (a.stopped) {
             if (error)
                 *error = r.kind == Request::Write
-                    ? say("You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes it after "
-                          "all, it is removed again.")
-                    : say("You stopped waiting for the system's key store.");
+                    ? say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store, so the passphrase was not kept. If the store takes it after "
+                          "all, it is removed again."))
+                    : say(QT_TRANSLATE_NOOP("qb::crypto", "You stopped waiting for the system's key store."));
             return Status::Failed;
         }
         if (a.timedOut) {
