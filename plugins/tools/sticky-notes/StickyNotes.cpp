@@ -1211,6 +1211,14 @@ void StickyNotes::goTo(const QString &noteId, const QString &firstDocument)
         m_host->showDocument(n.document);
     else if (!noteRoom(m_host->editorView()).isValid() && !firstDocument.isEmpty())
         m_host->showDocument(firstDocument);
+    if (QWidget *w = m_host->window())
+        w->activateWindow();
+    // (a card is open while the focus is in it, and the window gets the focus back from the list only in a moment)
+    QTimer::singleShot(250, this, [this, noteId] {
+        const Card *c = m_cards.value(noteId);
+        if (c && c->isVisible() && !c->isOpen() && !QApplication::activeModalWidget())
+            cardOpened(noteId);
+    });
     // (the editor shows the document in a moment; the note's card is there then)
     QTimer::singleShot(0, this, [this, noteId] {
         if (!m_notes.contains(noteId))
