@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: Linux
+job: Linux 0.103.0 rc2
+branch: linux/0.103.0
+chat: 2026-12-10 15:40
+started: 2026-12-10 15:42
 paused:
-note: the Linux run of RC2 ended 2026-12-10 12:45; 0.102.0 rc2 released from main 4026a90
+note: the Linux run 0.103.0 rc2
