@@ -165,6 +165,7 @@ bool askOnMainThread(bool creating, QString *passphrase)
         canceled.start();
         return false;
     }
+    canceled.invalidate();
     *passphrase = d.passphrase();
     return true;
 }

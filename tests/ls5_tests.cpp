@@ -826,46 +826,46 @@ static void testAsking(const QString &tmp)
     answers.clear();
     check(C->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return !answers.isEmpty(); }, 8000) && last().endsWith(QLatin1String("|REFUSED")) && asked.size() == 2,
           QStringLiteral("... asked again at once, the host's writer is left alone"), last());
-    // taken back by the one who asks; and a device that is removed while it asks
-    asked.clear();
-    ended.clear();
-    QStringList third;
-    QObject::connect(D->svc.get(), &Service::joinAskFinished, &ctx, [&](bool ok, const QString &, const QString &, const QString &f) { third << QStringLiteral("%1|%2").arg(ok ? 1 : 0).arg(f); });
-    check(D->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return asked.size() == 1; }, 8000), QStringLiteral("(a third device asks)"), err);
-    D->svc->cancelAskToJoin();
-    check(waitFor([&] { return ended.size() == 1; }, 8000) && third.value(0) == QLatin1String("0|CANCELED") && !D->svc->askingToJoin(), QStringLiteral("item 214: the question is taken back: it ends on both sides"), third.join(QLatin1Char(' ')));
-    third.clear();
-    check(D->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return asked.size() == 2; }, 8000), QStringLiteral("(it asks again)"), err);
-    H->svc->removeDevice(D->deviceId());
-    H->svc->answerAccessAsk(D->deviceId(), u3, Role::Editor);
-    check(waitFor([&] { return !third.isEmpty(); }, 8000) && third.value(0).startsWith(QLatin1String("0|")) && roleOf(*H, u3, *D).isEmpty(),
-          QStringLiteral("a device whose pairing was removed meanwhile gets nothing, whatever is answered"), third.join(QLatin1Char(' ')));
-    third.clear();
-    asked.clear();
-    check(D->svc->askToJoin(H->deviceId(), &err) && waitFor([&] { return !third.isEmpty(); }, 10000) && third.value(0).startsWith(QLatin1String("0|")) && asked.isEmpty(),
-          QStringLiteral("... and cannot ask any more"), third.join(QLatin1Char(' ')));
-    // nobody answers (a host whose time the check moves)
+    // ---- another host, whose time the check moves (a host also takes only ten connections a minute from one address)
     auto S = makeDev(tmp, "AskSlow", false, true);
     if (!pair(*S, *D)) {
-        check(false, QStringLiteral("(a fourth device pairs)"));
+        check(false, QStringLiteral("(a further device pairs)"));
         return;
     }
     Made m4 = makeProject(tmp + "/ask4", "Fourth");
     const QString u4 = S->svc->shareProject(m4.folder, &err);
     D->svc->setPeerAddress(S->deviceId(), "127.0.0.1", S->svc->port());
+    QStringList slowEnded, third;
     int slowAsked = 0;
     QObject::connect(S->svc.get(), &Service::accessAsked, &ctx, [&] { ++slowAsked; });
+    QObject::connect(S->svc.get(), &Service::accessAskEnded, &ctx, [&](const QString &, bool joined) { slowEnded << (joined ? "1" : "0"); });
+    QObject::connect(D->svc.get(), &Service::joinAskFinished, &ctx, [&](bool ok, const QString &, const QString &, const QString &f) { third << QStringLiteral("%1|%2").arg(ok ? 1 : 0).arg(f); });
+    auto all = [&] { return third.join(QLatin1Char(' ')) + QStringLiteral(" asked %1").arg(slowAsked); };
+    // taken back
+    check(D->svc->askToJoin(S->deviceId(), &err) && waitFor([&] { return slowAsked == 1; }, 8000), QStringLiteral("(a device asks there)"), err);
+    D->svc->cancelAskToJoin();
+    check(waitFor([&] { return slowEnded.size() == 1; }, 8000) && third == QStringList(QStringLiteral("0|CANCELED")) && !D->svc->askingToJoin(), QStringLiteral("item 214: the question is taken back: it ends on both sides"), all());
+    // nobody answers
     third.clear();
-    check(D->svc->askToJoin(S->deviceId(), &err) && waitFor([&] { return slowAsked == 1; }, 8000), QStringLiteral("(it asks there)"), err);
+    check(D->svc->askToJoin(S->deviceId(), &err) && waitFor([&] { return slowAsked == 2; }, 8000), QStringLiteral("(it asks again)"), all());
     for (qint64 t = 0; t < Service::kAskMs - 20000; t += 5000) {
         S->clock->advance(5000, 1000);
         QCoreApplication::processEvents();
     }
     QTest::qWait(1200);
-    check(third.isEmpty(), QStringLiteral("item 214: the question waits nearly five minutes for the host's writer"), third.join(QLatin1Char(' ')));
+    check(third.isEmpty(), QStringLiteral("item 214: the question waits nearly five minutes for the host's writer"), all());
     S->clock->advance(30000, 1000);
-    check(waitFor([&] { return !third.isEmpty(); }, 8000) && third.value(0) == QLatin1String("0|TIMEOUT") && roleOf(*S, u4, *D).isEmpty(),
-          QStringLiteral("... and then ends without an answer: no access"), third.join(QLatin1Char(' ')));
+    check(waitFor([&] { return !third.isEmpty(); }, 8000) && third.value(0) == QLatin1String("0|TIMEOUT") && roleOf(*S, u4, *D).isEmpty(), QStringLiteral("... and then ends without an answer: no access"), all());
+    // a device that is removed while it asks
+    third.clear();
+    check(D->svc->askToJoin(S->deviceId(), &err) && waitFor([&] { return slowAsked == 3; }, 8000), QStringLiteral("(it asks once more)"), all());
+    S->svc->removeDevice(D->deviceId());
+    S->svc->answerAccessAsk(D->deviceId(), u4, Role::Editor);
+    check(waitFor([&] { return !third.isEmpty(); }, 8000) && third.value(0).startsWith(QLatin1String("0|")) && roleOf(*S, u4, *D).isEmpty(),
+          QStringLiteral("a device whose pairing was removed meanwhile gets nothing, whatever is answered"), all());
+    third.clear();
+    check(D->svc->askToJoin(S->deviceId(), &err) && waitFor([&] { return !third.isEmpty(); }, 10000) && third.value(0).startsWith(QLatin1String("0|")) && slowAsked == 3,
+          QStringLiteral("... and cannot ask any more"), all());
 }
 
 // ---------------------------------------------------------------- 6b. who hosts: hand-over, failover, unknown device

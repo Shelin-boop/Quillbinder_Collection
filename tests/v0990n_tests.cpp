@@ -895,7 +895,7 @@ int main(int argc, char **argv)
         check(session.start(QStringLiteral("Short one."), 0, s, &e2) && waitFor([&] { return !fin2.isEmpty(); }), QStringLiteral("(reads once more)"), e2);
         const int loadsThen = loads;
         stats(&loaded, &loads, &dev, &thr);
-        check(loads == loadsThen, QStringLiteral("... and it stays loaded while the device is the same"));
+        check(loads == loadsThen, QStringLiteral("... and it stays loaded while the device is the same"), QStringLiteral("%1 loads, %2 loaded, device %3").arg(loads - loadsThen).arg(loaded).arg(dev));
         Session::forgetModels();
         mm.reset();
     }

@@ -54,7 +54,8 @@ struct Service::AskJoin {
     QString deviceId, address;
     quint16 port = 0;
     JoinCode code;             // valid: a join code of a host that is paired already
-    QString id;                // of the question
+    QString id;                // of the question, on this device
+    QString message;           // the id of the message that asks
 };
 
 struct Service::MeshPeer {
@@ -2725,7 +2726,7 @@ void Service::fetchRemoteProjects()
     // (what is listed stays until the device answers again, or did not for a while: the list does not come and go)
     const qint64 nowMs = m_clock ? m_clock->now() : 0;
     for (const QString &d : m_remoteSeen.keys())
-        if (nowMs - m_remoteSeen.value(d) > 15000) {
+        if (nowMs - m_remoteSeen.value(d) > 35000) {
             m_remoteSeen.remove(d);
             m_remote.removeIf([&d](const RemoteProject &p) { return p.hostDeviceId == d; });
             m_remoteHosts.removeIf([&d](const RemoteHost &h) { return h.deviceId == d; });
@@ -3551,10 +3552,12 @@ bool Service::startAsk(const net::PeerRecord &r, TlsLink *link, const QString &a
     connect(link, &Link::stateChanged, this, [this, link, mine](Link::State st) {
         if (st != Link::State::Ready || !mine())
             return;
-        QJsonObject body{{QStringLiteral("id"), m_ask->id}};
+        QJsonObject body;
         if (m_ask->code.isValid())
             body.insert(QStringLiteral("want"), m_ask->code.uuid);
-        link->send(Frame::json(proto::make(QLatin1String(proto::T::JOIN_ASK), QString(), body)));
+        const QJsonObject ask = proto::make(QLatin1String(proto::T::JOIN_ASK), QString(), body);
+        m_ask->message = ask.value(QStringLiteral("id")).toString(); // (the answer names it)
+        link->send(Frame::json(ask));
     });
     connect(link, &Link::frameReceived, this, [this, mine](const Frame &f) {
         if (!mine())
@@ -3583,7 +3586,7 @@ bool Service::startAsk(const net::PeerRecord &r, TlsLink *link, const QString &a
             askEnd(false, QString(), QStringLiteral("OLD_VERSION"));
             return;
         }
-        if (t != QLatin1String(proto::T::JOIN_ANSWER) || m.value(QStringLiteral("re")).toString() != m_ask->id)
+        if (t != QLatin1String(proto::T::JOIN_ANSWER) || m_ask->message.isEmpty() || m.value(QStringLiteral("re")).toString() != m_ask->message)
             return;
         const QString uuid = m.value(QStringLiteral("uuid")).toString();
         if (!m.value(QStringLiteral("ok")).toBool()) {

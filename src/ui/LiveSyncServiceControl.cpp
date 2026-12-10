@@ -552,7 +552,9 @@ bool ServiceControl::shareProject(const QString &folder, QString *error)
 QList<RemoteProject> ServiceControl::remoteProjects() const
 {
     // asking the paired devices is done in the background when the list is read and is some seconds old
-    if (m_svc->isRunning() && (!m_fetched.isValid() || m_fetched.elapsed() > 4000)) {
+    // (0.103.0: every 10 seconds at most; a host takes ten connections a minute from one device, and 4 seconds used them up: while the
+    // Join window was open the join itself had to wait)
+    if (m_svc->isRunning() && (!m_fetched.isValid() || m_fetched.elapsed() > 10000)) {
         m_fetched.start();
         QMetaObject::invokeMethod(m_svc, [svc = m_svc] { svc->fetchRemoteProjects(); }, Qt::QueuedConnection);
     }
