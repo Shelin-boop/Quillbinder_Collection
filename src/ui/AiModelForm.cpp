@@ -112,8 +112,11 @@ AiModelForm::AiModelForm(const QStringList &kinds, QWidget *parent) : QWidget(pa
         chosen();
     });
     connect(m_size, &QComboBox::activated, this, [this] {
-        if (!m_filling)
-            chosen();
+        if (m_filling)
+            return;
+        if (!model().isEmpty())
+            emit sizeChosen(model());
+        chosen();
     });
     connect(m_all, &QPushButton::clicked, this, [this] { AiModelWindow::open({}, this, model()); });
     connect(&AiDownloads::instance(), &AiDownloads::changed, this, &AiModelForm::refresh);

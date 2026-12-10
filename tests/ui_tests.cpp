@@ -2020,7 +2020,7 @@ int main(int argc, char **argv)
             auto *toolsBar = w.findChild<QToolBar *>(QStringLiteral("toolsBar"));
             const QStringList searchKeys = searchBar ? barKeys(searchBar) : QStringList();
             const QStringList toolsKeys = toolsBar ? barKeys(toolsBar) : QStringList();
-            check(viewBtn && viewBtn->isVisible() && quick && quick->isVisible() && mainBar->actions().size() == 7 // View, a separator, Add, New Folder, Trash, Undo, Redo
+            check(viewBtn && viewBtn->isVisible() && quick && quick->isVisible() && mainBar->actions().size() == 9 // View, a separator, Add, New Folder, Save, Save As (0.102.0), Trash, Undo, Redo
                       && mainBar->widgetForAction(mainBar->actions().first()) == viewBtn
                       && searchKeys.contains(QStringLiteral("viewCork")) && toolsKeys.value(toolsKeys.size() - 1) == QLatin1String("showInspector")
                       && toolsKeys.contains(QStringLiteral("compile")) && toolsKeys.contains(QStringLiteral("showInvisibles"))

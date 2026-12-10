@@ -61,6 +61,7 @@ public slots:
 
 signals:
     void engineChosen(const QString &key);   // the writer chose in the engine menu ("auto" or the engine's id)
+    void sizeChosen(const QString &id);      // the writer picked in the size row (modelChosen follows)
     void modelChosen(const QString &id);
     void missingModelChosen(const QString &id);
 

@@ -512,18 +512,22 @@ EngineChoice chooseEngine(const Settings &s, const QList<ai::Device> &devices, b
     }
     auto fits = [&](const ai::CatalogModel *m) { return fitOf(*m, s.device, devices); };
     if (s.engine != QLatin1String("auto")) {
-        const ai::CatalogModel *first = nullptr, *fitting = nullptr;
+        // (one that a graphics card holds before a bigger one that would read on the processor)
+        const ai::CatalogModel *first = nullptr, *fitting = nullptr, *onCard = nullptr;
         for (const ai::CatalogModel *m : all) {
             if (engineOf(*m) != s.engine)
                 continue;
             if (!first)
                 first = m;
-            if (!fitting && fits(m).fits)
+            const Fit f = fits(m);
+            if (!fitting && f.fits)
                 fitting = m;
+            if (!onCard && f.fits && f.where != QLatin1String("ram"))
+                onCard = m;
         }
         // (audit READALOUD-6: an installed model whose memory is not free right now is still chosen; the load rule says why it cannot
         // load, and then a small voice takes over when it is installed)
-        const ai::CatalogModel *m = fitting ? fitting : first;
+        const ai::CatalogModel *m = onCard ? onCard : fitting ? fitting : first;
         return m ? give(m, QStringLiteral("setting"), tr("%1 reads because you chose it.").arg(label(m))) : give(nullptr, QStringLiteral("none"), QString());
     }
     if (all.isEmpty())

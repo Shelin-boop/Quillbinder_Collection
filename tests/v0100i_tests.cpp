@@ -11,6 +11,7 @@
 #include "core/ModelMemory.h"
 #include "core/Pronunciation.h"
 #include "core/ReadAloud.h"
+#include "core/SystemMemory.h"
 #include "core/VoiceEngine.h"
 
 #include <QCoreApplication>
@@ -253,6 +254,7 @@ static void catalogTests()
 static void choiceTests()
 {
     std::printf("== which model reads\n");
+    sysmem::setFakeRam(sysmem::Figures{qint64(16) << 30, qint64(12) << 30}); // (the same on every machine)
     QList<ai::Device> none;
     ai::Device cpu, card;
     cpu.name = QStringLiteral("Processor (CPU)");

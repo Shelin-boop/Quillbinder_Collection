@@ -222,7 +222,7 @@ static void startTests()
     }();
     auto *hint = d.findChild<QLabel *>(QStringLiteral("startHint"));
     if (cats)
-        cats->setCurrentRow(cats->count() - 1); // (a category of templates; the recent projects are the first)
+        cats->setCurrentRow(1); // (the first category of templates; the recent projects are before it)
     list->setCurrentRow(0);
     QLineEdit *name = nullptr;
     for (QLineEdit *e : d.findChildren<QLineEdit *>())

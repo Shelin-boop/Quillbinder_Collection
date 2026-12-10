@@ -569,7 +569,7 @@ static void engineTests(const QString &W, const QString &fakeLib)
         check(removedModelFiles().isEmpty(), QStringLiteral("no files of removed models yet"));
         writeFile(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/pocket-tts.gguf"), QByteArray(100, 'p'));
         writeFile(ai::modelDir(QStringLiteral("pocket-tts-en")) + QStringLiteral("/sub/mmproj.gguf"), QByteArray(40, 'q'));
-        writeFile(ai::modelDir(QStringLiteral("qwen3-tts-0.6b-q8")) + QStringLiteral("/talker.gguf"), QByteArray(300, 'r'));
+        writeFile(ai::modelDir(QStringLiteral("kokoro-en")) + QStringLiteral("/kokoro.onnx"), QByteArray(300, 'r'));   // (gone with 0.102.0)
         writeFile(ai::modelDir(QStringLiteral("qwen3-tts-1.7b-q4")) + QStringLiteral("/talker.gguf"), QByteArray(500, 's'));
         const QList<RemovedFile> list = removedModelFiles();
         qint64 total = 0;
@@ -580,7 +580,7 @@ static void engineTests(const QString &W, const QString &fakeLib)
         }
         owners.removeDuplicates();
         owners.sort();
-        check(list.size() == 4 && total == 940 && owners == QStringList({QStringLiteral("pocket-tts-en"), QStringLiteral("qwen3-tts-0.6b-q8"), QStringLiteral("qwen3-tts-1.7b-q4")}),
+        check(list.size() == 4 && total == 940 && owners == QStringList({QStringLiteral("kokoro-en"), QStringLiteral("pocket-tts-en"), QStringLiteral("qwen3-tts-1.7b-q4")}),
               QStringLiteral("the files of the removed models are listed with path and size, not those of the one model (%1 files, %2 bytes)").arg(list.size()).arg(total));
         bool inside = true;
         for (const RemovedFile &f : list)

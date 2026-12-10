@@ -236,14 +236,19 @@ ReadAloudPage::ReadAloudPage(QWidget *parent) : QWidget(parent)
         fill();
         measure();
     });
-    connect(m_form, &AiModelForm::modelChosen, this, [this](const QString &id) {
+    connect(m_form, &AiModelForm::sizeChosen, this, [this](const QString &id) {
         if (m_filling)
             return;
-        // under Automatic: one that is there is the writer's choice from now on
+        // under Automatic: one that is there and is picked in the size row is the writer's choice from now on (not one that the engine
+        // row brings along: choosing Automatic there stays Automatic)
         const ai::CatalogModel *m = ai::Catalog::builtIn().model(id);
         if (m_keep.engine == QLatin1String("auto") && m && ai::isInstalled(*m))
             m_keep.engine = engineSettingOf(m->engine);
         m_keep.model = keptModel(id);
+    });
+    connect(m_form, &AiModelForm::modelChosen, this, [this] {
+        if (m_filling)
+            return;
         fill();
         measure();
     });
