@@ -2282,7 +2282,7 @@ void MainWindow::createActions()
             &QAction::triggered, this, [this] { showAbout(); });
 #ifndef Q_OS_ANDROID
     // 0.104.0 (item 235): removes the program and everything it put on this computer; the projects and the backups stay
-    connect(act(QStringLiteral("uninstall"), tr("&Uninstall…"), QStringLiteral("edit-delete")),
+    connect(act(QStringLiteral("uninstall"), tr("U&ninstall…"), QStringLiteral("edit-delete")),
             &QAction::triggered, this, [this] { uninstallProgram(); });
     a[QStringLiteral("uninstall")]->setToolTip(tr("Removes the program, its settings, add-ons and models; your projects and backups stay"));
 #endif

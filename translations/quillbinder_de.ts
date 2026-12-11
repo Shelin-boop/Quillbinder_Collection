@@ -12607,10 +12607,6 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>&amp;Erweiterungsverwaltung…</translation>
     </message>
     <message>
-        <source>&amp;Uninstall…</source>
-        <translation>De&amp;installieren…</translation>
-    </message>
-    <message>
         <source>Removes the program, its settings, add-ons and models; your projects and backups stay</source>
         <translation>Entfernt das Programm, seine Einstellungen, Erweiterungen und Modelle; Ihre Projekte und Sicherungen bleiben erhalten</translation>
     </message>
@@ -12933,6 +12929,10 @@ Der Inhalt wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei
     <message>
         <source>notes</source>
         <translation>Notizen</translation>
+    </message>
+    <message>
+        <source>U&amp;ninstall…</source>
+        <translation>De&amp;installieren…</translation>
     </message>
     <message>
         <source>text</source>

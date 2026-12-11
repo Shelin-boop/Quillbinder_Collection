@@ -1164,8 +1164,10 @@ static void zoomChecks()
                          && qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspector)), 1.0);
     insp->showTab(Inspector::Comments);
     settle(100);
-    check(zoom::perTab() && perMeta && box && box->currentText().startsWith(QLatin1String("100")),
-          QStringLiteral("each tab its own zoom when chosen: the metadata 120 %, the comments 100 %"), box ? box->currentText() : QString());
+    // (0.104.0, item 231: no Zoom list; the comments' own zoom is read from the zoom store)
+    check(zoom::perTab() && perMeta && !box && qFuzzyCompare(zoom::factor(zoom::inspectorKey(QStringLiteral("comments"))), 1.0),
+          QStringLiteral("each tab its own zoom when chosen: the metadata 120 %, the comments 100 %"),
+          QString::number(zoom::factor(zoom::inspectorKey(QStringLiteral("comments")))));
     byKey(&w, QStringLiteral("zoomInspectorPerTab"))->trigger();
     check(!zoom::perTab(), QStringLiteral("... and one for all again"));
 
