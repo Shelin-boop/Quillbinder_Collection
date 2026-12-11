@@ -9,6 +9,7 @@
 // given as first argument. Exit code = number of failed checks.
 //
 //   QT_QPA_PLATFORM=offscreen ./qb_v040_tests /tmp/shots
+#include "compile/PluginManager.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/MindMap.h"

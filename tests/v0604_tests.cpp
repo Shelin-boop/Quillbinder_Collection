@@ -179,8 +179,8 @@ int main(int argc, char **argv)
         // (0.103.1, item 218: the short README says it in its table's line for Linux)
         const int download = int(readme.indexOf(QLatin1String("## Download")));
         const int wayland = int(readme.indexOf(QLatin1String("works under Kubuntu 26.04 LTS with Wayland")));
-        const int linux = int(readme.indexOf(QLatin1String("| **Linux** |")));
-        check(download > 0 && linux > download && wayland > linux && readme.indexOf(QLatin1Char('\n'), linux) > wayland,
+        const int linuxRow = int(readme.indexOf(QLatin1String("| **Linux** |")));
+        check(download > 0 && linuxRow > download && wayland > linuxRow && readme.indexOf(QLatin1Char('\n'), linuxRow) > wayland,
               QStringLiteral("README: Linux works under Kubuntu 26.04 LTS with Wayland (the download table's line for Linux)"));
     }
 

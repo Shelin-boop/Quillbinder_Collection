@@ -488,6 +488,13 @@ int main(int argc, char **argv)
                 }
         check(!twice, QStringLiteral("(226) no control stands twice on the bars"), all.join(QLatin1Char(' ')));
     }
+    // the writer puts the speech button on the Tools bar (as Customize Toolbars does): it comes with the arrow of its menu
+    AppSettings::instance().toolbarTools << QLatin1String(toolbars::kSpeechButton);
+    emit AppSettings::instance().changed(); // (the window builds its bars anew, as after Customize Toolbars)
+    settle(200);
+    auto *recButton = bar && rec ? qobject_cast<QToolButton *>(bar->widgetForAction(rec)) : nullptr;
+    check(recButton && recButton->menu() && recButton->popupMode() == QToolButton::MenuButtonPopup,
+          QStringLiteral("the speech button the writer adds to the Tools toolbar has an arrow that opens its menu"));
     QAction *undo = w.findChild<QAction *>(QStringLiteral("undo"));
     auto *mainBar = w.findChild<QToolBar *>(QStringLiteral("mainToolbar")); // 0.91.0: Undo stands on the Main bar
     check(undo && mainBar && mainBar->widgetForAction(undo), QStringLiteral("Undo is on the Main toolbar"));
