@@ -220,6 +220,9 @@ public:
 
 signals:
     void enabledChanged();
+    // 0.103.1 (item 222): Live Sync is switched on and starts in this program now; a window that holds a project this device
+    // hosts, opened while Live Sync was off, closes it first (a direct connection), so that the service finds every change on the disk
+    void aboutToStart();
     void discoveredChanged();
     void pairingWindowChanged();
     void pairingCode(const QString &otherName, const QString &code);   // show the code, ask "Codes Match / They Differ"

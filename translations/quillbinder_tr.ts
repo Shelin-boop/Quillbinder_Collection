@@ -7057,14 +7057,6 @@ Kendiniz yaptıysanız yeniden indirilemezler.</translation>
         <translation>Sabitlenen zihin haritasını bırak: denetçinin Zihin Haritası sekmesi yeniden seçili öğeyi izler</translation>
     </message>
     <message>
-        <source>New document (Ctrl+N)</source>
-        <translation>Yeni belge (Ctrl+N)</translation>
-    </message>
-    <message>
-        <source>New folder (Alt+Shift+N)</source>
-        <translation>Yeni klasör (Alt+Shift+N)</translation>
-    </message>
-    <message>
         <source>More actions</source>
         <translation>Diğer eylemler</translation>
     </message>
@@ -10473,14 +10465,6 @@ Program yine de başlar. Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti 
 <context>
     <name>qb::Inspector</name>
     <message>
-        <source>Label</source>
-        <translation>Etiket</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Durum</translation>
-    </message>
-    <message>
         <source>Zoom</source>
         <translation>Yakınlaştırma</translation>
     </message>
@@ -10911,14 +10895,6 @@ The text of the snapshot &quot;%2&quot; is now the document&apos;s text; it can 
     <message>
         <source>Delete</source>
         <translation>Sil</translation>
-    </message>
-    <message>
-        <source>No %1</source>
-        <translation>%1 Yok</translation>
-    </message>
-    <message>
-        <source>Edit…</source>
-        <translation>Düzenle…</translation>
     </message>
     <message>
         <source>Synopsis and Notes</source>
@@ -14345,14 +14321,6 @@ Yazı tipleri hemen kullanılabilir; diğer programlar bir sonraki başlatmalar�
         <translation>Seçili belgelere “%1” simgesini ver</translation>
     </message>
     <message>
-        <source>Default Icon</source>
-        <translation>Varsayılan Simge</translation>
-    </message>
-    <message>
-        <source>Give the selected documents their standard icon back</source>
-        <translation>Seçili belgelere standart simgelerini geri ver</translation>
-    </message>
-    <message>
         <source>Developer Guide: Updates and Add-ons</source>
         <translation>Geliştirici Kılavuzu: Güncellemeler ve Eklentiler</translation>
     </message>
@@ -15637,16 +15605,8 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
         <translation>Live Sync başlatılamadı. Bir kez daha denemek için bu paylaşılan projeyi kapatıp yeniden açın</translation>
     </message>
     <message>
-        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
-        <translation>Live Sync bu cihazda kapalı. Bu paylaşılan projede çalışmak için Dosya &gt; Seçenekler &gt; Live Sync altında açın</translation>
-    </message>
-    <message>
         <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
         <translation>Bu paylaşılan proje salt okunur: Live Sync başlatılamadı. Bir kez daha denemek için projeyi kapatıp yeniden açın.</translation>
-    </message>
-    <message>
-        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
-        <translation>Bu paylaşılan proje salt okunur: Live Sync bu cihazda kapalı. Üzerinde çalışmak için Dosya &gt; Seçenekler &gt; Live Sync altında açın.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -15663,12 +15623,6 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
     <message>
         <source>Close and Stop Hosting</source>
         <translation>Kapat ve Barındırmayı Durdur</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
-        <translation>
-            <numerusform>&quot;%1&quot; projesinde %n başka cihaz bu cihaz üzerinden çalışıyor. Son pencereyi kapatmak barındırmayı durdurur: proje yeniden barındırılana kadar projeyi değiştiremezler. Barındırmayı sürdürmek için Dosya &gt; Seçenekler &gt; Live Sync altında &quot;Son pencere kapatıldığında barındırmayı sürdür&quot; seçeneğini açın.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Close</source>
@@ -15729,6 +15683,36 @@ Bir anlık görüntü, denetçinin Anlık Görüntüler sekmesinde metinle karş
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>Taslağın metni artık &quot;%1&quot; belgesinin metni; önceki metnin bir anlık görüntüsü saklandı. Taslak listede kalır.</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>başka bir cihaz</translation>
+    </message>
+    <message>
+        <source>This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it</source>
+        <translation>Bu, %1 tarafından barındırılan bir projenin kopyasıdır ve bu cihazda Live Sync kapalı. Üzerinde çalışmak için Dosya &gt; Seçenekler &gt; Live Sync bölümünden açın</translation>
+    </message>
+    <message>
+        <source>This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Bu kopya salt okunur: proje %1 tarafından barındırılıyor ve bu cihazda Live Sync kapalı. Üzerinde çalışmak için Dosya &gt; Seçenekler &gt; Live Sync bölümünden açın.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n başka cihaz, bu cihaz üzerinden &quot;%1&quot; projesi üzerinde çalışıyor. Son pencereyi kapatmak barındırmayı burada durdurur: barındırabilen bağlı bir cihaz yaklaşık 30 saniye sonra devralır ve o zamana kadar proje değiştirilemez. Barındırmayı sürdürmek için Dosya &gt; Seçenekler &gt; Live Sync bölümünde &quot;Son pencere kapatıldığında barındırmayı sürdür&quot; seçeneğini açın.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Durum</translation>
+    </message>
+    <message>
+        <source>The %1 of the selected documents</source>
+        <translation>Seçili belgelerin %1 bilgisi</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Düzenle...</translation>
     </message>
 </context>
 <context>
@@ -26421,6 +26405,10 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
         <translation>Bu cihaz, bu sürümün Live Sync&apos;inin birlikte çalışmadığı 0.100.0 öncesi bir sürümle eşleştirilmiş. Onu 0.100.0 veya daha yeni bir sürüme güncelleyin, burada kaldırın ve ikisini yeniden eşleştirin.</translation>
     </message>
+    <message>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
+        <translation>Açık: %1 programını kapattığınızda küçük bir Live Sync penceresi açık kalır (sisteminizde varsa tepsideki bir simgeyle) ve paylaşılan projelerinizi diğer cihazlar için erişilebilir tutar. Kapalı: %1 programını kapatmak bu bilgisayarda barındırmayı sona erdirir; barındırabilen bağlı bir cihaz yaklaşık 30 saniye sonra devralır. Bu bilgisayar çökerse veya bağlantısını kaybederse de aynısı olur.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -27375,10 +27363,6 @@ Durum: %3</translation>
         <translation>%1 okur: diğer ses yüklenemedi.</translation>
     </message>
     <message>
-        <source>Read Aloud is waiting for the next sentence...</source>
-        <translation>Sesli Okuma sonraki cümleyi bekliyor...</translation>
-    </message>
-    <message>
         <source>Play</source>
         <translation>Oynat</translation>
     </message>
@@ -27421,6 +27405,18 @@ Durum: %3</translation>
     <message>
         <source>Read Aloud Settings…</source>
         <translation>Sesli Okuma Ayarları…</translation>
+    </message>
+    <message>
+        <source>Preparing Voice</source>
+        <translation>Ses Hazırlanıyor</translation>
+    </message>
+    <message>
+        <source>Playing Voice</source>
+        <translation>Ses Çalıyor</translation>
+    </message>
+    <message>
+        <source>Voice Paused</source>
+        <translation>Ses Duraklatıldı</translation>
     </message>
 </context>
 <context>
@@ -28710,6 +28706,13 @@ Durum: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Deneme yazıya dökümü bu tablette başlatılamadı (hizmeti başlamadı).</translation>
+    </message>
+</context>
+<context>
+    <name>collab</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync çalışmıyor.</translation>
     </message>
 </context>
 </TS>

@@ -446,20 +446,48 @@ int main(int argc, char **argv)
     check(w.adoptProject(std::move(proj)), QStringLiteral("(project open)"));
     settle(600);
 
+    // 0.103.1 (item 226): the program puts the speech button on no bar by itself any more (the writer can add it)
     const QStringList placed = AppSettings::instance().toolbarTools;
-    check(placed.indexOf(QStringLiteral("tool:speech-transcription.record")) == placed.indexOf(QStringLiteral("showInspector")) - 1
-              && placed.count(QStringLiteral("tool:speech-transcription.record")) == 1,
-          QStringLiteral("a Tools bar the writer arranged gets the speech button once, before the inspector's button"),
-          placed.join(QLatin1Char(' ')));
+    check(placed == own, QStringLiteral("a Tools bar the writer arranged does not get the speech button (item 226)"), placed.join(QLatin1Char(' ')));
     auto *bar = w.findChild<QToolBar *>(QStringLiteral("toolsBar"));
     if (!bar)
         for (QToolBar *b : w.findChildren<QToolBar *>())
             if (b->actions().contains(w.findChild<QAction *>(QStringLiteral("showInspector"))))
                 bar = b;
     QAction *rec = w.findChild<QAction *>(QStringLiteral("tool:speech-transcription.record"));
-    auto *recButton = bar && rec ? qobject_cast<QToolButton *>(bar->widgetForAction(rec)) : nullptr;
-    check(recButton && recButton->menu() && recButton->popupMode() == QToolButton::MenuButtonPopup,
-          QStringLiteral("the speech button is on the Tools toolbar, with an arrow that opens its menu"));
+    check(rec && bar && !bar->widgetForAction(rec) && toolbars::usableOnBar(rec->objectName()) && !toolbars::placedByProgram(rec->objectName()),
+          QStringLiteral("the speech command is there, not on the Tools toolbar, and can be added to a bar (item 226)"));
+    {
+        // 0.103.1 (item 226): the one change of the writer's own toolbars
+        QStringList none[toolbars::BarCount];
+        check(!toolbars::declutter1031(none), QStringLiteral("(226) the standard sets need no change"));
+        QStringList old[toolbars::BarCount];
+        old[int(toolbars::Bar::Tools)] = toolbars::standardBefore1031(toolbars::Bar::Tools);
+        old[int(toolbars::Bar::Tools)].insert(old[int(toolbars::Bar::Tools)].size() - 1, QLatin1String(toolbars::kSpeechButton));
+        old[int(toolbars::Bar::Tools)] << QLatin1String(toolbars::kTranslationButton);
+        check(toolbars::declutter1031(old) && old[int(toolbars::Bar::Tools)].isEmpty() && old[int(toolbars::Bar::Paragraph)].isEmpty(),
+              QStringLiteral("(226) the former standard Tools bar with both tool buttons becomes the new standard set"),
+              old[int(toolbars::Bar::Tools)].join(QLatin1Char(' ')));
+        QStringList mine[toolbars::BarCount];
+        mine[int(toolbars::Bar::Tools)] = {QStringLiteral("notes"), QStringLiteral("compile"), QLatin1String(toolbars::kSpeechButton)};
+        mine[int(toolbars::Bar::Main)] = {QStringLiteral("view"), QStringLiteral("comment")};
+        const bool changed = toolbars::declutter1031(mine);
+        const QStringList para = mine[int(toolbars::Bar::Paragraph)], tools = mine[int(toolbars::Bar::Tools)];
+        check(changed && tools == QStringList({QStringLiteral("notes"), QStringLiteral("image"), QStringLiteral("compile")})
+                  && !para.contains(QStringLiteral("showInvisibles")) && !para.contains(QStringLiteral("comment")) && !para.contains(QStringLiteral("image"))
+                  && para.value(para.size() - 1) == QLatin1String("indentLeft") && mine[int(toolbars::Bar::Main)].contains(QStringLiteral("comment")),
+              QStringLiteral("(226) a writer's own setup: the tool button goes, Image moves to Tools, Show Invisibles taken off stays off, the rest stays"),
+              tools.join(QLatin1Char(' ')) + QLatin1String(" / ") + para.join(QLatin1Char(' ')));
+        QStringList all;
+        bool twice = false;
+        for (toolbars::Bar b : toolbars::allBars())
+            for (const QString &id : toolbars::configured(b))
+                if (id != toolbars::Separator && id != toolbars::Spacer) {
+                    twice |= all.contains(id);
+                    all << id;
+                }
+        check(!twice, QStringLiteral("(226) no control stands twice on the bars"), all.join(QLatin1Char(' ')));
+    }
     QAction *undo = w.findChild<QAction *>(QStringLiteral("undo"));
     auto *mainBar = w.findChild<QToolBar *>(QStringLiteral("mainToolbar")); // 0.91.0: Undo stands on the Main bar
     check(undo && mainBar && mainBar->widgetForAction(undo), QStringLiteral("Undo is on the Main toolbar"));

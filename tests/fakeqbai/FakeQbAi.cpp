@@ -15,6 +15,7 @@
 //    silence (instead of 50 ms of sine) so that a test finds a gap inside a sentence; QBAI_FAKE_TAIL_MS=<n> puts n ms of
 //    silence at the end of every sentence (a model's trailing silence); the last call's parameters are read with
 //    qbai_fake_last_synth / qbai_fake_last_voice
+//    QBAI_FAKE_FIRST_SLOW_MS=<n> (0.103.1): the first sentence after a load takes n ms longer, as a real model's first one does
 //  - stretch, stretch_pitch: the samples resampled to 1/speed of their count (the pitch only counted: qbai_fake_last_pitch)
 //  - output_*: a sound output that plays nothing and counts (qbai_fake_out_stats, qbai_fake_out_set_scale); QBAI_FAKE_NO_SOUND: none
 //  - qbai_fake_stats(&loaded, &loads, &lastDevice, &lastThreads): what the tests look at (not part of the interface)
@@ -150,6 +151,7 @@ struct qbai_model {
     int64_t bytes = 0;
     std::vector<std::string> voices, languages;
     bool empty = false;   // transcribes to nothing ("EMPTY" at the start of the model file)
+    bool spoke = false;   // 0.103.1: QBAI_FAKE_FIRST_SLOW_MS makes the first sentence after a load slow (as a real model's is)
 };
 
 namespace {
@@ -399,6 +401,9 @@ int synthesize(qbai_model *m, const qbai_synth_params *p, qbai_pcm *out)
     const int64_t total = int64_t(whole.size());
     const char *slow = std::getenv("QBAI_FAKE_SLOW_MS");
     const int waitMs = slow ? std::atoi(slow) : 0;
+    if (const char *first = std::getenv("QBAI_FAKE_FIRST_SLOW_MS"); first && !m->spoke)
+        std::this_thread::sleep_for(std::chrono::milliseconds(std::atoi(first)));
+    m->spoke = true;
     std::vector<float> all;
     std::vector<float> piece;
     for (int64_t done = 0; done < total;) {

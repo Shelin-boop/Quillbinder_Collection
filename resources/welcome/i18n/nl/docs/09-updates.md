@@ -1,5 +1,6 @@
-{{APP}} is één programmabestand. Updates en uitbreidingen komen als kleine pakketbestanden die op *.qbpkg* eindigen.
-- Installeer er een met **Help > Add-ons en updates > Update of add-on installeren…**, of dubbelklik op het bestand. {{APP}} controleert het pakket, toont wat er nieuw is en test een programma-update eenmaal voordat hij wordt gebruikt.
-- **Help > Add-ons en updates > Add-onbeheer…** zet add-ons aan en uit, verwijdert ze en gaat terug naar een eerdere programmaversie met **Deze versie gebruiken**.
-- Als een update twee keer achter elkaar niet start, gaat {{APP}} zelf terug naar de versie die in het programmabestand is ingebouwd.
-- Add-ons brengen extra thema's, projectsjablonen, samenstelindelingen, schrijfhulpmiddelen (Namengenerator, Kladblok, Tekststatistieken), het afspelen van audio en video, en het importeren van webpagina's en oude Word-bestanden.
+{{APP}} zoekt één keer per dag naar een nieuwe versie wanneer het programma start. Er wordt niets over jou verzonden. **Help > Add-ons en updates > Bij het opstarten op updates controleren** zet dat uit; **Help > Add-ons en updates > Nu op updates controleren** kijkt meteen.
+- Als er een nieuwe versie is, zegt een venster wat er nieuw is en biedt het aan die te installeren; op Android opent het de download in je browser. Een beveiligingsupdate is gemarkeerd als aanbevolen.
+- **Help > Add-ons en updates > Add-onbeheer...** toont de onderdelen van het programma, zoals Plaknotities, Namengenerator, Kladblok, Tekststatistieken, en het importeren van webpagina's en oude Word-bestanden. Zet uit wat je niet nodig hebt.
+- Niet op Android: met **Deze versie gebruiken** in hetzelfde venster ga je terug naar een eerdere versie, en een update die twee keer achter elkaar niet start, wordt vanzelf teruggedraaid.
+- De AI-modellen, hun engines en extra spellingwoordenboeken zijn aparte downloads. Ze komen er alleen als je erom vraagt.
+- Een add-on van iemand anders is een klein bestand dat op *.qbpkg* eindigt: **Help > Add-ons en updates > Update of add-on installeren...**.

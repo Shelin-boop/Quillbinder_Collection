@@ -1,5 +1,6 @@
 #include "ui/LicensesDialog.h"
 #include "core/collab/Gate.h"
+#include "core/collab/HostSession.h"
 #include "core/TargetMath.h"
 #include "core/TestSwitches.h"
 #include "ui/Ask.h"
@@ -280,6 +281,7 @@ MainWindow::MainWindow()
     m_panes[1] = new EditorPane(m_editorSplit);
     m_panes[1]->hide();
     m_inspector = new Inspector(m_mainSplit);
+    m_inspector->installEventFilter(this); // (0.103.1, item 227: placeStanding)
     m_mainSplit->addWidget(m_binder);
     m_mainSplit->addWidget(editorArea);
     m_mainSplit->addWidget(m_inspector);
@@ -346,6 +348,7 @@ MainWindow::MainWindow()
     theme::panelFields(m_iconBar);
     theme::panelFields(m_profileBar);
     theme::panelFields(m_labelBar);
+    theme::panelFields(m_statusesBar);
     rebuildStyleActions();
     rebuildScriptActions();
     rebuildLayoutActions();
@@ -636,6 +639,10 @@ MainWindow::MainWindow()
             gripBars << bar;
             rowTwo << bar->objectName();
         }
+        if (auto *bar = qobject_cast<GripBar *>(m_statusesBar)) { // 0.103.1 (item 227): the Status toolbar after Labels
+            gripBars << bar;
+            rowTwo << bar->objectName();
+        }
         if (auto *bar = qobject_cast<GripBar *>(m_readAloudBar)) { // 0.99.0 (item 114): Read Aloud at the end of the first row
             gripBars << bar;
             rowOne << bar->objectName();
@@ -766,20 +773,90 @@ MainWindow::MainWindow()
 QString MainWindow::saveStateText() const { return m_panes[0] ? m_panes[0]->footerStatus()->saveText() : QString(); }
 
 // 0.93.0: a short message of the program, in the footer bar of the first editor for its seconds (0 = until it is
-// cleared); the save text comes back after it
+// cleared); the save text comes back after it. 0.103.1 (item 227): while the inspector shows, every short message of the program
+// stands at the right of the bottom line, in the inspector's foot (statusLine); a note without a time stays there until it is
+// cleared (a standing text, placeStanding).
+MessageLine *MainWindow::statusLine() const
+{
+    if (m_inspector && m_inspector->messageLine() && m_inspector->isVisibleTo(const_cast<MainWindow *>(this)))
+        return m_inspector->messageLine();
+    return nullptr;
+}
+
+void MainWindow::setStanding(const QString &key, const QString &text)
+{
+    for (int i = int(m_standing.size()) - 1; i >= 0; --i)
+        if (m_standing.at(i).first == key)
+            m_standing.removeAt(i);
+    if (!text.isEmpty())
+        m_standing.append({key, text});
+    placeStanding();
+}
+
+// the standing texts where they show now: the inspector's foot, else the editor's foot (the one set last); the other place is cleared
+void MainWindow::placeStanding()
+{
+    MessageLine *line = statusLine();
+    QStringList keys;
+    for (const auto &s : std::as_const(m_standing))
+        keys << s.first;
+    for (MessageLine *l : {m_inspector ? m_inspector->messageLine() : nullptr}) {
+        if (!l)
+            continue;
+        for (const QString &k : {QStringLiteral("note"), QStringLiteral("readAloud")})
+            if (!keys.contains(k) || l != line)
+                l->setStanding(k, QString());
+        if (l == line)
+            for (const auto &s : std::as_const(m_standing))
+                l->setStanding(s.first, s.second);
+    }
+    if (!m_panes[0])
+        return;
+    FooterStatus *fs = m_panes[0]->footerStatus();
+    if (!line && !m_standing.isEmpty())
+        fs->showNote(m_standing.last().second, 0);
+    else if (m_footerStanding)
+        fs->clearNote();
+    m_footerStanding = !line && !m_standing.isEmpty();
+}
+
 void MainWindow::showStatusNote(const QString &text, int ms)
 {
-    if (m_panes[0])
+    if (ms <= 0) {
+        setStanding(QStringLiteral("note"), text);
+        return;
+    }
+    if (MessageLine *l = statusLine())
+        l->post(text, ms);
+    else if (m_panes[0])
         m_panes[0]->footerStatus()->showNote(text, ms);
 }
 
 void MainWindow::clearStatusNote()
 {
+    setStanding(QStringLiteral("note"), QString());
     if (m_panes[0])
         m_panes[0]->footerStatus()->clearNote();
+    m_footerStanding = false;
+    placeStanding(); // (another standing text, Read Aloud's, comes back)
 }
 
-MessageLine *MainWindow::messageLine() const { return m_binder ? m_binder->messageLine() : nullptr; }
+// 0.103.1 (item 225): Read Aloud's lasting status ("Preparing Voice", "Playing Voice"; "" when it ends)
+void MainWindow::setReadAloudStatus(const QString &text) { setStanding(QStringLiteral("readAloud"), text); }
+QString MainWindow::readAloudStatus() const
+{
+    for (const auto &s : m_standing)
+        if (s.first == QLatin1String("readAloud"))
+            return s.second;
+    return QString();
+}
+
+MessageLine *MainWindow::messageLine() const
+{
+    if (MessageLine *l = statusLine()) // (0.103.1, item 227)
+        return l;
+    return m_binder ? m_binder->messageLine() : nullptr;
+}
 
 MessageLine *MainWindow::modelLine() const
 {
@@ -796,15 +873,25 @@ void MainWindow::showModelMessage(const QString &text, int ms)
 
 void MainWindow::showMessage(const QString &text, int ms, const QString &linkText, std::function<void()> action, const QString &tip)
 {
-    if (m_binder && m_binder->messageLine())
-        m_binder->messageLine()->post(text, ms, linkText, std::move(action), tip);
+    if (MessageLine *l = messageLine())
+        l->post(text, ms, linkText, std::move(action), tip);
 }
 
-QString MainWindow::statusNote() const { return m_panes[0] ? m_panes[0]->footerStatus()->noteText() : QString(); }
+QString MainWindow::statusNote() const
+{
+    for (const auto &s : m_standing)
+        if (s.first == QLatin1String("note"))
+            return s.second;
+    if (MessageLine *l = statusLine(); l && !l->shownText().isEmpty())
+        return l->shownText();
+    return m_panes[0] ? m_panes[0]->footerStatus()->noteText() : QString();
+}
 
 void MainWindow::showStatusNote(const QString &text, int ms, const QString &actionText, std::function<void()> action)
 {
-    if (m_panes[0])
+    if (MessageLine *l = statusLine())
+        l->post(text, ms, actionText, std::move(action));
+    else if (m_panes[0])
         m_panes[0]->footerStatus()->showNote(text, ms, actionText, std::move(action));
 }
 
@@ -2580,6 +2667,7 @@ bool MainWindow::objectFormat(const QString &key, ObjectTextEdit *o)
 void MainWindow::updateActions()
 {
     const bool has = m_project != nullptr;
+    refreshStatusBox(); // 0.103.1 (item 227): the Status toolbar follows the selection
     if (m_iconBar)
         for (QAction *ac : m_iconBar->actions())
             if (ac->objectName().startsWith(QLatin1String("iconBar_")))
@@ -3335,7 +3423,15 @@ bool MainWindow::openProject(const QString &path)
         return true;
     // lock check: another window, or another computer through a sync program (0.64: who, since when)
     // 0.99.0 (Live Sync): a shared project has the service's locks instead; the sync program's lock is not used
-    const bool liveShared = liveSyncShared(file);
+    bool liveHostedHere = false;
+    QString liveHostName;
+    bool liveShared = liveSyncShared(file, &liveHostedHere, &liveHostName);
+    // 0.103.1 (item 222): a project that this device hosts opens as any project while Live Sync is switched off on this device (nobody
+    // reaches it through this device meanwhile). What is changed now reaches the others when Live Sync hosts it again: the list of its
+    // files is kept first (collab::HostSession::recordOfflineBase), and the host publishes what differs from it.
+    const bool hostedOffline = liveShared && liveHostedHere && !liveSyncService() && !livesync::switchOn();
+    if (hostedOffline)
+        liveShared = false;
     if (!liveShared && !confirmLock(QFileInfo(file).absolutePath() + QLatin1String("/settings/lock")))
         return false;
     // 0.99.0 (item 113): an encrypted project is unlocked first (the passphrase kept on this device, else asked), or the
@@ -3376,8 +3472,12 @@ bool MainWindow::openProject(const QString &path)
     if (!m_project)
         m_offFollower.reset();
     const bool awake = !liveShared || liveSyncWakeFor(file); // 0.103.0 (item 212): Live Sync starts with the first shared project
-    if (liveShared && !liveSyncService() && (!awake || !livesync::switchOn())) // 0.99.0 (AU-15): Live Sync is off: no service is started
-        liveSyncOpenWithoutService(!awake);
+    if (hostedOffline) {
+        QString baseErr;
+        if (!collab::HostSession::recordOfflineBase(folder, &baseErr)) // (a folder that takes no file: nothing can be saved there either)
+            std::fprintf(stderr, "Live Sync: the list of a hosted project's files could not be kept: %s\n", qPrintable(baseErr));
+    } else if (liveShared && !liveSyncService() && (!awake || !livesync::switchOn())) // 0.99.0 (AU-15): Live Sync is off: no service is started
+        liveSyncOpenWithoutService(!awake, liveHostName);
     else if (liveShared && !liveSyncBegin(file)) // 0.99.0 (Live Sync): the window is a follower of the service
         return false;
     QString err;
@@ -3422,6 +3522,7 @@ bool MainWindow::openProject(const QString &path)
         liveSyncEnd();
         return false;
     }
+    m_hostedOffline = hostedOffline;
     liveSyncAdopted();
     // object files that could not be read (0.20): they stay as they are, the writer is told
     if (m_project && !m_project->objects()->warnings().isEmpty())
@@ -3505,6 +3606,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     rebuildIconBar(); // the project may have icons of its own in the bar
     rebuildLabelBar(); // ... and its own labels
     connect(proj, &Project::countsChanged, this, &MainWindow::updateTargetsDisplay);
+    connect(proj, &Project::itemChanged, this, [this] { refreshStatusBox(); }); // (0.103.1: a status set elsewhere)
     connect(proj, &Project::settingsChanged, this, [this] {
         rebuildLabelBar();
         updateTargetsDisplay();
@@ -3866,6 +3968,7 @@ bool MainWindow::closeProject()
     if (m_readAloud)
         m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
     m_project.reset();
+    m_hostedOffline = false;
     live.reset(); // (after the project, which points at its follower)
     crash::setSessionProject(QString());
     crash::note(QStringLiteral("project closed"));

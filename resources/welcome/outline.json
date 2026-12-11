@@ -13,262 +13,353 @@
  ],
  "draft": [
   {
-   "title": "The Icon Bar",
-   "icon": "qb-flag-red",
-   "textFile": "docs/01-icon-bar.md",
-   "synopsis": "Ten document icons, one click each; icons from text and from your own pictures."
-  },
-  {
-   "title": "Zoom Where You Point",
-   "icon": "qb-magnifier",
-   "textFile": "docs/02-zoom.md",
-   "synopsis": "Ctrl+mouse wheel over any part of the window; every part keeps its own zoom."
-  },
-  {
-   "title": "Mind Maps",
-   "icon": "qb-mindmap",
-   "textFile": "docs/03-mind-maps.md",
-   "synopsis": "A board of notes, lines, and arrows for every document. This one has a board: open the Mind Map tab.",
-   "mindmap": {
-    "notes": [
-     {
-      "id": 1,
-      "text": "What a mind map can do",
-      "x": 290,
-      "y": 245,
-      "width": 170,
-      "fontSize": 15,
-      "bold": true,
-      "align": "center",
-      "fill": "#fff2a8",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 2,
-      "shape": "cloud"
-     },
-     {
-      "id": 2,
-      "text": "Notes: double-click an empty place. Ctrl+Enter makes a new note below the selected one.",
-      "x": 20,
-      "y": 30,
-      "width": 200,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 3,
-      "text": "Lines: drag a note onto another one. Drag it there again to remove the line.",
-      "x": 280,
-      "y": 30,
-      "width": 190,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 4,
-      "text": "Arrows: hold Alt while you let go. Ctrl+Alt: an arrow back. Ctrl+Alt+Shift: both ends.",
-      "x": 530,
-      "y": 30,
-      "width": 210,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 5,
-      "text": "Colors, shapes, and borders: right-click a note.",
-      "x": 560,
-      "y": 250,
-      "width": 180,
-      "fill": "#ffd6d6",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "shape": "jagged"
-     },
-     {
-      "id": 6,
-      "text": "Icons at the corners and sides of a note, and in the middle of a line.",
-      "x": 540,
-      "y": 420,
-      "width": 200,
-      "fill": "#e3f6d8",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "icons": {
-       "topLeft": "qb-flag-red",
-       "topRight": "qb-light-bulb",
-       "bottomRight": "qb-checked"
-      }
-     },
-     {
-      "id": 7,
-      "text": "Background shapes group notes. A magnetic shape takes its notes along.",
-      "x": 290,
-      "y": 455,
-      "width": 170,
-      "textColor": "#141414"
-     },
-     {
-      "id": 8,
-      "text": "Menu > Notes > Add Notes to the Binder turns notes into documents.",
-      "x": 20,
-      "y": 430,
-      "width": 200,
-      "fill": "#f0e6ff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "shape": "square"
-     },
-     {
-      "id": 9,
-      "text": "Export as PDF, PNG, text, OPML, or a Scapple file; Scapple files can be read.",
-      "x": 20,
-      "y": 245,
-      "width": 200,
-      "fill": "#f0e6ff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     }
-    ],
-    "shapes": [
-     {
-      "id": 20,
-      "x": 270,
-      "y": 435,
-      "w": 210,
-      "h": 150,
-      "fill": "#fde3b8",
-      "magnetic": true
-     }
-    ],
-    "lines": [
-     {
-      "from": 1,
-      "to": 2,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 3,
-      "arrow": "to",
-      "label": "drag"
-     },
-     {
-      "from": 1,
-      "to": 4,
-      "arrow": "to",
-      "color": "#d9534f"
-     },
-     {
-      "from": 1,
-      "to": 5,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 6,
-      "arrow": "to",
-      "icon": "qb-pencil"
-     },
-     {
-      "from": 1,
-      "to": 7,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 8
-     },
-     {
-      "from": 1,
-      "to": 9,
-      "arrow": "to",
-      "color": "#4f8fe0"
-     }
-    ]
-   }
-  },
-  {
-   "title": "Object Sheets",
-   "icon": "qb-character-sheet",
-   "textFile": "docs/04-objects.md",
-   "synopsis": "People, places, and things of a story, each on a sheet of fields, linked to each other.",
-   "children": [
-    {
-     "title": "A Scene in Ashvale",
-     "icon": "qb-location-house",
-     "textFile": "docs/04a-scene.md",
-     "synopsis": "A short scene with links to the objects. The Objects tab lists who and what appears in it."
-    }
-   ]
-  },
-  {
-   "title": "Comments of a Whole Folder",
-   "icon": "qb-speech-bubble",
-   "textFile": "docs/05-folder-comments.md",
-   "synopsis": "The comments and footnotes of every document in a folder, in one list."
-  },
-  {
-   "title": "A Chapter with Comments",
+   "title": "The Window",
    "type": "folder",
-   "synopsis": "Select it and open the Comments & Footnotes tab of the inspector.",
+   "synopsis": "Icons, zoom, themes, and profiles: make the program look and work your way.",
    "children": [
     {
-     "title": "The Ferry Book",
-     "textFile": "docs/05a-scene-one.md",
-     "synopsis": "A scene with a comment."
+     "title": "The Icon Bar",
+     "icon": "qb-flag-red",
+     "textFile": "docs/01-icon-bar.md",
+     "synopsis": "Ten document icons, one click each; icons from text and from your own pictures."
     },
     {
-     "title": "Evening",
-     "textFile": "docs/05b-scene-two.md",
-     "synopsis": "A scene with a footnote and an inline annotation."
+     "title": "Zoom Where You Point",
+     "icon": "qb-magnifier",
+     "textFile": "docs/02-zoom.md",
+     "synopsis": "Ctrl+mouse wheel over any part of the window; every part keeps its own zoom."
+    },
+    {
+     "title": "Themes, Colors, and Fonts",
+     "icon": "qb-eye",
+     "textFile": "docs/08-themes.md",
+     "synopsis": "Dark mode and other themes at once; the color palette of the format bar; installing fonts."
+    },
+    {
+     "title": "Themes and Profiles",
+     "icon": "qb-cog",
+     "textFile": "docs/08a-profiles.md",
+     "synopsis": "A theme is the look; a profile keeps your options, toolbars, window and theme together and switches them at once."
     }
    ]
   },
   {
-   "title": "Compare and Transfer",
-   "icon": "qb-reviewer",
-   "textFile": "docs/06-compare.md",
-   "synopsis": "A manuscript back from Word or LibreOffice: see what differs and take over either side."
+   "title": "Your Story",
+   "type": "folder",
+   "synopsis": "What helps you plan, write, and revise.",
+   "children": [
+    {
+     "title": "Sticky Notes",
+     "icon": "qb-notepad-yellow",
+     "textFile": "docs/12-sticky-notes.md",
+     "synopsis": "Notes beside your text. This page has one at its right edge.",
+     "stickyNotes": [
+      {
+       "text": "Hello! I am a sticky note. Rest the mouse on me to read me, click to change me. The bin deletes me.",
+       "color": 0,
+       "side": "right",
+       "height": 20
+      }
+     ]
+    },
+    {
+     "title": "Tables and Pictures",
+     "icon": "qb-tables",
+     "textFile": "docs/13-tables-pictures.md",
+     "synopsis": "Tables with ready-made designs, pictures with the text flowing around them."
+    },
+    {
+     "title": "Mind Maps",
+     "icon": "qb-mindmap",
+     "textFile": "docs/03-mind-maps.md",
+     "synopsis": "A board of notes, lines, and arrows for every document. This one has a board: open the Mind Map tab.",
+     "mindmap": {
+      "notes": [
+       {
+        "id": 1,
+        "text": "What a mind map can do",
+        "x": 290,
+        "y": 245,
+        "width": 170,
+        "fontSize": 15,
+        "bold": true,
+        "align": "center",
+        "fill": "#fff2a8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 2,
+        "shape": "cloud"
+       },
+       {
+        "id": 2,
+        "text": "Notes: double-click an empty place. Ctrl+Enter makes a new note below the selected one.",
+        "x": 20,
+        "y": 30,
+        "width": 200,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 3,
+        "text": "Lines: drag a note onto another one. Drag it there again to remove the line.",
+        "x": 280,
+        "y": 30,
+        "width": 190,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 4,
+        "text": "Arrows: hold Alt while you let go. Ctrl+Alt: an arrow back. Ctrl+Alt+Shift: both ends.",
+        "x": 530,
+        "y": 30,
+        "width": 210,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 5,
+        "text": "Colors, shapes, and borders: right-click a note.",
+        "x": 560,
+        "y": 250,
+        "width": 180,
+        "fill": "#ffd6d6",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "jagged"
+       },
+       {
+        "id": 6,
+        "text": "Icons at the corners and sides of a note, and in the middle of a line.",
+        "x": 540,
+        "y": 420,
+        "width": 200,
+        "fill": "#e3f6d8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "icons": {
+         "topLeft": "qb-flag-red",
+         "topRight": "qb-light-bulb",
+         "bottomRight": "qb-checked"
+        }
+       },
+       {
+        "id": 7,
+        "text": "Background shapes group notes. A magnetic shape takes its notes along.",
+        "x": 290,
+        "y": 455,
+        "width": 170,
+        "textColor": "#141414"
+       },
+       {
+        "id": 8,
+        "text": "Menu > Notes > Add Notes to the Binder turns notes into documents.",
+        "x": 20,
+        "y": 430,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "square"
+       },
+       {
+        "id": 9,
+        "text": "Export as PDF, PNG, text, OPML, or a Scapple file; Scapple files can be read.",
+        "x": 20,
+        "y": 245,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       }
+      ],
+      "shapes": [
+       {
+        "id": 20,
+        "x": 270,
+        "y": 435,
+        "w": 210,
+        "h": 150,
+        "fill": "#fde3b8",
+        "magnetic": true
+       }
+      ],
+      "lines": [
+       {
+        "from": 1,
+        "to": 2,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "arrow": "to",
+        "label": "drag"
+       },
+       {
+        "from": 1,
+        "to": 4,
+        "arrow": "to",
+        "color": "#d9534f"
+       },
+       {
+        "from": 1,
+        "to": 5,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 6,
+        "arrow": "to",
+        "icon": "qb-pencil"
+       },
+       {
+        "from": 1,
+        "to": 7,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 8
+       },
+       {
+        "from": 1,
+        "to": 9,
+        "arrow": "to",
+        "color": "#4f8fe0"
+       }
+      ]
+     }
+    },
+    {
+     "title": "Object Sheets",
+     "icon": "qb-character-sheet",
+     "textFile": "docs/04-objects.md",
+     "synopsis": "People, places, and things of a story, each on a sheet of fields, linked to each other.",
+     "children": [
+      {
+       "title": "A Scene in Ashvale",
+       "icon": "qb-location-house",
+       "textFile": "docs/04a-scene.md",
+       "synopsis": "A short scene with links to the objects. The Objects tab lists who and what appears in it."
+      }
+     ]
+    },
+    {
+     "title": "Comments of a Whole Folder",
+     "icon": "qb-speech-bubble",
+     "textFile": "docs/05-folder-comments.md",
+     "synopsis": "The comments and footnotes of every document in a folder, in one list."
+    },
+    {
+     "title": "A Chapter with Comments",
+     "type": "folder",
+     "synopsis": "Select it and open the Comments & Footnotes tab of the inspector.",
+     "children": [
+      {
+       "title": "The Ferry Book",
+       "textFile": "docs/05a-scene-one.md",
+       "synopsis": "A scene with a comment."
+      },
+      {
+       "title": "Evening",
+       "textFile": "docs/05b-scene-two.md",
+       "synopsis": "A scene with a footnote and an inline annotation."
+      }
+     ]
+    }
+   ]
   },
   {
-   "title": "Scrivener Projects",
-   "icon": "qb-sync-folder",
-   "textFile": "docs/07-scrivener.md",
-   "synopsis": "Import a Scrivener project, or work in it directly and go on in Scrivener later."
+   "title": "Helpers on Your Computer",
+   "type": "folder",
+   "synopsis": "Four functions that work with AI models. They run only on your computer and are off until you set them up.",
+   "children": [
+    {
+     "title": "Read Aloud",
+     "icon": "qb-lectern",
+     "textFile": "docs/14-read-aloud.md",
+     "synopsis": "A voice on your computer reads your text to you."
+    },
+    {
+     "title": "Speech Transcription",
+     "icon": "qb-speech-marks",
+     "textFile": "docs/15-speech.md",
+     "synopsis": "Record what you say, and have it written down."
+    },
+    {
+     "title": "Handwriting",
+     "icon": "qb-pencil",
+     "textFile": "docs/16-handwriting.md",
+     "synopsis": "Write with a pen or a finger; your ink becomes text."
+    },
+    {
+     "title": "Translation Helper",
+     "icon": "qb-location-globe",
+     "textFile": "docs/17-translation-helper.md",
+     "synopsis": "Suggestions for translations, spelling, and grammar in eleven languages."
+    }
+   ]
   },
   {
-   "title": "Themes, Colors, and Fonts",
-   "icon": "qb-eye",
-   "textFile": "docs/08-themes.md",
-   "synopsis": "Dark mode and other themes at once; the color palette of the format bar; installing fonts."
+   "title": "In and Out",
+   "type": "folder",
+   "synopsis": "Manuscripts from Word and LibreOffice, and projects from Scrivener.",
+   "children": [
+    {
+     "title": "Compare and Transfer",
+     "icon": "qb-reviewer",
+     "textFile": "docs/06-compare.md",
+     "synopsis": "A manuscript back from Word or LibreOffice: see what differs and take over either side."
+    },
+    {
+     "title": "Scrivener Projects",
+     "icon": "qb-sync-folder",
+     "textFile": "docs/07-scrivener.md",
+     "synopsis": "Import a Scrivener project, or work in it directly and go on in Scrivener later."
+    }
+   ]
   },
   {
-   "title": "Themes and Profiles",
-   "icon": "qb-cog",
-   "textFile": "docs/08a-profiles.md",
-   "synopsis": "A theme is the look; a profile keeps your options, toolbars, window and theme together and switches them at once."
-  },
-  {
-   "title": "Updates and Add-ons",
-   "icon": "qb-cog",
-   "textFile": "docs/09-updates.md",
-   "synopsis": "Small package files, the Add-on Manager, and a way back to an earlier version."
-  },
-  {
-   "title": "Safety Nets",
-   "icon": "qb-checked",
-   "textFile": "docs/10-safety.md",
-   "synopsis": "Autosave, backups, snapshots, the spare project file, crash and freeze reports."
+   "title": "Devices and Safety",
+   "type": "folder",
+   "synopsis": "Several devices, locked projects, backups, and updates.",
+   "children": [
+    {
+     "title": "Live Sync",
+     "icon": "qb-tv-blue",
+     "textFile": "docs/18-live-sync.md",
+     "synopsis": "One project on several devices, or two people in one project."
+    },
+    {
+     "title": "Encryption",
+     "icon": "qb-filing-cabinet",
+     "textFile": "docs/19-encryption.md",
+     "synopsis": "A project and its backups that only your key opens."
+    },
+    {
+     "title": "Safety Nets",
+     "icon": "qb-checked",
+     "textFile": "docs/10-safety.md",
+     "synopsis": "Autosave, backups, snapshots, the spare project file, crash and freeze reports."
+    },
+    {
+     "title": "Updates and Add-ons",
+     "icon": "qb-cog",
+     "textFile": "docs/09-updates.md",
+     "synopsis": "How new versions come, the parts of the program, and a way back."
+    }
+   ]
   },
   {
    "title": "Where Next",

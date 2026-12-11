@@ -461,6 +461,7 @@ void ServiceControl::setEnabled(bool on)
     m_unavailable.clear();
     m_waiting = false;
     if (on && !m_svc->isRunning()) {
+        emit aboutToStart();
         if (!startService())
             setPrefEnabled(false);
     } else if (!on && m_svc->isRunning()) {

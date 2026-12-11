@@ -1,5 +1,6 @@
-{{APP}} to jeden plik programu. Aktualizacje i rozszerzenia przychodzą jako małe pliki pakietów z końcówką *.qbpkg*.
-- Zainstaluj taki plik przez **Pomoc > Dodatki i aktualizacje > Zainstaluj aktualizację lub dodatek…** albo kliknij go dwukrotnie. {{APP}} sprawdza pakiet, pokazuje, co nowego, i przed użyciem raz testuje aktualizację programu.
-- **Pomoc > Dodatki i aktualizacje > Menedżer dodatków…** włącza i wyłącza dodatki, usuwa je i wraca do wcześniejszej wersji programu przyciskiem **Użyj tej wersji**.
-- Jeśli aktualizacja dwa razy z rzędu się nie uruchomi, {{APP}} sam wraca do wersji wbudowanej w plik programu.
-- Dodatki przynoszą dodatkowe motywy, szablony projektów, formaty kompilacji, narzędzia pisarskie (Generator nazw, Brudnopis, Statystyki tekstu), odtwarzanie dźwięku i wideo oraz import stron internetowych i starych plików Worda.
+{{APP}} szuka nowej wersji raz dziennie, przy uruchamianiu. Nie wysyła żadnych informacji o Tobie. **Pomoc > Dodatki i aktualizacje > Sprawdzaj aktualizacje przy uruchamianiu** wyłącza to sprawdzanie, a **Pomoc > Dodatki i aktualizacje > Sprawdź aktualizacje teraz** sprawdza od razu.
+- Gdy jest nowa wersja, okno pokazuje, co nowego, i proponuje instalację. Na Androidzie otwiera pobieranie w przeglądarce. Aktualizacja bezpieczeństwa jest oznaczona jako zalecana.
+- **Pomoc > Dodatki i aktualizacje > Menedżer dodatków...** wyświetla części programu, takie jak Karteczki, Generator nazw, Brudnopis, Statystyki tekstu oraz import stron internetowych i starych plików Worda. Wyłącz to, czego nie potrzebujesz.
+- Nie dotyczy Androida: przycisk **Użyj tej wersji** w tym samym oknie wraca do wcześniejszej wersji, a aktualizacja, która dwa razy z rzędu się nie uruchomi, jest cofana automatycznie.
+- Modele AI, ich silniki i dodatkowe słowniki pisowni to osobne pliki do pobrania. Pobierane są tylko na życzenie.
+- Dodatek od kogoś innego to mały plik z końcówką *.qbpkg*: **Pomoc > Dodatki i aktualizacje > Zainstaluj aktualizację lub dodatek...**.

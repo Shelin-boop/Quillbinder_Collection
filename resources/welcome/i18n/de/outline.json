@@ -13,262 +13,353 @@
  ],
  "draft": [
   {
-   "title": "Die Icon-Leiste",
-   "icon": "qb-flag-red",
-   "textFile": "docs/01-icon-bar.md",
-   "synopsis": "Zehn Dokumentsymbole, je einen Klick entfernt; Symbole aus Text und aus Ihren eigenen Bildern."
-  },
-  {
-   "title": "Zoomen, wo Sie hinzeigen",
-   "icon": "qb-magnifier",
-   "textFile": "docs/02-zoom.md",
-   "synopsis": "Ctrl+Mausrad über einem beliebigen Fensterbereich; jeder Bereich behält seinen eigenen Zoom."
-  },
-  {
-   "title": "Mindmaps",
-   "icon": "qb-mindmap",
-   "textFile": "docs/03-mind-maps.md",
-   "synopsis": "Eine Fläche mit Notizen, Linien und Pfeilen für jedes Dokument. Dieses hat eine: Öffnen Sie die Registerkarte Mindmap.",
-   "mindmap": {
-    "notes": [
-     {
-      "id": 1,
-      "text": "Was eine Mindmap kann",
-      "x": 290,
-      "y": 245,
-      "width": 170,
-      "fontSize": 15,
-      "bold": true,
-      "align": "center",
-      "fill": "#fff2a8",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 2,
-      "shape": "cloud"
-     },
-     {
-      "id": 2,
-      "text": "Notizen: auf eine leere Stelle doppelklicken. Ctrl+Enter erzeugt eine neue Notiz unterhalb der ausgewählten.",
-      "x": 20,
-      "y": 30,
-      "width": 200,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 3,
-      "text": "Linien: eine Notiz auf eine andere ziehen. Noch einmal dorthin ziehen, um die Linie zu entfernen.",
-      "x": 280,
-      "y": 30,
-      "width": 190,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 4,
-      "text": "Pfeile: beim Loslassen Alt gedrückt halten. Ctrl+Alt: ein Pfeil zurück. Ctrl+Alt+Shift: beide Enden.",
-      "x": 530,
-      "y": 30,
-      "width": 210,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 5,
-      "text": "Farben, Formen und Rahmen: Rechtsklick auf eine Notiz.",
-      "x": 560,
-      "y": 250,
-      "width": 180,
-      "fill": "#ffd6d6",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "shape": "jagged"
-     },
-     {
-      "id": 6,
-      "text": "Symbole an den Ecken und Seiten einer Notiz und in der Mitte einer Linie.",
-      "x": 540,
-      "y": 420,
-      "width": 200,
-      "fill": "#e3f6d8",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "icons": {
-       "topLeft": "qb-flag-red",
-       "topRight": "qb-light-bulb",
-       "bottomRight": "qb-checked"
-      }
-     },
-     {
-      "id": 7,
-      "text": "Hintergrundformen fassen Notizen zusammen. Eine magnetische Form nimmt ihre Notizen mit.",
-      "x": 290,
-      "y": 455,
-      "width": 170,
-      "textColor": "#141414"
-     },
-     {
-      "id": 8,
-      "text": "Menü > Notizen > Notizen zum Binder hinzufügen macht aus Notizen Dokumente.",
-      "x": 20,
-      "y": 430,
-      "width": 200,
-      "fill": "#f0e6ff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "shape": "square"
-     },
-     {
-      "id": 9,
-      "text": "Export als PDF, PNG, Text, OPML oder Scapple-Datei; Scapple-Dateien lassen sich einlesen.",
-      "x": 20,
-      "y": 245,
-      "width": 200,
-      "fill": "#f0e6ff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     }
-    ],
-    "shapes": [
-     {
-      "id": 20,
-      "x": 270,
-      "y": 435,
-      "w": 210,
-      "h": 150,
-      "fill": "#fde3b8",
-      "magnetic": true
-     }
-    ],
-    "lines": [
-     {
-      "from": 1,
-      "to": 2,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 3,
-      "arrow": "to",
-      "label": "ziehen"
-     },
-     {
-      "from": 1,
-      "to": 4,
-      "arrow": "to",
-      "color": "#d9534f"
-     },
-     {
-      "from": 1,
-      "to": 5,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 6,
-      "arrow": "to",
-      "icon": "qb-pencil"
-     },
-     {
-      "from": 1,
-      "to": 7,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 8
-     },
-     {
-      "from": 1,
-      "to": 9,
-      "arrow": "to",
-      "color": "#4f8fe0"
-     }
-    ]
-   }
-  },
-  {
-   "title": "Objektblätter",
-   "icon": "qb-character-sheet",
-   "textFile": "docs/04-objects.md",
-   "synopsis": "Menschen, Orte und Dinge einer Geschichte, jeweils auf einem Datenblatt aus Feldern und miteinander verknüpft.",
-   "children": [
-    {
-     "title": "Eine Szene in Ashvale",
-     "icon": "qb-location-house",
-     "textFile": "docs/04a-scene.md",
-     "synopsis": "Eine kurze Szene mit Verknüpfungen zu den Objekten. Die Registerkarte Objekte listet auf, wer und was darin vorkommt."
-    }
-   ]
-  },
-  {
-   "title": "Kommentare eines ganzen Ordners",
-   "icon": "qb-speech-bubble",
-   "textFile": "docs/05-folder-comments.md",
-   "synopsis": "Die Kommentare und Fußnoten jedes Dokuments eines Ordners in einer Liste."
-  },
-  {
-   "title": "Ein Kapitel mit Kommentaren",
+   "title": "Das Fenster",
    "type": "folder",
-   "synopsis": "Wählen Sie es aus und öffnen Sie die Registerkarte Kommentare und Fußnoten des Inspektors.",
+   "synopsis": "Icons, Zoom, Designs und Profile: Lassen Sie das Programm so aussehen und arbeiten, wie Sie es möchten.",
    "children": [
     {
-     "title": "Das Fährbuch",
-     "textFile": "docs/05a-scene-one.md",
-     "synopsis": "Eine Szene mit einem Kommentar."
+     "title": "Die Icon-Leiste",
+     "icon": "qb-flag-red",
+     "textFile": "docs/01-icon-bar.md",
+     "synopsis": "Zehn Dokumentsymbole, je einen Klick entfernt; Symbole aus Text und aus Ihren eigenen Bildern."
     },
     {
-     "title": "Abend",
-     "textFile": "docs/05b-scene-two.md",
-     "synopsis": "Eine Szene mit einer Fußnote und einer Anmerkung im Text."
+     "title": "Zoomen, wo Sie hinzeigen",
+     "icon": "qb-magnifier",
+     "textFile": "docs/02-zoom.md",
+     "synopsis": "Ctrl+Mausrad über einem beliebigen Fensterbereich; jeder Bereich behält seinen eigenen Zoom."
+    },
+    {
+     "title": "Designs, Farben und Schriften",
+     "icon": "qb-eye",
+     "textFile": "docs/08-themes.md",
+     "synopsis": "Dunkelmodus und andere Designs sofort; die Farbpalette der Formatleiste; Schriften installieren."
+    },
+    {
+     "title": "Design und Profile",
+     "icon": "qb-cog",
+     "textFile": "docs/08a-profiles.md",
+     "synopsis": "Ein Design ist das Aussehen; ein Profil hält Ihre Einstellungen, Symbolleisten, das Fenster und das Design zusammen und wechselt sie auf einmal."
     }
    ]
   },
   {
-   "title": "Vergleichen und übertragen",
-   "icon": "qb-reviewer",
-   "textFile": "docs/06-compare.md",
-   "synopsis": "Ein Manuskript, das aus Word oder LibreOffice zurückkommt: Unterschiede ansehen und eine der beiden Seiten übernehmen."
+   "title": "Ihre Geschichte",
+   "type": "folder",
+   "synopsis": "Was Ihnen beim Planen, Schreiben und Überarbeiten hilft.",
+   "children": [
+    {
+     "title": "Haftnotizen",
+     "icon": "qb-notepad-yellow",
+     "textFile": "docs/12-sticky-notes.md",
+     "synopsis": "Notizen neben Ihrem Text. Diese Seite hat eine an ihrem rechten Rand.",
+     "stickyNotes": [
+      {
+       "text": "Hallo! Ich bin eine Haftnotiz. Halten Sie die Maus auf mich, um mich zu lesen, und klicken Sie, um mich zu ändern. Der Papierkorb löscht mich.",
+       "color": 0,
+       "side": "right",
+       "height": 20
+      }
+     ]
+    },
+    {
+     "title": "Tabellen und Bilder",
+     "icon": "qb-tables",
+     "textFile": "docs/13-tables-pictures.md",
+     "synopsis": "Tabellen mit fertigen Designs, Bilder mit umfließendem Text."
+    },
+    {
+     "title": "Mindmaps",
+     "icon": "qb-mindmap",
+     "textFile": "docs/03-mind-maps.md",
+     "synopsis": "Eine Fläche mit Notizen, Linien und Pfeilen für jedes Dokument. Dieses hat eine: Öffnen Sie die Registerkarte Mindmap.",
+     "mindmap": {
+      "notes": [
+       {
+        "id": 1,
+        "text": "Was eine Mindmap kann",
+        "x": 290,
+        "y": 245,
+        "width": 170,
+        "fontSize": 15,
+        "bold": true,
+        "align": "center",
+        "fill": "#fff2a8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 2,
+        "shape": "cloud"
+       },
+       {
+        "id": 2,
+        "text": "Notizen: auf eine leere Stelle doppelklicken. Ctrl+Enter erzeugt eine neue Notiz unterhalb der ausgewählten.",
+        "x": 20,
+        "y": 30,
+        "width": 200,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 3,
+        "text": "Linien: eine Notiz auf eine andere ziehen. Noch einmal dorthin ziehen, um die Linie zu entfernen.",
+        "x": 280,
+        "y": 30,
+        "width": 190,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 4,
+        "text": "Pfeile: beim Loslassen Alt gedrückt halten. Ctrl+Alt: ein Pfeil zurück. Ctrl+Alt+Shift: beide Enden.",
+        "x": 530,
+        "y": 30,
+        "width": 210,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 5,
+        "text": "Farben, Formen und Rahmen: Rechtsklick auf eine Notiz.",
+        "x": 560,
+        "y": 250,
+        "width": 180,
+        "fill": "#ffd6d6",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "jagged"
+       },
+       {
+        "id": 6,
+        "text": "Symbole an den Ecken und Seiten einer Notiz und in der Mitte einer Linie.",
+        "x": 540,
+        "y": 420,
+        "width": 200,
+        "fill": "#e3f6d8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "icons": {
+         "topLeft": "qb-flag-red",
+         "topRight": "qb-light-bulb",
+         "bottomRight": "qb-checked"
+        }
+       },
+       {
+        "id": 7,
+        "text": "Hintergrundformen fassen Notizen zusammen. Eine magnetische Form nimmt ihre Notizen mit.",
+        "x": 290,
+        "y": 455,
+        "width": 170,
+        "textColor": "#141414"
+       },
+       {
+        "id": 8,
+        "text": "Menü > Notizen > Notizen zum Binder hinzufügen macht aus Notizen Dokumente.",
+        "x": 20,
+        "y": 430,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "square"
+       },
+       {
+        "id": 9,
+        "text": "Export als PDF, PNG, Text, OPML oder Scapple-Datei; Scapple-Dateien lassen sich einlesen.",
+        "x": 20,
+        "y": 245,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       }
+      ],
+      "shapes": [
+       {
+        "id": 20,
+        "x": 270,
+        "y": 435,
+        "w": 210,
+        "h": 150,
+        "fill": "#fde3b8",
+        "magnetic": true
+       }
+      ],
+      "lines": [
+       {
+        "from": 1,
+        "to": 2,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "arrow": "to",
+        "label": "ziehen"
+       },
+       {
+        "from": 1,
+        "to": 4,
+        "arrow": "to",
+        "color": "#d9534f"
+       },
+       {
+        "from": 1,
+        "to": 5,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 6,
+        "arrow": "to",
+        "icon": "qb-pencil"
+       },
+       {
+        "from": 1,
+        "to": 7,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 8
+       },
+       {
+        "from": 1,
+        "to": 9,
+        "arrow": "to",
+        "color": "#4f8fe0"
+       }
+      ]
+     }
+    },
+    {
+     "title": "Objektblätter",
+     "icon": "qb-character-sheet",
+     "textFile": "docs/04-objects.md",
+     "synopsis": "Menschen, Orte und Dinge einer Geschichte, jeweils auf einem Datenblatt aus Feldern und miteinander verknüpft.",
+     "children": [
+      {
+       "title": "Eine Szene in Ashvale",
+       "icon": "qb-location-house",
+       "textFile": "docs/04a-scene.md",
+       "synopsis": "Eine kurze Szene mit Verknüpfungen zu den Objekten. Die Registerkarte Objekte listet auf, wer und was darin vorkommt."
+      }
+     ]
+    },
+    {
+     "title": "Kommentare eines ganzen Ordners",
+     "icon": "qb-speech-bubble",
+     "textFile": "docs/05-folder-comments.md",
+     "synopsis": "Die Kommentare und Fußnoten jedes Dokuments eines Ordners in einer Liste."
+    },
+    {
+     "title": "Ein Kapitel mit Kommentaren",
+     "type": "folder",
+     "synopsis": "Wählen Sie es aus und öffnen Sie die Registerkarte Kommentare und Fußnoten des Inspektors.",
+     "children": [
+      {
+       "title": "Das Fährbuch",
+       "textFile": "docs/05a-scene-one.md",
+       "synopsis": "Eine Szene mit einem Kommentar."
+      },
+      {
+       "title": "Abend",
+       "textFile": "docs/05b-scene-two.md",
+       "synopsis": "Eine Szene mit einer Fußnote und einer Anmerkung im Text."
+      }
+     ]
+    }
+   ]
   },
   {
-   "title": "Scrivener-Projekte",
-   "icon": "qb-sync-folder",
-   "textFile": "docs/07-scrivener.md",
-   "synopsis": "Ein Scrivener-Projekt importieren oder direkt darin arbeiten und später in Scrivener weitermachen."
+   "title": "Helfer auf Ihrem Computer",
+   "type": "folder",
+   "synopsis": "Vier Funktionen, die mit KI-Modellen arbeiten. Sie laufen nur auf Ihrem Computer und sind ausgeschaltet, bis Sie sie einrichten.",
+   "children": [
+    {
+     "title": "Vorlesen",
+     "icon": "qb-lectern",
+     "textFile": "docs/14-read-aloud.md",
+     "synopsis": "Eine Stimme auf Ihrem Computer liest Ihnen Ihren Text vor."
+    },
+    {
+     "title": "Sprache zu Text",
+     "icon": "qb-speech-marks",
+     "textFile": "docs/15-speech.md",
+     "synopsis": "Nehmen Sie auf, was Sie sagen, und lassen Sie es aufschreiben."
+    },
+    {
+     "title": "Handschrift",
+     "icon": "qb-pencil",
+     "textFile": "docs/16-handwriting.md",
+     "synopsis": "Schreiben Sie mit einem Stift oder dem Finger; Ihre Schrift wird zu Text."
+    },
+    {
+     "title": "Übersetzungshilfe",
+     "icon": "qb-location-globe",
+     "textFile": "docs/17-translation-helper.md",
+     "synopsis": "Vorschläge für Übersetzungen, Rechtschreibung und Grammatik in elf Sprachen."
+    }
+   ]
   },
   {
-   "title": "Designs, Farben und Schriften",
-   "icon": "qb-eye",
-   "textFile": "docs/08-themes.md",
-   "synopsis": "Dunkelmodus und andere Designs sofort; die Farbpalette der Formatleiste; Schriften installieren."
+   "title": "Hinein und hinaus",
+   "type": "folder",
+   "synopsis": "Manuskripte aus Word und LibreOffice sowie Projekte aus Scrivener.",
+   "children": [
+    {
+     "title": "Vergleichen und übertragen",
+     "icon": "qb-reviewer",
+     "textFile": "docs/06-compare.md",
+     "synopsis": "Ein Manuskript, das aus Word oder LibreOffice zurückkommt: Unterschiede ansehen und eine der beiden Seiten übernehmen."
+    },
+    {
+     "title": "Scrivener-Projekte",
+     "icon": "qb-sync-folder",
+     "textFile": "docs/07-scrivener.md",
+     "synopsis": "Ein Scrivener-Projekt importieren oder direkt darin arbeiten und später in Scrivener weitermachen."
+    }
+   ]
   },
   {
-   "title": "Design und Profile",
-   "icon": "qb-cog",
-   "textFile": "docs/08a-profiles.md",
-   "synopsis": "Ein Design ist das Aussehen; ein Profil hält Ihre Einstellungen, Symbolleisten, das Fenster und das Design zusammen und wechselt sie auf einmal."
-  },
-  {
-   "title": "Updates und Erweiterungen",
-   "icon": "qb-cog",
-   "textFile": "docs/09-updates.md",
-   "synopsis": "Kleine Paketdateien, die Erweiterungsverwaltung und ein Weg zurück zu einer früheren Version."
-  },
-  {
-   "title": "Sicherheitsnetze",
-   "icon": "qb-checked",
-   "textFile": "docs/10-safety.md",
-   "synopsis": "Automatisches Speichern, Sicherungen, Momentaufnahmen, die Ersatz-Projektdatei, Absturz- und Hängerberichte."
+   "title": "Geräte und Sicherheit",
+   "type": "folder",
+   "synopsis": "Mehrere Geräte, gesperrte Projekte, Backups und Updates.",
+   "children": [
+    {
+     "title": "Live Sync",
+     "icon": "qb-tv-blue",
+     "textFile": "docs/18-live-sync.md",
+     "synopsis": "Ein Projekt auf mehreren Geräten oder zwei Personen in einem Projekt."
+    },
+    {
+     "title": "Verschlüsselung",
+     "icon": "qb-filing-cabinet",
+     "textFile": "docs/19-encryption.md",
+     "synopsis": "Ein Projekt und seine Backups, die nur Ihr Schlüssel öffnet."
+    },
+    {
+     "title": "Sicherheitsnetze",
+     "icon": "qb-checked",
+     "textFile": "docs/10-safety.md",
+     "synopsis": "Automatisches Speichern, Sicherungen, Momentaufnahmen, die Ersatz-Projektdatei, Absturz- und Hängerberichte."
+    },
+    {
+     "title": "Updates und Erweiterungen",
+     "icon": "qb-cog",
+     "textFile": "docs/09-updates.md",
+     "synopsis": "Wie neue Versionen kommen, aus welchen Teilen das Programm besteht und wie Sie zurückkehren."
+    }
+   ]
   },
   {
    "title": "Wie geht es weiter?",

@@ -260,6 +260,8 @@ int main(int argc, char **argv)
     // (no data folder yet: the program must make it before it uses the desktop's trash)
     QCoreApplication::setOrganizationName(QStringLiteral("QuillbinderV040Test"));
     QCoreApplication::setApplicationName(QStringLiteral("QuillbinderV040Test"));
+    // 0.103.1 (item 216): the built-in tools (Sticky Notes' menu places are named by the Welcome project)
+    qputenv("QB_PLUGIN_PATH", QByteArray(QB_TEST_BUILD_DIR "/tool-plugins"));
     QApplication app(argc, argv);
     outDir = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath() + QLatin1String("/shots");
     QDir().mkpath(outDir);
@@ -281,6 +283,7 @@ int main(int argc, char **argv)
     }
     AppSettings &as = AppSettings::instance();
     as.load();
+    compile::PluginManager::instance().load();
     check(as.showTitlesInCombined, QStringLiteral("settings of 0.30: \"Show titles\" of the combined text is read from the old name"));
     check(as.ownFonts.contains(QStringLiteral("combinedTitle")) && !as.ownFonts.contains(QStringLiteral("scriveningsTitle")),
           QStringLiteral("... and the font of its titles comes under the new name"), QStringList(as.ownFonts.keys()).join(QLatin1String(", ")));
@@ -525,16 +528,39 @@ int main(int argc, char **argv)
 
     // ============================================================ what the welcome project holds
     if (p) {
-        const QStringList tour = {QStringLiteral("The Icon Bar"), QStringLiteral("Zoom Where You Point"), QStringLiteral("Mind Maps"),
-                                  QStringLiteral("Object Sheets"), QStringLiteral("Comments of a Whole Folder"),
-                                  QStringLiteral("A Chapter with Comments"), QStringLiteral("Compare and Transfer"),
-                                  QStringLiteral("Scrivener Projects"), QStringLiteral("Themes, Colors, and Fonts"), QStringLiteral("Themes and Profiles"),
-                                  QStringLiteral("Updates and Add-ons"), QStringLiteral("Safety Nets"), QStringLiteral("Where Next")};
-        QStringList titles;
+        // 0.103.1 (item 216): five folders and Where Next; 20 pages
+        const QList<QPair<QString, QStringList>> folders = {
+            {QStringLiteral("The Window"), {QStringLiteral("The Icon Bar"), QStringLiteral("Zoom Where You Point"), QStringLiteral("Themes, Colors, and Fonts"),
+                                            QStringLiteral("Themes and Profiles")}},
+            {QStringLiteral("Your Story"), {QStringLiteral("Sticky Notes"), QStringLiteral("Tables and Pictures"), QStringLiteral("Mind Maps"),
+                                            QStringLiteral("Object Sheets"), QStringLiteral("Comments of a Whole Folder"), QStringLiteral("A Chapter with Comments")}},
+            {QStringLiteral("Helpers on Your Computer"), {QStringLiteral("Read Aloud"), QStringLiteral("Speech Transcription"), QStringLiteral("Handwriting"),
+                                                          QStringLiteral("Translation Helper")}},
+            {QStringLiteral("In and Out"), {QStringLiteral("Compare and Transfer"), QStringLiteral("Scrivener Projects")}},
+            {QStringLiteral("Devices and Safety"), {QStringLiteral("Live Sync"), QStringLiteral("Encryption"), QStringLiteral("Safety Nets"),
+                                                    QStringLiteral("Updates and Add-ons")}}};
+        QStringList tour, titles, wrong;
         for (BinderItem *it : p->draft()->children)
             titles << it->title;
-        check(p->draft()->title == QLatin1String("Feature Tour") && titles == tour,
-              QStringLiteral("the Feature Tour: %1 stops").arg(tour.size()), titles.join(QLatin1String(" | ")));
+        QStringList wantTop;
+        for (const auto &f : folders) {
+            wantTop << f.first;
+            tour << f.second;
+            BinderItem *fi = nullptr;
+            for (BinderItem *it : p->draft()->children)
+                if (it->title == f.first)
+                    fi = it;
+            QStringList in;
+            for (BinderItem *c : fi ? fi->children : QList<BinderItem *>())
+                in << c->title;
+            if (!fi || !fi->isFolder() || in != f.second || fi->synopsis.isEmpty())
+                wrong << f.first + QLatin1String(": ") + in.join(QLatin1String(", "));
+        }
+        wantTop << QStringLiteral("Where Next");
+        tour << QStringLiteral("Where Next");
+        check(p->draft()->title == QLatin1String("Feature Tour") && titles == wantTop && wrong.isEmpty(),
+              QStringLiteral("the Feature Tour: five folders with their synopses, %1 stops, and Where Next").arg(tour.size() - 1),
+              titles.join(QLatin1String(" | ")) + QLatin1String(" / ") + wrong.join(QLatin1String("; ")));
         QStringList emptyOrRaw, longOnes;
         int words = 0;
         for (BinderItem *it : p->allItems()) {
@@ -552,7 +578,7 @@ int main(int argc, char **argv)
         }
         check(emptyOrRaw.isEmpty(), QStringLiteral("every text is filled in (program name, links), none says \"Scrivenings\""),
               emptyOrRaw.join(QLatin1String(", ")));
-        check(longOnes.isEmpty() && words < 2400, QStringLiteral("... and short: %1 words in all, no text over 260 words").arg(words),
+        check(longOnes.isEmpty() && words < 4200, QStringLiteral("... and short: %1 words in all, no text over 260 words").arg(words),
               longOnes.join(QLatin1String(", ")));
         // the Welcome document links to every stop of the tour
         BinderItem *welcome = find(p, QStringLiteral("Welcome"));
@@ -564,8 +590,26 @@ int main(int argc, char **argv)
         for (const QString &t : tour)
             if (t != QLatin1String("A Chapter with Comments") && !linked.contains(t))
                 notLinked << t;
-        check(notLinked.isEmpty() && linked.size() == 12, QStringLiteral("\"Welcome\" links to every stop of the tour (%1 links)").arg(linked.size()),
+        check(notLinked.isEmpty() && linked.size() == 20, QStringLiteral("\"Welcome\" links to every stop of the tour (%1 links)").arg(linked.size()),
               notLinked.join(QLatin1String(", ")));
+        // 0.103.1 (item 216): the page Sticky Notes has its sample note, as the tool keeps notes in a project
+        {
+            BinderItem *sticky = find(p, QStringLiteral("Sticky Notes"));
+            int notes = 0;
+            bool fits = false;
+            const QDir nd(p->folderPath() + QStringLiteral("/tooldata/sticky-notes"));
+            for (const QString &f : nd.entryList({QStringLiteral("*.json")}, QDir::Files)) {
+                ++notes;
+                const QJsonObject o = QJsonDocument::fromJson(readAll(nd.filePath(f))).object();
+                fits = sticky && o.value(QStringLiteral("format")).toString() == QLatin1String("quillbinder-sticky-note")
+                       && o.value(QStringLiteral("document")).toString() == sticky->id && o.value(QStringLiteral("scope")).toString() == QLatin1String("file")
+                       && o.value(QStringLiteral("side")).toString() == QLatin1String("right")
+                       && o.value(QStringLiteral("text")).toString().startsWith(QLatin1String("Hello! I am a sticky note."))
+                       && f == o.value(QStringLiteral("id")).toString() + QStringLiteral(".json");
+            }
+            check(notes == 1 && fits, QStringLiteral("the page Sticky Notes has one yellow note at its right edge (the tool's own file)"),
+                  QString::number(notes));
+        }
         check(p->projectBookmarks.size() == 1 && p->projectBookmarks.first().internalId() == welcome->id,
               QStringLiteral("... and is the project bookmark"));
         BinderItem *iconBar = find(p, QStringLiteral("The Icon Bar"));

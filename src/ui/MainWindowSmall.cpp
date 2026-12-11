@@ -414,6 +414,11 @@ void MainWindow::openSmallMenu(QAction *top)
 bool MainWindow::eventFilter(QObject *o, QEvent *e)
 {
     const QEvent::Type t = e->type();
+    // 0.103.1 (item 227): the inspector shows or hides: the bottom line's standing texts move with it
+    if (o == m_inspector && (t == QEvent::Show || t == QEvent::Hide)) {
+        QTimer::singleShot(0, this, [this] { placeStanding(); });
+        return QMainWindow::eventFilter(o, e);
+    }
     if (t == QEvent::MouseButtonPress || t == QEvent::Wheel) {
         m_altAlone = false;
         return QMainWindow::eventFilter(o, e);

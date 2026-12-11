@@ -223,7 +223,8 @@ public:
     const QStringList &toolbarList(int bar) const;
     // the bars switched off one by one (toolbars::barKey); Show Toolbar and Show Format Bar switch whole rows besides
     QStringList toolbarHidden;
-    // 0.95.0: the Profiles ("profiles") and Labels ("labels") toolbars that are switched on; both are off at first (toolbars/extraShown)
+    // 0.95.0: the Profiles ("profiles") and Labels ("labels") toolbars that are switched on; both are off at first (toolbars/extraShown);
+    // 0.103.1 (item 227): also Status ("status"); Labels and Status are switched on once (they took the inspector's two boxes' place)
     QStringList toolbarExtraShown;
     // 0.99.0: the size of every bar: 16 (Small) | 22 (Normal) | 32 (Large); Normal, on Android Large (a finger)
     static constexpr int defaultToolbarIconSize(bool android) { return android ? 32 : 22; }

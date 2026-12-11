@@ -1410,6 +1410,7 @@ protected:
             QThread::msleep(ms);
         int rate = model->sampleRate();
         double ratio = 0;
+        bool warmed = false;   // 0.103.1 (item 224): the speed test's first sentence is not measured (see below)
         for (int i = 0; i < int(texts.size()) && !cancel.load(); ++i) {
             {
                 QMutexLocker g(&m_mutex);
@@ -1437,6 +1438,17 @@ protected:
             const double work = double(t.nsecsElapsed()) / 1e9;
             readaloud::audio::sanitize(pcm);   // a card that overflowed gives NaN: never into the analysis, Sonic or the sound output
             if (probe) {
+                // 0.103.1 (item 224): the first sentence after a load is several times slower than the ones after it (the voice's
+                // reference clip is worked out and taken in, a graphics card prepares its programs): on a small graphics card with 4 GB Qwen3-TTS 0.6B
+                // took 7.9 times the sentence's length for it and 1.8 times for each sentence after it. The test says how a reading
+                // goes on, so the same sentence is made twice and the second one is measured.
+                if (!warmed && !QB_TEST_ENV_SET("QB_READ_ALOUD_PROBE_ONCE")) {
+                    warmed = true;
+                    --i;
+                    if (loaded)
+                        loaded(); // (the measured sentence gets the test's whole time limit again: the timer starts anew)
+                    continue;
+                }
                 ratio = pcm.isEmpty() ? 0 : work / (double(pcm.size()) / double(rate));
                 break;
             }

@@ -1,0 +1,210 @@
+# Building Quillbinder
+
+For programmers. What the program does and where to download it: [README.md](../README.md); the user manual:
+[manual.md](manual.md). This page holds the parts of the README that are about building, testing and packaging.
+
+## How the downloads are made
+
+Everything on the Releases page is built by GitHub from this source code (`.github/workflows/release.yml`). Since 0.65.0 every package and the checksum list
+(`SHA256SUMS.txt`, with its signature `SHA256SUMS.txt.sig`) are signed with the project's key
+(`packaging/quillbinder-signing-public.pem`); the program installs program updates only with that signature.
+Since 0.70.0 the release workflow runs the full test suite on every release, and since 0.81.0 nothing is published
+before it has passed; the signing key is used only in jobs of their own that run no third-party code.
+How to check a download yourself: the user manual, section 17.
+
+The source code of every third-party library the AppImage and the add-ons carry, in exactly the versions
+used, is in the release
+[Third-party source code](https://github.com/Shelin-boop/Quillbinder_Collection/releases/tag/third-party-sources)
+(`tools/collect-sources.py` makes those files).
+
+## Build (Ubuntu 24.04)
+
+Since 0.80.0 Quillbinder is built with The Qt Company's own build of Qt (6.12.1 since 0.93.0; Ubuntu 24.04's Qt 6.4.2 is too old);
+`tools/get-qt.sh` installs it into `/opt/qt/6.12.1/gcc_64` with aqtinstall (`-DQB_QT_DIR=<folder>` names another
+place):
+
+```
+sudo apt install build-essential cmake python3-pip libhunspell-dev zlib1g-dev libgl-dev libegl-dev \
+     libxkbcommon-dev libfontconfig1-dev libxcb-cursor0
+sudo tools/get-qt.sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j$(nproc)
+./build/quillbinder
+```
+
+A build like this behaves like a release (since 0.70.0 the test switches are off unless asked for). To run the
+test suites, configure with `-DQB_TEST_SWITCHES=ON`:
+
+```
+cmake -S . -B build -DQB_TEST_SWITCHES=ON
+```
+
+## Tests
+
+```
+tools/cloud-setup.sh                         # (as root) everything to build and test on a fresh Ubuntu 24.04
+tools/run-all-tests.sh build/test-results offscreen   # every suite, one line each; "x11" instead of offscreen for a virtual display
+tools/get-ffmpeg.sh                          # once: FFmpeg for the Media Playback add-on (the runner builds the add-ons then)
+packaging/linux/e2e-appimage.sh <AppImage> dist/quillbinder-<version>-update.qbpkg   # the update in the real AppImage
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_tests               # formats, compile, import
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_ui_tests /tmp/shots  # scripted UI run + screenshots
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_m6_tests /tmp/shots  # page view and copyholders
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_m7_tests /tmp/shots  # drag and drop, navigation, Quick Reference panels
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_m8_tests /tmp/shots  # search and replace, filters, find by formatting
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_m9_tests /tmp/shots  # scriptwriting (the add-on part needs packaging/linux/build-addons.sh build build/addons-dist)
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_m10_tests /tmp/shots # writing tools (installs build/addons-dist/tool-*.qbpkg; build them first as above)
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_m11_tests /tmp/shots # audio and video (installs build/addons-dist/media-playback.qbpkg; needs a sound server, see below)
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_m12_tests /tmp/shots # .doc and web page import, export options (installs build/addons-dist/import-*.qbpkg; serves its test pages itself)
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_m13_tests /tmp/shots # Scrivener project format, compile window and format editor, PDF / EPUB, menu audit (installs build/addons-dist/*.qbpkg when built)
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_fixes_tests /tmp/shots # corrections of 0.14.1: fonts project-wide, label tint, bookmarks, icons, search marks
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_v020_tests /tmp/shots # 0.20: the Objects sheet and the data-safety fixes (QB_SKIP_BIG_BACKUP=1: without the 4.3 GB backup)
+QT_QPA_PLATFORM=offscreen ./build/tests/qb_v040_tests /tmp/shots # 0.40: welcome project, Quick Start Guide, third-party licenses, About
+packaging/linux/e2e-old-version.sh <older AppImage>    # 0.20: a project with objects opened and saved by an older version keeps them
+QB_SCRIV_SAMPLE=/path/to/sample.scriv QT_QPA_PLATFORM=offscreen ./build/tests/qb_tests   # also round-trips a real Scrivener 3 project
+# under X11 the M6 and M7 runs also drag with the mouse: xvfb-run -a -s "-screen 0 1920x1080x24" ./build/tests/qb_m7_tests /tmp/shots
+```
+
+## AppImage
+
+```
+packaging/linux/build-appimage.sh      # downloads linuxdeploy/appimagetool on first run
+```
+
+The result is `build-appimage/Quillbinder-<version>-x86_64.AppImage`. It uses
+the static AppImage runtime, so it does not need libfuse2. The script checks with
+`tools/collect-licenses.py --check` that every library it carries has its license text, and puts the
+texts into the AppImage (`usr/share/doc/quillbinder/licenses`).
+
+## Updates and add-ons
+
+Updates and extensions are delivered as `.qbpkg` packages (see `src/core/Addons.h` and section 17 of the manual).
+Wrote an add-on of your own and want it listed as an official add-on (reviewed, built and signed by the project, its
+source staying in your repository)? See [docs/official-addons.md](docs/official-addons.md) and the issue form "Add-on
+for the official list".
+
+```
+packaging/linux/build-update.sh "What is new ..."   # program update -> dist/quillbinder-<version>-update.qbpkg
+packaging/linux/build-addons.sh build dist          # add-ons in addons/ -> dist/<id>.qbpkg
+tools/make-package.py bundle --id ... --name ... --version ... a.qbpkg b.qbpkg out.qbpkg
+```
+
+## Releases
+
+Quillbinder is developed in this repository, on branches and pull requests.
+A new version on `main` (a change of `CMakeLists.txt` whose version has no release yet), or a
+tag `v<version>` (for example `v0.50.0-alpha`, the version and label of `CMakeLists.txt`) pushed from a computer, starts
+`.github/workflows/release.yml` on GitHub, which also creates the tag: in a clean Ubuntu 24.04 it builds both FFmpeg sets, the
+AppImage, the add-ons and the program update, checks the AppImage (`packaging/linux/e2e-appimage.sh`), collects the source
+code of every third-party library (`tools/collect-sources.py`, needs `tools/enable-deb-src.sh`) and publishes the
+release (`tools/publish-release.sh`; the text comes from `tools/release-notes.py` and `docs/CHANGES.md`).
+`packaging/linux/build-addons.sh` also makes `media-all-formats.qbpkg`, which installs both media add-ons in one step.
+`tools/collect-licenses.py --refresh` keeps Help > Third-Party Licenses at the library versions of the build system.
+
+`src/text/PageLayout.cpp` calls a private Qt class (page margins without an entry in the undo history). The program must
+therefore run on the Qt it was built with, which is the case for the AppImage and its program updates (same `APP_RUNTIME`);
+`--selftest` tries the call, so an update that does not fit is refused when it is installed.
+
+A program update is the program binary only; it runs on the libraries inside the AppImage. `APP_RUNTIME` in
+`CMakeLists.txt` names that library set: change it (and ship a new AppImage) whenever the bundled libraries change.
+Build updates on the same system as the AppImage (Ubuntu 24.04).
+
+## Writing tools (add-ons with a plugin)
+
+The name generator, the scratch pad and text statistics are Qt plugins that implement `src/tools/ToolApi.h`
+(a header of pure virtual classes: the program gives a tool a `ToolHost`; nothing is linked against the
+program). They are built into `build/tool-plugins/` and delivered as add-ons (`addons/tool-*`, whose
+`plugins.txt` names the library that `packaging/linux/build-addons.sh` copies in). To try them from the build folder:
+
+```
+QB_PLUGIN_PATH=build/tool-plugins QB_TOOL_DATA=addons/tool-name-generator/payload ./build/quillbinder
+./build/quillbinder --scratch-pad      # the scratch pad without a main window (--tool <command key>)
+```
+
+The name lists are made from the Python package Faker (MIT licence) by `tools/make-name-lists.py`.
+Running instances find each other through local sockets in `$XDG_RUNTIME_DIR/quillbinder/` (`src/ui/ToolHost.h`).
+
+## Audio and video (add-ons with libraries of their own)
+
+Playback is the add-on "Media Playback" (`addons/media-playback`). Since 1.1 (program 0.50) its FFmpeg decodes
+free formats only (set "base" of `tools/build-ffmpeg.sh`); the add-on "Extra Video and Audio Formats"
+(`addons/media-extra-formats`) brings the full FFmpeg (set "full"), which Media Playback loads instead while it is
+installed and switched on (`plugins/media/MediaEngine.*`). Without it, a file in a format the base set cannot
+decode gets a message naming its formats and the add-on (`plugins/media/impl/QtPlayer.cpp`). The program only knows the interface
+`src/media/MediaApi.h` and draws the controls (`src/ui/MediaPlayback.*`, `MediaView`, `MainWindowMedia.cpp`);
+the add-on brings two libraries from `plugins/media` (a small plugin the program loads at start, and the
+player built on Qt Multimedia, loaded with the first audio or video file) plus Qt Multimedia 6.12.1 (with the
+Qt Quick and Qt QML libraries its FFmpeg backend needs) and an FFmpeg 9.1 that decodes only. To build the add-on:
+
+```
+sudo apt install nasm                              # build time only; Qt Multimedia comes with tools/get-qt.sh
+tools/get-ffmpeg.sh                                # FFmpeg 9.1 source (ffmpeg.org, signature checked) -> tools/build-ffmpeg.sh -> build/ffmpeg
+                                                   # (set "base") and build/ffmpeg-full (set "full"); applies
+                                                   # tools/ffmpeg-patches, about 10 minutes for both on 2 cores
+packaging/linux/build-addons.sh build build/addons-dist  # addons/media-*/stage.sh copy the libraries in
+```
+
+Why the parts are as they are (details in `plugins/media/MediaEngine.h` and `tools/build-ffmpeg.sh`):
+the add-on's libraries are loaded by their full path before Qt Multimedia, so the system's FFmpeg or Qt do
+not matter; Qt 6.12's own build has no GStreamer backend, so since 0.80.0 the built-in FFmpeg is the only way;
+two FFmpeg decoders are left out because Qt 6.4.2's backend crashed on them (kept so in 0.80.0); one FFmpeg patch gives
+Matroska streams a duration (else no seeking in .mkv / .webm); without a sound device the player gets no
+audio output (Qt 6.4.2's FFmpeg backend crashes otherwise). The test run needs a sound server; a null
+sink is enough: `pulseaudio -D --exit-idle-time=-1`, then `PULSE_SERVER=unix:/tmp/pulse-*/native`.
+From the build folder: `QB_PLUGIN_PATH=build/tool-plugins ./build/quillbinder` (uses the system's Qt
+Multimedia and FFmpeg).
+
+## Importers: old Word files and web pages (add-ons with a plugin)
+
+`src/import/ImporterApi.h` (interface 1.0) lets an add-on read files by suffix and import web pages. An importer
+hands back plain structs (`Content`: paragraphs with runs, notes, pictures); the program makes the document
+(`src/import/ImportedContent.*`), so styles, lists, notes and pictures follow the project. Both importers are
+built into `build/tool-plugins/` and delivered as add-ons:
+
+- `plugins/importers/word97` → add-on "Word 97–2003 Import" (`addons/import-word97`): a reader of the Word binary
+  format (compound file, piece table, character / paragraph / style properties, lists, tables, fields, footnotes,
+  endnotes, comments, inline pictures) without another program; LibreOffice (if installed) for Word 6.0 / 95.
+  `build/plugins/importers/qb_doc_dump file.doc` prints what the reader makes of a file.
+- `plugins/importers/web` → add-on "Web Page Import" (`addons/import-web`): fetching with Qt Network, a forgiving
+  HTML parser (`Html.*`), the article finder (`Article.*`, the approach of "readability" tools) and the window.
+  The add-on brings Qt's TLS plugin of Qt 6.12.1 (`addons/import-web/stage.sh`), because the AppImage has none;
+  OpenSSL 3 comes from the system. `build/plugins/importers/qb_web_extract page.html [address]` prints what the
+  article finder makes of a saved page.
+
+To try them from the build folder: `QB_PLUGIN_PATH=build/tool-plugins ./build/quillbinder` (HTTPS then uses the
+system's Qt TLS plugin).
+
+## Projects in Scrivener 3 format
+
+`src/import/ScrivenerFormat.*` reads and writes `.scriv` folders (File > Save As, New Project > Format, opening a
+`.scrivx`). The window works on a working copy (an ordinary project in `~/.local/share/Quillbinder/ScrivenerProjects/`)
+whose `Project::scrivenerPath` names the `.scriv`; `Project::save` then calls `scrivener::sync`, which writes only what
+changed (state in `settings/scrivener-sync.json`: hashes of both sides, so files Scrivener changed meanwhile are not
+overwritten). What is written follows a real Scrivener 3.4 project (the sample of github.com/writerslogic/scrivener-mcp,
+`tests/sample-project.scriv`); the header of `ScrivenerFormat.h` lists what is and is not written. `tests/scrivener_checks.cpp`
+checks it (with `QB_SCRIV_SAMPLE` also against the real sample: an unchanged save leaves every file byte for byte as it was).
+
+## Compile part 2: format editor, PDF, EPUB
+
+`src/compile/PdfExporter.*` (own paginator on top of Qt's text layout: footnotes at the page bottom, headers and footers,
+right-hand chapter pages, widows and orphans, a contents page with links, PDF bookmarks written into the file by an
+incremental update), `src/compile/EpubExporter.*` (EPUB 3 with NCX, checked with epubcheck), `src/compile/Look.*` (the
+look of a paragraph, shared by both and matching the DOCX writer), `src/ui/FormatEditor.cpp` (the nine pages of the
+format editor). Style overrides, replacements, transformations and the contents settings are part of
+`compile::Format` (`CompileFormat.h`); the compiler applies them (`Compiler::finish`). The exporter interface is 1.3
+(`ExporterApi.h`): plugins built for 1.2 must be rebuilt (the bundled Markdown plugin is part of the update).
+
+## Layout
+
+| Folder | Contents |
+|--------|----------|
+| `src/core` | project model, binder, document store, snapshots, backups, search, templates |
+| `src/text` | script formats and their elements (`Script`), Fountain and Final Draft files (`ScriptIO`), Markdown dialect and RTF reader/writer, display formats, formatting set by hand (`DirectFormat`), paragraph and character styles (`Styles`), pages of the page view (`PageLayout`, the one file that uses private Qt headers) |
+| `src/compile` | compile model, formats, DOCX writer, PDF and EPUB writers (`PdfExporter`, `EpubExporter`, `Look`), Fountain and Final Draft exporters (`ScriptExporters`), plugin manager, exporter API |
+| `src/import` | file import (txt, md, rtf, docx, odt, fountain, fdx, images, PDF), Scrivener import, projects in Scrivener 3 format (`ScrivenerFormat`), the importer interface for add-ons (`ImporterApi.h`) and what the program makes of their content (`ImportedContent`) |
+| `src/ui` | all windows and dialogs; the program's side of the writing tools and the link between running instances (`ToolHost`, `MainWindowTools`); themes (`Theme`: colors and fonts per area, theme files; `ThemeDialogs`: preview, theme list); commands and shortcuts (`Commands`, `KeyboardPage`); menus, toolbars and layouts of the main window (`MainWindowBars`, `ToolbarConfig`, `Layouts`); copyholders (`Copyholder`); page size dialog (`PageDialogs`); scriptwriting (`ScriptEditing`: Tab, Enter and auto-completion in the text editor; `MainWindowScript`: commands; `ScriptDialogs`: Script Settings) |
+| `src/tools` | `ToolApi.h`: the interface between the program and writing tools (plugins) |
+| `src/media` | `MediaApi.h`: the interface between the program and a media engine (add-on "Media Playback") |
+| `plugins/` | example C++ exporter (Markdown), JSON command plugins (LibreOffice, Pandoc), writing tools (`plugins/tools/`: name generator, scratch pad, text statistics), media engine (`plugins/media/`), importers (`plugins/importers/`: Word 97–2003, web pages) |
+| `resources/` | app icon, bundled Breeze icon subset (LGPL-3.0-or-later, see `resources/icons/COPYING-BREEZE`) |
+| `addons/` | sources of the add-ons (themes, project templates, compile format, scriptwriting pack, the three writing tools, media playback, the two importers) |
+| `tools/` | `make-package.py` (builds .qbpkg), `qb-template.cpp` (project template from an outline; `--dump-script` prints a script format), `make-name-lists.py` (name lists from Faker), `build-ffmpeg.sh` and `ffmpeg-patches/` (the add-on's FFmpeg), `gen-resources.py`, `update-icon-index.sh` |

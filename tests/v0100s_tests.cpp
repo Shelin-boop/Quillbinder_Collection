@@ -245,6 +245,16 @@ static void readingAndSpeedTest(Session &session, const Settings &cpu)
     check(measuredSpeed(QLatin1String(kMiddle), QStringLiteral("cpu")) > 1.0 && !measuredOn(QLatin1String(kMiddle), QStringLiteral("cpu")).isEmpty(),
           QStringLiteral("... and the model counts as slower than real time, on the device it ran on"), measuredOn(QLatin1String(kMiddle), QStringLiteral("cpu")));
     forgetSpeeds();
+    // 0.103.1 (item 224): the first sentence after a load is slow (a real model's on a card: 7.9 times its length, then 1.8): the
+    // test makes the sentence twice and measures the second one
+    fresh();
+    qputenv("QBAI_FAKE_FIRST_SLOW_MS", "4000");
+    told.clear();
+    check(session.measureSpeed(q, &e) && waitFor([&] { return !told.isEmpty(); }, 30000) && told.last().value(1).toDouble() > 0.0
+              && told.last().value(1).toDouble() < 1.0,
+          QStringLiteral("(224) the speed test measures how a reading goes on: a slow first sentence after the load does not count"), lastTold());
+    qunsetenv("QBAI_FAKE_FIRST_SLOW_MS");
+    forgetSpeeds();
     // a reading that fails leaves nothing behind
     qputenv("QBAI_FAKE_SYNTH_FAIL", "1");
     r = readText(session, QStringLiteral("One short sentence."), q);

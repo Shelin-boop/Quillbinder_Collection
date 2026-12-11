@@ -1,5 +1,6 @@
-{{APP}} adalah satu berkas program. Pembaruan dan ekstensi hadir sebagai berkas paket kecil berakhiran *.qbpkg*.
-- Instal dengan **Bantuan > Pengaya dan Pembaruan > Instal Pembaruan atau Pengaya…**, atau klik ganda berkasnya. {{APP}} memeriksa paket, menampilkan apa yang baru, dan menguji pembaruan program satu kali sebelum dipakai.
-- **Bantuan > Pengaya dan Pembaruan > Pengelola Pengaya…** menyalakan dan mematikan pengaya, menghapusnya, dan kembali ke versi program yang lebih lama dengan **Gunakan Versi Ini**.
-- Jika sebuah pembaruan tidak dapat dijalankan dua kali berturut-turut, {{APP}} sendiri kembali ke versi yang tertanam di berkas program.
-- Pengaya membawa tema tambahan, templat proyek, format kompilasi, alat menulis (Generator Nama, Catatan Sementara, Statistik Teks), pemutaran audio dan video, serta impor halaman web dan berkas Word lama.
+{{APP}} mencari versi baru sekali sehari saat dimulai. Tidak ada data tentang Anda yang dikirim. **Bantuan > Pengaya dan Pembaruan > Periksa Pembaruan saat Startup** mematikannya; **Bantuan > Pengaya dan Pembaruan > Periksa Pembaruan Sekarang** langsung memeriksa.
+- Jika ada versi baru, sebuah jendela menjelaskan apa yang baru dan menawarkan untuk menginstalnya; di Android, unduhannya dibuka di peramban Anda. Pembaruan keamanan ditandai sebagai direkomendasikan.
+- **Bantuan > Pengaya dan Pembaruan > Pengelola Pengaya...** menampilkan bagian-bagian program, seperti Catatan Tempel, Generator Nama, Catatan Sementara, Statistik Teks, serta impor halaman web dan berkas Word lama. Matikan yang tidak Anda perlukan.
+- Tidak tersedia di Android: **Gunakan Versi Ini** di jendela yang sama kembali ke versi sebelumnya, dan pembaruan yang dua kali berturut-turut tidak bisa dimulai dibatalkan dengan sendirinya.
+- Model AI, mesinnya, dan kamus ejaan tambahan adalah unduhan tersendiri. Semuanya baru diunduh jika Anda memintanya.
+- Pengaya dari orang lain berupa berkas kecil berakhiran *.qbpkg*: **Bantuan > Pengaya dan Pembaruan > Instal Pembaruan atau Pengaya...**.

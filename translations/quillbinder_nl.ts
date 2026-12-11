@@ -7083,14 +7083,6 @@ Ze kunnen niet opnieuw worden gedownload als je ze zelf hebt gemaakt.</translati
         <translation>De vastgezette mindmap losmaken: het tabblad Mindmap van de Inspector volgt weer het geselecteerde item</translation>
     </message>
     <message>
-        <source>New document (Ctrl+N)</source>
-        <translation>Nieuw document (Ctrl+N)</translation>
-    </message>
-    <message>
-        <source>New folder (Alt+Shift+N)</source>
-        <translation>Nieuwe map (Alt+Shift+N)</translation>
-    </message>
-    <message>
         <source>More actions</source>
         <translation>Meer acties</translation>
     </message>
@@ -10517,14 +10509,6 @@ Het programma start toch. Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; On
 <context>
     <name>qb::Inspector</name>
     <message>
-        <source>Label</source>
-        <translation>Label</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -10955,14 +10939,6 @@ De tekst van de momentopname &quot;%2&quot; is nu de tekst van het document; hij
     <message>
         <source>Delete</source>
         <translation>Verwijderen</translation>
-    </message>
-    <message>
-        <source>No %1</source>
-        <translation>Geen %1</translation>
-    </message>
-    <message>
-        <source>Edit…</source>
-        <translation>Bewerken…</translation>
     </message>
     <message>
         <source>Synopsis and Notes</source>
@@ -14414,14 +14390,6 @@ De lettertypen kunnen meteen worden gebruikt; andere programma&apos;s zien ze na
         <translation>De geselecteerde documenten het pictogram “%1” geven</translation>
     </message>
     <message>
-        <source>Default Icon</source>
-        <translation>Standaardpictogram</translation>
-    </message>
-    <message>
-        <source>Give the selected documents their standard icon back</source>
-        <translation>De geselecteerde documenten hun standaardpictogram teruggeven</translation>
-    </message>
-    <message>
         <source>Developer Guide: Updates and Add-ons</source>
         <translation>Ontwikkelaarsgids: updates en add-ons</translation>
     </message>
@@ -15728,16 +15696,8 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
         <translation>Live Sync kon niet starten. Sluit dit gedeelde project en open het opnieuw om het nog een keer te proberen</translation>
     </message>
     <message>
-        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
-        <translation>Live Sync staat uit op dit apparaat. Zet het aan in Bestand &gt; Opties &gt; Live Sync om aan dit gedeelde project te werken</translation>
-    </message>
-    <message>
         <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
         <translation>Dit gedeelde project is alleen-lezen: Live Sync kon niet starten. Sluit het project en open het opnieuw om het nog een keer te proberen.</translation>
-    </message>
-    <message>
-        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
-        <translation>Dit gedeelde project is alleen-lezen: Live Sync staat uit op dit apparaat. Zet het aan in Bestand &gt; Opties &gt; Live Sync om eraan te werken.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -15754,13 +15714,6 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>Close and Stop Hosting</source>
         <translation>Sluiten en hosting stoppen</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
-        <translation>
-            <numerusform>%n ander apparaat werkt via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt de hosting: het project kan niet worden gewijzigd totdat het weer wordt gehost. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
-            <numerusform>%n andere apparaten werken via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt de hosting: zij kunnen het project niet wijzigen totdat het weer wordt gehost. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Close</source>
@@ -15821,6 +15774,37 @@ Een momentopname kun je met de tekst vergelijken op het tabblad Momentopnamen va
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>De tekst van het concept is nu de tekst van &quot;%1&quot;; een momentopname van de tekst daarvoor is bewaard. Het concept blijft in de lijst.</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>een ander apparaat</translation>
+    </message>
+    <message>
+        <source>This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it</source>
+        <translation>Dit is een kopie van een project dat %1 host, en Live Sync staat uit op dit apparaat. Zet het aan in Bestand &gt; Opties &gt; Live Sync om eraan te werken</translation>
+    </message>
+    <message>
+        <source>This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Deze kopie is alleen-lezen: %1 host het project, en Live Sync staat uit op dit apparaat. Zet het aan in Bestand &gt; Opties &gt; Live Sync om eraan te werken.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n ander apparaat werkt via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt het hosten hier: een verbonden apparaat dat mag hosten neemt het na ongeveer 30 seconden over, en tot die tijd kan het project niet worden gewijzigd. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
+            <numerusform>%n andere apparaten werken via dit apparaat aan &quot;%1&quot;. Als je het laatste venster sluit, stopt het hosten hier: een verbonden apparaat dat mag hosten neemt het na ongeveer 30 seconden over, en tot die tijd kan het project niet worden gewijzigd. Zet &quot;Hosting voortzetten wanneer het laatste venster wordt gesloten&quot; aan in Bestand &gt; Opties &gt; Live Sync om te blijven hosten.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>The %1 of the selected documents</source>
+        <translation>De %1 van de geselecteerde documenten</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Bewerken...</translation>
     </message>
 </context>
 <context>
@@ -26552,6 +26536,10 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
         <translation>Dit apparaat is gekoppeld met een versie van vóór 0.100.0, waarmee Live Sync van deze versie niet werkt. Werk het bij naar 0.100.0 of nieuwer, verwijder het hier en koppel de twee opnieuw.</translation>
     </message>
+    <message>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
+        <translation>Aan: wanneer je %1 sluit, blijft een klein Live Sync-venster open (met een pictogram in het systeemvak, als je systeem dat heeft) en blijven je gedeelde projecten bereikbaar voor de andere apparaten. Uit: als je %1 sluit, stopt het hosten op deze computer; een verbonden apparaat dat mag hosten neemt het na ongeveer 30 seconden over. Hetzelfde gebeurt als deze computer crasht of zijn verbinding verliest.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -27508,10 +27496,6 @@ Status: %3</translation>
         <translation>%1 leest voor: de andere stem kon niet worden geladen.</translation>
     </message>
     <message>
-        <source>Read Aloud is waiting for the next sentence...</source>
-        <translation>Voorlezen wacht op de volgende zin...</translation>
-    </message>
-    <message>
         <source>Play</source>
         <translation>Afspelen</translation>
     </message>
@@ -27554,6 +27538,18 @@ Status: %3</translation>
     <message>
         <source>Read Aloud Settings…</source>
         <translation>Instellingen voor Voorlezen…</translation>
+    </message>
+    <message>
+        <source>Preparing Voice</source>
+        <translation>Stem voorbereiden</translation>
+    </message>
+    <message>
+        <source>Playing Voice</source>
+        <translation>Stem afspelen</translation>
+    </message>
+    <message>
+        <source>Voice Paused</source>
+        <translation>Stem gepauzeerd</translation>
     </message>
 </context>
 <context>
@@ -28849,6 +28845,13 @@ Status: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>De testtranscriptie kon op deze tablet niet worden gestart (de dienst ervan startte niet).</translation>
+    </message>
+</context>
+<context>
+    <name>collab</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync draait niet.</translation>
     </message>
 </context>
 </TS>

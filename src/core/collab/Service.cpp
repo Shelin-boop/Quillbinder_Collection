@@ -1118,6 +1118,22 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
             return fail(why);
         }
         p->host->setBackend(p->backend.get());
+        // 0.103.1 (item 222): what was changed here while Live Sync was off becomes a commit of this device (kept for the next start
+        // when it cannot be stored now)
+        QString offlineWhy;
+        QStringList offlineFiles;
+        const int offline = p->host->publishOfflineChanges(m_id->deviceId(), &offlineWhy, &offlineFiles);
+        if (offline < 0)
+            std::fprintf(stderr, "Live Sync: the changes made while Live Sync was off could not be published yet: %s\n", qPrintable(offlineWhy));
+        else if (offline > 0 && p->ledger) {
+            // (audit) a commit of this device like any other: if another device took over the hosting meanwhile, the reunion keeps these
+            // texts as recovery drafts before the copy follows the new host (Authority::adopt)
+            AuthoredCommit ac;
+            ac.seq = p->host->seq();
+            ac.epoch = qMax<qint64>(1, epoch);
+            ac.paths = offlineFiles;
+            p->ledger->add(ac);
+        }
     }
     p->host->setEpoch(qMax<qint64>(1, epoch));
     const QString uuid = entry.uuid;

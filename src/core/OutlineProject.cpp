@@ -6,6 +6,7 @@
 #include "core/MindMap.h"
 #include "core/Objects.h"
 #include "core/Project.h"
+#include "core/SafeSave.h"
 #include "core/ProjectTemplates.h"
 #include "core/Snapshots.h"
 #include "text/DisplayFormat.h"
@@ -16,6 +17,7 @@
 #include "AppInfo.h"
 
 #include <QColor>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -26,6 +28,7 @@
 #include <QPdfWriter>
 #include <QRegularExpression>
 #include <QUrl>
+#include <QUuid>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -127,6 +130,8 @@ struct Builder
                 m_pendingItems.append({it, o});
             if (o.contains(QStringLiteral("mindmap")))
                 m_boards.append({it, o.value(QStringLiteral("mindmap")).toObject()});
+            if (o.contains(QStringLiteral("stickyNotes")))
+                m_notes.append({it, o.value(QStringLiteral("stickyNotes")).toArray()});
             if (o.value(QStringLiteral("script")).toBool())
                 addScript(it, o.value(QStringLiteral("elements")).toArray());
             const QString label = o.value(QStringLiteral("label")).toString();
@@ -491,6 +496,36 @@ struct Builder
     QList<QPair<BinderItem *, QString>> m_pendingTemplates;
     QList<QPair<BinderItem *, QJsonObject>> m_pendingItems; // keywords, bookmarks, snapshots: after all items exist
     QList<QPair<BinderItem *, QJsonObject>> m_boards;
+    QList<QPair<BinderItem *, QJsonArray>> m_notes;
+
+    // 0.103.1 (item 216): the sticky notes of the items, as the tool Sticky Notes keeps them in a project
+    // (tooldata/sticky-notes/<id>.json, plugins/tools/sticky-notes/NoteModel.cpp): a note of the document, at its right or left
+    // edge. NOTE = { "text": "...", "color": 0 (yellow) .. 4, "side": "right" | "left", "height": 0 .. 100 (percent) }
+    void writeStickyNotes()
+    {
+        for (const auto &n : std::as_const(m_notes))
+            for (const QJsonValue &v : n.second) {
+                const QJsonObject no = v.toObject();
+                const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+                const QString side = no.value(QStringLiteral("side")).toString() == QLatin1String("left") ? QStringLiteral("left")
+                                                                                                         : QStringLiteral("right");
+                const QJsonObject note{{QStringLiteral("format"), QStringLiteral("quillbinder-sticky-note")},
+                                       {QStringLiteral("version"), 1},
+                                       {QStringLiteral("id"), id},
+                                       {QStringLiteral("text"), fill(no.value(QStringLiteral("text")).toString())},
+                                       {QStringLiteral("scope"), QStringLiteral("file")},
+                                       {QStringLiteral("document"), n.first->id},
+                                       {QStringLiteral("color"), qBound(0, no.value(QStringLiteral("color")).toInt(), 4)},
+                                       {QStringLiteral("side"), side},
+                                       {QStringLiteral("height"), qBound(0.0, no.value(QStringLiteral("height")).toDouble(20), 100.0)},
+                                       {QStringLiteral("modified"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate)}};
+                const QString dir = m_p->folderPath() + QStringLiteral("/tooldata/sticky-notes");
+                QDir().mkpath(dir);
+                QString err;
+                if (!safesave::writeFile(dir + QLatin1Char('/') + id + QStringLiteral(".json"), QJsonDocument(note).toJson(QJsonDocument::Indented), &err))
+                    m_r->errors << QStringLiteral("sticky note of %1: %2").arg(n.first->title, err);
+            }
+    }
 
 };
 
@@ -601,6 +636,7 @@ Result build(const QJsonObject &o, const QString &baseDir, const QString &parent
     b.finishItems();
     b.resolveLinks();
     b.writeBoards();
+    b.writeStickyNotes();
     for (const QJsonValue &bm : o.value(QStringLiteral("projectBookmarks")).toArray())
         if (BinderItem *t = b.byTitle(bm.toString(), QStringLiteral("project bookmarks")))
             p->projectBookmarks.append({t->title, QStringLiteral("qb://") + t->id});

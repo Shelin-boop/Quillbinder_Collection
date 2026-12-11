@@ -1,5 +1,6 @@
-- **Autosave**: a few seconds after you stop typing; while you type on, in the first short break after 5 seconds, and after 30 seconds at the latest.
-- **Backups**: when a project is closed (and, if you like, when it opens or with each **Ctrl+S**); set them under **File > Options > Backup**. **File > Back Up** makes one now.
+- **Autosave**: a few seconds after you stop typing; while you type on, in the first short break after 5 seconds, and after 10 seconds at the latest. The bar below the editor says **Saved** or **Not saved yet**.
+- **Backups**: when a project is closed (and, if you like, when it opens or with each **Ctrl+S**); set them under **File > Options > Backup**. **File > Back Up > Back Up Now** makes one at once, and **File > Back Up > Restore From Backup...** opens an older one beside your project.
 - **Snapshots**: **Documents > Snapshots > Take Snapshot** (**Ctrl+5**) keeps the version of a document before a large change; **Compare** shows what changed since.
 - **A spare copy of the project file**: if the project file is ever damaged, for example by a crash of the computer while it was saved, {{APP}} offers the copy it keeps from the last opening.
-- **Crash and freeze reports**: if the program ends because of an error or stops responding, it writes a report. **Help > Troubleshooting and Development > Crash Reports…** lists them, **Help > Troubleshooting and Development > System Information** shows what may cause trouble soon, such as a nearly full disk.
+- **Crash and freeze reports**: if the program ends because of an error or stops responding, it writes a report on your computer. **Help > Troubleshooting and Development > Crash Reports...** lists them, and **Help > Report a Problem** opens the page where you can tell us about one.
+- **Help > Troubleshooting and Development > System Information** shows what may cause trouble soon, such as a nearly full disk.

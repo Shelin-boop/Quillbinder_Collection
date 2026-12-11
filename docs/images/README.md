@@ -8,7 +8,8 @@ by a scripted run of the test suite `qb_v0930e_tests`:
 
 The picture holds no text, picture or project of a person, and nothing of Scrivener or Scapple.
 
-`highlights.png` (0.99.0; shown in the README and on the download page from 1.0.0 on): the main window of Quillbinder
+`highlights.png` (0.99.0; not shown: since 0.103.1 the README shows `main-window.png`, and the download page shows no
+picture): the main window of Quillbinder
 in a dark theme with the program's own welcome project (the document "Mind Maps" and its board in the inspector) and,
 beside the text, panels "Quillbinder Highlights" and "More possibilities" that name the program's key advantages and
 possibilities. It was made for the project from a screenshot of the program; its panel's text was

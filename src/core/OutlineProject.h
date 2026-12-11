@@ -11,7 +11,7 @@
 //     not the writer's own templates for new projects) }
 //   ITEM   = { "title", "type", "icon", "synopsis", "text" | "textFile", "notes" | "notesFile",
 //              "label", "status", "keywords", "bookmarks", "snapshots", "children": [ITEM...],
-//              "mindmap": BOARD }
+//              "mindmap": BOARD, "stickyNotes": [NOTE...] (0.103.1) }
 //   BOARD  = { "notes": [{"id": 1, "text": "...", "x": 0, "y": 0, "width": 160, "fontSize": 12,
 //                         "bold": true, "fill": "#hex", "textColor": "#hex", "border": 1,
 //                         "shape": "rounded|square|jagged|cloud", "shadow": true, "faded": true,
@@ -19,6 +19,7 @@
 //              "lines": [{"from": 1, "to": 2, "arrow": "none|to|from|both", "label": "...",
 //                         "color": "#hex", "icon": "icon id"}],
 //              "shapes": [{"id": 20, "x": 0, "y": 0, "w": 100, "h": 80, "fill": "#hex", "magnetic": true}] }
+//   NOTE   = { "text": "...", "color": 0 (yellow), "side": "right" | "left", "height": 20 (percent of the editor's height) }
 //   OBJECT = { "category": "characters", "name": "...", "folder": "...", "color": "#hex",
 //              "values": { "<field id>": "text" | true | ["names of objects" or "titles of documents"] } }
 //

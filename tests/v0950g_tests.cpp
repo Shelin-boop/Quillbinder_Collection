@@ -5,6 +5,7 @@
 //
 //   xvfb-run -a ./qb_v0950g_tests /tmp/shots
 #include "AppInfo.h"
+#include "compile/PluginManager.h"
 #include "core/Addons.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
@@ -138,6 +139,9 @@ static int child(const QString &code)
     language::install();
     AppSettings &as = AppSettings::instance();
     as.load();
+    // 0.103.1 (item 216): the built-in tools (the Welcome project and the Quick Start name Sticky Notes' menu places)
+    qputenv("QB_PLUGIN_PATH", QByteArray(QB_TEST_BUILD_DIR "/tool-plugins"));
+    compile::PluginManager::instance().load();
     QTemporaryDir docs;
     as.welcomeFolder = docs.path();
     as.spellCheck = false;

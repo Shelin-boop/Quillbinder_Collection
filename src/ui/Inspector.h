@@ -230,8 +230,7 @@ private:
     void refreshZoomBox();
     class ObjectsPanel *m_objects = nullptr;
     // bottom
-    QComboBox *m_label = nullptr, *m_status = nullptr;
-    QLabel *m_labelTitle = nullptr, *m_statusTitle = nullptr;
+
     bool m_updating = false;
 };
 

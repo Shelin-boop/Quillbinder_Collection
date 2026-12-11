@@ -49,6 +49,17 @@ QList<Special> specials(Bar bar);
 bool isSpecial(const QString &id);
 
 QStringList standard(Bar bar);
+// 0.103.1 (item 226): the standard sets of the versions before (Tools and Paragraph and Insert changed), and the one change of the
+// writer's own lists (`lists` as AppSettings keeps them, an empty one = the standard set): the buttons of Speech Transcription and
+// Translation Helper come off every bar; Comment, Footnote and Annotation off Paragraph and Insert (they are on the Comments and
+// Footnotes button); Image moves from there to Tools, and Show Invisibles from Tools to where the insert buttons were. A button the
+// writer had taken off stays off; nothing stands twice. A list that comes out as the new standard set is left empty. true: changed.
+QStringList standardBefore1031(Bar bar);
+bool declutter1031(QStringList lists[BarCount]);
+// the two buttons the program no longer puts on a bar by itself (the writer can add them in Customize Toolbars)
+constexpr const char *kSpeechButton = "tool:speech-transcription.record";
+constexpr const char *kTranslationButton = "tool:translation-proofreading.window";
+bool placedByProgram(const QString &toolButtonId);
 // The list in use (settings, or the standard set).
 QStringList configured(Bar bar);
 // 0.91.0: the lists of the two toolbars of earlier versions ("" = the standard set then) split over the seven bars,

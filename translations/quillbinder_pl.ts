@@ -7109,14 +7109,6 @@ Nie można ich pobrać ponownie, jeśli zostały utworzone przez ciebie.</transl
         <translation>Zwolnij przypiętą mapę myśli: karta Mapa myśli w inspektorze znów podąża za zaznaczoną pozycją</translation>
     </message>
     <message>
-        <source>New document (Ctrl+N)</source>
-        <translation>Nowy dokument (Ctrl+N)</translation>
-    </message>
-    <message>
-        <source>New folder (Alt+Shift+N)</source>
-        <translation>Nowy folder (Alt+Shift+N)</translation>
-    </message>
-    <message>
         <source>More actions</source>
         <translation>Więcej działań</translation>
     </message>
@@ -10561,14 +10553,6 @@ Program mimo to się uruchomi. Pomoc &gt; Dodatki i aktualizacje &gt; Menedżer 
 <context>
     <name>qb::Inspector</name>
     <message>
-        <source>Label</source>
-        <translation>Etykieta</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
         <source>Zoom</source>
         <translation>Powiększenie</translation>
     </message>
@@ -10999,14 +10983,6 @@ Tekst migawki „%2” jest teraz tekstem dokumentu; można go znów edytować i
     <message>
         <source>Delete</source>
         <translation>Usuń</translation>
-    </message>
-    <message>
-        <source>No %1</source>
-        <translation>Brak: %1</translation>
-    </message>
-    <message>
-        <source>Edit…</source>
-        <translation>Edytuj…</translation>
     </message>
     <message>
         <source>Synopsis and Notes</source>
@@ -14483,14 +14459,6 @@ Czcionek można używać od razu; inne programy zobaczą je po następnym urucho
         <translation>Nadaj zaznaczonym dokumentom ikonę „%1”</translation>
     </message>
     <message>
-        <source>Default Icon</source>
-        <translation>Ikona domyślna</translation>
-    </message>
-    <message>
-        <source>Give the selected documents their standard icon back</source>
-        <translation>Przywróć zaznaczonym dokumentom ich ikonę standardową</translation>
-    </message>
-    <message>
         <source>Developer Guide: Updates and Add-ons</source>
         <translation>Przewodnik programisty: aktualizacje i dodatki</translation>
     </message>
@@ -15819,16 +15787,8 @@ Migawkę można porównać z tekstem na karcie Migawki w inspektorze. Aby tego u
         <translation>Nie udało się uruchomić Live Sync. Zamknij ten udostępniony projekt i otwórz go ponownie, aby spróbować jeszcze raz</translation>
     </message>
     <message>
-        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
-        <translation>Live Sync jest wyłączony na tym urządzeniu. Włącz go w Plik &gt; Opcje &gt; Live Sync, aby pracować nad tym udostępnionym projektem</translation>
-    </message>
-    <message>
         <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
         <translation>Ten udostępniony projekt jest tylko do odczytu: nie udało się uruchomić Live Sync. Zamknij projekt i otwórz go ponownie, aby spróbować jeszcze raz.</translation>
-    </message>
-    <message>
-        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
-        <translation>Ten udostępniony projekt jest tylko do odczytu: Live Sync jest wyłączony na tym urządzeniu. Włącz go w Plik &gt; Opcje &gt; Live Sync, aby nad nim pracować.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -15845,14 +15805,6 @@ Migawkę można porównać z tekstem na karcie Migawki w inspektorze. Aby tego u
     <message>
         <source>Close and Stop Hosting</source>
         <translation>Zamknij i zakończ hostowanie</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
-        <translation>
-            <numerusform>%n inne urządzenie pracuje nad „%1” za pośrednictwem tego urządzenia. Zamknięcie ostatniego okna zakończy hostowanie: do czasu ponownego hostowania nie będzie można zmieniać projektu. Aby hostować dalej, włącz „Hostuj dalej po zamknięciu ostatniego okna” w Plik &gt; Opcje &gt; Live Sync.</numerusform>
-            <numerusform>%n inne urządzenia pracują nad „%1” za pośrednictwem tego urządzenia. Zamknięcie ostatniego okna zakończy hostowanie: do czasu ponownego hostowania nie będzie można zmieniać projektu. Aby hostować dalej, włącz „Hostuj dalej po zamknięciu ostatniego okna” w Plik &gt; Opcje &gt; Live Sync.</numerusform>
-            <numerusform>%n innych urządzeń pracuje nad „%1” za pośrednictwem tego urządzenia. Zamknięcie ostatniego okna zakończy hostowanie: do czasu ponownego hostowania nie będzie można zmieniać projektu. Aby hostować dalej, włącz „Hostuj dalej po zamknięciu ostatniego okna” w Plik &gt; Opcje &gt; Live Sync.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Close</source>
@@ -15913,6 +15865,38 @@ Migawkę można porównać z tekstem na karcie Migawki w inspektorze. Aby tego u
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>Tekst wersji roboczej jest teraz tekstem „%1”; migawka poprzedniego tekstu została zachowana. Wersja robocza pozostaje na liście.</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>inne urządzenie</translation>
+    </message>
+    <message>
+        <source>This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it</source>
+        <translation>To jest kopia projektu, który hostuje %1, a Live Sync jest wyłączony na tym urządzeniu. Włącz go w Plik &gt; Opcje &gt; Live Sync, aby nad nim pracować</translation>
+    </message>
+    <message>
+        <source>This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Ta kopia jest tylko do odczytu: %1 hostuje projekt, a Live Sync jest wyłączony na tym urządzeniu. Włącz go w Plik &gt; Opcje &gt; Live Sync, aby nad nim pracować.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n inne urządzenie pracuje nad „%1” przez to urządzenie. Zamknięcie ostatniego okna kończy hostowanie tutaj: połączone urządzenie, które może hostować, przejmie je po około 30 sekundach, a do tego czasu projekt nie może być zmieniany. Włącz „Hostuj dalej po zamknięciu ostatniego okna” w Plik &gt; Opcje &gt; Live Sync, aby hostować dalej.</numerusform>
+            <numerusform>%n inne urządzenia pracują nad „%1” przez to urządzenie. Zamknięcie ostatniego okna kończy hostowanie tutaj: połączone urządzenie, które może hostować, przejmie je po około 30 sekundach, a do tego czasu projekt nie może być zmieniany. Włącz „Hostuj dalej po zamknięciu ostatniego okna” w Plik &gt; Opcje &gt; Live Sync, aby hostować dalej.</numerusform>
+            <numerusform>%n innych urządzeń pracuje nad „%1” przez to urządzenie. Zamknięcie ostatniego okna kończy hostowanie tutaj: połączone urządzenie, które może hostować, przejmie je po około 30 sekundach, a do tego czasu projekt nie może być zmieniany. Włącz „Hostuj dalej po zamknięciu ostatniego okna” w Plik &gt; Opcje &gt; Live Sync, aby hostować dalej.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>The %1 of the selected documents</source>
+        <translation>%1 zaznaczonych dokumentów</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Edytuj...</translation>
     </message>
 </context>
 <context>
@@ -26683,6 +26667,10 @@ Nie jest otwierany stąd. Jeśli mu ufasz, otwórz go sam(a) z menedżera plikó
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
         <translation>To urządzenie zostało sparowane przez wersję starszą niż 0.100.0, z którą Live Sync tej wersji nie współpracuje. Zaktualizuj je do wersji 0.100.0 lub nowszej, usuń je tutaj i sparuj oba urządzenia ponownie.</translation>
     </message>
+    <message>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
+        <translation>Włączone: po zamknięciu %1 małe okno Live Sync pozostaje otwarte (z ikoną w zasobniku, jeśli twój system ją ma) i utrzymuje twoje udostępnione projekty w zasięgu innych urządzeń. Wyłączone: zamknięcie %1 kończy hostowanie na tym komputerze; połączone urządzenie, które może hostować, przejmuje je po około 30 sekundach. To samo dzieje się, gdy ten komputer ulegnie awarii lub straci połączenie.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -27641,10 +27629,6 @@ Stan: %3</translation>
         <translation>%1 czyta: nie udało się wczytać drugiego głosu.</translation>
     </message>
     <message>
-        <source>Read Aloud is waiting for the next sentence...</source>
-        <translation>Czytanie na głos czeka na następne zdanie...</translation>
-    </message>
-    <message>
         <source>Play</source>
         <translation>Odtwarzaj</translation>
     </message>
@@ -27687,6 +27671,18 @@ Stan: %3</translation>
     <message>
         <source>Read Aloud Settings…</source>
         <translation>Ustawienia czytania na głos…</translation>
+    </message>
+    <message>
+        <source>Preparing Voice</source>
+        <translation>Przygotowywanie głosu</translation>
+    </message>
+    <message>
+        <source>Playing Voice</source>
+        <translation>Odtwarzanie głosu</translation>
+    </message>
+    <message>
+        <source>Voice Paused</source>
+        <translation>Głos wstrzymany</translation>
     </message>
 </context>
 <context>
@@ -28988,6 +28984,13 @@ Stan: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Nie udało się uruchomić transkrypcji testowej na tym tablecie (jej usługa się nie uruchomiła).</translation>
+    </message>
+</context>
+<context>
+    <name>collab</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync nie jest uruchomiony.</translation>
     </message>
 </context>
 </TS>

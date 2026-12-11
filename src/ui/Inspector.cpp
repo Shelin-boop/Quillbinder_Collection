@@ -181,18 +181,17 @@ Inspector::Inspector(QWidget *parent) : QWidget(parent)
     applyTheme();
     connect(&theme::Notifier::instance(), &theme::Notifier::changed, this, &Inspector::applyTheme);
 
-    // label & status
+    // 0.103.1 (item 227): the bottom line is one row in the window's own color, as the binder's and the editor's: the program's short
+    // messages (the message line, which takes the others' too while the inspector shows: MainWindow::messageLine) and the zoom. Label
+    // and Status are toolbars of their own now.
     auto *bottom = new QWidget(this);
-    auto *bl = new QGridLayout(bottom);
-    bl->setContentsMargins(6, 4, 6, 4);
-    m_labelTitle = new QLabel(tr("Label"), bottom);
-    m_statusTitle = new QLabel(tr("Status"), bottom);
-    m_label = new QComboBox(bottom);
-    m_status = new QComboBox(bottom);
-    bl->addWidget(m_labelTitle, 0, 0);
-    bl->addWidget(m_statusTitle, 0, 1);
-    bl->addWidget(m_label, 1, 0);
-    bl->addWidget(m_status, 1, 1);
+    bottom->setObjectName(QStringLiteral("inspectorFoot"));
+    auto *bl = new QHBoxLayout(bottom);
+    bl->setContentsMargins(6, 2, 6, 2);
+    m_messages = new MessageLine(bottom);
+    m_messages->setObjectName(QStringLiteral("inspectorMessageLine"));
+    m_messages->setInline(true);
+    bl->addWidget(m_messages, 1);
     // the inspector's own zoom (0.21): also Ctrl + mouse wheel anywhere over it;
     // since 0.21.1 the zoom of the part with the keyboard (or zoomed last)
     auto *zoomTitle = new QLabel(tr("Zoom"), bottom);
@@ -206,11 +205,11 @@ Inspector::Inspector(QWidget *parent) : QWidget(parent)
                              "snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab."));
     m_zoomBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_zoomBox->setContextMenuPolicy(Qt::CustomContextMenu);
-    bl->addWidget(zoomTitle, 0, 2);
-    bl->addWidget(m_zoomBox, 1, 2);
-    bl->setColumnStretch(0, 1);
-    bl->setColumnStretch(1, 1);
+    bl->addWidget(zoomTitle);
+    bl->addWidget(m_zoomBox);
     lay->addWidget(bottom);
+    bottom->setPalette(QApplication::palette());
+    bottom->setAutoFillBackground(true);
     connect(m_zoomBox, qOverload<int>(&QComboBox::activated), this, [this](int i) {
         const double f = m_zoomBox->itemData(i).toInt() / 100.0;
         const QString key = currentZoomKey();
@@ -266,38 +265,10 @@ Inspector::Inspector(QWidget *parent) : QWidget(parent)
     });
     connect(&zoom::notifier(), &zoom::Notifier::modeChanged, this, &Inspector::applyZoomMode);
     applyZoomMode();
-    connect(m_label, qOverload<int>(&QComboBox::activated), this, [this](int i) {
-        if (!m_item || !m_project)
-            return;
-        const int id = m_label->itemData(i).toInt();
-        if (id == -2) {
-            emit projectSettingsRequested(0);
-            refreshLabelStatus();
-            return;
-        }
-        m_item->label = id;
-        m_project->notifyItemChanged(m_item, false);
-        applyLabelTint();
-    });
-    connect(m_status, qOverload<int>(&QComboBox::activated), this, [this](int i) {
-        if (!m_item || !m_project)
-            return;
-        const int id = m_status->itemData(i).toInt();
-        if (id == -2) {
-            emit projectSettingsRequested(1);
-            refreshLabelStatus();
-            return;
-        }
-        m_item->status = id;
-        m_project->notifyItemChanged(m_item, false);
-    });
 
     m_commentTimer.setSingleShot(true);
     m_commentTimer.setInterval(400);
     connect(&m_commentTimer, &QTimer::timeout, this, &Inspector::refreshComments);
-    m_messages = new MessageLine(this);
-    m_messages->setObjectName(QStringLiteral("inspectorMessageLine"));
-    lay->addWidget(m_messages);
     showTab(Notes);
 }
 
@@ -1937,36 +1908,8 @@ void Inspector::refreshAll()
     updateTabDots();
 }
 
-void Inspector::refreshLabelStatus()
-{
-    m_label->clear();
-    m_status->clear();
-    const bool has = m_item && m_project;
-    m_label->setEnabled(has);
-    m_status->setEnabled(has);
-    if (!m_project)
-        return;
-    m_labelTitle->setText(m_project->labelTitle);
-    m_statusTitle->setText(m_project->statusTitle);
-    m_label->addItem(tr("No %1").arg(m_project->labelTitle), -1);
-    for (const Label &l : m_project->labels) {
-        QPixmap pm(12, 12);
-        pm.fill(l.color);
-        m_label->addItem(QIcon(pm), l.name, l.id);
-    }
-    m_label->insertSeparator(m_label->count());
-    m_label->addItem(tr("Edit…"), -2);
-    m_status->addItem(tr("No %1").arg(m_project->statusTitle), -1);
-    for (const Status &s : m_project->statuses)
-        m_status->addItem(s.name, s.id);
-    m_status->insertSeparator(m_status->count());
-    m_status->addItem(tr("Edit…"), -2);
-    if (has) {
-        m_label->setCurrentIndex(qMax(0, m_label->findData(m_item->label)));
-        m_status->setCurrentIndex(qMax(0, m_status->findData(m_item->status)));
-    }
-    applyLabelTint();
-}
+// (0.103.1, item 227: the Label and Status boxes are toolbars of the window now; the label still tints the inspector)
+void Inspector::refreshLabelStatus() { applyLabelTint(); }
 
 // The label color of the document, with 15 % of its saturation, at the
 // brightness of the paper (so dark themes stay dark); invalid without a label.
@@ -2396,6 +2339,11 @@ void Inspector::applyTheme()
     off.setAlpha(120);
     p.setColor(QPalette::Disabled, QPalette::Text, off);
     setPalette(p);
+    // 0.103.1 (item 227): the bottom line in the window's own colors, as the binder's and the editor's foot (one color along it)
+    if (m_bottomRow) {
+        m_bottomRow->setPalette(QApplication::palette());
+        m_bottomRow->setAutoFillBackground(true);
+    }
     theme::styleView(m_synopsis, theme::Role::SynopsisPaper, theme::Role::SynopsisText, theme::FontRole::Synopsis);
     theme::styleView(m_notes, theme::Role::NotesPaper, theme::Role::NotesText);
     applyLabelTint();

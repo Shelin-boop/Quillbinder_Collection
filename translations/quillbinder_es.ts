@@ -7083,14 +7083,6 @@ No se pueden descargar de nuevo si los hiciste tú mismo.</translation>
         <translation>Soltar el mapa mental fijado: la pestaña Mapa mental del inspector vuelve a seguir el elemento seleccionado</translation>
     </message>
     <message>
-        <source>New document (Ctrl+N)</source>
-        <translation>Documento nuevo (Ctrl+N)</translation>
-    </message>
-    <message>
-        <source>New folder (Alt+Shift+N)</source>
-        <translation>Carpeta nueva (Alt+Shift+N)</translation>
-    </message>
-    <message>
         <source>More actions</source>
         <translation>Más acciones</translation>
     </message>
@@ -10517,14 +10509,6 @@ El programa se inicia de todos modos. Ayuda &gt; Complementos y actualizaciones 
 <context>
     <name>qb::Inspector</name>
     <message>
-        <source>Label</source>
-        <translation>Etiqueta</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Estado</translation>
-    </message>
-    <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -10955,14 +10939,6 @@ El texto de la instantánea «%2» es ahora el texto del documento; se puede edi
     <message>
         <source>Delete</source>
         <translation>Eliminar</translation>
-    </message>
-    <message>
-        <source>No %1</source>
-        <translation>Sin %1</translation>
-    </message>
-    <message>
-        <source>Edit…</source>
-        <translation>Editar…</translation>
     </message>
     <message>
         <source>Synopsis and Notes</source>
@@ -14414,14 +14390,6 @@ Las fuentes se pueden usar de inmediato; otros programas las ven tras su próxim
         <translation>Dar a los documentos seleccionados el icono «%1»</translation>
     </message>
     <message>
-        <source>Default Icon</source>
-        <translation>Icono predeterminado</translation>
-    </message>
-    <message>
-        <source>Give the selected documents their standard icon back</source>
-        <translation>Devolver a los documentos seleccionados su icono estándar</translation>
-    </message>
-    <message>
         <source>Developer Guide: Updates and Add-ons</source>
         <translation>Guía del desarrollador: actualizaciones y complementos</translation>
     </message>
@@ -15728,16 +15696,8 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
         <translation>Live Sync no pudo iniciarse. Cierra este proyecto compartido y ábrelo de nuevo para intentarlo otra vez</translation>
     </message>
     <message>
-        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
-        <translation>Live Sync está desactivado en este dispositivo. Actívalo en Archivo &gt; Opciones &gt; Live Sync para trabajar en este proyecto compartido</translation>
-    </message>
-    <message>
         <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
         <translation>Este proyecto compartido es de solo lectura: Live Sync no pudo iniciarse. Cierra el proyecto y ábrelo de nuevo para intentarlo otra vez.</translation>
-    </message>
-    <message>
-        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
-        <translation>Este proyecto compartido es de solo lectura: Live Sync está desactivado en este dispositivo. Actívalo en Archivo &gt; Opciones &gt; Live Sync para trabajar en él.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -15754,13 +15714,6 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
     <message>
         <source>Close and Stop Hosting</source>
         <translation>Cerrar y dejar de alojar</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
-        <translation>
-            <numerusform>%n otro dispositivo está trabajando en «%1» a través de este. Al cerrar la última ventana se deja de alojar: no podrá cambiar el proyecto hasta que vuelva a alojarse. Activa «Seguir alojando al cerrar la última ventana» en Archivo &gt; Opciones &gt; Live Sync para seguir alojando.</numerusform>
-            <numerusform>%n otros dispositivos están trabajando en «%1» a través de este. Al cerrar la última ventana se deja de alojar: no podrán cambiar el proyecto hasta que vuelva a alojarse. Activa «Seguir alojando al cerrar la última ventana» en Archivo &gt; Opciones &gt; Live Sync para seguir alojando.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Close</source>
@@ -15821,6 +15774,37 @@ Una instantánea se puede comparar con el texto en la pestaña Instantáneas del
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>El texto del borrador es ahora el texto de «%1»; se conserva una instantánea del texto anterior. El borrador sigue en la lista.</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>otro dispositivo</translation>
+    </message>
+    <message>
+        <source>This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it</source>
+        <translation>Esta es una copia de un proyecto que aloja %1, y Live Sync está desactivado en este dispositivo. Actívalo en Archivo &gt; Opciones &gt; Live Sync para trabajar en él</translation>
+    </message>
+    <message>
+        <source>This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Esta copia es de solo lectura: %1 aloja el proyecto y Live Sync está desactivado en este dispositivo. Actívalo en Archivo &gt; Opciones &gt; Live Sync para trabajar en ella.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n otro dispositivo está trabajando en «%1» a través de este dispositivo. Al cerrar la última ventana se detiene el alojamiento aquí: un dispositivo conectado que pueda alojar toma el relevo en unos 30 segundos, y hasta entonces el proyecto no se puede cambiar. Activa «Seguir alojando al cerrar la última ventana» en Archivo &gt; Opciones &gt; Live Sync para seguir alojando.</numerusform>
+            <numerusform>%n otros dispositivos están trabajando en «%1» a través de este dispositivo. Al cerrar la última ventana se detiene el alojamiento aquí: un dispositivo conectado que pueda alojar toma el relevo en unos 30 segundos, y hasta entonces el proyecto no se puede cambiar. Activa «Seguir alojando al cerrar la última ventana» en Archivo &gt; Opciones &gt; Live Sync para seguir alojando.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <source>The %1 of the selected documents</source>
+        <translation>El %1 de los documentos seleccionados</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Editar...</translation>
     </message>
 </context>
 <context>
@@ -26552,6 +26536,10 @@ No se abre desde aquí. Si confías en él, ábrelo tú mismo desde tu gestor de
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
         <translation>Este dispositivo se emparejó con una versión anterior a la 0.100.0, con la que Live Sync de esta versión no funciona. Actualízalo a la 0.100.0 o posterior, quítalo aquí y empareja de nuevo los dos.</translation>
     </message>
+    <message>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
+        <translation>Activado: al cerrar %1, queda abierta una pequeña ventana de Live Sync (con un icono en la bandeja, si tu sistema la tiene) y mantiene tus proyectos compartidos accesibles para los otros dispositivos. Desactivado: al cerrar %1 termina el alojamiento en este ordenador; un dispositivo conectado que pueda alojar toma el relevo en unos 30 segundos. Lo mismo ocurre si este ordenador se bloquea o pierde su conexión.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -27508,10 +27496,6 @@ Estado: %3</translation>
         <translation>%1 lee: no se pudo cargar la otra voz.</translation>
     </message>
     <message>
-        <source>Read Aloud is waiting for the next sentence...</source>
-        <translation>Leer en voz alta está esperando la frase siguiente...</translation>
-    </message>
-    <message>
         <source>Play</source>
         <translation>Reproducir</translation>
     </message>
@@ -27554,6 +27538,18 @@ Estado: %3</translation>
     <message>
         <source>Read Aloud Settings…</source>
         <translation>Ajustes de lectura en voz alta…</translation>
+    </message>
+    <message>
+        <source>Preparing Voice</source>
+        <translation>Preparando voz</translation>
+    </message>
+    <message>
+        <source>Playing Voice</source>
+        <translation>Reproduciendo voz</translation>
+    </message>
+    <message>
+        <source>Voice Paused</source>
+        <translation>Voz en pausa</translation>
     </message>
 </context>
 <context>
@@ -28849,6 +28845,13 @@ Estado: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>No se pudo iniciar la transcripción de prueba en esta tableta (su servicio no arrancó).</translation>
+    </message>
+</context>
+<context>
+    <name>collab</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync no se está ejecutando.</translation>
     </message>
 </context>
 </TS>

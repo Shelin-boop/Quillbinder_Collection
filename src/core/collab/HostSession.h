@@ -80,6 +80,15 @@ public:
     // a reason when the folder cannot be hosted (no project file, the state is damaged ...).
     bool start(QString *error = nullptr);
     bool isStarted() const { return m_started; }
+    // 0.103.1 (item 222): a project this device hosts can be opened as any project while Live Sync is switched off. Before that the
+    // window keeps the list of its files as they are (recordOfflineBase: livesync/offline-base.json, path and SHA-256; an older list
+    // stays, so that it is the state the others last got). When the service hosts it again (after start), publishOfflineChanges makes
+    // every file that differs from the list one commit of `actor` (this device), which the others get as any change; the list is then
+    // removed. Returns the number of changed files (0: none, or no list), -1 with *error when the commit could not be stored (the
+    // list stays for the next start).
+    static bool recordOfflineBase(const QString &folder, QString *error = nullptr);
+    static QString offlineBasePath(const QString &folder);
+    int publishOfflineChanges(const QString &actor, QString *error = nullptr, QStringList *changedFiles = nullptr);
     void stop(); // says BYE to every connection and closes it
 
     // a connection whose handshake is done (the link is Ready); the session does not own it

@@ -26,6 +26,7 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
         if (m_session->state() == Session::Idle)
             m_started = false;
         refresh();
+        emitStatus();
     });
     connect(m_session, &Session::finished, this, [this](bool) { clearMark(); refresh(); });
     connect(m_session, &Session::failed, this, [this](const QString &why) { emit message(why); });
@@ -38,12 +39,32 @@ Controller::Controller(MainWindow *window, std::function<TextEditor *()> editor)
                          ? tr("%1 reads: there is not enough free memory for the bigger voice.").arg(name)
                          : tr("%1 reads: the other voice could not be loaded.").arg(name));
     });
-    // audit READALOUD-3: on a slow computer the model is slower than the voice: say why it is quiet (and that it is not stuck)
-    connect(m_session, &Session::waiting, this, [this](bool on) {
-        if (on)
-            emit message(tr("Read Aloud is waiting for the next sentence..."));
-    });
+    // audit READALOUD-3: on a slow computer the model is slower than the voice: say why it is quiet (and that it is not stuck).
+    // 0.103.1 (item 225): a status that lasts from Play to the end of the reading (statusText)
+    connect(m_session, &Session::waiting, this, [this](bool) { emitStatus(); });
     connect(&Config::instance(), &Config::changed, this, [this] { refresh(); });
+}
+
+// 0.103.1 (item 225): "Preparing Voice" until the first sound and whenever the voice waits for the next sentence, "Playing Voice"
+// while it plays, "Voice Paused"; "" when nothing is read
+QString Controller::statusText() const
+{
+    switch (m_session->state()) {
+    case Session::Loading: return tr("Preparing Voice");
+    case Session::Playing: return m_session->isWaiting() ? tr("Preparing Voice") : tr("Playing Voice");
+    case Session::Paused: return tr("Voice Paused");
+    case Session::Idle: break;
+    }
+    return QString();
+}
+
+void Controller::emitStatus()
+{
+    const QString s = statusText();
+    if (s == m_lastStatus)
+        return;
+    m_lastStatus = s;
+    emit statusChanged(s);
 }
 
 bool Controller::barShown() const { return Config::instance().get().barShown; }

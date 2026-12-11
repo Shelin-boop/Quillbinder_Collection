@@ -330,6 +330,11 @@ public:
     void showStatusNote(const QString &text, int ms, const QString &actionText, std::function<void()> action);
     void clearStatusNote();
     QString statusNote() const;
+    // 0.103.1 (item 227): the right part of the bottom line (the inspector's foot) while the inspector shows, else nullptr
+    MessageLine *statusLine() const;
+    // 0.103.1 (item 225): Read Aloud's lasting status in the bottom line ("" ends it)
+    void setReadAloudStatus(const QString &text);
+    QString readAloudStatus() const;
     // 0.94.0: a message in the line under the binder (MessageLine): one at a time, 5 seconds (10 with a link), the rest wait
     void showMessage(const QString &text, int ms = 0, const QString &linkText = QString(), std::function<void()> action = nullptr,
                      const QString &tip = QString());
@@ -587,13 +592,20 @@ private:
     LiveSyncGlue *m_liveSync = nullptr;
     livesync::LiveSyncUi *m_liveSyncUi = nullptr; // the button, the tab, the bars and the marks (0.99.0)
     bool m_liveSyncReopening = false;
+    // 0.103.1 (item 222): the project was opened as a plain project although this device hosts it (Live Sync was off); when Live Sync
+    // starts it is closed first and opened again as a follower of the service (m_reopenAfterStart)
+    bool m_hostedOffline = false;
+    QString m_reopenAfterStart;
     QPointer<QObject> m_liveSyncService; // the in-process service this window belongs to (a program has one; the tests have several)
     collab::Service *liveSyncService() const;
     void liveSyncInstallUi();
     void liveSyncSelected(const QString &docId);
-    bool liveSyncShared(const QString &projectFile) const;
+    // (0.103.1, item 222: whether this device hosts it, and the name of the device that does)
+    bool liveSyncShared(const QString &projectFile, bool *hostedHere = nullptr, QString *hostName = nullptr) const;
     bool liveSyncBegin(const QString &projectFile);
-    void liveSyncOpenWithoutService(bool notStarted = false); // (AU-15) the switch is off (0.103.0: or it could not start): the shared folder opens read-only, nothing is started
+    // (AU-15) the switch is off (0.103.0: or it could not start): a copy of another device's project opens read-only, nothing is started
+    // (0.103.1, item 222: the note names the device that hosts it; a project this device hosts opens as any project)
+    void liveSyncOpenWithoutService(bool notStarted = false, const QString &hostName = QString());
     bool liveSyncWakeFor(const QString &projectFile); // 0.103.0 (item 212)
     collab::Follower *liveSyncFollower() const;
     void liveSyncAdopted();
@@ -729,6 +741,17 @@ private:
     QToolBar *m_labelBar = nullptr;     // 0.95.0: Labels (after the icon bar), off at first
     QToolButton *m_profileButton = nullptr;
     bool m_applyingBars = false;
+    // 0.103.1 (items 225, 227): the standing texts of the bottom line (key, text; the last one shows) and where they show
+    QList<QPair<QString, QString>> m_standing;
+    bool m_footerStanding = false;
+    void setStanding(const QString &key, const QString &text);
+    void placeStanding();
+    // 0.103.1 (item 227): the Status toolbar (beside Labels): a list of the project's statuses for the selected documents
+    QToolBar *m_statusesBar = nullptr;
+    QComboBox *m_statusBox = nullptr;
+    void rebuildStatusBar();
+    void refreshStatusBox();
+    void setStatusFor(int id);
     BarDock *m_barDock = nullptr; // 0.91.1: the toolbars' places and the drag by their grips (ui/BarDock.*)
     ColorPickButton *m_textColorBtn = nullptr;
     ColorPickButton *m_highlightBtn = nullptr;

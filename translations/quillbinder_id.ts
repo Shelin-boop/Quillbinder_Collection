@@ -7057,14 +7057,6 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
         <translation>Lepaskan peta pikiran yang dikunci: tab Peta Pikiran inspektor kembali mengikuti item yang dipilih</translation>
     </message>
     <message>
-        <source>New document (Ctrl+N)</source>
-        <translation>Dokumen baru (Ctrl+N)</translation>
-    </message>
-    <message>
-        <source>New folder (Alt+Shift+N)</source>
-        <translation>Folder baru (Alt+Shift+N)</translation>
-    </message>
-    <message>
         <source>More actions</source>
         <translation>Aksi lainnya</translation>
     </message>
@@ -10473,14 +10465,6 @@ Program tetap dijalankan. Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Peng
 <context>
     <name>qb::Inspector</name>
     <message>
-        <source>Label</source>
-        <translation>Label</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -10911,14 +10895,6 @@ Teks snapshot &quot;%2&quot; kini menjadi teks dokumen; teks itu dapat diedit la
     <message>
         <source>Delete</source>
         <translation>Hapus</translation>
-    </message>
-    <message>
-        <source>No %1</source>
-        <translation>Tanpa %1</translation>
-    </message>
-    <message>
-        <source>Edit…</source>
-        <translation>Edit…</translation>
     </message>
     <message>
         <source>Synopsis and Notes</source>
@@ -14345,14 +14321,6 @@ Font dapat dipakai langsung; program lain melihatnya setelah dimulai berikutnya.
         <translation>Beri dokumen yang dipilih ikon “%1”</translation>
     </message>
     <message>
-        <source>Default Icon</source>
-        <translation>Ikon Bawaan</translation>
-    </message>
-    <message>
-        <source>Give the selected documents their standard icon back</source>
-        <translation>Kembalikan ikon standar dokumen yang dipilih</translation>
-    </message>
-    <message>
         <source>Developer Guide: Updates and Add-ons</source>
         <translation>Panduan Pengembang: Pembaruan dan Pengaya</translation>
     </message>
@@ -15637,16 +15605,8 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
         <translation>Live Sync tidak dapat dimulai. Tutup proyek yang dibagikan ini dan buka lagi untuk mencoba sekali lagi</translation>
     </message>
     <message>
-        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
-        <translation>Live Sync dimatikan di perangkat ini. Nyalakan di Berkas &gt; Opsi &gt; Live Sync untuk mengerjakan proyek yang dibagikan ini</translation>
-    </message>
-    <message>
         <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
         <translation>Proyek yang dibagikan ini hanya dapat dibaca: Live Sync tidak dapat dimulai. Tutup proyek dan buka lagi untuk mencoba sekali lagi.</translation>
-    </message>
-    <message>
-        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
-        <translation>Proyek bersama ini hanya dapat dibaca: Live Sync dimatikan di perangkat ini. Nyalakan di Berkas &gt; Opsi &gt; Live Sync untuk mengerjakannya.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -15663,12 +15623,6 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
     <message>
         <source>Close and Stop Hosting</source>
         <translation>Tutup dan Hentikan Hosting</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
-        <translation>
-            <numerusform>%n perangkat lain sedang mengerjakan &quot;%1&quot; melalui perangkat ini. Menutup jendela terakhir menghentikan hosting: mereka tidak dapat mengubah proyek sampai proyek di-host lagi. Nyalakan &quot;Tetap menjadi host saat jendela terakhir ditutup&quot; di Berkas &gt; Opsi &gt; Live Sync untuk melanjutkan hosting.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Close</source>
@@ -15729,6 +15683,36 @@ Snapshot dapat dibandingkan dengan teks di tab Snapshot inspektor. Untuk menghin
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>Teks draf kini menjadi teks &quot;%1&quot;; snapshot teks sebelumnya disimpan. Draf tetap ada di daftar.</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>perangkat lain</translation>
+    </message>
+    <message>
+        <source>This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it</source>
+        <translation>Ini salinan proyek yang di-host oleh %1, dan Live Sync mati di perangkat ini. Nyalakan di Berkas &gt; Opsi &gt; Live Sync untuk mengerjakannya</translation>
+    </message>
+    <message>
+        <source>This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Salinan ini hanya-baca: %1 meng-host proyek ini, dan Live Sync mati di perangkat ini. Nyalakan di Berkas &gt; Opsi &gt; Live Sync untuk mengerjakannya.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n perangkat lain sedang mengerjakan &quot;%1&quot; lewat perangkat ini. Menutup jendela terakhir menghentikan hosting di sini: perangkat terhubung yang boleh menjadi host mengambil alih setelah sekitar 30 detik, dan sampai saat itu proyek tidak dapat diubah. Nyalakan &quot;Tetap menjadi host saat jendela terakhir ditutup&quot; di Berkas &gt; Opsi &gt; Live Sync untuk terus menjadi host.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>The %1 of the selected documents</source>
+        <translation>%1 dari dokumen yang dipilih</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Edit...</translation>
     </message>
 </context>
 <context>
@@ -26421,6 +26405,10 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
         <translation>Perangkat ini dipasangkan oleh versi sebelum 0.100.0, yang tidak dapat bekerja dengan Live Sync versi ini. Perbarui ke 0.100.0 atau yang lebih baru, hapus di sini, dan pasangkan keduanya lagi.</translation>
     </message>
+    <message>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
+        <translation>Menyala: saat Anda menutup %1, jendela Live Sync kecil tetap terbuka (dengan ikon di baki sistem, jika sistem Anda memilikinya) dan menjaga proyek bersama Anda tetap dapat dijangkau oleh perangkat lain. Mati: menutup %1 mengakhiri hosting di komputer ini; perangkat terhubung yang boleh menjadi host mengambil alih setelah sekitar 30 detik. Hal yang sama terjadi jika komputer ini mogok atau kehilangan koneksinya.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -27375,10 +27363,6 @@ Keadaan: %3</translation>
         <translation>%1 membaca: suara yang lain tidak dapat dimuat.</translation>
     </message>
     <message>
-        <source>Read Aloud is waiting for the next sentence...</source>
-        <translation>Baca Nyaring menunggu kalimat berikutnya...</translation>
-    </message>
-    <message>
         <source>Play</source>
         <translation>Putar</translation>
     </message>
@@ -27421,6 +27405,18 @@ Keadaan: %3</translation>
     <message>
         <source>Read Aloud Settings…</source>
         <translation>Pengaturan Baca Nyaring…</translation>
+    </message>
+    <message>
+        <source>Preparing Voice</source>
+        <translation>Menyiapkan Suara</translation>
+    </message>
+    <message>
+        <source>Playing Voice</source>
+        <translation>Memutar Suara</translation>
+    </message>
+    <message>
+        <source>Voice Paused</source>
+        <translation>Suara Dijeda</translation>
     </message>
 </context>
 <context>
@@ -28710,6 +28706,13 @@ Keadaan: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Transkripsi uji tidak dapat dimulai di tablet ini (layanannya tidak berjalan).</translation>
+    </message>
+</context>
+<context>
+    <name>collab</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync tidak berjalan.</translation>
     </message>
 </context>
 </TS>

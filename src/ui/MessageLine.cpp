@@ -64,25 +64,30 @@ void MessageLine::showNext()
         m_shownMs = 0;
         m_timer->stop();
         m_link->hide();
-        if (!m_status.isEmpty()) {   // 0.99.0: the standing text
-            m_label->setText(m_status);
-            m_label->setToolTip(QString());
-            setToolTip(QString());
+        if (!shownStanding().isEmpty()) {   // 0.99.0: the standing text (0.103.1: the one set last)
+            setShown(shownStanding());
+            m_label->setToolTip(m_inline && isCutOff() ? m_full : QString());
+            setToolTip(m_label->toolTip());
             show();
             return;
         }
-        m_label->clear();
-        hide();
+        setShown(QString());
+        m_label->setToolTip(QString());
+        setToolTip(QString());
+        if (!m_inline)
+            hide();
         return;
     }
     const Msg m = m_queue.dequeue();
     m_text = m.text;
     m_action = m.action;
     m_shownMs = m.ms;
-    m_label->setText(m.text);
-    m_label->setMaximumHeight(kMaxLines * m_label->fontMetrics().lineSpacing() + 2);
-    m_label->setToolTip(m.tip);
-    setToolTip(m.tip);
+    setShown(m.text);
+    if (!m_inline)
+        m_label->setMaximumHeight(kMaxLines * m_label->fontMetrics().lineSpacing() + 2);
+    const QString tip = m_inline && isCutOff() ? (m.tip.isEmpty() ? m.text : m.text + QStringLiteral("\n") + m.tip) : m.tip;
+    m_label->setToolTip(tip);
+    setToolTip(tip);
     if (!m.linkText.isEmpty()) {
         m_link->setText(QStringLiteral("<a href=\"#\">%1</a>").arg(m.linkText.toHtmlEscaped()));
         m_link->setToolTip(m.tip);
@@ -94,13 +99,62 @@ void MessageLine::showNext()
     m_timer->start(m.ms);
 }
 
-void MessageLine::setStatus(const QString &text)
+void MessageLine::setStatus(const QString &text) { setStanding(QStringLiteral("status"), text); }
+
+void MessageLine::setStanding(const QString &key, const QString &text)
 {
-    if (m_status == text)
+    if (standing(key) == text && (text.isEmpty() || shownStanding() == text))
         return;
-    m_status = text;
+    for (int i = int(m_standing.size()) - 1; i >= 0; --i)
+        if (m_standing.at(i).first == key)
+            m_standing.removeAt(i);
+    if (!text.isEmpty())
+        m_standing.append({key, text});
     if (m_text.isEmpty())   // no timed message is shown: show or hide the standing text now
         showNext();
+}
+
+QString MessageLine::standing(const QString &key) const
+{
+    for (const auto &s : m_standing)
+        if (s.first == key)
+            return s.second;
+    return QString();
+}
+
+void MessageLine::setInline(bool on)
+{
+    m_inline = on;
+    m_label->setWordWrap(!on);
+    // inline: the label takes the width the line gets and never asks for more (a long text must not keep the inspector wide)
+    m_label->setSizePolicy(on ? QSizePolicy::Ignored : QSizePolicy::Preferred, m_label->sizePolicy().verticalPolicy());
+    if (on) {
+        m_label->setMaximumHeight(QWIDGETSIZE_MAX);
+        show();
+    } else if (m_text.isEmpty() && shownStanding().isEmpty()) {
+        hide();
+    }
+    setShown(m_full);
+}
+
+// the label's text: inline, cut off with "..." to the width it has
+void MessageLine::setShown(const QString &text)
+{
+    m_full = text;
+    if (!m_inline) {
+        m_label->setText(text);
+        return;
+    }
+    const int w = qMax(1, m_label->width());
+    const QFontMetrics fm = m_label->fontMetrics();
+    m_label->setText(fm.horizontalAdvance(text) <= w ? text : fm.elidedText(text, Qt::ElideRight, w).replace(QChar(0x2026), QStringLiteral("...")));
+}
+
+void MessageLine::resizeEvent(QResizeEvent *e)
+{
+    QWidget::resizeEvent(e);
+    if (m_inline)
+        setShown(m_full);
 }
 
 void MessageLine::dismiss()
@@ -118,6 +172,8 @@ void MessageLine::clearAll()
 
 void MessageLine::paintEvent(QPaintEvent *)
 {
+    if (m_inline)
+        return; // (inline: the bottom line's own color)
     QPainter p(this);
     QColor c = palette().color(QPalette::Highlight);
     c.setAlpha(40);
@@ -129,9 +185,11 @@ void MessageLine::paintEvent(QPaintEvent *)
 // The label shows at most kMaxLines lines; a longer message is cut off (0.100.0, item 134).
 bool MessageLine::isCutOff() const
 {
-    if (m_text.isEmpty() && m_status.isEmpty())
+    if (m_text.isEmpty() && shownStanding().isEmpty())
         return false;
     const int w = qMax(1, m_label->width());
+    if (m_inline)
+        return m_label->fontMetrics().horizontalAdvance(m_full) > w;
     const int lines = m_label->fontMetrics().boundingRect(QRect(0, 0, w, 100000), Qt::TextWordWrap, m_label->text()).height()
                       / qMax(1, m_label->fontMetrics().lineSpacing());
     return lines > kMaxLines;
@@ -142,6 +200,11 @@ void MessageLine::mousePressEvent(QMouseEvent *e)
     if (e->button() == Qt::LeftButton && !m_text.isEmpty() && isCutOff()) {
         FullMessageDialog::showFull(this, m_text);
         dismiss();
+        e->accept();
+        return;
+    }
+    if (e->button() == Qt::LeftButton && m_text.isEmpty() && m_inline && isCutOff()) { // (0.103.1: a standing text cut off)
+        FullMessageDialog::showFull(this, m_full);
         e->accept();
         return;
     }
