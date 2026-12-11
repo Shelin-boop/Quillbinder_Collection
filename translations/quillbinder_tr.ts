@@ -236,8 +236,12 @@
         <translation>Eşitleme sunucusunun (%1) sertifikası adı için geçerli değil. Anahtar parmak izini içeren sunucu kodunu yapıştırın.</translation>
     </message>
     <message>
-        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
-        <translation>Resmî bağlantı sunucusu (%1) henüz herkese açık değil. O zamana kadar kendi eşitleme sunucunuzu kullanın.</translation>
+        <source>The official connecting server (%1) turned this device away. Try again later, or use a sync server of your own.</source>
+        <translation>Resmî bağlantı sunucusu (%1) bu cihazı geri çevirdi. Daha sonra yeniden deneyin veya kendi eşitleme sunucunuzu kullanın.</translation>
+    </message>
+    <message>
+        <source>Legal Notice</source>
+        <translation>Yasal Bildirim</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -6974,6 +6978,41 @@ Kendiniz yaptıysanız yeniden indirilemezler.</translation>
     </message>
 </context>
 <context>
+    <name>qb::BatteryWarning</name>
+    <message>
+        <source>Energy-saving mode: the AI functions use the smallest models and no graphics card until the computer is plugged in again.</source>
+        <translation>Enerji tasarrufu modu: bilgisayar yeniden prize takılana kadar yapay zekâ işlevleri en küçük modelleri kullanır ve grafik kartı kullanmaz.</translation>
+    </message>
+    <message>
+        <source>The computer is plugged in again: the energy-saving mode ended.</source>
+        <translation>Bilgisayar yeniden prize takıldı: enerji tasarrufu modu sona erdi.</translation>
+    </message>
+    <message>
+        <source>On Battery</source>
+        <translation>Pilde</translation>
+    </message>
+    <message>
+        <source>The computer was unplugged while an AI function is in use.</source>
+        <translation>Bir yapay zekâ işlevi kullanılırken bilgisayarın fişi çekildi.</translation>
+    </message>
+    <message>
+        <source>An AI function started while the computer runs on battery.</source>
+        <translation>Bilgisayar pille çalışırken bir yapay zekâ işlevi başladı.</translation>
+    </message>
+    <message>
+        <source>The AI functions (Read Aloud, Speech Transcription, Translation Helper, Handwriting) use a lot of power, and the battery may run down quickly. The energy-saving mode uses the smallest models and no graphics card until the computer is plugged in again; what runs now goes on as it is.</source>
+        <translation>Yapay zekâ işlevleri (Sesli Okuma, Konuşma Yazıya Dökümü, Çeviri Yardımcısı, El Yazısı) çok güç harcar ve pil hızla bitebilir. Enerji tasarrufu modu, bilgisayar yeniden prize takılana kadar en küçük modelleri kullanır ve grafik kartı kullanmaz; şu anda çalışan olduğu gibi sürer.</translation>
+    </message>
+    <message>
+        <source>Energy-Saving Mode</source>
+        <translation>Enerji Tasarrufu Modu</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Devam</translation>
+    </message>
+</context>
+<context>
     <name>qb::BinderModel</name>
     <message numerus="yes">
         <source>%Ln word(s)</source>
@@ -10469,18 +10508,6 @@ Program yine de başlar. Yardım &gt; Eklentiler ve Güncellemeler &gt; Eklenti 
         <translation>Yakınlaştırma</translation>
     </message>
     <message>
-        <source>Size of the text of this part of the inspector (also Ctrl + mouse wheel over it). Parts with a zoom of their own: synopsis and notes, bookmark lists and the bookmarked text, snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab.</source>
-        <translation>Denetçinin bu bölümünün metin boyutu (üzerinde Ctrl + fare tekerleği de çalışır). Kendi yakınlaştırması olan bölümler: özet ve notlar, yer imi listeleri ve yer imli metin, anlık görüntü listesi ve metni, nesne listesi ve sayfası. Sağ tıklama: diğer sekmeler için tek yakınlaştırma veya sekme başına bir yakınlaştırma.</translation>
-    </message>
-    <message>
-        <source>Zoom Each Tab Separately</source>
-        <translation>Her Sekmeyi Ayrı Yakınlaştır</translation>
-    </message>
-    <message>
-        <source>Reset Zoom</source>
-        <translation>Yakınlaştırmayı Sıfırla</translation>
-    </message>
-    <message>
         <source>Title</source>
         <translation>Başlık</translation>
     </message>
@@ -12551,6 +12578,14 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
         <translation>Eklenti &amp;Yöneticisi…</translation>
     </message>
     <message>
+        <source>&amp;Uninstall…</source>
+        <translation>K&amp;urulumu Kaldır…</translation>
+    </message>
+    <message>
+        <source>Removes the program, its settings, add-ons and models; your projects and backups stay</source>
+        <translation>Programı, ayarlarını, eklentilerini ve modellerini kaldırır; projeleriniz ve yedekleriniz kalır</translation>
+    </message>
+    <message>
         <source>Program, versions and computer at a glance, to copy into a problem report</source>
         <translation>Program, sürümler ve bilgisayar bir bakışta; sorun raporuna kopyalamak için</translation>
     </message>
@@ -12669,6 +12704,16 @@ Dosyanın üzerine yazılmaması için boş gösteriliyor ve düzenlenemiyor. Pr
     <message>
         <source>&amp;Close All Quick Reference Panels</source>
         <translation>&amp;Tüm Hızlı Başvuru Panellerini Kapat</translation>
+    </message>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>%1 Programını Kaldır</translation>
+    </message>
+    <message>
+        <source>These could not be removed; delete them by hand:
+%1</source>
+        <translation>Bunlar kaldırılamadı; elle silin:
+%1</translation>
     </message>
     <message>
         <source>Handwriting</source>
@@ -18430,6 +18475,14 @@ Devam edilsin mi?</translation>
         <translation>Kullanılmayan bir model bu süreden sonra bellekten boşaltılır.</translation>
     </message>
     <message>
+        <source>Energy-saving mode: the smallest models and no graphics card</source>
+        <translation>Enerji tasarrufu modu: en küçük modeller ve grafik kartı yok</translation>
+    </message>
+    <message>
+        <source>For work on battery: Read Aloud reads with its small voice, and every AI function uses the processor. The mode ends by itself when the computer is plugged in again, and it is off at every start. On battery the program offers it when an AI function starts.</source>
+        <translation>Pille çalışma için: Sesli Okuma küçük sesiyle okur ve her yapay zekâ işlevi işlemciyi kullanır. Mod, bilgisayar yeniden prize takılınca kendiliğinden sona erer ve her başlangıçta kapalıdır. Pilde çalışırken program, bir yapay zekâ işlevi başladığında bunu önerir.</translation>
+    </message>
+    <message>
         <source>%1 of %2 models are downloaded.</source>
         <translation>%2 modelden %1 tanesi indirildi.</translation>
     </message>
@@ -23351,6 +23404,59 @@ Açmak için Ctrl+tıklayın</translation>
     </message>
 </context>
 <context>
+    <name>qb::UninstallDialog</name>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>%1 Programını Kaldır</translation>
+    </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in the key store, the caches and crash reports, the entry in the application menu and the file types it registered, and last the program file itself.</source>
+        <translation>Bu işlem %1 programını ve onun bu bilgisayara koyduğu her şeyi kaldırır: ayarlarını ve profillerini, kendi temalarınızı, düzenlerinizi ve şablonlarınızı, eklentileri ve yerleşik parçaları, yapay zekâ modellerini ve motorlarını, sözlükleri, el yazısı verilerini, Live Sync&apos;in verilerini ve anahtar deposundaki gizli anahtarlarını, önbellekleri ve çökme raporlarını, uygulama menüsündeki girdiyi ve kaydettiği dosya türlerini, en son olarak da program dosyasının kendisini.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Stays:&lt;/b&gt; every project (also the welcome project and the working copies of Scrivener projects), the backups, the emergency copies of texts, the fonts you added with Format &gt; Font, and what the system keeps of its own (its list of recent files, its log, crash dumps).</source>
+        <translation>&lt;b&gt;Kalanlar:&lt;/b&gt; tüm projeler (karşılama projesi ve Scrivener projelerinin çalışma kopyaları da), yedekler, metinlerin acil durum kopyaları, Biçim &gt; Yazı Tipi ile eklediğiniz yazı tipleri ve sistemin kendi tuttukları (son kullanılan dosyalar listesi, günlüğü, çökme dökümleri).</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program file:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Program dosyası:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>The program folder itself stays: delete it after the program has ended.</source>
+        <translation>Program klasörünün kendisi kalır: program sona erdikten sonra onu silin.</translation>
+    </message>
+    <message>
+        <source>Save Keys...</source>
+        <translation>Anahtarları Kaydet...</translation>
+    </message>
+    <message>
+        <source>I have a copy of my keys, or I do not need them</source>
+        <translation>Anahtarlarımın bir kopyası var veya onlara ihtiyacım yok</translation>
+    </message>
+    <message>
+        <source>Your encryption keys are on this computer, and they are removed too. Without a copy of them, encrypted projects and encrypted backups cannot be opened any more. Save them first into a folder that is not on this computer only (a USB stick, for example).</source>
+        <translation>Şifreleme anahtarlarınız bu bilgisayarda ve onlar da kaldırılır. Kopyaları olmadan şifreli projeler ve şifreli yedekler bir daha açılamaz. Önce onları yalnızca bu bilgisayarda olmayan bir klasöre (örneğin bir USB belleğe) kaydedin.</translation>
+    </message>
+    <message>
+        <source>Uninstall</source>
+        <translation>Kaldır</translation>
+    </message>
+    <message>
+        <source>Save Keys Into</source>
+        <translation>Anahtarları Şuraya Kaydet</translation>
+    </message>
+    <message>
+        <source>The keys could not be saved:
+%1</source>
+        <translation>Anahtarlar kaydedilemedi:
+%1</translation>
+    </message>
+    <message>
+        <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
+        <translation>Anahtarlarınız %1 içine kaydedildi. Bu klasörü güvenli bir yerde saklayın.</translation>
+    </message>
+</context>
+<context>
     <name>qb::UpdateChecker</name>
     <message>
         <source>%1 (the copy kept at the last update) could not be removed.</source>
@@ -24076,6 +24182,10 @@ Ya da güncel sürümü projenin sayfasından indirin.</translation>
     <message>
         <source>Processor (CPU)</source>
         <translation>İşlemci (CPU)</translation>
+    </message>
+    <message>
+        <source>Energy-saving mode: the processor is used.</source>
+        <translation>Enerji tasarrufu modu: işlemci kullanılıyor.</translation>
     </message>
     <message>
         <source>The graphics card &quot;%1&quot; was not found; the processor is used.</source>
@@ -26278,6 +26388,14 @@ Buradan açılmaz. Güveniyorsanız dosya yöneticinizden kendiniz açın.</tran
         <translation>Quillbinder projesinin genel sunucusu (%1): kod ve gizli anahtar gerektirmez. Yalnızca cihazlarınızın birbirini bulmasına yardım eder; cihazlar yalnızca bir davetten sonra bağlanır ve sunucu proje verisini asla taşımaz.</translation>
     </message>
     <message>
+        <source>Legal Notice...</source>
+        <translation>Yasal Bildirim...</translation>
+    </message>
+    <message>
+        <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
+        <translation>Projenin genel bağlantı sunucusu hakkında söyledikleri: ne yaptığı, ne sakladığı (hiçbir şey) ve başkalarının işlettiği sunuculardan kimin sorumlu olduğu.</translation>
+    </message>
+    <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
         <translation>Yalnızca çevrimiçi olmak kimseyi bağlamaz: diğer cihazı binder&apos;ın altındaki Live Sync düğmesinden davet edin.</translation>
     </message>
@@ -27222,6 +27340,10 @@ Durum: %3</translation>
     <message>
         <source>The small voice is not installed.</source>
         <translation>Küçük ses kurulu değil.</translation>
+    </message>
+    <message>
+        <source>%1 reads because the energy-saving mode is on.</source>
+        <translation>%1 okur, çünkü enerji tasarrufu modu açık.</translation>
     </message>
     <message>
         <source>%1 reads because you chose it.</source>
@@ -28706,13 +28828,6 @@ Durum: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Deneme yazıya dökümü bu tablette başlatılamadı (hizmeti başlamadı).</translation>
-    </message>
-</context>
-<context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync çalışmıyor.</translation>
     </message>
 </context>
 </TS>

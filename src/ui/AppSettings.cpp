@@ -13,6 +13,7 @@
 #include "core/Project.h"
 #include "ui/ColorPalette.h"
 #include "ui/Profiles.h"
+#include "ui/SpellChecker.h"
 #include "core/ProjectTemplates.h"
 #include "import/FileImporter.h"
 #include "import/ScrivenerImporter.h"
@@ -249,20 +250,10 @@ void AppSettings::load()
     s.beginGroup(QStringLiteral("editing"));
     countCharacters = s.value(QStringLiteral("countChars"), countCharacters).toBool();
     spellCheck = s.value(QStringLiteral("spellCheck"), spellCheck).toBool();
-#ifdef Q_OS_WIN
-    // Windows (W3): the first start takes the language of Windows when a dictionary for it comes
-    // with the program (English and German); Linux keeps en_US
-    if (!s.contains(QStringLiteral("spellLanguage"))) {
-        const QString sys = QLocale::system().name(); // "de_DE", "en_GB" ...
-        if (sys == QLatin1String("de_DE") || sys == QLatin1String("de_AT") || sys == QLatin1String("de_CH")
-            || sys == QLatin1String("en_GB") || sys == QLatin1String("en_US"))
-            spellLanguage = sys;
-        else if (sys.startsWith(QLatin1String("de_")))
-            spellLanguage = QStringLiteral("de_DE");
-        else if (sys.startsWith(QLatin1String("en_")))
-            spellLanguage = QStringLiteral("en_GB");
-    }
-#endif
+    // 0.104.0 (item 228): the first start takes the program's language when a dictionary for it is installed, on every system
+    // (before: Windows only, English and German; Linux kept en_US, so a German Welcome project showed every word marked)
+    if (!s.contains(QStringLiteral("spellLanguage")))
+        spellLanguage = SpellChecker::firstStartLanguage(language, QLocale::system().name(), SpellChecker::installedDictionaries());
     spellLanguage = s.value(QStringLiteral("spellLanguage"), spellLanguage).toString();
     smartQuotes = s.value(QStringLiteral("smartQuotes"), smartQuotes).toBool();
     smartDashes = s.value(QStringLiteral("smartDashes"), smartDashes).toBool();

@@ -289,7 +289,8 @@ bool Theme::fromJson(const QJsonObject &o, Theme *out)
 
 static const char *kBuiltIn[][2] = {
     // 0.95.0 (item 96): the writer's dark look; the window's other colors are those of "Dark Mode". Built in, but it can
-    // be deleted from the theme list (removeBuiltIn): it then stays away after updates. At the top of the list.
+    // be deleted from the theme list (removeBuiltIn): it then stays away after updates. At the top of the list. (0.104.0, item 234:
+    // compared with the writer's own export of 2026-12-11: every color and font the same, so nothing changed here.)
     {"shelins-dark", R"json({ "name": "Shelin's Dark Theme", "colors": {
         "window": "#2a2e32", "windowText": "#ebebeb", "base": "#1f2225", "alternateBase": "#262a2e",
         "text": "#e6e6e6", "button": "#31363b", "buttonText": "#ebebeb", "highlight": "#3daee9",

@@ -1138,6 +1138,16 @@ of every length come back, and no core file is written while it is unlocked (LIV
 
 `qb_v0100r_tests` (a window; packages made with `tools/make-package.py`; a local HTTP server that answers with more than a dictionary's size; `QB_REQUIRE_SIGNED` for the refusal of an unsigned package with a part's id): BUILTIN-11 and -1 (the set of the running version in either direction, the AppImage's pre-run fills in only, a newer folder follows another one, minApp at load), BUILTIN-10 (refusal, "replaces a part" note, a copy without the mark is no part and never keeps the real part out), BUILTIN-3 (only parts, named by their id), BUILTIN-4 (damaged file, Repair Parts, a failing part tried at the next start and then left), BUILTIN-12 (packed copies), BUILTIN-8 (the notice), BUILTIN-7 and -6 (switched-off dictionary, size limit with and without a Content-Length). The lock (BUILTIN-9) and the signed-list check of an update's folder (BUILTIN-3) need a real program update and are not run here; BUILTIN-5 was fixed by MODELS-6. `xvfb-run -a build/tests/qb_v0100r_tests /tmp/shots`.
 
+## v0104a (0.104.0: the spelling language, battery and energy-saving mode, Uninstall, the Legal Notice, the bottom row, profiles)
+
+`qb_v0104a_tests` (a window; seconds; a folder of its own as the home folder, XDG's folders inside it): the spelling language of a first start
+(228); the source of power from folders in the form of /sys/class/power_supply, the battery warning (a loaded model on battery, unplugged
+while a model is loaded, once each time), the energy-saving mode (the processor whatever the choice, Read Aloud's small voice, the end when
+plugged in) through `QB_TEST_POWER` (233); Help > Uninstall's plan, its window and its run in the test's folders, the AppImage given by
+`QB_TEST_APPIMAGE` (235); the Legal Notice in English and German and its window, the official server's refusal (236, U2); the inspector's
+bottom row under Shelin's Dark Theme and no Zoom list (230, 231); the built-in profile's toolbars and a version-1 profile file (234).
+Elsewhere: `v0100j` (229, the closed project in the Options window), `v0990b` (220, the cores), `sync_server_tests.py` (236's server script).
+
 ## v0103a (0.103.0: the saved secrets' place, the wait for the key store, the options' window)
 
 `qb_v0103a_tests` (a window; seconds): what a PIN must be; the first question; moving the secrets under a PIN and back (canceled, a wrong PIN, a

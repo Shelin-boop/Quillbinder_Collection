@@ -237,6 +237,8 @@ private:
     QComboBox *m_language = nullptr;
     QCheckBox *m_groupDigits = nullptr;
     QSpinBox *m_aiThreads = nullptr;      // 0.99.0: General > AI Models
+    QCheckBox *m_aiSaving = nullptr;      // 0.104.0 (item 233): the energy-saving mode
+    bool m_aiSavingWas = false;
     QSpinBox *m_aiUnload = nullptr;
     QLabel *m_aiMemory = nullptr;
     QComboBox *m_scopeCombo = nullptr;

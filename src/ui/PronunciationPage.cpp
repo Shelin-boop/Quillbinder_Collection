@@ -3,6 +3,9 @@
 #include "core/Project.h"
 #include "core/ReadAloud.h"
 #include "ui/PronunciationDialog.h"
+#include "ui/ProjectLook.h"
+
+#include <QDir>
 
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -13,7 +16,8 @@
 
 namespace qb {
 
-PronunciationPage::PronunciationPage(Project *project, QWidget *parent) : QWidget(parent), m_project(project)
+PronunciationPage::PronunciationPage(Project *project, QWidget *parent)
+    : QWidget(parent), m_project(project), m_folder(project ? QDir::cleanPath(project->folderPath()) : QString())
 {
     setObjectName(QStringLiteral("pronunciationPage"));
     auto *lay = new QVBoxLayout(this);
@@ -121,10 +125,17 @@ bool PronunciationPage::editEntry(int row)
 
 void PronunciationPage::apply()
 {
-    if (!m_project)
+    Project *p = m_project.data();
+    if (!p && !m_folder.isEmpty()) {   // (item 229) closed meanwhile: the same project opened again (Live Sync)?
+        Project *now = look::project();
+        if (now && QDir::cleanPath(now->folderPath()) == m_folder)
+            p = now;
+    }
+    if (!p)
         return;
-    m_project->setPronunciations(m_list);
-    readaloud::Session::shared().setPronunciations(m_project->pronunciations);
+    m_project = p;
+    p->setPronunciations(m_list);
+    readaloud::Session::shared().setPronunciations(p->pronunciations);
 }
 
 } // namespace qb

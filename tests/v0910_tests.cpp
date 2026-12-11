@@ -113,8 +113,8 @@ static void bottomLineChecks(MainWindow &w)
     if (foot)
         for (QComboBox *c : foot->findChildren<QComboBox *>())
             combos += c->objectName() != QLatin1String("inspectorZoom");
-    check(foot && combos == 0 && foot->findChild<QComboBox *>(QStringLiteral("inspectorZoom")) && foot->findChild<MessageLine *>(),
-          QStringLiteral("the inspector's foot: no Label and no Status box; the messages and the zoom"), QString::number(combos));
+    check(foot && combos == 0 && !foot->findChild<QComboBox *>(QStringLiteral("inspectorZoom")) && foot->findChild<MessageLine *>(),
+          QStringLiteral("the inspector's foot: no Label and no Status box, no Zoom list (0.104.0, item 231); the messages"), QString::number(combos));
     QWidget *binderFoot = w.findChild<QWidget *>(QStringLiteral("binderFoot"));
     bool newButtons = false;
     if (binderFoot)

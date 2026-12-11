@@ -359,6 +359,21 @@ def server_card(home, files, tag, also=()):
        "readme": html.escape("%s/blob/%s/packaging/server/README.md" % (home, t))})
 
 
+def legal_notice(root=ROOT):
+    """0.104.0 (item 236): the Legal Notice of the project's public connecting server, in English and German (the program's
+    resources/legal), folded below the sync server's card; "" when the files are missing."""
+    parts = []
+    for lang, summary in (("en", "Legal Notice: the connecting server quillbinder.net"), ("de", "Rechtlicher Hinweis: der Verbindungsserver quillbinder.net")):
+        path = os.path.join(root, "resources", "legal", "connecting-server-notice.%s.md" % lang)
+        if not os.path.isfile(path):
+            return ""
+        paras = [p.strip() for p in open(path, encoding="utf-8").read().split("\n\n") if p.strip()]
+        paras = [p for p in paras if not p.startswith("# ")]
+        parts.append('    <details lang="%s"><summary>%s</summary>\n%s\n    </details>'
+                     % (lang, html.escape(summary), "\n".join("    <p>%s</p>" % html.escape(" ".join(p.split())) for p in paras)))
+    return '  <section class="system" id="legal-notice">\n%s\n  </section>\n' % "\n".join(parts)
+
+
 def document(title, body):
     return """<!doctype html>
 <html lang="en">
@@ -458,11 +473,11 @@ def page(files, tag, also=(), addon_bytes=0):
   <div id="systems">
 %(cards)s
   </div>
-%(server)s  <p class="more"><a href="addons/">Add-ons and other files</a> (each add-on on its own, the official add-ons) &middot;
+%(server)s%(legal)s  <p class="more"><a href="addons/">Add-ons and other files</a> (each add-on on its own, the official add-ons) &middot;
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a> &middot; <a href="%(home)s">Source code</a> &middot;
   <a href="%(home)s/issues/new/choose">Report a problem or propose a function</a></p>
-""" % {"cards": "\n".join(cards), "server": server_card(home, files, tag, also), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
+""" % {"cards": "\n".join(cards), "server": server_card(home, files, tag, also), "legal": legal_notice(), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
        "home": html.escape(home)}) + note()
     return document("Quillbinder Download", body)
 

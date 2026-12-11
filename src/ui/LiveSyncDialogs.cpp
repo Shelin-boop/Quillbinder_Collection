@@ -4,10 +4,14 @@
 #include "ui/HintLabel.h"
 #include "tools/QbWan.h"
 #include "ui/QrCode.h"
+#include "ui/AppSettings.h"
 
 #include <QApplication>
 #include <QClipboard>
 #include <QDateTime>
+#include <QDialogButtonBox>
+#include <QFile>
+#include <QTextBrowser>
 #include <QGroupBox>
 #include <QHideEvent>
 #include <QLineEdit>
@@ -1469,9 +1473,9 @@ QString wanRelaySentence(int code, const QString &server)
         return QCoreApplication::translate("LiveSync", "The certificate of the sync server (%1) is not valid for its name. Paste its "
                                                        "server code, which has the key fingerprint.").arg(name);
     case QBWAN_RELAY_NO_SECRET:
-        if (server == collab::officialServerHost()) // (item 181: public from 1.0.0 on)
-            return QCoreApplication::translate("LiveSync", "The official connecting server (%1) is not open to everyone yet. Until then use a "
-                                                           "sync server of your own.").arg(name);
+        if (server == collab::officialServerHost()) // (item 181; 0.104.0, U2: public since 2026-12-11, so no promise of a date)
+            return QCoreApplication::translate("LiveSync", "The official connecting server (%1) turned this device away. Try again later, or "
+                                                           "use a sync server of your own.").arg(name);
         return QCoreApplication::translate("LiveSync", "The sync server (%1) refused this device: no secret is set. Paste the server "
                                                        "code its install script printed.").arg(name);
     case QBWAN_RELAY_DENIED:
@@ -1578,6 +1582,31 @@ WanHelpDialog *showWanHelp(QWidget *parent, const QString &device)
     WanHelpDialog *h = openOne(d, parent);
     h->setDevice(device);
     return h;
+}
+
+QString connectingServerNotice(const QString &language)
+{
+    const bool de = language.section(QLatin1Char('_'), 0, 0) == QLatin1String("de");
+    QFile f(de ? QStringLiteral(":/legal/connecting-server-notice.de.md") : QStringLiteral(":/legal/connecting-server-notice.en.md"));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+}
+
+void showConnectingServerNotice(QWidget *parent)
+{
+    QDialog dlg(parent);
+    dlg.setObjectName(QStringLiteral("legalNoticeDialog"));
+    dlg.setWindowTitle(QCoreApplication::translate("LiveSync", "Legal Notice"));
+    auto *lay = new QVBoxLayout(&dlg);
+    auto *text = new QTextBrowser(&dlg);
+    text->setObjectName(QStringLiteral("legalNoticeText"));
+    text->setOpenExternalLinks(true);
+    text->setMarkdown(connectingServerNotice(AppSettings::instance().language));
+    lay->addWidget(text, 1);
+    auto *box = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
+    QObject::connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    lay->addWidget(box);
+    dlg.resize(dlg.fontMetrics().averageCharWidth() * 80, dlg.fontMetrics().height() * 30);
+    dlg.exec();
 }
 
 } // namespace livesync

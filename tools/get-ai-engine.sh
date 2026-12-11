@@ -28,7 +28,8 @@ WHISPER_COMMIT=96ec4d9823e9d0211944172da35f9f29134af990
 # qwentts.cpp and Sonic have no usable release tags: a commit
 QWENTTS_COMMIT=2edb35f87b709a070b2d5379f77e5c52a1daa585
 SONIC_COMMIT=b93885dcb70aae50c6f76b0fe4e0868f029a077e
-STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT; sonic $SONIC_COMMIT"
+# (0.104.0, item 220: "threads-env" marks the one change to qwentts.cpp below, so that a pack built without it is not taken)
+STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT threads-env; sonic $SONIC_COMMIT"
 
 VULKAN=${QB_AI_ENGINE_VULKAN:-ON}
 if [ "$VULKAN" = ON ] && { ! command -v glslc >/dev/null || ! [ -f /usr/include/vulkan/vulkan.h ] || ! [ -d /usr/share/cmake/SPIRV-Headers ]; }; then
@@ -108,12 +109,18 @@ cmake --install "$WORK/b-whisper" >/dev/null
 touch "$PREFIX/.done-whisper"
 fi
 
-# qwentts.cpp: its own build file (tools/ai-engine/qwentts/CMakeLists.txt) instead of its CMakeLists.txt
+# qwentts.cpp: its own build file (tools/ai-engine/qwentts/CMakeLists.txt) instead of its CMakeLists.txt.
+# One change to its source (0.104.0, item 220): the processor threads, fixed by qwentts.cpp at half the cores, are taken from the
+# environment value QWENTTS_N_THREADS when it holds a number above 0 (libqbai sets it to the program's setting before each load);
+# without it the old rule stays. The source is put back afterwards, like ggml.h.
 if ! part_done qwentts; then
+sed -i 's|^    int n = (int) std::thread::hardware_concurrency() / 2;$|    const char *qbThreads = std::getenv("QWENTTS_N_THREADS"); int n = (qbThreads \&\& std::atoi(qbThreads) > 0) ? std::atoi(qbThreads) : (int) std::thread::hardware_concurrency() / 2;|' "$WORK/qwentts.cpp/src/backend.h"
+grep -q 'getenv("QWENTTS_N_THREADS")' "$WORK/qwentts.cpp/src/backend.h" || { echo "get-ai-engine: qwentts.cpp's backend.h has no thread line to change" >&2; exit 1; }
 cmake -S "$ROOT/tools/ai-engine/qwentts" -B "$WORK/b-qwentts" "${COMMON[@]}" -DQWENTTS_SRC="$WORK/qwentts.cpp" \
     -DQWENTTS_COMMIT="${QWENTTS_COMMIT:0:7}" -DQWENTTS_DATE=pinned >/dev/null
 cmake --build "$WORK/b-qwentts" -j"$JOBS"
 cmake --install "$WORK/b-qwentts" >/dev/null
+git -C "$WORK/qwentts.cpp" checkout -q -- src/backend.h   # (the source stays as it was pinned)
 touch "$PREFIX/.done-qwentts"
 fi
 

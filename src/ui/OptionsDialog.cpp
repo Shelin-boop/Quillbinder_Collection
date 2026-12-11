@@ -1,4 +1,5 @@
 #include "ui/OptionsDialog.h"
+#include "core/Power.h"
 #include "ui/handwriting/HandwritingPage.h"
 #include "ui/PronunciationPage.h"
 #include "ui/ReadAloudPage.h"
@@ -868,6 +869,15 @@ QWidget *OptionsDialog::generalSection()
         unloadRow->addStretch(1);
         f->addRow(unloadRow);
         m_aiUnload->setToolTip(tr("A model that is not used is unloaded after this time."));
+        // 0.104.0 (item 233): the energy-saving mode (core/Power.h): on until the computer is plugged in again, never kept between starts
+        m_aiSaving = new QCheckBox(tr("Energy-saving mode: the smallest models and no graphics card"), ai);
+        m_aiSaving->setObjectName(QStringLiteral("optAiSaving"));
+        m_aiSavingWas = power::Monitor::instance().saving();
+        m_aiSaving->setChecked(m_aiSavingWas);
+        m_aiSaving->setToolTip(tr("For work on battery: Read Aloud reads with its small voice, and every AI function uses the processor. "
+                                  "The mode ends by itself when the computer is plugged in again, and it is off at every start. On "
+                                  "battery the program offers it when an AI function starts."));
+        f->addRow(m_aiSaving);
         // 0.100.0 (item 143): the memory rules and the cores' default are in Help > About, tab AI models
         f->addRow(QString(), aboutdialog::detailsLink(aboutdialog::partGeneral(), ai));
         // 0.100.0 (item 135): the models of every function in one window (size, memory, whether each fits this computer,
@@ -3080,6 +3090,10 @@ void OptionsDialog::apply()
     s.groupDigits = m_groupDigits->isChecked();
     // 0.99.0: the default is stored as 0, so that it follows the computer
     s.aiThreads = m_aiThreads->value() == modelmem::ModelMemory::defaultThreads() ? 0 : m_aiThreads->value();
+    if (m_aiSaving && m_aiSaving->isChecked() != m_aiSavingWas) {   // (0.104.0, item 233: only a change made here)
+        power::Monitor::instance().setSaving(m_aiSaving->isChecked());
+        m_aiSavingWas = m_aiSaving->isChecked();
+    }
     s.aiUnloadMinutes = m_aiUnload->value();
     s.useDesktopPortal = m_portal->isChecked();
     s.recentCount = m_recentCount->value();

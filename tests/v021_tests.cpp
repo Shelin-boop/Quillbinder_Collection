@@ -1139,16 +1139,13 @@ static void zoomChecks()
     check(notes && qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspNotes)), 1.3) && qFuzzyCompare(p->docs()->notesZoom(), 1.3)
               && qFuzzyCompare(p->docs()->zoom(), z0 + 0.1),
           QStringLiteral("over the inspector's notes: their own zoom; the editors stay"), QString::number(p->docs()->notesZoom()));
-    check(box && box->currentText().startsWith(QLatin1String("130")), QStringLiteral("... the zoom list of the inspector shows it"),
-          box ? box->currentText() : QString());
+    // (0.104.0, item 231: the inspector has no Zoom list; it zooms as the other parts do)
+    check(!box, QStringLiteral("... the inspector has no Zoom list in the bottom line (231)"));
     shot(&w, QStringLiteral("03-zoom-inspector-130"));
-    if (box) {
-        box->setCurrentIndex(box->findText(QStringLiteral("100 %")) >= 0 ? box->findText(QStringLiteral("100 %")) : 0);
-        emit box->activated(box->currentIndex());
-        settle(100);
-    }
-    check(qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspNotes)), 1.0) || (box && box->currentText().startsWith(QLatin1String("50"))),
-          QStringLiteral("... and the list sets it"), box ? box->currentText() : QString());
+    if (notes)
+        wheel(notes->viewport(), -3);
+    check(qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspNotes)), 1.0),
+          QStringLiteral("... and Ctrl + wheel back sets it back"), QString::number(zoom::factor(QLatin1String(zoom::kInspNotes))));
 
     // one zoom per inspector tab (View > Zoom Inspector Tabs Separately); since 0.21.1 for
     // the tabs of one part (Metadata, Comments), the others have a zoom per part anyway

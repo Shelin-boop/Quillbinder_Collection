@@ -60,9 +60,11 @@ ModelMemory::~ModelMemory()
 
 int ModelMemory::defaultThreads(int cores)
 {
-    if (cores <= 6)
-        return qMax(1, cores - 1);
-    return qMax(1, (cores * 75) / 100);   // rounded down
+    // 0.104.0 (item 220): 75 % of the cores, rounded down, at least one left free for the system (4 cores: 3, 6: 4, 8: 6);
+    // a computer with one core uses that one
+    if (cores <= 1)
+        return 1;
+    return qMax(1, qMin(cores - 1, (cores * 3) / 4));
 }
 
 int ModelMemory::defaultThreads()
@@ -321,6 +323,7 @@ void ModelMemory::modelUsed(const QString &id)
             QMutexLocker l(&m_unloadLock);
             m_keepIds.insert(id);
         }
+        emit used(id);
     }
 }
 

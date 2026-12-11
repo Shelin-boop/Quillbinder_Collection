@@ -1,9 +1,7 @@
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/JoinLinks.h"
 
-#ifdef Q_OS_WIN
-#include "core/Launcher.h"
-#endif
+#include "core/Launcher.h"   // (0.104.0, item 232: on every system)
 #include "core/TestSwitches.h"
 #include "core/WanEngine.h"
 #include "core/crypto/KeyStore.h"
@@ -111,13 +109,10 @@ bool ServiceControl::handOffHosting(const QString &program, QString *problem)
 {
     if (!m_svc || !m_svc->isRunning() || !m_svc->keepHosting() || m_svc->hostedCount() == 0)
         return false;
-#ifdef Q_OS_WIN
-    // Windows 0.100.0 (audit WINwincode-1): through the program folder's program, which starts an installed update itself
-    // with what it needs (an update's own folder has no Qt DLLs)
+    // Windows 0.100.0 (audit WINwincode-1): through the program folder's program, which starts an installed update itself with what it
+    // needs (an update's own folder has no Qt DLLs). Linux 0.104.0 (item 232): the AppImage itself, so that the service has a mount of
+    // its own and does not run from the mount of the window that ends now
     const QString app = program.isEmpty() ? launcher::startProgram() : program;
-#else
-    const QString app = program.isEmpty() ? QCoreApplication::applicationFilePath() : program;
-#endif
     if (ui::inProcessLiveSyncService() == m_svc)
         ui::setInProcessLiveSyncService(nullptr);
     const QString name = collab::LocalLink::serverName(m_svc->dir().isEmpty() ? collab::net::DeviceIdentity::standardDir() : m_svc->dir());

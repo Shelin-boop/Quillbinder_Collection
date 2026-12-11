@@ -478,9 +478,9 @@ static void previewChecks()
     auto *box = f.insp->findChild<QComboBox *>(QStringLiteral("inspectorZoom"));
     pv->setFocus();
     settle(50);
-    check(title && title->text() == QLatin1String("Zoom: Text") && title->toolTip().contains(QLatin1String("Bookmarked Text")) && box
-              && box->currentText().startsWith(QLatin1String("120")),
-          QStringLiteral("... the zoom list at the bottom names the part and shows its zoom"), title ? title->text() + QLatin1Char(' ') + (box ? box->currentText() : QString()) : QString());
+    // (0.104.0, item 231: the inspector has no Zoom list any more; it zooms as the other parts do)
+    check(!title && !box && qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspPreview)), 1.2),
+          QStringLiteral("... no Zoom list in the bottom line (231); the part keeps its zoom"), title ? title->text() : QString());
     shot(f.w.get(), QStringLiteral("03-preview-zoom-120"));
     // the change is in the file
     QString err;
@@ -620,13 +620,15 @@ static void partsChecks()
     check(qFuzzyCompare(p->docs()->notesZoom(), 1.3) && qFuzzyCompare(syn->font().pointSizeF(), synNow),
           QStringLiteral("over the notes: the notes grow, the card stays"));
     auto *title = f.insp->findChild<QLabel *>(QStringLiteral("inspectorZoomTitle"));
-    check(title && title->text() == QLatin1String("Zoom: Notes"), QStringLiteral("... the zoom list names the part zoomed last"), title ? title->text() : QString());
+    check(!title && qFuzzyCompare(p->docs()->notesZoom(), 1.3), QStringLiteral("... no Zoom list (0.104.0, item 231); the notes keep their zoom"),
+          title ? title->text() : QString());
     shot(f.w.get(), QStringLiteral("04-notes-tab-two-zooms"));
 
     // the tab row and the bottom row go with the inspector
     QToolButton *tabButton = f.insp->findChild<QToolButton *>(QStringLiteral("inspectorMindMapButton"));
-    // (0.103.1, item 227: the bottom row holds the message line and the zoom; Label and Status are toolbars of the window)
-    auto *labelBox = f.insp->findChild<QLabel *>(QStringLiteral("inspectorZoomTitle"));
+    // (0.103.1, item 227: the bottom row holds the message line; 0.104.0, item 231: no zoom list in it)
+    QWidget *messageLine = f.insp->findChild<QWidget *>(QStringLiteral("inspectorMessageLine"));
+    auto *labelBox = messageLine ? messageLine->findChild<QLabel *>() : nullptr;
     const double tabFont = tabButton ? tabButton->font().pointSizeF() : 0, labelFont = labelBox ? labelBox->font().pointSizeF() : 0;
     if (tabButton)
         wheel(tabButton, 2);
@@ -779,8 +781,8 @@ static void partsChecks()
     check(mv && qAbs(mv->zoom() - 1.5) < 0.01, QStringLiteral("a board never zoomed opens at the default zoom of mind maps (did nothing in 0.21.0)"),
           mv ? QString::number(mv->zoom()) : QStringLiteral("no view"));
     auto *box = f.insp->findChild<QComboBox *>(QStringLiteral("inspectorZoom"));
-    check(box && box->currentText().startsWith(QLatin1String("150")) && title && title->text() == QLatin1String("Zoom: Map"),
-          QStringLiteral("... the zoom list shows the board's zoom on the Mind Map tab"), box ? box->currentText() : QString());
+    check(!box && mv && qAbs(mv->zoom() - 1.5) < 0.01, QStringLiteral("... no Zoom list on the Mind Map tab either (0.104.0, item 231); the board keeps its zoom"),
+          box ? box->currentText() : QString());
     zoom::setDefaultFactor(QLatin1String(zoom::kMindMap), 1.0);
     for (const QString &k : zoom::areas())
         zoom::setFactor(k, 1.0);

@@ -1,8 +1,6 @@
 #include "ui/MainWindowLiveSync.h"
 
-#ifdef Q_OS_WIN
-#include "core/Launcher.h"
-#endif
+#include "core/Launcher.h"   // (0.104.0, item 232: on every system)
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "core/Objects.h"
@@ -144,12 +142,10 @@ bool MainWindow::liveSyncBegin(const QString &projectFile)
     } else {
         const QString name = collab::LocalLink::serverName(ui::liveSyncDir());
         if (!collab::LocalServer::isServed(name)) {
-            // the first window that needs it starts the service, detached; it ends by itself when nobody needs it
-#ifdef Q_OS_WIN
-            QProcess::startDetached(launcher::startProgram(), {QStringLiteral("--live-sync-service")});   // audit WINwincode-1
-#else
-            QProcess::startDetached(QCoreApplication::applicationFilePath(), {QStringLiteral("--live-sync-service")});
-#endif
+            // the first window that needs it starts the service, detached; it ends by itself when nobody needs it. Windows (audit
+            // WINwincode-1) and, since 0.104.0 (item 232), Linux start the program file itself: from an AppImage the service then has
+            // a mount of its own and never runs from the mount of the window that started it, which ends with that window
+            QProcess::startDetached(launcher::startProgram(), {QStringLiteral("--live-sync-service")});
             QElapsedTimer t;
             t.start();
             while (!collab::LocalServer::isServed(name, 200) && t.elapsed() < 8000) {

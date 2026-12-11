@@ -131,8 +131,8 @@ void setup()
         else
             ggml_backend_load_all();
         if (g_threads.load() <= 0) {
-            const int cores = int(std::thread::hardware_concurrency());
-            g_threads = cores > 6 ? cores * 3 / 4 : std::max(1, cores - 1);
+            const int cores = int(std::thread::hardware_concurrency());   // (0.104.0, item 220: the program's rule)
+            g_threads = cores <= 1 ? 1 : std::max(1, std::min(cores - 1, cores * 3 / 4));
         }
     });
 }
@@ -356,6 +356,16 @@ qbai_model *loadQwen(qbai_model *m, const qbai_load_params *p)
             return nullptr;
         }
         devName = d.id;
+    }
+    // 0.104.0 (item 220): qwentts.cpp takes its processor threads from QWENTTS_N_THREADS (the package's one change to its source,
+    // tools/get-ai-engine.sh): the program's setting, not half the cores. Read once while the model loads.
+    {
+        const std::string n = std::to_string(std::max(1, m->threads));
+#ifdef _WIN32
+        _putenv_s("QWENTTS_N_THREADS", n.c_str());
+#else
+        setenv("QWENTTS_N_THREADS", n.c_str(), 1);
+#endif
     }
     qt_init_params ip;
     qt_init_default_params(&ip);

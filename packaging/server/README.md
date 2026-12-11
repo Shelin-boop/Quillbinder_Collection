@@ -20,7 +20,8 @@ your own (a rented virtual server is enough) that introduces your devices to eac
 - **It connects nobody by itself.** Devices that are online at the same server do not see each other: two devices
   connect only when one invites the other, with a code that is good once and for ten minutes.
 - **It keeps no addresses.** The server logs errors only, and the system's journal drops every log line that holds an
-  IP address (systemd's log filter). It stores nothing about your devices or projects.
+  IP address or a device's ID (systemd's log filter); the firewall keeps no log. It stores nothing about your devices or
+  projects. (Logins to the server itself over SSH are logged by the system as usual; they are not Live Sync's.)
 - **It keeps itself up to date.** A daily timer installs the newest relay program of the same major version (1.x;
   iroh changes how devices and server talk only with a new major version), checked against the SHA-256 that GitHub
   lists for it, and goes back to the old program if the new one does not start. The system's own security updates

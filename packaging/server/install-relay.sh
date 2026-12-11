@@ -308,11 +308,15 @@ write_settings() {
 
 # Patterns for systemd's LogFilterPatterns= (PCRE2): a log line that holds an IPv4 or IPv6 address, or an address in
 # brackets, never reaches the journal. Written without backslashes and spaces, which unit files would change.
+# 0.104.0: nor one that holds a device's ID: iroh writes a device's public key as 64 lowercase hexadecimal digits, and in
+# short as its first 10 (iroh-base's PublicKey and fmt_short); a line with such a run of digits is dropped too.
 LOG_FILTERS=(
     '~[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}'
     '~[0-9A-Fa-f]{0,4}:[0-9A-Fa-f]{0,4}:[0-9A-Fa-f]{0,4}:'
     '~(^|[^0-9A-Za-z_])[0-9A-Fa-f]{0,4}::[0-9A-Fa-f]{1,4}($|[^0-9A-Za-z_])'
     '~[[][0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*[]]'
+    '~[0-9a-f]{64}'
+    '~(^|[^0-9A-Za-z_])[0-9a-f]{10}($|[^0-9A-Za-z_])'
 )
 
 write_units() {
@@ -427,7 +431,9 @@ open_firewall() {
     ufw default deny incoming > /dev/null
     ufw default allow outgoing > /dev/null
     ufw --force enable > /dev/null
-    say "Firewall (ufw): open are 80/tcp, 443/tcp, $QUIC_PORT/udp${ports:+ and SSH ($(echo $ports | tr ' ' ','))/tcp}; everything else coming in is closed."
+    # 0.104.0: the firewall logs nothing (its log would keep the source address of every blocked packet)
+    ufw logging off > /dev/null
+    say "Firewall (ufw): open are 80/tcp, 443/tcp, $QUIC_PORT/udp${ports:+ and SSH ($(echo $ports | tr ' ' ','))/tcp}; everything else coming in is closed; its log is off."
 }
 
 ports_free() {

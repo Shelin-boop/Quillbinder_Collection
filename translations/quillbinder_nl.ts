@@ -238,8 +238,12 @@
         <translation>Het certificaat van de syncserver (%1) is niet geldig voor zijn naam. Plak zijn servercode, met de vingerafdruk van de sleutel.</translation>
     </message>
     <message>
-        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
-        <translation>De officiële verbindingsserver (%1) is nog niet voor iedereen open. Gebruik tot die tijd een eigen syncserver.</translation>
+        <source>The official connecting server (%1) turned this device away. Try again later, or use a sync server of your own.</source>
+        <translation>De officiële verbindingsserver (%1) heeft dit apparaat geweigerd. Probeer het later opnieuw of gebruik een eigen syncserver.</translation>
+    </message>
+    <message>
+        <source>Legal Notice</source>
+        <translation>Juridische mededeling</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -6999,6 +7003,41 @@ Ze kunnen niet opnieuw worden gedownload als je ze zelf hebt gemaakt.</translati
     </message>
 </context>
 <context>
+    <name>qb::BatteryWarning</name>
+    <message>
+        <source>Energy-saving mode: the AI functions use the smallest models and no graphics card until the computer is plugged in again.</source>
+        <translation>Energiebesparingsmodus: de AI-functies gebruiken de kleinste modellen en geen videokaart totdat de computer weer is aangesloten.</translation>
+    </message>
+    <message>
+        <source>The computer is plugged in again: the energy-saving mode ended.</source>
+        <translation>De computer is weer aangesloten: de energiebesparingsmodus is beëindigd.</translation>
+    </message>
+    <message>
+        <source>On Battery</source>
+        <translation>Op batterij</translation>
+    </message>
+    <message>
+        <source>The computer was unplugged while an AI function is in use.</source>
+        <translation>De computer is losgekoppeld terwijl een AI-functie in gebruik is.</translation>
+    </message>
+    <message>
+        <source>An AI function started while the computer runs on battery.</source>
+        <translation>Een AI-functie is gestart terwijl de computer op batterij werkt.</translation>
+    </message>
+    <message>
+        <source>The AI functions (Read Aloud, Speech Transcription, Translation Helper, Handwriting) use a lot of power, and the battery may run down quickly. The energy-saving mode uses the smallest models and no graphics card until the computer is plugged in again; what runs now goes on as it is.</source>
+        <translation>De AI-functies (Voorlezen, Spraaktranscriptie, Vertaalhulp, Handschrift) gebruiken veel stroom en de batterij kan snel leeg raken. De energiebesparingsmodus gebruikt de kleinste modellen en geen videokaart totdat de computer weer is aangesloten; wat nu draait, gaat ongewijzigd door.</translation>
+    </message>
+    <message>
+        <source>Energy-Saving Mode</source>
+        <translation>Energiebesparingsmodus</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Doorgaan</translation>
+    </message>
+</context>
+<context>
     <name>qb::BinderModel</name>
     <message numerus="yes">
         <source>%Ln word(s)</source>
@@ -10513,18 +10552,6 @@ Het programma start toch. Help &gt; Add-ons en updates &gt; Add-onbeheer &gt; On
         <translation>Zoom</translation>
     </message>
     <message>
-        <source>Size of the text of this part of the inspector (also Ctrl + mouse wheel over it). Parts with a zoom of their own: synopsis and notes, bookmark lists and the bookmarked text, snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab.</source>
-        <translation>Grootte van de tekst van dit deel van de Inspector (ook Ctrl + muiswiel erboven). Delen met een eigen zoom: samenvatting en notities, bladwijzerlijsten en de bladwijzertekst, momentopnamelijst en -tekst, objectlijst en -blad. Rechtsklikken: één zoom voor de andere tabbladen of één per tabblad.</translation>
-    </message>
-    <message>
-        <source>Zoom Each Tab Separately</source>
-        <translation>Elk tabblad apart zoomen</translation>
-    </message>
-    <message>
-        <source>Reset Zoom</source>
-        <translation>Zoom herstellen</translation>
-    </message>
-    <message>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
@@ -12602,6 +12629,14 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
         <translation>Add-on&amp;beheer…</translation>
     </message>
     <message>
+        <source>&amp;Uninstall…</source>
+        <translation>&amp;Deïnstalleren…</translation>
+    </message>
+    <message>
+        <source>Removes the program, its settings, add-ons and models; your projects and backups stay</source>
+        <translation>Verwijdert het programma, zijn instellingen, add-ons en modellen; je projecten en back-ups blijven staan</translation>
+    </message>
+    <message>
         <source>Program, versions and computer at a glance, to copy into a problem report</source>
         <translation>Programma, versies en computer in één oogopslag, om in een probleemmelding te kopiëren</translation>
     </message>
@@ -12720,6 +12755,16 @@ Dit wordt leeg getoond en kan niet worden bewerkt, zodat het bestand niet wordt 
     <message>
         <source>&amp;Close All Quick Reference Panels</source>
         <translation>Alle panelen &amp;Snelle naslag sluiten</translation>
+    </message>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>%1 deïnstalleren</translation>
+    </message>
+    <message>
+        <source>These could not be removed; delete them by hand:
+%1</source>
+        <translation>Deze konden niet worden verwijderd; verwijder ze met de hand:
+%1</translation>
     </message>
     <message>
         <source>Handwriting</source>
@@ -18532,6 +18577,14 @@ Doorgaan?</translation>
         <translation>Een model dat niet wordt gebruikt, wordt na deze tijd uit het geheugen gehaald.</translation>
     </message>
     <message>
+        <source>Energy-saving mode: the smallest models and no graphics card</source>
+        <translation>Energiebesparingsmodus: de kleinste modellen en geen videokaart</translation>
+    </message>
+    <message>
+        <source>For work on battery: Read Aloud reads with its small voice, and every AI function uses the processor. The mode ends by itself when the computer is plugged in again, and it is off at every start. On battery the program offers it when an AI function starts.</source>
+        <translation>Voor werken op batterij: Voorlezen leest met zijn kleine stem en elke AI-functie gebruikt de processor. De modus eindigt vanzelf wanneer de computer weer is aangesloten en staat bij elke start uit. Op batterij biedt het programma hem aan wanneer een AI-functie start.</translation>
+    </message>
+    <message>
         <source>%1 of %2 models are downloaded.</source>
         <translation>%1 van %2 modellen zijn gedownload.</translation>
     </message>
@@ -23470,6 +23523,59 @@ Ctrl+klik om te openen</translation>
     </message>
 </context>
 <context>
+    <name>qb::UninstallDialog</name>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>%1 deïnstalleren</translation>
+    </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in the key store, the caches and crash reports, the entry in the application menu and the file types it registered, and last the program file itself.</source>
+        <translation>Dit verwijdert %1 en alles wat het op deze computer heeft gezet: de instellingen en profielen, je eigen thema&apos;s, indelingen en sjablonen, de add-ons en ingebouwde onderdelen, de AI-modellen en -engines, de woordenboeken, de handschriftgegevens, de gegevens van Live Sync en de geheimen ervan in de sleutelopslag, de caches en crashrapporten, de vermelding in het toepassingsmenu en de bestandstypen die het heeft geregistreerd, en als laatste het programmabestand zelf.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Stays:&lt;/b&gt; every project (also the welcome project and the working copies of Scrivener projects), the backups, the emergency copies of texts, the fonts you added with Format &gt; Font, and what the system keeps of its own (its list of recent files, its log, crash dumps).</source>
+        <translation>&lt;b&gt;Blijft staan:&lt;/b&gt; elk project (ook het welkomstproject en de werkkopieën van Scrivener-projecten), de back-ups, de noodkopieën van teksten, de lettertypen die je met Opmaak &gt; Lettertype hebt toegevoegd, en wat het systeem zelf bewaart (zijn lijst met recente bestanden, zijn logboek, crashdumps).</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program file:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Het programmabestand:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>The program folder itself stays: delete it after the program has ended.</source>
+        <translation>De programmamap zelf blijft staan: verwijder die nadat het programma is beëindigd.</translation>
+    </message>
+    <message>
+        <source>Save Keys...</source>
+        <translation>Sleutels opslaan...</translation>
+    </message>
+    <message>
+        <source>I have a copy of my keys, or I do not need them</source>
+        <translation>Ik heb een kopie van mijn sleutels, of ik heb ze niet nodig</translation>
+    </message>
+    <message>
+        <source>Your encryption keys are on this computer, and they are removed too. Without a copy of them, encrypted projects and encrypted backups cannot be opened any more. Save them first into a folder that is not on this computer only (a USB stick, for example).</source>
+        <translation>Je versleutelingssleutels staan op deze computer en worden ook verwijderd. Zonder kopie ervan kunnen versleutelde projecten en versleutelde back-ups niet meer worden geopend. Sla ze eerst op in een map die niet alleen op deze computer staat (bijvoorbeeld een USB-stick).</translation>
+    </message>
+    <message>
+        <source>Uninstall</source>
+        <translation>Deïnstalleren</translation>
+    </message>
+    <message>
+        <source>Save Keys Into</source>
+        <translation>Sleutels opslaan in</translation>
+    </message>
+    <message>
+        <source>The keys could not be saved:
+%1</source>
+        <translation>De sleutels konden niet worden opgeslagen:
+%1</translation>
+    </message>
+    <message>
+        <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
+        <translation>Je sleutels zijn opgeslagen in %1. Bewaar die map op een veilige plek.</translation>
+    </message>
+</context>
+<context>
     <name>qb::UpdateChecker</name>
     <message>
         <source>%1 (the copy kept at the last update) could not be removed.</source>
@@ -24205,6 +24311,10 @@ Of download de huidige versie van de pagina van het project.</translation>
     <message>
         <source>Processor (CPU)</source>
         <translation>Processor (CPU)</translation>
+    </message>
+    <message>
+        <source>Energy-saving mode: the processor is used.</source>
+        <translation>Energiebesparingsmodus: de processor wordt gebruikt.</translation>
     </message>
     <message>
         <source>The graphics card &quot;%1&quot; was not found; the processor is used.</source>
@@ -26409,6 +26519,14 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>De openbare server van het Quillbinder-project (%1): die heeft geen code en geen geheim nodig. Hij helpt je apparaten alleen elkaar te vinden; ze verbinden pas na een uitnodiging, en hij draagt nooit projectgegevens.</translation>
     </message>
     <message>
+        <source>Legal Notice...</source>
+        <translation>Juridische mededeling...</translation>
+    </message>
+    <message>
+        <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
+        <translation>Wat het project zegt over zijn openbare verbindingsserver: wat die doet, wat hij opslaat (niets) en wie verantwoordelijk is voor servers die door anderen worden beheerd.</translation>
+    </message>
+    <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
         <translation>Alleen online zijn verbindt niemand: nodig het andere apparaat uit via de Live Sync-knop onder de binder.</translation>
     </message>
@@ -27355,6 +27473,10 @@ Status: %3</translation>
     <message>
         <source>The small voice is not installed.</source>
         <translation>De kleine stem is niet geïnstalleerd.</translation>
+    </message>
+    <message>
+        <source>%1 reads because the energy-saving mode is on.</source>
+        <translation>%1 leest voor omdat de energiebesparingsmodus aan staat.</translation>
     </message>
     <message>
         <source>%1 reads because you chose it.</source>
@@ -28845,13 +28967,6 @@ Status: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>De testtranscriptie kon op deze tablet niet worden gestart (de dienst ervan startte niet).</translation>
-    </message>
-</context>
-<context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync draait niet.</translation>
     </message>
 </context>
 </TS>

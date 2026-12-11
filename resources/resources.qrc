@@ -2146,5 +2146,7 @@
     <file alias="welcome/i18n/tr/docs/17-translation-helper.md">welcome/i18n/tr/docs/17-translation-helper.md</file>
     <file alias="welcome/i18n/tr/docs/18-live-sync.md">welcome/i18n/tr/docs/18-live-sync.md</file>
     <file alias="welcome/i18n/tr/docs/19-encryption.md">welcome/i18n/tr/docs/19-encryption.md</file>
+    <file alias="legal/connecting-server-notice.de.md">legal/connecting-server-notice.de.md</file>
+    <file alias="legal/connecting-server-notice.en.md">legal/connecting-server-notice.en.md</file>
   </qresource>
 </RCC>

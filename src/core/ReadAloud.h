@@ -185,6 +185,7 @@ QString speedDeviceOf(const ai::CatalogModel *m, const QString &device);
 //          "slow"         Automatic, and the speed test found a bigger one slower than real time (measuredSpeed above 1)
 //          "memory"       Automatic, and no graphics card holds Qwen3-TTS (fitOf): a small voice on the processor
 //          "default"      Automatic, the biggest model there is, or the only one
+//          "saving"       the energy-saving mode is on (0.104.0, item 233): the small voice, whatever the setting
 //          "none"         no model at all
 struct EngineChoice {
     const ai::CatalogModel *model = nullptr;

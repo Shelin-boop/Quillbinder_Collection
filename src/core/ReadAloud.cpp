@@ -1,4 +1,5 @@
 #include "core/ReadAloud.h"
+#include "core/Power.h"
 
 #include "core/ReadAloudPresets.h"
 
@@ -510,6 +511,12 @@ EngineChoice chooseEngine(const Settings &s, const QList<ai::Device> &devices, b
         return r;
     };
     auto label = [](const ai::CatalogModel *m) { return engineLabel(engineOf(*m)); };
+    // 0.104.0 (item 233): the energy-saving mode: the small voice (Pocket TTS, else Phonon) whatever the setting, when one can read
+    if (power::savingActive()) {
+        for (const ai::CatalogModel *m : modelsFor(lang, catalog))
+            if (isSmallVoice(m) && usable(m))
+                return give(m, QStringLiteral("saving"), tr("%1 reads because the energy-saving mode is on.").arg(label(m)));
+    }
     // a model named in the settings (the size of Qwen3-TTS that the writer chose, the checks)
     if (!s.model.isEmpty()) {
         const ai::CatalogModel *m = catalog.model(s.model);

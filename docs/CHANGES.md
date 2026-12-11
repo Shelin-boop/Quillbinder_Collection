@@ -3,6 +3,34 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.104.0 rc4
+
+- **A crash when Options was closed is fixed**: switching on Live Sync in File > Options closes the open project and opens it
+  again; pressing OK or Apply afterwards wrote the pronunciation list into the closed project and ended the program. Each Linux
+  release now keeps its debug information (with the release run, not in the download), so that a crash report can name the
+  place.
+- **On battery**: when an AI function starts while a laptop runs on battery, or the laptop is unplugged while a model is loaded,
+  a window offers the new **energy-saving mode** (the smallest models, Read Aloud with its small voice, and no graphics card)
+  until the computer is plugged in again; it is also in File > Options > General > AI Models.
+- **Help > Uninstall** removes the program and everything it put on the computer: settings, profiles, add-ons, AI
+  models and engines, dictionaries, Live Sync's data and secrets, caches, the menu entry, and the program file last. Projects,
+  backups and emergency copies stay; your encryption keys can be saved first.
+- **The bottom line is one color along its whole length**: a theme whose inspector strips have another color (Shelin's Dark
+  Theme, for one) no longer shows that color under the inspector. The inspector's Zoom list is gone from it: the inspector zooms
+  with Ctrl+mouse wheel, as every other part.
+- **The AI uses three quarters of the processor cores** at first, with at least one left free (4 cores: 3, 6: 4, 8: 6), and
+  Read Aloud's Qwen3-TTS follows that setting too (AI Engine 1.3; before, it always took half of the cores).
+- **The spelling language at the first start** is the program's language when a dictionary for it is installed, on every
+  system: a German welcome project no longer shows every word marked on Linux.
+- **The official connecting server quillbinder.net is open to everyone.** Its **Legal Notice** (English and German) is on the
+  Live Sync page beside it and on the download page; the server's install script turns the firewall's log off and keeps device
+  IDs out of the system's log, so that it stores none of the connection data.
+- **The built-in profile "Shelin's"** is made anew; a profile saved before this version gets the toolbar changes of 0.103.1
+  when it is chosen (before, choosing it brought the old buttons back).
+- **Live Sync's service** is started from the program file itself on Linux, so that it never depends on the window that
+  started it.
+- The front page shows a new picture of the program.
+
 ## 0.103.1 rc3
 
 - **The Welcome project is new**: 20 short pages show what Quillbinder can do, with eight functions that it did not mention

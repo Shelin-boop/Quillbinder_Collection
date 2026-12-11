@@ -236,8 +236,12 @@
         <translation>Sertifikat server sinkronisasi (%1) tidak valid untuk namanya. Tempel kode servernya, yang berisi sidik jari kunci.</translation>
     </message>
     <message>
-        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
-        <translation>Server penghubung resmi (%1) belum terbuka untuk semua orang. Sampai saat itu, pakai server sinkronisasi milik Anda sendiri.</translation>
+        <source>The official connecting server (%1) turned this device away. Try again later, or use a sync server of your own.</source>
+        <translation>Server penghubung resmi (%1) menolak perangkat ini. Coba lagi nanti, atau pakai server sinkronisasi milik Anda sendiri.</translation>
+    </message>
+    <message>
+        <source>Legal Notice</source>
+        <translation>Pemberitahuan Hukum</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -6974,6 +6978,41 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
     </message>
 </context>
 <context>
+    <name>qb::BatteryWarning</name>
+    <message>
+        <source>Energy-saving mode: the AI functions use the smallest models and no graphics card until the computer is plugged in again.</source>
+        <translation>Mode hemat energi: fungsi AI memakai model terkecil dan tanpa kartu grafis sampai komputer dicolokkan lagi.</translation>
+    </message>
+    <message>
+        <source>The computer is plugged in again: the energy-saving mode ended.</source>
+        <translation>Komputer dicolokkan lagi: mode hemat energi berakhir.</translation>
+    </message>
+    <message>
+        <source>On Battery</source>
+        <translation>Memakai Baterai</translation>
+    </message>
+    <message>
+        <source>The computer was unplugged while an AI function is in use.</source>
+        <translation>Komputer dicabut dari listrik saat sebuah fungsi AI sedang dipakai.</translation>
+    </message>
+    <message>
+        <source>An AI function started while the computer runs on battery.</source>
+        <translation>Sebuah fungsi AI dimulai saat komputer berjalan dengan baterai.</translation>
+    </message>
+    <message>
+        <source>The AI functions (Read Aloud, Speech Transcription, Translation Helper, Handwriting) use a lot of power, and the battery may run down quickly. The energy-saving mode uses the smallest models and no graphics card until the computer is plugged in again; what runs now goes on as it is.</source>
+        <translation>Fungsi AI (Baca Nyaring, Transkripsi Ucapan, Asisten Terjemahan, Tulisan Tangan) memakai banyak daya, dan baterai bisa cepat habis. Mode hemat energi memakai model terkecil dan tanpa kartu grafis sampai komputer dicolokkan lagi; yang sedang berjalan sekarang tetap berlanjut apa adanya.</translation>
+    </message>
+    <message>
+        <source>Energy-Saving Mode</source>
+        <translation>Mode Hemat Energi</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Lanjutkan</translation>
+    </message>
+</context>
+<context>
     <name>qb::BinderModel</name>
     <message numerus="yes">
         <source>%Ln word(s)</source>
@@ -10469,18 +10508,6 @@ Program tetap dijalankan. Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Peng
         <translation>Zoom</translation>
     </message>
     <message>
-        <source>Size of the text of this part of the inspector (also Ctrl + mouse wheel over it). Parts with a zoom of their own: synopsis and notes, bookmark lists and the bookmarked text, snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab.</source>
-        <translation>Ukuran teks bagian inspektor ini (juga Ctrl + roda mouse di atasnya). Bagian dengan zoom sendiri: sinopsis dan catatan, daftar penanda dan teks yang ditandai, daftar dan teks snapshot, daftar dan lembar objek. Klik kanan: satu zoom untuk tab lain atau satu per tab.</translation>
-    </message>
-    <message>
-        <source>Zoom Each Tab Separately</source>
-        <translation>Zoom Setiap Tab Secara Terpisah</translation>
-    </message>
-    <message>
-        <source>Reset Zoom</source>
-        <translation>Atur Ulang Zoom</translation>
-    </message>
-    <message>
         <source>Title</source>
         <translation>Judul</translation>
     </message>
@@ -12551,6 +12578,14 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
         <translation>Pengelola Pen&amp;gaya…</translation>
     </message>
     <message>
+        <source>&amp;Uninstall…</source>
+        <translation>&amp;Hapus Instalasi…</translation>
+    </message>
+    <message>
+        <source>Removes the program, its settings, add-ons and models; your projects and backups stay</source>
+        <translation>Menghapus program beserta pengaturan, pengaya, dan modelnya; proyek dan cadangan Anda tetap ada</translation>
+    </message>
+    <message>
         <source>Program, versions and computer at a glance, to copy into a problem report</source>
         <translation>Program, versi, dan komputer sekilas, untuk disalin ke laporan masalah</translation>
     </message>
@@ -12669,6 +12704,16 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
     <message>
         <source>&amp;Close All Quick Reference Panels</source>
         <translation>&amp;Tutup Semua Panel Referensi Cepat</translation>
+    </message>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>Hapus Instalasi %1</translation>
+    </message>
+    <message>
+        <source>These could not be removed; delete them by hand:
+%1</source>
+        <translation>Yang berikut tidak dapat dihapus; hapus secara manual:
+%1</translation>
     </message>
     <message>
         <source>Handwriting</source>
@@ -18430,6 +18475,14 @@ Lanjutkan?</translation>
         <translation>Model yang tidak dipakai dibuang dari memori setelah waktu ini.</translation>
     </message>
     <message>
+        <source>Energy-saving mode: the smallest models and no graphics card</source>
+        <translation>Mode hemat energi: model terkecil dan tanpa kartu grafis</translation>
+    </message>
+    <message>
+        <source>For work on battery: Read Aloud reads with its small voice, and every AI function uses the processor. The mode ends by itself when the computer is plugged in again, and it is off at every start. On battery the program offers it when an AI function starts.</source>
+        <translation>Untuk bekerja dengan baterai: Baca Nyaring membaca dengan suara kecilnya, dan setiap fungsi AI memakai prosesor. Mode ini berakhir dengan sendirinya saat komputer dicolokkan lagi, dan selalu mati setiap kali program dimulai. Saat memakai baterai, program menawarkannya ketika sebuah fungsi AI dimulai.</translation>
+    </message>
+    <message>
         <source>%1 of %2 models are downloaded.</source>
         <translation>%1 dari %2 model telah diunduh.</translation>
     </message>
@@ -23351,6 +23404,59 @@ Ctrl+klik untuk membuka</translation>
     </message>
 </context>
 <context>
+    <name>qb::UninstallDialog</name>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>Hapus Instalasi %1</translation>
+    </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in the key store, the caches and crash reports, the entry in the application menu and the file types it registered, and last the program file itself.</source>
+        <translation>Ini menghapus %1 dan semua yang ditaruhnya di komputer ini: pengaturan dan profilnya, tema, tata letak, dan templat buatan Anda sendiri, pengaya dan bagian bawaan, model dan mesin AI, kamus, data tulisan tangan, data Live Sync dan rahasianya di key store, cache dan laporan crash, entri di menu aplikasi dan jenis berkas yang didaftarkannya, dan terakhir berkas program itu sendiri.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Stays:&lt;/b&gt; every project (also the welcome project and the working copies of Scrivener projects), the backups, the emergency copies of texts, the fonts you added with Format &gt; Font, and what the system keeps of its own (its list of recent files, its log, crash dumps).</source>
+        <translation>&lt;b&gt;Tetap ada:&lt;/b&gt; setiap proyek (juga proyek selamat datang dan salinan kerja proyek Scrivener), cadangan, salinan darurat teks, font yang Anda tambahkan lewat Format &gt; Font, dan yang disimpan sistem sendiri (daftar berkas terbarunya, lognya, crash dump).</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program file:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Berkas program:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>The program folder itself stays: delete it after the program has ended.</source>
+        <translation>Folder program itu sendiri tetap ada: hapus setelah program berakhir.</translation>
+    </message>
+    <message>
+        <source>Save Keys...</source>
+        <translation>Simpan Kunci...</translation>
+    </message>
+    <message>
+        <source>I have a copy of my keys, or I do not need them</source>
+        <translation>Saya punya salinan kunci saya, atau saya tidak memerlukannya</translation>
+    </message>
+    <message>
+        <source>Your encryption keys are on this computer, and they are removed too. Without a copy of them, encrypted projects and encrypted backups cannot be opened any more. Save them first into a folder that is not on this computer only (a USB stick, for example).</source>
+        <translation>Kunci enkripsi Anda ada di komputer ini, dan ikut dihapus. Tanpa salinannya, proyek terenkripsi dan cadangan terenkripsi tidak dapat dibuka lagi. Simpan dulu ke folder yang tidak hanya ada di komputer ini (misalnya flash disk USB).</translation>
+    </message>
+    <message>
+        <source>Uninstall</source>
+        <translation>Hapus Instalasi</translation>
+    </message>
+    <message>
+        <source>Save Keys Into</source>
+        <translation>Simpan Kunci ke</translation>
+    </message>
+    <message>
+        <source>The keys could not be saved:
+%1</source>
+        <translation>Kunci tidak dapat disimpan:
+%1</translation>
+    </message>
+    <message>
+        <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
+        <translation>Kunci Anda disimpan ke %1. Simpan folder itu di tempat yang aman.</translation>
+    </message>
+</context>
+<context>
     <name>qb::UpdateChecker</name>
     <message>
         <source>%1 (the copy kept at the last update) could not be removed.</source>
@@ -24076,6 +24182,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>Processor (CPU)</source>
         <translation>Prosesor (CPU)</translation>
+    </message>
+    <message>
+        <source>Energy-saving mode: the processor is used.</source>
+        <translation>Mode hemat energi: prosesor yang dipakai.</translation>
     </message>
     <message>
         <source>The graphics card &quot;%1&quot; was not found; the processor is used.</source>
@@ -26278,6 +26388,14 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Server publik proyek Quillbinder (%1): tidak memerlukan kode maupun rahasia. Server ini hanya membantu perangkat Anda saling menemukan; perangkat terhubung hanya setelah ada undangan, dan server tidak pernah membawa data proyek.</translation>
     </message>
     <message>
+        <source>Legal Notice...</source>
+        <translation>Pemberitahuan Hukum...</translation>
+    </message>
+    <message>
+        <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
+        <translation>Apa yang dinyatakan proyek tentang server penghubung publiknya: apa fungsinya, apa yang disimpannya (tidak ada), dan siapa yang bertanggung jawab atas server yang dijalankan pihak lain.</translation>
+    </message>
+    <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
         <translation>Online saja tidak menghubungkan siapa pun: undang perangkat lain dari tombol Live Sync di bawah binder.</translation>
     </message>
@@ -27222,6 +27340,10 @@ Keadaan: %3</translation>
     <message>
         <source>The small voice is not installed.</source>
         <translation>Suara kecil belum terpasang.</translation>
+    </message>
+    <message>
+        <source>%1 reads because the energy-saving mode is on.</source>
+        <translation>%1 membaca karena mode hemat energi menyala.</translation>
     </message>
     <message>
         <source>%1 reads because you chose it.</source>
@@ -28706,13 +28828,6 @@ Keadaan: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Transkripsi uji tidak dapat dimulai di tablet ini (layanannya tidak berjalan).</translation>
-    </message>
-</context>
-<context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync tidak berjalan.</translation>
     </message>
 </context>
 </TS>
