@@ -45,6 +45,11 @@ QString startProgram();
 
 // Called by the running program once it has started successfully.
 void confirmStart();
+// Whether a start with these arguments (argv as main() has it, ending with a null pointer) counts as a start of an installed
+// program update (0.104.0, item 232): the Live Sync service, which a window starts through the program file, does not; the
+// window that started it counted and confirmed its own start, and two services in a row (Live Sync off and on again) must not
+// switch the update off.
+bool countsAsStart(char **argv);
 
 // Starts the program version in dir once, invisibly, to see whether it runs
 // on this system (used before a program update is installed). Always true

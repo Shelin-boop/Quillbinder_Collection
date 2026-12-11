@@ -28,7 +28,8 @@ Manual in the program) describes every function.
 - **The built-in profile "Shelin's"** is made anew; a profile saved before this version gets the toolbar changes of 0.103.1
   when it is chosen (before, choosing it brought the old buttons back).
 - **Live Sync's service** is started from the program file itself on Linux, so that it never depends on the window that
-  started it.
+  started it. A start of the service no longer counts as a start of an installed program update (on Windows too), so
+  turning Live Sync off and on again cannot switch an update off.
 - The front page shows a new picture of the program.
 
 ## 0.103.1 rc3

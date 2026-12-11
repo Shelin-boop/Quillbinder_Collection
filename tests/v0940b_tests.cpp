@@ -242,7 +242,13 @@ static void menus(MainWindow &w)
               && tt.contains(QStringLiteral("Crash Reports")) && tt.contains(QStringLiteral("This Computer")) && tt.contains(QStringLiteral("System Information")),
           QStringLiteral("Help > Troubleshooting and Development holds the five commands"), tt.join(QStringLiteral(" | ")));
     const int helpEntries = texts(help).size();
-    check(helpEntries <= 13, QStringLiteral("Help has %1 entries (18 before)").arg(helpEntries));
+    // 0.104.0 (item 235): Uninstall... at the end on Linux and Windows
+#ifdef Q_OS_ANDROID
+    const int helpMost = 13;
+#else
+    const int helpMost = 14;
+#endif
+    check(helpEntries <= helpMost, QStringLiteral("Help has %1 entries (18 before)").arg(helpEntries));
     for (const char *k : {"installPackage", "docLink", "objectLink", "hyperlink", "addonManager", "updateCheckAuto", "updateCheckNow", "pluginFolder",
                           "developerGuide", "crashReports", "thisComputer", "systemInfo", "installFonts", "fontFolder", "noSplit", "integrate"})
         check(w.findChild<QAction *>(QLatin1String(k)) != nullptr, QStringLiteral("the action's object name stays: %1").arg(QLatin1String(k)));

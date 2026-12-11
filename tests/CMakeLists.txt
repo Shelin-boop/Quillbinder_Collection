@@ -741,10 +741,11 @@ target_link_libraries(qb_v0102a_tests PRIVATE qbui Qt6::Test)
 # to 212; xvfb-run -a ./qb_v0103a_tests /tmp/shots)
 add_executable(qb_v0103a_tests v0103a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0103a_tests PRIVATE qbui Qt6::Test)
-# 0.104.0: the functions and fixes of rc4 without a suite of their own (items 228, 230, 231, 233 to 236, U2; xvfb-run -a
+# 0.104.0: the functions and fixes of rc4 without a suite of their own (items 228, 230 to 236, U2; xvfb-run -a
 # ./qb_v0104a_tests /tmp/shots)
 add_executable(qb_v0104a_tests v0104a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0104a_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0104a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 # 0.102.0 (item 199; before: Kokoro, 0.100.0): Read Aloud's small voices Pocket TTS and Phonon: the catalog entries, which model reads
 # (the graphics card, the speed test, the memory, the settings), the controls, the model through a stand-in for libqbvoice, a reading
 # through the Session; with QB_V0100I_REAL_LIB and QB_V0100I_REAL_DIR one sentence of every real voice (xvfb-run -a ./qb_v0100i_tests

@@ -200,6 +200,14 @@ QString startProgram()
 #endif
 }
 
+bool countsAsStart(char **argv)
+{
+    for (int i = 1; argv && argv[i]; ++i)
+        if (qstrcmp(argv[i], "--live-sync-service") == 0)
+            return false;
+    return true;
+}
+
 void confirmStart()
 {
     init();
@@ -415,8 +423,11 @@ static void runCore(const QString &active, QJsonObject &st, char **argv, QString
         *notice = QStringLiteral("Program update %1 could not be started and was switched off.").arg(active);
         return;
     }
-    st.insert(QStringLiteral("attempts"), attempts + 1);
-    writeState(st);
+    // 0.104.0 (item 232): the Live Sync service neither counts nor confirms (launcher::countsAsStart)
+    if (countsAsStart(argv)) {
+        st.insert(QStringLiteral("attempts"), attempts + 1);
+        writeState(st);
+    }
 
     writeQtConf(dir);
 #ifdef Q_OS_WIN

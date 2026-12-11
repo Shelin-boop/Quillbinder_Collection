@@ -140,4 +140,4 @@ syncserver 45
 sticky 90
 v0102a 48
 v0103a 57
-v0104a 30
+v0104a 35

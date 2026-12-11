@@ -9,6 +9,7 @@
 // (229, the crash of the Options window: qb_v0100j_tests; 220, the cores: qb_v0990b_tests; 236's server script: sync_server_tests.py)
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
+#include "core/Launcher.h"
 #include "core/ModelMemory.h"
 #include "core/Paths.h"
 #include "core/Power.h"
@@ -350,6 +351,43 @@ static void bottomRowTests()
 }
 
 // ------------------------------------------------------------------ 234
+// ---------------------------------------------------------------- 232: the Live Sync service starts from the program file
+static QString readSource(const QString &rel)
+{
+    QFile f(QStringLiteral(QB_TEST_SOURCE_DIR "/") + rel);
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+}
+
+static void launcherTests()
+{
+    const QByteArray old = qgetenv("APPIMAGE");
+    qputenv("APPIMAGE", "/tmp/a folder/Quillbinder-x86_64.AppImage");
+    check(launcher::startProgram() == QLatin1String("/tmp/a folder/Quillbinder-x86_64.AppImage"),
+          QStringLiteral("232: from an AppImage, the program file that starts anew is the AppImage itself"), launcher::startProgram());
+    if (old.isEmpty())
+        qunsetenv("APPIMAGE");
+    else
+        qputenv("APPIMAGE", old);
+    for (const QString &rel : {QStringLiteral("src/ui/MainWindowLiveSync.cpp"), QStringLiteral("src/ui/LiveSyncServiceControl.cpp")}) {
+        const QString src = readSource(rel);
+        const qsizetype at = src.indexOf(QLatin1String("--live-sync-service"));
+        const QString around = at < 0 ? QString() : src.mid(qMax<qsizetype>(0, at - 1200), 1400);
+        check(at > 0 && around.contains(QLatin1String("launcher::startProgram()")) && !around.contains(QLatin1String("applicationFilePath")),
+              QStringLiteral("232: %1 starts the service through the program file (launcher::startProgram), on every system").arg(rel));
+    }
+    char p0[] = "quillbinder", svc[] = "--live-sync-service", proj[] = "/tmp/Novel.scriv";
+    char *asService[] = {p0, svc, nullptr};
+    char *plain[] = {p0, nullptr};
+    char *withProject[] = {p0, proj, nullptr};
+    check(!launcher::countsAsStart(asService) && launcher::countsAsStart(plain) && launcher::countsAsStart(withProject)
+              && launcher::countsAsStart(nullptr),
+          QStringLiteral("232: the start of the Live Sync service is no counted start of a program update; a window's start is"));
+    const QString l = readSource(QStringLiteral("src/core/Launcher.cpp"));
+    const qsizetype inc = l.indexOf(QLatin1String("attempts + 1"));
+    check(inc > 0 && l.lastIndexOf(QLatin1String("countsAsStart(argv)"), inc) > l.indexOf(QLatin1String("static void runCore")),
+          QStringLiteral("... and the loader counts a start of an installed update only when countsAsStart says so"));
+}
+
 static void profileTests()
 {
     std::printf("== 234: the built-in profile and older profile files\n");
@@ -419,6 +457,7 @@ int main(int argc, char **argv)
     legalTests();
     bottomRowTests();
     profileTests();
+    launcherTests();
     uninstallTests(home);   // (last: it removes the settings and the data folder of this run)
     std::printf("%d failure(s)\n", failures);
     return failures;

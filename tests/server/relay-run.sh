@@ -100,6 +100,7 @@ check "the relay listens on 80/tcp, 443/tcp and 7842/udp" on \
 check "nothing listens on 9090 (no metrics)" on "test -z \"\$(ss -Hltn 'sport = :9090')\""
 fw=$(on "ufw status verbose")
 check "the firewall is on and closes what comes in by default" test -n "$(echo "$fw" | grep -x 'Status: active')" -a -n "$(echo "$fw" | grep 'Default: deny (incoming)')"
+check "the firewall writes no log (no addresses in the kernel's log)" test -n "$(echo "$fw" | grep -x 'Logging: off')"
 for p in 80/tcp 443/tcp 7842/udp; do
     check "the firewall opens $p for IPv4 and IPv6" test "$(echo "$fw" | grep -cE "^$p( \(v6\))? +ALLOW IN")" = 2
 done
@@ -133,14 +134,14 @@ check "a device that pins another key does not go on (the pin works)" test "${r%
 
 # ---------------------------------------------------------------- the log: no line with an address
 pats=$(on "sed -n 's/^LogFilterPatterns=//p' /etc/systemd/system/$NAME.service")
-check "the service has the log filter (4 patterns)" test "$(echo "$pats" | grep -c .)" = 4
+check "the service has the log filter (6 patterns: addresses and device IDs)" test "$(echo "$pats" | grep -c .)" = 6
 props=""
 while read -r p; do [ -n "$p" ] && props+=" -p 'LogFilterPatterns=$p'"; done <<< "$pats"
-on "systemd-run --quiet --wait --unit qb-log-filter-test --description 'the log filter test' $props /bin/sh -c 'echo \"qbline-A peer 203.0.113.7:443 closed\"; echo \"qbline-B from [2001:db8::7]:51234 failed\"; echo \"qbline-C remote 2001:db8:1:2:3:4:5:6 refused\"; echo \"qbline-D link fe80::1 refused\"; echo \"qbline-E mapped ::ffff:198.51.100.9 refused\"; echo \"qbline-F 2026-12-06T19:00:00.123456Z ERROR iroh_relay::server::http_server: a plain error\"; sleep 2'" > /dev/null 2>&1
+on "systemd-run --quiet --wait --unit qb-log-filter-test --description 'the log filter test' $props /bin/sh -c 'echo \"qbline-A peer 203.0.113.7:443 closed\"; echo \"qbline-B from [2001:db8::7]:51234 failed\"; echo \"qbline-C remote 2001:db8:1:2:3:4:5:6 refused\"; echo \"qbline-D link fe80::1 refused\"; echo \"qbline-E mapped ::ffff:198.51.100.9 refused\"; echo \"qbline-F 2026-12-06T19:00:00.123456Z ERROR iroh_relay::server::http_server: a plain error\"; echo \"qbline-G client 3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29 connected\"; echo \"qbline-H endpoint 3b6a27bcce gone\"; sleep 2'" > /dev/null 2>&1
 sleep 2
 # (only what the unit's own process wrote: "-u" would add systemd's lines about the unit)
-seen=$(on "journalctl --no-pager -o cat _SYSTEMD_UNIT=qb-log-filter-test.service" | grep -o '^qbline-[A-F]' | sort -u | tr '\n' ' ')
-check "the service's log filter keeps a line without an address and drops every line with one" test "$seen" = "qbline-F "
+seen=$(on "journalctl --no-pager -o cat _SYSTEMD_UNIT=qb-log-filter-test.service" | grep -o '^qbline-[A-H]' | sort -u | tr '\n' ' ')
+check "the service's log filter keeps a line without an address and drops every line with one or with a device ID" test "$seen" = "qbline-F "
 [ "$seen" = "qbline-F " ] || echo "      lines in the journal: ${seen:-none}"
 rj=$(on "journalctl --no-pager -o cat -u $NAME")
 check "the relay's own journal holds no IPv4 address after the test's connections" test -z "$(echo "$rj" | grep -E '[0-9]{1,3}(\.[0-9]{1,3}){3}')"

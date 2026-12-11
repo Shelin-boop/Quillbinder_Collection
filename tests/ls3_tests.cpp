@@ -965,6 +965,7 @@ static const AuditEntry kAudit[] = {
     {"src/core/SettingsLayer.cpp", "outside", "settings/options.ini is a device-local class (the project's own program settings are not shared)"},
     {"src/core/Snapshots.cpp", "gated", "index.json and the snapshot texts are written through safesave::writeFile and removed through safesave::removeFile (the gate refuses a follower's folder); a follower's changes are host jobs (RemoteJobs, collab/HostBackup.h)"},
     {"src/core/SyncSafety.cpp", "outside", "the copies kept in settings/conflicts (device-local) and the stamps"},
+    {"src/core/Uninstall.cpp", "outside", "Help > Uninstall (0.104.0): removes the program's own folders (settings, data, caches) and the AppImage; every project, the backups and the emergency copies stay"},
     {"src/core/UpdateCheck.cpp", "outside", "the update file in the data folder"},
     {"src/core/WebArchive.cpp", "outside", "saves a web page into a temporary place; it joins a project through the import (gated)"},
     {"src/core/WorkMarks.cpp", "skipped", "the work marks of the sync-program lock (device-local settings/lock*): replaced by Live Sync's locks while shared"},
