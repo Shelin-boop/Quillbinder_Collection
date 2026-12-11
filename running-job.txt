@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: linux
+job: RC4 0.104.0 rc4 (the Linux run)
+branch: linux/0.104.0
+chat: 2026-12-11 19:37
+started: 2026-12-11 19:45
 paused:
 note:
