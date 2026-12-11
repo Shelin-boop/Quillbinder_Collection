@@ -1,6 +1,7 @@
 #include "ui/LiveSyncPage.h"
 #include "ui/JoinLinks.h"
 #include "core/TestSwitches.h"
+#include "AppInfo.h"
 
 #include "ui/HintLabel.h"
 #include "ui/LiveSyncControl.h"
