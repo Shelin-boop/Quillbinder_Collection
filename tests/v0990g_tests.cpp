@@ -468,11 +468,11 @@ static void shapes(MainWindow &w, Project *p, BinderPanel *binder)
         const QStringList want = {QStringLiteral("Show Toolbar"), QStringLiteral("Main"), QStringLiteral("Themes"), QStringLiteral("Profiles"),
                                   QStringLiteral("Search"), QStringLiteral("Tools"), QStringLiteral("Read Aloud"), QStringLiteral("|"), QStringLiteral("Show Format Bar"),
                                   QStringLiteral("Style and Font"), QStringLiteral("Character and Alignment"), QStringLiteral("Paragraph and Insert"),
-                                  QStringLiteral("|"), QStringLiteral("Icon Bar"), QStringLiteral("Labels"), QStringLiteral("|"),
+                                  QStringLiteral("|"), QStringLiteral("Icon Bar"), QStringLiteral("Labels"), QStringLiteral("Status"), QStringLiteral("|"),
                                   QStringLiteral("Toolbar Size"), QStringLiteral("Handwriting Button"), QStringLiteral("Reset Toolbar Places"), QStringLiteral("|"), QStringLiteral("Customize Toolbars"),
                                   QStringLiteral("Choose Icons for the Icon Bar")};
         const QStringList got = layout(bars);
-        check(got == want, QStringLiteral("View > Toolbars: Show Toolbar with its bars, Show Format Bar with its bars, Icon Bar and Labels, Reset, Customize"),
+        check(got == want, QStringLiteral("View > Toolbars: Show Toolbar with its bars, Show Format Bar with its bars, Icon Bar, Labels and Status (0.103.1), Reset, Customize"),
               got.join(QStringLiteral(" | ")));
         QToolBar *tb = w.findChild<QToolBar *>(QStringLiteral("mainToolbar"));
         if (!tb)

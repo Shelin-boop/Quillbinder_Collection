@@ -118,7 +118,10 @@ static void messageLine(MainWindow &w)
 {
     std::printf("== the message line under the binder and tool interface 1.2 (item 72)\n");
     MessageLine *ml = w.messageLine();
-    check(ml != nullptr && !ml->isVisible(), QStringLiteral("the message line is there and has no height while it is empty"));
+    // 0.103.1 (item 227): while the inspector shows, the message line is the right part of the window's bottom line: one row that
+    // stays (empty when there is nothing to say); with the inspector hidden it is the line under the binder, as before
+    check(ml != nullptr && ml->shownText().isEmpty() && (ml->isInline() ? ml->isVisible() : !ml->isVisible()),
+          QStringLiteral("the message line is there and empty (the bottom line's part: one row that stays; under the binder: no height)"));
     if (!ml)
         return;
     check(toolhost::host().apiVersion() >= 120, QStringLiteral("the program offers tool interface 1.2 or later"),
@@ -140,7 +143,7 @@ static void messageLine(MainWindow &w)
     check(ml->shownText() == QStringLiteral("Third message") && ml->shownMs() == 5000,
           QStringLiteral("a click ends the message; a call with no time takes 5 seconds"), ml->shownText());
     ml->dismiss();
-    check(!ml->isVisible() && ml->shownText().isEmpty(), QStringLiteral("the line is gone when the queue is empty"));
+    check(ml->shownText().isEmpty() && ml->isInline() == ml->isVisible(), QStringLiteral("the line is empty when the queue is empty (under the binder: gone)"));
     // a message with a link stays 10 seconds
     bool clicked = false;
     ml->post(QStringLiteral("With a link."), 0, QStringLiteral("Open"), [&clicked] { clicked = true; }, QStringLiteral("the tip"));

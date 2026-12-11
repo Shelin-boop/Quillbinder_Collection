@@ -314,8 +314,8 @@ MainWindow::MainWindow()
         auto &mm = modelmem::ModelMemory::instance();
         auto show = [this](bool on) {
             // both lines are cleared; the text goes where the writer looks: under the inspector, else under the binder
-            if (messageLine())
-                messageLine()->setStatus(QString());
+            if (m_binder && m_binder->messageLine()) // (0.103.1: messageLine() is the inspector's while it shows)
+                m_binder->messageLine()->setStatus(QString());
             if (m_inspector && m_inspector->messageLine())
                 m_inspector->messageLine()->setStatus(QString());
             if (on && modelLine())
@@ -826,15 +826,23 @@ void MainWindow::showStatusNote(const QString &text, int ms)
         setStanding(QStringLiteral("note"), text);
         return;
     }
-    if (MessageLine *l = statusLine())
-        l->post(text, ms);
-    else if (m_panes[0])
+    if (MessageLine *l = statusLine()) {
+        // the window's newest note shows at once and takes the place of its earlier ones (as in the editor's footer before 0.103.1)
+        for (const QString &t : std::as_const(m_timedNotes))
+            l->withdraw(t);
+        m_timedNotes = {text}; // (clearStatusNote takes it back, as the footer's note was cleared)
+        l->postNow(text, ms);
+    } else if (m_panes[0])
         m_panes[0]->footerStatus()->showNote(text, ms);
 }
 
 void MainWindow::clearStatusNote()
 {
     setStanding(QStringLiteral("note"), QString());
+    if (m_inspector && m_inspector->messageLine())
+        for (const QString &t : std::as_const(m_timedNotes))
+            m_inspector->messageLine()->withdraw(t);
+    m_timedNotes.clear();
     if (m_panes[0])
         m_panes[0]->footerStatus()->clearNote();
     m_footerStanding = false;
@@ -882,16 +890,19 @@ QString MainWindow::statusNote() const
     for (const auto &s : m_standing)
         if (s.first == QLatin1String("note"))
             return s.second;
-    if (MessageLine *l = statusLine(); l && !l->shownText().isEmpty())
-        return l->shownText();
+    if (MessageLine *l = statusLine(); l && !l->shownText().isEmpty() && m_timedNotes.contains(l->shownText()))
+        return l->shownText(); // (the window's own note; the messages of the binder and the tools are not notes)
     return m_panes[0] ? m_panes[0]->footerStatus()->noteText() : QString();
 }
 
 void MainWindow::showStatusNote(const QString &text, int ms, const QString &actionText, std::function<void()> action)
 {
-    if (MessageLine *l = statusLine())
-        l->post(text, ms, actionText, std::move(action));
-    else if (m_panes[0])
+    if (MessageLine *l = statusLine()) {
+        for (const QString &t : std::as_const(m_timedNotes))
+            l->withdraw(t);
+        m_timedNotes = {text};
+        l->postNow(text, ms, actionText, std::move(action));
+    } else if (m_panes[0])
         m_panes[0]->footerStatus()->showNote(text, ms, actionText, std::move(action));
 }
 
@@ -1114,6 +1125,11 @@ MainWindow::~MainWindow()
         toolhost::host().setWindow(nullptr);
     // players inside the window go away after this window's members
     disconnect(&playback::hub(), nullptr, this, nullptr);
+    // 0.103.1 (item 225): Read Aloud's controller (a child, deleted after this body) ends a reading and says so; the inspector hides
+    if (m_readAloud)
+        disconnect(m_readAloud, nullptr, this, nullptr);
+    if (m_inspector)
+        m_inspector->removeEventFilter(this);
 }
 
 void MainWindow::connectPane(EditorPane *p)
@@ -3969,6 +3985,7 @@ bool MainWindow::closeProject()
         m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
     m_project.reset();
     m_hostedOffline = false;
+    clearStatusNote(); // 0.103.1 (item 227): the notes of the project (a copy's read-only note) go with it
     live.reset(); // (after the project, which points at its follower)
     crash::setSessionProject(QString());
     crash::note(QStringLiteral("project closed"));

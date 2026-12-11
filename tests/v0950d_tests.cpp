@@ -172,10 +172,11 @@ int main(int argc, char **argv)
         QToolBar *lb = w.labelBar();
         check(pb && lb && pb->objectName() == QLatin1String("profilesBar") && lb->objectName() == QLatin1String("labelsBar"),
               QStringLiteral("the Profiles and Labels toolbars exist"));
-        check(!pb->isVisible() && !lb->isVisible(), QStringLiteral("both are off at first"));
+        // 0.103.1 (item 227): Labels and the new Status toolbar take the place of the inspector's Label and Status boxes: they show at first
+        check(!pb->isVisible() && lb->isVisible(), QStringLiteral("Profiles is off at first, Labels on (0.103.1)"));
         QAction *showP = w.findChild<QAction *>(QStringLiteral("showBarProfiles"));
         QAction *showL = w.findChild<QAction *>(QStringLiteral("showBarLabels"));
-        check(showP && showL && !showP->isChecked() && !showL->isChecked(), QStringLiteral("their switches in View > Toolbars say so"));
+        check(showP && showL && !showP->isChecked() && showL->isChecked(), QStringLiteral("their switches in View > Toolbars say so"));
         QMenu *bars = subMenu(topMenu(w, QStringLiteral("View")), QStringLiteral("Toolbars"));
         QStringList tt = titles(bars);
         check(tt.contains(QStringLiteral("Profiles")) && tt.contains(QStringLiteral("Labels")), QStringLiteral("View > Toolbars lists them"), tt.join(QLatin1Char('|')));

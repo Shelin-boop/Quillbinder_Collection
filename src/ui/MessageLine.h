@@ -37,6 +37,11 @@ public:
     // small window (a message that is not cut off ends with the click, as before).
     bool isCutOff() const;
     void clearAll();
+    // 0.103.1: a timed message taken back (waiting or shown), e.g. the window's own note that clearStatusNote ends
+    void withdraw(const QString &text);
+    // 0.103.1 (item 227): shown at once (the window's own notes: the newest is the one that counts); a message shown just now goes
+    // back to the front of the queue and comes again after it
+    void postNow(const QString &text, int ms = 0, const QString &linkText = QString(), std::function<void()> linkAction = nullptr);
     // 0.99.0: a standing text ("Model change in progress") shown while no message is: no timer, ended by setStatus("").
     void setStatus(const QString &text);
     QString statusText() const { return standing(QStringLiteral("status")); }
@@ -64,6 +69,7 @@ private:
     };
     void showNext();
     void setShown(const QString &text);
+    Msg m_current; // the message shown now (for postNow)
     QLabel *m_label, *m_link;
     QTimer *m_timer;
     QQueue<Msg> m_queue;

@@ -140,6 +140,7 @@ int main(int argc, char **argv)
             s.remove(QStringLiteral("toolbars/paraButtons0604"));
         s.remove(QStringLiteral("toolbars/split0910"));
         s.remove(QStringLiteral("toolbars/hidden"));
+        s.setValue(QStringLiteral("toolbars/declutter1031"), true); // (0.103.1's own change of the bars is checked in v061)
         for (toolbars::Bar b : toolbars::allBars())
             s.remove(QLatin1String("toolbars/bar-") + toolbars::barKey(b));
         s.sync();

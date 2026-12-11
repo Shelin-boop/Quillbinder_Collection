@@ -595,6 +595,7 @@ private:
     // 0.103.1 (item 222): the project was opened as a plain project although this device hosts it (Live Sync was off); when Live Sync
     // starts it is closed first and opened again as a follower of the service (m_reopenAfterStart)
     bool m_hostedOffline = false;
+    QStringList m_timedNotes; // (0.103.1) the window's own timed notes in the bottom line, which clearStatusNote takes back
     QString m_reopenAfterStart;
     QPointer<QObject> m_liveSyncService; // the in-process service this window belongs to (a program has one; the tests have several)
     collab::Service *liveSyncService() const;

@@ -23,6 +23,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <functional>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -185,6 +186,29 @@ static int child(const QString &code)
         settle(100);
     }
 
+    // (for those who translate the texts: QB_V0950G_MENUS=<folder> writes every menu place of this language there, each line the
+    // places' object names, a tab, and their texts)
+    if (const QString dumpDir = qEnvironmentVariable("QB_V0950G_MENUS"); !dumpDir.isEmpty()) {
+        QFile f(dumpDir + QStringLiteral("/menus-%1.txt").arg(code));
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            std::function<void(const QList<QAction *> &, const QStringList &, const QStringList &, int)> walk;
+            walk = [&](const QList<QAction *> &level, const QStringList &names, const QStringList &texts, int depth) {
+                for (QAction *a : level) {
+                    if (a->isSeparator() || a->text().isEmpty())
+                        continue;
+                    const QString name = a->objectName().isEmpty() ? (a->menu() ? a->menu()->objectName() : QString()) : a->objectName();
+                    const QStringList n2 = names + QStringList{name.isEmpty() ? QStringLiteral("?") + menuText(a->text()) : name};
+                    const QStringList t2 = texts + QStringList{menuText(a->text())};
+                    f.write((n2.join(QLatin1Char('>')) + QLatin1Char('\t') + t2.join(QStringLiteral(" > ")) + QLatin1Char('\n')).toUtf8());
+                    if (a->menu() && depth < 4) {
+                        emit a->menu()->aboutToShow();
+                        walk(a->menu()->actions(), n2, t2, depth + 1);
+                    }
+                }
+            };
+            walk(w.menuBar()->actions(), {}, {}, 0);
+        }
+    }
     // the welcome project in this language
     w.openWelcomeProject(false);
     settle(1500);

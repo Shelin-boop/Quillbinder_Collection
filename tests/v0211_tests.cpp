@@ -625,13 +625,14 @@ static void partsChecks()
 
     // the tab row and the bottom row go with the inspector
     QToolButton *tabButton = f.insp->findChild<QToolButton *>(QStringLiteral("inspectorMindMapButton"));
-    auto *labelBox = findVisible<QComboBox>(f.insp, [](QComboBox *b) { return b->objectName() != QLatin1String("inspectorZoom") && b->itemText(0).startsWith(QLatin1String("No ")); });
+    // (0.103.1, item 227: the bottom row holds the message line and the zoom; Label and Status are toolbars of the window)
+    auto *labelBox = f.insp->findChild<QLabel *>(QStringLiteral("inspectorZoomTitle"));
     const double tabFont = tabButton ? tabButton->font().pointSizeF() : 0, labelFont = labelBox ? labelBox->font().pointSizeF() : 0;
     if (tabButton)
         wheel(tabButton, 2);
     check(tabButton && labelBox && qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspector)), 1.2) && tabButton->font().pointSizeF() > tabFont * 1.15
               && labelBox->font().pointSizeF() > labelFont * 1.15,
-          QStringLiteral("over the tab buttons: they and the label / status row grow with the inspector (before: they stayed)"),
+          QStringLiteral("over the tab buttons: they and the bottom row grow with the inspector (before: they stayed)"),
           QStringLiteral("%1 -> %2, %3 -> %4").arg(tabFont).arg(tabButton ? tabButton->font().pointSizeF() : 0).arg(labelFont).arg(labelBox ? labelBox->font().pointSizeF() : 0));
     // after the dots on the tabs changed (underline): still not grown twice
     info(QStringLiteral("tab font after zoom: %1").arg(tabButton->font().pointSizeF()));

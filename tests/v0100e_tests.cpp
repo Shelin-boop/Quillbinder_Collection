@@ -192,22 +192,22 @@ static void fullMessages(MainWindow &w)
               QStringLiteral("the save state shrunk to a mark opens with its text and its explanation"));
         closeDialogs();
     }
-    // the same inside the program's window
+    // the same inside the program's window: 0.103.1 (item 227) the note stands at the right of the bottom line (the inspector's foot),
+    // cut off with "..." in one line; a click opens the whole text
     {
         w.showStatusNote(longText, 0);
         settle(150);
-        FooterStatus *fs = w.editorPane(0)->footerStatus();
-        const QString cut = fs->cutText();
-        check(fs->noteText() == longText, QStringLiteral("the program's footer holds the note"));
-        if (!cut.isEmpty()) {
-            QTest::mouseClick(fs, Qt::LeftButton);
+        MessageLine *line = w.statusLine();
+        check(line && line->shownStanding() == longText && line->isInline(), QStringLiteral("the bottom line holds the program's note"));
+        if (line && line->isCutOff()) {
+            QTest::mouseClick(line, Qt::LeftButton);
             settle(150);
             check(openDialog() != nullptr && openDialog()->text() == longText, QStringLiteral("... and a click on it opens the window (cut off here)"));
         } else {
-            check(true, QStringLiteral("... (the footer is wide enough here: nothing is cut off)"));
+            check(line != nullptr, QStringLiteral("... (the line is wide enough here: nothing is cut off)"));
         }
         closeDialogs();
-        w.showStatusNote(QString(), 0);
+        w.clearStatusNote();
     }
     // the message line under the binder
     {

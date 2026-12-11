@@ -79,6 +79,7 @@ void MessageLine::showNext()
         return;
     }
     const Msg m = m_queue.dequeue();
+    m_current = m;
     m_text = m.text;
     m_action = m.action;
     m_shownMs = m.ms;
@@ -162,6 +163,32 @@ void MessageLine::dismiss()
     m_timer->stop();
     m_text.clear();
     showNext();
+}
+
+void MessageLine::postNow(const QString &text, int ms, const QString &linkText, std::function<void()> linkAction)
+{
+    if (text.isEmpty())
+        return;
+    if (!m_text.isEmpty())
+        m_queue.prepend(m_current);
+    Msg m;
+    m.text = text;
+    m.linkText = linkText;
+    m.action = std::move(linkAction);
+    m.ms = ms > 0 ? ms : (linkText.isEmpty() ? 5000 : 10000);
+    m_queue.prepend(m);
+    m_timer->stop();
+    m_text.clear();
+    showNext();
+}
+
+void MessageLine::withdraw(const QString &text)
+{
+    for (int i = int(m_queue.size()) - 1; i >= 0; --i)
+        if (m_queue.at(i).text == text)
+            m_queue.removeAt(i);
+    if (!text.isEmpty() && m_text == text)
+        dismiss();
 }
 
 void MessageLine::clearAll()

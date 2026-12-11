@@ -156,6 +156,12 @@ static void bottomLineChecks(MainWindow &w)
         check(box->currentIndex() == 0, QStringLiteral("... and shows a status set elsewhere"));
     }
     if (MessageLine *line = w.statusLine()) {
+        line->clearAll(); // (the message of Reset Toolbar Places above)
+        w.showMessage(QStringLiteral("A message shown first."), 3000);
+        w.showStatusNote(QStringLiteral("A short note."), 3000);
+        check(line->shownText() == QLatin1String("A short note.") && line->waiting() == 1,
+              QStringLiteral("the window's newest note shows at once; the message shown before comes again after it"), line->shownText());
+        line->clearAll();
         w.showStatusNote(QStringLiteral("A short note."), 3000);
         w.showMessage(QStringLiteral("A message of the binder."), 3000);
         check(line->shownText() == QLatin1String("A short note.") && line->waiting() == 1,
@@ -166,6 +172,13 @@ static void bottomLineChecks(MainWindow &w)
               QStringLiteral("a note without a time stands there until it is cleared"));
         w.clearStatusNote();
         check(line->shownStanding().isEmpty(), QStringLiteral("... and goes when it is cleared"));
+        // (walk of 0.103.1: the README picture showed the welcome project's 15-second note after clearStatusNote)
+        w.showMessage(QStringLiteral("A message that stays."), 4000);
+        w.showStatusNote(QStringLiteral("A timed note of the window."), 15000);
+        w.clearStatusNote();
+        check(line->shownText() == QLatin1String("A message that stays.") && line->waiting() == 0,
+              QStringLiteral("clearStatusNote takes back the window's own timed note, and no other message"), line->shownText());
+        line->clearAll();
     } else {
         check(false, QStringLiteral("(the inspector shows: the bottom line's message part)"));
     }
