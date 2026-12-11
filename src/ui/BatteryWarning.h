@@ -5,10 +5,10 @@
 // computer is plugged in again: core/Power.h) and Continue. Computers without a battery never see it; Android shows none (there the
 // mode is on by itself on battery).
 // Object names: batteryWarning, batterySaving, batteryContinue.
+#include <QMessageBox>
 #include <QObject>
 #include <QPointer>
 
-class QMessageBox;
 class QWidget;
 
 namespace qb {
