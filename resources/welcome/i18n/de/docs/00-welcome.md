@@ -1,6 +1,6 @@
 Dieses kleine Projekt zeigt, was {{APP}} kann und was Sie von anderen Schreibprogrammen vielleicht nicht kennen. Jede Seite im Ordner **Funktionstour** dauert ein bis zwei Minuten: lesen, ausprobieren, was dort steht, und dann mit der nächsten weitermachen.
 Nichts, was Sie hier tun, berührt Ihre eigenen Projekte. Löschen Sie dieses Projekt, wann immer Sie möchten; mit **Hilfe > Willkommensprojekt** erzeugen Sie eine frische Kopie.
-Wo die Einstellungen sind: **Hilfe > Schnellstart-Anleitung**. Jede Funktion im Einzelnen: **Hilfe > Benutzerhandbuch** (**F1**).
+Wo die Einstellungen sind: **Hilfe > Schnellstartanleitung**. Jede Funktion im Einzelnen: **Hilfe > Benutzerhandbuch** (**F1**).
 Ein Klick auf einen Titel öffnet die Seite. Ein Klick auf einen Ordner im Binder zeigt seine Seiten als Karten.
 
 **Das Fenster**
