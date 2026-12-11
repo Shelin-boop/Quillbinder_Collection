@@ -6,6 +6,10 @@
 #include "ui/Ask.h"
 #include "ui/LinkOpen.h"
 #include "ui/MainWindow.h"
+#include "ui/BatteryWarning.h"
+#include <cstdlib>
+#include "ui/UninstallDialog.h"
+#include "core/Uninstall.h"
 #include "ui/ReadAloudController.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/ProjectCryptoUi.h"
@@ -325,6 +329,8 @@ MainWindow::MainWindow()
         show(mm.changeActive());
         mm.startWatching();   // the idle timer and the system's low-memory signal (once)
     }
+    // 0.104.0 (item 233): the warning when an AI function works on battery (ui/BatteryWarning.h; the source: core/Power.h)
+    m_batteryWarning = new BatteryWarning(this);
     createActions();
     createExtraActions();
     createToolActions();
@@ -2274,6 +2280,12 @@ void MainWindow::createActions()
             &QAction::triggered, this, &MainWindow::showAddonManager);
     connect(act(QStringLiteral("about"), tr("A&bout %1").arg(QLatin1String(QB_APP_NAME)), QStringLiteral("help-about")),
             &QAction::triggered, this, [this] { showAbout(); });
+#ifndef Q_OS_ANDROID
+    // 0.104.0 (item 235): removes the program and everything it put on this computer; the projects and the backups stay
+    connect(act(QStringLiteral("uninstall"), tr("U&ninstall…"), QStringLiteral("edit-delete")),
+            &QAction::triggered, this, [this] { uninstallProgram(); });
+    a[QStringLiteral("uninstall")]->setToolTip(tr("Removes the program, its settings, add-ons and models; your projects and backups stay"));
+#endif
     connect(act(QStringLiteral("systemInfo"), tr("&System Information"), QStringLiteral("dialog-information")),
             &QAction::triggered, this, [this] {
                 SystemInfoDialog dlg(m_project.get(), this);
@@ -5848,6 +5860,25 @@ bool MainWindow::autoQuitDue() const
     return s.autoQuit && !m_closing && m_lastInput.isValid()
            && m_lastInput.secsTo(QDateTime::currentDateTime()) >= qint64(qMax(1, s.autoQuitMinutes)) * 60
            && !QApplication::activeModalWidget();
+}
+
+// 0.104.0 (item 235): Help > Uninstall (ui/UninstallDialog.h, core/Uninstall.h)
+void MainWindow::uninstallProgram()
+{
+    const uninstall::Plan plan = uninstall::plan(uninstallui::keptPlaces(this));
+    UninstallDialog dlg(plan, uninstallui::hasKeys(), this);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    const bool exitAfter = !QB_TEST_ENV_SET("QB_TEST_UNINSTALL_NO_EXIT");
+    QStringList failed;
+    if (uninstallui::run(this, plan, exitAfter, &failed) || failed.isEmpty())
+        return;   // (everything went: the program ended; or the project was not closed: nothing was removed)
+    QMessageBox::warning(this, tr("Uninstall %1").arg(QLatin1String(QB_APP_NAME)),
+                         tr("These could not be removed; delete them by hand:\n%1").arg(failed.join(QLatin1Char('\n'))));
+    if (exitAfter) {
+        std::fflush(nullptr);
+        std::_Exit(1);   // (the rest is gone: nothing may be written again)
+    }
 }
 
 } // namespace qb

@@ -173,6 +173,8 @@ public:
 signals:
     void changeActiveChanged(bool on);
     void modelsChanged();
+    // 0.104.0 (item 233): a loaded model was used (an AI function works: the battery warning listens)
+    void used(const QString &id);
     // 0.100.0 (STF4b): an unload in the registry's work thread is done (freed: the model went; false: it was in use and stays)
     void unloadFinished(const QString &id, bool freed);
     void refused(const QString &reason);

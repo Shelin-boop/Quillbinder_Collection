@@ -53,6 +53,7 @@ struct Format;
 class BarDock;
 class BinderPanel;
 class MessageLine;
+class BatteryWarning;
 class UpdateChecker;
 class StylesPanel;
 class FormatFindWindow;
@@ -178,6 +179,7 @@ public:
     // project; false when it was shown before (or QB_NO_WELCOME is set).
     bool openWelcomeOnFirstStart();
     void showAbout();
+    void uninstallProgram();   // 0.104.0 (item 235): Help > Uninstall
     // Help > About at the tab "AI models", at a part of it (an add-on's "Details..." link calls it by name: Q_INVOKABLE)
     Q_INVOKABLE void showAboutPart(const QString &part);
     void showPlaceholders();
@@ -339,6 +341,7 @@ public:
     void showMessage(const QString &text, int ms = 0, const QString &linkText = QString(), std::function<void()> action = nullptr,
                      const QString &tip = QString());
     MessageLine *messageLine() const;
+    BatteryWarning *batteryWarning() const { return m_batteryWarning; }   // 0.104.0 (item 233)
     // 0.99.0: the line for "Model change in progress" and a refused model: the one under the inspector while it is shown,
     // else the one under the binder
     MessageLine *modelLine() const;
@@ -415,6 +418,7 @@ public:
     QMenu *createPopupMenu() override;
 
 private:
+    BatteryWarning *m_batteryWarning = nullptr;   // 0.104.0 (item 233)
     QAction *barItem(const QString &id) const;
     // Entry with a short text for a submenu ("Files…" under Import); acts as the command itself.
     QAction *menuAlias(QMenu *menu, const QString &key, const QString &text);

@@ -238,8 +238,12 @@
         <translation>Das Zertifikat des Sync-Servers (%1) ist für seinen Namen nicht gültig. Fügen Sie seinen Servercode ein, der den Schlüssel-Fingerabdruck enthält.</translation>
     </message>
     <message>
-        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
-        <translation>Der offizielle Verbindungsserver (%1) ist noch nicht für alle offen. Bis dahin nutzen Sie einen eigenen Sync-Server.</translation>
+        <source>The official connecting server (%1) turned this device away. Try again later, or use a sync server of your own.</source>
+        <translation>Der offizielle Verbindungsserver (%1) hat dieses Gerät abgewiesen. Versuchen Sie es später erneut oder verwenden Sie einen eigenen Sync-Server.</translation>
+    </message>
+    <message>
+        <source>Legal Notice</source>
+        <translation>Rechtlicher Hinweis</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -6999,6 +7003,41 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     </message>
 </context>
 <context>
+    <name>qb::BatteryWarning</name>
+    <message>
+        <source>Energy-saving mode: the AI functions use the smallest models and no graphics card until the computer is plugged in again.</source>
+        <translation>Energiesparmodus: Die KI-Funktionen verwenden die kleinsten Modelle und keine Grafikkarte, bis der Computer wieder angeschlossen ist.</translation>
+    </message>
+    <message>
+        <source>The computer is plugged in again: the energy-saving mode ended.</source>
+        <translation>Der Computer ist wieder angeschlossen: Der Energiesparmodus wurde beendet.</translation>
+    </message>
+    <message>
+        <source>On Battery</source>
+        <translation>Im Akkubetrieb</translation>
+    </message>
+    <message>
+        <source>The computer was unplugged while an AI function is in use.</source>
+        <translation>Der Computer wurde vom Netz getrennt, während eine KI-Funktion verwendet wird.</translation>
+    </message>
+    <message>
+        <source>An AI function started while the computer runs on battery.</source>
+        <translation>Eine KI-Funktion wurde gestartet, während der Computer im Akkubetrieb läuft.</translation>
+    </message>
+    <message>
+        <source>The AI functions (Read Aloud, Speech Transcription, Translation Helper, Handwriting) use a lot of power, and the battery may run down quickly. The energy-saving mode uses the smallest models and no graphics card until the computer is plugged in again; what runs now goes on as it is.</source>
+        <translation>Die KI-Funktionen (Vorlesen, Sprach-Transkription, Übersetzungshilfe, Handschrift) brauchen viel Strom, und der Akku kann schnell leer werden. Der Energiesparmodus verwendet die kleinsten Modelle und keine Grafikkarte, bis der Computer wieder angeschlossen ist; was gerade läuft, wird unverändert fortgesetzt.</translation>
+    </message>
+    <message>
+        <source>Energy-Saving Mode</source>
+        <translation>Energiesparmodus</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Weiter</translation>
+    </message>
+</context>
+<context>
     <name>qb::BinderModel</name>
     <message numerus="yes">
         <source>%Ln word(s)</source>
@@ -10541,18 +10580,6 @@ Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweite
         <translation>Zoom</translation>
     </message>
     <message>
-        <source>Size of the text of this part of the inspector (also Ctrl + mouse wheel over it). Parts with a zoom of their own: synopsis and notes, bookmark lists and the bookmarked text, snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab.</source>
-        <translation>Größe des Textes in diesem Bereich des Inspektors (auch Strg + Mausrad darüber). Bereiche mit eigenem Zoom: Synopse und Notizen, Lesezeichenlisten und der Text des Lesezeichens, Momentaufnahmenliste und -text, Objektliste und -blatt. Rechtsklick: ein Zoom für die übrigen Reiter oder einer pro Reiter.</translation>
-    </message>
-    <message>
-        <source>Zoom Each Tab Separately</source>
-        <translation>Zoom für jeden Reiter getrennt</translation>
-    </message>
-    <message>
-        <source>Reset Zoom</source>
-        <translation>Zoom zurücksetzen</translation>
-    </message>
-    <message>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
@@ -12580,6 +12607,10 @@ Die Versionen 0.70.0 bis 0.90.4 haben sie dort abgelegt. In den Sicherungsordner
         <translation>&amp;Erweiterungsverwaltung…</translation>
     </message>
     <message>
+        <source>Removes the program, its settings, add-ons and models; your projects and backups stay</source>
+        <translation>Entfernt das Programm, seine Einstellungen, Erweiterungen und Modelle; Ihre Projekte und Sicherungen bleiben erhalten</translation>
+    </message>
+    <message>
         <source>If it is on a drive that is not connected, connect the drive and try again. File &gt; New Project &gt; Recent Projects can look for it elsewhere or take it off the list.</source>
         <translation>Wenn es sich auf einem nicht verbundenen Laufwerk befindet, verbinden Sie das Laufwerk und versuchen Sie es erneut. Unter Datei &gt; Neues Projekt &gt; Zuletzt verwendete Projekte können Sie anderswo danach suchen oder es aus der Liste entfernen.</translation>
     </message>
@@ -12601,6 +12632,16 @@ Es wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei nicht �
             <numerusform>Momentaufnahme von %Ln Dokument angelegt.</numerusform>
             <numerusform>Momentaufnahmen von %Ln Dokumenten angelegt.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>%1 deinstallieren</translation>
+    </message>
+    <message>
+        <source>These could not be removed; delete them by hand:
+%1</source>
+        <translation>Diese konnten nicht entfernt werden; löschen Sie sie von Hand:
+%1</translation>
     </message>
     <message>
         <source>Program, versions and computer at a glance, to copy into a problem report</source>
@@ -12888,6 +12929,10 @@ Der Inhalt wird leer angezeigt und kann nicht bearbeitet werden, damit die Datei
     <message>
         <source>notes</source>
         <translation>Notizen</translation>
+    </message>
+    <message>
+        <source>U&amp;ninstall…</source>
+        <translation>De&amp;installieren…</translation>
     </message>
     <message>
         <source>text</source>
@@ -18500,6 +18545,14 @@ Fortfahren?</translation>
         <translation>Ein Modell, das nicht verwendet wird, wird nach dieser Zeit entladen.</translation>
     </message>
     <message>
+        <source>Energy-saving mode: the smallest models and no graphics card</source>
+        <translation>Energiesparmodus: die kleinsten Modelle und keine Grafikkarte</translation>
+    </message>
+    <message>
+        <source>For work on battery: Read Aloud reads with its small voice, and every AI function uses the processor. The mode ends by itself when the computer is plugged in again, and it is off at every start. On battery the program offers it when an AI function starts.</source>
+        <translation>Für die Arbeit im Akkubetrieb: Vorlesen liest mit seiner kleinen Stimme, und jede KI-Funktion verwendet den Prozessor. Der Modus endet von selbst, wenn der Computer wieder angeschlossen wird, und ist bei jedem Start aus. Im Akkubetrieb bietet das Programm ihn an, wenn eine KI-Funktion startet.</translation>
+    </message>
+    <message>
         <source>Scratch Pad</source>
         <translation>Notizblock</translation>
     </message>
@@ -23470,6 +23523,59 @@ Strg+Klick zum Öffnen</translation>
     </message>
 </context>
 <context>
+    <name>qb::UninstallDialog</name>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>%1 deinstallieren</translation>
+    </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in the key store, the caches and crash reports, the entry in the application menu and the file types it registered, and last the program file itself.</source>
+        <translation>Dadurch werden %1 und alles entfernt, was es auf diesem Computer angelegt hat: seine Einstellungen und Profile, Ihre eigenen Designs, Layouts und Vorlagen, die Erweiterungen und eingebauten Teile, die KI-Modelle und -Engines, die Wörterbücher, die Handschriftdaten, die Daten von Live Sync und seine Geheimnisse im Schlüsselspeicher, die Zwischenspeicher und Absturzberichte, der Eintrag im Anwendungsmenü und die von ihm registrierten Dateitypen und zuletzt die Programmdatei selbst.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Stays:&lt;/b&gt; every project (also the welcome project and the working copies of Scrivener projects), the backups, the emergency copies of texts, the fonts you added with Format &gt; Font, and what the system keeps of its own (its list of recent files, its log, crash dumps).</source>
+        <translation>&lt;b&gt;Bleibt erhalten:&lt;/b&gt; jedes Projekt (auch das Willkommensprojekt und die Arbeitskopien von Scrivener-Projekten), die Sicherungen, die Notfallkopien von Texten, die Schriften, die Sie mit Format &gt; Schrift hinzugefügt haben, und was das System selbst aufbewahrt (seine Liste zuletzt geöffneter Dateien, sein Protokoll, Absturzdumps).</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program file:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Die Programmdatei:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>The program folder itself stays: delete it after the program has ended.</source>
+        <translation>Der Programmordner selbst bleibt erhalten: Löschen Sie ihn, nachdem das Programm beendet wurde.</translation>
+    </message>
+    <message>
+        <source>Save Keys...</source>
+        <translation>Schlüssel speichern...</translation>
+    </message>
+    <message>
+        <source>I have a copy of my keys, or I do not need them</source>
+        <translation>Ich habe eine Kopie meiner Schlüssel, oder ich brauche sie nicht</translation>
+    </message>
+    <message>
+        <source>Your encryption keys are on this computer, and they are removed too. Without a copy of them, encrypted projects and encrypted backups cannot be opened any more. Save them first into a folder that is not on this computer only (a USB stick, for example).</source>
+        <translation>Ihre Verschlüsselungsschlüssel liegen auf diesem Computer und werden ebenfalls entfernt. Ohne eine Kopie davon lassen sich verschlüsselte Projekte und verschlüsselte Sicherungen nicht mehr öffnen. Speichern Sie sie zuerst in einem Ordner, der sich nicht nur auf diesem Computer befindet (zum Beispiel auf einem USB-Stick).</translation>
+    </message>
+    <message>
+        <source>Uninstall</source>
+        <translation>Deinstallieren</translation>
+    </message>
+    <message>
+        <source>Save Keys Into</source>
+        <translation>Schlüssel speichern in</translation>
+    </message>
+    <message>
+        <source>The keys could not be saved:
+%1</source>
+        <translation>Die Schlüssel konnten nicht gespeichert werden:
+%1</translation>
+    </message>
+    <message>
+        <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
+        <translation>Ihre Schlüssel wurden in %1 gespeichert. Bewahren Sie diesen Ordner sicher auf.</translation>
+    </message>
+</context>
+<context>
     <name>qb::UpdateChecker</name>
     <message>
         <source>%1 (the copy kept at the last update) could not be removed.</source>
@@ -24209,6 +24315,10 @@ Es wird höchstens einmal am Tag eine kleine Datei abgerufen, und Sie erfahren, 
     <message>
         <source>Processor (CPU)</source>
         <translation>Prozessor (CPU)</translation>
+    </message>
+    <message>
+        <source>Energy-saving mode: the processor is used.</source>
+        <translation>Energiesparmodus: Der Prozessor wird verwendet.</translation>
     </message>
     <message>
         <source>The graphics card &quot;%1&quot; was not found; the processor is used.</source>
@@ -26417,6 +26527,14 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Der öffentliche Server des Quillbinder-Projekts (%1): Er braucht weder Code noch Geheimnis. Er hilft Ihren Geräten nur, sich zu finden; sie verbinden sich erst nach einer Einladung, und er überträgt nie Projektdaten.</translation>
     </message>
     <message>
+        <source>Legal Notice...</source>
+        <translation>Rechtlicher Hinweis...</translation>
+    </message>
+    <message>
+        <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
+        <translation>Was das Projekt zu seinem öffentlichen Verbindungsserver sagt: was er tut, was er speichert (nichts) und wer für Server verantwortlich ist, die andere betreiben.</translation>
+    </message>
+    <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
         <translation>Online zu sein verbindet niemanden: Laden Sie das andere Gerät über die Schaltfläche „Live Sync“ unter dem Binder ein.</translation>
     </message>
@@ -27343,6 +27461,10 @@ Zustand: %3</translation>
     <message>
         <source>Qwen3-TTS</source>
         <translation>Qwen3-TTS</translation>
+    </message>
+    <message>
+        <source>%1 reads because the energy-saving mode is on.</source>
+        <translation>%1 liest vor, weil der Energiesparmodus eingeschaltet ist.</translation>
     </message>
     <message>
         <source>The voice model is still busy with an earlier text. Choose another voice model, or start Quillbinder again.</source>
@@ -28845,13 +28967,6 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
         <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
-    </message>
-</context>
-<context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync läuft nicht.</translation>
     </message>
 </context>
 </TS>

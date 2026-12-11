@@ -219,6 +219,39 @@ const QStringList &SpellChecker::programWords()
 
 QStringList SpellChecker::availableLanguages() const
 {
+    return installedDictionaries();
+}
+
+QString SpellChecker::firstStartLanguage(const QString &programLanguage, const QString &systemLocale, const QStringList &installed)
+{
+    const QString lang = programLanguage.section(QLatin1Char('_'), 0, 0).toLower();
+    if (lang.isEmpty())
+        return QStringLiteral("en_US");
+    // the system's own variant when it is of the program's language
+    if (systemLocale.startsWith(lang + QLatin1Char('_')) && installed.contains(systemLocale))
+        return systemLocale;
+    // English outside the United States: British spelling when it is there (as Windows did since W3)
+    if (lang == QLatin1String("en") && systemLocale.startsWith(QLatin1String("en_")) && systemLocale != QLatin1String("en_US")
+        && installed.contains(QStringLiteral("en_GB")))
+        return QStringLiteral("en_GB");
+    static const QHash<QString, QString> main = {
+        {QStringLiteral("en"), QStringLiteral("en_US")}, {QStringLiteral("de"), QStringLiteral("de_DE")},
+        {QStringLiteral("es"), QStringLiteral("es_ES")}, {QStringLiteral("fr"), QStringLiteral("fr_FR")},
+        {QStringLiteral("pt"), QStringLiteral("pt_PT")}, {QStringLiteral("it"), QStringLiteral("it_IT")},
+        {QStringLiteral("ru"), QStringLiteral("ru_RU")}, {QStringLiteral("id"), QStringLiteral("id_ID")},
+        {QStringLiteral("tr"), QStringLiteral("tr_TR")}, {QStringLiteral("pl"), QStringLiteral("pl_PL")},
+        {QStringLiteral("nl"), QStringLiteral("nl_NL")}};
+    const QString m = main.value(lang);
+    if (!m.isEmpty() && installed.contains(m))
+        return m;
+    for (const QString &d : installed)
+        if (d == lang || d.startsWith(lang + QLatin1Char('_')))
+            return d;
+    return QStringLiteral("en_US");
+}
+
+QStringList SpellChecker::installedDictionaries()
+{
     QStringList out;
     for (const QString &d : dictionaryDirs()) {
         for (const QString &f : QDir(d).entryList({QStringLiteral("*.dic")}, QDir::Files)) {

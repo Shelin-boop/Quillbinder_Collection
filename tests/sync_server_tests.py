@@ -94,8 +94,9 @@ need = {
         ["bytes_per_second = 16384", "max_burst_bytes = 262144", "accept_conn_limit = 5.0", "accept_conn_burst = 20"],
     "the systems: Debian 13, Ubuntu 24.04 and 26.04, systemd 253 or newer, x86_64 and aarch64":
         ['"debian 13"|"ubuntu 24.04"|"ubuntu 26.04"', '-ge 253', "x86_64) ARCH=x86_64", "aarch64|arm64) ARCH=aarch64"],
-    "the firewall: 80/tcp, 443/tcp, 7842/udp and SSH, everything else closed":
-        ["ufw allow 80/tcp", "ufw allow 443/tcp", 'ufw allow "$QUIC_PORT/udp"', "QUIC_PORT=7842", "ufw default deny incoming", "IPV6=yes"],
+    "the firewall: 80/tcp, 443/tcp, 7842/udp and SSH, everything else closed, no firewall log (0.104.0)":
+        ["ufw allow 80/tcp", "ufw allow 443/tcp", 'ufw allow "$QUIC_PORT/udp"', "QUIC_PORT=7842", "ufw default deny incoming", "IPV6=yes",
+         "ufw logging off"],
     "the log: errors only, the filter for addresses": ["RUST_LOG=error", "LogFilterPatterns=$p"],
     "the service's own user and its sandbox":
         ["SVC_USER=qbrelay", "NoNewPrivileges=yes", "ProtectSystem=strict", "AmbientCapabilities=CAP_NET_BIND_SERVICE",
@@ -134,8 +135,8 @@ check("the README says what the server never does: no project data, no addresses
 # ---------------------------------------------------------------- the log filter's patterns
 m = re.search(r"\nLOG_FILTERS=\(\n((?:    '[^'\n]*'\n)+)\)", SCRIPT)
 pats = re.findall(r"'([^']*)'", m.group(1)) if m else []
-check("the script has four log filter patterns, each one that drops (~), without backslashes or spaces",
-      len(pats) == 4 and all(p.startswith("~") and "\\" not in p and " " not in p and "%" not in p for p in pats), pats)
+check("the script has six log filter patterns, each one that drops (~), without backslashes or spaces",
+      len(pats) == 6 and all(p.startswith("~") and "\\" not in p and " " not in p and "%" not in p for p in pats), pats)
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     rx = [re.compile(p[1:]) for p in pats]
@@ -150,6 +151,13 @@ miss = [l for l in dropped if not any(r.search(l) for r in rx)]
 over = [l for l in kept if any(r.search(l) for r in rx)]
 check("the log filter drops every line with an IPv4 or IPv6 address (%d kinds)" % len(dropped), not miss, miss)
 check("... and keeps error lines without one (times, the program's names, numbers)", not over, over)
+# 0.104.0 (item 236): a device's ID, as iroh writes it (64 lowercase hexadecimal digits, or the first 10 in short)
+ids = ["relay: client 5e1f0c2a9b7d43e8a1c06f9e2b4d8a7c3e5f1a2b4c6d8e0f1a3b5c7d9e1f2a3b gone",
+       "ERROR iroh_relay::server::clients: endpoint=5e1f0c2a9b connection lost",
+       "PublicKey(0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9) refused"]
+miss_ids = [l for l in ids if not any(r.search(l) for r in rx)]
+check("the log filter also drops every line with a device's ID, whole or short (%d kinds; 0.104.0)" % len(ids), not miss_ids and not over,
+      (miss_ids, over))
 
 # ---------------------------------------------------------------- the download page's card
 spec = importlib.util.spec_from_file_location("download_page", os.path.join(ROOT, "tools", "download-page.py"))
@@ -180,6 +188,13 @@ try:
           and 'href="%s/blob/v1.0.1/packaging/server/README.md"' % home in page, r.stderr[-300:])
     check("... below the three systems (outside the part the page's script reorders)",
           page.find('id="sync-server"') > page.find('<div id="systems">') and page.find('id="sync-server"') > page.find("  </div>\n"))
+    en = open(os.path.join(ROOT, "resources", "legal", "connecting-server-notice.en.md"), encoding="utf-8").read()
+    de = open(os.path.join(ROOT, "resources", "legal", "connecting-server-notice.de.md"), encoding="utf-8").read()
+    check("... and the connecting server's Legal Notice below it, in English and German, the program's own texts (0.104.0, item 236)",
+          'id="legal-notice"' in page and page.find('id="legal-notice"') > page.find('id="sync-server"')
+          and '<details lang="en">' in page and '<details lang="de">' in page
+          and "The server stores none of this data" in en and "The server stores none of this data" in page
+          and "Der Server speichert keine dieser Daten" in de and "Der Server speichert keine dieser Daten" in page)
     os.remove(os.path.join(names, arch))
     r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "download-page.py"), names, "v1.0.1", os.path.join(site, "out2")],
                        capture_output=True, text=True)

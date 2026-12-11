@@ -16,6 +16,11 @@ public:
     bool setLanguage(const QString &lang);
     QString language() const { return m_language; }
     QStringList availableLanguages() const;
+    // the dictionaries on this computer ("de_DE", "en_US" ...), without loading one
+    static QStringList installedDictionaries();
+    // 0.104.0 (item 228): the spelling language of a first start: the program's language ("de") when a dictionary for it is
+    // installed (the system's variant first, "de_AT", then the main one, "de_DE", then any "de_..."), else en_US as before
+    static QString firstStartLanguage(const QString &programLanguage, const QString &systemLocale, const QStringList &installed);
     bool isCorrect(const QString &word);
     QStringList suggestions(const QString &word);
     void addToPersonal(const QString &word);

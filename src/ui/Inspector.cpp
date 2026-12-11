@@ -64,6 +64,20 @@
 
 namespace qb {
 
+// 0.104.0 (item 230): the bottom row takes the window's colors with every role set on its own. A copy of the application's
+// palette alone sets none of them as its own, so the row went on taking the inspector's strips (a theme with strips of
+// another color, Shelin's Dark Theme among them, showed the right part of the bottom line in that color).
+static void setWindowColors(QWidget *w)
+{
+    const QPalette app = QApplication::palette();
+    QPalette p = w->palette();
+    for (int g = 0; g < QPalette::NColorGroups; ++g)
+        for (int r = 0; r < QPalette::NColorRoles; ++r)
+            p.setColor(QPalette::ColorGroup(g), QPalette::ColorRole(r), app.color(QPalette::ColorGroup(g), QPalette::ColorRole(r)));
+    w->setPalette(p);
+    w->setAutoFillBackground(true);
+}
+
 static QToolButton *smallButton(QWidget *parent, const QString &icon, const QString &tip)
 {
     auto *b = new QToolButton(parent);
@@ -192,51 +206,12 @@ Inspector::Inspector(QWidget *parent) : QWidget(parent)
     m_messages->setObjectName(QStringLiteral("inspectorMessageLine"));
     m_messages->setInline(true);
     bl->addWidget(m_messages, 1);
-    // the inspector's own zoom (0.21): also Ctrl + mouse wheel anywhere over it;
-    // since 0.21.1 the zoom of the part with the keyboard (or zoomed last)
-    auto *zoomTitle = new QLabel(tr("Zoom"), bottom);
-    zoomTitle->setObjectName(QStringLiteral("inspectorZoomTitle"));
-    m_zoomTitle = zoomTitle;
+    // 0.104.0 (item 231): no Zoom list in the bottom line any more: the inspector zooms as every other part of the window does,
+    // Ctrl + mouse wheel over a part (zoom::, the keys below), and View > Zoom Inspector Tabs Separately says whether Metadata and
+    // Comments keep one each. (The list and its title were added at 0.21 and 0.21.1.)
     m_bottomRow = bottom;
-    m_zoomBox = new QComboBox(bottom);
-    m_zoomBox->setObjectName(QStringLiteral("inspectorZoom"));
-    m_zoomBox->setToolTip(tr("Size of the text of this part of the inspector (also Ctrl + mouse wheel over it). "
-                             "Parts with a zoom of their own: synopsis and notes, bookmark lists and the bookmarked text, "
-                             "snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab."));
-    m_zoomBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-    m_zoomBox->setContextMenuPolicy(Qt::CustomContextMenu);
-    bl->addWidget(zoomTitle);
-    bl->addWidget(m_zoomBox);
     lay->addWidget(bottom);
-    bottom->setPalette(QApplication::palette());
-    bottom->setAutoFillBackground(true);
-    connect(m_zoomBox, qOverload<int>(&QComboBox::activated), this, [this](int i) {
-        const double f = m_zoomBox->itemData(i).toInt() / 100.0;
-        const QString key = currentZoomKey();
-        if (key == QLatin1String("board")) {
-            if (m_mindMap->view())
-                m_mindMap->view()->setZoom(f);
-            return;
-        }
-        zoom::setFactor(key, f);
-    });
-    connect(m_zoomBox, &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
-        QMenu menu;
-        QAction *per = menu.addAction(tr("Zoom Each Tab Separately"));
-        per->setCheckable(true);
-        per->setChecked(zoom::perTab());
-        connect(per, &QAction::toggled, this, [](bool on) { zoom::setPerTab(on); });
-        menu.addAction(tr("Reset Zoom"), this, [this] {
-            const QString key = currentZoomKey();
-            if (key == QLatin1String("board")) {
-                if (m_mindMap->view())
-                    m_mindMap->view()->setZoom(zoom::defaultFactor(QLatin1String(zoom::kMindMap)));
-                return;
-            }
-            zoom::reset(key);
-        });
-        menu.exec(m_zoomBox->mapToGlobal(pos));
-    });
+    setWindowColors(bottom);
     connect(&zoom::notifier(), &zoom::Notifier::changed, this, [this](const QString &key, double) {
         if (key == QLatin1String(zoom::kInspNotes))
             applyNotesZoom();
@@ -2340,10 +2315,8 @@ void Inspector::applyTheme()
     p.setColor(QPalette::Disabled, QPalette::Text, off);
     setPalette(p);
     // 0.103.1 (item 227): the bottom line in the window's own colors, as the binder's and the editor's foot (one color along it)
-    if (m_bottomRow) {
-        m_bottomRow->setPalette(QApplication::palette());
-        m_bottomRow->setAutoFillBackground(true);
-    }
+    if (m_bottomRow)
+        setWindowColors(m_bottomRow);
     theme::styleView(m_synopsis, theme::Role::SynopsisPaper, theme::Role::SynopsisText, theme::FontRole::Synopsis);
     theme::styleView(m_notes, theme::Role::NotesPaper, theme::Role::NotesText);
     applyLabelTint();

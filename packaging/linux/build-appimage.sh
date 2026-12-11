@@ -70,11 +70,25 @@ fi
 python3 -I "$ROOT/tools/gen-resources.py" > /dev/null
 
 # ---------------------------------------------------------------- build
-cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DQB_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=/usr -DQB_QT_DIR="$QB_QT_DIR"
+# 0.104.0 (item 229): line tables and function names (-g1) and a build id in the program and its plugins, so that a crash report of
+# a release can be read; the debug information is kept apart ($BUILD/debug: the release run stores it, it is never in a download)
+# and the files in the AppImage are stripped as before, with a link to it (.gnu_debuglink)
+cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DQB_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=/usr -DQB_QT_DIR="$QB_QT_DIR" \
+    -DCMAKE_C_FLAGS=-g1 -DCMAKE_CXX_FLAGS=-g1 -DCMAKE_EXE_LINKER_FLAGS=-Wl,--build-id -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--build-id \
+    -DCMAKE_MODULE_LINKER_FLAGS=-Wl,--build-id
 cmake --build "$BUILD" -j"$(nproc)"
 rm -rf "$APPDIR"
 DESTDIR="$APPDIR" cmake --install "$BUILD"
-strip "$APPDIR/usr/bin/$APP_ID" "$APPDIR"/usr/lib/"$APP_ID"/plugins/*.so 2>/dev/null || true
+DEBUG_DIR=$BUILD/debug
+rm -rf "$DEBUG_DIR"
+mkdir -p "$DEBUG_DIR"
+for f in "$APPDIR/usr/bin/$APP_ID" "$APPDIR"/usr/lib/"$APP_ID"/plugins/*.so; do
+    [ -f "$f" ] || continue
+    d="$DEBUG_DIR/$(basename "$f").debug"
+    objcopy --only-keep-debug "$f" "$d"
+    strip "$f"
+    (cd "$DEBUG_DIR" && objcopy --add-gnu-debuglink="$(basename "$d")" "$f")
+done
 
 # ---------------------------------------------------------------- Qt and libraries
 export PATH="$TOOLS:$PATH"

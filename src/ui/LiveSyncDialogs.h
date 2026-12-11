@@ -241,6 +241,12 @@ QString wanRelaySentence(int code, const QString &server);
 // the help window's text when no direct connection could be made: what this device knows (only what iroh reports: the
 // server's state, its own addresses, whether one is a public IPv4 or IPv6 address) and the steps for the rest. HTML.
 QString wanHelpText(const WanInfo &info, const QString &device);
+
+// 0.104.0 (item 236): the Legal Notice of the project's public connecting server, in English or, when the program's language is
+// German ("de"), in German (resources/legal); shown by Legal Notice... beside "QB official connecting server" (a window of its own,
+// object names legalNoticeDialog, legalNoticeText).
+QString connectingServerNotice(const QString &language);
+void showConnectingServerNotice(QWidget *parent);
 // "No Direct Connection": the help window (one; it does not block); `device` names the device no direct path was found to
 // ("" when the writer opens it from the options)
 class WanHelpDialog : public QDialog

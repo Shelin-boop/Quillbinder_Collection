@@ -236,8 +236,12 @@
         <translation>Sertifikat server sinkronisasi (%1) tidak valid untuk namanya. Tempel kode servernya, yang berisi sidik jari kunci.</translation>
     </message>
     <message>
-        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
-        <translation>Server penghubung resmi (%1) belum terbuka untuk semua orang. Sampai saat itu, pakai server sinkronisasi milik Anda sendiri.</translation>
+        <source>The official connecting server (%1) turned this device away. Try again later, or use a sync server of your own.</source>
+        <translation>Server penghubung resmi (%1) menolak perangkat ini. Coba lagi nanti, atau pakai server sinkronisasi milik Anda sendiri.</translation>
+    </message>
+    <message>
+        <source>Legal Notice</source>
+        <translation>Pemberitahuan Hukum</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -6974,6 +6978,41 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
     </message>
 </context>
 <context>
+    <name>qb::BatteryWarning</name>
+    <message>
+        <source>Energy-saving mode: the AI functions use the smallest models and no graphics card until the computer is plugged in again.</source>
+        <translation>Mode hemat energi: fungsi AI memakai model terkecil dan tanpa kartu grafis sampai komputer dicolokkan lagi.</translation>
+    </message>
+    <message>
+        <source>The computer is plugged in again: the energy-saving mode ended.</source>
+        <translation>Komputer dicolokkan lagi: mode hemat energi berakhir.</translation>
+    </message>
+    <message>
+        <source>On Battery</source>
+        <translation>Memakai Baterai</translation>
+    </message>
+    <message>
+        <source>The computer was unplugged while an AI function is in use.</source>
+        <translation>Komputer dicabut dari listrik saat sebuah fungsi AI sedang dipakai.</translation>
+    </message>
+    <message>
+        <source>An AI function started while the computer runs on battery.</source>
+        <translation>Sebuah fungsi AI dimulai saat komputer berjalan dengan baterai.</translation>
+    </message>
+    <message>
+        <source>The AI functions (Read Aloud, Speech Transcription, Translation Helper, Handwriting) use a lot of power, and the battery may run down quickly. The energy-saving mode uses the smallest models and no graphics card until the computer is plugged in again; what runs now goes on as it is.</source>
+        <translation>Fungsi AI (Baca Nyaring, Transkripsi Ucapan, Asisten Terjemahan, Tulisan Tangan) memakai banyak daya, dan baterai bisa cepat habis. Mode hemat energi memakai model terkecil dan tanpa kartu grafis sampai komputer dicolokkan lagi; yang sedang berjalan sekarang tetap berlanjut apa adanya.</translation>
+    </message>
+    <message>
+        <source>Energy-Saving Mode</source>
+        <translation>Mode Hemat Energi</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Lanjutkan</translation>
+    </message>
+</context>
+<context>
     <name>qb::BinderModel</name>
     <message numerus="yes">
         <source>%Ln word(s)</source>
@@ -10469,18 +10508,6 @@ Program tetap dijalankan. Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Peng
         <translation>Zoom</translation>
     </message>
     <message>
-        <source>Size of the text of this part of the inspector (also Ctrl + mouse wheel over it). Parts with a zoom of their own: synopsis and notes, bookmark lists and the bookmarked text, snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab.</source>
-        <translation>Ukuran teks bagian inspektor ini (juga Ctrl + roda mouse di atasnya). Bagian dengan zoom sendiri: sinopsis dan catatan, daftar penanda dan teks yang ditandai, daftar dan teks snapshot, daftar dan lembar objek. Klik kanan: satu zoom untuk tab lain atau satu per tab.</translation>
-    </message>
-    <message>
-        <source>Zoom Each Tab Separately</source>
-        <translation>Zoom Setiap Tab Secara Terpisah</translation>
-    </message>
-    <message>
-        <source>Reset Zoom</source>
-        <translation>Atur Ulang Zoom</translation>
-    </message>
-    <message>
         <source>Title</source>
         <translation>Judul</translation>
     </message>
@@ -12055,6 +12082,10 @@ Pintasan yang Anda atur sendiri tidak berubah.</translation>
         <translation>K&amp;osongkan Tempat Sampah…</translation>
     </message>
     <message>
+        <source>U&amp;ninstall…</source>
+        <translation>&amp;Copot Pemasangan…</translation>
+    </message>
+    <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Studio menulis untuk teks panjang: binder, papan gabus, outliner, teks gabungan, snapshot, peta pikiran, objek, dan kompilasi.&lt;/p&gt;&lt;p&gt;Dibangun dengan Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Kredit&lt;/b&gt;&lt;br&gt;Pengembang Utama: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Lisensi&lt;/b&gt;&lt;br&gt;%1 adalah perangkat lunak bebas di bawah GNU General Public License, versi 3 atau versi yang lebih baru: siapa pun boleh memakai, menyalin, mengubah, dan meneruskannya, selama salinan dan perubahan tetap berada di bawah lisensi yang sama dan disertai kode sumbernya. Versi sebelum 0.100.0 berada di bawah Apache License 2.0. Teks lisensi dan berkas NOTICE, yang menyebutkan proyek dan sumbernya, adalah entri pertama dari &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt;. Tanpa garansi.&lt;/p&gt;&lt;p&gt;Program ini memakai bagian dari proyek lain, masing-masing di bawah lisensinya sendiri; &lt;b&gt;Lisensi Pihak Ketiga…&lt;/b&gt; di bawah (juga ada di menu Bantuan) mendaftarkannya beserta teks lengkapnya:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, build milik The Qt Company sendiri untuk Windows, di bawah GNU LGPL versi 3. Pustakanya adalah berkas Qt6*.dll terpisah dan folder plugin di samping program; masing-masing dapat diganti dengan build lain dari versi yang sama.&lt;/li&gt;&lt;li&gt;Hunspell (ejaan, dipakai di bawah Mozilla Public License 1.1) dan zlib, tertanam di dalam program.&lt;/li&gt;&lt;li&gt;Kamus ejaan untuk bahasa Inggris dan Jerman dari LibreOffice, tanpa perubahan: kamus Jerman di bawah GNU GPL versi 2 atau 3, Inggris Britania di bawah GNU LGPL, Inggris Amerika di bawah lisensi SCOWL.&lt;/li&gt;&lt;li&gt;Berkas runtime Visual C++ dari Microsoft, diteruskan tanpa perubahan sesuai ketentuan Microsoft untuk kode yang dapat didistribusikan ulang.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Pengaya untuk audio dan video membawa Qt Multimedia (GNU LGPL versi 3). Pengaya &quot;Extra Video and Audio Formats&quot; juga membawa pustaka FFmpeg seperti yang dibangun oleh The Qt Company untuk Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), berlisensi GNU LGPL 2.1 atau yang lebih baru dan dapat diganti sebagai berkas DLL terpisah; catatannya menyebutkan versi dan cara pembuatannya. Perlu tidaknya lisensi paten untuk memutar sebagian formatnya bergantung pada negara.&lt;/p&gt;&lt;p&gt;Kode sumber bagian-bagian ini, sebagaimana dipakai, ada di rilis &quot;Third-party source code&quot; milik %4.&lt;/p&gt;&lt;p&gt;Scrivener dan Scapple adalah produk Literature &amp;amp; Latte. %1 adalah program independen, tidak dibuat oleh atau berhubungan dengan Literature &amp;amp; Latte; program ini membaca dan menulis format berkas mereka agar proyek Anda dapat berpindah antarprogram.&lt;/p&gt;</translation>
     </message>
@@ -12551,6 +12582,10 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
         <translation>Pengelola Pen&amp;gaya…</translation>
     </message>
     <message>
+        <source>Removes the program, its settings, add-ons and models; your projects and backups stay</source>
+        <translation>Menghapus program beserta pengaturan, pengaya, dan modelnya; proyek dan cadangan Anda tetap ada</translation>
+    </message>
+    <message>
         <source>Program, versions and computer at a glance, to copy into a problem report</source>
         <translation>Program, versi, dan komputer sekilas, untuk disalin ke laporan masalah</translation>
     </message>
@@ -12669,6 +12704,16 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
     <message>
         <source>&amp;Close All Quick Reference Panels</source>
         <translation>&amp;Tutup Semua Panel Referensi Cepat</translation>
+    </message>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>Hapus Instalasi %1</translation>
+    </message>
+    <message>
+        <source>These could not be removed; delete them by hand:
+%1</source>
+        <translation>Yang berikut tidak dapat dihapus; hapus secara manual:
+%1</translation>
     </message>
     <message>
         <source>Handwriting</source>
@@ -18430,6 +18475,14 @@ Lanjutkan?</translation>
         <translation>Model yang tidak dipakai dibuang dari memori setelah waktu ini.</translation>
     </message>
     <message>
+        <source>Energy-saving mode: the smallest models and no graphics card</source>
+        <translation>Mode hemat energi: model terkecil dan tanpa kartu grafis</translation>
+    </message>
+    <message>
+        <source>For work on battery: Read Aloud reads with its small voice, and every AI function uses the processor. The mode ends by itself when the computer is plugged in again, and it is off at every start. On battery the program offers it when an AI function starts.</source>
+        <translation>Untuk bekerja dengan baterai: Baca Nyaring membaca dengan suara kecilnya, dan setiap fungsi AI memakai prosesor. Mode ini berakhir dengan sendirinya saat komputer dicolokkan lagi, dan selalu mati setiap kali program dimulai. Saat memakai baterai, program menawarkannya ketika sebuah fungsi AI dimulai.</translation>
+    </message>
+    <message>
         <source>%1 of %2 models are downloaded.</source>
         <translation>%1 dari %2 model telah diunduh.</translation>
     </message>
@@ -23351,6 +23404,59 @@ Ctrl+klik untuk membuka</translation>
     </message>
 </context>
 <context>
+    <name>qb::UninstallDialog</name>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>Hapus Instalasi %1</translation>
+    </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in the key store, the caches and crash reports, the entry in the application menu and the file types it registered, and last the program file itself.</source>
+        <translation>Ini menghapus %1 dan semua yang ditaruhnya di komputer ini: pengaturan dan profilnya, tema, tata letak, dan templat buatan Anda sendiri, pengaya dan bagian bawaan, model dan mesin AI, kamus, data tulisan tangan, data Live Sync dan rahasianya di key store, cache dan laporan crash, entri di menu aplikasi dan jenis berkas yang didaftarkannya, dan terakhir berkas program itu sendiri.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Stays:&lt;/b&gt; every project (also the welcome project and the working copies of Scrivener projects), the backups, the emergency copies of texts, the fonts you added with Format &gt; Font, and what the system keeps of its own (its list of recent files, its log, crash dumps).</source>
+        <translation>&lt;b&gt;Tetap ada:&lt;/b&gt; setiap proyek (juga proyek selamat datang dan salinan kerja proyek Scrivener), cadangan, salinan darurat teks, font yang Anda tambahkan lewat Format &gt; Font, dan yang disimpan sistem sendiri (daftar berkas terbarunya, lognya, crash dump).</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program file:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Berkas program:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>The program folder itself stays: delete it after the program has ended.</source>
+        <translation>Folder program itu sendiri tetap ada: hapus setelah program berakhir.</translation>
+    </message>
+    <message>
+        <source>Save Keys...</source>
+        <translation>Simpan Kunci...</translation>
+    </message>
+    <message>
+        <source>I have a copy of my keys, or I do not need them</source>
+        <translation>Saya punya salinan kunci saya, atau saya tidak memerlukannya</translation>
+    </message>
+    <message>
+        <source>Your encryption keys are on this computer, and they are removed too. Without a copy of them, encrypted projects and encrypted backups cannot be opened any more. Save them first into a folder that is not on this computer only (a USB stick, for example).</source>
+        <translation>Kunci enkripsi Anda ada di komputer ini, dan ikut dihapus. Tanpa salinannya, proyek terenkripsi dan cadangan terenkripsi tidak dapat dibuka lagi. Simpan dulu ke folder yang tidak hanya ada di komputer ini (misalnya flash disk USB).</translation>
+    </message>
+    <message>
+        <source>Uninstall</source>
+        <translation>Hapus Instalasi</translation>
+    </message>
+    <message>
+        <source>Save Keys Into</source>
+        <translation>Simpan Kunci ke</translation>
+    </message>
+    <message>
+        <source>The keys could not be saved:
+%1</source>
+        <translation>Kunci tidak dapat disimpan:
+%1</translation>
+    </message>
+    <message>
+        <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
+        <translation>Kunci Anda disimpan ke %1. Simpan folder itu di tempat yang aman.</translation>
+    </message>
+</context>
+<context>
     <name>qb::UpdateChecker</name>
     <message>
         <source>%1 (the copy kept at the last update) could not be removed.</source>
@@ -24076,6 +24182,10 @@ Atau unduh versi terbaru dari halaman proyek.</translation>
     <message>
         <source>Processor (CPU)</source>
         <translation>Prosesor (CPU)</translation>
+    </message>
+    <message>
+        <source>Energy-saving mode: the processor is used.</source>
+        <translation>Mode hemat energi: prosesor yang dipakai.</translation>
     </message>
     <message>
         <source>The graphics card &quot;%1&quot; was not found; the processor is used.</source>
@@ -26278,6 +26388,14 @@ Berkas ini tidak dibuka dari sini. Jika Anda memercayainya, buka sendiri dari pe
         <translation>Server publik proyek Quillbinder (%1): tidak memerlukan kode maupun rahasia. Server ini hanya membantu perangkat Anda saling menemukan; perangkat terhubung hanya setelah ada undangan, dan server tidak pernah membawa data proyek.</translation>
     </message>
     <message>
+        <source>Legal Notice...</source>
+        <translation>Pemberitahuan Hukum...</translation>
+    </message>
+    <message>
+        <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
+        <translation>Apa yang dinyatakan proyek tentang server penghubung publiknya: apa fungsinya, apa yang disimpannya (tidak ada), dan siapa yang bertanggung jawab atas server yang dijalankan pihak lain.</translation>
+    </message>
+    <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
         <translation>Online saja tidak menghubungkan siapa pun: undang perangkat lain dari tombol Live Sync di bawah binder.</translation>
     </message>
@@ -27222,6 +27340,10 @@ Keadaan: %3</translation>
     <message>
         <source>The small voice is not installed.</source>
         <translation>Suara kecil belum terpasang.</translation>
+    </message>
+    <message>
+        <source>%1 reads because the energy-saving mode is on.</source>
+        <translation>%1 membaca karena mode hemat energi menyala.</translation>
     </message>
     <message>
         <source>%1 reads because you chose it.</source>
@@ -28706,13 +28828,6 @@ Keadaan: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Transkripsi uji tidak dapat dimulai di tablet ini (layanannya tidak berjalan).</translation>
-    </message>
-</context>
-<context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync tidak berjalan.</translation>
     </message>
 </context>
 </TS>

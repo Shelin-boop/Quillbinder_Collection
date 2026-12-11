@@ -1,13 +1,12 @@
 {
   "id": "ai-engine",
   "name": "AI Engine",
-  "version": "1.2",
+  "version": "1.3",
   "description": "The engine of the AI functions that run on this computer: speech recognition, reading aloud and changing the speed of speech. It is installed from the settings page of a function that needs it (Read Aloud, Speech Transcription) and loaded only while such a function is used. It holds no models: they are downloaded on those pages. Nothing is sent anywhere.",
   "author": "Quillbinder",
   "minApp": "0.100.0",
   "whatsNew": [
-    "Read Aloud with Qwen3-TTS works several times faster and needs less memory; a reading or a speed test that is stopped ends at once",
-    "Read Aloud has one model (Qwen3-TTS) and more settings: Pocket TTS and llama.cpp's libraries left the package; the interface is version 3 (temperature, pitch)"
+    "Read Aloud with Qwen3-TTS uses as many processor cores as the setting in File > Options > General > AI Models says (before: always half of them)"
   ],
   "details": [
     "ggml with its compute modules for every processor generation and, where the package has it, Vulkan for NVIDIA, AMD and Intel graphics cards; the processor is the fallback.",

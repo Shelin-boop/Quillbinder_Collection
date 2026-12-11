@@ -1,4 +1,5 @@
 #include "core/AiEngine.h"
+#include "core/Power.h"
 
 #include "core/Addons.h"
 #include "core/VoiceEngine.h"
@@ -185,6 +186,12 @@ Device pickDevice(const QList<Device> &devices, const QString &choice, qint64 by
     cpu.name = QCoreApplication::translate("qb::ai", "Processor (CPU)");
     if (!devices.isEmpty() && !devices.first().gpu)
         cpu = devices.first();
+    // 0.104.0 (item 233): the energy-saving mode uses no graphics card, whatever the choice (Read Aloud, Speech Transcription)
+    if (power::savingActive()) {
+        if (why && choice != QLatin1String("cpu"))
+            *why = QCoreApplication::translate("qb::ai", "Energy-saving mode: the processor is used.");
+        return cpu;
+    }
     if (choice.startsWith(QLatin1String("gpu:"))) {
         for (const Device &d : devices)
             if (d.gpu && d.where() == choice)
@@ -606,7 +613,8 @@ bool Model::load(const ModelFiles &files, const QString &deviceChoice, QString *
         if (had.model == files.model && had.extra == files.extra && had.kind == files.kind) {
             // 0.103.0 (item 215): it stays only when it is where the writer wants it now; until 0.102.0 it stayed on its device
             QMutexLocker g(&m_infoLock);
-            if (m_choice == deviceChoice || m_device.choice() == deviceChoice) {
+            // (0.104.0, item 233: a model on a graphics card is loaded again on the processor once the energy-saving mode is on)
+            if ((m_choice == deviceChoice || m_device.choice() == deviceChoice) && !(m_device.gpu && power::savingActive())) {
                 m_choice = deviceChoice;
                 return true;
             }

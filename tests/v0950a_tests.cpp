@@ -281,13 +281,17 @@ static void bookmarkZoom(const QString &dir)
             shot(w, QStringLiteral("93-three-zooms"));
     }
     zoom::setPerTab(false);
-    // the zoom list names the part zoomed last
+    // 0.104.0 (item 231): the inspector has no zoom list any more; the wheel over the project list still zooms that list alone
+    const double projectBefore = zoom::factor(QLatin1String(zoom::kInspProjectBookmarks));
+    const double ownBefore = zoom::factor(QLatin1String(zoom::kInspBookmarks));
     wheel(insp->projectBookmarkList()->viewport(), 1);
     QLabel *title = nullptr;
     for (QLabel *l : insp->findChildren<QLabel *>())
         if (l->text().startsWith(QLatin1String("Zoom:")))
             title = l;
-    check(title && title->text().contains(QLatin1String("Project")), QStringLiteral("the zoom list says which part it zooms: the project list"),
+    check(!title && zoom::factor(QLatin1String(zoom::kInspProjectBookmarks)) > projectBefore
+              && qFuzzyCompare(zoom::factor(QLatin1String(zoom::kInspBookmarks)), ownBefore),
+          QStringLiteral("no zoom list in the inspector (0.104.0); the wheel over the project list zooms that list alone"),
           title ? title->text() : QString());
     w->closeProject();
     delete w;

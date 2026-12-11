@@ -238,8 +238,12 @@
         <translation>Il certificato del server di sincronizzazione (%1) non è valido per il suo nome. Incolla il suo codice del server, che contiene l&apos;impronta della chiave.</translation>
     </message>
     <message>
-        <source>The official connecting server (%1) is not open to everyone yet. Until then use a sync server of your own.</source>
-        <translation>Il server di connessione ufficiale (%1) non è ancora aperto a tutti. Fino ad allora usa un server di sincronizzazione tuo.</translation>
+        <source>The official connecting server (%1) turned this device away. Try again later, or use a sync server of your own.</source>
+        <translation>Il server di connessione ufficiale (%1) ha respinto questo dispositivo. Riprova più tardi, oppure usa un server di sincronizzazione tuo.</translation>
+    </message>
+    <message>
+        <source>Legal Notice</source>
+        <translation>Note legali</translation>
     </message>
     <message>
         <source>The sync server (%1) refused this device: no secret is set. Paste the server code its install script printed.</source>
@@ -6999,6 +7003,41 @@ Non possono essere scaricati di nuovo se li hai creati tu.</translation>
     </message>
 </context>
 <context>
+    <name>qb::BatteryWarning</name>
+    <message>
+        <source>Energy-saving mode: the AI functions use the smallest models and no graphics card until the computer is plugged in again.</source>
+        <translation>Modalità di risparmio energetico: le funzioni IA usano i modelli più piccoli e nessuna scheda grafica finché il computer non viene collegato di nuovo all&apos;alimentazione.</translation>
+    </message>
+    <message>
+        <source>The computer is plugged in again: the energy-saving mode ended.</source>
+        <translation>Il computer è di nuovo collegato all&apos;alimentazione: la modalità di risparmio energetico è terminata.</translation>
+    </message>
+    <message>
+        <source>On Battery</source>
+        <translation>A batteria</translation>
+    </message>
+    <message>
+        <source>The computer was unplugged while an AI function is in use.</source>
+        <translation>Il computer è stato scollegato mentre è in uso una funzione IA.</translation>
+    </message>
+    <message>
+        <source>An AI function started while the computer runs on battery.</source>
+        <translation>Una funzione IA si è avviata mentre il computer funziona a batteria.</translation>
+    </message>
+    <message>
+        <source>The AI functions (Read Aloud, Speech Transcription, Translation Helper, Handwriting) use a lot of power, and the battery may run down quickly. The energy-saving mode uses the smallest models and no graphics card until the computer is plugged in again; what runs now goes on as it is.</source>
+        <translation>Le funzioni IA (Lettura ad alta voce, Trascrizione vocale, Assistente di traduzione, Scrittura a mano) consumano molta energia e la batteria può scaricarsi in fretta. La modalità di risparmio energetico usa i modelli più piccoli e nessuna scheda grafica finché il computer non viene collegato di nuovo all&apos;alimentazione; ciò che è in esecuzione ora prosegue com&apos;è.</translation>
+    </message>
+    <message>
+        <source>Energy-Saving Mode</source>
+        <translation>Modalità di risparmio energetico</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continua</translation>
+    </message>
+</context>
+<context>
     <name>qb::BinderModel</name>
     <message numerus="yes">
         <source>%Ln word(s)</source>
@@ -10513,18 +10552,6 @@ Il programma si avvia comunque. Aiuto &gt; Componenti aggiuntivi e aggiornamenti
         <translation>Zoom</translation>
     </message>
     <message>
-        <source>Size of the text of this part of the inspector (also Ctrl + mouse wheel over it). Parts with a zoom of their own: synopsis and notes, bookmark lists and the bookmarked text, snapshot list and text, object list and sheet. Right-click: one zoom for the other tabs or one per tab.</source>
-        <translation>Dimensione del testo di questa parte dell&apos;ispettore (anche Ctrl + rotellina del mouse su di essa). Parti con uno zoom proprio: sinossi e note, elenchi di segnalibri e testo con segnalibri, elenco e testo delle istantanee, elenco e scheda degli oggetti. Clic destro: uno zoom per le altre schede oppure uno per scheda.</translation>
-    </message>
-    <message>
-        <source>Zoom Each Tab Separately</source>
-        <translation>Zoom separato per ogni scheda</translation>
-    </message>
-    <message>
-        <source>Reset Zoom</source>
-        <translation>Ripristina zoom</translation>
-    </message>
-    <message>
         <source>Title</source>
         <translation>Titolo</translation>
     </message>
@@ -12100,6 +12127,10 @@ Le scorciatoie impostate da te restano come sono.</translation>
         <translation>&amp;Svuota cestino…</translation>
     </message>
     <message>
+        <source>U&amp;ninstall…</source>
+        <translation>Disins&amp;talla…</translation>
+    </message>
+    <message>
         <source>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;A writing studio for long texts: binder, corkboard, outliner, combined text, snapshots, mind maps, objects and compile.&lt;/p&gt;&lt;p&gt;Built with Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Credits&lt;/b&gt;&lt;br&gt;Main Developer: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;License&lt;/b&gt;&lt;br&gt;%1 is free software under the GNU General Public License, version 3 or any later version: anyone may use, copy, change and pass it on, as long as copies and changes stay under the same license and come with their source code. Versions before 0.100.0 were under the Apache License 2.0. The license text and the NOTICE file, which names the project and its source, are the first entry of &lt;b&gt;Third-Party Licenses…&lt;/b&gt;. Without warranty.&lt;/p&gt;&lt;p&gt;The program uses parts of other projects, each under its own license; &lt;b&gt;Third-Party Licenses…&lt;/b&gt; below (also in the Help menu) lists them with their full texts:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, The Qt Company&apos;s own build for Windows, under the GNU LGPL version 3. Its libraries are the separate Qt6*.dll files and plugin folders beside the program; each can be replaced by another build of the same version.&lt;/li&gt;&lt;li&gt;Hunspell (spelling, used under the Mozilla Public License 1.1) and zlib, built into the program.&lt;/li&gt;&lt;li&gt;The spelling dictionaries for English and German from LibreOffice, unchanged: the German ones under the GNU GPL version 2 or 3, British English under the GNU LGPL, American English under the SCOWL license.&lt;/li&gt;&lt;li&gt;Microsoft&apos;s Visual C++ runtime files, passed on unchanged under Microsoft&apos;s terms for redistributable code.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The add-ons for audio and video bring Qt Multimedia (GNU LGPL version 3). The add-on &quot;Extra Video and Audio Formats&quot; also brings the FFmpeg libraries as built by The Qt Company for Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), licensed under the GNU LGPL 2.1 or later and replaceable as separate DLL files; its notes name the version and how it was built. Whether a patent license is needed to play some of its formats depends on the country.&lt;/p&gt;&lt;p&gt;The source code of these parts, as used, is in the release &quot;Third-party source code&quot; of %4.&lt;/p&gt;&lt;p&gt;Scrivener and Scapple are products of Literature &amp;amp; Latte. %1 is an independent program, not made by or connected with Literature &amp;amp; Latte; it reads and writes their file formats so that your projects can move between the programs.&lt;/p&gt;</source>
         <translation>&lt;h2&gt;%1 %2&lt;/h2&gt;&lt;p&gt;Uno studio di scrittura per testi lunghi: raccoglitore, bacheca, struttura, testo combinato, istantanee, mappe mentali, oggetti e compilazione.&lt;/p&gt;&lt;p&gt;Creato con Qt %3.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Crediti&lt;/b&gt;&lt;br&gt;Sviluppatore principale: Claude.AI w. Opus 5.5 Extra&lt;/p&gt;&lt;p&gt;&lt;b&gt;Licenza&lt;/b&gt;&lt;br&gt;%1 è software libero con licenza GNU General Public License, versione 3 o qualsiasi versione successiva: chiunque può usarlo, copiarlo, modificarlo e distribuirlo, purché copie e modifiche restino sotto la stessa licenza e siano accompagnate dal codice sorgente. Le versioni precedenti alla 0.100.0 avevano la Apache License 2.0. Il testo della licenza e il file NOTICE, che indica il progetto e il suo sorgente, sono la prima voce di &lt;b&gt;Licenze di terze parti…&lt;/b&gt;. Senza garanzia.&lt;/p&gt;&lt;p&gt;Il programma usa parti di altri progetti, ciascuna con la propria licenza; &lt;b&gt;Licenze di terze parti…&lt;/b&gt; qui sotto (anche nel menu Aiuto) le elenca con i testi completi:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Qt, la build propria di The Qt Company per Windows, con licenza GNU LGPL versione 3. Le sue librerie sono i file Qt6*.dll separati e le cartelle dei plugin accanto al programma; ognuna può essere sostituita da un&apos;altra build della stessa versione.&lt;/li&gt;&lt;li&gt;Hunspell (ortografia, usato con Mozilla Public License 1.1) e zlib, integrati nel programma.&lt;/li&gt;&lt;li&gt;I dizionari ortografici per inglese e tedesco di LibreOffice, invariati: quelli tedeschi con GNU GPL versione 2 o 3, l&apos;inglese britannico con GNU LGPL, l&apos;inglese americano con licenza SCOWL.&lt;/li&gt;&lt;li&gt;I file runtime di Visual C++ di Microsoft, distribuiti invariati secondo i termini Microsoft per il codice ridistribuibile.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;I componenti aggiuntivi per audio e video portano Qt Multimedia (GNU LGPL versione 3). Il componente aggiuntivo “Extra Video and Audio Formats” porta anche le librerie FFmpeg come compilate da The Qt Company per Qt Multimedia (avcodec, avformat, avutil, swresample, swscale), con licenza GNU LGPL 2.1 o successiva e sostituibili come file DLL separati; le sue note indicano la versione e come è stata compilata. Se per riprodurre alcuni dei suoi formati serva una licenza di brevetto dipende dal paese.&lt;/p&gt;&lt;p&gt;Il codice sorgente di queste parti, come usate, si trova nella release “Third-party source code” di %4.&lt;/p&gt;&lt;p&gt;Scrivener e Scapple sono prodotti di Literature &amp;amp; Latte. %1 è un programma indipendente, non realizzato da Literature &amp;amp; Latte né collegato ad essa; legge e scrive i loro formati di file in modo che i tuoi progetti possano passare da un programma all&apos;altro.&lt;/p&gt;</translation>
     </message>
@@ -12602,6 +12633,10 @@ Viene mostrato vuoto e non può essere modificato, così il file non viene sovra
         <translation>&amp;Gestione componenti aggiuntivi…</translation>
     </message>
     <message>
+        <source>Removes the program, its settings, add-ons and models; your projects and backups stay</source>
+        <translation>Rimuove il programma, le sue impostazioni, i componenti aggiuntivi e i modelli; i tuoi progetti e i backup restano</translation>
+    </message>
+    <message>
         <source>Program, versions and computer at a glance, to copy into a problem report</source>
         <translation>Programma, versioni e computer in sintesi, da copiare in una segnalazione di problema</translation>
     </message>
@@ -12720,6 +12755,16 @@ Viene mostrato vuoto e non può essere modificato, così il file non viene sovra
     <message>
         <source>&amp;Close All Quick Reference Panels</source>
         <translation>&amp;Chiudi tutti i pannelli di riferimento rapido</translation>
+    </message>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>Disinstalla %1</translation>
+    </message>
+    <message>
+        <source>These could not be removed; delete them by hand:
+%1</source>
+        <translation>Non è stato possibile rimuovere questi elementi; eliminali a mano:
+%1</translation>
     </message>
     <message>
         <source>Handwriting</source>
@@ -18532,6 +18577,14 @@ Continuare?</translation>
         <translation>Un modello non utilizzato viene scaricato dalla memoria dopo questo tempo.</translation>
     </message>
     <message>
+        <source>Energy-saving mode: the smallest models and no graphics card</source>
+        <translation>Modalità di risparmio energetico: i modelli più piccoli e nessuna scheda grafica</translation>
+    </message>
+    <message>
+        <source>For work on battery: Read Aloud reads with its small voice, and every AI function uses the processor. The mode ends by itself when the computer is plugged in again, and it is off at every start. On battery the program offers it when an AI function starts.</source>
+        <translation>Per lavorare a batteria: la lettura ad alta voce usa la sua voce piccola e ogni funzione IA usa il processore. La modalità termina da sola quando il computer viene collegato di nuovo all&apos;alimentazione ed è disattivata a ogni avvio. A batteria il programma la propone quando si avvia una funzione IA.</translation>
+    </message>
+    <message>
         <source>%1 of %2 models are downloaded.</source>
         <translation>%1 di %2 modelli sono stati scaricati.</translation>
     </message>
@@ -23470,6 +23523,59 @@ Ctrl+clic per aprire</translation>
     </message>
 </context>
 <context>
+    <name>qb::UninstallDialog</name>
+    <message>
+        <source>Uninstall %1</source>
+        <translation>Disinstalla %1</translation>
+    </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in the key store, the caches and crash reports, the entry in the application menu and the file types it registered, and last the program file itself.</source>
+        <translation>Questo rimuove %1 e tutto ciò che ha messo su questo computer: le sue impostazioni e i profili, i tuoi temi, layout e modelli, i componenti aggiuntivi e le parti integrate, i modelli e i motori IA, i dizionari, i dati della scrittura a mano, i dati di Live Sync e i suoi segreti nell&apos;archivio delle chiavi, le cache e i rapporti di arresto anomalo, la voce nel menu delle applicazioni e i tipi di file che ha registrato, e per ultimo il file del programma stesso.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;Stays:&lt;/b&gt; every project (also the welcome project and the working copies of Scrivener projects), the backups, the emergency copies of texts, the fonts you added with Format &gt; Font, and what the system keeps of its own (its list of recent files, its log, crash dumps).</source>
+        <translation>&lt;b&gt;Restano:&lt;/b&gt; ogni progetto (anche il progetto di benvenuto e le copie di lavoro dei progetti Scrivener), i backup, le copie di emergenza dei testi, i caratteri che hai aggiunto con Formato &gt; Carattere, e ciò che il sistema conserva per conto suo (l&apos;elenco dei file recenti, il registro, i dump di arresto anomalo).</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program file:&lt;/b&gt; %1</source>
+        <translation>&lt;b&gt;Il file del programma:&lt;/b&gt; %1</translation>
+    </message>
+    <message>
+        <source>The program folder itself stays: delete it after the program has ended.</source>
+        <translation>La cartella del programma resta: eliminala dopo che il programma è terminato.</translation>
+    </message>
+    <message>
+        <source>Save Keys...</source>
+        <translation>Salva le chiavi...</translation>
+    </message>
+    <message>
+        <source>I have a copy of my keys, or I do not need them</source>
+        <translation>Ho una copia delle mie chiavi, oppure non mi servono</translation>
+    </message>
+    <message>
+        <source>Your encryption keys are on this computer, and they are removed too. Without a copy of them, encrypted projects and encrypted backups cannot be opened any more. Save them first into a folder that is not on this computer only (a USB stick, for example).</source>
+        <translation>Le tue chiavi di cifratura si trovano su questo computer e vengono rimosse anch&apos;esse. Senza una copia, i progetti cifrati e i backup cifrati non possono più essere aperti. Salvale prima in una cartella che non si trovi solo su questo computer (per esempio una chiavetta USB).</translation>
+    </message>
+    <message>
+        <source>Uninstall</source>
+        <translation>Disinstalla</translation>
+    </message>
+    <message>
+        <source>Save Keys Into</source>
+        <translation>Salva le chiavi in</translation>
+    </message>
+    <message>
+        <source>The keys could not be saved:
+%1</source>
+        <translation>Non è stato possibile salvare le chiavi:
+%1</translation>
+    </message>
+    <message>
+        <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
+        <translation>Le tue chiavi sono state salvate in %1. Conserva quella cartella in un posto sicuro.</translation>
+    </message>
+</context>
+<context>
     <name>qb::UpdateChecker</name>
     <message>
         <source>%1 (the copy kept at the last update) could not be removed.</source>
@@ -24205,6 +24311,10 @@ Oppure scarica la versione attuale dalla pagina del progetto.</translation>
     <message>
         <source>Processor (CPU)</source>
         <translation>=</translation>
+    </message>
+    <message>
+        <source>Energy-saving mode: the processor is used.</source>
+        <translation>Modalità di risparmio energetico: viene usato il processore.</translation>
     </message>
     <message>
         <source>The graphics card &quot;%1&quot; was not found; the processor is used.</source>
@@ -26409,6 +26519,14 @@ Non viene aperto da qui. Se ti fidi, aprilo tu stesso dal tuo gestore file.</tra
         <translation>Il server pubblico del progetto Quillbinder (%1): non richiede codice né segreto. Aiuta solo i tuoi dispositivi a trovarsi; si connettono solo dopo un invito e il server non trasporta mai dati del progetto.</translation>
     </message>
     <message>
+        <source>Legal Notice...</source>
+        <translation>Note legali...</translation>
+    </message>
+    <message>
+        <source>What the project says about its public connecting server: what it does, what it stores (nothing) and who is responsible for servers run by others.</source>
+        <translation>Cosa dice il progetto sul suo server di connessione pubblico: cosa fa, cosa memorizza (nulla) e chi è responsabile dei server gestiti da altri.</translation>
+    </message>
+    <message>
         <source>Online alone connects nobody: invite the other device from the Live Sync button under the binder.</source>
         <translation>Essere online da soli non connette nessuno: invita l&apos;altro dispositivo dal pulsante Live Sync sotto il raccoglitore.</translation>
     </message>
@@ -27355,6 +27473,10 @@ Stato: %3</translation>
     <message>
         <source>The small voice is not installed.</source>
         <translation>La voce piccola non è installata.</translation>
+    </message>
+    <message>
+        <source>%1 reads because the energy-saving mode is on.</source>
+        <translation>%1 legge perché la modalità di risparmio energetico è attiva.</translation>
     </message>
     <message>
         <source>%1 reads because you chose it.</source>
@@ -28845,13 +28967,6 @@ Stato: %3</translation>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Impossibile avviare la trascrizione di prova su questo tablet (il suo servizio non si è avviato).</translation>
-    </message>
-</context>
-<context>
-    <name>collab</name>
-    <message>
-        <source>Live Sync is not running.</source>
-        <translation>Live Sync non è in esecuzione.</translation>
     </message>
 </context>
 </TS>

@@ -727,6 +727,9 @@ void MainWindow::createMenus()
     trouble->setObjectName(QStringLiteral("troubleMenu"));
     add(trouble, {"systemInfo", "thisComputer", "crashReports", "", "pluginFolder", "developerGuide"});
     add(help, {"", "reportProblem", "", "licenses", "about"});
+#ifndef Q_OS_ANDROID
+    add(help, {"", "uninstall"});   // 0.104.0 (item 235)
+#endif
 
     // binder footer menus
     m_addMenu = new QMenu(this);

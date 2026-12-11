@@ -1,4 +1,5 @@
 #include "ui/Profiles.h"
+#include "ui/ToolbarConfig.h"
 
 #include "core/SafeSave.h"
 #include "core/SettingsLayer.h"
@@ -157,7 +158,7 @@ QByteArray iniOf(const QString &name, const Content &c, QString *error)
     QByteArray bytes;
     {
         QSettings to(path, QSettings::IniFormat);
-        to.setValue(QStringLiteral("profile/version"), 1);
+        to.setValue(QStringLiteral("profile/version"), 2);   // (0.104.0: 2, the toolbars as item 226 settled them; see modernize)
         to.setValue(QStringLiteral("profile/name"), name);
         if (!c.computer.isEmpty())
             to.setValue(QStringLiteral("profile/computer"), c.computer);
@@ -213,12 +214,38 @@ bool writeFileFor(const QString &file, const QString &name, const Content &c, QS
     return true;
 }
 
+// 0.104.0 (item 234): a profile written before 0.104.0 (version 1) may hold the toolbars as they were before 0.103.1's
+// de-cluttering (item 226), which ran once on the program's settings but never on profile files; choosing such a profile brought
+// the old buttons back. Its lists get the same change when the profile is read; files from 0.104.0 on are version 2.
+void modernize(Content &c, int version)
+{
+    if (version >= 2)
+        return;
+    QStringList lists[toolbars::BarCount];
+    bool any = false;
+    for (toolbars::Bar b : toolbars::allBars()) {
+        const QString key = QStringLiteral("toolbars/bar-") + toolbars::barKey(b);
+        lists[int(b)] = c.values.value(key).toStringList();
+        any |= c.values.contains(key);
+    }
+    if (!any || !toolbars::declutter1031(lists))
+        return;
+    for (toolbars::Bar b : toolbars::allBars()) {
+        const QString key = QStringLiteral("toolbars/bar-") + toolbars::barKey(b);
+        if (lists[int(b)].isEmpty())
+            c.values.remove(key);   // (the standard set)
+        else
+            c.values.insert(key, lists[int(b)]);
+    }
+}
+
 bool readFileInto(const QString &file, Content *out)
 {
     QSettings from(file, QSettings::IniFormat);
     if (from.status() != QSettings::NoError || !from.contains(QStringLiteral("profile/version")))
         return false;
     *out = contentOf(from);
+    modernize(*out, from.value(QStringLiteral("profile/version")).toInt());
     return true;
 }
 
@@ -670,6 +697,8 @@ QString importFrom(const QString &file, const QStringList &refusedPlaces, QStrin
     }
     const bool isProfile = from.contains(QStringLiteral("profile/version"));
     Content c = contentOf(from);
+    // (0.104.0, item 234: an imported file from before 0.104.0 gets the toolbar change too: it is written as version 2 below)
+    modernize(c, isProfile ? from.value(QStringLiteral("profile/version")).toInt() : 1);
     QString wanted = isProfile ? from.value(QStringLiteral("profile/name")).toString().trimmed() : QString();
     if (wanted.isEmpty())
         wanted = QFileInfo(file).completeBaseName();
@@ -721,12 +750,17 @@ QList<int> fitColumns(const QList<int> &sizes, int total, int minSide, int minCe
     return out;
 }
 
+// 0.104.0 (item 234): made anew from the writer's own export of the profile (2026-12-11), without the backup folder and the installation's
+// id, and with the toolbars as item 226 settled them (Image on Tools, Show Invisibles on Paragraph and Insert, no buttons of Speech
+// Transcription and Translation Helper); the font Sitka of new documents and Cinzel of the theme's titles stay named (where a font is
+// missing, Qt shows a substitute).
 QString builtInText()
 {
     return QString::fromUtf8(R"ini([app]
 autoQuit=false
 autoQuitMinutes=30
 autosave=2
+citationsApp=
 freezeSeconds=30
 groupDigits=true
 keepReports=20
@@ -739,6 +773,7 @@ sepMerge=return
 sepMergeCustom=---
 sepScratch=return
 sepScratchCustom=***
+sharedTemplates=
 snapshotOnSave=true
 
 [appearance]
@@ -798,6 +833,7 @@ capitalizeI=true
 capitalizeSentences=true
 completions=true
 countChars=false
+dateFormat=
 detectDocLinks=false
 detectUrls=false
 ellipsis=false
@@ -807,13 +843,17 @@ newFontFamily=Sitka
 newFontSize=11
 newJustify=true
 newLineSpacing=1.09
+newPageSetup=
 newParagraphSpacing=10.666666666666666
+newPrintSettings=
+newStyles=
 noColorAnnotations=false
 notesBeforePunctuation=false
 overtypeKey=false
 quoteStyle=en
 reloadZoom=true
 rulerSnapMm=0
+rulerUnit=
 scriptNoSmart=true
 showInvisibles=false
 showRuler=true
@@ -871,10 +911,10 @@ htmlAsText=false
 ignoreStyles=false
 
 [toolbars]
-bar-tools=bookmarks, quickRef, notes, |, compile, |, showInvisibles, composition, tool:speech-transcription.record, showInspector, tool:translation-proofreading.window
+bar-tools=bookmarks, quickRef, notes, image, |, compile, |, composition, showInspector
+extraShown=status, labels
 hidden=themes
 iconSize=22
-main=view, |, add, newFolder, trash, undo, redo, <>, themePicker, <>, searchMenu, search, viewModes, <>, bookmarks, quickRef, notes, |, compile, |, showInvisibles, composition, tool:speech-transcription.record, showInspector
 style=icons
 toolButtonsPlaced=tool:speech-transcription.record, tool:translation-proofreading.window
 
@@ -906,7 +946,8 @@ translation-proofreading\translator-en=opus-mt-en-de
 translation-proofreading\unloadMinutes=15
 
 [window]
-barRows=top|mainToolbar:0 themesBar:0 paragraphBar:284 searchBar:82 toolsBar:270, top|formatBar:0 characterBar:51 iconBar:58
+barGaps=@Variant(\0\0\0\b\0\0\0\x6\0\0\0\x18\0\x63\0h\0\x61\0r\0\x61\0\x63\0t\0\x65\0r\0\x42\0\x61\0r\0\0\0\x2\0\0\0J\0\0\0\x12\0\x66\0o\0r\0m\0\x61\0t\0\x42\0\x61\0r\0\0\0\x2\0\0\0\x9e\0\0\0\xe\0i\0\x63\0o\0n\0\x42\0\x61\0r\0\0\0\x2\0\0\0\x8e\0\0\0\x18\0p\0\x61\0r\0\x61\0g\0r\0\x61\0p\0h\0\x42\0\x61\0r\0\0\0\x2\0\0\0x\0\0\0\x12\0s\0\x65\0\x61\0r\0\x63\0h\0\x42\0\x61\0r\0\0\0\x2\0\0\0\xf\0\0\0\x16\0s\0t\0\x61\0t\0u\0s\0\x65\0s\0\x42\0\x61\0r\0\0\0\x2\0\0\0\x88)
+barRows=top|mainToolbar:0 themesBar:0 profilesBar:0 searchBar:0 paragraphBar:22 labelsBar:175 statusesBar:0 toolsBar:198, top|formatBar:0 characterBar:158 iconBar:74 readAloudBar:142
 binder=true
 formatBar=true
 inspector=true

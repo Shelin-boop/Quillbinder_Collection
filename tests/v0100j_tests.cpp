@@ -626,6 +626,35 @@ int main(int argc, char **argv)
         check(!none.findChild<QWidget *>(QStringLiteral("pronTable"))->isEnabled() && none.findChild<QWidget *>(QStringLiteral("pronNoProject"))->isVisible(), QStringLiteral("without a project: nothing to edit and a line that says why"));
     }
     {
+        // 0.104.0 (item 229): the project is closed while the Options window is open (Live Sync switched on there closes it and opens
+        // it again). rc3 wrote into the closed project and crashed; now apply() writes into the same project opened again, or nowhere.
+        QString e2;
+        auto other = Project::open(projectPtr->folderPath(), &e2);
+        check(other != nullptr, QStringLiteral("(the project opened a second time)"), e2);
+        if (other) {
+            PronunciationPage page(other.get());
+            page.addEntry({QStringLiteral("Quill"), QStringLiteral("Kwill")});
+            other.reset();
+            projectPtr->setPronunciations({});
+            page.apply();
+            check(projectPtr->pronunciations.size() == 1 && projectPtr->pronunciations[0].word == QLatin1String("Quill"),
+                  QStringLiteral("closed and opened again while Options is open: Apply writes into the project open now (229)"));
+        }
+        QTemporaryDir d3;
+        QString e3;
+        auto lone = templates::createProject(novel, d3.path(), QStringLiteral("Other"), &e3);
+        if (lone) {
+            PronunciationPage page(lone.get());
+            page.addEntry({QStringLiteral("Ink"), QStringLiteral("Inck")});
+            lone.reset();
+            const auto before = projectPtr->pronunciations;
+            page.apply();
+            check(projectPtr->pronunciations == before, QStringLiteral("a page whose project was closed and not opened again writes nowhere (229)"));
+        } else {
+            check(false, QStringLiteral("(a second project made)"), e3);
+        }
+    }
+    {
         // the dialog: hints per language, edits, Play without a model, with a model
         PronunciationDialog dlg({QStringLiteral("Hermione"), QStringLiteral("Her my oh nee")});
         dlg.show();

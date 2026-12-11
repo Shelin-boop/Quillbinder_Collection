@@ -360,8 +360,9 @@ int main(int argc, char **argv)
             entries.removeFirst();
         check(entries.value(0) == QLatin1String("User Manual") && entries.value(1) == QLatin1String("Quick Start Guide")
                   && entries.value(2) == QLatin1String("Welcome Project") && entries.contains(QLatin1String("Third-Party Licenses"))
-                  && entries.last() == QStringLiteral("About %1").arg(appName),
-              QStringLiteral("Help menu: User Manual, Quick Start Guide, Welcome Project…, ..., Third-Party Licenses…, About"),
+                  && (entries.last() == QStringLiteral("About %1").arg(appName)
+                      || (entries.last() == QLatin1String("Uninstall") && entries.value(entries.size() - 2) == QStringLiteral("About %1").arg(appName))),
+              QStringLiteral("Help menu: User Manual, Quick Start Guide, Welcome Project…, ..., Third-Party Licenses…, About (and Uninstall… after it, 0.104.0)"),
               entries.join(QLatin1String(" | ")));
         check(byKey(&w, QStringLiteral("quickStart"))->isEnabled() && byKey(&w, QStringLiteral("welcome"))->isEnabled()
                   && byKey(&w, QStringLiteral("licenses"))->isEnabled() && !byKey(&w, QStringLiteral("tutorial")),

@@ -190,12 +190,12 @@ int main(int argc, char **argv)
     // ================================================================ the AI's cores
     std::printf("== the AI's cores\n");
     {
-        const QList<QPair<int, int>> cases = {{1, 1}, {2, 1}, {3, 2}, {4, 3}, {5, 4}, {6, 5}, {7, 5}, {8, 6}, {12, 9}, {16, 12}, {24, 18}, {0, 1}};
+        const QList<QPair<int, int>> cases = {{1, 1}, {2, 1}, {3, 2}, {4, 3}, {5, 3}, {6, 4}, {7, 5}, {8, 6}, {12, 9}, {16, 12}, {24, 18}, {0, 1}};
         QStringList bad;
         for (const auto &c : cases)
             if (ModelMemory::defaultThreads(c.first) != c.second)
                 bad << QStringLiteral("%1 cores -> %2 (expected %3)").arg(c.first).arg(ModelMemory::defaultThreads(c.first)).arg(c.second);
-        check(bad.isEmpty(), QStringLiteral("default cores: 1->1, 2->1, 4->3, 6->5, 7->5, 8->6, 12->9, 16->12 (6 or fewer: minus 1; at least 1)"),
+        check(bad.isEmpty(), QStringLiteral("default cores (0.104.0, item 220): 75 %, rounded down, at least one free: 1->1, 2->1, 4->3, 5->3, 6->4, 8->6, 12->9, 16->12"),
               bad.join(QLatin1String("; ")));
         check(ModelMemory::defaultThreads() == ModelMemory::defaultThreads(QThread::idealThreadCount()),
               QStringLiteral("the cores are the ones Qt counts (QThread::idealThreadCount)"));

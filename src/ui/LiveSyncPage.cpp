@@ -148,7 +148,17 @@ LiveSyncPage::LiveSyncPage(QWidget *parent) : QWidget(parent)
     m_wanOfficial->setToolTip(tr("The public server of the Quillbinder project (%1): it needs no code and no secret. It only helps your "
                                  "devices find each other; they connect only after an invitation, and it never carries project data.")
                                   .arg(collab::officialServerHost()));
-    wv->addWidget(m_wanOfficial);
+    // 0.104.0 (item 236): the official server's Legal Notice beside it (always readable, also while Live Sync is off)
+    auto *orow = new QHBoxLayout;
+    orow->addWidget(m_wanOfficial);
+    orow->addStretch(1);
+    auto *notice = new QPushButton(tr("Legal Notice..."), wan);
+    notice->setObjectName(QStringLiteral("liveSyncLegalNotice"));
+    notice->setToolTip(tr("What the project says about its public connecting server: what it does, what it stores (nothing) and who "
+                          "is responsible for servers run by others."));
+    connect(notice, &QPushButton::clicked, this, [this] { showConnectingServerNotice(this); });
+    orow->addWidget(notice);
+    wv->addLayout(orow);
     auto *group = new QButtonGroup(wan);
     group->addButton(m_wanOwn);
     group->addButton(m_wanOfficial);
