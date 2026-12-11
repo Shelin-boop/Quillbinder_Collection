@@ -2023,7 +2023,7 @@ int main(int argc, char **argv)
             check(viewBtn && viewBtn->isVisible() && quick && quick->isVisible() && mainBar->actions().size() == 9 // View, a separator, Add, New Folder, Save, Save As (0.102.0), Trash, Undo, Redo
                       && mainBar->widgetForAction(mainBar->actions().first()) == viewBtn
                       && searchKeys.contains(QStringLiteral("viewCork")) && toolsKeys.value(toolsKeys.size() - 1) == QLatin1String("showInspector")
-                      && toolsKeys.contains(QStringLiteral("compile")) && toolsKeys.contains(QStringLiteral("showInvisibles"))
+                      && toolsKeys.contains(QStringLiteral("compile")) && !toolsKeys.contains(QStringLiteral("showInvisibles")) // (0.103.1: item 226)
                       && standardKeys.indexOf(QStringLiteral("undo")) == standardKeys.indexOf(QStringLiteral("trash")) + 1
                       && standardKeys.indexOf(QStringLiteral("redo")) == standardKeys.indexOf(QStringLiteral("trash")) + 2
                       && viewBtn->mapTo(&w, QPoint(0, 0)).x() < quick->mapTo(&w, QPoint(0, 0)).x(),

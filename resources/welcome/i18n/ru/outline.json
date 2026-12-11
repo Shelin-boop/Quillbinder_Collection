@@ -1,375 +1,466 @@
 {
-  "name": "Добро пожаловать в {{APP}}",
-  "description": "Краткий обзор того, что есть в {{APP}} сверх обычного",
-  "draftTitle": "Обзор возможностей",
-  "objectTemplates": "standard",
-  "rootFirst": [
+ "name": "Добро пожаловать в {{APP}}",
+ "description": "Краткий обзор того, что есть в {{APP}} сверх обычного",
+ "draftTitle": "Обзор возможностей",
+ "objectTemplates": "standard",
+ "rootFirst": [
+  {
+   "title": "Добро пожаловать",
+   "icon": "qb-information",
+   "textFile": "docs/00-welcome.md",
+   "synopsis": "Что это за проект и остановки обзора."
+  }
+ ],
+ "draft": [
+  {
+   "title": "Окно программы",
+   "type": "folder",
+   "synopsis": "Значки, масштаб, темы и профили: настройте внешний вид и работу программы под себя.",
+   "children": [
     {
-      "title": "Добро пожаловать",
-      "icon": "qb-information",
-      "textFile": "docs/00-welcome.md",
-      "synopsis": "Что это за проект и остановки обзора."
+     "title": "Панель значков",
+     "icon": "qb-flag-red",
+     "textFile": "docs/01-icon-bar.md",
+     "synopsis": "Десять значков документов, по одному щелчку на каждый; значки из текста и из ваших собственных изображений."
+    },
+    {
+     "title": "Масштаб там, куда вы указываете",
+     "icon": "qb-magnifier",
+     "textFile": "docs/02-zoom.md",
+     "synopsis": "Ctrl + колесо мыши над любой частью окна; у каждой части свой масштаб."
+    },
+    {
+     "title": "Темы, цвета и шрифты",
+     "icon": "qb-eye",
+     "textFile": "docs/08-themes.md",
+     "synopsis": "Тёмный режим и другие темы сразу; палитра цветов панели форматирования; установка шрифтов."
+    },
+    {
+     "title": "Темы и профили",
+     "icon": "qb-cog",
+     "textFile": "docs/08a-profiles.md",
+     "synopsis": "Тема — это внешний вид; профиль хранит ваши параметры, панели инструментов, окно и тему вместе и переключает их сразу."
     }
-  ],
-  "draft": [
+   ]
+  },
+  {
+   "title": "Ваша история",
+   "type": "folder",
+   "synopsis": "Что помогает планировать, писать и дорабатывать текст.",
+   "children": [
     {
-      "title": "Панель значков",
-      "icon": "qb-flag-red",
-      "textFile": "docs/01-icon-bar.md",
-      "synopsis": "Десять значков документов, по одному щелчку на каждый; значки из текста и из ваших собственных изображений."
-    },
-    {
-      "title": "Масштаб там, куда вы указываете",
-      "icon": "qb-magnifier",
-      "textFile": "docs/02-zoom.md",
-      "synopsis": "Ctrl + колесо мыши над любой частью окна; у каждой части свой масштаб."
-    },
-    {
-      "title": "Интеллект-карты",
-      "icon": "qb-mindmap",
-      "textFile": "docs/03-mind-maps.md",
-      "synopsis": "Доска из заметок, линий и стрелок для каждого документа. У этого документа есть доска: откройте вкладку «Интеллект-карта».",
-      "mindmap": {
-        "notes": [
-          {
-            "id": 1,
-            "text": "Что умеет интеллект-карта",
-            "x": 290,
-            "y": 245,
-            "width": 170,
-            "fontSize": 15,
-            "bold": true,
-            "align": "center",
-            "fill": "#fff2a8",
-            "textColor": "#141414",
-            "borderColor": "#555555",
-            "border": 2,
-            "shape": "cloud"
-          },
-          {
-            "id": 2,
-            "text": "Заметки: дважды щёлкните пустое место. Ctrl+Enter создаёт новую заметку под выбранной.",
-            "x": 20,
-            "y": 30,
-            "width": 200,
-            "fill": "#dcecff",
-            "textColor": "#141414",
-            "borderColor": "#555555",
-            "border": 1
-          },
-          {
-            "id": 3,
-            "text": "Линии: перетащите заметку на другую. Перетащите её туда снова, чтобы убрать линию.",
-            "x": 280,
-            "y": 30,
-            "width": 190,
-            "fill": "#dcecff",
-            "textColor": "#141414",
-            "borderColor": "#555555",
-            "border": 1
-          },
-          {
-            "id": 4,
-            "text": "Стрелки: удерживайте Alt, когда отпускаете. Ctrl+Alt: стрелка назад. Ctrl+Alt+Shift: с обоих концов.",
-            "x": 530,
-            "y": 30,
-            "width": 210,
-            "fill": "#dcecff",
-            "textColor": "#141414",
-            "borderColor": "#555555",
-            "border": 1
-          },
-          {
-            "id": 5,
-            "text": "Цвета, фигуры и рамки: щёлкните заметку правой кнопкой.",
-            "x": 560,
-            "y": 250,
-            "width": 180,
-            "fill": "#ffd6d6",
-            "textColor": "#141414",
-            "borderColor": "#555555",
-            "border": 1,
-            "shape": "jagged"
-          },
-          {
-            "id": 6,
-            "text": "Значки в углах и на сторонах заметки и посередине линии.",
-            "x": 540,
-            "y": 420,
-            "width": 200,
-            "fill": "#e3f6d8",
-            "textColor": "#141414",
-            "borderColor": "#555555",
-            "border": 1,
-            "icons": {
-              "topLeft": "qb-flag-red",
-              "topRight": "qb-light-bulb",
-              "bottomRight": "qb-checked"
-            }
-          },
-          {
-            "id": 7,
-            "text": "Фоновые фигуры объединяют заметки. Магнитная фигура забирает свои заметки с собой.",
-            "x": 290,
-            "y": 455,
-            "width": 170,
-            "textColor": "#141414"
-          },
-          {
-            "id": 8,
-            "text": "Меню > Заметки > Добавить заметки в биндер превращает заметки в документы.",
-            "x": 20,
-            "y": 430,
-            "width": 200,
-            "fill": "#f0e6ff",
-            "textColor": "#141414",
-            "borderColor": "#555555",
-            "border": 1,
-            "shape": "square"
-          },
-          {
-            "id": 9,
-            "text": "Экспорт в PDF, PNG, текст, OPML или файл Scapple; файлы Scapple можно читать.",
-            "x": 20,
-            "y": 245,
-            "width": 200,
-            "fill": "#f0e6ff",
-            "textColor": "#141414",
-            "borderColor": "#555555",
-            "border": 1
-          }
-        ],
-        "shapes": [
-          {
-            "id": 20,
-            "x": 270,
-            "y": 435,
-            "w": 210,
-            "h": 150,
-            "fill": "#fde3b8",
-            "magnetic": true
-          }
-        ],
-        "lines": [
-          {
-            "from": 1,
-            "to": 2,
-            "arrow": "to"
-          },
-          {
-            "from": 1,
-            "to": 3,
-            "arrow": "to",
-            "label": "перетащите"
-          },
-          {
-            "from": 1,
-            "to": 4,
-            "arrow": "to",
-            "color": "#d9534f"
-          },
-          {
-            "from": 1,
-            "to": 5,
-            "arrow": "to"
-          },
-          {
-            "from": 1,
-            "to": 6,
-            "arrow": "to",
-            "icon": "qb-pencil"
-          },
-          {
-            "from": 1,
-            "to": 7,
-            "arrow": "to"
-          },
-          {
-            "from": 1,
-            "to": 8
-          },
-          {
-            "from": 1,
-            "to": 9,
-            "arrow": "to",
-            "color": "#4f8fe0"
-          }
-        ]
+     "title": "Стикеры",
+     "icon": "qb-notepad-yellow",
+     "textFile": "docs/12-sticky-notes.md",
+     "synopsis": "Заметки рядом с вашим текстом. На этой странице один такой стикер у правого края.",
+     "stickyNotes": [
+      {
+       "text": "Здравствуйте! Я стикер. Наведите на меня мышь, чтобы прочитать меня, щёлкните, чтобы изменить. Корзина удалит меня.",
+       "color": 0,
+       "side": "right",
+       "height": 20
       }
+     ]
     },
     {
-      "title": "Карточки объектов",
-      "icon": "qb-character-sheet",
-      "textFile": "docs/04-objects.md",
-      "synopsis": "Люди, места и предметы истории, каждый на своей карточке с полями, связанные друг с другом.",
-      "children": [
-        {
-          "title": "Сцена в Эшвейле",
-          "icon": "qb-location-house",
-          "textFile": "docs/04a-scene.md",
-          "synopsis": "Короткая сцена со ссылками на объекты. Вкладка «Объекты» перечисляет, кто и что в ней встречается."
+     "title": "Таблицы и картинки",
+     "icon": "qb-tables",
+     "textFile": "docs/13-tables-pictures.md",
+     "synopsis": "Таблицы с готовыми оформлениями, картинки с обтеканием текстом."
+    },
+    {
+     "title": "Интеллект-карты",
+     "icon": "qb-mindmap",
+     "textFile": "docs/03-mind-maps.md",
+     "synopsis": "Доска из заметок, линий и стрелок для каждого документа. У этого документа есть доска: откройте вкладку «Интеллект-карта».",
+     "mindmap": {
+      "notes": [
+       {
+        "id": 1,
+        "text": "Что умеет интеллект-карта",
+        "x": 290,
+        "y": 245,
+        "width": 170,
+        "fontSize": 15,
+        "bold": true,
+        "align": "center",
+        "fill": "#fff2a8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 2,
+        "shape": "cloud"
+       },
+       {
+        "id": 2,
+        "text": "Заметки: дважды щёлкните пустое место. Ctrl+Enter создаёт новую заметку под выбранной.",
+        "x": 20,
+        "y": 30,
+        "width": 200,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 3,
+        "text": "Линии: перетащите заметку на другую. Перетащите её туда снова, чтобы убрать линию.",
+        "x": 280,
+        "y": 30,
+        "width": 190,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 4,
+        "text": "Стрелки: удерживайте Alt, когда отпускаете. Ctrl+Alt: стрелка назад. Ctrl+Alt+Shift: с обоих концов.",
+        "x": 530,
+        "y": 30,
+        "width": 210,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 5,
+        "text": "Цвета, фигуры и рамки: щёлкните заметку правой кнопкой.",
+        "x": 560,
+        "y": 250,
+        "width": 180,
+        "fill": "#ffd6d6",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "jagged"
+       },
+       {
+        "id": 6,
+        "text": "Значки в углах и на сторонах заметки и посередине линии.",
+        "x": 540,
+        "y": 420,
+        "width": 200,
+        "fill": "#e3f6d8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "icons": {
+         "topLeft": "qb-flag-red",
+         "topRight": "qb-light-bulb",
+         "bottomRight": "qb-checked"
         }
+       },
+       {
+        "id": 7,
+        "text": "Фоновые фигуры объединяют заметки. Магнитная фигура забирает свои заметки с собой.",
+        "x": 290,
+        "y": 455,
+        "width": 170,
+        "textColor": "#141414"
+       },
+       {
+        "id": 8,
+        "text": "Меню > Заметки > Добавить заметки в биндер превращает заметки в документы.",
+        "x": 20,
+        "y": 430,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "square"
+       },
+       {
+        "id": 9,
+        "text": "Экспорт в PDF, PNG, текст, OPML или файл Scapple; файлы Scapple можно читать.",
+        "x": 20,
+        "y": 245,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       }
+      ],
+      "shapes": [
+       {
+        "id": 20,
+        "x": 270,
+        "y": 435,
+        "w": 210,
+        "h": 150,
+        "fill": "#fde3b8",
+        "magnetic": true
+       }
+      ],
+      "lines": [
+       {
+        "from": 1,
+        "to": 2,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "arrow": "to",
+        "label": "перетащите"
+       },
+       {
+        "from": 1,
+        "to": 4,
+        "arrow": "to",
+        "color": "#d9534f"
+       },
+       {
+        "from": 1,
+        "to": 5,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 6,
+        "arrow": "to",
+        "icon": "qb-pencil"
+       },
+       {
+        "from": 1,
+        "to": 7,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 8
+       },
+       {
+        "from": 1,
+        "to": 9,
+        "arrow": "to",
+        "color": "#4f8fe0"
+       }
       ]
+     }
     },
     {
-      "title": "Комментарии целой папки",
-      "icon": "qb-speech-bubble",
-      "textFile": "docs/05-folder-comments.md",
-      "synopsis": "Комментарии и сноски каждого документа папки в одном списке."
+     "title": "Карточки объектов",
+     "icon": "qb-character-sheet",
+     "textFile": "docs/04-objects.md",
+     "synopsis": "Люди, места и предметы истории, каждый на своей карточке с полями, связанные друг с другом.",
+     "children": [
+      {
+       "title": "Сцена в Эшвейле",
+       "icon": "qb-location-house",
+       "textFile": "docs/04a-scene.md",
+       "synopsis": "Короткая сцена со ссылками на объекты. Вкладка «Объекты» перечисляет, кто и что в ней встречается."
+      }
+     ]
     },
     {
-      "title": "Глава с комментариями",
-      "type": "folder",
-      "synopsis": "Выберите её и откройте вкладку «Комментарии и сноски» в инспекторе.",
-      "children": [
-        {
-          "title": "Паромная книга",
-          "textFile": "docs/05a-scene-one.md",
-          "synopsis": "Сцена с комментарием."
-        },
-        {
-          "title": "Вечер",
-          "textFile": "docs/05b-scene-two.md",
-          "synopsis": "Сцена со сноской и встроенным примечанием."
-        }
-      ]
+     "title": "Комментарии целой папки",
+     "icon": "qb-speech-bubble",
+     "textFile": "docs/05-folder-comments.md",
+     "synopsis": "Комментарии и сноски каждого документа папки в одном списке."
     },
     {
-      "title": "Сравнение и перенос",
-      "icon": "qb-reviewer",
-      "textFile": "docs/06-compare.md",
-      "synopsis": "Рукопись вернулась из Word или LibreOffice: посмотрите, что отличается, и примите любую из сторон."
-    },
-    {
-      "title": "Проекты Scrivener",
-      "icon": "qb-sync-folder",
-      "textFile": "docs/07-scrivener.md",
-      "synopsis": "Импортируйте проект Scrivener или работайте в нём напрямую и продолжайте позже в Scrivener."
-    },
-    {
-      "title": "Темы, цвета и шрифты",
-      "icon": "qb-eye",
-      "textFile": "docs/08-themes.md",
-      "synopsis": "Тёмный режим и другие темы сразу; палитра цветов панели форматирования; установка шрифтов."
-    },
-    {
-      "title": "Темы и профили",
-      "icon": "qb-cog",
-      "textFile": "docs/08a-profiles.md",
-      "synopsis": "Тема — это внешний вид; профиль хранит ваши параметры, панели инструментов, окно и тему вместе и переключает их сразу."
-    },
-    {
-      "title": "Обновления и дополнения",
-      "icon": "qb-cog",
-      "textFile": "docs/09-updates.md",
-      "synopsis": "Небольшие файлы пакетов, менеджер дополнений и путь назад к более ранней версии."
-    },
-    {
-      "title": "Защита от потерь",
-      "icon": "qb-checked",
-      "textFile": "docs/10-safety.md",
-      "synopsis": "Автосохранение, резервные копии, снимки, запасной файл проекта, отчёты о сбоях и зависаниях."
-    },
-    {
-      "title": "Что дальше",
-      "icon": "qb-pass",
-      "textFile": "docs/11-where-next.md",
-      "synopsis": "Краткое руководство, руководство пользователя и ваш собственный проект."
+     "title": "Глава с комментариями",
+     "type": "folder",
+     "synopsis": "Выберите её и откройте вкладку «Комментарии и сноски» в инспекторе.",
+     "children": [
+      {
+       "title": "Паромная книга",
+       "textFile": "docs/05a-scene-one.md",
+       "synopsis": "Сцена с комментарием."
+      },
+      {
+       "title": "Вечер",
+       "textFile": "docs/05b-scene-two.md",
+       "synopsis": "Сцена со сноской и встроенным примечанием."
+      }
+     ]
     }
-  ],
-  "projectBookmarks": [
-    "Добро пожаловать"
-  ],
-  "objects": [
+   ]
+  },
+  {
+   "title": "Помощники на вашем компьютере",
+   "type": "folder",
+   "synopsis": "Четыре функции, которые работают с моделями ИИ. Они работают только на вашем компьютере и выключены, пока вы их не настроите.",
+   "children": [
     {
-      "category": "characters",
-      "name": "Мара Фенн",
-      "values": {
-        "role": "Главный герой",
-        "age": "34",
-        "eyes": "Серые",
-        "occupation": "Паромщица",
-        "livesIn": [
-          "Эшвейл"
-        ],
-        "relations": [
-          "Тобиас Квилл"
-        ],
-        "traits": "Терпеливая, упрямая, держит каждое обещание.",
-        "background": "Она приняла паром от матери. [Тобиас Квилл](qbobj-name:Тобиас Квилл) нашёл имя её матери в старой паромной книге.",
-        "scenes": [
-          "Сцена в Эшвейле"
-        ]
-      }
+     "title": "Чтение вслух",
+     "icon": "qb-lectern",
+     "textFile": "docs/14-read-aloud.md",
+     "synopsis": "Голос на вашем компьютере читает вам ваш текст."
     },
     {
-      "category": "characters",
-      "name": "Тобиас Квилл",
-      "values": {
-        "role": "Второстепенный",
-        "age": "29",
-        "occupation": "Деревенский архивариус",
-        "livesIn": [
-          "Эшвейл"
-        ],
-        "relations": [
-          "Мара Фенн"
-        ],
-        "goals": "Хочет узнать, кто написал первые страницы паромной книги.",
-        "scenes": [
-          "Сцена в Эшвейле"
-        ]
-      }
+     "title": "Расшифровка речи",
+     "icon": "qb-speech-marks",
+     "textFile": "docs/15-speech.md",
+     "synopsis": "Запишите, что вы говорите, и получите это в виде текста."
     },
     {
-      "category": "locations",
-      "name": "Эшвейл",
-      "values": {
-        "kind": "Деревня",
-        "environment": [
-          "Фенвуд"
-        ],
-        "weather": [
-          "Осенний туман"
-        ],
-        "population": "212",
-        "inhabitants": [
-          "Мара Фенн",
-          "Тобиас Квилл"
-        ],
-        "description": "Сорок домов вдоль неторопливой реки, паром и церковная башня, которую видно из [Фенвуда](qbobj-name:Фенвуд).",
-        "scenes": [
-          "Сцена в Эшвейле"
-        ]
-      }
+     "title": "Рукописный ввод",
+     "icon": "qb-pencil",
+     "textFile": "docs/16-handwriting.md",
+     "synopsis": "Пишите пером или пальцем, и написанное станет текстом."
     },
     {
-      "category": "environments",
-      "name": "Фенвуд",
-      "values": {
-        "kind": "Лес",
-        "flora": "Берёзы и ольха; камыши вдоль реки.",
-        "weather": [
-          "Осенний туман"
-        ],
-        "locations": [
-          "Эшвейл"
-        ]
-      }
-    },
-    {
-      "category": "weather",
-      "name": "Осенний туман",
-      "values": {
-        "season": "Осень",
-        "temperature": "8",
-        "precipitation": "Туман",
-        "effects": "Паром останавливается, когда не видно дальнего берега.",
-        "where": [
-          "Эшвейл",
-          "Фенвуд"
-        ]
-      }
+     "title": "Помощник перевода",
+     "icon": "qb-location-globe",
+     "textFile": "docs/17-translation-helper.md",
+     "synopsis": "Подсказки по переводу, орфографии и грамматике на одиннадцати языках."
     }
-  ]
+   ]
+  },
+  {
+   "title": "Импорт и экспорт",
+   "type": "folder",
+   "synopsis": "Рукописи из Word и LibreOffice и проекты из Scrivener.",
+   "children": [
+    {
+     "title": "Сравнение и перенос",
+     "icon": "qb-reviewer",
+     "textFile": "docs/06-compare.md",
+     "synopsis": "Рукопись вернулась из Word или LibreOffice: посмотрите, что отличается, и примите любую из сторон."
+    },
+    {
+     "title": "Проекты Scrivener",
+     "icon": "qb-sync-folder",
+     "textFile": "docs/07-scrivener.md",
+     "synopsis": "Импортируйте проект Scrivener или работайте в нём напрямую и продолжайте позже в Scrivener."
+    }
+   ]
+  },
+  {
+   "title": "Устройства и безопасность",
+   "type": "folder",
+   "synopsis": "Несколько устройств, проекты под замком, резервные копии и обновления.",
+   "children": [
+    {
+     "title": "Live Sync",
+     "icon": "qb-tv-blue",
+     "textFile": "docs/18-live-sync.md",
+     "synopsis": "Один проект на нескольких устройствах или два человека в одном проекте."
+    },
+    {
+     "title": "Шифрование",
+     "icon": "qb-filing-cabinet",
+     "textFile": "docs/19-encryption.md",
+     "synopsis": "Проект и его резервные копии, которые открываются только вашим ключом."
+    },
+    {
+     "title": "Защита от потерь",
+     "icon": "qb-checked",
+     "textFile": "docs/10-safety.md",
+     "synopsis": "Автосохранение, резервные копии, снимки, запасной файл проекта, отчёты о сбоях и зависаниях."
+    },
+    {
+     "title": "Обновления и дополнения",
+     "icon": "qb-cog",
+     "textFile": "docs/09-updates.md",
+     "synopsis": "Как приходят новые версии, из каких частей состоит программа и как вернуться назад."
+    }
+   ]
+  },
+  {
+   "title": "Что дальше",
+   "icon": "qb-pass",
+   "textFile": "docs/11-where-next.md",
+   "synopsis": "Краткое руководство, руководство пользователя и ваш собственный проект."
+  }
+ ],
+ "projectBookmarks": [
+  "Добро пожаловать"
+ ],
+ "objects": [
+  {
+   "category": "characters",
+   "name": "Мара Фенн",
+   "values": {
+    "role": "Главный герой",
+    "age": "34",
+    "eyes": "Серые",
+    "occupation": "Паромщица",
+    "livesIn": [
+     "Эшвейл"
+    ],
+    "relations": [
+     "Тобиас Квилл"
+    ],
+    "traits": "Терпеливая, упрямая, держит каждое обещание.",
+    "background": "Она приняла паром от матери. [Тобиас Квилл](qbobj-name:Тобиас Квилл) нашёл имя её матери в старой паромной книге.",
+    "scenes": [
+     "Сцена в Эшвейле"
+    ]
+   }
+  },
+  {
+   "category": "characters",
+   "name": "Тобиас Квилл",
+   "values": {
+    "role": "Второстепенный",
+    "age": "29",
+    "occupation": "Деревенский архивариус",
+    "livesIn": [
+     "Эшвейл"
+    ],
+    "relations": [
+     "Мара Фенн"
+    ],
+    "goals": "Хочет узнать, кто написал первые страницы паромной книги.",
+    "scenes": [
+     "Сцена в Эшвейле"
+    ]
+   }
+  },
+  {
+   "category": "locations",
+   "name": "Эшвейл",
+   "values": {
+    "kind": "Деревня",
+    "environment": [
+     "Фенвуд"
+    ],
+    "weather": [
+     "Осенний туман"
+    ],
+    "population": "212",
+    "inhabitants": [
+     "Мара Фенн",
+     "Тобиас Квилл"
+    ],
+    "description": "Сорок домов вдоль неторопливой реки, паром и церковная башня, которую видно из [Фенвуда](qbobj-name:Фенвуд).",
+    "scenes": [
+     "Сцена в Эшвейле"
+    ]
+   }
+  },
+  {
+   "category": "environments",
+   "name": "Фенвуд",
+   "values": {
+    "kind": "Лес",
+    "flora": "Берёзы и ольха; камыши вдоль реки.",
+    "weather": [
+     "Осенний туман"
+    ],
+    "locations": [
+     "Эшвейл"
+    ]
+   }
+  },
+  {
+   "category": "weather",
+   "name": "Осенний туман",
+   "values": {
+    "season": "Осень",
+    "temperature": "8",
+    "precipitation": "Туман",
+    "effects": "Паром останавливается, когда не видно дальнего берега.",
+    "where": [
+     "Эшвейл",
+     "Фенвуд"
+    ]
+   }
+  }
+ ]
 }

@@ -146,6 +146,13 @@ static void footerChecks(const QString &W)
     check(footerBar && fs->geometry().left() > 0 && text->mapTo(&w, QPoint(0, 0)).y() > w.height() / 2,
           QStringLiteral("it stands in the footer bar at the bottom of the editor"));
 
+    // 0.103.1 (item 227): while the inspector shows, the window's notes stand at the right of the bottom line (its message line);
+    // with the inspector hidden they come into the editor's footer bar as before
+    QAction *inspectorShown = act(w, "showInspector");
+    if (inspectorShown && inspectorShown->isChecked()) {
+        inspectorShown->trigger();
+        settle(200);
+    }
     // a short message takes the place, then the save text comes back
     w.showStatusNote(QStringLiteral("A short message."), 700);
     settle(100);
@@ -257,6 +264,10 @@ static void footerChecks(const QString &W)
           QStringLiteral("... and so does a message"));
     settle(800);
     act(w, "noSplit")->trigger();
+    if (inspectorShown && !inspectorShown->isChecked()) {
+        inspectorShown->trigger(); // (the inspector again, as the rest of the run has it)
+        settle(200);
+    }
 
     // closing the project: nothing
     const bool closed = w.closeProject();

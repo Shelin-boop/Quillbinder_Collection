@@ -326,6 +326,12 @@ static void windowChecks(MainWindow &w)
         readOff->trigger();
         settle(300);
     }
+    // (0.103.1, item 227: the Labels and Status toolbars show from the start; off here for the same reason)
+    for (const char *name : {"showBarLabels", "showBarStatus"})
+        if (QAction *off = w.findChild<QAction *>(QLatin1String(name)); off && off->isChecked()) {
+            off->trigger();
+            settle(300);
+        }
     GripBar *mainBar = b.all[0], *themes = b.all[1], *search = b.all[2], *tools = b.all[3], *style = b.all[4], *character = b.all[5],
             *paragraph = b.all[6], *iconBar = b.all[7];
     QAction *reset = w.findChild<QAction *>(QStringLiteral("resetToolbarPlaces"));

@@ -496,40 +496,44 @@ int main(int argc, char **argv)
     toolhost::host().attachTools();
 
     std::printf("== the message line\n");
+    // 0.103.1 (item 227): while the inspector shows, the program's message line is the right part of the window's bottom line (the
+    // inspector's foot): one row in the window's color that stays; the binder's own line is used while the inspector is hidden
     MessageLine *ml = w.messageLine();
-    check(ml && !ml->isVisible(), QStringLiteral("the message line has no height while there is nothing to say"));
     Inspector *insp = w.findChild<Inspector *>();
     MessageLine *il = insp ? insp->messageLine() : nullptr;
-    check(il && !il->isVisible() && insp->isVisible(), QStringLiteral("a slim message line at the bottom of the inspector takes no room while empty"));
+    check(ml && il && ml == il && il->isInline() && il->isVisible() && il->shownText().isEmpty() && insp->isVisible(),
+          QStringLiteral("the message line is the right part of the bottom line, in the inspector's foot, empty while there is nothing to say"));
     if (ml && il) {
         mm.changeBegin();
         settle(50);
-        check(il->isVisible() && il->textLabel()->text() == QLatin1String("Model change in progress") && il->shownText().isEmpty() && !ml->isVisible(),
-              QStringLiteral("a model change under way: \"Model change in progress\" is under the inspector, not under the binder"), il->textLabel()->text());
-        check(il->geometry().bottom() >= insp->height() - 2 && il->height() > 0 && il->height() < 60,
-              QStringLiteral("... in a slim line at the bottom of the pane"), QStringLiteral("%1 in %2").arg(il->geometry().bottom()).arg(insp->height()));
+        check(il->shownStanding() == QLatin1String("Model change in progress") && il->shownText().isEmpty(),
+              QStringLiteral("a model change under way: \"Model change in progress\" stands in that line"), il->shownStanding());
+        const int bottom = il->mapTo(insp, QPoint(0, il->height())).y();
+        check(bottom >= insp->height() - 8 && il->height() > 0 && il->height() < 60,
+              QStringLiteral("... in a slim line at the bottom of the pane"), QStringLiteral("%1 in %2").arg(bottom).arg(insp->height()));
         shot(&w, QStringLiteral("v0990b-model-change"));
         toolhost::host().showMessage(QStringLiteral("A short message"), 3000);
         settle(50);
-        check(ml->shownText() == QLatin1String("A short message") && il->textLabel()->text() == QLatin1String("Model change in progress"),
-              QStringLiteral("a short message of a tool stays under the binder, as before"));
-        ml->clearAll();
+        check(il->shownText() == QLatin1String("A short message") && il->shownStanding() == QLatin1String("Model change in progress"),
+              QStringLiteral("a short message of a tool shows there for its seconds; the model change comes back after it"));
+        il->clearAll();
         mm.changeBegin();
         mm.changeEnd();
-        check(il->isVisible(), QStringLiteral("two changes at once: the line stays until both are over"));
+        check(il->shownStanding() == QLatin1String("Model change in progress"), QStringLiteral("two changes at once: the text stays until both are over"));
         mm.changeEnd();
         settle(50);
-        check(!il->isVisible() && !ml->isVisible() && !mm.changeActive(), QStringLiteral("the change is over: the line is gone"));
+        check(il->shownStanding().isEmpty() && il->shownText().isEmpty() && !mm.changeActive(), QStringLiteral("the change is over: the line is empty"));
         // the inspector hidden: the binder's line
         insp->hide();
         settle(50);
+        MessageLine *bl = w.messageLine();
         mm.changeBegin();
         settle(50);
-        check(ml->isVisible() && ml->textLabel()->text() == QLatin1String("Model change in progress") && !il->isVisible(),
-              QStringLiteral("while the inspector is hidden the text is under the binder"), ml->textLabel()->text());
+        check(bl && bl != il && bl->isVisible() && bl->textLabel()->text() == QLatin1String("Model change in progress"),
+              QStringLiteral("while the inspector is hidden the text is under the binder"), bl ? bl->textLabel()->text() : QString());
         mm.changeEnd();
         settle(50);
-        check(!ml->isVisible(), QStringLiteral("... and goes with the change"));
+        check(bl && !bl->isVisible(), QStringLiteral("... and goes with the change"));
         insp->show();
         settle(100);
     }
@@ -597,7 +601,7 @@ int main(int argc, char **argv)
         check(!d2 && why.contains(QLatin1String("Not enough memory")) && !mm.isLoaded(QStringLiteral("model-test:d")),
               QStringLiteral("a load that would bring the memory over 80 % is refused with a reason"), why);
         settle(50);
-        check(il && il->shownText().contains(QLatin1String("Not enough memory")) && !mm.changeActive() && (!ml || ml->shownText().isEmpty()),
+        check(il && il->shownText().contains(QLatin1String("Not enough memory")) && !mm.changeActive(),
               QStringLiteral("... the line under the inspector says why, and no change stays under way"), il ? il->shownText() : QString());
         shot(&w, QStringLiteral("v0990b-refused"));
         if (il)
@@ -607,8 +611,11 @@ int main(int argc, char **argv)
             settle(50);
             fakeRam(900);
             callLoad(t13, QStringLiteral("model-test:g"), 900, QStringLiteral("ram"));
-            check(ml->shownText().contains(QLatin1String("Not enough memory")), QStringLiteral("... with the inspector hidden, the reason is under the binder"), ml->shownText());
-            ml->clearAll();
+            MessageLine *bl = w.messageLine(); // (0.103.1: the binder's line while the inspector is hidden)
+            check(bl && bl != il && bl->shownText().contains(QLatin1String("Not enough memory")), QStringLiteral("... with the inspector hidden, the reason is under the binder"),
+                  bl ? bl->shownText() : QString());
+            if (bl)
+                bl->clearAll();
             insp->show();
             settle(100);
         }

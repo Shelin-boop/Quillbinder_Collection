@@ -13,262 +13,353 @@
  ],
  "draft": [
   {
-   "title": "De pictogrammenbalk",
-   "icon": "qb-flag-red",
-   "textFile": "docs/01-icon-bar.md",
-   "synopsis": "Tien documentpictogrammen, elk met één klik; pictogrammen uit tekst en uit je eigen afbeeldingen."
-  },
-  {
-   "title": "Zoomen waar je wijst",
-   "icon": "qb-magnifier",
-   "textFile": "docs/02-zoom.md",
-   "synopsis": "Ctrl+muiswiel boven een deel van het venster; elk deel bewaart zijn eigen zoom."
-  },
-  {
-   "title": "Mindmaps",
-   "icon": "qb-mindmap",
-   "textFile": "docs/03-mind-maps.md",
-   "synopsis": "Een bord met notities, lijnen en pijlen voor elk document. Dit document heeft een bord: open het tabblad Mindmap.",
-   "mindmap": {
-    "notes": [
-     {
-      "id": 1,
-      "text": "Wat een mindmap kan",
-      "x": 290,
-      "y": 245,
-      "width": 170,
-      "fontSize": 15,
-      "bold": true,
-      "align": "center",
-      "fill": "#fff2a8",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 2,
-      "shape": "cloud"
-     },
-     {
-      "id": 2,
-      "text": "Notities: dubbelklik op een lege plek. Ctrl+Enter maakt een nieuwe notitie onder de geselecteerde.",
-      "x": 20,
-      "y": 30,
-      "width": 200,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 3,
-      "text": "Lijnen: sleep een notitie naar een andere. Sleep hem er nogmaals heen om de lijn te verwijderen.",
-      "x": 280,
-      "y": 30,
-      "width": 190,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 4,
-      "text": "Pijlen: houd Alt ingedrukt terwijl je loslaat. Ctrl+Alt: een pijl terug. Ctrl+Alt+Shift: beide kanten.",
-      "x": 530,
-      "y": 30,
-      "width": 210,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 5,
-      "text": "Kleuren, vormen en randen: klik met de rechtermuisknop op een notitie.",
-      "x": 560,
-      "y": 250,
-      "width": 180,
-      "fill": "#ffd6d6",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "shape": "jagged"
-     },
-     {
-      "id": 6,
-      "text": "Pictogrammen op de hoeken en zijden van een notitie, en in het midden van een lijn.",
-      "x": 540,
-      "y": 420,
-      "width": 200,
-      "fill": "#e3f6d8",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "icons": {
-       "topLeft": "qb-flag-red",
-       "topRight": "qb-light-bulb",
-       "bottomRight": "qb-checked"
-      }
-     },
-     {
-      "id": 7,
-      "text": "Achtergrondvormen groeperen notities. Een magnetische vorm neemt zijn notities mee.",
-      "x": 290,
-      "y": 455,
-      "width": 170,
-      "textColor": "#141414"
-     },
-     {
-      "id": 8,
-      "text": "Menu > Notities > Notities aan de Binder toevoegen zet notities om in documenten.",
-      "x": 20,
-      "y": 430,
-      "width": 200,
-      "fill": "#f0e6ff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "shape": "square"
-     },
-     {
-      "id": 9,
-      "text": "Exporteren als pdf, PNG, tekst, OPML of Scapple-bestand; Scapple-bestanden kunnen worden gelezen.",
-      "x": 20,
-      "y": 245,
-      "width": 200,
-      "fill": "#f0e6ff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     }
-    ],
-    "shapes": [
-     {
-      "id": 20,
-      "x": 270,
-      "y": 435,
-      "w": 210,
-      "h": 150,
-      "fill": "#fde3b8",
-      "magnetic": true
-     }
-    ],
-    "lines": [
-     {
-      "from": 1,
-      "to": 2,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 3,
-      "arrow": "to",
-      "label": "sleep"
-     },
-     {
-      "from": 1,
-      "to": 4,
-      "arrow": "to",
-      "color": "#d9534f"
-     },
-     {
-      "from": 1,
-      "to": 5,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 6,
-      "arrow": "to",
-      "icon": "qb-pencil"
-     },
-     {
-      "from": 1,
-      "to": 7,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 8
-     },
-     {
-      "from": 1,
-      "to": 9,
-      "arrow": "to",
-      "color": "#4f8fe0"
-     }
-    ]
-   }
-  },
-  {
-   "title": "Objectbladen",
-   "icon": "qb-character-sheet",
-   "textFile": "docs/04-objects.md",
-   "synopsis": "Mensen, plaatsen en dingen van een verhaal, elk op een blad met velden, aan elkaar gekoppeld.",
-   "children": [
-    {
-     "title": "Een scène in Ashvale",
-     "icon": "qb-location-house",
-     "textFile": "docs/04a-scene.md",
-     "synopsis": "Een korte scène met koppelingen naar de objecten. Het tabblad Objecten toont wie en wat erin voorkomt."
-    }
-   ]
-  },
-  {
-   "title": "Opmerkingen van een hele map",
-   "icon": "qb-speech-bubble",
-   "textFile": "docs/05-folder-comments.md",
-   "synopsis": "De opmerkingen en voetnoten van elk document in een map, in één lijst."
-  },
-  {
-   "title": "Een hoofdstuk met opmerkingen",
+   "title": "Het venster",
    "type": "folder",
-   "synopsis": "Selecteer het en open het tabblad Opmerkingen en voetnoten van de Inspector.",
+   "synopsis": "Pictogrammen, zoom, thema's en profielen: laat het programma eruitzien en werken zoals jij wilt.",
    "children": [
     {
-     "title": "Het veerboek",
-     "textFile": "docs/05a-scene-one.md",
-     "synopsis": "Een scène met een opmerking."
+     "title": "De pictogrammenbalk",
+     "icon": "qb-flag-red",
+     "textFile": "docs/01-icon-bar.md",
+     "synopsis": "Tien documentpictogrammen, elk met één klik; pictogrammen uit tekst en uit je eigen afbeeldingen."
     },
     {
-     "title": "Avond",
-     "textFile": "docs/05b-scene-two.md",
-     "synopsis": "Een scène met een voetnoot en een inline-aantekening."
+     "title": "Zoomen waar je wijst",
+     "icon": "qb-magnifier",
+     "textFile": "docs/02-zoom.md",
+     "synopsis": "Ctrl+muiswiel boven een deel van het venster; elk deel bewaart zijn eigen zoom."
+    },
+    {
+     "title": "Thema's, kleuren en lettertypen",
+     "icon": "qb-eye",
+     "textFile": "docs/08-themes.md",
+     "synopsis": "Donkere modus en andere thema's meteen; het kleurenpalet van de opmaakbalk; lettertypen installeren."
+    },
+    {
+     "title": "Thema's en profielen",
+     "icon": "qb-cog",
+     "textFile": "docs/08a-profiles.md",
+     "synopsis": "Een thema is het uiterlijk; een profiel bewaart je opties, werkbalken, venster en thema samen en wisselt ze in één keer."
     }
    ]
   },
   {
-   "title": "Vergelijken en overbrengen",
-   "icon": "qb-reviewer",
-   "textFile": "docs/06-compare.md",
-   "synopsis": "Een manuscript terug uit Word of LibreOffice: zie wat er verschilt en neem een van beide kanten over."
+   "title": "Jouw verhaal",
+   "type": "folder",
+   "synopsis": "Wat je helpt bij het plannen, schrijven en herschrijven.",
+   "children": [
+    {
+     "title": "Plakbriefjes",
+     "icon": "qb-notepad-yellow",
+     "textFile": "docs/12-sticky-notes.md",
+     "synopsis": "Notities naast je tekst. Deze pagina heeft er een aan de rechterrand.",
+     "stickyNotes": [
+      {
+       "text": "Hallo! Ik ben een plakbriefje. Laat de muis op me rusten om me te lezen, klik om me te wijzigen. De prullenbak verwijdert me.",
+       "color": 0,
+       "side": "right",
+       "height": 20
+      }
+     ]
+    },
+    {
+     "title": "Tabellen en afbeeldingen",
+     "icon": "qb-tables",
+     "textFile": "docs/13-tables-pictures.md",
+     "synopsis": "Tabellen met kant-en-klare ontwerpen, afbeeldingen waar de tekst omheen loopt."
+    },
+    {
+     "title": "Mindmaps",
+     "icon": "qb-mindmap",
+     "textFile": "docs/03-mind-maps.md",
+     "synopsis": "Een bord met notities, lijnen en pijlen voor elk document. Dit document heeft een bord: open het tabblad Mindmap.",
+     "mindmap": {
+      "notes": [
+       {
+        "id": 1,
+        "text": "Wat een mindmap kan",
+        "x": 290,
+        "y": 245,
+        "width": 170,
+        "fontSize": 15,
+        "bold": true,
+        "align": "center",
+        "fill": "#fff2a8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 2,
+        "shape": "cloud"
+       },
+       {
+        "id": 2,
+        "text": "Notities: dubbelklik op een lege plek. Ctrl+Enter maakt een nieuwe notitie onder de geselecteerde.",
+        "x": 20,
+        "y": 30,
+        "width": 200,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 3,
+        "text": "Lijnen: sleep een notitie naar een andere. Sleep hem er nogmaals heen om de lijn te verwijderen.",
+        "x": 280,
+        "y": 30,
+        "width": 190,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 4,
+        "text": "Pijlen: houd Alt ingedrukt terwijl je loslaat. Ctrl+Alt: een pijl terug. Ctrl+Alt+Shift: beide kanten.",
+        "x": 530,
+        "y": 30,
+        "width": 210,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 5,
+        "text": "Kleuren, vormen en randen: klik met de rechtermuisknop op een notitie.",
+        "x": 560,
+        "y": 250,
+        "width": 180,
+        "fill": "#ffd6d6",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "jagged"
+       },
+       {
+        "id": 6,
+        "text": "Pictogrammen op de hoeken en zijden van een notitie, en in het midden van een lijn.",
+        "x": 540,
+        "y": 420,
+        "width": 200,
+        "fill": "#e3f6d8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "icons": {
+         "topLeft": "qb-flag-red",
+         "topRight": "qb-light-bulb",
+         "bottomRight": "qb-checked"
+        }
+       },
+       {
+        "id": 7,
+        "text": "Achtergrondvormen groeperen notities. Een magnetische vorm neemt zijn notities mee.",
+        "x": 290,
+        "y": 455,
+        "width": 170,
+        "textColor": "#141414"
+       },
+       {
+        "id": 8,
+        "text": "Menu > Notities > Notities aan de Binder toevoegen zet notities om in documenten.",
+        "x": 20,
+        "y": 430,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "square"
+       },
+       {
+        "id": 9,
+        "text": "Exporteren als pdf, PNG, tekst, OPML of Scapple-bestand; Scapple-bestanden kunnen worden gelezen.",
+        "x": 20,
+        "y": 245,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       }
+      ],
+      "shapes": [
+       {
+        "id": 20,
+        "x": 270,
+        "y": 435,
+        "w": 210,
+        "h": 150,
+        "fill": "#fde3b8",
+        "magnetic": true
+       }
+      ],
+      "lines": [
+       {
+        "from": 1,
+        "to": 2,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "arrow": "to",
+        "label": "sleep"
+       },
+       {
+        "from": 1,
+        "to": 4,
+        "arrow": "to",
+        "color": "#d9534f"
+       },
+       {
+        "from": 1,
+        "to": 5,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 6,
+        "arrow": "to",
+        "icon": "qb-pencil"
+       },
+       {
+        "from": 1,
+        "to": 7,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 8
+       },
+       {
+        "from": 1,
+        "to": 9,
+        "arrow": "to",
+        "color": "#4f8fe0"
+       }
+      ]
+     }
+    },
+    {
+     "title": "Objectbladen",
+     "icon": "qb-character-sheet",
+     "textFile": "docs/04-objects.md",
+     "synopsis": "Mensen, plaatsen en dingen van een verhaal, elk op een blad met velden, aan elkaar gekoppeld.",
+     "children": [
+      {
+       "title": "Een scène in Ashvale",
+       "icon": "qb-location-house",
+       "textFile": "docs/04a-scene.md",
+       "synopsis": "Een korte scène met koppelingen naar de objecten. Het tabblad Objecten toont wie en wat erin voorkomt."
+      }
+     ]
+    },
+    {
+     "title": "Opmerkingen van een hele map",
+     "icon": "qb-speech-bubble",
+     "textFile": "docs/05-folder-comments.md",
+     "synopsis": "De opmerkingen en voetnoten van elk document in een map, in één lijst."
+    },
+    {
+     "title": "Een hoofdstuk met opmerkingen",
+     "type": "folder",
+     "synopsis": "Selecteer het en open het tabblad Opmerkingen en voetnoten van de Inspector.",
+     "children": [
+      {
+       "title": "Het veerboek",
+       "textFile": "docs/05a-scene-one.md",
+       "synopsis": "Een scène met een opmerking."
+      },
+      {
+       "title": "Avond",
+       "textFile": "docs/05b-scene-two.md",
+       "synopsis": "Een scène met een voetnoot en een inline-aantekening."
+      }
+     ]
+    }
+   ]
   },
   {
-   "title": "Scrivener-projecten",
-   "icon": "qb-sync-folder",
-   "textFile": "docs/07-scrivener.md",
-   "synopsis": "Importeer een Scrivener-project, of werk er direct in en ga later verder in Scrivener."
+   "title": "Helpers op je computer",
+   "type": "folder",
+   "synopsis": "Vier functies die met AI-modellen werken. Ze draaien alleen op je computer en staan uit tot je ze instelt.",
+   "children": [
+    {
+     "title": "Voorlezen",
+     "icon": "qb-lectern",
+     "textFile": "docs/14-read-aloud.md",
+     "synopsis": "Een stem op je computer leest je tekst aan je voor."
+    },
+    {
+     "title": "Spraak naar tekst",
+     "icon": "qb-speech-marks",
+     "textFile": "docs/15-speech.md",
+     "synopsis": "Neem op wat je zegt en laat het uitschrijven."
+    },
+    {
+     "title": "Handschrift",
+     "icon": "qb-pencil",
+     "textFile": "docs/16-handwriting.md",
+     "synopsis": "Schrijf met een pen of je vinger; je inkt wordt tekst."
+    },
+    {
+     "title": "Vertaalhulp",
+     "icon": "qb-location-globe",
+     "textFile": "docs/17-translation-helper.md",
+     "synopsis": "Suggesties voor vertalingen, spelling en grammatica in elf talen."
+    }
+   ]
   },
   {
-   "title": "Thema's, kleuren en lettertypen",
-   "icon": "qb-eye",
-   "textFile": "docs/08-themes.md",
-   "synopsis": "Donkere modus en andere thema's meteen; het kleurenpalet van de opmaakbalk; lettertypen installeren."
+   "title": "Binnen en buiten",
+   "type": "folder",
+   "synopsis": "Manuscripten uit Word en LibreOffice, en projecten uit Scrivener.",
+   "children": [
+    {
+     "title": "Vergelijken en overbrengen",
+     "icon": "qb-reviewer",
+     "textFile": "docs/06-compare.md",
+     "synopsis": "Een manuscript terug uit Word of LibreOffice: zie wat er verschilt en neem een van beide kanten over."
+    },
+    {
+     "title": "Scrivener-projecten",
+     "icon": "qb-sync-folder",
+     "textFile": "docs/07-scrivener.md",
+     "synopsis": "Importeer een Scrivener-project, of werk er direct in en ga later verder in Scrivener."
+    }
+   ]
   },
   {
-   "title": "Thema's en profielen",
-   "icon": "qb-cog",
-   "textFile": "docs/08a-profiles.md",
-   "synopsis": "Een thema is het uiterlijk; een profiel bewaart je opties, werkbalken, venster en thema samen en wisselt ze in één keer."
-  },
-  {
-   "title": "Updates en add-ons",
-   "icon": "qb-cog",
-   "textFile": "docs/09-updates.md",
-   "synopsis": "Kleine pakketbestanden, het Add-onbeheer en een weg terug naar een eerdere versie."
-  },
-  {
-   "title": "Vangnetten",
-   "icon": "qb-checked",
-   "textFile": "docs/10-safety.md",
-   "synopsis": "Automatisch opslaan, back-ups, momentopnamen, het reserveprojectbestand, crash- en vastloperrapporten."
+   "title": "Apparaten en veiligheid",
+   "type": "folder",
+   "synopsis": "Meerdere apparaten, vergrendelde projecten, back-ups en updates.",
+   "children": [
+    {
+     "title": "Live Sync",
+     "icon": "qb-tv-blue",
+     "textFile": "docs/18-live-sync.md",
+     "synopsis": "Eén project op meerdere apparaten, of twee mensen in één project."
+    },
+    {
+     "title": "Versleuteling",
+     "icon": "qb-filing-cabinet",
+     "textFile": "docs/19-encryption.md",
+     "synopsis": "Een project en zijn back-ups die alleen jouw sleutel opent."
+    },
+    {
+     "title": "Vangnetten",
+     "icon": "qb-checked",
+     "textFile": "docs/10-safety.md",
+     "synopsis": "Automatisch opslaan, back-ups, momentopnamen, het reserveprojectbestand, crash- en vastloperrapporten."
+    },
+    {
+     "title": "Updates en add-ons",
+     "icon": "qb-cog",
+     "textFile": "docs/09-updates.md",
+     "synopsis": "Hoe nieuwe versies binnenkomen, de onderdelen van het programma en een weg terug."
+    }
+   ]
   },
   {
    "title": "Hoe nu verder",

@@ -148,11 +148,16 @@ static QList<ToolButton> &toolButtonList()
 void setToolButtons(const QList<ToolButton> &buttons) { toolButtonList() = buttons; }
 QList<ToolButton> toolButtons() { return toolButtonList(); }
 
+bool placedByProgram(const QString &id)
+{
+    return id != QLatin1String(kSpeechButton) && id != QLatin1String(kTranslationButton);
+}
+
 // puts the tool buttons into a bar before their items (at the end when the item is not there)
 static void insertToolButtons(QStringList &bar, const QList<ToolButton> &buttons)
 {
     for (const ToolButton &b : buttons) {
-        if (bar.contains(b.id))
+        if (bar.contains(b.id) || !placedByProgram(b.id))
             continue;
         int at = b.before.isEmpty() ? -1 : int(bar.indexOf(b.before));
         bar.insert(at < 0 ? int(bar.size()) : at, b.id);
@@ -191,9 +196,11 @@ QStringList standard(Bar bar)
     case Bar::Search:
         return {QStringLiteral("searchMenu"), QStringLiteral("search"), QStringLiteral("viewModes")};
     case Bar::Tools: {
-        QStringList list = {QStringLiteral("bookmarks"), QStringLiteral("quickRef"), QStringLiteral("notes"), Separator,
-                            QStringLiteral("compile"), Separator, QStringLiteral("showInvisibles"), QStringLiteral("composition"),
-                            QStringLiteral("handwriting"), QStringLiteral("showInspector")};
+        // 0.103.1 (item 226): Image here (from Paragraph and Insert), Show Invisibles there; the buttons of Speech Transcription and
+        // Translation Helper only when the writer adds them (placedByProgram)
+        QStringList list = {QStringLiteral("bookmarks"), QStringLiteral("quickRef"), QStringLiteral("notes"), QStringLiteral("image"), Separator,
+                            QStringLiteral("compile"), Separator, QStringLiteral("composition"), QStringLiteral("handwriting"),
+                            QStringLiteral("showInspector")};
         insertToolButtons(list, toolButtonList());
         return list;
     }
@@ -205,11 +212,79 @@ QStringList standard(Bar bar)
                 QStringLiteral("strike"), QStringLiteral("highlight"), QStringLiteral("textColor"), Separator,
                 QStringLiteral("alignLeft"), QStringLiteral("alignCenter"), QStringLiteral("alignRight"), QStringLiteral("alignJustify")};
     case Bar::Paragraph:
+        // 0.103.1 (item 226): Show Invisibles where the insert buttons were (Comment, Footnote and Annotation are on the Tools bar's
+        // Comments and Footnotes button, Image is on the Tools bar)
+        return {QStringLiteral("bullets"), QStringLiteral("numbers"), Separator, QStringLiteral("spaceBefore"),
+                QStringLiteral("spaceAfter"), QStringLiteral("indentFirst"), QStringLiteral("indentLeft"), Separator,
+                QStringLiteral("showInvisibles")};
+    }
+    return {};
+}
+
+QStringList standardBefore1031(Bar bar)
+{
+    switch (bar) {
+    case Bar::Tools:
+        return {QStringLiteral("bookmarks"), QStringLiteral("quickRef"), QStringLiteral("notes"), Separator, QStringLiteral("compile"), Separator,
+                QStringLiteral("showInvisibles"), QStringLiteral("composition"), QStringLiteral("handwriting"), QStringLiteral("showInspector")};
+    case Bar::Paragraph:
         return {QStringLiteral("bullets"), QStringLiteral("numbers"), Separator, QStringLiteral("spaceBefore"),
                 QStringLiteral("spaceAfter"), QStringLiteral("indentFirst"), QStringLiteral("indentLeft"), Separator,
                 QStringLiteral("comment"), QStringLiteral("footnote"), QStringLiteral("annotation"), QStringLiteral("image")};
+    default:
+        return standard(bar);
     }
-    return {};
+}
+
+// 0.103.1 (item 226): the de-cluttering applied once to the writer's own lists (an empty list is the standard set)
+bool declutter1031(QStringList lists[BarCount])
+{
+    QStringList l[BarCount];
+    for (Bar b : allBars())
+        l[int(b)] = lists[int(b)].isEmpty() ? standardBefore1031(b) : lists[int(b)];
+    auto anywhere = [&l](const QString &id) {
+        for (Bar b : allBars())
+            if (l[int(b)].contains(id))
+                return true;
+        return false;
+    };
+    for (Bar b : allBars()) {
+        l[int(b)].removeAll(QLatin1String(kSpeechButton));
+        l[int(b)].removeAll(QLatin1String(kTranslationButton));
+    }
+    QStringList &tools = l[int(Bar::Tools)], &para = l[int(Bar::Paragraph)];
+    int at = -1; // where the insert buttons began on Paragraph and Insert
+    for (const QString &id : {QStringLiteral("comment"), QStringLiteral("footnote"), QStringLiteral("annotation"), QStringLiteral("image")}) {
+        const int i = int(para.indexOf(id));
+        if (i >= 0 && (at < 0 || i < at))
+            at = i;
+    }
+    for (const QString &id : {QStringLiteral("comment"), QStringLiteral("footnote"), QStringLiteral("annotation")})
+        para.removeAll(id);
+    if (para.removeAll(QStringLiteral("image")) > 0 && !anywhere(QStringLiteral("image"))) {
+        const int notes = int(tools.indexOf(QStringLiteral("notes")));
+        tools.insert(notes >= 0 ? notes + 1 : int(tools.size()), QStringLiteral("image"));
+    }
+    if (tools.removeAll(QStringLiteral("showInvisibles")) > 0 && !anywhere(QStringLiteral("showInvisibles"))) {
+        at = at < 0 ? int(para.size()) : qMin(at, int(para.size()));
+        para.insert(at, QStringLiteral("showInvisibles"));
+    }
+    // no separator at an end or twice in a row
+    for (Bar b : allBars()) {
+        QStringList &x = l[int(b)];
+        for (int i = int(x.size()) - 1; i >= 0; --i)
+            if (x.at(i) == Separator && (i == 0 || i == int(x.size()) - 1 || x.at(i - 1) == Separator))
+                x.removeAt(i);
+    }
+    bool changed = false;
+    for (Bar b : allBars()) {
+        const QStringList next = l[int(b)] == standard(b) ? QStringList() : l[int(b)];
+        if (next != lists[int(b)]) {
+            lists[int(b)] = next;
+            changed = true;
+        }
+    }
+    return changed;
 }
 
 QStringList configured(Bar bar)

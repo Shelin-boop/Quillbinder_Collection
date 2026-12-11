@@ -54,8 +54,14 @@ signals:
     void settingsRequested();               // File > Options > Read Aloud
     void barShownChanged(bool on);
     void message(const QString &text);
+    void statusChanged(const QString &text);   // 0.103.1 (item 225): the lasting status ("" at the end)
+
+public:
+    QString statusText() const;
 
 private:
+    void emitStatus();
+    QString m_lastStatus;
     void refresh();
     void start();
     void markSentence(int start, int length);

@@ -15,10 +15,12 @@
 #include "ui/ProfileDialogs.h"
 #include "ui/Profiles.h"
 #include "ui/ProjectLook.h"
+#include "ui/ProjectSettingsDialog.h"
 #include "ui/ToolHost.h"
 #include "ui/UndoNames.h"
 
 #include <QAction>
+#include <QComboBox>
 #include <QGuiApplication>
 #include <QLabel>
 #include <QMenu>
@@ -65,7 +67,8 @@ void MainWindow::createProfileActions()
     a[QStringLiteral("profileSaveNew")]->setToolTip(tr("Keep the options, toolbars, window and theme as they are now in a new profile"));
     // the switches of the two new toolbars (they are off at first)
     for (auto [key, command, name] : {std::tuple<QString, QString, QString>{QStringLiteral("profiles"), QStringLiteral("showBarProfiles"), tr("Profiles")},
-                                      {QStringLiteral("labels"), QStringLiteral("showBarLabels"), tr("Labels")}}) {
+                                      {QStringLiteral("labels"), QStringLiteral("showBarLabels"), tr("Labels")},
+                                      {QStringLiteral("status"), QStringLiteral("showBarStatus"), tr("Status")}}) { // (0.103.1, item 227)
         QAction *one = act(command, name);
         one->setCheckable(true);
         one->setChecked(AppSettings::instance().toolbarExtraShown.contains(key));
@@ -135,9 +138,47 @@ void MainWindow::createProfileBars()
         m.exec(lb->mapToGlobal(pos));
     });
     rebuildLabelBar();
+
+    // ---- Status (0.103.1, item 227): the inspector's Status box became a toolbar of its own, beside the labels
+    auto *sb = new GripBar(tr("Status"), this);
+    m_statusesBar = sb;
+    sb->setObjectName(QStringLiteral("statusesBar"));
+    sb->setMovable(true);
+    sb->setFloatable(false);
+    sb->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
+    sb->setIconSize(QSize(20, 20));
+    addToolBar(Qt::TopToolBarArea, sb);
+    sb->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(sb, &QWidget::customContextMenuRequested, this, [this, sb](const QPoint &pos) {
+        QMenu m;
+        m.setObjectName(QStringLiteral("barsMenu"));
+        fillBarsMenu(&m, -1);
+        m.exec(sb->mapToGlobal(pos));
+    });
+    m_statusBox = new QComboBox;
+    m_statusBox->setObjectName(QStringLiteral("statusBarBox"));
+    m_statusBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_statusBox->setFocusPolicy(Qt::TabFocus); // (a click does not take the keyboard from the text)
+    auto *boxAction = new QWidgetAction(sb);
+    boxAction->setDefaultWidget(m_statusBox);
+    sb->addAction(boxAction);
+    connect(m_statusBox, qOverload<int>(&QComboBox::activated), this, [this](int i) {
+        const int id = m_statusBox->itemData(i).toInt();
+        if (id == -2) {
+            if (m_project) {
+                ProjectSettingsDialog dlg(m_project.get(), 1, this);
+                dlg.exec();
+            }
+            rebuildStatusBar();
+            return;
+        }
+        setStatusFor(id);
+    });
+    rebuildStatusBar();
     // off at first (the switches say so; applyBarVisibility() shows them when the writer turns them on)
     pb->setVisible(false);
     lb->setVisible(false);
+    sb->setVisible(false);
 }
 
 void MainWindow::refreshProfileUi()
@@ -168,6 +209,49 @@ void MainWindow::manageProfiles()
     ProfileManagerDialog dlg(this);
     dlg.exec();
     refreshProfileUi();
+}
+
+// ---- the Status toolbar (0.103.1, item 227)
+
+void MainWindow::setStatusFor(int id)
+{
+    if (!m_project)
+        return;
+    for (BinderItem *it : actionItems()) {
+        it->status = id;
+        m_project->notifyItemChanged(it, false);
+    }
+    refreshStatusBox();
+}
+
+void MainWindow::rebuildStatusBar()
+{
+    if (!m_statusBox)
+        return;
+    const Project *p = m_project.get();
+    const QSignalBlocker block(m_statusBox);
+    m_statusBox->clear();
+    const QString title = p && !p->statusTitle.isEmpty() ? p->statusTitle : tr("Status");
+    m_statusesBar->setToolTip(title);
+    m_statusBox->setToolTip(tr("The %1 of the selected documents").arg(title));
+    m_statusBox->addItem(tr("No %1").arg(title), -1);
+    if (p)
+        for (const Status &s : p->statuses)
+            m_statusBox->addItem(s.name, s.id);
+    m_statusBox->insertSeparator(m_statusBox->count());
+    m_statusBox->addItem(tr("Edit..."), -2);
+    refreshStatusBox();
+}
+
+// the status of the selected documents (the first one's; none selected: the list is off)
+void MainWindow::refreshStatusBox()
+{
+    if (!m_statusBox)
+        return;
+    const QList<BinderItem *> items = m_project ? actionItems() : QList<BinderItem *>();
+    const QSignalBlocker block(m_statusBox);
+    m_statusBox->setEnabled(!items.isEmpty());
+    m_statusBox->setCurrentIndex(items.isEmpty() ? 0 : qMax(0, m_statusBox->findData(items.first()->status)));
 }
 
 // ---- the Labels toolbar (item 97)
@@ -207,6 +291,7 @@ void MainWindow::rebuildLabelBar()
             const int id = lab.id;
             connect(ac, &QAction::triggered, this, [this, id] { setLabelFor(id); });
         }
+    rebuildStatusBar(); // (0.103.1: the same times: another project, its settings, a profile)
 }
 
 // ---- switching

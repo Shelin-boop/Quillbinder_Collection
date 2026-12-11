@@ -7083,14 +7083,6 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
         <translation>Die angeheftete Mindmap lösen: Der Reiter „Mindmap“ des Inspektors folgt wieder dem ausgewählten Element</translation>
     </message>
     <message>
-        <source>New document (Ctrl+N)</source>
-        <translation>Neues Dokument (Ctrl+N)</translation>
-    </message>
-    <message>
-        <source>New folder (Alt+Shift+N)</source>
-        <translation>Neuer Ordner (Alt+Shift+N)</translation>
-    </message>
-    <message>
         <source>More actions</source>
         <translation>Weitere Aktionen</translation>
     </message>
@@ -10545,14 +10537,6 @@ Das Programm startet trotzdem. Hilfe &gt; Erweiterungen und Updates &gt; Erweite
         <translation>Objekte des Projekts: Figuren, Orte, Schauplätze, ...</translation>
     </message>
     <message>
-        <source>Label</source>
-        <translation>Etikett</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Status</translation>
-    </message>
-    <message>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -10969,14 +10953,6 @@ Der aktuelle Text wurde nicht geändert.</translation>
     <message>
         <source>Delete</source>
         <translation>Löschen</translation>
-    </message>
-    <message>
-        <source>No %1</source>
-        <translation>Kein %1</translation>
-    </message>
-    <message>
-        <source>Edit…</source>
-        <translation>Bearbeiten…</translation>
     </message>
     <message>
         <source>Synopsis and Notes</source>
@@ -14140,14 +14116,6 @@ Die Schriften können sofort verwendet werden; andere Programme sehen sie nach i
         <translation>Den ausgewählten Dokumenten das Symbol „%1“ geben</translation>
     </message>
     <message>
-        <source>Default Icon</source>
-        <translation>Standardsymbol</translation>
-    </message>
-    <message>
-        <source>Give the selected documents their standard icon back</source>
-        <translation>Den ausgewählten Dokumenten ihr Standardsymbol zurückgeben</translation>
-    </message>
-    <message>
         <source>Developer Guide: Updates and Add-ons</source>
         <translation>Entwicklerhandbuch: Aktualisierungen und Erweiterungen</translation>
     </message>
@@ -15712,10 +15680,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Live Sync konnte nicht gestartet werden. Schließen Sie dieses geteilte Projekt und öffnen Sie es erneut, um es noch einmal zu versuchen</translation>
     </message>
     <message>
-        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
-        <translation>Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Einstellungen &gt; Live Sync ein, um an diesem geteilten Projekt zu arbeiten</translation>
-    </message>
-    <message>
         <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
         <translation>Dieses geteilte Projekt ist schreibgeschützt: Live Sync konnte nicht gestartet werden. Schließen Sie das Projekt und öffnen Sie es erneut, um es noch einmal zu versuchen.</translation>
     </message>
@@ -15734,13 +15698,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>Close and Stop Hosting</source>
         <translation>Schließen und Hosting beenden</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
-        <translation>
-            <numerusform>%n anderes Gerät arbeitet über dieses Gerät an „%1“. Wenn das letzte Fenster geschlossen wird, endet das Hosting: Das Projekt kann dann nicht mehr geändert werden, bis es wieder gehostet wird. Schalten Sie „Hosting fortsetzen, wenn das letzte Fenster geschlossen wird“ unter Datei &gt; Einstellungen &gt; Live Sync ein, um weiter zu hosten.</numerusform>
-            <numerusform>%n andere Geräte arbeiten über dieses Gerät an „%1“. Wenn das letzte Fenster geschlossen wird, endet das Hosting: Sie können das Projekt dann nicht mehr ändern, bis es wieder gehostet wird. Schalten Sie „Hosting fortsetzen, wenn das letzte Fenster geschlossen wird“ unter Datei &gt; Einstellungen &gt; Live Sync ein, um weiter zu hosten.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Close</source>
@@ -15803,10 +15760,6 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
         <translation>Der Text des Entwurfs ist jetzt der Text von „%1“; eine Momentaufnahme des früheren Textes bleibt erhalten. Der Entwurf bleibt in der Liste.</translation>
     </message>
     <message>
-        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
-        <translation>Dieses geteilte Projekt ist schreibgeschützt: Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Optionen &gt; Live Sync ein, um daran zu arbeiten.</translation>
-    </message>
-    <message>
         <source>Voice</source>
         <translation>Stimme</translation>
     </message>
@@ -15821,6 +15774,37 @@ Schriften können hier mit Format &gt; Schrift &gt; Schriftdateien installieren 
     <message>
         <source>It gives suggestions for translating between eleven languages and for English spelling and grammar. Its translations are not precise: check each one, which needs a working knowledge of both languages.</source>
         <translation>Es macht Vorschläge für das Übersetzen zwischen elf Sprachen und für englische Rechtschreibung und Grammatik. Die Übersetzungen sind nicht genau: Prüfen Sie jede, wofür Sie beide Sprachen gut genug kennen müssen.</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>ein anderes Gerät</translation>
+    </message>
+    <message>
+        <source>This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it</source>
+        <translation>Dies ist eine Kopie eines Projekts, das %1 hostet, und Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Einstellungen &gt; Live Sync ein, um daran zu arbeiten</translation>
+    </message>
+    <message>
+        <source>This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Diese Kopie ist schreibgeschützt: %1 hostet das Projekt, und Live Sync ist auf diesem Gerät ausgeschaltet. Schalten Sie es unter Datei &gt; Einstellungen &gt; Live Sync ein, um daran zu arbeiten.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n anderes Gerät arbeitet über dieses Gerät an „%1“. Wenn Sie das letzte Fenster schließen, endet das Hosting hier: Ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden, und bis dahin kann das Projekt nicht geändert werden. Schalten Sie „Hosting fortsetzen, wenn das letzte Fenster geschlossen wird“ unter Datei &gt; Einstellungen &gt; Live Sync ein, um weiter zu hosten.</numerusform>
+            <numerusform>%n andere Geräte arbeiten über dieses Gerät an „%1“. Wenn Sie das letzte Fenster schließen, endet das Hosting hier: Ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden, und bis dahin kann das Projekt nicht geändert werden. Schalten Sie „Hosting fortsetzen, wenn das letzte Fenster geschlossen wird“ unter Datei &gt; Einstellungen &gt; Live Sync ein, um weiter zu hosten.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>The %1 of the selected documents</source>
+        <translation>%1 der ausgewählten Dokumente</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Bearbeiten...</translation>
     </message>
 </context>
 <context>
@@ -26552,6 +26536,10 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <source>Never</source>
         <translation>Nie</translation>
     </message>
+    <message>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
+        <translation>Ein: Wenn Sie %1 schließen, bleibt ein kleines Live-Sync-Fenster geöffnet (mit einem Symbol im Infobereich, wo Ihr System einen hat) und hält Ihre geteilten Projekte für die anderen Geräte erreichbar. Aus: Wenn Sie %1 schließen, endet das Hosting auf diesem Computer; ein verbundenes Gerät, das hosten darf, übernimmt nach etwa 30 Sekunden. Dasselbe geschieht, wenn dieser Computer abstürzt oder seine Verbindung verliert.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -27500,10 +27488,6 @@ Zustand: %3</translation>
 <context>
     <name>qb::readaloud::Controller</name>
     <message>
-        <source>Read Aloud is waiting for the next sentence...</source>
-        <translation>Vorlesen wartet auf den nächsten Satz...</translation>
-    </message>
-    <message>
         <source>Play</source>
         <translation>Wiedergabe</translation>
     </message>
@@ -27554,6 +27538,18 @@ Zustand: %3</translation>
     <message>
         <source>Read Aloud: checking the AI engine ...</source>
         <translation>Vorlesen: die KI-Engine wird geprüft ...</translation>
+    </message>
+    <message>
+        <source>Preparing Voice</source>
+        <translation>Stimme wird vorbereitet</translation>
+    </message>
+    <message>
+        <source>Playing Voice</source>
+        <translation>Stimme wird wiedergegeben</translation>
+    </message>
+    <message>
+        <source>Voice Paused</source>
+        <translation>Stimme pausiert</translation>
     </message>
 </context>
 <context>
@@ -28849,6 +28845,13 @@ Zustand: %3</translation>
     <message>
         <source>The test transcription ended without an answer: the file is damaged, or this computer cannot run it. The model is not used.</source>
         <translation>Die Test-Transkription endete ohne Antwort: Die Datei ist beschädigt, oder dieser Computer kann sie nicht ausführen. Das Modell wird nicht verwendet.</translation>
+    </message>
+</context>
+<context>
+    <name>collab</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync läuft nicht.</translation>
     </message>
 </context>
 </TS>

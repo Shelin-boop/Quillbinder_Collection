@@ -1,5 +1,6 @@
-{{APP}} es un único archivo de programa. Las actualizaciones y los complementos llegan como pequeños archivos de paquete que terminan en *.qbpkg*.
-- Instala uno con **Ayuda > Complementos y actualizaciones > Instalar actualización o complemento…**, o haz doble clic en el archivo. {{APP}} comprueba el paquete, muestra las novedades y prueba una actualización del programa una vez antes de usarla.
-- **Ayuda > Complementos y actualizaciones > Gestor de complementos…** activa y desactiva complementos, los elimina y vuelve a una versión anterior del programa con **Usar esta versión**.
-- Si una actualización no arranca dos veces seguidas, {{APP}} vuelve por sí solo a la versión integrada en el archivo del programa.
-- Los complementos aportan temas adicionales, plantillas de proyecto, formatos de compilación, herramientas de escritura (Generador de nombres, Bloc de notas rápidas, Estadísticas de texto), reproducción de audio y vídeo, y la importación de páginas web y de archivos antiguos de Word.
+{{APP}} busca una versión nueva una vez al día, al iniciarse. No envía nada sobre ti. **Ayuda > Complementos y actualizaciones > Buscar actualizaciones al iniciar** lo desactiva; **Ayuda > Complementos y actualizaciones > Buscar actualizaciones ahora** busca en el momento.
+- Cuando hay una versión nueva, una ventana indica las novedades y ofrece instalarla; en Android abre la descarga en tu navegador. Una actualización de seguridad se marca como recomendada.
+- **Ayuda > Complementos y actualizaciones > Gestor de complementos...** enumera las partes del programa, como Notas adhesivas, Generador de nombres, Bloc de notas rápidas, Estadísticas de texto y la importación de páginas web y de archivos antiguos de Word. Desactiva lo que no necesites.
+- No en Android: **Usar esta versión**, en la misma ventana, vuelve a una versión anterior, y una actualización que no arranca dos veces seguidas se revierte sola.
+- Los modelos de IA, sus motores y más diccionarios ortográficos son descargas aparte. Solo llegan cuando los pides.
+- Un complemento de otra persona es un archivo pequeño que termina en *.qbpkg*: **Ayuda > Complementos y actualizaciones > Instalar actualización o complemento...**.

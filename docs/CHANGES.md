@@ -3,6 +3,35 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.103.1 rc3
+
+- **The Welcome project is new**: 20 short pages show what Quillbinder can do, with eight functions that it did not mention
+  before (sticky notes, tables and pictures, Read Aloud, Speech Transcription, Handwriting, Translation Helper, Live Sync,
+  encryption), in five folders. If you have an older copy, **Help > Welcome Project** and **Make a Fresh Copy** bring the
+  new one; your old copy goes to the trash.
+- **One bottom line along the window**: one color from the binder to the inspector. The program's short messages, also those
+  of the binder and the add-ons, stand at its right, under the inspector. The inspector's Label and Status boxes are gone:
+  the **Labels** toolbar and the new **Status** toolbar (a list of the project's statuses for the selected documents) set
+  them; both show at first. New Text and New Folder are no longer in the binder's foot (the toolbar and the menus have them).
+- **Two toolbars de-cluttered**: Show Invisibles is on Paragraph and Insert, Picture on Tools; Comment, Footnote and
+  Annotation are on the Comments and Footnotes button only; the buttons of Speech Transcription and Translation Helper and
+  the icon bar's Default Icon are no longer on a toolbar (the menus have them, and Customize Toolbars adds them back). A
+  toolbar you arranged yourself was changed once in the same way; the rest of it stayed.
+- **Read Aloud says what it does**: **Preparing Voice** until the first sound and whenever the voice waits for the next
+  sentence, **Playing Voice** while it plays, in the bottom line, from Play to the end.
+- **Read Aloud's speed test is right**: it measured the first sentence after loading, which is several times slower than the
+  ones after it (on a small graphics card with 4 GB, Qwen3-TTS 0.6B: 7.9 times the sentence's length for the first, 1.8 for the others). It
+  now measures how a reading goes on.
+- **Live Sync off**: a project that this device hosts opens as any project, with no note; what you change reaches the other
+  devices as one change when Live Sync hosts it again. Turning Live Sync on while it is open saves and closes it first and
+  opens it again through Live Sync; if another device took over the hosting meanwhile, the changed texts are kept as recovery
+  drafts. A copy of another device's project stays read-only, and its note names the device that hosts it.
+- **Keep hosting when the last window is closed** has a tool tip that says what happens with it on and off, and the question
+  when you close the last window says that a connected device takes over after about 30 seconds.
+- **Texts**: the manual and SECURITY.md name Hugging Face also for Read Aloud's small voices; the manual says that 25 backups
+  are kept; the Quick Start no longer calls the parts of the program add-ons, and names the functions it left out. The
+  GitHub page is short, with the systems, offline use and the optional AI; the download page shows the buttons first.
+
 ## 0.103.0 rc2
 
 - **Read Aloud with Qwen3-TTS is much faster on the processor, and nothing hangs any more.** The engine decoded every

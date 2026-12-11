@@ -1,5 +1,6 @@
-{{APP}} tient dans un seul fichier de programme. Les mises à jour et les extensions se présentent sous forme de petits fichiers de paquet dont le nom se termine par *.qbpkg*.
-- Installez-en un avec **Aide > Modules et mises à jour > Installer une mise à jour ou un module…**, ou double-cliquez sur le fichier. {{APP}} vérifie le paquet, montre les nouveautés et teste une mise à jour du programme une fois avant son utilisation.
-- **Aide > Modules et mises à jour > Gestionnaire de modules…** active et désactive les modules, les supprime, et revient à une version antérieure du programme avec **Utiliser cette version**.
-- Si une mise à jour ne démarre pas deux fois de suite, {{APP}} revient de lui-même à la version intégrée au fichier de programme.
-- Les modules apportent des thèmes supplémentaires, des modèles de projet, des formats de compilation, des outils d'écriture (Générateur de noms, Bloc-notes, Statistiques du texte), la lecture audio et vidéo, et l'import de pages web et d'anciens fichiers Word.
+{{APP}} recherche une nouvelle version une fois par jour au démarrage. Il n'envoie aucune information vous concernant. **Aide > Modules et mises à jour > Rechercher des mises à jour au démarrage** désactive cette recherche ; **Aide > Modules et mises à jour > Rechercher des mises à jour maintenant** la lance tout de suite.
+- Quand une nouvelle version existe, une fenêtre indique les nouveautés et propose de l'installer ; sous Android, elle ouvre le téléchargement dans votre navigateur. Une mise à jour de sécurité est signalée comme recommandée.
+- **Aide > Modules et mises à jour > Gestionnaire de modules...** liste les parties du programme, comme Notes adhésives, Générateur de noms, Bloc-notes, Statistiques du texte, et l'import de pages web et d'anciens fichiers Word. Désactivez ce dont vous n'avez pas besoin.
+- Non disponible sous Android : **Utiliser cette version**, dans la même fenêtre, revient à une version antérieure, et une mise à jour qui ne démarre pas deux fois de suite est annulée d'elle-même.
+- Les modèles d'IA, leurs moteurs et d'autres dictionnaires orthographiques sont des téléchargements à part. Ils ne sont téléchargés que si vous le demandez.
+- Un module venant de quelqu'un d'autre est un petit fichier dont le nom se termine par *.qbpkg* : **Aide > Modules et mises à jour > Installer une mise à jour ou un module...**.

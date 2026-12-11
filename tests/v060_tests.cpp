@@ -316,10 +316,11 @@ int main(int argc, char **argv)
                   && news.contains(title),
               QStringLiteral("the what's-new lines of this version come from the newest section of docs/CHANGES.md"), news);
         const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
-        check(readme.contains(QLatin1String("media-all-formats.qbpkg")) && !readme.contains(QLatin1String("Known issues in 0.50"))
+        // (0.103.1, item 218: the media package is on the download page; the README is short)
+        check(!readme.contains(QLatin1String("Known issues in 0.50"))
                   && readme.contains(QLatin1String("not made by or connected with Literature & Latte"))
                   && readme.contains(QLatin1String("contains no code, files or pictures of those programs")),
-              QStringLiteral("README: the one media package, no old known issues, independent of Literature & Latte"));
+              QStringLiteral("README: no old known issues, independent of Literature & Latte"));
         // download links at the top of the README (the public main page): this version's files, the newest release
         const QString tag = QStringLiteral("v%1%2").arg(QStringLiteral(QB_APP_VERSION), dashLabel);
         const QString dl = QStringLiteral("https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/") + tag + QLatin1Char('/');
@@ -332,11 +333,10 @@ int main(int argc, char **argv)
 #endif
         check(download > 0 && download < 1500
                   && readme.contains(QStringLiteral("(%1Quillbinder-%2-x86_64.AppImage)").arg(dl, tag.mid(1)))
-                  && readme.contains(QStringLiteral("(%1media-all-formats.qbpkg)").arg(dl))
                   && readme.contains(QStringLiteral("(%1Quillbinder-%2-full%3-x86_64.AppImage)").arg(dl, QLatin1String(QB_APP_VERSION), dashLabel))
-                  && readme.contains(QLatin1String("**the full version**"))
+                  && readme.contains(QLatin1String("**the full version**"), Qt::CaseInsensitive)
                   && readme.contains(QLatin1String("(https://github.com/Shelin-boop/Quillbinder_Collection/releases/latest)")),
-              QStringLiteral("README: near the top, direct links to this version's AppImage and media package, and to the newest release"),
+              QStringLiteral("README: near the top, direct links to this version's AppImages, and to the newest release"),
               readme.mid(download, 900));
         const QString pubRel = QString::fromUtf8(readAll(kSource + QStringLiteral("/tools/publish-release.sh")));
         check(pubRel.contains(QLatin1String("PRE=(--prerelease=false --latest)")) && !pubRel.contains(QLatin1String("PRE=(--prerelease)")),

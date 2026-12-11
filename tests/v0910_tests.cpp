@@ -19,6 +19,9 @@
 #include "ui/AppSettings.h"
 #include "ui/BarDock.h"
 #include "ui/BarPlaces.h"
+#include "ui/BinderPanel.h"
+#include "ui/Inspector.h"
+#include "ui/MessageLine.h"
 #include "ui/GripBar.h"
 #include "ui/MainWindow.h"
 #include "ui/Theme.h"
@@ -96,6 +99,90 @@ static BinderItem *textDoc(Project *p, BinderItem *parent, const QString &title,
     QTextCursor c(p->docs()->text(it->id));
     c.insertText(text);
     return it;
+}
+
+// 0.103.1 (item 227): one bottom line: no Label box, Status as a toolbar of its own, New Text and New Folder gone from the binder's
+// foot, the window's color along the line, and the program's short messages at its right (the inspector's foot)
+static void bottomLineChecks(MainWindow &w)
+{
+    std::printf("== the bottom line and the Status toolbar (item 227)\n");
+    Project *p = w.project();
+    auto *inspector = w.findChild<Inspector *>();
+    QWidget *foot = inspector ? inspector->findChild<QWidget *>(QStringLiteral("inspectorFoot")) : nullptr;
+    int combos = 0;
+    if (foot)
+        for (QComboBox *c : foot->findChildren<QComboBox *>())
+            combos += c->objectName() != QLatin1String("inspectorZoom");
+    check(foot && combos == 0 && foot->findChild<QComboBox *>(QStringLiteral("inspectorZoom")) && foot->findChild<MessageLine *>(),
+          QStringLiteral("the inspector's foot: no Label and no Status box; the messages and the zoom"), QString::number(combos));
+    QWidget *binderFoot = w.findChild<QWidget *>(QStringLiteral("binderFoot"));
+    bool newButtons = false;
+    if (binderFoot)
+        for (QToolButton *b : binderFoot->findChildren<QToolButton *>())
+            newButtons |= b->toolTip().startsWith(QLatin1String("New document")) || b->toolTip().startsWith(QLatin1String("New folder"));
+    check(binderFoot && !newButtons, QStringLiteral("the binder's foot has no New Text and New Folder buttons"));
+    const QColor window = QApplication::palette().color(QPalette::Window);
+    check(foot && foot->autoFillBackground() && foot->palette().color(QPalette::Window) == window,
+          QStringLiteral("the inspector's foot has the window's color, as the binder's and the editor's foot"),
+          foot ? foot->palette().color(QPalette::Window).name() + QLatin1String(" / ") + window.name() : QString());
+    auto *statusBar = w.findChild<QToolBar *>(QStringLiteral("statusesBar"));
+    auto *box = statusBar ? statusBar->findChild<QComboBox *>(QStringLiteral("statusBarBox")) : nullptr;
+    QAction *show = w.findChild<QAction *>(QStringLiteral("showBarStatus"));
+    check(statusBar && box && show && show->isChecked() && statusBar->isVisible() && w.labelBar() && w.labelBar()->isVisible(),
+          QStringLiteral("a Status toolbar with its list, shown at first, beside the Labels toolbar (shown too)"));
+    BinderItem *doc = nullptr;
+    for (BinderItem *it : p ? p->draft()->children : QList<BinderItem *>())
+        if (!it->isFolder()) {
+            doc = it;
+            break;
+        }
+    if (p && doc && box && !p->statuses.isEmpty()) {
+        auto *binder = w.findChild<BinderPanel *>();
+        if (binder) {
+            binder->select({doc}, true);
+            settle(100);
+            binder->tree()->setFocus();
+        }
+        settle(50);
+        const int at = box->findData(p->statuses.first().id);
+        box->setCurrentIndex(at);
+        emit box->activated(at);
+        settle(50);
+        check(doc->status == p->statuses.first().id && box->currentIndex() == at,
+              QStringLiteral("the Status list sets the status of the selected document"), QString::number(doc->status));
+        doc->status = -1;
+        p->notifyItemChanged(doc, false);
+        settle(50);
+        check(box->currentIndex() == 0, QStringLiteral("... and shows a status set elsewhere"));
+    }
+    if (MessageLine *line = w.statusLine()) {
+        line->clearAll(); // (the message of Reset Toolbar Places above)
+        w.showMessage(QStringLiteral("A message shown first."), 3000);
+        w.showStatusNote(QStringLiteral("A short note."), 3000);
+        check(line->shownText() == QLatin1String("A short note.") && line->waiting() == 1,
+              QStringLiteral("the window's newest note shows at once; the message shown before comes again after it"), line->shownText());
+        line->clearAll();
+        w.showStatusNote(QStringLiteral("A short note."), 3000);
+        w.showMessage(QStringLiteral("A message of the binder."), 3000);
+        check(line->shownText() == QLatin1String("A short note.") && line->waiting() == 1,
+              QStringLiteral("the program's notes and messages stand at the right of the bottom line"), line->shownText());
+        line->clearAll();
+        w.showStatusNote(QStringLiteral("A standing note."), 0);
+        check(line->shownStanding() == QLatin1String("A standing note.") && w.statusNote() == QLatin1String("A standing note."),
+              QStringLiteral("a note without a time stands there until it is cleared"));
+        w.clearStatusNote();
+        check(line->shownStanding().isEmpty(), QStringLiteral("... and goes when it is cleared"));
+        // (walk of 0.103.1: the README picture showed the welcome project's 15-second note after clearStatusNote)
+        w.showMessage(QStringLiteral("A message that stays."), 4000);
+        w.showStatusNote(QStringLiteral("A timed note of the window."), 15000);
+        w.clearStatusNote();
+        check(line->shownText() == QLatin1String("A message that stays.") && line->waiting() == 0,
+              QStringLiteral("clearStatusNote takes back the window's own timed note, and no other message"), line->shownText());
+        line->clearAll();
+    } else {
+        check(false, QStringLiteral("(the inspector shows: the bottom line's message part)"));
+    }
+    shot(&w, QStringLiteral("bottom-line"));
 }
 
 static void waitNextSecond()
@@ -253,15 +340,15 @@ static void toolbarChecks(MainWindow &w)
     QWidget *picker = w.findChild<QWidget *>(QStringLiteral("themePicker"));
     QWidget *styleCombo = w.findChild<QWidget *>(QStringLiteral("styleCombo"));
     check(has(mainBar, "newFolder") && has(mainBar, "undo") && has(mainBar, "redo") && picker && themesBar->isAncestorOf(picker) && quick
-              && searchBar->isAncestorOf(quick) && has(searchBar, "viewCork") && has(toolsBar, "compile") && has(toolsBar, "showInvisibles")
+              && searchBar->isAncestorOf(quick) && has(searchBar, "viewCork") && has(toolsBar, "compile") && has(toolsBar, "image")
               && has(toolsBar, "showInspector"),
           QStringLiteral("first row: New Folder, Undo, Redo on Main; the theme control on Themes; the quick search and the view modes "
-                         "on Search; Compile, Show Invisibles and the inspector's button on Tools"));
+                         "on Search; Compile, Image (0.103.1) and the inspector's button on Tools"));
     check((!styleCombo || styleBar->isAncestorOf(styleCombo)) && has(styleBar, "defaultTextFormatting") && has(characterBar, "bold")
-              && has(characterBar, "alignJustify") && has(characterBar, "showFonts") && has(paragraphBar, "bullets") && has(paragraphBar, "image")
+              && has(characterBar, "alignJustify") && has(characterBar, "showFonts") && has(paragraphBar, "bullets") && has(paragraphBar, "showInvisibles")
               && !has(styleBar, "bold") && !has(mainBar, "compile"),
           QStringLiteral("second row: styles and fonts on Style and Font; Bold and the alignments on Character and Alignment; lists, "
-                         "spacing, comments and pictures on Paragraph and Insert"));
+                         "spacing and Show Invisibles on Paragraph and Insert (0.103.1)"));
     // the names in the menu
     {
         QStringList names;
@@ -566,6 +653,7 @@ int main(int argc, char **argv)
     settle(400);
 
     toolbarChecks(w);
+    bottomLineChecks(w);
 
     w.close();
     delete wp;

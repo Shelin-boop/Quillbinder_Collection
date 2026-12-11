@@ -875,21 +875,12 @@ BinderPanel::BinderPanel(QWidget *parent) : QWidget(parent)
     m_messages = new MessageLine(this);
     lay->addWidget(m_messages);
 
-    // footer
+    // footer (0.103.1, item 227: without the New Text and New Folder buttons; the toolbar, the menus and the binder's own menu have
+    // them): Live Sync's status icons and button (setFooterWidget), and the gear at the right
     auto *footer = new QWidget(this);
+    footer->setObjectName(QStringLiteral("binderFoot"));
     auto *fl = new QHBoxLayout(footer);
     fl->setContentsMargins(2, 2, 2, 2);
-    m_addButton = new QToolButton(footer);
-    m_addButton->setIcon(icons::action(QStringLiteral("document-new")));
-    m_addButton->setToolTip(tr("New document (Ctrl+N)"));
-    m_addButton->setAutoRaise(true);
-    m_addButton->setPopupMode(QToolButton::MenuButtonPopup);
-    fl->addWidget(m_addButton);
-    m_folderButton = new QToolButton(footer);
-    m_folderButton->setIcon(icons::action(QStringLiteral("folder-new")));
-    m_folderButton->setToolTip(tr("New folder (Alt+Shift+N)"));
-    m_folderButton->setAutoRaise(true);
-    fl->addWidget(m_folderButton);
     m_footerLayout = fl;
     fl->addStretch(1);
     m_gearButton = new QToolButton(footer);
@@ -900,8 +891,6 @@ BinderPanel::BinderPanel(QWidget *parent) : QWidget(parent)
     fl->addWidget(m_gearButton);
     lay->addWidget(footer);
 
-    connect(m_addButton, &QToolButton::clicked, this, &BinderPanel::newDocumentRequested);
-    connect(m_folderButton, &QToolButton::clicked, this, &BinderPanel::newFolderRequested);
     connect(m_tree, &BinderTree::enterPressed, this, &BinderPanel::newDocumentRequested);
     connect(m_tree, &BinderTree::openPressed, this, &BinderPanel::openRequested);
     connect(m_tree, &BinderTree::deletePressed, this, &BinderPanel::trashRequested);
@@ -1372,13 +1361,13 @@ void BinderPanel::setFooterWidget(QWidget *w)
         return;
     const bool hidden = w->isHidden();
     w->setParent(m_footerLayout->parentWidget());
-    m_footerLayout->insertWidget(m_footerLayout->indexOf(m_folderButton) + 1, w);
+    m_footerLayout->insertWidget(0, w);
     w->setVisible(!hidden);
 }
 
 void BinderPanel::setFooterMenus(QMenu *addMenu, QMenu *gearMenu)
 {
-    m_addButton->setMenu(addMenu);
+    Q_UNUSED(addMenu); // (0.103.1, item 227: no New Text button in the foot any more)
     m_gearButton->setMenu(gearMenu);
 }
 

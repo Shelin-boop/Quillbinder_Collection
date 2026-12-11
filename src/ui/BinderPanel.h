@@ -254,8 +254,6 @@ private:
     ItemListWidget *m_results = nullptr;
     CollectionTabs *m_tabs = nullptr;
     QWidget *m_collectionsBar = nullptr;
-    QToolButton *m_addButton = nullptr;
-    QToolButton *m_folderButton = nullptr;
     QHBoxLayout *m_footerLayout = nullptr;
     QToolButton *m_gearButton = nullptr;
     QWidget *m_fixedBar = nullptr;      // 0.92.0

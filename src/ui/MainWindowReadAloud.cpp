@@ -61,6 +61,8 @@ void MainWindow::createReadAloudBar()
     connect(m_readAloud, &readaloud::Controller::settingsRequested, this,
             [this] { OptionsDialog::run(this, [](OptionsDialog &d) { d.showSection(OptionsDialog::SReadAloud, tr("Voice")); }); });
     connect(m_readAloud, &readaloud::Controller::message, this, [this](const QString &text) { showStatusNote(text, 8000); });
+    // 0.103.1 (item 225): Preparing Voice, Playing Voice: in the bottom line from Play to the end
+    connect(m_readAloud, &readaloud::Controller::statusChanged, this, [this](const QString &text) { setReadAloudStatus(text); });
     connect(&readaloud::Config::instance(), &readaloud::Config::changed, this, [this] { applyBarVisibility(); });
     bar->setVisible(readaloud::Config::instance().get().barShown);
 }

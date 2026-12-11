@@ -7109,14 +7109,6 @@ They cannot be downloaded again if you made them yourself.</source>
         <translation>Освободить закреплённую интеллект-карту: вкладка «Интеллект-карта» в инспекторе снова следует за выбранным элементом</translation>
     </message>
     <message>
-        <source>New document (Ctrl+N)</source>
-        <translation>Новый документ (Ctrl+N)</translation>
-    </message>
-    <message>
-        <source>New folder (Alt+Shift+N)</source>
-        <translation>Новая папка (Alt+Shift+N)</translation>
-    </message>
-    <message>
         <source>More actions</source>
         <translation>Другие действия</translation>
     </message>
@@ -10561,14 +10553,6 @@ The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt
 <context>
     <name>qb::Inspector</name>
     <message>
-        <source>Label</source>
-        <translation>Метка</translation>
-    </message>
-    <message>
-        <source>Status</source>
-        <translation>Статус</translation>
-    </message>
-    <message>
         <source>Zoom</source>
         <translation>Масштаб</translation>
     </message>
@@ -10999,14 +10983,6 @@ The text of the snapshot &quot;%2&quot; is now the document&apos;s text; it can 
     <message>
         <source>Delete</source>
         <translation>Удалить</translation>
-    </message>
-    <message>
-        <source>No %1</source>
-        <translation>Нет: %1</translation>
-    </message>
-    <message>
-        <source>Edit…</source>
-        <translation>Изменить…</translation>
     </message>
     <message>
         <source>Synopsis and Notes</source>
@@ -14483,14 +14459,6 @@ The fonts can be used at once; other programs see them after their next start.</
         <translation>Назначить выбранным документам значок «%1»</translation>
     </message>
     <message>
-        <source>Default Icon</source>
-        <translation>Значок по умолчанию</translation>
-    </message>
-    <message>
-        <source>Give the selected documents their standard icon back</source>
-        <translation>Вернуть выбранным документам их стандартный значок</translation>
-    </message>
-    <message>
         <source>Developer Guide: Updates and Add-ons</source>
         <translation>Руководство разработчика: обновления и дополнения</translation>
     </message>
@@ -15819,16 +15787,8 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
         <translation>Не удалось запустить Live Sync. Закройте этот общий проект и откройте его снова, чтобы повторить попытку</translation>
     </message>
     <message>
-        <source>Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on this shared project</source>
-        <translation>Live Sync выключен на этом устройстве. Включите его в разделе Файл &gt; Параметры &gt; Live Sync, чтобы работать над этим общим проектом</translation>
-    </message>
-    <message>
         <source>This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.</source>
         <translation>Этот общий проект доступен только для чтения: не удалось запустить Live Sync. Закройте проект и откройте его снова, чтобы повторить попытку.</translation>
-    </message>
-    <message>
-        <source>This shared project is read-only: Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
-        <translation>Этот общий проект доступен только для чтения: Live Sync на этом устройстве выключен. Чтобы работать с ним, включите его в разделе Файл &gt; Параметры &gt; Live Sync.</translation>
     </message>
     <message>
         <source>This project is shared with Live Sync, but the Live Sync service of this device did not start. The project was not opened, so that nothing is changed outside Live Sync.</source>
@@ -15845,14 +15805,6 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
     <message>
         <source>Close and Stop Hosting</source>
         <translation>Закрыть и остановить хостинг</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting: they cannot change the project until it is hosted again. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
-        <translation>
-            <numerusform>С проектом «%1» через это устройство работает %n другое устройство. Закрытие последнего окна остановит хостинг: пока проект снова не будет на хостинге, они не смогут его менять. Чтобы хостинг продолжался, включите «Продолжать хостинг после закрытия последнего окна» в разделе Файл &gt; Параметры &gt; Live Sync.</numerusform>
-            <numerusform>С проектом «%1» через это устройство работают %n других устройства. Закрытие последнего окна остановит хостинг: пока проект снова не будет на хостинге, они не смогут его менять. Чтобы хостинг продолжался, включите «Продолжать хостинг после закрытия последнего окна» в разделе Файл &gt; Параметры &gt; Live Sync.</numerusform>
-            <numerusform>С проектом «%1» через это устройство работают %n других устройств. Закрытие последнего окна остановит хостинг: пока проект снова не будет на хостинге, они не смогут его менять. Чтобы хостинг продолжался, включите «Продолжать хостинг после закрытия последнего окна» в разделе Файл &gt; Параметры &gt; Live Sync.</numerusform>
-        </translation>
     </message>
     <message>
         <source>Close</source>
@@ -15913,6 +15865,38 @@ A snapshot can be compared with the text in the inspector&apos;s Snapshots tab. 
     <message>
         <source>The draft&apos;s text is now the text of &quot;%1&quot;; a snapshot of the text before is kept. The draft stays in the list.</source>
         <translation>Текст черновика теперь стал текстом документа «%1»; снимок прежнего текста сохранён. Черновик остался в списке.</translation>
+    </message>
+    <message>
+        <source>another device</source>
+        <translation>другое устройство</translation>
+    </message>
+    <message>
+        <source>This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it</source>
+        <translation>Это копия проекта, хостинг которого ведёт %1, а Live Sync на этом устройстве выключен. Чтобы работать с ней, включите его в Файл &gt; Параметры &gt; Live Sync</translation>
+    </message>
+    <message>
+        <source>This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in File &gt; Options &gt; Live Sync to work on it.</source>
+        <translation>Эта копия доступна только для чтения: хостинг проекта ведёт %1, а Live Sync на этом устройстве выключен. Чтобы работать с ней, включите его в Файл &gt; Параметры &gt; Live Sync.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other device(s) (is|are) working on &quot;%1&quot; through this device. Closing the last window stops the hosting here: a connected device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on &quot;Keep hosting when the last window is closed&quot; in File &gt; Options &gt; Live Sync to go on hosting.</source>
+        <translation>
+            <numerusform>%n другое устройство работает с «%1» через это устройство. Закрытие последнего окна прекращает здесь хостинг: подключённое устройство, которое может быть хостом, возьмёт его на себя примерно через 30 секунд, а до этого проект нельзя изменять. Чтобы хостинг продолжался, включите «Продолжать хостинг после закрытия последнего окна» в Файл &gt; Параметры &gt; Live Sync.</numerusform>
+            <numerusform>%n других устройства работают с «%1» через это устройство. Закрытие последнего окна прекращает здесь хостинг: подключённое устройство, которое может быть хостом, возьмёт его на себя примерно через 30 секунд, а до этого проект нельзя изменять. Чтобы хостинг продолжался, включите «Продолжать хостинг после закрытия последнего окна» в Файл &gt; Параметры &gt; Live Sync.</numerusform>
+            <numerusform>%n других устройств работают с «%1» через это устройство. Закрытие последнего окна прекращает здесь хостинг: подключённое устройство, которое может быть хостом, возьмёт его на себя примерно через 30 секунд, а до этого проект нельзя изменять. Чтобы хостинг продолжался, включите «Продолжать хостинг после закрытия последнего окна» в Файл &gt; Параметры &gt; Live Sync.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Статус</translation>
+    </message>
+    <message>
+        <source>The %1 of the selected documents</source>
+        <translation>%1 выбранных документов</translation>
+    </message>
+    <message>
+        <source>Edit...</source>
+        <translation>Изменить...</translation>
     </message>
 </context>
 <context>
@@ -26683,6 +26667,10 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <source>This device was paired by a version before 0.100.0, which Live Sync of this version does not work with. Update it to 0.100.0 or newer, remove it here and pair the two again.</source>
         <translation>Это устройство было сопряжено версией до 0.100.0, с которой Live Sync этой версии не работает. Обновите его до 0.100.0 или новее, удалите его здесь и сопрягите оба устройства заново.</translation>
     </message>
+    <message>
+        <source>On: when you close %1, a small Live Sync window stays open (with an icon in the tray, where your system has one) and keeps your shared projects reachable for the other devices. Off: closing %1 ends the hosting on this computer; a connected device that may host takes over after about 30 seconds. The same happens if this computer crashes or loses its connection.</source>
+        <translation>Включено: когда вы закрываете %1, остаётся открытым небольшое окно Live Sync (со значком в трее, если он есть в вашей системе), и ваши общие проекты остаются доступны для других устройств. Выключено: закрытие %1 завершает хостинг на этом компьютере; подключённое устройство, которое может быть хостом, возьмёт его на себя примерно через 30 секунд. То же происходит, если этот компьютер аварийно завершает работу или теряет соединение.</translation>
+    </message>
 </context>
 <context>
     <name>qb::livesync::LiveSyncTab</name>
@@ -27641,10 +27629,6 @@ State: %3</source>
         <translation>Читает %1: другой голос не удалось загрузить.</translation>
     </message>
     <message>
-        <source>Read Aloud is waiting for the next sentence...</source>
-        <translation>Чтение вслух ждёт следующее предложение...</translation>
-    </message>
-    <message>
         <source>Play</source>
         <translation>Воспроизвести</translation>
     </message>
@@ -27687,6 +27671,18 @@ State: %3</source>
     <message>
         <source>Read Aloud Settings…</source>
         <translation>Параметры чтения вслух…</translation>
+    </message>
+    <message>
+        <source>Preparing Voice</source>
+        <translation>Подготовка голоса</translation>
+    </message>
+    <message>
+        <source>Playing Voice</source>
+        <translation>Воспроизведение голоса</translation>
+    </message>
+    <message>
+        <source>Voice Paused</source>
+        <translation>Голос приостановлен</translation>
     </message>
 </context>
 <context>
@@ -28988,6 +28984,13 @@ State: %3</source>
     <message>
         <source>The test transcription could not be started on this tablet (its service did not start).</source>
         <translation>Не удалось запустить пробную транскрипцию на этом планшете (её служба не запустилась).</translation>
+    </message>
+</context>
+<context>
+    <name>collab</name>
+    <message>
+        <source>Live Sync is not running.</source>
+        <translation>Live Sync не запущен.</translation>
     </message>
 </context>
 </TS>

@@ -311,11 +311,7 @@ void MainWindow::rebuildIconBar()
         ++n;
     }
     m_iconBar->addSeparator();
-    QAction *reset = m_iconBar->addAction(icons::action(QStringLiteral("edit-undo")), tr("Default Icon"));
-    reset->setObjectName(QStringLiteral("iconBar_reset"));
-    reset->setToolTip(tr("Give the selected documents their standard icon back"));
-    reset->setEnabled(m_project != nullptr);
-    connect(reset, &QAction::triggered, this, [this] { setIconFor(QString()); });
+    // 0.103.1 (item 226): no Default Icon button any more (Reset Icon to Default is in the icon menus)
     m_iconBar->addAction(a[QStringLiteral("customizeIconBar")]);
     Q_UNUSED(n);
 }

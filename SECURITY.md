@@ -53,7 +53,7 @@ reports stay on the computer. As with every connection, the other side sees the 
 | What | When | What is sent | To whom |
 |---|---|---|---|
 | The check for updates | at a start, at most once a day, unless switched off (Help menu); or on **Check for Updates Now** | the program's name | the project's page on GitHub |
-| An update, an add-on, a dictionary, an engine or a language model | when the writer presses its download button | the program's (or add-on's) name, for some its version | the project's releases on GitHub; the speech model: Hugging Face |
+| An update, an add-on, a dictionary, an engine or a language model | when the writer presses its download button | the program's (or add-on's) name, for some its version | the project's releases on GitHub; the speech model and the small voices of Read Aloud (Pocket TTS, Phonon): Hugging Face |
 | **File > Import > Web Page** | when the writer imports a page | a common browser's name and the system's languages | the site of that page and of its pictures |
 | A link the writer clicks | when it is clicked | what the writer's own browser sends | the site, in that browser |
 | Live Sync in the local network | while Live Sync is on (off at first) | an announcement with an id that changes every hour; the shared projects, encrypted | the paired devices in the same network, nobody outside it |

@@ -196,6 +196,133 @@ bool HostSession::tryRecoverStorage()
     return true;
 }
 
+QString HostSession::offlineBasePath(const QString &folder) { return folder + QStringLiteral("/livesync/offline-base.json"); }
+
+bool HostSession::recordOfflineBase(const QString &folder, QString *error)
+{
+    const QString path = offlineBasePath(folder);
+    if (QFileInfo::exists(path))
+        return true; // (an earlier opening without Live Sync: the others still have the state from before it)
+    Manifest mf;
+    if (!Manifest::scan(folder, folder + QStringLiteral("/livesync/hashes.json"), {}, &mf, error))
+        return false;
+    QJsonObject files;
+    for (const ManifestEntry &e : mf.entries)
+        files.insert(e.path, QJsonObject{{QStringLiteral("sha"), e.sha256}, {QStringLiteral("size"), double(e.size)}});
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    return safesave::writeFile(path, QJsonDocument(QJsonObject{{QStringLiteral("v"), 1}, {QStringLiteral("files"), files}}).toJson(QJsonDocument::Compact),
+                               error);
+}
+
+int HostSession::publishOfflineChanges(const QString &actor, QString *error, QStringList *changedFiles)
+{
+    const QString basePath = offlineBasePath(m_folder);
+    if (!m_started || !QFileInfo::exists(basePath))
+        return 0;
+    const QJsonObject base = QJsonDocument::fromJson(vault::readOrEmpty(basePath)).object().value(QStringLiteral("files")).toObject();
+    // what differs from the list: new or changed files (m_manifest was made from the folder by start) and files that are gone
+    QStringList puts, removes;
+    for (const ManifestEntry &e : m_manifest.entries) {
+        const QJsonObject b = base.value(e.path).toObject();
+        if (b.value(QStringLiteral("sha")).toString() != e.sha256 || qint64(b.value(QStringLiteral("size")).toDouble(-1)) != e.size)
+            puts << e.path;
+    }
+    for (auto it = base.begin(); it != base.end(); ++it)
+        if (!m_manifest.find(it.key()) && isAcceptablePath(it.key()) && classify(it.key()).replicated())
+            removes << it.key();
+    if (puts.isEmpty() && removes.isEmpty()) {
+        safesave::removeFile(basePath);
+        return 0;
+    }
+    if (m_broken && !tryRecoverStorage()) {
+        if (error)
+            *error = QStringLiteral("the host's storage is not in order");
+        return -1;
+    }
+    // one commit of this device: the files are in place already; the state and the log record are written together
+    const qint64 newSeq = m_seq + 1;
+    QHash<QString, qint64> newRevs = m_revs;
+    QJsonObject changedRevs;
+    QSet<QString> bumped;
+    for (const QString &path : puts + removes) {
+        const QString r = classify(path).resource;
+        if (!r.isEmpty() && !bumped.contains(r)) {
+            bumped.insert(r);
+            newRevs[r] = m_revs.value(r) + 1;
+            changedRevs.insert(r, double(newRevs.value(r)));
+        }
+    }
+    const qint64 at = m_clock->wallMs();
+    const QString opId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    QJsonArray logFiles;
+    for (const QString &path : puts)
+        logFiles.append(QJsonObject{{QStringLiteral("path"), path}, {QStringLiteral("kind"), QStringLiteral("put")}});
+    for (const QString &path : removes)
+        logFiles.append(QJsonObject{{QStringLiteral("path"), path}, {QStringLiteral("kind"), QStringLiteral("remove")}});
+    const QJsonObject logEntryJson{{QStringLiteral("seq"), double(newSeq)},       {QStringLiteral("opId"), opId},
+                                   {QStringLiteral("actor"), actor},              {QStringLiteral("at"), double(at)},
+                                   {QStringLiteral("ops"), QJsonArray()},         {QStringLiteral("files"), logFiles},
+                                   {QStringLiteral("revs"), changedRevs},         {QStringLiteral("offline"), true}};
+    QString err;
+    savebatch::Batch batch(m_folder, m_folder + QStringLiteral("/settings/journal.json"));
+    bool staged = batch.stage(m_folder + QStringLiteral("/livesync/state.json"), stateJson(newSeq, newRevs, m_genReserve), QStringLiteral("state"),
+                              QStringLiteral("Live Sync"), &err);
+    if (staged)
+        staged = batch.stage(logPath(newSeq), QJsonDocument(logEntryJson).toJson(QJsonDocument::Compact), QStringLiteral("log"), QStringLiteral("Live Sync"), &err);
+    if (!staged || !batch.commit(&err)) {
+        if (!staged)
+            batch.drop();
+        else
+            m_broken = true;
+        if (error)
+            *error = err;
+        return -1;
+    }
+    m_seq = newSeq;
+    m_revs = newRevs;
+    for (ManifestEntry &e : m_manifest.entries) {
+        const QString r = classify(e.path).resource;
+        if (!r.isEmpty() && bumped.contains(r))
+            e.rev = m_revs.value(r);
+    }
+    StoredResult sr;
+    sr.seq = newSeq;
+    sr.wallMs = at;
+    m_ops.insert(opId, sr);
+    m_opOrder << std::make_pair(newSeq, opId);
+    m_logSeqs << std::make_pair(newSeq, at);
+    // (nobody is connected this early as a rule; a device that joins later gets the commit from the log)
+    QJsonArray eventFiles;
+    for (const QString &path : puts) {
+        const ManifestEntry *e = m_manifest.find(path);
+        const QString r = classify(path).resource;
+        eventFiles.append(QJsonObject{{QStringLiteral("path"), path},
+                                      {QStringLiteral("kind"), QStringLiteral("put")},
+                                      {QStringLiteral("hash"), e ? e->sha256 : QString()},
+                                      {QStringLiteral("size"), double(e ? e->size : 0)},
+                                      {QStringLiteral("rev"), double(r.isEmpty() ? 0 : m_revs.value(r))}});
+    }
+    for (const QString &path : removes)
+        eventFiles.append(QJsonObject{{QStringLiteral("path"), path}, {QStringLiteral("kind"), QStringLiteral("remove")}});
+    QJsonObject ev = make(QLatin1String(T::COMMIT_EVENT), m_uuid);
+    ev.insert(QStringLiteral("epoch"), double(m_epoch));
+    ev.insert(QStringLiteral("seq"), double(newSeq));
+    ev.insert(QStringLiteral("opId"), opId);
+    ev.insert(QStringLiteral("actor"), actor);
+    ev.insert(QStringLiteral("actorName"), m_hostName);
+    ev.insert(QStringLiteral("ops"), QJsonArray());
+    ev.insert(QStringLiteral("files"), eventFiles);
+    ev.insert(QStringLiteral("revs"), changedRevs);
+    ev.insert(QStringLiteral("derived"), QJsonObject());
+    for (Peer *q : m_peers)
+        sendEvent(q, ev);
+    safesave::removeFile(basePath);
+    if (changedFiles)
+        *changedFiles = puts;
+    emit committed(newSeq, opId, actor);
+    return int(puts.size() + removes.size());
+}
+
 bool HostSession::publishProjectFile(const QString &knownSha, qint64 knownSize, QString *error)
 {
     auto fail = [&](const QString &w) {

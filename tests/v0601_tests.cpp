@@ -384,9 +384,11 @@ static void invisiblesChecks(MainWindow &w, Project *p, BinderItem *doc, BinderI
           inv ? menuNeighbor(inv, -1) : QStringLiteral("no command"));
     if (!inv)
         return;
-    auto *bar = w.findChild<QToolBar *>(QStringLiteral("toolsBar")); // 0.91.0: on the Tools bar (the main toolbar before)
-    check(toolbars::standard(toolbars::Bar::Tools).contains(QStringLiteral("showInvisibles")) && bar && bar->widgetForAction(inv),
-          QStringLiteral("the toolbar has a Show Invisibles button (part of the standard toolbar)"));
+    // 0.91.0: on the Tools bar (the main toolbar before); 0.103.1 (item 226): on Paragraph and Insert
+    auto *bar = w.findChild<QToolBar *>(QStringLiteral("paragraphBar"));
+    check(toolbars::standard(toolbars::Bar::Paragraph).contains(QStringLiteral("showInvisibles"))
+              && !toolbars::standard(toolbars::Bar::Tools).contains(QStringLiteral("showInvisibles")) && bar && bar->widgetForAction(inv),
+          QStringLiteral("the toolbar Paragraph and Insert has a Show Invisibles button (part of the standard set; item 226)"));
     // the icon: a pilcrow in the colors of the light and the dark icon set
     auto inkOf = [](const QIcon &ic) {
         const QImage img = ic.pixmap(QSize(22, 22)).toImage().convertToFormat(QImage::Format_ARGB32);

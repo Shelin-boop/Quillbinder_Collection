@@ -662,8 +662,10 @@ int main(int argc, char **argv)
             byKey(bar, QStringLiteral("iconBar_qb-warning"))->trigger();
             check(d1->icon == QLatin1String("qb-warning") && d2->icon == QLatin1String("qb-warning"),
                   QStringLiteral("Icon bar: a click gives every selected document the icon"));
-            byKey(bar, QStringLiteral("iconBar_reset"))->trigger();
-            check(d1->icon.isEmpty() && d2->icon.isEmpty(), QStringLiteral("Icon bar: the last button gives the standard icon back"));
+            // 0.103.1 (item 226): no Default Icon button on the bar; Reset Icon to Default of the binder's menus gives it back
+            check(!byKey(bar, QStringLiteral("iconBar_reset")), QStringLiteral("Icon bar: no Default Icon button (item 226)"));
+            byKey(&w, QStringLiteral("resetIcon"))->trigger();
+            check(d1->icon.isEmpty() && d2->icon.isEmpty(), QStringLiteral("Icon bar: Reset Icon to Default gives the standard icon back"));
             // choosing the icons: at most ten
             bool refusedEleventh = false, removedByDoubleClick = false;
             QStringList chosen;

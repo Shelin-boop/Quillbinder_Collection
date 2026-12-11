@@ -76,29 +76,47 @@ collab::Service *MainWindow::liveSyncService() const
     return ui::inProcessLiveSyncService();
 }
 
-bool MainWindow::liveSyncShared(const QString &projectFile) const
+bool MainWindow::liveSyncShared(const QString &projectFile, bool *hostedHere, QString *hostName) const
 {
+    if (hostedHere)
+        *hostedHere = false;
+    if (hostName)
+        hostName->clear();
     const QString dir = liveSyncService() ? liveSyncService()->dir() : ui::liveSyncDir();
     if (!QFileInfo::exists(dir + QStringLiteral("/registry.json")))
         return false;
     collab::Registry reg(dir);
-    return reg.findByFolder(QFileInfo(projectFile).absolutePath());
+    collab::RegistryEntry e;
+    if (!reg.findByFolder(QFileInfo(projectFile).absolutePath(), &e))
+        return false;
+    if (hostedHere)
+        *hostedHere = e.host;
+    if (hostName)
+        *hostName = e.hostName;
+    return true;
 }
 
 collab::Follower *MainWindow::liveSyncFollower() const { return m_liveSync ? m_liveSync->client()->follower() : m_offFollower.get(); }
 
-// 0.99.0 (AU-15): with Live Sync turned off a shared project is a read-only copy: it opens without a service (no listening,
-// no announcing, no connections); the follower here only keeps every write away from the shared files
-void MainWindow::liveSyncOpenWithoutService(bool notStarted)
+// 0.99.0 (AU-15): with Live Sync turned off a copy of another device's project is read-only: it opens without a service (no
+// listening, no announcing, no connections); the follower here only keeps every write away from the shared files. (0.103.1, item 222:
+// a project that this device hosts opens as any project, see openProject; the note of a copy names the device that hosts it.)
+void MainWindow::liveSyncOpenWithoutService(bool notStarted, const QString &hostName)
 {
     m_offFollower = std::make_shared<collab::Follower>();
+    const QString host = hostName.trimmed().isEmpty() ? tr("another device") : hostName.trimmed();
     // 0.103.0 (item 212): switched on, but it could not start (the key store's password or the PIN was not given)
     const QString why = notStarted ? tr("Live Sync could not start. Close this shared project and open it again to try once more")
-                                   : tr("Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on this shared project");
+                                   : tr("This is a copy of a project that %1 hosts, and Live Sync is turned off on this device. Turn it on in "
+                                        "File > Options > Live Sync to work on it")
+                                         .arg(host);
     m_offFollower->setReadOnly(true, why);
-    QTimer::singleShot(0, this, [this, notStarted] { // (S-F06) said where the reasons show
+    QTimer::singleShot(0, this, [this, notStarted, host] { // (S-F06) said where the reasons show
         showStatusNote(notStarted ? tr("This shared project is read-only: Live Sync could not start. Close the project and open it again to try once more.")
-                                  : tr("This shared project is read-only: Live Sync is turned off on this device. Turn it on in File > Options > Live Sync to work on it."), 0);
+                                  : tr("This copy is read-only: %1 hosts the project, and Live Sync is turned off on this device. Turn it on in "
+                                       "File > Options > Live Sync to work on it.")
+                                        .arg(host),
+                       0);
     });
 }
 
@@ -189,9 +207,9 @@ bool MainWindow::liveSyncConfirmClose()
     if (others == 0)
         return true;
     return livesync::confirmAction(this, tr("Close and Stop Hosting"),
-                                   tr("%n other device(s) (is|are) working on \"%1\" through this device. Closing the last window stops the hosting: they cannot "
-                                      "change the project until it is hosted again. Turn on \"Keep hosting when the last window is closed\" in File > Options > "
-                                      "Live Sync to go on hosting.",
+                                   tr("%n other device(s) (is|are) working on \"%1\" through this device. Closing the last window stops the hosting here: a connected "
+                                      "device that may host takes over after about 30 seconds, and until then the project cannot be changed. Turn on "
+                                      "\"Keep hosting when the last window is closed\" in File > Options > Live Sync to go on hosting.",
                                       nullptr, others)
                                        .arg(m_project->title()),
                                    tr("Close"));
@@ -624,6 +642,27 @@ void MainWindow::liveSyncInstallUi()
             if (closeProject())
                 openProject(file);
             m_liveSyncReopening = false;
+        });
+    });
+    // 0.103.1 (item 222): a hosted project opened while Live Sync was off is closed (and saved) before the service starts, and opened
+    // again as a follower once it runs: the service and the window must never both write to its folder
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::aboutToStart, this, [this] {
+        if (!m_project || !m_hostedOffline || m_liveSync || m_project->isFollower() || m_liveSyncReopening)
+            return;
+        const QString file = Project::resolveProjectFile(m_project->folderPath());
+        m_liveSyncReopening = true;
+        if (closeProject())
+            m_reopenAfterStart = file;
+        m_liveSyncReopening = false;
+    }, Qt::DirectConnection);
+    connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::enabledChanged, this, [this] {
+        if (m_reopenAfterStart.isEmpty())
+            return;
+        const QString file = m_reopenAfterStart;
+        m_reopenAfterStart.clear();
+        QTimer::singleShot(0, this, [this, file] {
+            if (!m_project && !file.isEmpty())
+                openProject(file);
         });
     });
     connect(&livesync::liveSyncControl(), &livesync::LiveSyncControl::draftActionRequested, this,

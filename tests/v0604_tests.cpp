@@ -140,6 +140,7 @@ int main(int argc, char **argv)
             s.remove(QStringLiteral("toolbars/paraButtons0604"));
         s.remove(QStringLiteral("toolbars/split0910"));
         s.remove(QStringLiteral("toolbars/hidden"));
+        s.setValue(QStringLiteral("toolbars/declutter1031"), true); // (0.103.1's own change of the bars is checked in v061)
         for (toolbars::Bar b : toolbars::allBars())
             s.remove(QLatin1String("toolbars/bar-") + toolbars::barKey(b));
         s.sync();
@@ -176,10 +177,12 @@ int main(int argc, char **argv)
         // (W4c: without carriage returns: Git on Windows checks the file out with CRLF)
         const QString readme = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).remove(QLatin1Char('\r')) : QString();
         // the writer's own words, first written into the public README on GitHub (2026-11-06)
+        // (0.103.1, item 218: the short README says it in its table's line for Linux)
         const int download = int(readme.indexOf(QLatin1String("## Download")));
-        const int wayland = int(readme.indexOf(QLatin1String("Works under Kubuntu 26.04 LTS\nWayland.")));
-        check(download > 0 && wayland > 0 && wayland < download,
-              QStringLiteral("README: \"Works under Kubuntu 26.04 LTS Wayland.\" in the introduction"));
+        const int wayland = int(readme.indexOf(QLatin1String("works under Kubuntu 26.04 LTS with Wayland")));
+        const int linuxRow = int(readme.indexOf(QLatin1String("| **Linux** |")));
+        check(download > 0 && linuxRow > download && wayland > linuxRow && readme.indexOf(QLatin1Char('\n'), linuxRow) > wayland,
+              QStringLiteral("README: Linux works under Kubuntu 26.04 LTS with Wayland (the download table's line for Linux)"));
     }
 
     // ---- the icons: drawn, all different, light and dark

@@ -509,7 +509,27 @@ void AppSettings::load()
         }
         s.setValue(QStringLiteral("saveButtons1020"), true);
     }
+    // 0.103.1 (item 226): two toolbars de-cluttered, once, also the bars the writer arranged (toolbars::declutter1031)
+    if (!s.value(QStringLiteral("declutter1031")).toBool()) {
+        QStringList lists[toolbars::BarCount];
+        for (toolbars::Bar b : toolbars::allBars())
+            lists[int(b)] = toolbarList(int(b));
+        if (toolbars::declutter1031(lists))
+            for (toolbars::Bar b : toolbars::allBars()) {
+                toolbarList(int(b)) = lists[int(b)];
+                s.setValue(QLatin1String("bar-") + toolbars::barKey(b), lists[int(b)]);
+            }
+        s.setValue(QStringLiteral("declutter1031"), true);
+    }
     toolbarExtraShown = s.value(QStringLiteral("extraShown")).toStringList();
+    // 0.103.1 (item 227): the inspector has no Label and Status boxes any more: the Labels and Status toolbars show, once
+    if (!s.value(QStringLiteral("labelStatusBars1031")).toBool()) {
+        for (const QString &key : {QStringLiteral("labels"), QStringLiteral("status")})
+            if (!toolbarExtraShown.contains(key))
+                toolbarExtraShown << key;
+        s.setValue(QStringLiteral("extraShown"), toolbarExtraShown);
+        s.setValue(QStringLiteral("labelStatusBars1031"), true);
+    }
     toolbarIconSize = qBound(16, s.value(QStringLiteral("iconSize"), toolbarIconSize).toInt(), 48);
     toolbarStyle = s.value(QStringLiteral("style"), toolbarStyle).toString();
     s.endGroup();

@@ -282,7 +282,9 @@ STYLE = """<style>
   main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
   h1 { font-size: 30px; margin: 0 0 4px; }
   .lead { color: var(--muted); margin: 0 0 28px; }
-  .new { margin: -16px 0 28px; }
+  details { margin: 12px 0 0; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  summary:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
   .system { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 0 0 16px; }
   .system h2 { font-size: 21px; margin: 0 0 12px; }
   .system h2 span { font-size: 15px; font-weight: normal; color: var(--muted); margin-left: 6px; }
@@ -347,9 +349,11 @@ def server_card(home, files, tag, also=()):
     keeps no addresses in its log.</p>
     <a class="button" href="%(url)s">Download the sync server</a>
     <p class="file">%(file)s</p>
+    <details><summary>How to install it</summary>
     <p>On the server, in the folder of the download:</p>
     <pre><code>tar xzf %(file)s &amp;&amp; sudo ./%(folder)s/install-relay.sh</code></pre>
     <p class="folder"><a href="%(readme)s">What it does and how to set it up</a></p>
+    </details>
   </section>
 """ % {"url": html.escape("%s/releases/download/%s/%s" % (home, t, f)), "file": html.escape(f), "folder": html.escape(folder),
        "readme": html.escape("%s/blob/%s/packaging/server/README.md" % (home, t))})
@@ -376,7 +380,8 @@ def document(title, body):
 def note():
     # 0.99.0: a release without a label (1.0.0 and later) is no "test version": the sentence leaves that part out
     label = cmake_var("APP_VERSION_LABEL")
-    article = "an" if label[:1].lower() in "aeiou" else "a"
+    # (0.103.1: "an rc3", as it is said; "a beta")
+    article = "an" if label[:1].lower() in "aeiou" or label.lower().startswith("rc") else "a"
     kind = "This is %s %s version: keep" % (article, html.escape(label)) if label else "Keep"
     return ('  <p class="note">Quillbinder is an independent program. It is not made by or connected with Literature &amp; Latte,\n'
             '  the maker of Scrivener; it reads and writes Scrivener 3 projects. %s backups of\n'
@@ -430,13 +435,15 @@ def page(files, tag, also=(), addon_bytes=0):
             # this system's newest files are in an older release (0.91.2)
             detail += ", version %s" % shown_of(tag_of[key])
         if f:
+            # 0.103.1 (item 218): the button stays in view; the steps and the other downloads are folded
             body = ('<a class="button" href="%s">Download for %s</a>\n'
-                    '      <p class="file">%s</p>%s\n      <ol>%s</ol>'
+                    '      <p class="file">%s</p>%s\n      <details><summary>How to start it</summary>\n      <ol>%s</ol>\n      </details>'
                     % (html.escape(url(key, f)), html.escape(name), html.escape(f),
                        space_note(addon_bytes) if key == "linux" and tag_of[key] == tag else "",
                        "".join("<li>%s</li>" % s for s in steps_of[key])))
             if more[key]:
-                body += '\n      <h3>Other downloads</h3>\n      <ul class="others">%s\n      </ul>' % rows_html(key, more[key], url)
+                body += ('\n      <details><summary>Other downloads</summary>\n      <ul class="others">%s\n      </ul>\n      </details>'
+                         % rows_html(key, more[key], url))
             # item 105: the add-ons and the other files of the system are on the add-ons page (the site's folder addons/)
             body += ('\n      <p class="folder"><a href="addons/#%s">Add-ons and other files for %s</a></p>'
                      % (key, html.escape(name)))
@@ -444,19 +451,19 @@ def page(files, tag, also=(), addon_bytes=0):
             body = '<p class="later">Comes later.</p>'
         cards.append('    <section class="system" data-system="%s">\n      <h2>%s <span>%s</span></h2>\n      %s\n    </section>'
                      % (key, html.escape(name), html.escape(detail), body))
-    body = ("""  <h1>Quillbinder %(shown)s</h1>
-  <p class="lead">A writing studio for long texts. The full version: the program with all its add-ons, one download.</p>
-%(news)s  <div id="systems">
+    # 0.103.1 (item 218): the page is for the quick download: no version in the title (the file names say it), no line of news,
+    # no picture
+    body = ("""  <h1>Quillbinder</h1>
+  <p class="lead">A writing studio for novels and other long texts. Free, works completely offline, and AI is optional.</p>
+  <div id="systems">
 %(cards)s
   </div>
 %(server)s  <p class="more"><a href="addons/">Add-ons and other files</a> (each add-on on its own, the official add-ons) &middot;
   <a href="%(release)s">All files of this version</a> (the symbols for crash reports, checksums) &middot;
   <a href="%(home)s/releases">Earlier versions</a> &middot; <a href="%(home)s">Source code</a> &middot;
   <a href="%(home)s/issues/new/choose">Report a problem or propose a function</a></p>
-""" % {"shown": html.escape(shown), "cards": "\n".join(cards), "server": server_card(home, files, tag, also), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
-       "home": html.escape(home),
-       # item 170: the new functions of the version, one line each (docs/CHANGES.md)
-       "news": "".join('  <p class="new">New: <b>%s</b>. %s</p>\n' % (html.escape(n), html.escape(t)) for n, t in news(tag))}) + note()
+""" % {"cards": "\n".join(cards), "server": server_card(home, files, tag, also), "release": html.escape("%s/releases/tag/%s" % (home, tag)),
+       "home": html.escape(home)}) + note()
     return document("Quillbinder Download", body)
 
 

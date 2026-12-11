@@ -17,6 +17,7 @@
 #include "core/collab/Drafts.h"
 #include "core/collab/Membership.h"
 #include "core/collab/Gate.h"
+#include "core/collab/HostSession.h"
 #include "core/collab/LocalLink.h"
 #include "core/collab/Manifest.h"
 #include "core/collab/Registry.h"
@@ -35,6 +36,7 @@
 #include "core/crypto/Vault.h"
 #include "ui/AppSettings.h"
 #include "ui/EditorPane.h"
+#include "ui/LiveSyncControl.h"
 #include "ui/LiveSyncDialogs.h"
 #include "ui/LiveSyncServiceControl.h"
 #include "ui/LiveSyncTab.h"
@@ -1203,15 +1205,26 @@ static void testSwitchOff(const QString &tmp, const QString &app)
     qputenv("XDG_DATA_HOME", xdg.toUtf8());
     qunsetenv("QB_LS_SWITCH_ON"); // (the suite's switch stands in for "Live Sync is on": here it is off, as the settings say)
     Made m = makeProject(tmp + "/offproj", "OffShared");
+    Made hosted = makeProject(tmp + "/offhosted", "OffHosted");
+    const QString hostedUuid = Registry::newUuid();
     {
         Registry reg(lsdir);
-        RegistryEntry e;
+        RegistryEntry e; // (0.103.1, item 222: a copy of a project that another device hosts)
         e.uuid = Registry::newUuid();
+        e.host = false;
         e.folder = m.folder;
         e.title = "OffShared";
         e.hostName = "Off";
         e.epoch = 1;
         reg.upsert(e);
+        RegistryEntry h; // a project that this device hosts
+        h.uuid = hostedUuid;
+        h.host = true;
+        h.folder = hosted.folder;
+        h.title = "OffHosted";
+        h.hostName = "Here";
+        h.epoch = 1;
+        reg.upsert(h);
     }
     const QString name = LocalLink::serverName(lsdir);
     // a service process started while the switch is off ends at once and listens on nothing
@@ -1245,6 +1258,9 @@ static void testSwitchOff(const QString &tmp, const QString &app)
         check(w.openProject(file) && w.project(), QStringLiteral("(AU-15) the window opens the shared folder with Live Sync off"));
         check(w.project() && w.project()->isFollower() && w.project()->follower()->isReadOnly(), QStringLiteral("(AU-15) it is read-only (a copy that follows nothing)"));
         check(!LocalServer::isServed(name, 300), QStringLiteral("(AU-15) no service was started for it"));
+        QApplication::processEvents();
+        check(w.statusNote().contains(QStringLiteral("Off hosts the project")) && w.statusNote().contains(QStringLiteral("Live Sync is turned off")),
+              QStringLiteral("(222) the copy's note names the device that hosts it and says how to work on it"), w.statusNote());
         QString err;
         const QByteArray before = readAll(m.folder + "/content/" + m.ch1 + "/text.md");
         if (w.project()) {
@@ -1253,6 +1269,65 @@ static void testSwitchOff(const QString &tmp, const QString &app)
         }
         check(readAll(m.folder + "/content/" + m.ch1 + "/text.md") == before, QStringLiteral("(AU-15) a save writes nothing into the shared folder"));
         w.closeProject();
+        // 0.103.1 (item 222): a project that this device hosts opens as any project, with no note; the list of its files is kept
+        const QString hostedFile = Project::resolveProjectFile(hosted.folder);
+        check(w.openProject(hostedFile) && w.project() && !w.project()->isFollower(),
+              QStringLiteral("(222) a project this device hosts opens as any project while Live Sync is off"));
+        QApplication::processEvents();
+        check(!w.statusNote().contains(QStringLiteral("read-only")), QStringLiteral("(222) ... with no read-only note"), w.statusNote());
+        check(!LocalServer::isServed(name, 300), QStringLiteral("(222) ... and no service was started for it"));
+        check(QFileInfo::exists(HostSession::offlineBasePath(hosted.folder)), QStringLiteral("(222) the list of its files is kept before anything changes"));
+        if (w.project()) {
+            w.project()->docs()->text(hosted.ch1)->setPlainText(QStringLiteral("Written while Live Sync was off."));
+            w.project()->save(&err);
+        }
+        check(readAll(hosted.folder + "/content/" + hosted.ch1 + "/text.md").contains("Written while Live Sync was off."),
+              QStringLiteral("(222) a save reaches the project's folder"));
+        // (audit) Live Sync switched on while the project is open: the window closes it (saving it) before the service starts
+        // and opens it again once the service runs, so that the two never both write to the folder
+        if (w.project())
+            w.project()->docs()->text(hosted.ch1)->setPlainText(QStringLiteral("Typed just before Live Sync was switched on."));
+        emit livesync::liveSyncControl().aboutToStart();
+        check(!w.project(), QStringLiteral("(222) switching Live Sync on closes the hosted project in the window first"));
+        check(readAll(hosted.folder + "/content/" + hosted.ch1 + "/text.md").contains("Typed just before Live Sync was switched on."),
+              QStringLiteral("(222) ... and saves it, so that the service finds the change on the disk"));
+        emit livesync::liveSyncControl().enabledChanged();
+        QApplication::processEvents();
+        QApplication::processEvents();
+        check(w.project() && QFileInfo(w.project()->folderPath()) == QFileInfo(hosted.folder),
+              QStringLiteral("(222) ... and opens it again afterwards"));
+        w.closeProject();
+    }
+    // 0.103.1 (item 222): the next hosting publishes what was changed meanwhile as one commit of this device
+    {
+        ManualClock clock;
+        HostSession::Options o;
+        o.folder = hosted.folder;
+        o.uuid = hostedUuid;
+        o.hostName = "Here";
+        o.clock = &clock;
+        HostSession host(o);
+        QString why;
+        check(host.start(&why), QStringLiteral("(222) the hosted project can be hosted again"), why);
+        const qint64 before = host.seq();
+        QStringList changedFiles;
+        const int n = host.publishOfflineChanges(QStringLiteral("device-here"), &why, &changedFiles);
+        const QJsonObject last = host.logEntry(host.seq());
+        QStringList paths;
+        for (const QJsonValue &v : last.value(QStringLiteral("files")).toArray())
+            paths << v.toObject().value(QStringLiteral("path")).toString();
+        check(n >= 1 && host.seq() == before + 1 && last.value(QStringLiteral("actor")).toString() == QLatin1String("device-here")
+                  && paths.contains(QStringLiteral("content/") + hosted.ch1 + QStringLiteral("/text.md")),
+              QStringLiteral("(222) the changed text is one commit of this device, which the others get as any change"),
+              QStringLiteral("n=%1 seq=%2 paths=%3 %4").arg(n).arg(host.seq()).arg(paths.join(QLatin1Char(','))).arg(why));
+        check(changedFiles.contains(QStringLiteral("content/") + hosted.ch1 + QStringLiteral("/text.md")),
+              QStringLiteral("(222) the changed files are named for the device's record of its commits (recovery drafts if another device "
+                             "took over the hosting meanwhile)"),
+              changedFiles.join(QLatin1Char(',')));
+        check(!QFileInfo::exists(HostSession::offlineBasePath(hosted.folder)) && host.publishOfflineChanges(QStringLiteral("device-here")) == 0
+                  && host.seq() == before + 1,
+              QStringLiteral("(222) the list is gone afterwards, and nothing is published twice"));
+        host.stop();
     }
     qunsetenv("QB_LS5_NESTED");
     qputenv("QB_LS_SWITCH_ON", "1");

@@ -347,7 +347,7 @@ void MainWindow::createMenus()
     // 0.99.0 (P13): grouped by the row they belong to; Show Toolbar with its bars, Show Format Bar with its bars, then the
     // icon bar and the labels bar; the Toolbar Size submenu (item 116) after the switches, before Reset Toolbar Places
     add(bars, {"showToolbar", "showBarMain", "showBarThemes", "showBarProfiles", "showBarSearch", "showBarTools", "showBarReadAloud", "",
-               "showFormatBar", "showBarStyle", "showBarCharacter", "showBarParagraph", "", "showIconBar", "showBarLabels", ""});
+               "showFormatBar", "showBarStyle", "showBarCharacter", "showBarParagraph", "", "showIconBar", "showBarLabels", "showBarStatus", ""});
     bars->addAction(m_toolbarSizeMenu->menuAction()); // 0.99.0: Small, Normal, Large for every bar
     bars->addAction(m_handwriting->showButtonAction()); // 0.99.0 (item 112): the handwriting button is off by default
     add(bars, {"resetToolbarPlaces", "", "customizeToolbars", "customizeIconBar"});
@@ -1238,7 +1238,7 @@ void MainWindow::applyToolbarSize()
     QList<QToolBar *> bars;
     for (toolbars::Bar b : toolbars::allBars())
         bars << m_bars[int(b)];
-    bars << m_iconBar << m_profileBar << m_labelBar << m_readAloudBar;
+    bars << m_iconBar << m_profileBar << m_labelBar << m_statusesBar << m_readAloudBar;
     for (QToolBar *bar : std::as_const(bars))
         if (bar)
             bar->setIconSize(size);
@@ -1287,7 +1287,7 @@ void MainWindow::placeToolBars()
         if (b == toolbars::Bar::Tools)
             all << m_readAloudBar; // 0.99.0 (item 114): the end of the first row
     }
-    all << m_iconBar << m_labelBar;
+    all << m_iconBar << m_labelBar << m_statusesBar; // (0.103.1: Status after Labels)
     // (the icon bar shows or not as it did: its switch is not set before the window's state was read)
     const bool iconBarShown = m_iconBar && !m_iconBar->isHidden();
     for (QToolBar *bar : std::as_const(all))
@@ -1327,7 +1327,7 @@ void MainWindow::applyBarVisibility()
         for (toolbars::Bar bar : toolbars::allBars())
             if (m_bars[int(bar)])
                 m_bars[int(bar)]->hide();
-        for (QToolBar *bar : {m_profileBar, m_labelBar, m_readAloudBar})
+        for (QToolBar *bar : {m_profileBar, m_labelBar, m_statusesBar, m_readAloudBar})
             if (bar)
                 bar->hide();
         return;
@@ -1349,7 +1349,8 @@ void MainWindow::applyBarVisibility()
     // 0.95.0: the Profiles toolbar (first row) and the Labels toolbar (second row, as the icon bar: its own switch)
     for (auto [key, command, bar, inRow] :
          {std::tuple<QString, QString, QToolBar *, bool>{QStringLiteral("profiles"), QStringLiteral("showBarProfiles"), m_profileBar, mainRow},
-          {QStringLiteral("labels"), QStringLiteral("showBarLabels"), m_labelBar, true}}) {
+          {QStringLiteral("labels"), QStringLiteral("showBarLabels"), m_labelBar, true},
+          {QStringLiteral("status"), QStringLiteral("showBarStatus"), m_statusesBar, true}}) { // (0.103.1, item 227)
         const bool own = s.toolbarExtraShown.contains(key);
         if (QAction *one = a.value(command)) {
             one->setChecked(own);
@@ -1381,6 +1382,7 @@ void MainWindow::fillBarsMenu(QMenu *menu, int bar)
     menu->addSeparator();
     menu->addAction(a[QStringLiteral("showIconBar")]);
     menu->addAction(a[QStringLiteral("showBarLabels")]);
+    menu->addAction(a[QStringLiteral("showBarStatus")]); // 0.103.1 (item 227)
     menu->addSeparator();
     if (m_toolbarSizeMenu)
         menu->addAction(m_toolbarSizeMenu->menuAction()); // 0.99.0

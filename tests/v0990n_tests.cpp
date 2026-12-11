@@ -18,6 +18,7 @@
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/MainWindow.h"
+#include "ui/MessageLine.h"
 #include <QSplitter>
 #include "ui/AiEngineBar.h"
 #include "ui/ReadAloudController.h"
@@ -704,8 +705,16 @@ int main(int argc, char **argv)
         setScale(2);   // slow: a sentence takes a moment
         QList<int> marks;
         QMetaObject::Connection c2 = QObject::connect(&ctl->session(), &Session::sentence, [&](int a, int b) { if (b > 0) marks << ed->readingStart(); (void)a; });
+        // 0.103.1 (item 225): a status that lasts from Play to the end of the reading, in the bottom line (item 227)
+        QStringList statuses;
+        QMetaObject::Connection c3 = QObject::connect(ctl, &readaloud::Controller::statusChanged, [&](const QString &s) { statuses << s; });
         ctl->playAction()->trigger();
         check(waitFor([&] { return ctl->session().state() == Session::Playing; }), QStringLiteral("(playing)"));
+        check(statuses.value(0) == QLatin1String("Preparing Voice") && w.readAloudStatus() == QLatin1String("Playing Voice"),
+              QStringLiteral("(225) Preparing Voice until the first sound, then Playing Voice, in the bottom line"), statuses.join(QLatin1String(" | ")));
+        if (MessageLine *line = w.statusLine())
+            check(line->shownStanding() == QLatin1String("Playing Voice") || !line->shownText().isEmpty(),
+                  QStringLiteral("(227) the status stands at the right of the bottom line"), line->shownStanding());
         check(waitFor([&] { return ed->readingLength() > 0; }) && ed->readingStart() == 0, QStringLiteral("the first sentence is marked in the editor"));
         bool sel = false;
         for (const QTextEdit::ExtraSelection &x : ed->extraSelections())
@@ -725,7 +734,10 @@ int main(int argc, char **argv)
         check(waitFor([&] { return ctl->session().state() == Session::Idle; }) && marks.size() >= 3 && marks[0] == 0 && marks[1] == body.indexOf(QLatin1String("Beta"))
                   && marks[2] == body.indexOf(QLatin1String("Gamma")),
               QStringLiteral("the mark moves sentence by sentence"), QString::number(marks.size()));
+        check(statuses.contains(QStringLiteral("Voice Paused")) && statuses.value(statuses.size() - 1).isEmpty() && w.readAloudStatus().isEmpty(),
+              QStringLiteral("(225) Voice Paused while paused; the status ends with the reading"), statuses.join(QLatin1String(" | ")));
         QObject::disconnect(c2);
+        QObject::disconnect(c3);
         // stop
         setScale(1);
         QSignalSpy fin(&ctl->session(), &Session::finished);

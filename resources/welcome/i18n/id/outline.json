@@ -13,262 +13,353 @@
  ],
  "draft": [
   {
-   "title": "Bilah Ikon",
-   "icon": "qb-flag-red",
-   "textFile": "docs/01-icon-bar.md",
-   "synopsis": "Sepuluh ikon dokumen, satu klik masing-masing; ikon dari teks dan dari gambar Anda sendiri."
-  },
-  {
-   "title": "Zoom di Tempat Anda Mengarah",
-   "icon": "qb-magnifier",
-   "textFile": "docs/02-zoom.md",
-   "synopsis": "Ctrl+roda mouse di atas bagian mana pun dari jendela; setiap bagian menyimpan zoomnya sendiri."
-  },
-  {
-   "title": "Peta Pikiran",
-   "icon": "qb-mindmap",
-   "textFile": "docs/03-mind-maps.md",
-   "synopsis": "Papan berisi catatan, garis, dan panah untuk setiap dokumen. Dokumen ini memiliki papan: buka tab Peta Pikiran.",
-   "mindmap": {
-    "notes": [
-     {
-      "id": 1,
-      "text": "Apa yang dapat dilakukan peta pikiran",
-      "x": 290,
-      "y": 245,
-      "width": 170,
-      "fontSize": 15,
-      "bold": true,
-      "align": "center",
-      "fill": "#fff2a8",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 2,
-      "shape": "cloud"
-     },
-     {
-      "id": 2,
-      "text": "Catatan: klik ganda pada tempat kosong. Ctrl+Enter membuat catatan baru di bawah catatan yang dipilih.",
-      "x": 20,
-      "y": 30,
-      "width": 200,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 3,
-      "text": "Garis: seret satu catatan ke catatan lain. Seret ke sana lagi untuk menghapus garisnya.",
-      "x": 280,
-      "y": 30,
-      "width": 190,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 4,
-      "text": "Panah: tahan Alt saat melepaskan. Ctrl+Alt: panah balik. Ctrl+Alt+Shift: kedua ujung.",
-      "x": 530,
-      "y": 30,
-      "width": 210,
-      "fill": "#dcecff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     },
-     {
-      "id": 5,
-      "text": "Warna, bentuk, dan bingkai: klik kanan sebuah catatan.",
-      "x": 560,
-      "y": 250,
-      "width": 180,
-      "fill": "#ffd6d6",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "shape": "jagged"
-     },
-     {
-      "id": 6,
-      "text": "Ikon di sudut dan sisi sebuah catatan, dan di tengah sebuah garis.",
-      "x": 540,
-      "y": 420,
-      "width": 200,
-      "fill": "#e3f6d8",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "icons": {
-       "topLeft": "qb-flag-red",
-       "topRight": "qb-light-bulb",
-       "bottomRight": "qb-checked"
-      }
-     },
-     {
-      "id": 7,
-      "text": "Bentuk latar mengelompokkan catatan. Bentuk magnetis membawa serta catatannya.",
-      "x": 290,
-      "y": 455,
-      "width": 170,
-      "textColor": "#141414"
-     },
-     {
-      "id": 8,
-      "text": "Menu > Catatan > Tambahkan Catatan ke Binder mengubah catatan menjadi dokumen.",
-      "x": 20,
-      "y": 430,
-      "width": 200,
-      "fill": "#f0e6ff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1,
-      "shape": "square"
-     },
-     {
-      "id": 9,
-      "text": "Ekspor sebagai PDF, PNG, teks, OPML, atau berkas Scapple; berkas Scapple dapat dibaca.",
-      "x": 20,
-      "y": 245,
-      "width": 200,
-      "fill": "#f0e6ff",
-      "textColor": "#141414",
-      "borderColor": "#555555",
-      "border": 1
-     }
-    ],
-    "shapes": [
-     {
-      "id": 20,
-      "x": 270,
-      "y": 435,
-      "w": 210,
-      "h": 150,
-      "fill": "#fde3b8",
-      "magnetic": true
-     }
-    ],
-    "lines": [
-     {
-      "from": 1,
-      "to": 2,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 3,
-      "arrow": "to",
-      "label": "seret"
-     },
-     {
-      "from": 1,
-      "to": 4,
-      "arrow": "to",
-      "color": "#d9534f"
-     },
-     {
-      "from": 1,
-      "to": 5,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 6,
-      "arrow": "to",
-      "icon": "qb-pencil"
-     },
-     {
-      "from": 1,
-      "to": 7,
-      "arrow": "to"
-     },
-     {
-      "from": 1,
-      "to": 8
-     },
-     {
-      "from": 1,
-      "to": 9,
-      "arrow": "to",
-      "color": "#4f8fe0"
-     }
-    ]
-   }
-  },
-  {
-   "title": "Lembar Objek",
-   "icon": "qb-character-sheet",
-   "textFile": "docs/04-objects.md",
-   "synopsis": "Orang, tempat, dan benda dalam sebuah cerita, masing-masing pada selembar kolom, saling tertaut.",
-   "children": [
-    {
-     "title": "Satu Adegan di Ashvale",
-     "icon": "qb-location-house",
-     "textFile": "docs/04a-scene.md",
-     "synopsis": "Adegan singkat dengan tautan ke objek. Tab Objek mencantumkan siapa dan apa yang muncul di dalamnya."
-    }
-   ]
-  },
-  {
-   "title": "Komentar Seluruh Folder",
-   "icon": "qb-speech-bubble",
-   "textFile": "docs/05-folder-comments.md",
-   "synopsis": "Komentar dan catatan kaki setiap dokumen dalam sebuah folder, dalam satu daftar."
-  },
-  {
-   "title": "Bab dengan Komentar",
+   "title": "Jendela Program",
    "type": "folder",
-   "synopsis": "Pilih folder ini dan buka tab Komentar dan catatan kaki di inspektor.",
+   "synopsis": "Ikon, zoom, tema, dan profil: buat program terlihat dan bekerja sesuai keinginan Anda.",
    "children": [
     {
-     "title": "Buku Feri",
-     "textFile": "docs/05a-scene-one.md",
-     "synopsis": "Adegan dengan sebuah komentar."
+     "title": "Bilah Ikon",
+     "icon": "qb-flag-red",
+     "textFile": "docs/01-icon-bar.md",
+     "synopsis": "Sepuluh ikon dokumen, satu klik masing-masing; ikon dari teks dan dari gambar Anda sendiri."
     },
     {
-     "title": "Malam",
-     "textFile": "docs/05b-scene-two.md",
-     "synopsis": "Adegan dengan sebuah catatan kaki dan anotasi sebaris."
+     "title": "Zoom di Tempat Anda Mengarah",
+     "icon": "qb-magnifier",
+     "textFile": "docs/02-zoom.md",
+     "synopsis": "Ctrl+roda mouse di atas bagian mana pun dari jendela; setiap bagian menyimpan zoomnya sendiri."
+    },
+    {
+     "title": "Tema, Warna, dan Font",
+     "icon": "qb-eye",
+     "textFile": "docs/08-themes.md",
+     "synopsis": "Mode gelap dan tema lain seketika; palet warna bilah format; menginstal font."
+    },
+    {
+     "title": "Tema dan Profil",
+     "icon": "qb-cog",
+     "textFile": "docs/08a-profiles.md",
+     "synopsis": "Tema adalah tampilan; profil menyimpan opsi, bilah alat, jendela, dan tema Anda bersama-sama dan mengalihkannya sekaligus."
     }
    ]
   },
   {
-   "title": "Bandingkan dan Transfer",
-   "icon": "qb-reviewer",
-   "textFile": "docs/06-compare.md",
-   "synopsis": "Naskah yang kembali dari Word atau LibreOffice: lihat apa yang berbeda dan ambil salah satu sisinya."
+   "title": "Cerita Anda",
+   "type": "folder",
+   "synopsis": "Hal-hal yang membantu Anda merencanakan, menulis, dan merevisi.",
+   "children": [
+    {
+     "title": "Catatan Tempel",
+     "icon": "qb-notepad-yellow",
+     "textFile": "docs/12-sticky-notes.md",
+     "synopsis": "Catatan di samping teks Anda. Halaman ini punya satu di tepi kanannya.",
+     "stickyNotes": [
+      {
+       "text": "Halo! Saya catatan tempel. Arahkan mouse ke saya untuk membaca, klik untuk mengubah saya. Tong sampah akan menghapus saya.",
+       "color": 0,
+       "side": "right",
+       "height": 20
+      }
+     ]
+    },
+    {
+     "title": "Tabel dan Gambar",
+     "icon": "qb-tables",
+     "textFile": "docs/13-tables-pictures.md",
+     "synopsis": "Tabel dengan desain siap pakai, gambar dengan teks yang mengalir di sekelilingnya."
+    },
+    {
+     "title": "Peta Pikiran",
+     "icon": "qb-mindmap",
+     "textFile": "docs/03-mind-maps.md",
+     "synopsis": "Papan berisi catatan, garis, dan panah untuk setiap dokumen. Dokumen ini memiliki papan: buka tab Peta Pikiran.",
+     "mindmap": {
+      "notes": [
+       {
+        "id": 1,
+        "text": "Apa yang dapat dilakukan peta pikiran",
+        "x": 290,
+        "y": 245,
+        "width": 170,
+        "fontSize": 15,
+        "bold": true,
+        "align": "center",
+        "fill": "#fff2a8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 2,
+        "shape": "cloud"
+       },
+       {
+        "id": 2,
+        "text": "Catatan: klik ganda pada tempat kosong. Ctrl+Enter membuat catatan baru di bawah catatan yang dipilih.",
+        "x": 20,
+        "y": 30,
+        "width": 200,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 3,
+        "text": "Garis: seret satu catatan ke catatan lain. Seret ke sana lagi untuk menghapus garisnya.",
+        "x": 280,
+        "y": 30,
+        "width": 190,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 4,
+        "text": "Panah: tahan Alt saat melepaskan. Ctrl+Alt: panah balik. Ctrl+Alt+Shift: kedua ujung.",
+        "x": 530,
+        "y": 30,
+        "width": 210,
+        "fill": "#dcecff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       },
+       {
+        "id": 5,
+        "text": "Warna, bentuk, dan bingkai: klik kanan sebuah catatan.",
+        "x": 560,
+        "y": 250,
+        "width": 180,
+        "fill": "#ffd6d6",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "jagged"
+       },
+       {
+        "id": 6,
+        "text": "Ikon di sudut dan sisi sebuah catatan, dan di tengah sebuah garis.",
+        "x": 540,
+        "y": 420,
+        "width": 200,
+        "fill": "#e3f6d8",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "icons": {
+         "topLeft": "qb-flag-red",
+         "topRight": "qb-light-bulb",
+         "bottomRight": "qb-checked"
+        }
+       },
+       {
+        "id": 7,
+        "text": "Bentuk latar mengelompokkan catatan. Bentuk magnetis membawa serta catatannya.",
+        "x": 290,
+        "y": 455,
+        "width": 170,
+        "textColor": "#141414"
+       },
+       {
+        "id": 8,
+        "text": "Menu > Catatan > Tambahkan Catatan ke Binder mengubah catatan menjadi dokumen.",
+        "x": 20,
+        "y": 430,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1,
+        "shape": "square"
+       },
+       {
+        "id": 9,
+        "text": "Ekspor sebagai PDF, PNG, teks, OPML, atau berkas Scapple; berkas Scapple dapat dibaca.",
+        "x": 20,
+        "y": 245,
+        "width": 200,
+        "fill": "#f0e6ff",
+        "textColor": "#141414",
+        "borderColor": "#555555",
+        "border": 1
+       }
+      ],
+      "shapes": [
+       {
+        "id": 20,
+        "x": 270,
+        "y": 435,
+        "w": 210,
+        "h": 150,
+        "fill": "#fde3b8",
+        "magnetic": true
+       }
+      ],
+      "lines": [
+       {
+        "from": 1,
+        "to": 2,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 3,
+        "arrow": "to",
+        "label": "seret"
+       },
+       {
+        "from": 1,
+        "to": 4,
+        "arrow": "to",
+        "color": "#d9534f"
+       },
+       {
+        "from": 1,
+        "to": 5,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 6,
+        "arrow": "to",
+        "icon": "qb-pencil"
+       },
+       {
+        "from": 1,
+        "to": 7,
+        "arrow": "to"
+       },
+       {
+        "from": 1,
+        "to": 8
+       },
+       {
+        "from": 1,
+        "to": 9,
+        "arrow": "to",
+        "color": "#4f8fe0"
+       }
+      ]
+     }
+    },
+    {
+     "title": "Lembar Objek",
+     "icon": "qb-character-sheet",
+     "textFile": "docs/04-objects.md",
+     "synopsis": "Orang, tempat, dan benda dalam sebuah cerita, masing-masing pada selembar kolom, saling tertaut.",
+     "children": [
+      {
+       "title": "Satu Adegan di Ashvale",
+       "icon": "qb-location-house",
+       "textFile": "docs/04a-scene.md",
+       "synopsis": "Adegan singkat dengan tautan ke objek. Tab Objek mencantumkan siapa dan apa yang muncul di dalamnya."
+      }
+     ]
+    },
+    {
+     "title": "Komentar Seluruh Folder",
+     "icon": "qb-speech-bubble",
+     "textFile": "docs/05-folder-comments.md",
+     "synopsis": "Komentar dan catatan kaki setiap dokumen dalam sebuah folder, dalam satu daftar."
+    },
+    {
+     "title": "Bab dengan Komentar",
+     "type": "folder",
+     "synopsis": "Pilih folder ini dan buka tab Komentar dan catatan kaki di inspektor.",
+     "children": [
+      {
+       "title": "Buku Feri",
+       "textFile": "docs/05a-scene-one.md",
+       "synopsis": "Adegan dengan sebuah komentar."
+      },
+      {
+       "title": "Malam",
+       "textFile": "docs/05b-scene-two.md",
+       "synopsis": "Adegan dengan sebuah catatan kaki dan anotasi sebaris."
+      }
+     ]
+    }
+   ]
   },
   {
-   "title": "Proyek Scrivener",
-   "icon": "qb-sync-folder",
-   "textFile": "docs/07-scrivener.md",
-   "synopsis": "Impor proyek Scrivener, atau bekerja langsung di dalamnya dan lanjutkan di Scrivener nanti."
+   "title": "Asisten di Komputer Anda",
+   "type": "folder",
+   "synopsis": "Empat fungsi yang bekerja dengan model AI. Semuanya hanya berjalan di komputer Anda dan nonaktif sampai Anda mengaturnya.",
+   "children": [
+    {
+     "title": "Baca dengan Suara",
+     "icon": "qb-lectern",
+     "textFile": "docs/14-read-aloud.md",
+     "synopsis": "Suara di komputer Anda membacakan teks Anda."
+    },
+    {
+     "title": "Transkripsi Ucapan",
+     "icon": "qb-speech-marks",
+     "textFile": "docs/15-speech.md",
+     "synopsis": "Rekam apa yang Anda ucapkan, lalu biarkan ditulis menjadi teks."
+    },
+    {
+     "title": "Tulisan Tangan",
+     "icon": "qb-pencil",
+     "textFile": "docs/16-handwriting.md",
+     "synopsis": "Menulislah dengan pena atau jari; tinta Anda menjadi teks."
+    },
+    {
+     "title": "Asisten Terjemahan",
+     "icon": "qb-location-globe",
+     "textFile": "docs/17-translation-helper.md",
+     "synopsis": "Saran terjemahan, ejaan, dan tata bahasa dalam sebelas bahasa."
+    }
+   ]
   },
   {
-   "title": "Tema, Warna, dan Font",
-   "icon": "qb-eye",
-   "textFile": "docs/08-themes.md",
-   "synopsis": "Mode gelap dan tema lain seketika; palet warna bilah format; menginstal font."
+   "title": "Masuk dan Keluar",
+   "type": "folder",
+   "synopsis": "Naskah dari Word dan LibreOffice, serta proyek dari Scrivener.",
+   "children": [
+    {
+     "title": "Bandingkan dan Transfer",
+     "icon": "qb-reviewer",
+     "textFile": "docs/06-compare.md",
+     "synopsis": "Naskah yang kembali dari Word atau LibreOffice: lihat apa yang berbeda dan ambil salah satu sisinya."
+    },
+    {
+     "title": "Proyek Scrivener",
+     "icon": "qb-sync-folder",
+     "textFile": "docs/07-scrivener.md",
+     "synopsis": "Impor proyek Scrivener, atau bekerja langsung di dalamnya dan lanjutkan di Scrivener nanti."
+    }
+   ]
   },
   {
-   "title": "Tema dan Profil",
-   "icon": "qb-cog",
-   "textFile": "docs/08a-profiles.md",
-   "synopsis": "Tema adalah tampilan; profil menyimpan opsi, bilah alat, jendela, dan tema Anda bersama-sama dan mengalihkannya sekaligus."
-  },
-  {
-   "title": "Pembaruan dan Pengaya",
-   "icon": "qb-cog",
-   "textFile": "docs/09-updates.md",
-   "synopsis": "Berkas paket kecil, Pengelola Pengaya, dan jalan kembali ke versi sebelumnya."
-  },
-  {
-   "title": "Jaring Pengaman",
-   "icon": "qb-checked",
-   "textFile": "docs/10-safety.md",
-   "synopsis": "Simpan otomatis, cadangan, snapshot, berkas proyek cadangan, laporan crash dan macet."
+   "title": "Perangkat dan Keamanan",
+   "type": "folder",
+   "synopsis": "Beberapa perangkat, proyek terkunci, cadangan, dan pembaruan.",
+   "children": [
+    {
+     "title": "Live Sync",
+     "icon": "qb-tv-blue",
+     "textFile": "docs/18-live-sync.md",
+     "synopsis": "Satu proyek di beberapa perangkat, atau dua orang dalam satu proyek."
+    },
+    {
+     "title": "Enkripsi",
+     "icon": "qb-filing-cabinet",
+     "textFile": "docs/19-encryption.md",
+     "synopsis": "Proyek beserta cadangannya yang hanya bisa dibuka dengan kunci Anda."
+    },
+    {
+     "title": "Jaring Pengaman",
+     "icon": "qb-checked",
+     "textFile": "docs/10-safety.md",
+     "synopsis": "Simpan otomatis, cadangan, snapshot, berkas proyek cadangan, laporan crash dan macet."
+    },
+    {
+     "title": "Pembaruan dan Pengaya",
+     "icon": "qb-cog",
+     "textFile": "docs/09-updates.md",
+     "synopsis": "Cara versi baru datang, bagian-bagian program, dan jalan untuk kembali."
+    }
+   ]
   },
   {
    "title": "Langkah Berikutnya",

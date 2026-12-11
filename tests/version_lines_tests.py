@@ -254,8 +254,9 @@ try:
     site = os.path.join(dry, "site")
     r = run([sys.executable, "-I", os.path.join(dcopy, "tools", "download-page.py"), names_dir, "v1.0.0", site])
     html = read("index.html", site) if r.returncode == 0 else ""
-    check("... download-page.py: the page takes tag v1.0.0 and the names, shows \"1.0.0\", no \"test version\" sentence",
-          r.returncode == 0 and "releases/download/v1.0.0/Quillbinder-1.0.0-full-x86_64.AppImage" in html and "<h1>Quillbinder 1.0.0</h1>" in html
+    # (0.103.1, item 218: the page's title has no version; the file names say it)
+    check("... download-page.py: the page takes tag v1.0.0 and the names, shows the 1.0.0 files, no \"test version\" sentence",
+          r.returncode == 0 and "releases/download/v1.0.0/Quillbinder-1.0.0-full-x86_64.AppImage" in html and "<h1>Quillbinder</h1>" in html
           and "test version" not in html and "This is a" not in html, r.stderr[-300:])
 finally:
     shutil.rmtree(dry, ignore_errors=True)

@@ -4,6 +4,8 @@
 // and other short notices. The line has no height while it shows nothing.
 #pragma once
 
+#include <QList>
+#include <QPair>
 #include <QQueue>
 #include <QString>
 #include <QWidget>
@@ -35,13 +37,28 @@ public:
     // small window (a message that is not cut off ends with the click, as before).
     bool isCutOff() const;
     void clearAll();
+    // 0.103.1: a timed message taken back (waiting or shown), e.g. the window's own note that clearStatusNote ends
+    void withdraw(const QString &text);
+    // 0.103.1 (item 227): shown at once (the window's own notes: the newest is the one that counts); a message shown just now goes
+    // back to the front of the queue and comes again after it
+    void postNow(const QString &text, int ms = 0, const QString &linkText = QString(), std::function<void()> linkAction = nullptr);
     // 0.99.0: a standing text ("Model change in progress") shown while no message is: no timer, ended by setStatus("").
     void setStatus(const QString &text);
-    QString statusText() const { return m_status; }
+    QString statusText() const { return standing(QStringLiteral("status")); }
+    // 0.103.1 (item 227): standing texts of several senders (a read-only note, Read Aloud's "Preparing Voice"), each under its key; the
+    // one set last shows while no timed message does; "" ends it. setStatus is the key "status".
+    void setStanding(const QString &key, const QString &text);
+    QString standing(const QString &key) const;
+    QString shownStanding() const { return m_standing.isEmpty() ? QString() : m_standing.last().second; }
+    // 0.103.1 (item 227): one line in the window's bottom line: never hidden, no background of its own, a longer text cut off with
+    // "..." (its whole text is the tooltip; a click opens it)
+    void setInline(bool on);
+    bool isInline() const { return m_inline; }
 
 protected:
     void mousePressEvent(QMouseEvent *e) override;
     void paintEvent(QPaintEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
 
 private:
     static constexpr int kMaxLines = 3;
@@ -51,12 +68,16 @@ private:
         int ms = 5000;
     };
     void showNext();
+    void setShown(const QString &text);
+    Msg m_current; // the message shown now (for postNow)
     QLabel *m_label, *m_link;
     QTimer *m_timer;
     QQueue<Msg> m_queue;
     std::function<void()> m_action;
     QString m_text;
-    QString m_status;
+    QList<QPair<QString, QString>> m_standing; // key, text: the last one shows
+    QString m_full;                            // the text the label stands for (inline: maybe cut off)
+    bool m_inline = false;
     int m_shownMs = 0;
 };
 
