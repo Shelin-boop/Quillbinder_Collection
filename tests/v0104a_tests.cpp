@@ -15,6 +15,7 @@
 #include "core/Power.h"
 #include "core/ReadAloud.h"
 #include "core/SettingsLayer.h"
+#include "core/Portable.h"
 #include "core/Uninstall.h"
 #include "core/collab/WanNode.h"
 #include "tools/QbWan.h"
@@ -286,10 +287,12 @@ static void uninstallTests(const QString &home)
               && has(plan.remove, appimage + QStringLiteral(".before-update")),
           QStringLiteral("... and the AppImage last, with the copy an update left"), plan.remove.isEmpty() ? QString() : plan.remove.last());
 #endif
-    bool outside = false;
+    QStringList outside;
     for (const QString &p : plan.remove)
-        outside |= !p.startsWith(home);
-    check(!outside && !has(plan.remove, home + QStringLiteral("/Documents")), QStringLiteral("... nothing outside the user's folder, no project"));
+        if (!p.startsWith(home))
+            outside << p;
+    check(outside.isEmpty() && !has(plan.remove, home + QStringLiteral("/Documents")), QStringLiteral("... nothing outside the user's folder, no project"),
+          outside.join(QLatin1String("; ")));
 
     // the window: Uninstall waits for the keys
     {
@@ -400,8 +403,14 @@ static void launcherTests()
 {
     const QByteArray old = qgetenv("APPIMAGE");
     qputenv("APPIMAGE", "/tmp/a folder/Quillbinder-x86_64.AppImage");
+#ifdef Q_OS_WIN
+    // (Windows 0.104.0) no AppImage: the program file that starts anew is the built-in program, here this process's file
+    check(QDir::cleanPath(launcher::startProgram()) == QDir::cleanPath(QCoreApplication::applicationFilePath()),
+          QStringLiteral("232: on Windows the program file that starts anew is the program itself"), launcher::startProgram());
+#else
     check(launcher::startProgram() == QLatin1String("/tmp/a folder/Quillbinder-x86_64.AppImage"),
           QStringLiteral("232: from an AppImage, the program file that starts anew is the AppImage itself"), launcher::startProgram());
+#endif
     if (old.isEmpty())
         qunsetenv("APPIMAGE");
     else
@@ -472,8 +481,11 @@ int main(int argc, char **argv)
     qputenv("XDG_DATA_HOME", (home + QLatin1String("/.local/share")).toUtf8());
     qputenv("XDG_CACHE_HOME", (home + QLatin1String("/.cache")).toUtf8());
 #ifdef Q_OS_WIN
-    // (Windows 0.104.0) HOME and XDG_* mean nothing there: the program's data folder (the portable "data") inside the run's home
+    // (Windows 0.104.0) HOME and XDG_* mean nothing there: the program's data folder (the portable "data") inside the run's home,
+    // and its settings file in data\settings, as main() makes it
     qputenv("QB_DATA_DIR", QDir::toNativeSeparators(home + QLatin1String("/data")).toUtf8());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    portable::useProgramFolder();
 #endif
     qputenv("QB_KEYBOARD_LAYOUT", "us");
     qputenv("QB_NO_DIALOGS", "1");
