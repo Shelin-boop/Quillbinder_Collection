@@ -4,5 +4,5 @@ job: W4 the Windows phase (Windows 0.104.0 experimental)
 branch: win/0.104.0
 chat: 2026-12-12 01:48
 started: 2026-12-12 02:05
-paused: 2026-12-12 08:15, the stop rule: the system test found 7 cases with failures after the second round; waiting for the user's decision
+resumed: 2026-12-12 09:19, the user chose one more fix round for the system test's 7 cases
 note: from main 4261c6b; win/0.104.0 at a08a60d (round 2 clean); not merged, not released
