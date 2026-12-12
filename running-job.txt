@@ -1,8 +1,8 @@
-state: running
-system: Windows
-job: W4 the Windows phase (Windows 0.104.0 experimental)
-branch: win/0.104.0
-chat: 2026-12-12 01:48
-started: 2026-12-12 02:05
-resumed: 2026-12-12 09:19, the user chose one more fix round for the system test's 7 cases
-note: from main 4261c6b; win/0.104.0 at a08a60d (round 2 clean); not merged, not released
+state: free
+system:
+job:
+branch:
+chat:
+started:
+paused:
+note: last job: W4 the Windows phase (Windows 0.104.0 experimental), released 2026-12-12 12:48 from main 53ac63e; freed 2026-12-12 13:10
