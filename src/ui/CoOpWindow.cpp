@@ -2,6 +2,7 @@
 
 #include "core/DocumentStore.h"
 #include "core/Project.h"
+#include "core/TestSwitches.h"
 #include "core/collab/ServiceClient.h"
 #include "ui/TextEditor.h"
 
@@ -29,6 +30,15 @@ int shifted(int x, const coop::Edit &e)
 }
 
 constexpr int kTintAlpha = 80; // how strong the tint is before it fades (of 255)
+
+// the time after the holder's last change when the token goes. A test build's switch QB_LS_COOP_IDLE_MS sets another (the older
+// suites of asking, declining and taking over need a holder that keeps its lock while it waits)
+int idleReleaseMs()
+{
+    bool ok = false;
+    const int ms = QB_TEST_ENV_INT("QB_LS_COOP_IDLE_MS", &ok);
+    return ok && ms > 0 ? ms : coop::kIdleReleaseMs;
+}
 
 } // namespace
 
@@ -299,7 +309,7 @@ void CoOpWindow::tick()
             }
             continue;
         }
-        if (holds && t - w.lastChange >= coop::kIdleReleaseMs && t >= w.retryAt)
+        if (holds && t - w.lastChange >= idleReleaseMs() && t >= w.retryAt)
             startRelease(docId);
     }
     // the watcher: the marks fade; a document written live is read from its commit once the writing stopped
