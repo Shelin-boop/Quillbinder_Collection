@@ -435,7 +435,11 @@ private:
             QTextEdit *e = mainEditor();
             if (!e)
                 return {{"ok", false}};
-            return {{"ok", true}, {"text", e->toPlainText()}, {"readOnly", e->isReadOnly()}, {"focus", e->hasFocus()}};
+            // 0.105.0 (item 250, Co-Op): the writer's mark in a watcher's editor (TextEditor's dynamic properties)
+            const QVariant cur = e->property("qbCoOpCursor");
+            return {{"ok", true}, {"text", e->toPlainText()}, {"readOnly", e->isReadOnly()}, {"focus", e->hasFocus()},
+                    {"coopCursor", cur.isValid() ? cur.toInt() : -1}, {"coopColor", e->property("qbCoOpColor").toString()},
+                    {"coopName", e->property("qbCoOpName").toString()}, {"coopTints", e->property("qbCoOpTints").toInt()}};
         }
         if (op == QLatin1String("focusEditor")) {
             QTextEdit *e = mainEditor();

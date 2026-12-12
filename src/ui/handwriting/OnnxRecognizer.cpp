@@ -2,22 +2,31 @@
 
 #include "core/AiCatalog.h"
 #include "core/AiEngine.h"
+#include "core/Power.h"
 #include "ui/AiEngineBar.h"
 #include "ui/AiModelForm.h"
+#include "ui/handwriting/HandLearning.h"
 #include "ui/handwriting/HandwritingSettings.h"
+#include "ui/handwriting/LearningStore.h"
 
 #include "third_party/onnxruntime/onnxruntime_c_api.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QLibrary>
 #include <QPainter>
 #include <QPointer>
+#include <QSaveFile>
+#include <QSettings>
 #include <QThread>
 #include <QVBoxLayout>
+#include <cstdio>
 #include <memory>
 
 namespace qb {
@@ -80,6 +89,7 @@ struct OnnxRecognizer::Session {
     OrtSession *session = nullptr;
     OrtMemoryInfo *memory = nullptr;
     QByteArray inputName, outputName;
+    QByteArray featureName; // 0.105.0 (item 251): the last layer's input, a second output of the copy the program runs
     QString lastError;
 
     bool check(OrtStatus *st)
@@ -101,7 +111,8 @@ struct OnnxRecognizer::Session {
         if (env)
             rt->api->ReleaseEnv(env);
     }
-    bool open(const QString &model, int threads)
+    // `bytes` not empty: the model from memory (the copy with the features as a second output), else the file
+    bool open(const QString &model, const QByteArray &bytes, int threads)
     {
         const OrtApi *a = rt->api;
         if (!check(a->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "quillbinder", &env)))
@@ -117,10 +128,12 @@ struct OnnxRecognizer::Session {
         check(a->DisableMemPattern(opts));
 #ifdef _WIN32
         const std::wstring path = model.toStdWString();
-        const bool ok = check(a->CreateSession(env, path.c_str(), opts, &session));
+        const bool ok = !bytes.isEmpty() ? check(a->CreateSessionFromArray(env, bytes.constData(), size_t(bytes.size()), opts, &session))
+                                         : check(a->CreateSession(env, path.c_str(), opts, &session));
 #else
         const QByteArray path = QFile::encodeName(model);
-        const bool ok = check(a->CreateSession(env, path.constData(), opts, &session));
+        const bool ok = !bytes.isEmpty() ? check(a->CreateSessionFromArray(env, bytes.constData(), size_t(bytes.size()), opts, &session))
+                                         : check(a->CreateSession(env, path.constData(), opts, &session));
 #endif
         a->ReleaseSessionOptions(opts);
         if (!ok)
@@ -140,10 +153,19 @@ struct OnnxRecognizer::Session {
             return false;
         outputName = name;
         alloc->Free(alloc, name);
+        size_t outputs = 0;
+        if (check(a->SessionGetOutputCount(session, &outputs)) && outputs >= 2) {
+            name = nullptr;
+            if (check(a->SessionGetOutputName(session, 1, alloc, &name))) {
+                featureName = name;
+                alloc->Free(alloc, name);
+            }
+        }
         return true;
     }
-    // frames of one input; false with lastError
-    bool run(const OnnxRecognizer::Input &in, int classes, Frames *out)
+    // frames of one input; false with lastError. 0.105.0 (item 251): with `layer`, its rows of the logits are computed from the features;
+    // with `capture`, the features and the model's own logits are kept (the training's lines)
+    bool run(const OnnxRecognizer::Input &in, int classes, Frames *out, const PersonalLayer *layer = nullptr, TrainingLine *capture = nullptr)
     {
         const OrtApi *a = rt->api;
         const int64_t shape[4] = {1, 3, in.height, in.width};
@@ -151,30 +173,63 @@ struct OnnxRecognizer::Session {
         if (!check(a->CreateTensorWithDataAsOrtValue(memory, const_cast<float *>(in.data.constData()), size_t(in.data.size()) * sizeof(float),
                                                      shape, 4, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT, &input)))
             return false;
+        const bool features = !featureName.isEmpty() && ((layer && layer->valid()) || capture);
         const char *inNames[1] = {inputName.constData()};
-        const char *outNames[1] = {outputName.constData()};
-        OrtValue *output = nullptr;
-        const bool ran = check(a->Run(session, nullptr, inNames, &input, 1, outNames, 1, &output));
+        const char *outNames[2] = {outputName.constData(), featureName.constData()};
+        OrtValue *output[2] = {nullptr, nullptr};
+        const bool ran = check(a->Run(session, nullptr, inNames, &input, 1, outNames, features ? 2 : 1, output));
         a->ReleaseValue(input);
         if (!ran)
             return false;
         bool ok = false;
-        OrtTensorTypeAndShapeInfo *info = nullptr;
-        if (check(a->GetTensorTypeAndShape(output, &info))) {
-            size_t n = 0;
-            a->GetDimensionsCount(info, &n);
-            QVector<int64_t> dims(static_cast<qsizetype>(n));
-            a->GetDimensions(info, dims.data(), n);
-            a->ReleaseTensorTypeAndShapeInfo(info);
-            float *data = nullptr;
-            if (n == 4 && dims[0] == 1 && dims[1] == classes && dims[2] == 1 && dims[3] > 0 && check(a->GetTensorMutableData(output, reinterpret_cast<void **>(&data)))) {
-                *out = Frames::fromLogits(data, classes, int(dims[3]));
-                ok = true;
-            } else if (lastError.isEmpty()) {
-                lastError = tr("The model's output has an unexpected shape.");
+        auto dimsOf = [&](OrtValue *v) {
+            QVector<int64_t> dims;
+            OrtTensorTypeAndShapeInfo *info = nullptr;
+            if (v && check(a->GetTensorTypeAndShape(v, &info))) {
+                size_t n = 0;
+                if (check(a->GetDimensionsCount(info, &n))) {
+                    dims.resize(static_cast<qsizetype>(n));
+                    if (!check(a->GetDimensions(info, dims.data(), n)))
+                        dims.clear();
+                }
+                a->ReleaseTensorTypeAndShapeInfo(info);
             }
+            return dims;
+        };
+        const QVector<int64_t> dims = dimsOf(output[0]);
+        float *data = nullptr;
+        if (dims.size() == 4 && dims[0] == 1 && dims[1] == classes && dims[2] == 1 && dims[3] > 0 && check(a->GetTensorMutableData(output[0], reinterpret_cast<void **>(&data)))) {
+            const int steps = int(dims[3]);
+            // the features: (1, steps, dim)
+            const float *feat = nullptr;
+            int dim = 0;
+            if (features) {
+                const QVector<int64_t> fd = dimsOf(output[1]);
+                float *fdata = nullptr;
+                if (fd.size() == 3 && fd[0] == 1 && fd[1] == steps && fd[2] > 0 && check(a->GetTensorMutableData(output[1], reinterpret_cast<void **>(&fdata)))) {
+                    feat = fdata;
+                    dim = int(fd[2]);
+                }
+            }
+            if (capture && feat) {
+                capture->steps = steps;
+                capture->features = QVector<float>(feat, feat + qsizetype(steps) * dim);
+                capture->logits = QVector<float>(data, data + qsizetype(steps) * classes);
+            }
+            if (layer && layer->valid() && feat && dim == layer->dim && classes == layer->classes) {
+                QVector<float> mine(data, data + qsizetype(steps) * classes);
+                layer->apply(feat, steps, mine.data());
+                *out = Frames::fromLogits(mine.constData(), classes, steps);
+            } else {
+                *out = Frames::fromLogits(data, classes, steps);
+            }
+            ok = true;
+        } else if (lastError.isEmpty()) {
+            lastError = tr("The model's output has an unexpected shape.");
         }
-        a->ReleaseValue(output);
+        for (OrtValue *v : output)
+            if (v)
+                a->ReleaseValue(v);
         return ok;
     }
 };
@@ -206,6 +261,7 @@ OnnxRecognizer::OnnxRecognizer(QObject *parent, modelmem::ModelMemory *memory, S
       m_provider(provider ? provider : SourceProvider(&OnnxRecognizer::installedSources))
 {
     m_pool.setMaxThreadCount(1);
+    m_trainPool.setMaxThreadCount(1);
     m_guard->object = this;
 }
 
@@ -219,6 +275,7 @@ OnnxRecognizer::~OnnxRecognizer()
     m_closing = true;
     m_pool.clear();
     m_pool.waitForDone();
+    m_trainPool.waitForDone(); // (the training ends at its next step: it asks m_closing)
     const bool was = m_loaded.load();
     {
         QMutexLocker lock(&m_mutex);
@@ -299,15 +356,46 @@ bool OnnxRecognizer::ensureLoaded(const QStringList &languages, QString *error)
                 *error = tr("The handwriting model's codec could not be read: %1").arg(why);
             return false;
         }
+        // 0.105.0 (item 251): the copy the program runs gets the last layer's input as a second output (the training and the writer's
+        // own rows need it); a model that is not as expected runs as it is
+        QByteArray withFeatures;
+        {
+            QFile mf(s.model);
+            const QByteArray bytes = mf.open(QIODevice::ReadOnly) ? mf.readAll() : QByteArray();
+            m_modelSha = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+            QString headWhy;
+            if (bytes.isEmpty() || !readHead(bytes, m_codec.classes, &m_head, &withFeatures, &headWhy)) {
+                m_head = Head();
+                withFeatures.clear();
+                if (!bytes.isEmpty())
+                    std::fprintf(stderr, "Handwriting: the model's last layer is not known (%s): it is not trained here\n", qPrintable(headWhy));
+            }
+        }
         auto session = std::make_unique<Session>();
         session->rt = rt;
-        if (!session->open(s.model, m_memory->aiThreads())) {
+        bool opened = session->open(s.model, withFeatures, m_memory->aiThreads());
+        if (!opened && !withFeatures.isEmpty()) {
+            // (the copy was refused: the file as it is)
+            std::fprintf(stderr, "Handwriting: the model with the features could not be opened (%s): opened as it is\n", qPrintable(session->lastError));
+            m_head = Head();
+            session = std::make_unique<Session>();
+            session->rt = rt;
+            opened = session->open(s.model, QByteArray(), m_memory->aiThreads());
+        }
+        if (!opened) {
             if (error)
                 *error = tr("The handwriting model could not be loaded: %1").arg(session->lastError);
             return false;
         }
         m_session = std::move(session);
         m_loaded = true;
+        // the writer's own rows, when they were trained for this model
+        m_personal = PersonalLayer();
+        QFile lf(PersonalLayer::file());
+        PersonalLayer layer;
+        if (m_head.valid() && lf.open(QIODevice::ReadOnly) && PersonalLayer::fromBytes(lf.readAll(), &layer) && layer.modelSha == m_modelSha
+            && layer.dim == m_head.dim && layer.classes == m_codec.classes)
+            m_personal = layer;
     }
     for (const QString &l : languages) {
         const QString f = s.wordLists.value(l);
@@ -323,6 +411,8 @@ bool OnnxRecognizer::ensureLoaded(const QStringList &languages, QString *error)
 void OnnxRecognizer::unloadLocked()
 {
     m_session.reset();
+    m_head = Head();
+    m_personal = PersonalLayer();
     m_lists.clear();
     m_codec = Codec();
     m_loaded = false;
@@ -361,7 +451,7 @@ Result OnnxRecognizer::readLocked(const Request &request)
     }
     const Input in = prepareInput(request.picture);
     Frames frames;
-    if (!m_session->run(in, m_codec.classes, &frames)) {
+    if (!m_session->run(in, m_codec.classes, &frames, m_personal.valid() ? &m_personal : nullptr)) {
         r.error = tr("The line could not be read: %1").arg(m_session->lastError);
         return r;
     }
@@ -449,6 +539,96 @@ void OnnxRecognizer::recognize(const Request &request, const std::function<void(
             done(r);
         }, Qt::QueuedConnection);
     });
+}
+
+// ---------------------------------------------------------------- 0.105.0 (item 251): the writer's own last layer
+
+bool OnnxRecognizer::learnLater()
+{
+    if (m_training.load() || m_closing.load() || !HandwritingConfig::instance().get().learning || !isInstalled())
+        return false;
+    const int lines = LearningStore::count();
+    const int tried = QSettings().value(QStringLiteral("handwriting/layerTriedAt"), 0).toInt();
+    if (lines < kTrainFrom || (tried > 0 && lines - tried < kTrainAgainAfter && tried <= lines))
+        return false;
+    // never on battery, never in the energy-saving mode (item 233)
+    if (power::readSource() == power::Source::Battery || power::savingActive())
+        return false;
+    m_training = true;
+    QPointer<OnnxRecognizer> self(this);
+    m_trainPool.start([self]() {
+        if (!self || self->m_closing)
+            return;
+        modelmem::ModelMemory::lowerThreadPriority();
+        self->trainNow();
+        self->m_training = false;
+    });
+    return true;
+}
+
+void OnnxRecognizer::forgetPersonal()
+{
+    QMutexLocker lock(&m_mutex);
+    m_personal = PersonalLayer();
+}
+
+TrainReport OnnxRecognizer::trainNow()
+{
+    TrainReport rep;
+    const QList<LearningStore::Line> all = LearningStore::all();
+    QList<TrainingLine> lines;
+    Head head;
+    int blank = 0;
+    for (const LearningStore::Line &line : all) {
+        if (m_closing.load()) {
+            rep.why = QStringLiteral("closing");
+            return rep;
+        }
+        const QImage picture(line.picture);
+        if (picture.isNull())
+            continue;
+        QMutexLocker lock(&m_mutex);
+        // (the model the writer just used; one that was unloaded meanwhile is not loaded for this, outside the memory registry:
+        // the training is tried again after the next correction)
+        if (!m_loaded.load() || !m_session || !m_head.valid()) {
+            rep.why = !m_head.valid() && m_loaded.load() ? QStringLiteral("the model's last layer is not known") : QStringLiteral("the model is not loaded");
+            return rep;
+        }
+        head = m_head;
+        blank = m_codec.blank;
+        TrainingLine tl;
+        tl.labels = labelsOf(line.text, m_codec);
+        Frames frames;
+        if (tl.labels.isEmpty() || !m_session->run(prepareInput(picture), m_codec.classes, &frames, nullptr, &tl) || tl.steps <= 0)
+            continue;
+        lines << tl;
+    }
+    QSettings().setValue(QStringLiteral("handwriting/layerTriedAt"), int(all.size()));
+    PersonalLayer layer;
+    QElapsedTimer sincePower;
+    sincePower.start();
+    bool unplugged = false;
+    rep = train(head, lines, blank, &layer, [this, &sincePower, &unplugged] {
+        // (the power source is read every two seconds, not at every line)
+        if (!unplugged && sincePower.elapsed() >= 2000) {
+            sincePower.restart();
+            unplugged = power::readSource() == power::Source::Battery || power::savingActive();
+        }
+        return m_closing.load() || unplugged;
+    });
+    std::fprintf(stderr, "Handwriting: the last layer trained on %d line(s), %d held back: errors per character %.3f -> %.3f (%s)%s%s\n",
+                 rep.trainLines, rep.heldLines, rep.errorsBefore, rep.errorsAfter, rep.used ? "used" : "not used",
+                 rep.why.isEmpty() ? "" : ": ", qPrintable(rep.why));
+    if (!rep.used)
+        return rep;
+    layer.lines = int(all.size());
+    layer.trainedAt = QDateTime::currentMSecsSinceEpoch();
+    QMutexLocker lock(&m_mutex);
+    layer.modelSha = m_modelSha;
+    QSaveFile f(PersonalLayer::file());
+    if (f.open(QIODevice::WriteOnly) && f.write(layer.toBytes()) >= 0 && f.commit())
+        m_personal = layer;
+    return rep;
 }
 
 OnnxRecognizer *installOnnxRecognizer(QObject *parent)

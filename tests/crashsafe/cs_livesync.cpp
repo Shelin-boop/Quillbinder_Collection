@@ -47,6 +47,7 @@
 #include <QTcpServer>
 #include <QTextDocument>
 
+#include <algorithm>
 #include <memory>
 #include <random>
 
@@ -1524,24 +1525,43 @@ void caseSF06()
         d->switches = false; // (from now on the program runs as it is installed: its own port, discovery as it would be)
     }
 
+    // 0.103.1 (item 222): the device that hosts the project works on it as on any project (its changes are published when it hosts
+    // again); the copy joined from it stays read-only, and its note names the host. (0.105.0, item 246: the case checked the design
+    // before 222 and failed on Desk.)
     for (Dev *d : {&a, &b}) {
-        const QString file = d == &a ? m.file : Project::resolveProjectFile(rb);
+        const bool host = d == &a;
+        const QString file = host ? m.file : Project::resolveProjectFile(rb);
         step(QStringLiteral("%1 opens the shared project with Live Sync off").arg(d->name));
-        const QByteArray before = fileBytes(QFileInfo(file).absolutePath() + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md"));
+        const QString textFile = QFileInfo(file).absolutePath() + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md");
+        const QByteArray before = fileBytes(textFile);
         if (!start(f, *d, file, QStringLiteral("Quiet Novel")))
             return;
         waitFor([] { return false; }, 4000);
         showOn(*d, QStringLiteral("Chapter One"));
         bool ro = false;
         const QString shown = editorText(*d, &ro);
+        const QString typed = host ? QStringLiteral("Written on the host.") : QStringLiteral("Not allowed here.");
         op(*d, "focusEditor");
-        typeOn(*d, QStringLiteral("Not allowed here."), 60);
+        typeOn(*d, typed, 60);
         waitTyped(*d, 10000);
         op(*d, "key", {{"keys", "Ctrl+S"}});
         settle(2000);
-        check(ro || norm(editorText(*d)) == norm(shown), QStringLiteral("%1: the shared project is read-only").arg(d->name));
-        check(fileBytes(QFileInfo(file).absolutePath() + QStringLiteral("/content/") + m.ch1 + QStringLiteral("/text.md")) == before,
-              QStringLiteral("%1: nothing typed reaches the shared folder").arg(d->name));
+        QString notes;
+        for (const QJsonValue &v : op(*d, "texts", {{"in", "qb::MainWindow"}}).value(QStringLiteral("texts")).toArray()) {
+            const QString t = v.toObject().value(QStringLiteral("text")).toString();
+            if (t.contains(QLatin1String("read-only"), Qt::CaseInsensitive))
+                notes += t + QLatin1Char(' ');
+        }
+        if (host) {
+            check(!ro && norm(editorText(*d)).contains(norm(typed)), QStringLiteral("Desk (it hosts): the project opens as any project, the text can be typed"));
+            check(fileBytes(textFile) != before && QString::fromUtf8(fileBytes(textFile)).contains(typed),
+                  QStringLiteral("Desk (it hosts): the change is saved in its own project folder (published when it hosts again)"));
+            check(notes.isEmpty(), QStringLiteral("Desk (it hosts): no note says the project is read-only"), notes.trimmed());
+        } else {
+            check(ro || norm(editorText(*d)) == norm(shown), QStringLiteral("Laptop: the joined copy is read-only"));
+            check(fileBytes(textFile) == before, QStringLiteral("Laptop: nothing typed reaches the joined copy's folder"));
+            check(!notes.isEmpty(), QStringLiteral("Laptop: a note says the copy is read-only and how to work on it"));
+        }
         const QStringList socks = inetSocketsOf(d->pid, &how);
         check(socks.isEmpty(), QStringLiteral("%1: nothing listens (%2: no TCP listener, no UDP socket of the program)").arg(d->name, how), socks.join(QLatin1String(", ")));
         check(serviceProcessesOf(*d).isEmpty() && !col::LocalServer::isServed(col::LocalLink::serverName(d->lsdir), 300),
@@ -1787,6 +1807,193 @@ void caseSF08()
     check(pick(), QStringLiteral("the draft stays in the list after it was taken over"));
     grabOn(b, QStringLiteral("taken"), QStringLiteral("draftsDialog"));
     op(b, "close", {{"in", "draftsDialog"}});
+    quit(b);
+    quit(a);
+}
+
+// ================================================================ S-F09 Co-Op: live writing with one write token (0.105.0, item 250)
+// The writer's typing reaches the watcher live (well before a save could carry it); the watcher sees the writer's cursor with the
+// writer's name and color and the new text tinted; the watcher cannot type while the writer holds the token; the token is free 5 s
+// after the writer's last change and the watcher takes it by typing; nothing typed is lost at the handover.
+namespace {
+// how long until a word typed on one device shows on the other: from the moment the writer's editor holds it
+qint64 arrivalOf(Dev &writer, Dev &watcher, const QString &word, int ms)
+{
+    if (!waitFor([&] { return editorText(writer).contains(word); }, ms))
+        return -1;
+    QElapsedTimer t;
+    t.start();
+    if (!waitFor([&] { return editorText(watcher).contains(word); }, ms))
+        return -1;
+    return t.elapsed();
+}
+QJsonObject editorOf(Dev &d) { return op(d, "editor"); }
+} // namespace
+
+void caseSF09()
+{
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    Dev &b = f.add(QStringLiteral("Laptop"));
+    if (!f.identities())
+        return;
+    f.pairAll();
+    {
+        // Desk's own color (File > Options > Live Sync); Laptop keeps the standard one of its device
+        QSettings s(a.config + QStringLiteral("/Quillbinder/Quillbinder.conf"), QSettings::IniFormat);
+        s.setValue(QStringLiteral("livesync/coopColor"), QStringLiteral("#3cb44b"));
+        s.sync();
+    }
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Coop Novel"));
+    if (!start(f, a, m.file) || !start(f, b, QString()))
+        return;
+    const QString uuid = shareAndJoin(a, {&b}, QStringLiteral("Coop Novel"));
+    if (uuid.isEmpty())
+        return;
+    showOn(a, QStringLiteral("Chapter One"));
+    showOn(b, QStringLiteral("Chapter One"));
+
+    step(QStringLiteral("Desk types in chapter one; Laptop watches"));
+    op(a, "focusEditor");
+    const QString words = QStringLiteral(" Lanterns travel quietly between harbours while gulls circle, and the keeper writes everything down.");
+    typeOn(a, words, 110);
+    QList<qint64> delays;
+    for (const char *w : {"Lanterns", "quietly", "harbours", "circle", "keeper"})
+        delays << arrivalOf(a, b, QLatin1String(w), 20000);
+    QStringList shown;
+    qint64 worst = 0;
+    bool all = true;
+    for (qint64 d : delays) {
+        shown << QString::number(d);
+        all = all && d >= 0;
+        worst = qMax(worst, d);
+    }
+    fact(QStringLiteral("S-F09 arrival (ms)"), shown.join(QStringLiteral(", ")));
+    check(all && worst <= 1500, QStringLiteral("each word Desk types shows on Laptop live (within 1.5 s; a save would take 2 to 10 s)"),
+          shown.join(QStringLiteral(", ")));
+    QList<qint64> sorted = delays;
+    std::sort(sorted.begin(), sorted.end());
+    check(all && sorted.at(sorted.size() / 2) <= 500, QStringLiteral("... half of them or more within 0.5 s (the goal; measured by asking both programs, which adds its own time)"),
+          shown.join(QStringLiteral(", ")));
+    const QJsonObject during = editorOf(b);
+    check(during.value(QStringLiteral("coopCursor")).toInt() >= 0 && during.value(QStringLiteral("coopName")).toString() == QLatin1String("Desk")
+              && during.value(QStringLiteral("coopColor")).toString() == QLatin1String("#3cb44b")
+              && during.value(QStringLiteral("coopTints")).toInt() > 0,
+          QStringLiteral("Laptop shows Desk's cursor with the name \"Desk\", in Desk's color, and Desk's new text tinted"),
+          QString::fromUtf8(QJsonDocument(during).toJson(QJsonDocument::Compact)));
+    grabOn(b, QStringLiteral("watching"));
+
+    step(QStringLiteral("Laptop tries to type while Desk holds the token"));
+    op(b, "focusEditor");
+    typeOn(b, QStringLiteral("NOPE"), 60);
+    waitTyped(b, 10000);
+    settle(2500);
+    check(!editorText(b).contains(QLatin1String("NOPE")) && !editorText(a).contains(QLatin1String("NOPE")),
+          QStringLiteral("a watcher cannot type: Laptop's keys are not taken while Desk writes"));
+    waitTyped(a, 60000);
+    QElapsedTimer quiet;
+    quiet.start();
+    const QString deskText = editorText(a);
+    check(norm(deskText).contains(norm(words)), QStringLiteral("Desk's editor holds every key it typed"), norm(deskText).right(80));
+
+    step(QStringLiteral("1 s after Desk's last key Laptop types: still Desk's token"));
+    waitFor([] { return false; }, qMax<qint64>(0, 1000 - quiet.elapsed()));
+    op(b, "focusEditor");
+    typeOn(b, QStringLiteral("SOON"), 60);
+    waitTyped(b, 10000);
+    settle(1500);
+    check(!editorText(b).contains(QLatin1String("SOON")), QStringLiteral("before 5 s have passed the token stays with Desk"));
+
+    step(QStringLiteral("7 s after Desk's last key Laptop types: the token is free"));
+    waitFor([] { return false; }, qMax<qint64>(0, 7000 - quiet.elapsed()));
+    const QJsonObject after = editorOf(b);
+    check(norm(after.value(QStringLiteral("text")).toString()) == norm(deskText),
+          QStringLiteral("Laptop has Desk's whole text when Desk stops"), norm(after.value(QStringLiteral("text")).toString()).right(80));
+    op(b, "focusEditor");
+    const QString mine = QStringLiteral(" Laptop takes the pen now.");
+    typeOn(b, mine, 110);
+    const qint64 back = arrivalOf(b, a, QStringLiteral("pen"), 20000);
+    waitTyped(b, 30000);
+    fact(QStringLiteral("S-F09 arrival on Desk after the handover (ms)"), QString::number(back));
+    check(editorText(b).contains(QLatin1String("Laptop takes the pen")), QStringLiteral("Laptop took the token by typing: its keys are in its editor"));
+    check(back >= 0 && back <= 1500, QStringLiteral("Laptop's words show on Desk live (host's window, through the host's own stream)"),
+          QString::number(back));
+    const QJsonObject onDesk = editorOf(a);
+    check(onDesk.value(QStringLiteral("coopName")).toString() == QLatin1String("Laptop") && !onDesk.value(QStringLiteral("coopColor")).toString().isEmpty(),
+          QStringLiteral("Desk shows Laptop's cursor with its name and the standard color of its device"),
+          QString::fromUtf8(QJsonDocument(onDesk).toJson(QJsonDocument::Compact)));
+    grabOn(a, QStringLiteral("watching-laptop"));
+
+    step(QStringLiteral("the tint fades, the text is saved everywhere"));
+    settle(6500);
+    const QJsonObject faded = editorOf(a);
+    check(faded.value(QStringLiteral("coopTints")).toInt() == 0, QStringLiteral("5 s after Laptop's last key the tint is gone on Desk"),
+          QString::number(faded.value(QStringLiteral("coopTints")).toInt()));
+    const QString want = editorText(b);
+    check(norm(want).contains(norm(words)) && norm(want).endsWith(norm(mine)), QStringLiteral("nothing typed is lost at the handover"), norm(want).right(120));
+    QString detail;
+    const bool same = waitFor([&] { return sameEverywhere({m.folder, replicaOf(b, uuid)}, m.ch1, want, &detail); }, 30000);
+    check(same, QStringLiteral("the host's folder and Laptop's copy hold the same text"), detail);
+    check(norm(editorText(a)) == norm(want), QStringLiteral("Desk's editor shows the same text"), norm(editorText(a)).right(80));
+    quit(b);
+    quit(a);
+}
+
+// ================================================================ S-F10 Co-Op with three programs (0.105.0, item 250)
+// A guest writes while the host and another guest watch (the host relays the stream to its own window and to the other guest); then
+// the other guest takes the token after the 5 s; nothing is lost.
+void caseSF10()
+{
+    Fleet f;
+    Dev &a = f.add(QStringLiteral("Desk"));
+    Dev &b = f.add(QStringLiteral("Laptop"));
+    Dev &c = f.add(QStringLiteral("Tablet"));
+    if (!f.identities())
+        return;
+    f.pairAll();
+    const Made m = makeProject(a.root + QStringLiteral("/projects"), QStringLiteral("Trio Novel"));
+    if (!start(f, a, m.file) || !start(f, b, QString()) || !start(f, c, QString()))
+        return;
+    const QString uuid = shareAndJoin(a, {&b, &c}, QStringLiteral("Trio Novel"));
+    if (uuid.isEmpty())
+        return;
+    for (Dev *d : {&a, &b, &c})
+        showOn(*d, QStringLiteral("Chapter Two"));
+
+    step(QStringLiteral("Laptop writes in chapter two; Desk (the host) and Tablet watch"));
+    op(b, "focusEditor");
+    const QString first = QStringLiteral(" Three friends share one page, and every word finds its way to the others.");
+    typeOn(b, first, 110);
+    const qint64 toDesk = arrivalOf(b, a, QStringLiteral("friends"), 20000);
+    const qint64 toTablet = arrivalOf(b, c, QStringLiteral("page"), 20000);
+    fact(QStringLiteral("S-F10 arrival (ms)"), QStringLiteral("Desk %1, Tablet %2").arg(toDesk).arg(toTablet));
+    check(toDesk >= 0 && toDesk <= 1500 && toTablet >= 0 && toTablet <= 1500,
+          QStringLiteral("Laptop's words show live on the host's window and on the other guest"), QStringLiteral("%1 / %2").arg(toDesk).arg(toTablet));
+    check(editorOf(c).value(QStringLiteral("coopName")).toString() == QLatin1String("Laptop"),
+          QStringLiteral("Tablet shows Laptop's name at its cursor"));
+    waitTyped(b, 60000);
+    QElapsedTimer quiet;
+    quiet.start();
+
+    step(QStringLiteral("Tablet takes the token 7 s after Laptop's last key"));
+    waitFor([] { return false; }, qMax<qint64>(0, 7000 - quiet.elapsed()));
+    op(c, "focusEditor");
+    const QString second = QStringLiteral(" The tablet adds a closing line.");
+    typeOn(c, second, 110);
+    const qint64 toLaptop = arrivalOf(c, b, QStringLiteral("closing"), 20000);
+    waitTyped(c, 30000);
+    fact(QStringLiteral("S-F10 arrival after the handover (ms)"), QString::number(toLaptop));
+    check(toLaptop >= 0 && toLaptop <= 1500, QStringLiteral("Tablet's words show live on Laptop"), QString::number(toLaptop));
+    settle(6500);
+    const QString want = editorText(c);
+    check(norm(want).contains(norm(first)) && norm(want).endsWith(norm(second)), QStringLiteral("nothing typed is lost at the handover"), norm(want).right(120));
+    QString detail;
+    const bool same = waitFor([&] { return sameEverywhere({m.folder, replicaOf(b, uuid), replicaOf(c, uuid)}, m.ch2, want, &detail); }, 30000);
+    check(same, QStringLiteral("all three folders hold the same text"), detail);
+    for (Dev *d : {&a, &b})
+        check(norm(editorText(*d)) == norm(want), QStringLiteral("%1's editor shows the same text").arg(d->name), norm(editorText(*d)).right(80));
+    grabOn(a, QStringLiteral("trio-desk"));
+    quit(c);
     quit(b);
     quit(a);
 }

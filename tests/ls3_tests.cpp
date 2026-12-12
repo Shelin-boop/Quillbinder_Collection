@@ -1004,7 +1004,9 @@ static const AuditEntry kAudit[] = {
     {"src/ui/ToolHost.cpp", "outside", "private temporary folders of tools"},
     {"src/ui/UpdateChecker.cpp", "outside", "the update in the data folder"},
     {"src/ui/WinShell.cpp", "outside", "Windows shell entries"},
+    {"src/ui/handwriting/HandLearning.cpp", "outside", "0.105.0: the writer's words and mix-ups (handwriting-hand.json) in the data folder"},
     {"src/ui/handwriting/LearningStore.cpp", "outside", "the handwriting store in the data folder"},
+    {"src/ui/handwriting/OnnxRecognizer.cpp", "outside", "0.105.0: the writer's own last layer (handwriting-layer.bin) in the data folder"},
 };
 
 static void testSourceAudit()

@@ -94,7 +94,7 @@ void MainWindow::createProfileBars()
     pb->setObjectName(QStringLiteral("profilesBar"));
     pb->setMovable(true);
     pb->setFloatable(false);
-    pb->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
+    pb->setAllowedAreas(Qt::AllToolBarAreas); // (0.105.0, item 249)
     addToolBar(Qt::TopToolBarArea, pb);
     auto *title = new QLabel(tr("Profile:"));
     title->setContentsMargins(6, 0, 4, 0);
@@ -127,7 +127,7 @@ void MainWindow::createProfileBars()
     lb->setObjectName(QStringLiteral("labelsBar"));
     lb->setMovable(true);
     lb->setFloatable(false);
-    lb->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
+    lb->setAllowedAreas(Qt::AllToolBarAreas); // (0.105.0, item 249)
     lb->setIconSize(QSize(20, 20));
     addToolBar(Qt::TopToolBarArea, lb);
     lb->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -145,7 +145,7 @@ void MainWindow::createProfileBars()
     sb->setObjectName(QStringLiteral("statusesBar"));
     sb->setMovable(true);
     sb->setFloatable(false);
-    sb->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
+    sb->setAllowedAreas(Qt::AllToolBarAreas); // (0.105.0, item 249)
     sb->setIconSize(QSize(20, 20));
     addToolBar(Qt::TopToolBarArea, sb);
     sb->setContextMenuPolicy(Qt::CustomContextMenu);

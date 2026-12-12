@@ -77,6 +77,28 @@ public:
     static void lockResult(const Project *project, const QString &docId, bool granted);
     // whether some editor shows this document (text or notes): the window gives its lock up when none does
     static bool shown(const Project *project, const QString &docId);
+    // 0.105.0 (item 250, Co-Op): what a watcher's editors show of the writer of a document: the writer's cursor as a blinking mark
+    // with the writer's name beside it, and the text it wrote in the last seconds tinted in its color (each piece with its own
+    // strength, 0 to 255, as it fades)
+    struct CoOpTint {
+        int start = 0, length = 0, alpha = 0;
+    };
+    struct CoOpMark {
+        int cursor = -1; // -1: no cursor mark
+        QColor color;
+        QString name;
+        QList<CoOpTint> tints;
+        bool isEmpty() const { return cursor < 0 && tints.isEmpty(); }
+    };
+    void setCoOpMark(const CoOpMark &mark);
+    const CoOpMark &coOpMark() const { return m_coop; }
+    static void setCoOpMarks(const Project *project, const QString &docId, const CoOpMark &mark);
+    // the editor of the document the writer types in (the one with the focus, else the first one shown); null: none
+    static TextEditor *writingEditor(const Project *project, const QString &docId);
+    // every editor that shows the document's text scrolls so that the position is in view (the watcher follows the writer); the
+    // editor's own cursor and selection stay
+    static void revealIn(const Project *project, const QString &docId, int position);
+    void revealPosition(int position);
     // notes that start as plain text (0.93.0): no look of the project's text formatting
     bool plainNotes() const { return document() && document()->property("qbPlainNotes").toBool(); }
 
@@ -336,6 +358,10 @@ private:
     bool m_searchOn = false;
     int m_searchCount = 0;
     int m_readStart = -1, m_readLength = 0;
+    CoOpMark m_coop;              // 0.105.0 (item 250)
+    QTimer *m_coopBlink = nullptr;
+    bool m_coopBlinkOn = true;
+    void paintCoOp(QPaintEvent *e);
     int m_mouseMoving = 0;   // see cursorMovedByMouse()
     QCompleter *m_scriptCompleter = nullptr;
     QStringListModel *m_scriptModel = nullptr;

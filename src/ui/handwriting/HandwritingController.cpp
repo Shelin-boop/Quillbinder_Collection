@@ -1,4 +1,6 @@
 #include "ui/handwriting/HandwritingController.h"
+#include "ui/handwriting/OnnxRecognizer.h"
+#include "ui/handwriting/HandLearning.h"
 
 #include "core/ItemIcons.h"
 #include "ui/EditorPane.h"
@@ -147,8 +149,15 @@ HandwritingController::HandwritingController(MainWindow *window, Inspector *insp
     WordStrip *strip = m_panel->strip();
     strip->setFadeMs(HandwritingConfig::instance().get().fadeMs);
     connect(m_canvas, &InkCanvas::textReady, this, [this](const QImage &pic, const Result &r, qint64 started) {
-        m_panel->strip()->addLine(pic, r, started);
+        // 0.105.0 (item 251): the writer's own words and letter mix-ups rank the readings (from the first correction on)
+        m_panel->strip()->addLine(pic, HandwritingConfig::instance().get().learning ? WriterHand::instance().rank(r) : r, started);
         showPageIfHidden();
+    });
+    // 0.105.0 (item 251): a kept correction may start the training of the recognizer's last layer (from about 150 lines, in the
+    // background, never on battery)
+    connect(strip, &WordStrip::corrected, this, [] {
+        if (auto *onnx = qobject_cast<OnnxRecognizer *>(Recognizer::current()))
+            onnx->learnLater();
     });
     connect(m_canvas, &InkCanvas::cursorPlaced, this, [this](QTextEdit *ed) { hold(ed); });
     connect(m_canvas, &InkCanvas::readFailed, this, &HandwritingController::message);

@@ -278,6 +278,7 @@ jobs:
           export QB_CS_PROFILE=$ST_PROFILE QB_CS_BUDGET_MIN=$ST_MINUTES QB_CS_OUT=$PWD/build/crashsafe-results QB_NO_UPDATE_CHECK=1
           # the budget is the time of the cases; a case that does not fit is left for "a next call", which a run
           # never makes: it is named in the summary as left
+          echo "$ids" | wc -w > /tmp/planned.n
           # shellcheck disable=SC2086
           [ -n "$ids" ] && tools/run-crashsafe.sh $ids > /tmp/shard.log 2>&1
           echo "runner rc=$?"
@@ -289,6 +290,8 @@ jobs:
           mkdir -p out
           tools/system-test-collect.sh build/crashsafe-results out "$ST_SHARD"
           [ -f /tmp/shard.log ] && grep -E '^system test|^crashsafe rc|left' /tmp/shard.log | tail -n 5 >> "out/$ST_SHARD-st-summary.txt"
+          # 0.105.0 (item 247): how many cases this machine was to run (system-test-join.sh counts the ones that never ended)
+          echo "planned=$(cat /tmp/planned.n 2>/dev/null || echo 1)" >> "out/$ST_SHARD-st-summary.txt"
           for f in out/*; do gh release upload linux-st "$f" --clobber || echo "upload failed: $f"; done
 
   finish:
@@ -298,6 +301,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ST_SHARDS: ${{ needs.plan.outputs.shards }}
+      ST_PROFILE: ${{ needs.plan.outputs.profile }}
+      ST_CASES: ${{ needs.plan.outputs.cases }}
+      CASES_RESULT: ${{ needs.cases.result }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -308,6 +314,17 @@ jobs:
           gh release download linux-st --pattern '*-st-summary.txt' --dir sums --clobber || true
           tools/system-test-join.sh sums "$GITHUB_RUN_ID" "$ST_SHARDS"
           gh release upload linux-st "sums/$GITHUB_RUN_ID-st-summary.txt" --clobber
-          gh release edit linux-st --title "Linux system test: raw output, not for downloading (done)" \
-            --notes "sha=$GITHUB_SHA status=done cases=${{ needs.cases.result }} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
+          # 0.105.0 (item 247): the run is red when a case failed, a case never ended or a machine left no summary, and the
+          # notes say so for release.yml ("failed=0", "profile=full" and "all=yes": every case of the list)
+          failed=$(sed -n 's/^failed=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
+          ended=$(sed -n 's/^ended=//p' "sums/$GITHUB_RUN_ID-st-summary.txt" | head -1)
+          [ "$CASES_RESULT" = success ] || [ "${failed:-1}" -gt 0 ] || failed=1
+          all=no; [ -z "$(echo "$ST_CASES" | tr -d ' ')" ] && all=yes
+          gh release edit linux-st --title "Linux system test: raw output, not for downloading (done, ${failed:-1} failed)" \
+            --notes "sha=$GITHUB_SHA status=done profile=$ST_PROFILE all=$all cases=${ended:-0} failed=${failed:-1} run=$GITHUB_RUN_ID branch=$GITHUB_REF_NAME"
           gh release edit linux-st --draft=false || true
+          head -1 "sums/$GITHUB_RUN_ID-st-summary.txt"
+          if [ "${failed:-1}" != 0 ]; then
+            echo "::error title=System test not clean::${failed:-?} case(s) failed or did not end (the summary's first line above)"
+            exit 1
+          fi

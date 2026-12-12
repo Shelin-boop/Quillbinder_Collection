@@ -3,6 +3,7 @@
 #include "ui/AboutDialog.h"
 #include "ui/Language.h"
 #include "ui/OptionStorage.h"
+#include "ui/handwriting/HandLearning.h"
 #include "ui/handwriting/InkCanvas.h"
 #include "ui/handwriting/LearningStore.h"
 #include "ui/handwriting/Recognizer.h"
@@ -11,6 +12,7 @@
 #include <QColorDialog>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -277,7 +279,8 @@ HandwritingPage::HandwritingPage(QWidget *parent) : QWidget(parent)
     ll->addWidget(m_learning);
     m_learning->setToolTip(tr("Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this "
                               "device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files "
-                              "would be plain)."));
+                              "would be plain). From your corrections the recognizer learns your words and the letters it misreads; "
+                              "from about 150 lines it is also trained for your hand, on this device."));
     // 0.100.0 (item 143): the AI note is not needed here (the page recognizes handwriting); the details are in Help > About
     ll->addWidget(aboutdialog::detailsLink(aboutdialog::partHandwriting(), lg));
     auto *lr = new QHBoxLayout;
@@ -335,7 +338,9 @@ void HandwritingPage::refreshInstall()
 
 void HandwritingPage::refreshLearning()
 {
-    m_learned->setText(tr("%n line(s) kept", nullptr, LearningStore::count()));
+    // 0.105.0 (item 251): whether the recognizer is trained for this hand (its own layer is kept and read better)
+    m_learned->setText(tr("%n line(s) kept", nullptr, LearningStore::count())
+                       + (QFileInfo::exists(PersonalLayer::file()) ? tr("; the recognizer is trained for your hand") : QString()));
 }
 
 void HandwritingPage::load(const HandwritingSettings &s)

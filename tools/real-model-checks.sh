@@ -1,6 +1,6 @@
 #!/bin/bash
 # The suites' real-model checks with the published models (0.100.0): Read Aloud's small voices (v0100i), Qwen3-TTS 1.7B
-# with a style clip of models-6 (v0100c) and Whisper large-v3-turbo (v0990m). For a test machine with about 12 GB of memory
+# with a style clip of models-6 (v0100c) and Whisper large-v3-turbo (v0990m); 0.105.0: Handwriting's line model (v0105b). For a test machine with about 12 GB of memory
 # and a build with the engines (libqbai; libqbvoice: tools/build-qbvoice.sh linux <build>/qbvoice, else its checks are left out).
 #   tools/real-model-checks.sh [build dir] [models dir]      (default build and /workspace/real-models)
 # The model files (about 3.6 GB) are downloaded once from this repository's releases (and Whisper's from the address in
@@ -11,7 +11,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 B=$(cd "${1:-$ROOT/build}" && pwd)
 M=${2:-/workspace/real-models}
 SHOTS=${QB_REAL_SHOTS:-/tmp/qb-real-shots}
-mkdir -p "$M/qwen" "$M/whisper" "$M/clips" "$SHOTS"
+mkdir -p "$M/qwen" "$M/whisper" "$M/clips" "$M/hw" "$SHOTS"
 REL=https://github.com/Shelin-boop/Quillbinder_Collection/releases/download
 
 # <id> <folder>: every file of a catalog entry, as "<url> <folder>/<name> <sha256>"
@@ -39,7 +39,7 @@ fetch() {  # <url> <file> <sha256>
     mv "$file.part" "$file"
 }
 SMALL="pocket-en pocket-de pocket-fr pocket-es pocket-it pocket-pt pocket-nl phonon-en"
-SPECS=("qwen3-tts-1.7b-q8 qwen" "whisper-large-v3-turbo-q8 whisper" "styles-en clips")
+SPECS=("qwen3-tts-1.7b-q8 qwen" "whisper-large-v3-turbo-q8 whisper" "styles-en clips" "handwriting-ppocrv6-small hw")
 for m in $SMALL; do mkdir -p "$M/$m"; SPECS+=("$m $m"); done
 for spec in "${SPECS[@]}"; do
     # shellcheck disable=SC2086
@@ -90,5 +90,6 @@ run v0100i QB_V0100I_REAL_DIR="$M" QB_V0100I_REAL_LIB="$VL"
 run v0100s
 run v0100c QB_V0100C_REAL_DIR="$M/qwen" QB_V0100C_REAL_CLIP="$CLIP" QB_V0100C_REAL_CLIP_TEXT=""
 run v0990m QB_V0990M_REAL="$M/whisper/ggml-large-v3-turbo-q8_0.bin"
+run v0105b QB_HW_MODELS="$M/hw"   # 0.105.0 (item 251): the writer's own last layer, trained on drawn lines
 echo "real-model checks: $failed suite(s) failed"
 [ $failed = 0 ]

@@ -13,6 +13,7 @@
 #include "core/ModelMemory.h"
 #include "ui/handwriting/Recognizer.h"
 #include "ui/handwriting/WordLayer.h"
+#include "ui/handwriting/HandLearning.h"
 
 #include <QHash>
 #include <QMutex>
@@ -56,6 +57,15 @@ public:
     bool isLoaded() const { return m_loaded.load(); }
     // unloads when no line is being read; false when busy
     bool unloadIfIdle();
+    // 0.105.0 (item 251): the training of the writer's own last layer, in the background, when it is due (from kTrainFrom kept lines,
+    // again after kTrainAgainAfter more; never on battery). True when it was started.
+    bool learnLater();
+    // the training now, in the calling thread (the checks; learnLater runs it in the worker)
+    TrainReport trainNow();
+    bool training() const { return m_training.load(); }
+    void forgetPersonal(); // the writer's rows are no longer used (Delete the Kept Lines)
+    bool hasPersonalLayer() const { return m_personal.valid(); }
+    bool hasFeatures() const { return m_head.valid(); }
 
     // ---- the input of the model, public for the checks
     struct Input {
@@ -76,6 +86,7 @@ private:
     modelmem::ModelMemory *m_memory;
     SourceProvider m_provider;
     QThreadPool m_pool;
+    QThreadPool m_trainPool; // 0.105.0 (item 251): the training, beside the readings (they go on while it runs)
     // (STF4c) what the registry's unloader reaches from its work thread; cleared first thing in the destructor
     std::shared_ptr<modelmem::UnloadGuard<OnnxRecognizer>> m_guard = std::make_shared<modelmem::UnloadGuard<OnnxRecognizer>>();
     QMutex m_mutex;                              // one line at a time; held while loading and reading
@@ -84,6 +95,10 @@ private:
     Codec m_codec;
     std::atomic_bool m_loaded{false};
     std::atomic_bool m_closing{false};
+    std::atomic_bool m_training{false}; // 0.105.0 (item 251)
+    Head m_head;                        // the model's last layer (no weights: not known, nothing is trained)
+    QByteArray m_modelSha;
+    PersonalLayer m_personal;           // the writer's own rows, when trained for this model
     bool m_wordLayer = true;
 };
 

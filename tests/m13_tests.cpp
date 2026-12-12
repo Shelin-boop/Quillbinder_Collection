@@ -63,6 +63,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSet>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QStyleFactory>
 #include <QTableWidget>
@@ -1274,9 +1275,10 @@ int main(int argc, char **argv)
             {QStringLiteral("on, project not shared"), true, -1, false, false, {QStringLiteral("lsShareProject"), QStringLiteral("lsJoinProject")}},
             {QStringLiteral("host"), true, 0, true, true,
              {QStringLiteral("lsJoinProject"), QStringLiteral("lsRequestBackup"), QStringLiteral("lsTransferHosting"), QStringLiteral("lsHostedProjects"),
-              QStringLiteral("lsRecoveryDrafts"), QStringLiteral("lsStopSharing")}},
+              QStringLiteral("lsRecoveryDrafts"), QStringLiteral("lsCoopFollow"), QStringLiteral("lsStopSharing")}},
             {QStringLiteral("client"), true, 1, true, false,
-             {QStringLiteral("lsJoinProject"), QStringLiteral("lsRequestBackup"), QStringLiteral("lsRecoveryDrafts"), QStringLiteral("lsStopSharing")}},
+             {QStringLiteral("lsJoinProject"), QStringLiteral("lsRequestBackup"), QStringLiteral("lsRecoveryDrafts"), QStringLiteral("lsCoopFollow"),
+              QStringLiteral("lsStopSharing")}},
         };
         QStringList bad, noText, unconnected, noEffect;
         for (const Case &c : cases) {
@@ -1337,9 +1339,17 @@ int main(int argc, char **argv)
                 const int callsBefore = int(fake.status.calls().size());
                 const QWidgetList tops = QApplication::topLevelWidgets();
                 const QSet<QWidget *> before(tops.begin(), tops.end());
+                // 0.105.0: a switch (Follow the Writer) has its effect in the setting it keeps
+                const QVariant settingBefore = QSettings().value(QStringLiteral("livesync/coopFollow"), true);
                 e.action->trigger();
                 settle(60);
                 bool effect = !fake.calls.isEmpty() || fake.status.calls().size() > callsBefore;
+                if (e.action->objectName() == QLatin1String("lsCoopFollow")) {
+                    effect = QSettings().value(QStringLiteral("livesync/coopFollow"), true) != settingBefore
+                             && e.action->isChecked() == QSettings().value(QStringLiteral("livesync/coopFollow")).toBool();
+                    e.action->trigger(); // (back as it was)
+                    settle(30);
+                }
                 for (QWidget *tl : QApplication::topLevelWidgets())
                     if (!before.contains(tl) && tl->isVisible()) {
                         effect = true;

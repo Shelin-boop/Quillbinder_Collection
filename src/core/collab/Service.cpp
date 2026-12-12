@@ -1,4 +1,5 @@
 #include "core/collab/Service.h"
+#include "core/collab/CoOp.h"
 #include "core/collab/HostBackup.h"
 
 #include "core/Project.h"
@@ -1155,6 +1156,10 @@ bool Service::beginHost(Proj *p, qint64 epoch, QString *whyOut)
         Proj *q = m_projects.value(uuid);
         if (!q)
             return false;
+        if (m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::LIVE)) { // 0.105.0 (item 250)
+            hostLive(q, device, link, m);
+            return true;
+        }
         if (m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::PRESENCE)) {
             onPresence(q, device, m, link ? link->peer().address : QString());
             return true;
@@ -1590,6 +1595,12 @@ void Service::wireClient(Proj *p)
             Proj *q = m_projects.value(uuid);
             if (!q)
                 return false;
+            if (m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::LIVE)) { // 0.105.0 (item 250): to the windows
+                coop::Message live;
+                if (coop::read(m, &live))
+                    tellWindows(uuid, local::msg(local::LIVE, {{"uuid", uuid}, {"live", coop::write(live)}}));
+                return true;
+            }
             if (m.value(QStringLiteral("t")).toString() == QLatin1String(proto::T::PRESENCE)) {
                 onPresence(q, q->entry.hostDeviceId, m, QString());
                 return true;
@@ -3952,6 +3963,8 @@ void Service::onWindowMessage(Window *w, const QJsonObject &m)
         windowSubmit(w, m);
     } else if (t == QLatin1String(local::JOB)) {
         windowJob(w, m);
+    } else if (t == QLatin1String(local::LIVE)) {
+        windowLive(w, m);
     } else if (t == QLatin1String(local::STOP)) {
         // only a service process (no window of its own) ends on request; the caller wants to host in its own program
         sendWindow(w, local::msg(local::PONG, {{"re", m.value(QStringLiteral("id"))}, {"stopping", m_cfg.quitWhenIdle}}));
@@ -3991,6 +4004,35 @@ void Service::onWindowMessage(Window *w, const QJsonObject &m)
             }
         }
     }
+}
+
+// 0.105.0 (item 250, Co-Op): a window's live stream of a document whose lock this device holds: to the other windows of the project here,
+// and through the host to the other devices (a host that names the capability "live"; it relays it to the devices that name it too)
+void Service::windowLive(Window *w, const QJsonObject &m)
+{
+    const QString uuid = m.value(QStringLiteral("uuid")).toString();
+    Proj *p = m_projects.value(uuid);
+    if (!p || !p->client || !w->uuids.contains(uuid))
+        return;
+    coop::Message live;
+    if (!coop::read(m.value(QStringLiteral("live")).toObject(), &live) || !p->client->holds(QStringLiteral("doc:") + live.doc))
+        return;
+    live.from = m_id->deviceId();
+    live.name = m_cfg.deviceName.isEmpty() ? m_id->name() : m_cfg.deviceName;
+    const QJsonObject body = coop::write(live);
+    for (Window *o : m_windows)
+        if (o != w && o->uuids.contains(uuid))
+            sendWindow(o, local::msg(local::LIVE, {{"uuid", uuid}, {"live", body}}));
+    if (p->client->state() == ClientSession::State::Ready && p->client->hostHas(QStringLiteral("live")))
+        p->client->sendMessage(proto::make(QLatin1String(proto::T::LIVE), uuid, body));
+}
+
+// 0.105.0 (item 250): the host relays a device's live stream of a document only when that device holds the document's lock; the name is
+// the one its link's HELLO gave
+void Service::hostLive(Proj *p, const QString &device, Link *link, const QJsonObject &m)
+{
+    if (p->host)
+        p->host->relayLive(device, link, m);
 }
 
 void Service::windowAttach(Window *w, const QJsonObject &m)

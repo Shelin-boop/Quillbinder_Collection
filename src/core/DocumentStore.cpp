@@ -459,6 +459,50 @@ bool DocumentStore::reload(const QString &id)
     return all;
 }
 
+bool DocumentStore::applyLive(const QString &id, const QList<QPair<int, QPair<int, QString>>> &edits)
+{
+    const QString key = keyFor(id, false);
+    auto it = m_entries.find(key);
+    if (it == m_entries.end() || it->dirty || (it->doc->isModified() && it->doc->isUndoAvailable()))
+        return false;
+    QTextDocument *doc = it->doc;
+    m_reloadingKey = key; // (contentsChanged: no edit of this device)
+    const bool undo = doc->isUndoRedoEnabled();
+    doc->setUndoRedoEnabled(false);
+    bool ok = true;
+    QTextCursor c(doc);
+    for (const auto &e : edits) {
+        const int pos = e.first, del = e.second.first;
+        const QString &ins = e.second.second;
+        const int last = doc->characterCount() - 1;
+        if (pos < 0 || del < 0 || pos + del > last) {
+            ok = false;
+            break;
+        }
+        c.setPosition(pos);
+        c.setPosition(pos + del, QTextCursor::KeepAnchor);
+        if (ins.isEmpty())
+            c.removeSelectedText();
+        else
+            c.insertText(ins); // (the format of the text around it; a U+2029 becomes a new paragraph)
+    }
+    doc->setModified(false);
+    doc->setUndoRedoEnabled(undo);
+    m_reloadingKey.clear();
+    dropPlain(key);
+    dropPlain(id);
+    return ok;
+}
+
+QString DocumentStore::rawText(const QTextDocument *doc)
+{
+    if (!doc)
+        return QString();
+    QTextCursor c(const_cast<QTextDocument *>(doc));
+    c.select(QTextCursor::Document);
+    return c.selectedText();
+}
+
 // 0.93.0 (to-do item 39): see the header. What is kept: a shown document, one with a change not saved, one with an
 // undo or redo step (the history lives in the document), one that is read-only because of its file, and the last
 // `keep` used. A shown-only document is clean (a save finds it unchanged since it was read) and has no steps.

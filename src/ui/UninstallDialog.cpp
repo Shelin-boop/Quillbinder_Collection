@@ -9,6 +9,7 @@
 #include "core/crypto/OpenPgp.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "ui/AppSettings.h"
+#include "ui/JoinLinks.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/MainWindow.h"
 #include "ui/MainWindowLiveSync.h"
@@ -16,7 +17,6 @@
 #ifndef Q_OS_WIN
 #include "ui/AppMenuEntry.h"
 #else
-#include "ui/JoinLinks.h"
 #include "ui/WinShell.h"
 #endif
 
@@ -178,6 +178,31 @@ bool hasKeys()
     return false;
 }
 
+// what the program wrote into the system's own places for this user: Linux the application menu's entry, Windows the Start menu
+// entry, the desktop shortcut and the file types of this copy (not another copy's); on both the invitation links' registration
+// (0.105.0, item 244: on Linux quillbinder-join.desktop and its line in mimeapps.list stayed until then)
+void removeSystemEntries()
+{
+#ifndef Q_OS_WIN
+    {
+        QString why;
+        if (appmenu::hasEntry())
+            appmenu::remove(&why);
+    }
+#else
+    if (winshell::available()) {
+        for (winshell::Item i : {winshell::Item::StartMenu, winshell::Item::Desktop, winshell::Item::FileTypes}) {
+            QString why;
+            if (winshell::state(i) == winshell::State::Here)
+                winshell::remove(i, &why);
+        }
+    }
+#endif
+    QString why;
+    if (joinlink::isRegistered() || QFileInfo::exists(joinlink::desktopFile()))
+        joinlink::unregisterHandler(&why);
+}
+
 bool run(MainWindow *w, const uninstall::Plan &plan, bool exitAfter, QStringList *failed)
 {
     // the project: closed as the writer closes it (saved; a hosted project is handed on, as when the last window closes)
@@ -207,28 +232,7 @@ bool run(MainWindow *w, const uninstall::Plan &plan, bool exitAfter, QStringList
             ks.remove(e, &why);
         }
     }
-#ifndef Q_OS_WIN
-    {
-        QString why;
-        if (appmenu::hasEntry())
-            appmenu::remove(&why);
-    }
-#else
-    // Windows 0.104.0 (item 235): the Start menu entry, the desktop shortcut and the file types of this copy of the program
-    // (not another copy's), and the invitation links' registration
-    if (winshell::available()) {
-        for (winshell::Item i : {winshell::Item::StartMenu, winshell::Item::Desktop, winshell::Item::FileTypes}) {
-            QString why;
-            if (winshell::state(i) == winshell::State::Here)
-                winshell::remove(i, &why);
-        }
-    }
-    {
-        QString why;
-        if (joinlink::isRegistered())
-            joinlink::unregisterHandler(&why);
-    }
-#endif
+    removeSystemEntries();
     QStringList left;
     bool ok = uninstall::run(plan, &left);
 #ifdef Q_OS_WIN

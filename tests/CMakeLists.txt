@@ -746,6 +746,15 @@ target_link_libraries(qb_v0103a_tests PRIVATE qbui Qt6::Test)
 add_executable(qb_v0104a_tests v0104a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0104a_tests PRIVATE qbui Qt6::Test)
 target_compile_definitions(qb_v0104a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+# 0.105.0: Co-Op's arithmetic, a watcher's document and editor, one window as writer and watcher (item 250), the annotation's red on
+# the editor's paper (248), toolbars at the side edges kept per computer (249) (xvfb-run -a ./qb_v0105a_tests /tmp/shots)
+add_executable(qb_v0105a_tests v0105a_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0105a_tests PRIVATE qbui Qt6::Test)
+# 0.105.0 (item 251): handwriting learns the writer's hand: the words and mix-ups, the model's last layer, the training; with the real
+# model (QB_HW_MODELS and the ONNX Runtime pack) a training on drawn lines (xvfb-run -a ./qb_v0105b_tests /tmp/shots)
+add_executable(qb_v0105b_tests v0105b_tests.cpp ${QB_RESOURCES_OBJECTS})
+target_link_libraries(qb_v0105b_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0105b_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}" QB_TEST_BUILD_DIR="${CMAKE_BINARY_DIR}")
 # 0.102.0 (item 199; before: Kokoro, 0.100.0): Read Aloud's small voices Pocket TTS and Phonon: the catalog entries, which model reads
 # (the graphics card, the speed test, the memory, the settings), the controls, the model through a stand-in for libqbvoice, a reading
 # through the Session; with QB_V0100I_REAL_LIB and QB_V0100I_REAL_DIR one sentence of every real voice (xvfb-run -a ./qb_v0100i_tests

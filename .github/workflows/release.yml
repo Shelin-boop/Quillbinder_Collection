@@ -59,6 +59,10 @@ on:
         description: 'With page_only: the id of the run whose artifact release-files holds the signed update file'
         type: string
         default: ''
+      untested:
+        description: 'Emergency only: release without a clean Linux system test (full profile, every case) of this source'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -86,6 +90,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FRESH_INPUT: ${{ inputs.fresh }}
           PAGE_ONLY: ${{ inputs.page_only }}
+          UNTESTED: ${{ inputs.untested }}
         run: |
           VERSION=$(sed -n 's/^set(APP_VERSION *"\(.*\)")/\1/p' CMakeLists.txt)
           LABEL=$(sed -n 's/^set(APP_VERSION_LABEL *"\(.*\)")/\1/p' CMakeLists.txt)
@@ -120,6 +125,23 @@ jobs:
           else
             echo "No release $TAG yet: build and publish it."
             echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+          # 0.105.0 (item 247): the source must have passed the Linux system test: linux-st's last run names a commit with the
+          # same source tree (a merge of the tested branch into main has it), its state done, the full profile, every case, and no
+          # failure (system-test.yml writes these notes); "untested" is for emergencies only (as release-android.yml's)
+          if [ "$UNTESTED" != true ] && grep -qx 'build=true' "$GITHUB_OUTPUT"; then
+            notes=$(gh release view linux-st --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null || true)
+            tested=$(echo "$notes" | sed -n 's/.*sha=\([0-9a-f]*\).*/\1/p' | head -1)
+            [ -n "$tested" ] && git fetch -q --depth=1 origin "$tested" 2>/dev/null || true
+            want=$(git rev-parse "HEAD^{tree}")
+            got=$(git rev-parse "$tested^{tree}" 2>/dev/null || true)
+            for need in status=done profile=full all=yes failed=0; do
+              echo " $notes " | grep -q " $need " \
+                || { echo "::error title=Not tested::linux-st's last run lacks \"$need\": $notes"; exit 1; }
+            done
+            [ -n "$got" ] && [ "$got" = "$want" ] \
+              || { echo "::error title=Not tested::linux-st's last run tested ${tested:-no commit}, whose source is not this commit's"; exit 1; }
+            echo "system test passed on $tested (the same source): $notes"
           fi
 
   build:

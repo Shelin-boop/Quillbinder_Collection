@@ -4,6 +4,7 @@
 #include "core/Addons.h"
 #include "core/ItemIcons.h"
 #include "ui/AppSettings.h"
+#include "text/TextUtil.h"
 
 #include <cmath>
 #include <QApplication>
@@ -901,6 +902,7 @@ void apply()
         QApplication::setPalette(pal);
     s_ownPalette = generalChanged;
     s_dark = darkColor(s_colors[Role::Window]);
+    text::setNotePaper(s_colors.value(Role::EditorPaper)); // 0.105.0 (item 248): the paper the annotations' default red is read on
 
     QMap<FontRole, FontSpec> fonts = t.fonts;
     if (s_area.set) {

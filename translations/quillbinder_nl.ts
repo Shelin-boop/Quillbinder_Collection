@@ -7344,6 +7344,13 @@ Ze kunnen niet opnieuw worden gedownload als je ze zelf hebt gemaakt.</translati
     </message>
 </context>
 <context>
+    <name>qb::CoOpWindow</name>
+    <message>
+        <source>another device</source>
+        <translation>een ander apparaat</translation>
+    </message>
+</context>
+<context>
     <name>qb::ColorPickButton</name>
     <message>
         <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
@@ -14223,6 +14230,26 @@ Je kunt dit later doen met Help &gt; Aan toepassingsmenu toevoegen.</translation
     <message>
         <source>The toolbars are back in their standard places.</source>
         <translation>De werkbalken staan weer op hun standaardplaats.</translation>
+    </message>
+    <message>
+        <source>Place This Toolbar</source>
+        <translation>Deze werkbalk plaatsen</translation>
+    </message>
+    <message>
+        <source>At the Top</source>
+        <translation>Bovenaan</translation>
+    </message>
+    <message>
+        <source>At the Left Edge</source>
+        <translation>Aan de linkerrand</translation>
+    </message>
+    <message>
+        <source>At the Right Edge</source>
+        <translation>Aan de rechterrand</translation>
+    </message>
+    <message>
+        <source>At the Bottom</source>
+        <translation>Onderaan</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -25581,6 +25608,14 @@ De tekst die je schrijft wordt hieronder verzameld.</translation>
         <translation>Gecorrigeerde regels op dit apparaat bewaren</translation>
     </message>
     <message>
+        <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain). From your corrections the recognizer learns your words and the letters it misreads; from about 150 lines it is also trained for your hand, on this device.</source>
+        <translation>Alleen regels die je hebt gecorrigeerd worden bewaard: het beeld van de inkt en de gecorrigeerde tekst. Ze blijven op dit apparaat en worden nergens naartoe gestuurd. Terwijl een versleuteld project open is, wordt niets bewaard (de bestanden zouden gewoon zijn). Van je correcties leert de herkenner je woorden en de letters die hij verkeerd leest; vanaf ongeveer 150 regels wordt hij op dit apparaat ook getraind voor jouw hand.</translation>
+    </message>
+    <message>
+        <source>; the recognizer is trained for your hand</source>
+        <translation>; de herkenner is getraind voor jouw hand</translation>
+    </message>
+    <message>
         <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain).</source>
         <translation>Alleen regels die je hebt gecorrigeerd worden bewaard: het beeld van de inkt en de gecorrigeerde tekst. Ze blijven op dit apparaat en worden nergens naartoe gestuurd. Terwijl een versleuteld project open is, wordt niets bewaard (de bestanden zouden gewoon zijn).</translation>
     </message>
@@ -26443,6 +26478,26 @@ Het wordt niet vanaf hier geopend. Als je het vertrouwt, open het dan zelf vanui
         <translation>Naam van dit apparaat:</translation>
     </message>
     <message>
+        <source>Standard</source>
+        <translation>Standaard</translation>
+    </message>
+    <message>
+        <source>When you write in a shared document, the others see your cursor and your new text in this color, with this device&apos;s name beside it.</source>
+        <translation>Wanneer je in een gedeeld document schrijft, zien de anderen je cursor en je nieuwe tekst in deze kleur, met de naam van dit apparaat ernaast.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s standard color</source>
+        <translation>Standaardkleur van dit apparaat</translation>
+    </message>
+    <message>
+        <source>Your Color in Co-Op</source>
+        <translation>Je kleur in Co-Op</translation>
+    </message>
+    <message>
+        <source>Your color in Co-Op:</source>
+        <translation>Je kleur in Co-Op:</translation>
+    </message>
+    <message>
         <source>Keep hosting when the last window is closed</source>
         <translation>Hosting voortzetten wanneer het laatste venster wordt gesloten</translation>
     </message>
@@ -26862,6 +26917,14 @@ Status: %3</translation>
     <message>
         <source>Recovery Drafts...</source>
         <translation>Herstelconcepten...</translation>
+    </message>
+    <message>
+        <source>Follow the Writer</source>
+        <translation>De schrijver volgen</translation>
+    </message>
+    <message>
+        <source>While another device writes in the document you look at, your view goes with its cursor.</source>
+        <translation>Terwijl een ander apparaat schrijft in het document waar je naar kijkt, gaat je weergave mee met zijn cursor.</translation>
     </message>
     <message>
         <source>Stop Sharing</source>

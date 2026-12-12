@@ -7370,6 +7370,13 @@ They cannot be downloaded again if you made them yourself.</source>
     </message>
 </context>
 <context>
+    <name>qb::CoOpWindow</name>
+    <message>
+        <source>another device</source>
+        <translation>другое устройство</translation>
+    </message>
+</context>
+<context>
     <name>qb::ColorPickButton</name>
     <message>
         <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
@@ -14292,6 +14299,26 @@ You can do this later with Help &gt; Add to Application Menu.</source>
     <message>
         <source>The toolbars are back in their standard places.</source>
         <translation>Панели инструментов возвращены на стандартные места.</translation>
+    </message>
+    <message>
+        <source>Place This Toolbar</source>
+        <translation>Разместить эту панель инструментов</translation>
+    </message>
+    <message>
+        <source>At the Top</source>
+        <translation>Вверху</translation>
+    </message>
+    <message>
+        <source>At the Left Edge</source>
+        <translation>У левого края</translation>
+    </message>
+    <message>
+        <source>At the Right Edge</source>
+        <translation>У правого края</translation>
+    </message>
+    <message>
+        <source>At the Bottom</source>
+        <translation>Внизу</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -25710,6 +25737,14 @@ The text you write is collected below.</source>
         <translation>Хранить исправленные строки на этом устройстве</translation>
     </message>
     <message>
+        <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain). From your corrections the recognizer learns your words and the letters it misreads; from about 150 lines it is also trained for your hand, on this device.</source>
+        <translation>Хранятся только строки, которые вы исправили: изображение чернил и исправленный текст. Они остаются на этом устройстве и никуда не отправляются. Пока открыт зашифрованный проект, ничего не хранится (файлы были бы не зашифрованы). По вашим исправлениям распознаватель учит ваши слова и буквы, которые он читает неверно; примерно после 150 строк он также обучается вашему почерку, на этом устройстве.</translation>
+    </message>
+    <message>
+        <source>; the recognizer is trained for your hand</source>
+        <translation>; распознаватель обучен вашему почерку</translation>
+    </message>
+    <message>
         <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain).</source>
         <translation>Хранятся только строки, которые вы исправили: изображение чернил и исправленный текст. Они остаются на этом устройстве и никуда не отправляются. Пока открыт зашифрованный проект, ничего не хранится (файлы были бы не зашифрованы).</translation>
     </message>
@@ -26574,6 +26609,26 @@ It is not opened from here. If you trust it, open it yourself from your file man
         <translation>Имя этого устройства:</translation>
     </message>
     <message>
+        <source>Standard</source>
+        <translation>Стандартный</translation>
+    </message>
+    <message>
+        <source>When you write in a shared document, the others see your cursor and your new text in this color, with this device&apos;s name beside it.</source>
+        <translation>Когда вы пишете в общем документе, остальные видят ваш курсор и ваш новый текст этого цвета, а рядом — имя этого устройства.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s standard color</source>
+        <translation>Стандартный цвет этого устройства</translation>
+    </message>
+    <message>
+        <source>Your Color in Co-Op</source>
+        <translation>Ваш цвет в Co-Op</translation>
+    </message>
+    <message>
+        <source>Your color in Co-Op:</source>
+        <translation>Ваш цвет в Co-Op:</translation>
+    </message>
+    <message>
         <source>Keep hosting when the last window is closed</source>
         <translation>Продолжать хостинг после закрытия последнего окна</translation>
     </message>
@@ -26994,6 +27049,14 @@ State: %3</source>
     <message>
         <source>Recovery Drafts...</source>
         <translation>Черновики восстановления...</translation>
+    </message>
+    <message>
+        <source>Follow the Writer</source>
+        <translation>Следовать за пишущим</translation>
+    </message>
+    <message>
+        <source>While another device writes in the document you look at, your view goes with its cursor.</source>
+        <translation>Пока другое устройство пишет в документе, который вы просматриваете, ваш вид следует за его курсором.</translation>
     </message>
     <message>
         <source>Stop Sharing</source>

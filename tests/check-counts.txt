@@ -112,7 +112,7 @@ ls2 91
 ls1 165
 welcdark 33
 ls3 139
-ls4 245
+ls4 247
 ls5 273
 ls6 217
 ls7 200
@@ -140,4 +140,6 @@ syncserver 45
 sticky 90
 v0102a 48
 v0103a 57
-v0104a 35
+v0104a 40
+v0105a 69
+v0105b 34

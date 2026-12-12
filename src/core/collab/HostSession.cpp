@@ -1,4 +1,5 @@
 #include "core/collab/HostSession.h"
+#include "core/collab/CoOp.h"
 
 #include "core/PathSafety.h"
 #include "core/SafeSave.h"
@@ -35,6 +36,7 @@ struct HostSession::Peer {
     Role role = Role::None;
     bool hello = false;
     bool joined = false;
+    QStringList caps; // 0.105.0: what its HELLO said it can take ("live")
     QSet<QString> seen;
     QList<QString> seenOrder;
     QPointer<BlobHub> hub;
@@ -713,6 +715,40 @@ void HostSession::sendError(Peer *p, const QString &code, const QString &re, con
     send(p, errorMessage(code, re, text, m_uuid));
 }
 
+int HostSession::relay(const QJsonObject &m, const net::Link *except, const QString &cap)
+{
+    int n = 0;
+    for (Peer *p : m_peers)
+        if (p->joined && p->link && p->link != except && (cap.isEmpty() || p->caps.contains(cap))) {
+            send(p, m);
+            ++n;
+        }
+    return n;
+}
+
+int HostSession::relayLive(const QString &deviceId, net::Link *from, const QJsonObject &m)
+{
+    coop::Message live;
+    if (!coop::read(m, &live))
+        return -1;
+    const Lock *l = m_locks.find(QStringLiteral("doc:") + live.doc);
+    if (!l || l->owner.device != deviceId)
+        return -1;
+    live.from = deviceId;
+    const QString name = nameOf(from);
+    if (!name.isEmpty())
+        live.name = name;
+    return relay(make(QLatin1String(T::LIVE), m_uuid, coop::write(live)), from, QStringLiteral("live"));
+}
+
+QString HostSession::nameOf(const net::Link *link) const
+{
+    for (const Peer *p : m_peers)
+        if (p->link == link)
+            return p->name;
+    return QString();
+}
+
 void HostSession::broadcast(const QJsonObject &m, Peer *except)
 {
     for (Peer *p : m_peers)
@@ -855,6 +891,10 @@ void HostSession::onHello(Peer *p, const QJsonObject &m)
     }
     p->hello = true;
     p->name = m.value(QStringLiteral("name")).toString().left(100);
+    p->caps.clear();
+    for (const QJsonValue &v : m.value(QStringLiteral("caps")).toArray())
+        if (v.isString() && p->caps.size() < 16)
+            p->caps << v.toString().left(32);
     const QString session = m.value(QStringLiteral("session")).toString();
     if (!session.isEmpty() && session.size() <= 64)
         p->owner.session = session;
@@ -862,7 +902,7 @@ void HostSession::onHello(Peer *p, const QJsonObject &m)
     send(p, replyTo(m, QLatin1String(T::WELCOME),
                     object({{QStringLiteral("proto"), kProtocol},
                             {QStringLiteral("name"), m_hostName},
-                            {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume")}}})));
+                            {QStringLiteral("caps"), QJsonArray{QStringLiteral("blob-resume"), QStringLiteral("live")}}})));
 }
 
 void HostSession::onJoin(Peer *p, const QJsonObject &m)

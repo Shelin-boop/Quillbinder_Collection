@@ -7344,6 +7344,13 @@ Sie lassen sich nicht erneut herunterladen, wenn Sie sie selbst angelegt haben.<
     </message>
 </context>
 <context>
+    <name>qb::CoOpWindow</name>
+    <message>
+        <source>another device</source>
+        <translation>ein anderes Gerät</translation>
+    </message>
+</context>
+<context>
     <name>qb::ColorPickButton</name>
     <message>
         <source>Text color: a click colors the selected text (or what you type next); rest the mouse here for other colors</source>
@@ -13669,6 +13676,26 @@ Sie können dies später mit Hilfe &gt; Zum Anwendungsmenü hinzufügen nachhole
     <message>
         <source>With Selection as &amp;Title</source>
         <translation>Mit Auswahl als &amp;Titel</translation>
+    </message>
+    <message>
+        <source>Place This Toolbar</source>
+        <translation>Diese Symbolleiste platzieren</translation>
+    </message>
+    <message>
+        <source>At the Top</source>
+        <translation>Oben</translation>
+    </message>
+    <message>
+        <source>At the Left Edge</source>
+        <translation>Am linken Rand</translation>
+    </message>
+    <message>
+        <source>At the Right Edge</source>
+        <translation>Am rechten Rand</translation>
+    </message>
+    <message>
+        <source>At the Bottom</source>
+        <translation>Unten</translation>
     </message>
     <message>
         <source>Upright window</source>
@@ -25581,6 +25608,14 @@ Der Text, den Sie schreiben, wird unten gesammelt.</translation>
         <translation>Korrigierte Zeilen auf diesem Gerät behalten</translation>
     </message>
     <message>
+        <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain). From your corrections the recognizer learns your words and the letters it misreads; from about 150 lines it is also trained for your hand, on this device.</source>
+        <translation>Nur Zeilen, die Sie korrigiert haben, werden behalten: das Bild der Tinte und der korrigierte Text. Sie bleiben auf diesem Gerät und werden nirgends hingeschickt. Solange ein verschlüsseltes Projekt geöffnet ist, wird nichts behalten (die Dateien wären unverschlüsselt). Aus Ihren Korrekturen lernt die Erkennung Ihre Wörter und die Buchstaben, die sie falsch liest; ab etwa 150 Zeilen wird sie auf diesem Gerät auch auf Ihre Handschrift trainiert.</translation>
+    </message>
+    <message>
+        <source>; the recognizer is trained for your hand</source>
+        <translation>; die Erkennung ist auf Ihre Handschrift trainiert</translation>
+    </message>
+    <message>
         <source>Only lines you corrected are kept: the picture of the ink and the corrected text. They stay on this device and are never sent anywhere. While an encrypted project is open, nothing is kept (the files would be plain).</source>
         <translation>Nur Zeilen, die Sie korrigiert haben, werden behalten: das Bild der Tinte und der korrigierte Text. Sie bleiben auf diesem Gerät und werden nirgends hingeschickt. Solange ein verschlüsseltes Projekt geöffnet ist, wird nichts behalten (die Dateien wären unverschlüsselt).</translation>
     </message>
@@ -26451,6 +26486,26 @@ Sie wird von hier aus nicht geöffnet. Wenn Sie ihr vertrauen, öffnen Sie sie s
         <translation>Name dieses Geräts:</translation>
     </message>
     <message>
+        <source>Standard</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>When you write in a shared document, the others see your cursor and your new text in this color, with this device&apos;s name beside it.</source>
+        <translation>Wenn Sie in einem geteilten Dokument schreiben, sehen die anderen Ihren Cursor und Ihren neuen Text in dieser Farbe, daneben den Namen dieses Geräts.</translation>
+    </message>
+    <message>
+        <source>This device&apos;s standard color</source>
+        <translation>Standardfarbe dieses Geräts</translation>
+    </message>
+    <message>
+        <source>Your Color in Co-Op</source>
+        <translation>Ihre Farbe in Co-Op</translation>
+    </message>
+    <message>
+        <source>Your color in Co-Op:</source>
+        <translation>Ihre Farbe in Co-Op:</translation>
+    </message>
+    <message>
         <source>Keep hosting when the last window is closed</source>
         <translation>Hosting fortsetzen, wenn das letzte Fenster geschlossen wird</translation>
     </message>
@@ -26862,6 +26917,14 @@ Zustand: %3</translation>
     <message>
         <source>Recovery Drafts...</source>
         <translation>Wiederherstellungsentwürfe...</translation>
+    </message>
+    <message>
+        <source>Follow the Writer</source>
+        <translation>Dem Schreibenden folgen</translation>
+    </message>
+    <message>
+        <source>While another device writes in the document you look at, your view goes with its cursor.</source>
+        <translation>Während ein anderes Gerät in dem Dokument schreibt, das Sie ansehen, folgt Ihre Ansicht seinem Cursor.</translation>
     </message>
     <message>
         <source>Stop Sharing</source>

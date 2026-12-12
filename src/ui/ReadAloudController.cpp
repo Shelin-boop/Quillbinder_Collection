@@ -87,7 +87,7 @@ GripBar *Controller::createBar()
     m_bar->setObjectName(QStringLiteral("readAloudBar"));
     m_bar->setMovable(true);
     m_bar->setFloatable(false);
-    m_bar->setAllowedAreas(Qt::TopToolBarArea | Qt::BottomToolBarArea);
+    m_bar->setAllowedAreas(Qt::AllToolBarAreas); // (0.105.0, item 249: the left and right edges too)
     m_play = new QAction(icons::action(QStringLiteral("media-playback-start")), tr("Play"), this);
     m_play->setObjectName(QStringLiteral("readAloudPlay"));
     connect(m_play, &QAction::triggered, this, [this] { playPause(); });

@@ -2,7 +2,7 @@
 // number of failed checks):
 //   - 228: the spelling language of a first start follows the program's language
 //   - 233: the source of power (Linux's rule), the energy-saving mode, the battery warning, the processor and the small voice in the mode
-//   - 235: what Help > Uninstall removes and what stays, and its window
+//   - 235: what Help > Uninstall removes and what stays, and its window; 244 (0.105.0): the invitation links' registration on Linux
 //   - 236: the connecting server's Legal Notice in English and German; U2: the official server's refusal no longer says "not open yet"
 //   - 230, 231: the inspector's bottom row in the window's color under a theme with other strips (Shelin's Dark Theme), no Zoom list
 //   - 234: the built-in profile's toolbars, and a profile file from before 0.104.0 de-cluttered when it is read
@@ -26,6 +26,7 @@
 #include "ui/AppSettings.h"
 #include "ui/BatteryWarning.h"
 #include "ui/Inspector.h"
+#include "ui/JoinLinks.h"
 #include "ui/LiveSyncDialogs.h"
 #include "ui/Profiles.h"
 #include "ui/SpellChecker.h"
@@ -326,6 +327,21 @@ static void uninstallTests(const QString &home)
               QStringLiteral("... without keys no question about them"));
     }
 
+#if !defined(Q_OS_WIN) && !defined(Q_OS_ANDROID)
+    // 0.105.0 (item 244): the invitation links' registration goes with the rest; another program's line in mimeapps.list stays
+    {
+        writeFile(joinlink::mimeAppsFile(), "[Default Applications]\ntext/plain=other-editor.desktop;\n");
+        QString why;
+        const bool registered = joinlink::registerHandler(&why) && joinlink::isRegistered() && QFileInfo::exists(joinlink::desktopFile());
+        uninstallui::removeSystemEntries();
+        QFile m(joinlink::mimeAppsFile());
+        const QString mime = m.open(QIODevice::ReadOnly) ? QString::fromUtf8(m.readAll()) : QString();
+        check(registered && !QFileInfo::exists(joinlink::desktopFile()) && !joinlink::isRegistered()
+                  && !mime.contains(QLatin1String("x-scheme-handler/quillbinder")) && mime.contains(QLatin1String("text/plain=other-editor.desktop;")),
+              QStringLiteral("244: Uninstall removes quillbinder-join.desktop and its line in mimeapps.list; another program's line stays"),
+              why + QStringLiteral(" | ") + mime.simplified());
+    }
+#endif
     QStringList failed;
     const bool ok = uninstall::run(plan, &failed);
     QStringList still;

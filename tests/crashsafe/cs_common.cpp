@@ -1433,6 +1433,46 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
     return false;
 }
 
+// the entry ("A > B") chosen by mouse in an open right-click menu; "" = only read and close it
+static bool chooseInPopup(QMenu *m, const QString &entry, QStringList *entries)
+{
+    settle(80);
+    if (entries) {
+        entries->clear();
+        for (QAction *a : m->actions())
+            *entries << (a->isSeparator() ? QStringLiteral("|") : plainEntry(a->text()));
+    }
+    if (entry.isEmpty()) {
+        closePopups();
+        return true;
+    }
+    const QStringList path = entry.split(QStringLiteral(" > "));
+    for (int i = 0; i < path.size(); ++i) {
+        QAction *a = entryIn(m, path.at(i));
+        if (!a || !a->isEnabled()) {
+            closePopups();
+            return false;
+        }
+        // 0.90.0: whether it has a submenu is asked before the click: a click on a plain entry ends the right-click
+        // menu, which deletes it and its entries (the shakedown of 0.90.0 crashed on the entry asked afterwards)
+        if (QMenu *sub = a->menu()) {
+            if (!openSubmenu(m, a)) {
+                closePopups();
+                return false;
+            }
+            m = sub;
+        } else {
+            const QPoint p = m->actionGeometry(a).center();
+            QTest::mouseMove(m, p);
+            QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, p);
+            settle(150);
+            return true;
+        }
+    }
+    closePopups();
+    return false;
+}
+
 bool rightClickChoose(TextEditor *e, int position, const QString &entry, QStringList *entries)
 {
     if (!e)
@@ -1476,41 +1516,40 @@ bool rightClickChoose(TextEditor *e, int position, const QString &entry, QString
     }, 1500);
     if (!m)
         return false;
-    settle(80);
-    if (entries) {
-        entries->clear();
-        for (QAction *a : m->actions())
-            *entries << (a->isSeparator() ? QStringLiteral("|") : plainEntry(a->text()));
-    }
-    if (entry.isEmpty()) {
+    return chooseInPopup(m, entry, entries);
+}
+
+// 0.105.0: the right-click menu of any widget at `pos` (a toolbar's, say); the entry chosen by mouse. The menu may run its own
+// loop (QMenu::exec): the choice is made from a timer inside it.
+bool rightClickChooseOn(QWidget *w, const QPoint &pos, const QString &entry, QStringList *entries)
+{
+    if (!w)
+        return false;
+    w->window()->activateWindow();
+    (void)QTest::qWaitForWindowActive(w->window(), 1000);
+    bool done = false, ok = false;
+    QTimer poll;
+    poll.setInterval(50);
+    QElapsedTimer since;
+    since.start();
+    QObject::connect(&poll, &QTimer::timeout, [&] {
+        auto *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        if (!(m && m->isVisible()) && since.elapsed() < 3000)
+            return;
+        poll.stop();
+        done = true;
+        ok = m && m->isVisible() && chooseInPopup(m, entry, entries);
         closePopups();
-        return true;
-    }
-    const QStringList path = entry.split(QStringLiteral(" > "));
-    for (int i = 0; i < path.size(); ++i) {
-        QAction *a = entryIn(m, path.at(i));
-        if (!a || !a->isEnabled()) {
-            closePopups();
-            return false;
-        }
-        // 0.90.0: whether it has a submenu is asked before the click: a click on a plain entry ends the right-click
-        // menu, which deletes it and its entries (the shakedown of 0.90.0 crashed on the entry asked afterwards)
-        if (QMenu *sub = a->menu()) {
-            if (!openSubmenu(m, a)) {
-                closePopups();
-                return false;
-            }
-            m = sub;
-        } else {
-            const QPoint p = m->actionGeometry(a).center();
-            QTest::mouseMove(m, p);
-            QTest::mouseClick(m, Qt::LeftButton, Qt::NoModifier, p);
-            settle(150);
-            return true;
-        }
-    }
-    closePopups();
-    return false;
+    });
+    poll.start();
+    QTest::mousePress(w, Qt::RightButton, Qt::NoModifier, pos);
+    QTest::mouseRelease(w, Qt::RightButton, Qt::NoModifier, pos);
+    QContextMenuEvent ce(QContextMenuEvent::Mouse, pos, w->mapToGlobal(pos), Qt::NoModifier);
+    QApplication::sendEvent(w, &ce);
+    waitFor([&done] { return done; }, 4000);
+    poll.stop();
+    settle(150);
+    return ok;
 }
 
 BinderItem *itemByTitle(Project *p, const QString &title)

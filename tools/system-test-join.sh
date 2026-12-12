@@ -16,7 +16,7 @@ for f in "$DIR"/[0-9]*-st-summary.txt; do
     if [ "$PLANNED" -gt 0 ]; then [ "$n" -lt "$PLANNED" ] && files+=("$f"); else [ "${#n}" -le 3 ] && files+=("$f"); fi
 done
 [ ${#files[@]} -gt 0 ] && mapfile -t files < <(printf '%s\n' "${files[@]}" | sort -V)
-cases=0 bad=0 failures=0 missing=""
+cases=0 bad=0 failures=0 planned=0 missing=""
 for ((i = 0; i < PLANNED; i++)); do
     [ -f "$DIR/$i-st-summary.txt" ] || missing="$missing $i"
 done
@@ -24,13 +24,21 @@ for f in "${files[@]}"; do
     c=$(grep -c ' rc=' "$f")
     b=$(grep ' rc=' "$f" | grep -vc ' fail=0 ')
     t=$(grep ' rc=' "$f" | sed -n 's/.* fail=\([0-9]*\) .*/\1/p' | awk '{s += $1} END {print s + 0}')
+    p=$(sed -n 's/^planned=\([0-9]*\)$/\1/p' "$f" | tail -1)
+    planned=$((planned + ${p:-$c}))
     cases=$((cases + c))
     bad=$((bad + b))
     failures=$((failures + ${t:-0}))
 done
+# 0.105.0 (item 247): failed counts the cases with failures, the planned cases that never ended and the shards that left nothing
+notended=$((planned > cases ? planned - cases : 0))
+nmissing=$(echo $missing | wc -w)
 {
     echo "result: run $RUN: ${#files[@]} of ${PLANNED:-?} shard(s) reported, $cases case(s) ended, $bad with failures ($failures failure(s))"
     [ -n "$missing" ] && echo "missing shards:$missing"
+    [ "$notended" -gt 0 ] && echo "not ended: $notended of $planned planned case(s)"
+    echo "ended=$cases"
+    echo "failed=$((bad + notended + nmissing))"
     for f in "${files[@]}"; do
         echo
         echo "== shard $(basename "$f" -st-summary.txt)"

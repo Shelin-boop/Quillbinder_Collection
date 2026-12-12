@@ -49,6 +49,7 @@
 #include <QTextFrame>
 #include <QTimer>
 #include <QRegularExpression>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QTextBlock>
 #include <QTextTable>
@@ -414,6 +415,126 @@ void TextEditor::paintEvent(QPaintEvent *e)
         paintSheets(e);
     if (s_invisibles && !m_isNotes)
         paintInvisibles(e);
+    if (m_coop.cursor >= 0)
+        paintCoOp(e);
+}
+
+// 0.105.0 (item 250, Co-Op): the writer's cursor in a watcher's editor: a bar in the writer's color that blinks, and the writer's
+// name on a small plate of that color above it (so that two writers of the same color stay apart)
+void TextEditor::paintCoOp(QPaintEvent *)
+{
+    if (!document() || m_coop.cursor > document()->characterCount() - 1)
+        return;
+    QTextCursor c(document());
+    c.setPosition(qMax(0, m_coop.cursor));
+    const QRect r = cursorRect(c);
+    if (!r.isValid())
+        return;
+    QPainter p(viewport());
+    p.setRenderHint(QPainter::Antialiasing);
+    const QColor col = m_coop.color.isValid() ? m_coop.color : palette().color(QPalette::Highlight);
+    if (m_coopBlinkOn)
+        p.fillRect(QRect(r.left(), r.top(), 2, r.height()), col);
+    if (!m_coop.name.isEmpty()) {
+        QFont f = font();
+        f.setPointSizeF(qMax(7.0, f.pointSizeF() * 0.75));
+        p.setFont(f);
+        const QFontMetrics fm(f);
+        const QString name = fm.elidedText(m_coop.name, Qt::ElideRight, 160);
+        QRect plate(r.left(), r.top() - fm.height() - 2, fm.horizontalAdvance(name) + 8, fm.height() + 2);
+        if (plate.top() < 0)
+            plate.moveTop(r.bottom() + 1);
+        p.setPen(Qt::NoPen);
+        p.setBrush(col);
+        p.drawRoundedRect(plate, 3, 3);
+        // the name in black or white, whichever reads better on the color
+        p.setPen(col.lightnessF() > 0.55 ? QColor(20, 20, 20) : QColor(250, 250, 250));
+        p.drawText(plate, Qt::AlignCenter, name);
+    }
+}
+
+void TextEditor::setCoOpMark(const CoOpMark &mark)
+{
+    const bool hadCursor = m_coop.cursor >= 0;
+    const bool tintsChanged = mark.tints.size() != m_coop.tints.size() || !mark.tints.isEmpty() || !m_coop.tints.isEmpty();
+    m_coop = mark;
+    // (what the system test's driver reads: it sees only Qt's objects)
+    setProperty("qbCoOpCursor", m_coop.cursor);
+    setProperty("qbCoOpColor", m_coop.color.isValid() ? m_coop.color.name() : QString());
+    setProperty("qbCoOpName", m_coop.name);
+    setProperty("qbCoOpTints", int(m_coop.tints.size()));
+    if (m_coop.cursor >= 0 && !m_coopBlink) {
+        m_coopBlink = new QTimer(this);
+        m_coopBlink->setInterval(530);
+        connect(m_coopBlink, &QTimer::timeout, this, [this] {
+            m_coopBlinkOn = !m_coopBlinkOn;
+            viewport()->update();
+        });
+    }
+    if (m_coopBlink) {
+        if (m_coop.cursor >= 0 && !m_coopBlink->isActive())
+            m_coopBlink->start();
+        else if (m_coop.cursor < 0)
+            m_coopBlink->stop();
+    }
+    if (tintsChanged)
+        updateSearchSelections();
+    if (hadCursor || m_coop.cursor >= 0)
+        viewport()->update();
+}
+
+void TextEditor::setCoOpMarks(const Project *project, const QString &docId, const CoOpMark &mark)
+{
+    const QList<TextEditor *> editors = allEditors();
+    for (TextEditor *t : editors)
+        if (t->m_project == project && t->m_item && t->m_item->id == docId && !t->m_isNotes)
+            t->setCoOpMark(mark);
+}
+
+TextEditor *TextEditor::writingEditor(const Project *project, const QString &docId)
+{
+    TextEditor *first = nullptr;
+    for (TextEditor *t : allEditors())
+        if (t->m_project == project && t->m_item && t->m_item->id == docId && !t->m_isNotes && t->isVisible()) {
+            if (t->hasFocus())
+                return t;
+            if (!first)
+                first = t;
+        }
+    return first;
+}
+
+void TextEditor::revealIn(const Project *project, const QString &docId, int position)
+{
+    const QList<TextEditor *> editors = allEditors();
+    for (TextEditor *t : editors)
+        if (t->m_project == project && t->m_item && t->m_item->id == docId && !t->m_isNotes && t->isVisible())
+            t->revealPosition(position);
+}
+
+void TextEditor::revealPosition(int position)
+{
+    if (!document() || position < 0 || position > document()->characterCount() - 1)
+        return;
+    QTextCursor c(document());
+    c.setPosition(position);
+    const QRect r = cursorRect(c);
+    const QRect view = viewport()->rect().adjusted(0, 20, 0, -20);
+    if (view.contains(r))
+        return;
+    // (an editor that grows with its text sits in a scroll area of its own: the area scrolls)
+    if (m_autoHeight) {
+        QWidget *w = parentWidget();
+        while (w && !qobject_cast<QAbstractScrollArea *>(w))
+            w = w->parentWidget();
+        if (auto *area = qobject_cast<QScrollArea *>(w)) {
+            const QPoint at = mapTo(area->widget(), r.center());
+            area->ensureVisible(at.x(), at.y(), 20, 60);
+        }
+        return;
+    }
+    QScrollBar *bar = verticalScrollBar();
+    bar->setValue(bar->value() + r.center().y() - viewport()->height() / 2);
 }
 
 void TextEditor::paintSheets(QPaintEvent *e)
@@ -2931,6 +3052,20 @@ void TextEditor::updateSearchSelections()
         s.cursor.setPosition(qMin(m_readStart + m_readLength, document()->characterCount() - 1), QTextCursor::KeepAnchor);
         QColor c = palette().color(QPalette::Highlight);
         c.setAlpha(90);
+        s.format.setBackground(c);
+        sels << s;
+    }
+    // 0.105.0 (item 250, Co-Op): what the writer wrote in the last seconds, in its color
+    const int last = document()->characterCount() - 1;
+    for (const CoOpTint &t : std::as_const(m_coop.tints)) {
+        if (t.length <= 0 || t.alpha <= 0 || t.start >= last)
+            continue;
+        QTextEdit::ExtraSelection s;
+        s.cursor = QTextCursor(document());
+        s.cursor.setPosition(qBound(0, t.start, last));
+        s.cursor.setPosition(qBound(0, t.start + t.length, last), QTextCursor::KeepAnchor);
+        QColor c = m_coop.color.isValid() ? m_coop.color : palette().color(QPalette::Highlight);
+        c.setAlpha(qBound(0, t.alpha, 255));
         s.format.setBackground(c);
         sels << s;
     }

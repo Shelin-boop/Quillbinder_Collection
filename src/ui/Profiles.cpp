@@ -51,7 +51,9 @@ bool excluded(const QString &key)
         QStringLiteral("app/zip"),           QStringLiteral("app/country"),        QStringLiteral("app/phone"),
         QStringLiteral("app/email"),         QStringLiteral("app/deviceName"),     QStringLiteral("app/notesPlace"),
         QStringLiteral("app/notesOwn"),      QStringLiteral("app/tutorialFolder"),
-        QStringLiteral("app/aiUnloadMinutes")};   // 0.99.0: per device (app/aiThreads has "threads" in its name)
+        QStringLiteral("app/aiUnloadMinutes"),    // 0.99.0: per device (app/aiThreads has "threads" in its name)
+        QStringLiteral("livesync/coopColor"),    // 0.105.0 (item 250): the color this device writes in, per device
+        QStringLiteral("handwriting/layerTriedAt")}; // 0.105.0 (item 251): when this device last trained its handwriting layer
     if (plain.contains(key))
         return true;
     // once-only marks of updates end in four digits (split0910, themesOff0940, standard0212 ...)
@@ -189,9 +191,24 @@ QByteArray iniOf(const QString &name, const Content &c, QString *error)
     return bytes;
 }
 
-bool writeFileFor(const QString &file, const QString &name, const Content &c, QString *error)
+bool writeFileFor(const QString &file, const QString &name, const Content &given, QString *error)
 {
     QString why;
+    // 0.105.0 (item 249): the toolbars' places are kept per computer (window/barPlacesOf/<id>/rows). A profile file in the
+    // profiles folder may be shared by several computers (a synced folder): the places of the other computers are taken from the
+    // file as it is now, so that this computer never writes back an older layout of theirs
+    Content c = given;
+    if (QFileInfo::exists(file) && QFileInfo(file).absolutePath() == QFileInfo(userDir() + QStringLiteral("/x")).absolutePath()) {
+        QSettings old(file, QSettings::IniFormat);
+        const QString mine = computerId();
+        old.beginGroup(QStringLiteral("window/barPlacesOf"));
+        for (const QString &id : old.childGroups()) {
+            const QVariant v = old.value(id + QStringLiteral("/rows"));
+            if (id != mine && v.isValid())
+                c.values.insert(QStringLiteral("window/barPlacesOf/") + id + QStringLiteral("/rows"), v);
+        }
+        old.endGroup();
+    }
     const QByteArray bytes = iniOf(name, c, error);
     if (bytes.isEmpty())
         return false;

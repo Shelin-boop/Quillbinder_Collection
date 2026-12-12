@@ -18,6 +18,12 @@
 //    the button is released. Nothing in the window's layout changes while the button is down, so the drag does not
 //    depend on how a desktop treats windows that change under a pressed mouse.
 // Esc ends a drag without a change.
+//
+// 0.105.0 (item 249): a toolbar may stand upright at the left or right edge (Qt's left and right toolbar areas): dragged to
+// a column there, or just inside the window's left or right edge for a column of its own, or by the toolbar's menu
+// (Place: Top, Left Edge, Right Edge, Bottom). A column has no free space and no shift along it. The places are kept per
+// computer (window/barPlacesOf/<computer id>/rows, a key of the profile), so one profile on two computers keeps two
+// layouts; window/barRows holds the last ones written, what a computer without its own takes at first.
 #include "ui/BarPlaces.h"
 
 #include <QList>
@@ -48,6 +54,12 @@ public:
     barplaces::Places places() const { return m_places; }
     barplaces::Places standardPlaces() const { return m_standard; }
     void setPlaces(const barplaces::Places &p);
+    // 0.105.0 (item 249): the edge a toolbar stands at (barplaces::Edge; -1: unknown), and a toolbar put at an edge: at the end of
+    // its last row or column, or into one of its own when the edge has none
+    int edgeOf(const QString &name) const;
+    void putAt(const QString &name, int edge);
+    // the settings key of this computer's places
+    static QString computerKey();
     // the rows as the QMainWindow has them (what load() starts from after 0.91.0; the tests compare it with places())
     barplaces::Places placesOfWindow() const;
     // The free space as it fits the window now. Runs by itself after a resize, when a toolbar is switched on or off or
@@ -71,14 +83,17 @@ private:
     struct BandBar
     {
         GripBar *bar = nullptr;
-        int x = 0, natural = 0; // left edge in the window and the width its buttons need, as the drag began
+        int x = 0, natural = 0; // left edge in the window and the width its buttons need, as the drag began (a column: the
+                                // top edge and the height)
     };
-    struct Band // one row as it shows
+    struct Band // one row as it shows (0.105.0: or one column)
     {
         bool bottom = false;
-        int row = 0; // its number in m_places
-        QRect rect;  // in the window, over the window's whole width
+        int edge = 0; // barplaces::Edge
+        int row = 0;  // its number in m_places
+        QRect rect;   // in the window, over the window's whole width (a column: its whole height)
         QList<BandBar> bars;
+        bool upright() const { return barplaces::isUpright(edge); }
     };
     struct Drag
     {

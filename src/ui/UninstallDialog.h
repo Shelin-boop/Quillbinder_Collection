@@ -46,6 +46,9 @@ namespace uninstallui {
 QStringList keptPlaces(MainWindow *w);
 // whether this computer has encryption keys (the key ring has a secret key)
 bool hasKeys();
+// 0.105.0 (item 244): the system's own places the program wrote for this user (the application menu or Start menu entry, the desktop
+// shortcut and file types on Windows, the invitation links' registration); part of run()
+void removeSystemEntries();
 // The whole run after the window's Uninstall: false and `failed` when the project could not be closed or something stayed. With
 // `exitAfter` the program ends at once (std::_Exit) when everything went; the checks pass false.
 bool run(MainWindow *w, const uninstall::Plan &plan, bool exitAfter, QStringList *failed);

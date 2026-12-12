@@ -113,8 +113,9 @@ static void ruleChecks()
           text.join(QLatin1String(" ; ")));
     // a text that is broken, old or from a newer version is repaired
     {
+        // (an edge of a newer version: "sideways"; since 0.105.0 "left" and "right" are known, item 249)
         const Places odd = fromText({QStringLiteral("top|c:-5 a:99999  zzz:3,a:7"), QStringLiteral("top|"), QStringLiteral("nonsense"),
-                                     QStringLiteral("bottom|f:40,e:10"), QStringLiteral("left|g:1")});
+                                     QStringLiteral("bottom|f:40,e:10"), QStringLiteral("sideways|g:1")});
         const Places n = normalized(odd, st);
         // c first (no lead), a (lead cut to the limit), b behind a (its standard neighbor), d behind c; g and h behind f
         check(describe(n) == QLatin1String("top: c d +4000 a b; bottom: f g h +10 e"),
@@ -566,6 +567,7 @@ static void windowChecks(MainWindow &w)
     {
         QSettings s;
         s.remove(QStringLiteral("window/barRows"));
+        s.remove(BarDock::computerKey()); // (0.105.0: nor the places of this computer, which 0.91.0 did not keep)
         QVariantMap gaps;
         gaps.insert(QStringLiteral("themesBar"), 180); // 0.91.0: free space after Themes = in front of Search
         s.setValue(QStringLiteral("window/barGaps"), gaps);

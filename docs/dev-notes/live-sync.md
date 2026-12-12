@@ -5,6 +5,30 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.105.0: Co-Op, live writing with a write token (item 250)
+
+- **The token is the document lock** (`doc:<id>` in `LockTable`); nothing new on the host's side of locking. What is new is that the
+  writer's window gives it up by itself: `CoOpWindow` (`src/ui/CoOpWindow.*`, one per window, made by `LiveSyncGlue::begin`) starts
+  the release `coop::kIdleReleaseMs` (5 s) after the last change: a last full copy, `Project::save()`, the captured change sent, and
+  the unlock only once `ServiceClient::busy()` is false, so the next holder gets the token after the last change arrived.
+- **The live channel**: `W_LIVE` from the window to its service, `LIVE` (a session message) from the service to the host, relayed by
+  `HostSession::relayLive` to every peer whose HELLO named the cap `"live"` (not back to the sender, never from a device that does
+  not hold the document's lock), and from each client's service to its windows as `W_LIVE`. The host's own windows get it from the
+  service directly. Nothing of it is saved: the save on its timer stays the authority, and a watcher's reload after a commit wins.
+- **The message** (`coop::Writer`/`coop::Reader`, `src/core/collab/CoOp.*`): `doc`, `seq`, `len`, `sum` (FNV-1a of the whole text
+  after the change), `cur`, and either `edits` ([pos, del, ins], at most 200) or a full copy (`full`, text in chunks; `big` when it is
+  too long). A text with an object character (pictures, notes' anchors) is never sent as edits; a watcher whose `sum` does not match
+  after applying, or that missed a `seq`, takes the next full copy (`kFullEveryMs` 2 s while typing) and otherwise waits for the save.
+- **The watcher** applies with `DocumentStore::applyLive` (no undo step, not modified; refused for a document with unsaved changes)
+  inside the same guards as a remote reload (`LiveSyncGlue::readLive`). A reload that would come while the watcher shows a live copy
+  is put off (`deferReload`) and done when the writer's release arrives (`reloadNow`). Taking the token (`lockGranted`) reloads first
+  when the shown copy is out of step, so a stale live copy is never the base of the next writer's change.
+- **Marks**: `TextEditor::setCoOpMark` (the blinking bar, the name plate, the tints that fade over the last second), properties
+  `qbCoOpCursor`/`qbCoOpColor`/`qbCoOpName`/`qbCoOpTints` for the system test. Settings per device: `livesync/coopColor` (excluded
+  from profiles), `livesync/coopFollow`.
+- Checks: `ls4` (the host's relay), `v0105a` (the arithmetic, the document, the window with a fake service), system test S-F09 (two
+  programs) and S-F10 (three programs, the handover); S-F06 checks 222's host-writes design.
+
 ## 0.103.0: started when it is used; Ask to Join; the invitation while pairing (items 212 to 214)
 
 - **`ServiceControl::startIfEnabled()` starts nothing**: it sets `m_waiting`; `wake()` starts the service (and may ask for the key
