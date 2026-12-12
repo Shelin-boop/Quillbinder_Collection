@@ -471,6 +471,10 @@ int main(int argc, char **argv)
     qputenv("XDG_CONFIG_HOME", (home + QLatin1String("/.config")).toUtf8());
     qputenv("XDG_DATA_HOME", (home + QLatin1String("/.local/share")).toUtf8());
     qputenv("XDG_CACHE_HOME", (home + QLatin1String("/.cache")).toUtf8());
+#ifdef Q_OS_WIN
+    // (Windows 0.104.0) HOME and XDG_* mean nothing there: the program's data folder (the portable "data") inside the run's home
+    qputenv("QB_DATA_DIR", QDir::toNativeSeparators(home + QLatin1String("/data")).toUtf8());
+#endif
     qputenv("QB_KEYBOARD_LAYOUT", "us");
     qputenv("QB_NO_DIALOGS", "1");
     qputenv("QB_TEST_KEYSTORE", ("file:" + tmp.path() + "/keys.json").toUtf8());
