@@ -981,6 +981,7 @@ int main(int argc, char **argv)
         const QStringList files = d.entryList({QStringLiteral("*.txt")});
         QFile f(d.filePath(files.value(0)));
         check(f.open(QIODevice::ReadOnly) && QString::fromUtf8(f.readAll()) == QLatin1String("hallo world"), QStringLiteral("... with the corrected text"));
+        f.close();   // (Windows 0.104.0: an open file cannot be deleted there, and "the kept lines can be deleted" below removes it)
 
         // writing over a word corrects it
         fake.setLines({QStringLiteral("Welt")});
@@ -1037,7 +1038,12 @@ int main(int argc, char **argv)
             qb::vault::remove(QDir::tempPath() + QStringLiteral("/qb-j-encrypted-folder"));
             check(!qb::vault::active(), QStringLiteral("(the folder left the vault)"));
         }
-        check(LearningStore::removeAll() == 2 && LearningStore::count() == 0, QStringLiteral("the kept lines can be deleted"));
+        {
+            QStringList left;
+            const int removed = LearningStore::removeAll(&left);
+            check(removed == 2 && LearningStore::count() == 0, QStringLiteral("the kept lines can be deleted"),
+                  QStringLiteral("%1 removed, %2 left: %3").arg(removed).arg(LearningStore::count()).arg(left.join(QLatin1String("; "))));
+        }
         strip->clear();
     }
 

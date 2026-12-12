@@ -234,7 +234,10 @@ static void uninstallTests(const QString &home)
     }
     const QString settingsFile = settingslayer::programFile();
     const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+#ifndef Q_OS_WIN
+    // (the portable Windows program keeps no cache there: its session folder is in data)
     writeFile(cache + QStringLiteral("/web pages/x/page.html"), "cache");
+#endif
 #ifdef Q_OS_WIN
     // Windows 0.104.0 (item 235): the program folder goes too, the program file last; a project inside it stays
     const QString progDir = home + QStringLiteral("/Programs/Quillbinder");
@@ -260,8 +263,10 @@ static void uninstallTests(const QString &home)
               && has(plan.remove, data + QStringLiteral("/livesync")) && !plan.remove.contains(QDir::cleanPath(data)),
           QStringLiteral("... and removes the add-ons, profiles, keys, wallet and Live Sync's data, but not the data folder itself"),
           plan.remove.join(QLatin1String("; ")));
-    check(!settingsFile.isEmpty() && (has(plan.remove, settingsFile) || has(plan.remove, QFileInfo(settingsFile).absolutePath())),
-          QStringLiteral("... the settings file (or the program's own folder of it)"), settingsFile);
+    bool settingsGo = has(plan.remove, settingsFile);
+    for (const QString &p : plan.remove)
+        settingsGo |= QDir::cleanPath(settingsFile).startsWith(p + QLatin1Char('/'));   // (or a folder it is in: Windows' data\settings)
+    check(!settingsFile.isEmpty() && settingsGo, QStringLiteral("... the settings file (or a folder of the program's that holds it)"), settingsFile);
 #ifdef Q_OS_WIN
     check(!plan.remove.isEmpty() && plan.remove.last() == QDir::cleanPath(appimage) && plan.program == QDir::cleanPath(appimage)
               && has(plan.remove, progDir + QStringLiteral("/Qt6Core.dll")) && has(plan.remove, progDir + QStringLiteral("/plugins"))
@@ -317,10 +322,14 @@ static void uninstallTests(const QString &home)
 
     QStringList failed;
     const bool ok = uninstall::run(plan, &failed);
-    check(ok && failed.isEmpty() && !QFileInfo::exists(data + QStringLiteral("/addons")) && !QFileInfo::exists(data + QStringLiteral("/wallet.qbw"))
-              && !QFileInfo::exists(settingsFile) && !QFileInfo::exists(cache + QStringLiteral("/web pages")) && !QFileInfo::exists(appimage)
-              && !QFileInfo::exists(appimage + QStringLiteral(".before-update")),
-          QStringLiteral("run: everything of the plan is gone (add-ons, wallet, settings, cache, the AppImage)"), failed.join(QLatin1String("; ")));
+    QStringList still;
+    for (const QString &p : {data + QStringLiteral("/addons"), data + QStringLiteral("/wallet.qbw"), settingsFile, cache + QStringLiteral("/web pages"),
+                             appimage, appimage + QStringLiteral(".before-update")})
+        if (QFileInfo::exists(p))
+            still << p;
+    check(ok && failed.isEmpty() && still.isEmpty(),
+          QStringLiteral("run: everything of the plan is gone (add-ons, wallet, settings, cache, the AppImage)"),
+          failed.join(QLatin1String("; ")) + QStringLiteral(" | still there: ") + still.join(QLatin1String("; ")));
     check(QFileInfo::exists(data + QStringLiteral("/Backups/Novel #ab12c/2026-12-11.zip")) && QFileInfo::exists(data + QStringLiteral("/Emergency/notice.txt"))
               && QFileInfo::exists(data + QStringLiteral("/ScrivenerProjects/Old.qbx/project.xml"))
               && QFileInfo::exists(data + QStringLiteral("/Welcome/Welcome.qbx/project.xml")) && QFileInfo::exists(project),
