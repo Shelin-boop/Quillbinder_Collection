@@ -28,6 +28,12 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   maker adds. `PdfReport::steps` and the slowest paragraph tell where a PDF's time went (C-11's facts "the PDF's steps"): if
   the pause stays, they show whether it is the writer, the builder, one paragraph, the layout or the painting, and the
   warm-up's own time (C-11's fact) whether it is the font (a long warm-up) or the window's thread (a short one).
+  **Result** (win-st/0.104.0-b, 2026-12-12): the second warm-up took 2617 ms on the worker (the first 185 ms) and the first
+  PDF's largest gap fell to 226 ms (PDF 4876 ms, before 7837 ms); its steps: every paragraph made at 2800 ms with the
+  slowest paragraph 8 ms, so no single step stands still. The fonts given were Times New Roman alone (the fixture's editor
+  font; the manuscript's Georgia came from the format), so the one-time cost is not Georgia's: most likely the bold and
+  italic faces or the added characters (line break, tab, bullet) and the font fallback they start (a guess: not measured
+  apart). It is paid once per process, on any thread.
 - **The system test's round 3** (2026-12-12): S-T04 read the Word and e-book files with `unzip`, which the Windows runners do
   not have (now the program's `ZipReader` everywhere); `chooseMenu` opens a menu once more when a click on the menu bar was
   lost (S-B05; a note says so); U-29 makes a fresh Welcome project when one is there (on Windows the cases of one machine share

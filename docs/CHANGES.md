@@ -1400,9 +1400,9 @@ Energy-Saving Mode, Help > Uninstall. What is Windows' own:
 - **Live Sync over the internet after an update**: the program update now carries the WAN library (`qbwan.dll`); before, an
   updated program could not start sync over the internet until a new setup brought it. An update made earlier takes the one
   in the program folder.
-- **The first PDF of a session** stood still for a few seconds on Windows: its one-time preparation now runs in the background
-  while the Compile window is open, with the project's own fonts. Whether that removes the pause is not known yet (the first
-  try, with one standard font, did not).
+- **The first PDF of a session** no longer stands still for a few seconds on Windows: its one-time preparation (about 2.6 s on
+  GitHub's machines) runs in the background while the Compile window is open. Measured on the large test project: the longest
+  pause of the first PDF 0.23 s (before 3.0 s).
 - **Numbers in the English program**: on a system of another language (a German desktop) the English program writes its
   numbers the English way (44,825 and 1.5), as it does on an English system; units and paper still follow the system. (Shared
   code: Linux and Android get it with their next release.)
