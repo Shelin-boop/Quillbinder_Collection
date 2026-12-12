@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: Windows
+job: W4 the Windows phase (Windows 0.104.0 experimental)
+branch: win/0.104.0
+chat: 2026-12-12 01:48
+started: 2026-12-12 02:05
 paused:
-note: last job: RC4 0.104.0 rc4 (the Linux run), released 2026-12-12 00:52; freed 2026-12-12 01:10
+note: from main 4261c6b; GitHub's Windows machines only
