@@ -43,6 +43,7 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QThreadPool>
 
 #include <random>
 
@@ -111,6 +112,15 @@ void caseC11()
         const qsizetype families = QFontDatabase::families().size();
         fact(QStringLiteral("C-11: the system's fonts listed before the compiles (ms / families)"),
              QStringLiteral("%1 / %2").arg(ft.elapsed()).arg(families));
+    }
+    // Windows 0.104.0 (item 171): the Compile window starts the PDF's one-time preparation when it opens, while the writer
+    // chooses; here it is started and waited for as a writer's choice would take that long (elsewhere it does nothing)
+    {
+        QElapsedTimer wt;
+        wt.start();
+        qb::compile::warmUpPdf();
+        QThreadPool::globalInstance()->waitForDone(30000);
+        fact(QStringLiteral("C-11: the PDF's preparation in the background, as the Compile window starts it (ms)"), int(wt.elapsed()));
     }
     for (const QString &fx : {QStringLiteral("fx2-qb"), QStringLiteral("fx2-scriv")}) {
         QString openErr;

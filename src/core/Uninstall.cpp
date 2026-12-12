@@ -310,7 +310,13 @@ bool finishAfterExit(const Plan &plan, QString *why)
             f.write(script.toUtf8());
         return true;
     }
-    if (!QProcess::startDetached(exe, args, QDir::tempPath())) {
+    // (no console window: CREATE_NO_WINDOW; the helper runs in the temporary folder, never inside the folder it removes)
+    QProcess proc;
+    proc.setProgram(exe);
+    proc.setArguments(args);
+    proc.setWorkingDirectory(QDir::tempPath());
+    proc.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= 0x08000000; });
+    if (!proc.startDetached()) {
         if (why)
             *why = QStringLiteral("PowerShell could not be started");
         return false;
