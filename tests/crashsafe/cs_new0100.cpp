@@ -603,15 +603,32 @@ void caseSJ08()
           QStringLiteral("Stop ends the reading and the mark; Stop is off again"));
     step(QStringLiteral("a model slower than the voice: the note"));
     said.clear();
+    // Windows 0.104.0 (S-J08; Linux RC4's system test failed it the same way): since 0.103.1 (item 225) the writer is told by
+    // Read Aloud's lasting status in the bottom line, not by a message: "Preparing Voice" until the first sound and again whenever
+    // the voice waits for the next sentence, "Playing Voice" while it plays. The statuses are recorded as they come (a context
+    // object of this block's own ends the connection with it).
+    QStringList statuses;
+    QString shownWhileWaiting;
+    QObject statusGuard;
+    QObject::connect(r.ctl, &Controller::statusChanged, &statusGuard, [&](const QString &t) {
+        statuses << t;
+        if (t == QLatin1String("Preparing Voice") && statuses.contains(QLatin1String("Playing Voice")))
+            shownWhileWaiting = r.w->readAloudStatus();
+    });
     qputenv("QBAI_FAKE_SLOW_MS", "80");   // a piece of 50 ms of sound takes 80 ms: the model is slower than the voice
     scale(40);
     QSignalSpy fin(&r.ctl->session(), &Session::finished);
     clickButton(barButton(r.w, r.ctl->playAction()));
-    const bool noted = waitFor([&] { return said.join(QLatin1Char(' ')).contains(QLatin1String("waiting for the next sentence")); }, 20000);
-    const QString footer = visiblePane(r.w) && visiblePane(r.w)->footerStatus() ? visiblePane(r.w)->footerStatus()->noteText() : QString();
+    auto waitedAfterPlaying = [&statuses] {
+        const qsizetype played = statuses.indexOf(QLatin1String("Playing Voice"));
+        return played >= 0 && statuses.indexOf(QLatin1String("Preparing Voice"), played + 1) > played;
+    };
+    const bool noted = waitFor(waitedAfterPlaying, 20000);
     shot(r.w, QStringLiteral("j08-waiting"));
-    check(noted, QStringLiteral("while the next sentence is made the writer is told that Read Aloud waits"), said.join(QLatin1String(" | ")));
-    fact(QStringLiteral("S-J08 the footer while it waits"), footer);
+    check(noted && shownWhileWaiting == QLatin1String("Preparing Voice"),
+          QStringLiteral("while the next sentence is made the writer is told that Read Aloud waits"),
+          statuses.join(QLatin1String(" | ")) + QStringLiteral(" / the window: ") + shownWhileWaiting);
+    fact(QStringLiteral("S-J08 the footer while it waits"), shownWhileWaiting);
     check(waitFor([&] { return !fin.isEmpty(); }, 30000), QStringLiteral("... and the reading goes on to the end"));
     // the writer leaves while it reads (the model still slower than the voice): the case ends with the reading going on, and the
     // runner checks that the process ends (G2)

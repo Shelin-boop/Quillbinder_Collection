@@ -18,6 +18,10 @@
 #include "core/Portable.h"
 #include "core/Uninstall.h"
 #include "core/collab/WanNode.h"
+#include "core/ProjectTypes.h"
+#include "text/MarkdownIO.h"
+#include "text/TextProps.h"
+#include "text/TextUtil.h"
 #include "tools/QbWan.h"
 #include "ui/AppSettings.h"
 #include "ui/BatteryWarning.h"
@@ -44,6 +48,8 @@
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextCursor>
+#include <QTextDocument>
 #include <QTextBrowser>
 #include <QTimer>
 #include <cstdio>
@@ -400,6 +406,43 @@ static void bottomRowTests()
     theme::apply();
 }
 
+// ------------------------------------------------------------------ Windows 0.104.0: S-E04's find
+// The Markdown form keeps markers off white space at a run's end (0.64.2, by design): a superscript space before a comment comes
+// back plain; the letters keep their superscript, and the comment its text and format (the system test's S-E04, seed 894417,
+// found the space; its record of the formats does not count a space's superscript any more, as it did not count its bold).
+static void markdownSuperscriptTests()
+{
+    std::printf("== S-E04: a superscript space before a comment, through the Markdown form\n");
+    QTextDocument d;
+    QTextCursor c(&d);
+    QTextCharFormat plain, sup;
+    sup.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
+    c.insertText(QStringLiteral("x "), plain);
+    c.insertText(QStringLiteral("ab "), sup);
+    QTextCharFormat note = text::noteFormat(NoteKind::Comment, QStringLiteral("s-e04"), QStringLiteral("a comment"));
+    note.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
+    c.insertText(QStringLiteral("cd"), note);
+    c.insertText(QStringLiteral(" y"), plain);
+    Formatting f;
+    const QString md = md::write(&d, f);
+    QTextDocument back;
+    md::read(md, &back, f);
+    auto at = [&back](int pos) {
+        QTextCursor k(&back);
+        k.setPosition(pos + 1);   // (the format of the character before the cursor)
+        return k.charFormat();
+    };
+    const bool same = back.toPlainText() == d.toPlainText();
+    check(same, QStringLiteral("S-E04: the text comes back as it was"), md);
+    check(same && at(2).verticalAlignment() == QTextCharFormat::AlignSuperScript && at(3).verticalAlignment() == QTextCharFormat::AlignSuperScript,
+          QStringLiteral("S-E04: the superscript letters before the comment keep their superscript"), md);
+    check(same && at(4).verticalAlignment() == QTextCharFormat::AlignNormal,
+          QStringLiteral("S-E04: the space at the run's end comes back plain (the markers stay off white space, by design)"), md);
+    check(same && at(5).verticalAlignment() == QTextCharFormat::AlignSuperScript && at(6).verticalAlignment() == QTextCharFormat::AlignSuperScript
+              && NoteKind(at(5).intProperty(props::NoteKind)) == NoteKind::Comment && at(6).stringProperty(props::NoteText) == QLatin1String("a comment"),
+          QStringLiteral("S-E04: the comment keeps its superscript, its text and its place"), md);
+}
+
 // ------------------------------------------------------------------ 234
 // ---------------------------------------------------------------- 232: the Live Sync service starts from the program file
 static QString readSource(const QString &rel)
@@ -519,6 +562,7 @@ int main(int argc, char **argv)
     powerTests(tmp.path());
     legalTests();
     bottomRowTests();
+    markdownSuperscriptTests();
     profileTests();
     launcherTests();
     uninstallTests(home);   // (last: it removes the settings and the data folder of this run)

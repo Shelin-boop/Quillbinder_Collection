@@ -7,6 +7,7 @@
 
 #include <QAbstractTextDocumentLayout>
 #include <QBuffer>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFontMetricsF>
 #include <QHash>
@@ -41,6 +42,17 @@ constexpr double kScreenDpi = 96.0;
 inline double mmPx(double mm) { return mm / 25.4 * kDpi; }
 inline double ptPx(double pt) { return pt / 72.0 * kDpi; }
 inline double pxPt(double px) { return px * 72.0 / kDpi; }
+// Windows 0.104.0 (item 171): the clock of the PDF being written (writePdf starts it) and a step noted in its report
+QElapsedTimer &pdfClock()
+{
+    static thread_local QElapsedTimer t;
+    return t;
+}
+void noteStep(PdfReport *r, const char *what)
+{
+    if (r && pdfClock().isValid())
+        r->steps.append({QString::fromLatin1(what), pdfClock().elapsed()});
+}
 // Qt scales tab stops and fixed line heights to the paint device itself:
 // they are given in pixels of a 96 dpi screen (left/right margins and the
 // first line indent are not scaled and are given in device pixels).
@@ -145,6 +157,7 @@ struct Builder {
     bool firstBlock = true;
     bool firstNoteBlock = true;
     QList<TocEntry> toc;
+    PdfReport *report = nullptr;   // Windows 0.104.0 (item 171): the steps' times, when asked for
 
     Builder(const Manuscript &m, QPaintDevice *d, double w, double h) : m(m), dev(d), textW(w), textH(h)
     {
@@ -476,7 +489,20 @@ struct Builder {
         bool tocPlaced = false;
         // 0.64.1: a table is made and filled inside one edit block (laid out once, not after every cell)
         int tableOpen = -1;
+        // Windows 0.104.0 (item 171): the time from one paragraph's start to the next one's, the longest kept in the report
+        QElapsedTimer each;
+        each.start();
+        auto paragraphDone = [&](int i) {
+            const qint64 took = each.restart();
+            if (report && i >= 0 && took > report->slowestParagraphMs) {
+                report->slowestParagraphMs = took;
+                report->slowestParagraph = i;
+            }
+        };
         for (int i = 0; i < m.paragraphs.size(); ++i) {
+            paragraphDone(i - 1);
+            if (i == 1)
+                noteStep(report, "the first paragraph made");
             progress::tick();
             const Paragraph &p = m.paragraphs[i];
             if (tableOpen >= 0 && p.table != tableOpen) {
@@ -582,8 +608,11 @@ struct Builder {
             c.endEditBlock();
         if (!pendingEndnotes.isEmpty())
             flushEndnotes(c, m.options.footnotePlacement == 2 || m.options.footnotePlacement == 1);
+        paragraphDone(int(m.paragraphs.size()) - 1);
+        noteStep(report, "every paragraph made");
         progress::tick();
         doc.documentLayout()->documentSize(); // lays out every block
+        noteStep(report, "the text laid out");
         progress::tick(); // (F1: a report after each step that takes long in one call: C-11 found 2.6 s without one on Windows)
         notes.documentLayout()->documentSize();
         progress::tick();
@@ -862,6 +891,8 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
     }
 
     Builder b(m, layoutDev, textW, textH);
+    noteStep(report, "the builder made");
+    b.report = report;
     b.build();
     progress::tick();
 
@@ -1000,6 +1031,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
         }
     };
 
+    noteStep(report, "the contents counted");
     const QTextBlock lastBlock = b.doc.lastBlock();
     int bi = 0;
     const int blockTotal = b.doc.blockCount();
@@ -1117,6 +1149,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
 
     // ------------------------------------------------ painting
     QPainter painter;
+    noteStep(report, "the pages made");
     if (!painter.begin(out)) {
         if (error)
             *error = QObject::tr("The pages could not be painted.");
@@ -1262,7 +1295,9 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
         }
     }
     }
+    noteStep(report, "the pages painted");
     painter.end(); // the fonts go into the file, and it is written
+    noteStep(report, "the file written");
     progress::tick();
 
     // bookmarks of every heading
@@ -1292,16 +1327,24 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
 
 } // namespace
 
-void warmUpPdf()
+void warmUpPdf(const QStringList &families)
 {
 #ifdef Q_OS_WIN
     // Windows 0.104.0 (item 171): the first PDF of a session stood still for 2.6 to 3.5 s before its first page (the second one
     // at most 0.15 s; Linux 0.15 s for both), a one-time start of Windows' text path at 1200 dpi whose exact step is not known.
     // One tiny PDF in memory, laid out and painted as a compile does, on a worker of Qt's pool (painting onto a PDF device is
-    // allowed off the window's thread; the pool's work is waited for when the program ends), once per session.
+    // allowed off the window's thread; the pool's work is waited for when the program ends), once per session. The first try
+    // (Times New Roman alone) took 185 ms and left the pause as it was (C-11 with Georgia): the second takes the manuscript's own
+    // fonts, regular, bold and italic, and the characters the page maker adds (bullet, line break, tab).
+    QStringList fonts;
+    for (const QString &f : families)
+        if (!f.trimmed().isEmpty() && !fonts.contains(f.trimmed()))
+            fonts << f.trimmed();
+    if (fonts.isEmpty())
+        fonts << QStringLiteral("Times New Roman");
     static std::once_flag once;
-    std::call_once(once, [] {
-        QThreadPool::globalInstance()->start([] {
+    std::call_once(once, [fonts] {
+        QThreadPool::globalInstance()->start([fonts] {
             QBuffer sink;
             sink.open(QIODevice::WriteOnly);
             QPdfWriter w(&sink);
@@ -1309,10 +1352,27 @@ void warmUpPdf()
             w.setPageSize(QPageSize(QPageSize::A5));
             QTextDocument d;
             d.setDocumentMargin(0);
-            d.setDefaultFont(QFont(QStringLiteral("Times New Roman"), 12));
-            d.setPlainText(QStringLiteral("The first page of a session. 0123456789 \u00e4\u00f6\u00fc \u00e9\u00e8 \u201cquoted\u201d \u2014 end."));
+            d.setUndoRedoEnabled(false);
             d.documentLayout()->setPaintDevice(&w);
             d.setTextWidth(w.width());
+            QTextCursor c(&d);
+            const QString sample = QStringLiteral("The first page of a session. 0123456789 \u00e4\u00f6\u00fc \u00e9\u00e8 \u201cquoted\u201d "
+                                                  "\u2014 end.\t\u2022 item\u2028next line");
+            bool first = true;
+            for (const QString &family : fonts)
+                for (int look = 0; look < 3; ++look) {
+                    QFont f(family);
+                    f.setPointSizeF(12);
+                    f.setBold(look == 1);
+                    f.setItalic(look == 2);
+                    QTextCharFormat cf;
+                    cf.setFont(f);
+                    if (!first)
+                        c.insertBlock();
+                    first = false;
+                    c.insertText(sample, cf);
+                }
+            d.documentLayout()->documentSize();
             QPainter p;
             if (p.begin(&w)) {
                 d.drawContents(&p);
@@ -1320,6 +1380,8 @@ void warmUpPdf()
             }
         });
     });
+#else
+    Q_UNUSED(families);
 #endif
 }
 
@@ -1327,6 +1389,7 @@ bool paintManuscript(const Manuscript &m, QPagedPaintDevice *device, const Paint
 {
     // the text is laid out for a PDF device of 1200 dpi that is never written:
     // the same measures as a compiled PDF, whatever the printer's resolution
+    pdfClock().start();
     QBuffer sink;
     sink.open(QIODevice::WriteOnly);
     QPdfWriter layout(&sink);
@@ -1338,6 +1401,7 @@ bool paintManuscript(const Manuscript &m, QPagedPaintDevice *device, const Paint
 
 bool writePdf(const Manuscript &m, const QString &path, QString *error, PdfReport *report)
 {
+    pdfClock().start();
     const PageSettings &pg = m.page;
     QPdfWriter writer(path);
     writer.setResolution(int(kDpi));
@@ -1345,6 +1409,7 @@ bool writePdf(const Manuscript &m, const QString &path, QString *error, PdfRepor
     writer.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
     writer.setTitle(m.title);
     writer.setCreator(QStringLiteral(QB_APP_NAME " " QB_APP_VERSION));
+    noteStep(report, "the PDF writer");
     QList<PdfOutlineItem> outline;
     QList<PdfLink> links;
     QString perr;
@@ -1366,6 +1431,7 @@ bool writePdf(const Manuscript &m, const QString &path, QString *error, PdfRepor
             *error = err;
         return false;
     }
+    noteStep(report, "the bookmarks added");
     progress::tick();
     return true;
 }

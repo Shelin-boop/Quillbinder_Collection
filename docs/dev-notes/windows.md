@@ -22,7 +22,18 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   rest and the empty folders. The Start menu entry, the desktop shortcut, the file types and the `quillbinder:` link go first.
   `QB_TEST_UNINSTALL_PROGRAM_DIR` and `QB_TEST_UNINSTALL_HELPER` (the script into a file) are the suite's switches (v0104a).
 - **The first PDF's pause** (item 171): the Compile window starts `compile::warmUpPdf()`, a tiny PDF in memory at 1200 dpi on a
-  worker of Qt's pool, once per session. Whether it takes the whole pause is measured by C-11 (the largest gap of the PDF).
+  worker of Qt's pool, once per session. The first try (Times New Roman only) took 185 ms and left C-11's gap at 3025 ms (from 55
+  ms before the PDF to 2970 ms into it; Georgia was the manuscript's font). The second try takes the project's fonts (the
+  editor's, the one set above the section layouts, Times New Roman), regular, bold and italic, with the characters the page
+  maker adds. `PdfReport::steps` and the slowest paragraph tell where a PDF's time went (C-11's facts "the PDF's steps"): if
+  the pause stays, they show whether it is the writer, the builder, one paragraph, the layout or the painting, and the
+  warm-up's own time (C-11's fact) whether it is the font (a long warm-up) or the window's thread (a short one).
+- **The system test's round 3** (2026-12-12): S-T04 read the Word and e-book files with `unzip`, which the Windows runners do
+  not have (now the program's `ZipReader` everywhere); `chooseMenu` opens a menu once more when a click on the menu bar was
+  lost (S-B05; a note says so); U-29 makes a fresh Welcome project when one is there (on Windows the cases of one machine share
+  Documents: an earlier case's copy in the light theme kept its light look). S-G04 and S-J08 checked the bottom line and Read
+  Aloud's waiting note as before 0.103.1 (items 225 and 227; Linux RC4's system test failed them too). S-E04's record of the
+  formats counts no superscript on a space, as no bold (the Markdown form keeps markers off white space; v0104a checks it).
 - **The release follows `APP_VERSION_LABEL_WINDOWS`** (item 175): the tag, `QB_WIN_NAME`, the update file's label and its check;
   an empty label gives names without one.
 

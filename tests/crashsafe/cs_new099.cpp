@@ -668,19 +668,27 @@ void caseSG04()   // the message line under the inspector
     toolhost::host().attachTools();
     Inspector *insp = w->findChild<Inspector *>();
     MessageLine *il = insp ? insp->messageLine() : nullptr;
-    MessageLine *ml = w->messageLine();
-    check(il && ml && !il->isVisible() && !ml->isVisible(), QStringLiteral("both message lines take no room while there is nothing to say"));
+    // Windows 0.104.0 (S-G04; Linux RC4's system test failed it the same way): since 0.103.1 (item 227) the inspector's line is
+    // the right part of the bottom line, one row that is always there and empty while there is nothing to say, and the window's
+    // message line is that one while the inspector shows; the binder's line takes no room then. The case checks that design.
+    BinderPanel *binder = w->findChild<BinderPanel *>();
+    MessageLine *ml = binder ? binder->messageLine() : nullptr;
+    check(il && ml && il->isInline() && il->isVisible() && il->textLabel()->text().isEmpty() && !ml->isVisible() && w->messageLine() == il,
+          QStringLiteral("both message lines take no room while there is nothing to say"),
+          il ? QStringLiteral("inspector's line: \"%1\", the window's line is %2").arg(il->textLabel()->text(), w->messageLine() == il ? QStringLiteral("it") : QStringLiteral("another")) : QString());
     if (!il || !ml)
         return;
     mm.changeBegin();
     settle(100);
     check(il->isVisible() && il->textLabel()->text() == QLatin1String("Model change in progress") && !ml->isVisible(),
           QStringLiteral("a model change under way: \"Model change in progress\" under the inspector"), il->textLabel()->text());
-    check(il->geometry().bottom() >= insp->height() - 2 && il->height() < 60, QStringLiteral("... a slim line at the bottom of the pane"));
+    const int lineBottom = il->mapTo(insp, QPoint(0, il->height())).y();
+    check(lineBottom >= insp->height() - 8 && il->height() < 60, QStringLiteral("... a slim line at the bottom of the pane"),
+          QStringLiteral("bottom %1 of %2, height %3").arg(lineBottom).arg(insp->height()).arg(il->height()));
     shot(w, QStringLiteral("g04-change"));
     mm.changeEnd();
     settle(100);
-    check(!il->isVisible(), QStringLiteral("the line goes when the change is over"));
+    check(il->textLabel()->text().isEmpty(), QStringLiteral("the line goes when the change is over"), il->textLabel()->text());
     fakeRam(900);
     const tools::ModelDecision md = toolhost::host().requestModelLoad(QStringLiteral("none:big"), QStringLiteral("Big Model"), 300 * kMB, QStringLiteral("ram"));
     settle(100);

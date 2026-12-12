@@ -282,7 +282,11 @@ void caseU29()
     settle(400);
     w->closeProject();
     settle(300);
-    clickLater(300, QStringLiteral("Open the Welcome Project"), 10); // (asked only when the welcome project is there already)
+    // (asked only when the welcome project is there already) Windows 0.104.0: a fresh copy, made in the dark theme as a new
+    // writer's is. On Windows the cases of one machine share the Documents folder: U-29 found the copy an earlier case had made in
+    // the light theme, which keeps its own light look (ProjectLook), and measured that (1.77 : 1); Linux gives each case a home
+    // of its own, so the question does not come there
+    clickLater(300, QStringLiteral("Make a Fresh Copy"), 10);
     chooseByMenu(w, QStringLiteral("welcome"));
     settle(1200);
     check(w->project() != nullptr, QStringLiteral("Help > Welcome Project opens it in the dark theme"));
