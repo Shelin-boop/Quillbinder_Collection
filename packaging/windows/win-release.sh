@@ -37,10 +37,11 @@ pass() { say "check $1: ok"; ok=$((ok + 1)); }
 fail() { say "check $1: FAIL $2"; failed=$((failed + 1)); }
 
 ver=$(tr -d '\r\n' < "$STAGE/version.txt")
-label=$(sed -n 's/^set(APP_VERSION_LABEL "\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")
-name=${QB_WIN_NAME-experimental}
-[ -n "$name" ] || name=$label
-say "version: $ver, name: $name"
+# (Windows 0.104.0, item 175) Windows' own label line, not Linux's; an empty label (1.0.0) gives names without one
+label=$(sed -n 's/^set(APP_VERSION_LABEL_WINDOWS "\(.*\)")/\1/p' "$ROOT/CMakeLists.txt")
+name=${QB_WIN_NAME-$label}
+sfx=${name:+-$name}
+say "version: $ver, name: ${name:-(none)}"
 
 WORK="$PWD/release-work"
 rm -rf "$WORK" && mkdir -p "$WORK/main" "$WORK/full" "$WORK/build-names"
@@ -141,12 +142,12 @@ taskkill //F //IM quillbinder.exe > /dev/null 2>&1
 rm -rf "$C"
 
 # ---- the files under the names the release carries
-cp "$WORK/build-names/Quillbinder-$ver-windows-x64.zip" "$FILES/Quillbinder-$ver-$name-windows-x64.zip"
-cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64.zip" "$FILES/Quillbinder-$ver-full-$name-windows-x64.zip"
-cp "$WORK/build-names/Quillbinder-$ver-windows-x64-setup.exe" "$FILES/Quillbinder-$ver-$name-windows-x64-setup.exe"
-cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64-setup.exe" "$FILES/Quillbinder-$ver-full-$name-windows-x64-setup.exe"
-cp "$bundle" "$FILES/quillbinder-$ver-$name-windows-update.qbpkg"
-cp "$STAGE/Quillbinder-$ver-windows-x64-symbols.zip" "$FILES/Quillbinder-$ver-$name-windows-x64-symbols.zip"
+cp "$WORK/build-names/Quillbinder-$ver-windows-x64.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64.zip"
+cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64.zip" "$FILES/Quillbinder-$ver-full$sfx-windows-x64.zip"
+cp "$WORK/build-names/Quillbinder-$ver-windows-x64-setup.exe" "$FILES/Quillbinder-$ver$sfx-windows-x64-setup.exe"
+cp "$WORK/build-names/Quillbinder-$ver-full-windows-x64-setup.exe" "$FILES/Quillbinder-$ver-full$sfx-windows-x64-setup.exe"
+cp "$bundle" "$FILES/quillbinder-$ver$sfx-windows-update.qbpkg"
+cp "$STAGE/Quillbinder-$ver-windows-x64-symbols.zip" "$FILES/Quillbinder-$ver$sfx-windows-x64-symbols.zip"
 for p in "$SIGNED"/media-all-formats*.qbpkg; do
     [ -f "$p" ] || continue
     b=$(basename "$p")
@@ -154,7 +155,7 @@ for p in "$SIGNED"/media-all-formats*.qbpkg; do
 done
 # Windows 0.92.0: the program update alone and every add-on as a package of its own (the names all end with
 # "-windows", also for add-ons without libraries, so that no name of the Linux release comes twice)
-cp "$SIGNED/core.qbpkg" "$FILES/quillbinder-$ver-$name-windows-program.qbpkg"
+cp "$SIGNED/core.qbpkg" "$FILES/quillbinder-$ver$sfx-windows-program.qbpkg"
 for p in $singles; do
     b=$(basename "$p")
     # (Windows 0.100.0) a dictionary keeps its name: the program downloads dictionary-<code>.qbpkg on every system (ai::engineAsset)
@@ -163,7 +164,7 @@ done
 n=$(ls "$FILES" | wc -l)
 small=$(find "$FILES" -type f -iname 'quillbinder-*' -size -100k | tr '\n' ' ')
 nsingles=$(echo $singles | wc -w)
-[ "$n" -ge $((7 + nsingles)) ] && [ -z "$small" ] && [ -f "$FILES/ai-engine-windows.qbpkg" ] && [ -f "$FILES/kokoro-engine-windows.qbpkg" ] \
+[ "$n" -ge $((7 + nsingles)) ] && [ -z "$small" ] && [ -f "$FILES/ai-engine-windows.qbpkg" ] && [ -f "$FILES/voice-engine-windows.qbpkg" ] \
     && [ -f "$FILES/handwriting-engine-windows.qbpkg" ] && [ "$(ls "$FILES" | grep -c '^dictionary-[a-z]*\.qbpkg$')" -eq 9 ] && pass files \
     || fail files "$n files (expected at least $((7 + nsingles))); small: $small; engines: $(ls "$FILES" | grep -c 'engine-windows'); dictionaries: $(ls "$FILES" | grep -c '^dictionary-')"
 ( cd "$FILES" && ls -l ) >> "$SUM"

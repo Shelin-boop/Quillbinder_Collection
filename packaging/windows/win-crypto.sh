@@ -63,6 +63,14 @@ test "$(git -C "$WORK/rnp" ls-tree HEAD src/libsexpp | awk '{print $3}')" = "$SE
 rm -rf "$WORK/rnp/src/libsexpp"
 cp -a "$WORK/sexpp" "$WORK/rnp/src/libsexpp"
 rm -rf "$WORK/rnp/src/libsexpp/.git"
+# Windows 0.104.0 (item 194): RNP's fix of CVE-2026-144690, the patch that tools/get-crypto.sh applies on Linux (0.19.0 is not
+# released); the patch and the files it changes with LF line ends (the runner's checkout may give either), applied by git without
+# any line end conversion
+RNP_PATCH="$WORK/rnp-cve.patch"
+tr -d '\r' < "$ROOT/tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch" > "$RNP_PATCH"
+for f in $(sed -n 's|^+++ b/||p' "$RNP_PATCH" | tr -d '\r'); do sed -i 's/\r$//' "$WORK/rnp/$f"; done
+git -c core.autocrlf=false -C "$WORK/rnp" apply "$RNP_PATCH" || { echo "win-crypto: RNP's patch did not apply" >&2; exit 1; }
+echo "win-crypto: RNP patched ($(sed -n 's|^+++ b/||p' "$RNP_PATCH" | tr '\n' ' '))"
 
 PY=$(command -v python3 || command -v python)
 P=$(cygpath -m "$PREFIX")

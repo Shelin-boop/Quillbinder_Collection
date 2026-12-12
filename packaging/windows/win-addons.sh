@@ -265,11 +265,10 @@ else
 fi
 
 # ---- the engine packages (Windows 0.100.0): ai-engine (qbai.dll with ggml, whisper.cpp, qwentts.cpp; Vulkan),
-# kokoro-engine (qbkokoro.dll with espeak-ng's data and ONNX Runtime) and handwriting-engine (ONNX Runtime), as on Linux
+# handwriting-engine (ONNX Runtime) and (Windows 0.104.0) voice-engine (libqbvoice), as on Linux
 # (addons/<id>/stage.sh); the program downloads them from Windows' own release (ai::engineAsset: <id>-windows.qbpkg).
 E=${QB_AI_ENGINE_DIR:-}
 O=${QB_ONNXRUNTIME_DIR:-}
-ES=${QB_ESPEAK_DIR:-}
 id=ai-engine
 if [ -n "$E" ] && [ -f "$BUILD/qbai/qbai.dll" ] && [ -f "$E/version.txt" ]; then
     stage="$STAGES/$id"
@@ -329,33 +328,36 @@ TEXT
 else
     echo "handwriting-engine: left out (ONNX Runtime in QB_ONNXRUNTIME_DIR is missing)"
 fi
-id=kokoro-engine
-if [ -n "$O" ] && [ -f "$O/bin/onnxruntime.dll" ] && [ -n "$ES" ] && [ -f "$ES/data-min/phontab" ] && [ -f "$BUILD/qbkokoro/qbkokoro.dll" ]; then
+# Windows 0.104.0 (item 199): voice-engine (libqbvoice, Read Aloud's small voices Pocket TTS and Phonon: qbvoice.dll and
+# qbvoice-avx2.dll of tools/build-qbvoice.sh windows, QB_QBVOICE_DIR) in place of kokoro-engine, as on Linux since 0.102.0
+Q=${QB_QBVOICE_DIR:-}
+id=voice-engine
+if [ -n "$Q" ] && [ -f "$Q/lib/qbvoice.dll" ] && [ -f "$Q/lib/qbvoice-avx2.dll" ] && [ -f "$Q/licenses/THIRD-PARTY-qbvoice.txt" ]; then
     stage="$STAGES/$id"
     stage_copy "$ROOT/addons/$id" "$stage"
+    rm -f "$stage/stage.sh" "$stage/may-be-missing"
     L="$stage/payload/engine/lib"
     LIC="$stage/payload/engine/licenses"
     mkdir -p "$L" "$LIC"
-    cp "$BUILD/qbkokoro/qbkokoro.dll" "$O/bin/onnxruntime.dll" "$L/"
-    cp -r "$ES/data-min" "$stage/payload/engine/espeak-ng-data"
-    cp "$O"/licenses/* "$LIC/" 2>/dev/null || true
-    cp "$O/README.txt" "$LIC/SOURCE-onnxruntime.txt"
-    cp "$ES"/licenses/* "$LIC/"
+    cp "$Q/lib/qbvoice.dll" "$Q/lib/qbvoice-avx2.dll" "$L/"
+    cp "$Q/licenses/THIRD-PARTY-qbvoice.txt" "$Q/licenses/LICENSE-pocket-tts.txt" "$LIC/"
     cat > "$LIC/README.txt" <<TEXT
-Libraries in the package "Kokoro Engine" (Windows)
-=================================================
-engine/lib/qbkokoro.dll
-    Quillbinder's own engine for Kokoro (engines/kokoro), part of Quillbinder (GPL-3.0-or-later), with
-    espeak-ng ($(cat "$ES/version.txt"); GPL-3.0-or-later, COPYING-espeak-ng.txt) linked in, built with
-    Microsoft Visual C++ by packaging/windows/win-espeak.sh. engine/espeak-ng-data holds espeak-ng's English
-    and German data, compiled from the same source.
-engine/lib/onnxruntime.dll
-    ONNX Runtime ($(cat "$O/version.txt")) by Microsoft, unchanged (SOURCE-onnxruntime.txt). Licence: MIT.
-The models are not part of the package: the settings page of Read Aloud downloads them.
+Libraries in the package "Small Voices Engine" (Windows)
+=======================================================
+engine/lib/qbvoice.dll, engine/lib/qbvoice-avx2.dll
+    $(cat "$Q/version.txt"): the same library built twice with Microsoft Visual C++'s linker by tools/build-qbvoice.sh,
+    for every processor with SSE4.2 and for processors with AVX2. Quillbinder's engine of Read Aloud's small voices
+    (engines/qbvoice, part of Quillbinder, GPL-3.0-or-later). It holds, linked statically, the crate ptts by Gradium
+    (Phonon's and Pocket TTS' model code, MIT or Apache-2.0) and the Rust crates it is built from: THIRD-PARTY-qbvoice.txt
+    names every crate with its license and holds the license texts. A part of it is adapted from Kyutai's pocket-tts
+    (MIT License, LICENSE-pocket-tts.txt). The crates' sources are those of crates.io at the versions pinned in
+    engines/qbvoice/Cargo.lock.
+The voices are not part of the package: the settings page of Read Aloud downloads them from Hugging Face (Pocket TTS by
+Kyutai, CC BY 4.0; Phonon by Gradium, Apache License 2.0).
 TEXT
     pack "$id" "$stage"
 else
-    echo "kokoro-engine: left out (ONNX Runtime, espeak-ng's data or qbkokoro.dll is missing)"
+    echo "voice-engine: left out (qbvoice.dll, qbvoice-avx2.dll or their licenses in QB_QBVOICE_DIR are missing)"
 fi
 
 # ---- Translation and Proofreading (Windows 0.92.0): a project of its own (addons/translation-proofreading/source,

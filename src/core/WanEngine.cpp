@@ -1,6 +1,7 @@
 #include "core/WanEngine.h"
 
 #include "core/AiEngine.h"
+#include "core/Launcher.h"
 #include "core/TestSwitches.h"
 
 #include <QCoreApplication>
@@ -39,7 +40,12 @@ QString libraryPath()
     }
 #if defined(Q_OS_WIN)
     const QString f = QCoreApplication::applicationDirPath() + QLatin1Char('/') + QLatin1String(QBWAN_LIBRARY_WINDOWS);
-    return QFileInfo::exists(f) ? f : QString();
+    if (QFileInfo::exists(f))
+        return f;
+    // Windows 0.104.0 (item 174): an installed update runs from data\core\<version>; an update made before 0.104.0 has no
+    // qbwan.dll there, so the one beside the built-in program in the program folder is taken
+    const QString g = launcher::appDir() + QLatin1Char('/') + QLatin1String(QBWAN_LIBRARY_WINDOWS);
+    return QFileInfo::exists(g) ? QFileInfo(g).absoluteFilePath() : QString();
 #elif defined(Q_OS_ANDROID)
     return QStringLiteral("qbwan");   // libqbwan.so among the APK's libraries; QLibrary finds it by its name
 #else

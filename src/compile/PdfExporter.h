@@ -29,6 +29,9 @@ struct PdfReport {
 };
 
 bool writePdf(const Manuscript &m, const QString &path, QString *error, PdfReport *report = nullptr);
+// Windows 0.104.0 (item 171): starts, once per session and in the background, the one-time start of the text path that made the
+// first PDF of a session stand still for a few seconds (the Compile window calls it when it opens). Elsewhere it does nothing.
+void warmUpPdf();
 
 // The same page maker for any paged device (File > Print Current Document
 // paints onto a printer): the pages of m.page, laid out as for a PDF file and

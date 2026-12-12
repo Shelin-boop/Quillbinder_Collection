@@ -234,10 +234,21 @@ static void uninstallTests(const QString &home)
     const QString settingsFile = settingslayer::programFile();
     const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
     writeFile(cache + QStringLiteral("/web pages/x/page.html"), "cache");
+#ifdef Q_OS_WIN
+    // Windows 0.104.0 (item 235): the program folder goes too, the program file last; a project inside it stays
+    const QString progDir = home + QStringLiteral("/Programs/Quillbinder");
+    writeFile(progDir + QStringLiteral("/quillbinder.exe"), "program");
+    writeFile(progDir + QStringLiteral("/Qt6Core.dll"), "qt");
+    writeFile(progDir + QStringLiteral("/plugins/qb-x.dll"), "plugin");
+    writeFile(progDir + QStringLiteral("/My Novel/My Novel.qbx"), "project");
+    qputenv("QB_TEST_UNINSTALL_PROGRAM_DIR", QDir::toNativeSeparators(progDir).toUtf8());
+    const QString appimage = progDir + QStringLiteral("/quillbinder.exe");
+#else
     const QString appimage = home + QStringLiteral("/Applications/Quillbinder-0.104.0-rc4-x86_64.AppImage");
     writeFile(appimage, "appimage");
     writeFile(appimage + QStringLiteral(".before-update"), "old");
     qputenv("QB_TEST_APPIMAGE", appimage.toUtf8());
+#endif
     const uninstall::Plan plan = uninstall::plan({data + QStringLiteral("/Welcome")});
     auto has = [](const QStringList &l, const QString &p) { return l.contains(QDir::cleanPath(p)); };
     check(has(plan.keep, data + QStringLiteral("/Backups")) && has(plan.keep, data + QStringLiteral("/Emergency"))
@@ -250,9 +261,31 @@ static void uninstallTests(const QString &home)
           plan.remove.join(QLatin1String("; ")));
     check(!settingsFile.isEmpty() && (has(plan.remove, settingsFile) || has(plan.remove, QFileInfo(settingsFile).absolutePath())),
           QStringLiteral("... the settings file (or the program's own folder of it)"), settingsFile);
+#ifdef Q_OS_WIN
+    check(!plan.remove.isEmpty() && plan.remove.last() == QDir::cleanPath(appimage) && plan.program == QDir::cleanPath(appimage)
+              && has(plan.remove, progDir + QStringLiteral("/Qt6Core.dll")) && has(plan.remove, progDir + QStringLiteral("/plugins"))
+              && has(plan.keep, progDir + QStringLiteral("/My Novel")) && uninstall::programFolder(plan) == QDir::cleanPath(progDir),
+          QStringLiteral("... and the program folder's files, the program last; a project inside the program folder stays"),
+          plan.remove.isEmpty() ? QString() : plan.remove.last());
+    {
+        // the helper that removes after the program's end: its script names the program folder's files, never the project
+        const QString script = home + QStringLiteral("/helper.ps1");
+        qputenv("QB_TEST_UNINSTALL_HELPER", QDir::toNativeSeparators(script).toUtf8());
+        QString why;
+        const bool started = uninstall::finishAfterExit(plan, &why);
+        qunsetenv("QB_TEST_UNINSTALL_HELPER");
+        QFile f(script);
+        const QString text = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        check(started && text.contains(QDir::toNativeSeparators(progDir + QStringLiteral("/Qt6Core.dll")))
+                  && text.contains(QDir::toNativeSeparators(appimage)) && !text.contains(QStringLiteral("My Novel"))
+                  && text.contains(QStringLiteral("Get-Process")),
+              QStringLiteral("... the helper waits for the folder's programs and removes the rest, not the project"), why + text.left(300));
+    }
+#else
     check(!plan.remove.isEmpty() && plan.remove.last() == QDir::cleanPath(appimage) && plan.program == QDir::cleanPath(appimage)
               && has(plan.remove, appimage + QStringLiteral(".before-update")),
           QStringLiteral("... and the AppImage last, with the copy an update left"), plan.remove.isEmpty() ? QString() : plan.remove.last());
+#endif
     bool outside = false;
     for (const QString &p : plan.remove)
         outside |= !p.startsWith(home);
@@ -289,6 +322,11 @@ static void uninstallTests(const QString &home)
               && QFileInfo::exists(data + QStringLiteral("/ScrivenerProjects/Old.qbx/project.xml"))
               && QFileInfo::exists(data + QStringLiteral("/Welcome/Welcome.qbx/project.xml")) && QFileInfo::exists(project),
           QStringLiteral("... the backups, the emergency copies, the Scrivener working copies, the welcome project and the projects stay"));
+#ifdef Q_OS_WIN
+    check(QFileInfo::exists(progDir + QStringLiteral("/My Novel/My Novel.qbx")) && !QFileInfo::exists(progDir + QStringLiteral("/plugins")),
+          QStringLiteral("... and the project inside the program folder"));
+    qunsetenv("QB_TEST_UNINSTALL_PROGRAM_DIR");
+#endif
     qunsetenv("QB_TEST_APPIMAGE");
 }
 

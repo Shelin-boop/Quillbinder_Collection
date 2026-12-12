@@ -122,6 +122,7 @@ CompileDialog::CompileDialog(Project *p, QWidget *parent) : QDialog(parent), m_p
     setWindowTitle(tr("Compile Overview"));
     resize(1180, 700);
     m_settings = p->compile;
+    compile::warmUpPdf();   // (Windows 0.104.0, item 171: the first PDF's pause, taken while the writer chooses; elsewhere nothing)
 
     auto *lay = new QVBoxLayout(this);
     // "Compile For" in the middle at the top, as in Scrivener; the summary on the right

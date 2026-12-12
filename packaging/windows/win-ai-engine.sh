@@ -44,7 +44,7 @@ if [ "$VULKAN" = OFF ] && [ "${QB_REQUIRE_VULKAN:-0}" = 1 ]; then
     exit 1
 fi
 SDK=$( [ "$VULKAN" = ON ] && basename "$(cygpath -u "$VULKAN_SDK")" || echo none)
-STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT; sonic $SONIC_COMMIT; windows msvc; vulkan sdk $SDK"
+STAMP="ggml $GGML_TAG $GGML_COMMIT; whisper.cpp $WHISPER_TAG $WHISPER_COMMIT; qwentts.cpp $QWENTTS_COMMIT threads-env; sonic $SONIC_COMMIT; windows msvc; vulkan sdk $SDK"
 WORK=$(mktemp -d)
 M() { cygpath -m "$1"; }
 clone() {  # <dir> <url> <tag> <commit>
@@ -84,10 +84,15 @@ cmake --build "$(M "$WORK/b-whisper")"
 cmake --install "$(M "$WORK/b-whisper")"
 find "$WORK/b-whisper" -name 'whisper.dll' -exec cp -f {} "$PREFIX/bin/" \;
 echo "win-ai-engine: whisper.cpp built"
-# qwentts.cpp with the project's own build file (tools/ai-engine/qwentts, as on Linux)
+# qwentts.cpp with the project's own build file (tools/ai-engine/qwentts, as on Linux), and (Windows 0.104.0, item 220) the one change
+# to its source that tools/get-ai-engine.sh makes: the processor threads from the environment value QWENTTS_N_THREADS when it holds a
+# number above 0 (libqbai sets it from the program's setting before each load), else half the cores as before; a line end with CR
+# is kept as it was
+sed -i 's|^    int n = (int) std::thread::hardware_concurrency() / 2;\(\r\?\)$|    const char *qbThreads = std::getenv("QWENTTS_N_THREADS"); int n = (qbThreads \&\& std::atoi(qbThreads) > 0) ? std::atoi(qbThreads) : (int) std::thread::hardware_concurrency() / 2;\1|' "$WORK/qwentts.cpp/src/backend.h"
+grep -q 'getenv("QWENTTS_N_THREADS")' "$WORK/qwentts.cpp/src/backend.h" || { echo "win-ai-engine: qwentts.cpp's backend.h has no thread line to change" >&2; exit 1; }
 cmake -S "$(M "$ROOT/tools/ai-engine/qwentts")" -B "$(M "$WORK/b-qwentts")" "${COMMON[@]}" -DQWENTTS_SRC="$(M "$WORK/qwentts.cpp")" \
     -DQWENTTS_COMMIT="${QWENTTS_COMMIT:0:7}" -DQWENTTS_DATE=pinned -DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=ON \
-    -DCMAKE_CXX_FLAGS="-DWIN32 -D_WINDOWS -EHsc -utf-8 -bigobj -D_USE_MATH_DEFINES -DNOMINMAX"   # ("-" forms: Git Bash turns "/D..." into a path)
+    -DCMAKE_CXX_FLAGS="-DWIN32 -D_WINDOWS -EHsc -utf-8 -bigobj -D_USE_MATH_DEFINES -DNOMINMAX -D_CRT_SECURE_NO_WARNINGS -FIcstdlib"   # ("-" forms: Git Bash turns "/D..." into a path)
 cmake --build "$(M "$WORK/b-qwentts")"
 cmake --install "$(M "$WORK/b-qwentts")"
 find "$WORK/b-qwentts" -name 'qwentts.dll' -exec cp -f {} "$PREFIX/bin/" \;

@@ -86,7 +86,9 @@ SUITES="qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests 
 # mklink: a symbolic link to a folder, or a junction, which Live Sync refuses as well).
 # 1.0 (card L): lsx (Live Sync between two machines) is not run here: two Windows processes add nothing to ls5 and ls10, and
 # on GitHub a Windows machine reaches no machine of another system (Windows to Linux and Android is the writer's check).
-EXPLORE=""
+# Windows 0.104.0: the suites of Linux 0.102.0 to 0.104.0 (v0102a, v0103a, v0104a), tried here once ("explore": reported, not
+# counted); those that pass move up to SUITES in the same phase
+EXPLORE="qb_v0102a_tests qb_v0103a_tests qb_v0104a_tests"
 # D2 (Windows 0.91.3): QB_WIN_SUITES (packaging/windows/win-ci.sh, from "[suites: ...]" in a commit message) runs only
 # the suites it names, as the runner prints them (qb_tests, ui, v0913 ...); a name of no suite fails the run
 if [ -n "${QB_WIN_SUITES:-}" ]; then

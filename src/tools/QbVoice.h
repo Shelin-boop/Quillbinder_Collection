@@ -27,6 +27,7 @@ extern "C" {
 #define QBVOICE_LIBRARY_LINUX_AVX2 "libqbvoice-avx2.so.1"
 #define QBVOICE_LIBRARY_ANDROID "libqbvoice.so"
 #define QBVOICE_LIBRARY_WINDOWS "qbvoice.dll"
+#define QBVOICE_LIBRARY_WINDOWS_AVX2 "qbvoice-avx2.dll"
 
 enum qbvoice_status {
     QBVOICE_OK = 0,

@@ -23574,6 +23574,14 @@ Strg+Klick zum Öffnen</translation>
         <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
         <translation>Ihre Schlüssel wurden in %1 gespeichert. Bewahren Sie diesen Ordner sicher auf.</translation>
     </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in Windows&apos; Credential Manager, the crash reports, the Start menu entry, the desktop shortcut, the file types and the invitation links it registered, and last the program folder with the program itself.</source>
+        <translation>Dadurch werden %1 und alles entfernt, was es auf diesem Computer angelegt hat: seine Einstellungen und Profile, Ihre eigenen Designs, Layouts und Vorlagen, die Erweiterungen und eingebauten Teile, die KI-Modelle und -Engines, die Wörterbücher, die Handschriftdaten, die Daten von Live Sync und seine Geheimnisse in der Windows-Anmeldeinformationsverwaltung, die Absturzberichte, der Eintrag im Startmenü, die Desktopverknüpfung, die von ihm registrierten Dateitypen und Einladungslinks und zuletzt der Programmordner mit dem Programm selbst.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program folder:&lt;/b&gt; %1. What is still in use goes a few seconds after the program has ended; the places above that stay remain in it.</source>
+        <translation>&lt;b&gt;Der Programmordner:&lt;/b&gt; %1. Was noch in Gebrauch ist, wird einige Sekunden nach dem Beenden des Programms entfernt; die oben genannten Orte, die erhalten bleiben, bleiben darin.</translation>
+    </message>
 </context>
 <context>
     <name>qb::UpdateChecker</name>

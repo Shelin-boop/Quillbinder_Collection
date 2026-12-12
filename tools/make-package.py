@@ -225,6 +225,15 @@ def cmd_core(a):
         e3, d3 = file_entry(pkg, "builtin-addons/" + os.path.basename(pkg))
         files.append(e3)
         payload.append((e3["path"], d3))
+    # Windows 0.104.0 (item 174): libraries beside the program, <file>=<place in the payload> (qbwan.dll and its crates' licenses):
+    # an installed update runs from its own folder, and the program loads them from beside itself
+    for spec in sorted(a.file or []):
+        src, sep, rel = spec.partition("=")
+        if not sep or not rel or rel.startswith(("/", "..")) or "\\" in rel:
+            sys.exit("make-package: --file wants <file>=<relative place>, not %s" % spec)
+        e4, d4 = file_entry(src, rel, executable=rel.lower().endswith((".dll", ".so")))
+        files.append(e4)
+        payload.append((e4["path"], d4))
     manifest = {"format": 1, "id": "core", "name": a.name, "version": a.version, "kind": "core",
                 "runtime": a.runtime, "binary": os.path.basename(a.binary),
                 "description": a.description, "whatsNew": a.whats_new or [], "files": files}
@@ -341,6 +350,7 @@ s.add_argument("--binary", required=True); s.add_argument("--version", required=
 s.add_argument("--runtime", required=True); s.add_argument("--plugins")
 s.add_argument("--name", default="Program update"); s.add_argument("--description", default="")
 s.add_argument("--whats-new", action="append"); s.add_argument("--builtin", action="append", help="a package of a part of the program (repeatable)")
+s.add_argument("--file", action="append", help="<file>=<place in the payload>: a file beside the program (repeatable)")
 s.add_argument("out"); s.set_defaults(fn=cmd_core)
 s = sub.add_parser("bundle")
 s.add_argument("--id", required=True); s.add_argument("--name", required=True)

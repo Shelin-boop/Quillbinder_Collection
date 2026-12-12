@@ -2,6 +2,30 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Windows 0.104.0: pulled to Linux 0.104.0 rc4
+
+- **libqbvoice** (Read Aloud's small voices): `tools/build-qbvoice.sh windows` builds `qbvoice.dll` (x86-64-v2) and
+  `qbvoice-avx2.dll` (x86-64-v3) with MSVC's linker, as `build-qbwan.sh windows` does (the same three Git Bash points below);
+  the processor level goes into `CARGO_ENCODED_RUSTFLAGS` with the `-L native=` folders, since cargo's encoded flags win over
+  `RUSTFLAGS`. The program takes the AVX2 build where `__cpuid` shows x86-64-v3 and the system saves the AVX registers
+  (`core/VoiceEngine.cpp`). `win-addons.sh` packs both as `voice-engine-windows.qbpkg`; Kokoro (`engines/kokoro`) is built
+  for Android only.
+- **AI Engine 1.3**: `win-ai-engine.sh` makes `get-ai-engine.sh`'s one change to qwentts.cpp (`QWENTTS_N_THREADS`); a line end
+  with CR is kept. **RNP**: `win-crypto.sh` applies `tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch` with LF line ends
+  and no conversion by git.
+- **The program update carries `qbwan.dll`** (`make-package.py core --file`): an installed update runs from
+  `data\core\<version>`, and `core/WanEngine.cpp` loads the library from beside the running program, else from the program folder.
+- **Help > Uninstall**: the program folder is planned too (`core/Uninstall.cpp`: only a folder that holds `quillbinder.exe` and is
+  no drive's top or one of the user's own folders); projects in it (a `.qbx` or `.scrivx` file, a `.scriv` folder, one or two
+  levels down) stay. What the running program holds is removed by a hidden PowerShell started detached in the temporary folder
+  (`-EncodedCommand`, so no execution policy applies): it waits until no process of the program folder runs, then removes the
+  rest and the empty folders. The Start menu entry, the desktop shortcut, the file types and the `quillbinder:` link go first.
+  `QB_TEST_UNINSTALL_PROGRAM_DIR` and `QB_TEST_UNINSTALL_HELPER` (the script into a file) are the suite's switches (v0104a).
+- **The first PDF's pause** (item 171): the Compile window starts `compile::warmUpPdf()`, a tiny PDF in memory at 1200 dpi on a
+  worker of Qt's pool, once per session. Whether it takes the whole pause is measured by C-11 (the largest gap of the PDF).
+- **The release follows `APP_VERSION_LABEL_WINDOWS`** (item 175): the tag, `QB_WIN_NAME`, the update file's label and its check;
+  an empty label gives names without one.
+
 ## Rust under Git Bash (1.0, card N2: libqbwan)
 
 - `tools/build-qbwan.sh windows` runs cargo inside `win-ci.sh` (Git Bash, after vcvars64.bat in cmd). Three things met there:
