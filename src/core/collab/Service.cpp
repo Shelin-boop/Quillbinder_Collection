@@ -1578,6 +1578,18 @@ void Service::wireClient(Proj *p)
         scheduleState(uuid);
         emit projectChanged(uuid);
     });
+    if (c->isLoopback()) {
+        // 0.105.0 (item 250, Co-Op): the host's own windows get a guest's live stream through the loopback session, as a guest's
+        // windows get it through theirs (found by the system test S-F09: Desk, the host, saw Laptop's words only with the save)
+        c->setExtensionHandler([this, uuid](const QJsonObject &m) {
+            if (m.value(QStringLiteral("t")).toString() != QLatin1String(proto::T::LIVE))
+                return false;
+            coop::Message live;
+            if (coop::read(m, &live))
+                tellWindows(uuid, local::msg(local::LIVE, {{"uuid", uuid}, {"live", coop::write(live)}}));
+            return true;
+        });
+    }
     if (!c->isLoopback()) {
         c->setHostOlderHandler([this, uuid](qint64 head) {
             Proj *q = m_projects.value(uuid);
