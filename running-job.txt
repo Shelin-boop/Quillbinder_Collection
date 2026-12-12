@@ -1,8 +1,8 @@
-state: free
-system:
-job:
-branch:
-chat:
-started:
+state: running
+system: Linux
+job: L5 the Linux run 0.105.0 rc5
+branch: linux/0.105.0
+chat: 2026-12-12 14:13
+started: 2026-12-12 14:15
 paused:
-note: last job: W4 the Windows phase (Windows 0.104.0 experimental), released 2026-12-12 12:48 from main 53ac63e; freed 2026-12-12 13:10
+note: the fixes 246, 247 (Linux), 244, 248 and the new functions 249 to 251; the new test method
