@@ -137,6 +137,18 @@ QB_QBWAN_TESTRELAY=1 bash tools/build-qbwan.sh windows build/qbwan > "$OUT/qbwan
 rc=$?
 say "qbwan: rc=$rc, $(grep -E '^(library|licenses|version):' "$OUT/qbwan.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
 [ $rc -eq 0 ] || { tail -30 "$OUT/qbwan.log" | sed 's/^/  qbwan: /' >> "$SUM"; MISSING_PACKS="$MISSING_PACKS qbwan"; }
+# ---- Windows 0.104.0 (item 199): libqbvoice, the engine of Read Aloud's small voices (engines/qbvoice, Rust over ptts;
+# tools/build-qbvoice.sh with MSVC's linker), twice: qbvoice.dll (SSE4.2) and qbvoice-avx2.dll (AVX2); the workflows keep its
+# crates and compiled files in a cache under the hash of Cargo.lock. packaging/windows/win-addons.sh packs it as "voice-engine"
+# (QB_QBVOICE_DIR); the real-model checks take it from build/qbvoice.
+bash tools/build-qbvoice.sh windows build/qbvoice > "$OUT/qbvoice.log" 2>&1
+rc=$?
+say "qbvoice: rc=$rc, $(grep -E '^(library|licenses|version):' "$OUT/qbvoice.log" | sed 's|^library: .*/|library: |' | tr '\n' ' ')($(mins))"
+if [ $rc -eq 0 ]; then
+  export QB_QBVOICE_DIR="$(cygpath -m "$PWD/build/qbvoice")"
+else
+  tail -30 "$OUT/qbvoice.log" | sed 's/^/  qbvoice: /' >> "$SUM"; MISSING_PACKS="$MISSING_PACKS qbvoice"
+fi
 # ---- configure
 # (Windows 0.100.0) the compiler cache only where the workflow set it up (the release workflow uses none)
 LAUNCHER=""
@@ -200,7 +212,7 @@ if [ "$STAGE" != release ] && [ $rc -eq 0 ]; then
       for f in build/addons-win/*.qbpkg; do
         [ -f "$f" ] || continue
         n=$(basename "$f"); n=${n%-windows.qbpkg}; n=${n%.qbpkg}
-        case "$n" in ai-engine|kokoro-engine|handwriting-engine) continue ;; esac
+        case "$n" in ai-engine|voice-engine|handwriting-engine) continue ;; esac
         cp "$f" "build/addons-dist/$n.qbpkg"
       done
       rm -rf build/addons-win
@@ -342,10 +354,19 @@ say "zip with the parts: $(du -k "$ZIP" | cut -f1) KiB"
 # ---- a program update package of this build (W2; Windows 0.100.0: with the program's parts)
 # (0.91.3: the Windows id only; since Android A0 a second indented APP_RUNTIME line, Android's, follows it)
 runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | head -1)
+# (Windows 0.104.0, item 174) the WAN library and its crates' licenses beside the program in the update too: an installed update
+# runs from data\core\<version>, and core/WanEngine.cpp loads qbwan.dll from beside the running program
+CORE_FILES=()
+if [ -f "$DIST/qbwan.dll" ]; then
+  CORE_FILES+=(--file "$(cygpath -w "$PWD/$DIST/qbwan.dll")=qbwan.dll")
+  [ -f "$DIST/licenses/THIRD-PARTY-qbwan.txt" ] && CORE_FILES+=(--file "$(cygpath -w "$PWD/$DIST/licenses/THIRD-PARTY-qbwan.txt")=licenses/THIRD-PARTY-qbwan.txt")
+else
+  MISSING_PACKS="$MISSING_PACKS qbwan-in-update"
+fi
 "$PY" tools/make-package.py core --binary "$(cygpath -w "$PWD/build/quillbinder.exe")" --version "$ver" \
   --runtime "$runtime" --name "Quillbinder program update (Windows)" --description "Program update to version $ver." \
-  --plugins "$(cygpath -w "$PWD/$DIST/plugins")" "${BUILTIN_ARGS[@]}" "$(cygpath -w "$OUT/core.qbpkg")" > "$OUT/core-package.log" 2>&1
-say "program update: runtime $runtime, $(du -k "$OUT/core.qbpkg" 2>/dev/null | cut -f1) KiB"
+  --plugins "$(cygpath -w "$PWD/$DIST/plugins")" "${BUILTIN_ARGS[@]}" "${CORE_FILES[@]}" "$(cygpath -w "$OUT/core.qbpkg")" > "$OUT/core-package.log" 2>&1
+say "program update: runtime $runtime, $(du -k "$OUT/core.qbpkg" 2>/dev/null | cut -f1) KiB, qbwan.dll in it: $("$PY" -I -c 'import sys, zipfile; print(sum(n.endswith("qbwan.dll") for n in zipfile.ZipFile(sys.argv[1]).namelist()))' "$(cygpath -w "$OUT/core.qbpkg")" 2>/dev/null)"
 # the add-ons that stay files of their own: everything but the parts and the media-all-formats package
 others() { for p in "$OUT"/addons/*.qbpkg; do case "$p" in *media-all-formats*) continue ;; esac; is_part "$p" || echo "$p"; done; }
 # the full version's extra add-ons (as the full AppImage): the extra formats and the engines, no dictionaries, no

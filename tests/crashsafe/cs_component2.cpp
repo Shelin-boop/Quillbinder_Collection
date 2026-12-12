@@ -43,6 +43,7 @@
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QThreadPool>
 
 #include <random>
 
@@ -122,6 +123,18 @@ void caseC11()
         check(p != nullptr, QStringLiteral("%1 opens").arg(fx), openErr);
         if (!p)
             continue;
+        // Windows 0.104.0 (item 171): the Compile window starts the PDF's one-time preparation when it opens, while the writer
+        // chooses, with the project's fonts (the editor's, the one set above the section layouts, the formats' standard); here
+        // it is started and waited for as a writer's choice would take that long (once per session: the second project's call
+        // does nothing; elsewhere than on Windows it does nothing)
+        {
+            QElapsedTimer wt;
+            wt.start();
+            qb::compile::warmUpPdf({display::resolvedFontFamily(p->formatting), p->compile.fontOverride, QStringLiteral("Times New Roman")});
+            QThreadPool::globalInstance()->waitForDone(30000);
+            fact(QStringLiteral("C-11 %1: the PDF's preparation in the background, as the Compile window starts it (ms; fonts)").arg(fx),
+                 QStringLiteral("%1; %2").arg(wt.elapsed()).arg(display::resolvedFontFamily(p->formatting)));
+        }
         // 0.64.1: the compile reports progress; the largest gap between two reports is the longest time
         // the program's window would not be drawn (the compile window lets events through at each report)
         QElapsedTimer pt;
@@ -159,9 +172,18 @@ void caseC11()
         QString err;
         t.restart();
         const qint64 pdfAt = pt.elapsed();
-        PdfExporter pdf;
-        const bool okPdf = pdf.exportManuscript(m, ctx().dir + QStringLiteral("/c11-") + fx + QStringLiteral(".pdf"), &err);
+        // (what PdfExporter does, with the report: Windows 0.104.0, item 171: where the PDF's time went)
+        qb::compile::PdfReport rep;
+        const bool okPdf = qb::compile::writePdf(m, ctx().dir + QStringLiteral("/c11-") + fx + QStringLiteral(".pdf"), &err, &rep);
         const qint64 pdfMs = t.elapsed();
+        {
+            QStringList steps;
+            for (const auto &st : std::as_const(rep.steps))
+                steps << QStringLiteral("%1 %2").arg(st.first).arg(st.second);
+            fact(QStringLiteral("C-11 %1: the PDF's steps (ms from its start)").arg(fx), steps.join(QStringLiteral("; ")));
+            fact(QStringLiteral("C-11 %1: the slowest paragraph of the PDF (number of %2; ms)").arg(fx).arg(m.paragraphs.size()),
+                 QStringLiteral("%1; %2").arg(rep.slowestParagraph).arg(rep.slowestParagraphMs));
+        }
         t.restart();
         DocxExporter docx;
         const bool okDocx = docx.exportManuscript(m, ctx().dir + QStringLiteral("/c11-") + fx + QStringLiteral(".docx"), &err);

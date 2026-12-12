@@ -2,6 +2,47 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## Windows 0.104.0: pulled to Linux 0.104.0 rc4
+
+- **libqbvoice** (Read Aloud's small voices): `tools/build-qbvoice.sh windows` builds `qbvoice.dll` (x86-64-v2) and
+  `qbvoice-avx2.dll` (x86-64-v3) with MSVC's linker, as `build-qbwan.sh windows` does (the same three Git Bash points below);
+  the processor level goes into `CARGO_ENCODED_RUSTFLAGS` with the `-L native=` folders, since cargo's encoded flags win over
+  `RUSTFLAGS`. The program takes the AVX2 build where `__cpuid` shows x86-64-v3 and the system saves the AVX registers
+  (`core/VoiceEngine.cpp`). `win-addons.sh` packs both as `voice-engine-windows.qbpkg`; Kokoro (`engines/kokoro`) is built
+  for Android only.
+- **AI Engine 1.3**: `win-ai-engine.sh` makes `get-ai-engine.sh`'s one change to qwentts.cpp (`QWENTTS_N_THREADS`); a line end
+  with CR is kept. **RNP**: `win-crypto.sh` applies `tools/crypto-patches/rnp-0.18.1-cve-2026-144690.patch` with LF line ends
+  and no conversion by git.
+- **The program update carries `qbwan.dll`** (`make-package.py core --file`): an installed update runs from
+  `data\core\<version>`, and `core/WanEngine.cpp` loads the library from beside the running program, else from the program folder.
+- **Help > Uninstall**: the program folder is planned too (`core/Uninstall.cpp`: only a folder that holds `quillbinder.exe` and is
+  no drive's top or one of the user's own folders); projects in it (a `.qbx` or `.scrivx` file, a `.scriv` folder, one or two
+  levels down) stay. What the running program holds is removed by a hidden PowerShell started detached in the temporary folder
+  (`-EncodedCommand`, so no execution policy applies): it waits until no process of the program folder runs, then removes the
+  rest and the empty folders. The Start menu entry, the desktop shortcut, the file types and the `quillbinder:` link go first.
+  `QB_TEST_UNINSTALL_PROGRAM_DIR` and `QB_TEST_UNINSTALL_HELPER` (the script into a file) are the suite's switches (v0104a).
+- **The first PDF's pause** (item 171): the Compile window starts `compile::warmUpPdf()`, a tiny PDF in memory at 1200 dpi on a
+  worker of Qt's pool, once per session. The first try (Times New Roman only) took 185 ms and left C-11's gap at 3025 ms (from 55
+  ms before the PDF to 2970 ms into it; Georgia was the manuscript's font). The second try takes the project's fonts (the
+  editor's, the one set above the section layouts, Times New Roman), regular, bold and italic, with the characters the page
+  maker adds. `PdfReport::steps` and the slowest paragraph tell where a PDF's time went (C-11's facts "the PDF's steps"): if
+  the pause stays, they show whether it is the writer, the builder, one paragraph, the layout or the painting, and the
+  warm-up's own time (C-11's fact) whether it is the font (a long warm-up) or the window's thread (a short one).
+  **Result** (win-st/0.104.0-b, 2026-12-12): the second warm-up took 2617 ms on the worker (the first 185 ms) and the first
+  PDF's largest gap fell to 226 ms (PDF 4876 ms, before 7837 ms); its steps: every paragraph made at 2800 ms with the
+  slowest paragraph 8 ms, so no single step stands still. The fonts given were Times New Roman alone (the fixture's editor
+  font; the manuscript's Georgia came from the format), so the one-time cost is not Georgia's: most likely the bold and
+  italic faces or the added characters (line break, tab, bullet) and the font fallback they start (a guess: not measured
+  apart). It is paid once per process, on any thread.
+- **The system test's round 3** (2026-12-12): S-T04 read the Word and e-book files with `unzip`, which the Windows runners do
+  not have (now the program's `ZipReader` everywhere); `chooseMenu` opens a menu once more when a click on the menu bar was
+  lost (S-B05; a note says so); U-29 makes a fresh Welcome project when one is there (on Windows the cases of one machine share
+  Documents: an earlier case's copy in the light theme kept its light look). S-G04 and S-J08 checked the bottom line and Read
+  Aloud's waiting note as before 0.103.1 (items 225 and 227; Linux RC4's system test failed them too). S-E04's record of the
+  formats counts no superscript on a space, as no bold (the Markdown form keeps markers off white space; v0104a checks it).
+- **The release follows `APP_VERSION_LABEL_WINDOWS`** (item 175): the tag, `QB_WIN_NAME`, the update file's label and its check;
+  an empty label gives names without one.
+
 ## Rust under Git Bash (1.0, card N2: libqbwan)
 
 - `tools/build-qbwan.sh windows` runs cargo inside `win-ci.sh` (Git Bash, after vcvars64.bat in cmd). Three things met there:

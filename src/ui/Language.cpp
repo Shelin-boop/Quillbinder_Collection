@@ -198,6 +198,16 @@ void applyNumbers(bool groupDigits)
     // 0.90.1 had en_US for English, which turned "as in the system settings" into inches and US Letter on a German
     // desktop (m6, v0212 on GitHub's machine)
     QLocale loc = localeFor(activeCode());
+    // 0.104.0 (item 237): the English program on a system of another language (a German desktop: 44.825) writes its numbers the
+    // English way, as UR-18 settled (44,825; the decimal mark goes with it, 1.5, so that the two never look alike): British English
+    // where the system measures in metres, American English where it does not, so that units and the paper of new projects still
+    // follow the system. A system in English, or "C" (test machines), keeps its own as before.
+    if (indexOf(activeCode()) <= 0) {   // (English, as localeFor() reads it)
+        const QLocale sys = QLocale::system();
+        if (sys.language() != QLocale::English && sys.language() != QLocale::C)
+            loc = sys.measurementSystem() == QLocale::MetricSystem ? QLocale(QLocale::English, QLocale::UnitedKingdom)
+                                                                    : QLocale(QLocale::English, QLocale::UnitedStates);
+    }
     loc.setNumberOptions(groupDigits ? QLocale::DefaultNumberOptions : QLocale::OmitGroupSeparator);
     QLocale::setDefault(loc);
 }

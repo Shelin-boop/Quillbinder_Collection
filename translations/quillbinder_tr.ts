@@ -23455,6 +23455,14 @@ Açmak için Ctrl+tıklayın</translation>
         <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
         <translation>Anahtarlarınız %1 içine kaydedildi. Bu klasörü güvenli bir yerde saklayın.</translation>
     </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in Windows&apos; Credential Manager, the crash reports, the Start menu entry, the desktop shortcut, the file types and the invitation links it registered, and last the program folder with the program itself.</source>
+        <translation>Bu işlem %1 programını ve onun bu bilgisayara koyduğu her şeyi kaldırır: ayarlarını ve profillerini, kendi temalarınızı, düzenlerinizi ve şablonlarınızı, eklentileri ve yerleşik parçaları, yapay zekâ modellerini ve motorlarını, sözlükleri, el yazısı verilerini, Live Sync&apos;in verilerini ve Windows Kimlik Bilgileri Yöneticisi&apos;ndeki gizli anahtarlarını, çökme raporlarını, Başlat menüsündeki girdiyi, masaüstü kısayolunu, kaydettiği dosya türlerini ve davet bağlantılarını, en son olarak da program klasörünü programın kendisiyle birlikte.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program folder:&lt;/b&gt; %1. What is still in use goes a few seconds after the program has ended; the places above that stay remain in it.</source>
+        <translation>&lt;b&gt;Program klasörü:&lt;/b&gt; %1. Hâlâ kullanımda olan her şey program sona erdikten birkaç saniye sonra kaldırılır; yukarıda kalacağı belirtilen yerler içinde kalır.</translation>
+    </message>
 </context>
 <context>
     <name>qb::UpdateChecker</name>

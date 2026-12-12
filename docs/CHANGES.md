@@ -1383,6 +1383,33 @@ and need 0.93.0 (the check for updates and **File > Install Update or Add-on** t
   they cannot say "alpha" again; `docs/design-decisions.md` gives the reasons behind choices that can look like faults
   (README, SECURITY.md and the manual's introduction link to it).
 
+## Windows 0.104.0 experimental
+
+The functions of 0.102.0 to 0.104.0 for Windows (Windows goes from 0.101.0 to 0.104.0). Everything in 0.102.0 rc2, 0.103.0 rc2,
+0.103.1 rc3 and 0.104.0 rc4 above is in it: Read Aloud by hardware, the Save buttons, the new bottom line and bars, the new
+Welcome project, Live Sync's places and the official connecting server with its Legal Notice, the PIN, the battery warning and
+Energy-Saving Mode, Help > Uninstall. What is Windows' own:
+
+- **Read Aloud's small voices on Windows**: Pocket TTS and Phonon read on the processor alone, with the package
+  `voice-engine-windows.qbpkg` (the same engine built twice; processors with AVX2 get the faster one). Kokoro and its package
+  are gone, as on Linux since 0.102.0. The AI Engine package follows the program's thread setting for Qwen3-TTS too.
+- **A security update for the encryption**: RNP has the fix of CVE-2026-144690 on Windows as well.
+- **Help > Uninstall** also takes away the Start menu entry, the desktop shortcut, the file types and the invitation links it
+  registered, and the program folder a few seconds after the program has ended; projects, backups and emergency copies in it
+  stay, and so does the folder around them.
+- **Live Sync over the internet after an update**: the program update now carries the WAN library (`qbwan.dll`); before, an
+  updated program could not start sync over the internet until a new setup brought it. An update made earlier takes the one
+  in the program folder.
+- **The first PDF of a session** no longer stands still for a few seconds on Windows: its one-time preparation (about 2.6 s on
+  GitHub's machines) runs in the background while the Compile window is open. Measured on the large test project: the longest
+  pause of the first PDF 0.23 s (before 3.0 s).
+- **Numbers in the English program**: on a system of another language (a German desktop) the English program writes its
+  numbers the English way (44,825 and 1.5), as it does on an English system; units and paper still follow the system. (Shared
+  code: Linux and Android get it with their next release.)
+
+For developers: the release's tag, file names and update file follow `APP_VERSION_LABEL_WINDOWS` (1.0.0 needs no change
+there); `tools/build-qbvoice.sh windows`; the Windows suites try the suites of 0.102.0 to 0.104.0.
+
 ## Android 0.100.0 experimental (2026-12-05)
 
 The functions of 0.99.0 and 0.100.0 for Android tablets (Android goes from 0.95.0 to 0.100.0; a new APK, as always,

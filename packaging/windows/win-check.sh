@@ -56,13 +56,19 @@ upd="$OUT/c-update"
 rm -rf "$upd" && mkdir -p "$upd"
 newer="${ver%.*}.$(( ${ver##*.} + 1 ))"
 cp "$EXE" "$upd/quillbinder.exe"
+# (Windows 0.104.0, item 174) with the WAN library beside the program, as win-ci.sh makes the program update
+WAN=()
+[ -f "$DIST/qbwan.dll" ] && WAN=(--file "$(win "$DIST/qbwan.dll")=qbwan.dll")
 "$PY" "$ROOT/tools/make-package.py" core --binary "$(win "$upd/quillbinder.exe")" --version "$newer" --runtime "$runtime" \
-    --name "Check update" "$(win "$upd/check-update.qbpkg")" > /dev/null
+    --name "Check update" "${WAN[@]}" "$(win "$upd/check-update.qbpkg")" > /dev/null
 run 180 "$OUT/c-install.txt" --install "$(win "$upd/check-update.qbpkg")" --allow-unsigned
 rc=$?
 if [ $rc -eq 0 ] && grep -q "Program version $newer installed" "$OUT/c-install.txt"; then pass update-install
 else fail update-install "rc=$rc $(tr '\r\n' '  ' < "$OUT/c-install.txt" | head -c 400)"; fi
 [ -f "$DATA/core/$newer/qt.conf" ] && pass update-qtconf || fail update-qtconf "no qt.conf beside the update"
+if [ ${#WAN[@]} -gt 0 ]; then
+    [ -f "$DATA/core/$newer/qbwan.dll" ] && pass update-qbwan || fail update-qbwan "no qbwan.dll beside the installed update (item 174)"
+fi
 ( cd "$DIST" && QB_DEBUG_ENV=1 timeout 120 "$EXE" --versions > "$OUT/c-versions.txt" 2>&1 )
 rc=$?
 tr -d '\r' < "$OUT/c-versions.txt" > "$OUT/c-versions.clean"

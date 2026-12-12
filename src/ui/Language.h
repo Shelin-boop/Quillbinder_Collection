@@ -38,7 +38,8 @@ QString englishPlural(const QString &source, int n);
 // Installs the translator of the configured language (call once, right after the QApplication is made).
 void install();
 // 0.90.1 (the usability review of 0.90.0, UR-18): large numbers with their digits grouped as the locale writes them
-// (the German program: 44.825; else the system's setting, 44,825 under English or "C", 44.825 on a German desktop),
+// (the German program: 44.825; another language its own; the English program 44,825, also on a German desktop since 0.104.0,
+// item 237, where it writes all its numbers the English way: British English where the system is metric, else American),
 // unless the writer turned that off (File > Options > General > Startup, app/groupDigits). Sets Qt's default locale
 // (the system's, or German for the German program, as before) with only its number options changed: every count of
 // the program goes through it. Before, a "C" setting (test machines) wrote 44825.

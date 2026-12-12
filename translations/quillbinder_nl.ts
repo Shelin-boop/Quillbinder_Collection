@@ -23574,6 +23574,14 @@ Ctrl+klik om te openen</translation>
         <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
         <translation>Je sleutels zijn opgeslagen in %1. Bewaar die map op een veilige plek.</translation>
     </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in Windows&apos; Credential Manager, the crash reports, the Start menu entry, the desktop shortcut, the file types and the invitation links it registered, and last the program folder with the program itself.</source>
+        <translation>Dit verwijdert %1 en alles wat het op deze computer heeft gezet: de instellingen en profielen, je eigen thema&apos;s, indelingen en sjablonen, de add-ons en ingebouwde onderdelen, de AI-modellen en -engines, de woordenboeken, de handschriftgegevens, de gegevens van Live Sync en de geheimen ervan in Windows Referentiebeheer, de crashrapporten, de vermelding in het Startmenu, de snelkoppeling op het bureaublad, de bestandstypen en uitnodigingslinks die het heeft geregistreerd, en als laatste de programmamap met het programma zelf.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program folder:&lt;/b&gt; %1. What is still in use goes a few seconds after the program has ended; the places above that stay remain in it.</source>
+        <translation>&lt;b&gt;De programmamap:&lt;/b&gt; %1. Wat nog in gebruik is, verdwijnt een paar seconden nadat het programma is beëindigd; de plaatsen hierboven die blijven, blijven erin staan.</translation>
+    </message>
 </context>
 <context>
     <name>qb::UpdateChecker</name>

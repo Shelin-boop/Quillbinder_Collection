@@ -234,6 +234,16 @@ jobs:
             engines/qbwan/target
           key: qbwan-windows-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
 
+      # Windows 0.104.0 (item 199): libqbvoice's crates, tools and compiled files (tools/build-qbvoice.sh windows, called by
+      # packaging/windows/win-ci.sh)
+      - name: Small voices engine cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            engines/qbvoice/target
+          key: qbvoice-windows-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
+
       - name: Build, pack, self-test
         id: build
         shell: cmd

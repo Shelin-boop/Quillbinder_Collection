@@ -1146,7 +1146,9 @@ while a model is loaded, once each time), the energy-saving mode (the processor 
 plugged in) through `QB_TEST_POWER` (233); Help > Uninstall's plan, its window and its run in the test's folders, the AppImage given by
 `QB_TEST_APPIMAGE` (235); the Legal Notice in English and German and its window, the official server's refusal (236, U2); the inspector's
 bottom row under Shelin's Dark Theme and no Zoom list (230, 231); the built-in profile's toolbars and a version-1 profile file (234); the
-service's start through the program file and the loader, which does not count it as a start of an update (232).
+service's start through the program file and the loader, which does not count it as a start of an update (232); a superscript space before a
+comment through the Markdown form (Windows 0.104.0, the system test's S-E04: the letters and the comment keep superscript, the space comes
+back plain by design).
 Elsewhere: `v0100j` (229, the closed project in the Options window), `v0990b` (220, the cores), `sync_server_tests.py` (236's server script).
 
 ## v0103a (0.103.0: the saved secrets' place, the wait for the key store, the options' window)

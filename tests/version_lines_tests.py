@@ -277,8 +277,8 @@ check("... and 1.0.0 is newer than 0.99.0 and 0.99.1 on every system, whatever t
 # ---- the Windows and Android release workflows: their own last number, a Linux release of the same first two numbers
 for name, label, var in (("release-windows.yml", "Windows", "APP_VERSION_WINDOWS"), ("release-android.yml", "Android", "APP_VERSION_ANDROID")):
     wf = read(".github/workflows/" + name)
-    # (Android 0.100.0, to-do item 127: Android's tag takes the label of CMakeLists.txt; Windows' share is still open)
-    tag = 'TAG="v$VERSION-android${LABEL:+-$LABEL}"' if label == "Android" else 'TAG="v$VERSION-%s-experimental"' % label.lower()
+    # (Android 0.100.0, to-do item 127: Android's tag takes the label of CMakeLists.txt; Windows' since its 0.104.0, item 175)
+    tag = 'TAG="v$VERSION-%s${LABEL:+-$LABEL}"' % label.lower()
     check("%s: the version comes from %s, the tag from it" % (name, var),
           ("VERSION=$(sed -n 's/^set(%s " % var) in wf and tag in wf)
     check("%s: a Linux release with the same first two numbers and its full version is enough (not the same last number)" % name,

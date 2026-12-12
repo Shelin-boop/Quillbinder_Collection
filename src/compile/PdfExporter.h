@@ -10,6 +10,7 @@
 #include <QMap>
 #include <QPair>
 #include <QString>
+#include <QStringList>
 
 class QPagedPaintDevice;
 
@@ -26,9 +27,18 @@ struct PdfReport {
     QList<Entry> outline; // the bookmarks (and the contents)
     int footnotes = 0;    // placed at page bottoms
     int links = 0;        // internal links (contents)
+    // Windows 0.104.0 (item 171): where the time of writePdf went, in ms from its start (the system test's C-11 tells them), and
+    // the paragraph whose making took longest (its number and ms)
+    QList<QPair<QString, qint64>> steps;
+    int slowestParagraph = -1;
+    qint64 slowestParagraphMs = 0;
 };
 
 bool writePdf(const Manuscript &m, const QString &path, QString *error, PdfReport *report = nullptr);
+// Windows 0.104.0 (item 171): starts, once per session and in the background, the one-time start of the text path that made the
+// first PDF of a session stand still for a few seconds (the Compile window calls it when it opens), with the fonts the manuscript
+// is likely to use (regular, bold and italic of each; Times New Roman when none is given). Elsewhere it does nothing.
+void warmUpPdf(const QStringList &families = QStringList());
 
 // The same page maker for any paged device (File > Print Current Document
 // paints onto a printer): the pages of m.page, laid out as for a PDF file and

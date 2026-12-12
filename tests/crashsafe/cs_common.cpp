@@ -1340,7 +1340,26 @@ bool chooseMenu(MainWindow *w, const QStringList &path)
     }
     QTest::mouseClick(mb, Qt::LeftButton, Qt::NoModifier, mb->actionGeometry(top).center());
     QMenu *m = top->menu();
-    if (!waitFor([m] { return m->isVisible(); }, 1500)) {
+    bool opened = waitFor([m] { return m->isVisible(); }, 1500);
+#ifdef Q_OS_WIN
+    // Windows 0.104.0 (S-B05: Documents did not open 2 times in 10): a click on the menu bar is lost now and then too, as one on
+    // an entry (below). Once more by a click, then the bar opens the menu itself (QMenuBar::setActiveAction, as the keyboard
+    // does); a note says so: the cases test the program, not the test library's mouse
+    if (!opened) {
+        closePopups();
+        QTest::mouseMove(mb, mb->actionGeometry(top).center());
+        QTest::mouseClick(mb, Qt::LeftButton, Qt::NoModifier, mb->actionGeometry(top).center());
+        opened = waitFor([m] { return m->isVisible(); }, 1500);
+        if (!opened) {
+            closePopups();
+            mb->setActiveAction(top);
+            opened = waitFor([m] { return m->isVisible(); }, 1500);
+        }
+        note(QStringLiteral("(Windows: the click on the menu %1 did not open it: %2)")
+                 .arg(path.first(), opened ? QStringLiteral("opened the second time") : QStringLiteral("not opened")));
+    }
+#endif
+    if (!opened) {
         note(QStringLiteral("menu did not open: %1").arg(path.first()));
         closePopups();
         return false;
@@ -1928,12 +1947,15 @@ QString formatRuns(QTextDocument *d)
                 int j = i + 1;
                 while (j < text.size() && text.at(j).isSpace() == space)
                     ++j;
+                // Windows 0.104.0 (S-E04, seed 894417): nor superscript or subscript: the Markdown form moves white space out of
+                // <sup> and <sub> at a run's end as it does for the other markers (a superscript space before a comment came back
+                // plain; the letters around it kept their place)
                 const QString key = QStringLiteral("%1%2%3%4%5n%6%7%8")
                                         .arg(!space && f.fontWeight() > QFont::Normal ? QLatin1Char('b') : QLatin1Char('-'))
                                         .arg(!space && f.fontItalic() ? QLatin1Char('i') : QLatin1Char('-'))
                                         .arg(!space && f.fontUnderline() ? QLatin1Char('u') : QLatin1Char('-'))
                                         .arg(!space && f.fontStrikeOut() ? QLatin1Char('s') : QLatin1Char('-'))
-                                        .arg(int(f.verticalAlignment()))
+                                        .arg(space ? 0 : int(f.verticalAlignment()))
                                         .arg(f.intProperty(props::NoteKind))
                                         .arg(f.isImageFormat() ? QStringLiteral("img") : QString())
                                         .arg(f.isAnchor() ? QStringLiteral("a:") + f.anchorHref() : QString());

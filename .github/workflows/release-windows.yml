@@ -68,6 +68,7 @@ jobs:
       tag: ${{ steps.v.outputs.tag }}
       version: ${{ steps.v.outputs.version }}
       linux-tag: ${{ steps.v.outputs.linux-tag }}
+      label: ${{ steps.v.outputs.label }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -78,9 +79,13 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/^set(APP_VERSION_WINDOWS *"\(.*\)")/\1/p' CMakeLists.txt)
-          # 0.91.3: a release of its own (the name in the Windows file names, packaging/windows/win-release.sh)
-          TAG="v$VERSION-windows-experimental"
+          # 0.91.3: a release of its own (the name in the Windows file names, packaging/windows/win-release.sh); Windows 0.104.0
+          # (item 175): the label is Windows' own line, APP_VERSION_LABEL_WINDOWS ("experimental" until 1.0.0, then none)
+          LABEL=$(sed -n 's/^set(APP_VERSION_LABEL_WINDOWS *"\(.*\)")/\1/p' CMakeLists.txt)
+          case "$LABEL" in *[!a-z0-9]*) echo "::error::the Windows label \"$LABEL\" is not lower-case letters and digits"; exit 1 ;; esac
+          TAG="v$VERSION-windows${LABEL:+-$LABEL}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           # Linux leads: a Linux release at the same functional level (the same first two numbers), with its full version
           LEVEL=$(echo "$VERSION" | cut -d. -f1,2)
@@ -166,6 +171,16 @@ jobs:
             ~/.cargo/bin
             engines/qbwan/target
           key: qbwan-windows-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      # Windows 0.104.0 (item 199): libqbvoice's crates, tools and compiled files (tools/build-qbvoice.sh windows, called by
+      # packaging/windows/win-ci.sh)
+      - name: Small voices engine cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            engines/qbvoice/target
+          key: qbvoice-windows-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
 
       - name: Build and pack (release stage, no test switches)
         id: build
@@ -314,7 +329,7 @@ jobs:
       - name: Files and checks
         shell: bash
         env:
-          QB_WIN_NAME: experimental
+          QB_WIN_NAME: ${{ needs.version.outputs.label }}
         run: |
           rc=0
           bash packaging/windows/win-release.sh stage signed out > out-run.log 2>&1 || rc=$?
@@ -523,6 +538,7 @@ jobs:
         env:
           QB_SIGNING_KEY: ${{ secrets.QB_SIGNING_KEY }}
           TAG: ${{ needs.version.outputs.tag }}
+          LABEL: ${{ needs.version.outputs.label }}
         run: |
           set -euo pipefail
           [ -n "$QB_SIGNING_KEY" ] || { echo "::error title=No signing key::The secret QB_SIGNING_KEY is not set."; exit 1; }
@@ -534,14 +550,14 @@ jobs:
           cp release/src/THIRD-PARTY-SOURCES-windows.txt release/dist/
           (cd release/dist && rm -f SHA256SUMS-windows.txt SHA256SUMS-windows.txt.sig && sha256sum -- * > /tmp/SHA256SUMS-windows.txt && mv /tmp/SHA256SUMS-windows.txt SHA256SUMS-windows.txt)
           openssl pkeyutl -sign -rawin -inkey /tmp/qb-signing/key.pem -in release/dist/SHA256SUMS-windows.txt -out release/dist/SHA256SUMS-windows.txt.sig
-          # the update file with Windows' block (the files as the release names them; "experimental" as in their names)
+          # the update file with Windows' block (the files as the release names them; the label as in their names, item 175)
           mkdir -p updates
           prev=()
           [ -f previous/updates-1.json ] && prev=(--previous previous/updates-1.json)
           runtime=$(sed -n 's/^  set(APP_RUNTIME "\(win64-[^"]*\)")/\1/p' CMakeLists.txt | sed -n 1p)
           [ -n "$runtime" ] || { echo "::error::no Windows runtime id in CMakeLists.txt"; exit 1; }
           python3 -I tools/update-feed.py --dist release/dist --tag "$TAG" --repo "$GITHUB_REPOSITORY" --system windows-x64 \
-            --runtime "$runtime" --label experimental --out updates/updates-1.json "${prev[@]}"
+            --runtime "$runtime" --label "$LABEL" --out updates/updates-1.json "${prev[@]}"
           openssl pkeyutl -sign -rawin -inkey /tmp/qb-signing/key.pem -in updates/updates-1.json -out updates/updates-1.json.sig
           rm -rf /tmp/qb-signing
           openssl pkeyutl -verify -pubin -inkey packaging/quillbinder-signing-public.pem -rawin -in release/dist/SHA256SUMS-windows.txt \
@@ -557,7 +573,7 @@ jobs:
           prog = win.get("program") or {}
           missing = [k for k in ("update", "setup", "setupFull") if k not in prog]
           print("Windows: program %s (%s), %d add-on(s)" % (prog.get("version"), ", ".join(k for k in ("update", "setup", "setupFull") if k in prog), len(win.get("addons") or [])))
-          if missing or len(win.get("addons") or []) < 10 or prog.get("label") != "experimental":
+          if missing or len(win.get("addons") or []) < 10 or (prog.get("label") or "") != os.environ.get("LABEL", ""):
               sys.exit("the update file's Windows block is incomplete: missing %s, %d add-ons, label %r" % (missing, len(win.get("addons") or []), prog.get("label")))
           if "linux-x86_64" not in new["systems"]:
               sys.exit("the update file has no block for Linux (audit WINwinflow-11)")
@@ -716,6 +732,16 @@ jobs:
             ~/.cargo/bin
             engines/qbwan/target
           key: qbwan-windows-${{ hashFiles('engines/qbwan/Cargo.lock', 'engines/qbwan/rust-toolchain.toml') }}
+
+      # Windows 0.104.0 (item 199): libqbvoice's crates, tools and compiled files (tools/build-qbvoice.sh windows, called by
+      # packaging/windows/win-ci.sh)
+      - name: Small voices engine cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            engines/qbvoice/target
+          key: qbvoice-windows-${{ hashFiles('engines/qbvoice/Cargo.lock', 'engines/qbvoice/rust-toolchain.toml', 'engines/qbvoice/src/**') }}
 
       - name: Build with the test suites, checks and tests
         id: build

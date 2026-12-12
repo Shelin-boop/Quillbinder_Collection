@@ -79,6 +79,12 @@ run() {  # <suite> <env ...>
 }
 VL=$B/qbvoice/lib/libqbvoice.so.1
 grep -q avx2 /proc/cpuinfo 2> /dev/null && [ -f "$B/qbvoice/lib/libqbvoice-avx2.so.1" ] && VL=$B/qbvoice/lib/libqbvoice-avx2.so.1
+# (Windows 0.104.0) on a Windows machine qbvoice.dll of tools/build-qbvoice.sh windows (GitHub's machines have AVX2), as a Windows path
+if [ -f "$B/qbvoice/lib/qbvoice.dll" ]; then
+    VL=$B/qbvoice/lib/qbvoice.dll
+    [ -f "$B/qbvoice/lib/qbvoice-avx2.dll" ] && VL=$B/qbvoice/lib/qbvoice-avx2.dll
+    command -v cygpath > /dev/null && VL=$(cygpath -m "$VL")
+fi
 [ -f "$VL" ] || { VL=""; echo "small voices: no libqbvoice in $B/qbvoice (tools/build-qbvoice.sh): their real-model checks are left out"; }
 run v0100i QB_V0100I_REAL_DIR="$M" QB_V0100I_REAL_LIB="$VL"
 run v0100s

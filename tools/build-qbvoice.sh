@@ -3,13 +3,16 @@
 # collects its licenses.
 #
 #   tools/build-qbvoice.sh linux [<out>]      (default <out>: build/qbvoice)
+#   tools/build-qbvoice.sh windows [<out>]    qbvoice.dll and qbvoice-avx2.dll (MSVC; run where cl.exe's link.exe is found)
 #
-# <out>/lib/libqbvoice.so.1 runs on every processor with SSE4.2 (x86-64-v2), <out>/lib/libqbvoice-avx2.so.1 on those with AVX2
-# (x86-64-v3, faster: the program takes it where it can); <out>/licenses/THIRD-PARTY-qbvoice.txt holds the license of every crate in
+# <out>/lib/libqbvoice.so.1 (Windows: qbvoice.dll) runs on every processor with SSE4.2 (x86-64-v2), <out>/lib/libqbvoice-avx2.so.1
+# (Windows: qbvoice-avx2.dll) on those with AVX2 (x86-64-v3, faster: the program takes it where it can); <out>/licenses/THIRD-PARTY-qbvoice.txt holds the license of every crate in
 # the library (cargo-about, engines/qbvoice/about.toml: a crate under a license that is not on its list stops the build),
 # <out>/version.txt the version line. The toolchain is the one engines/qbvoice/rust-toolchain.toml names (rustup installs it); every
 # crate's version is pinned by engines/qbvoice/Cargo.lock (--locked). Prints a few summary lines; on a failure the last lines of its log.
-# Windows and Android: their own phase of 0.102.0.
+# Windows (its 0.104.0): MSVC's environment as tools/build-qbwan.sh makes it (VSDIR, vcvars64.bat; MSVC's linker by name; LIB's
+# folders as -L native= flags, which also carry the processor level, since cargo's encoded flags win over RUSTFLAGS). Android: its
+# own phase.
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SYS=${1:?linux}
@@ -20,19 +23,60 @@ LOG=$OUT/build.log
 : > "$LOG"
 ABOUT_VERSION=0.9.3
 fail() { echo "build-qbvoice: $*" >&2; tail -n 30 "$LOG" >&2; exit 1; }
-[ "$SYS" = linux ] || fail "unknown system $SYS"
+case "$SYS" in linux|windows) ;; *) fail "unknown system $SYS" ;; esac
 export PATH="$HOME/.cargo/bin:$PATH"
 command -v rustup > /dev/null || fail "rustup is missing (https://rustup.rs)"
 cd "$W" || exit 1
 rustup show active-toolchain >> "$LOG" 2>&1 || fail "the toolchain of rust-toolchain.toml could not be installed"
 echo "toolchain: $(rustc --version)"
+ENC=""
+us=$'\x1f'   # (cargo's separator of encoded flags)
+if [ "$SYS" = windows ]; then
+    # MSVC's INCLUDE, LIB and LIBPATH as vcvars64.bat makes them in cmd (Git Bash's own copies do not reach the linker)
+    if [ -n "${VSDIR:-}" ] && [ -f "$(cygpath -u "$VSDIR")/VC/Auxiliary/Build/vcvars64.bat" ]; then
+        vcdir=$(mktemp -d)
+        printf '@call "%s\\VC\\Auxiliary\\Build\\vcvars64.bat" > nul 2>&1\r\n@set\r\n' "$(cygpath -w "$VSDIR")" > "$vcdir/vcenv.bat"
+        cmd.exe //d //c "$(cygpath -w "$vcdir/vcenv.bat")" > "$vcdir/vcenv.txt" 2> /dev/null || true
+        for v in INCLUDE LIB LIBPATH; do
+            val=$(grep -ai "^$v=" "$vcdir/vcenv.txt" | head -1 | cut -d= -f2- | tr -d '\r')
+            [ -n "$val" ] && export "$v=$val"
+            echo "$v: $(printf '%s' "$val" | tr ';' '\n' | grep -c .) folders (vcvars64.bat)" >> "$LOG"
+        done
+    else
+        echo "VSDIR is not set: MSVC's INCLUDE and LIB as Git Bash has them" >> "$LOG"
+    fi
+    # Git Bash's /usr/bin/link stands before MSVC's link.exe in PATH: cargo gets MSVC's linker by name
+    cl=$(command -v cl.exe || true)
+    [ -n "$cl" ] && [ -f "$(dirname "$cl")/link.exe" ] || fail "MSVC's cl.exe and link.exe are not in PATH (vcvars64.bat first)"
+    CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$(cygpath -w "$(dirname "$cl")/link.exe")
+    export CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER
+    echo "linker: $CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER" >> "$LOG"
+    if [ -n "${LIB:-}" ]; then
+        while IFS= read -r d || [ -n "$d" ]; do
+            [ -n "$d" ] && ENC="${ENC:+$ENC$us}-L${us}native=$d"
+        done < <(printf '%s' "$LIB" | tr ';' '\n')
+    fi
+    SPECS="x86-64-v2:qbvoice.dll:qbvoice.dll x86-64-v3:qbvoice.dll:qbvoice-avx2.dll"
+else
+    SPECS="x86-64-v2:libqbvoice.so:libqbvoice.so.1 x86-64-v3:libqbvoice.so:libqbvoice-avx2.so.1"
+fi
 cargo fetch --locked >> "$LOG" 2>&1 || fail "cargo could not fetch the crates"
-for spec in "x86-64-v2 libqbvoice.so.1" "x86-64-v3 libqbvoice-avx2.so.1"; do
-    cpu=${spec% *} file=${spec#* }
-    # (a folder of its own per processor: the same files are built twice; RUSTFLAGS in place of any "native" of a configuration)
-    RUSTFLAGS="-C target-cpu=$cpu" cargo build --release --locked --lib --target-dir "target/$cpu" >> "$LOG" 2>&1 || fail "the library did not build for $cpu"
-    cp "target/$cpu/release/libqbvoice.so" "$OUT/lib/$file" || fail "no $file"
-    nm -D --defined-only "$OUT/lib/$file" | grep -q ' qbvoice_get_api$' || fail "$file has no qbvoice_get_api"
+for spec in $SPECS; do
+    IFS=: read -r cpu built file <<< "$spec"
+    # (a folder of its own per processor: the same files are built twice; the flags in place of any "native" of a configuration)
+    if [ "$SYS" = windows ]; then
+        CARGO_ENCODED_RUSTFLAGS="${ENC:+$ENC$us}-C${us}target-cpu=$cpu" cargo build --release --locked --lib --target-dir "target/$cpu" >> "$LOG" 2>&1 \
+            || fail "the library did not build for $cpu"
+    else
+        RUSTFLAGS="-C target-cpu=$cpu" cargo build --release --locked --lib --target-dir "target/$cpu" >> "$LOG" 2>&1 || fail "the library did not build for $cpu"
+    fi
+    cp "target/$cpu/release/$built" "$OUT/lib/$file" || fail "no $file"
+    if [ "$SYS" = windows ]; then
+        # (the export's name stands in the DLL's export table)
+        grep -a -q 'qbvoice_get_api' "$OUT/lib/$file" || fail "$file has no qbvoice_get_api"
+    else
+        nm -D --defined-only "$OUT/lib/$file" | grep -q ' qbvoice_get_api$' || fail "$file has no qbvoice_get_api"
+    fi
     echo "library: $OUT/lib/$file ($(du -k "$OUT/lib/$file" | cut -f1) KiB)"
 done
 cargo about --version 2>/dev/null | grep -q "$ABOUT_VERSION" \
@@ -43,7 +87,7 @@ cargo about generate --offline --fail about.hbs -o "$OUT/licenses/THIRD-PARTY-qb
 cp LICENSE-pocket-tts.txt "$OUT/licenses/"
 crates=$(grep -E '^[A-Za-z].*: [0-9]+ crate\(s\)$' "$OUT/licenses/THIRD-PARTY-qbvoice.txt" | awk -F': ' '{n += $NF + 0} END {print n}')
 echo "licenses: $(grep -c '^Used by: ' "$OUT/licenses/THIRD-PARTY-qbvoice.txt") license texts for $crates crates"
-version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-ptts=$(grep -A1 '^name = "ptts"$' Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+version=$(tr -d '\r' < Cargo.toml | sed -n 's/^version = "\(.*\)"/\1/p' | head -1)
+ptts=$(tr -d '\r' < Cargo.lock | grep -A1 '^name = "ptts"$' | sed -n 's/^version = "\(.*\)"/\1/p')
 echo "qbvoice $version (ptts $ptts, $(rustc --version | cut -d' ' -f1-2))" > "$OUT/version.txt"
 echo "version: $(cat "$OUT/version.txt")"

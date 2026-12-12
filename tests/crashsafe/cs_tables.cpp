@@ -1216,12 +1216,9 @@ void caseST04()
         DocxExporter ex;
         const QString docx = out + QStringLiteral("/compiled.docx");
         const bool ok = ex.exportManuscript(m, docx, &err);
-#ifdef Q_OS_ANDROID
-        // (from the Android copy, 0.93.2) a tablet has no unzip: the program's own reader
+        // (from the Android copy, 0.93.2) a tablet has no unzip: the program's own reader. Windows 0.104.0 (S-T04): the Windows
+        // runners have none either (the Word and e-book checks read nothing there): the program's reader on every system
         const QString xml = QString::fromUtf8(ZipReader(docx).fileData(QStringLiteral("word/document.xml")));
-#else
-        const QString xml = runTool(QStringLiteral("unzip"), {QStringLiteral("-p"), docx, QStringLiteral("word/document.xml")});
-#endif
         check(ok && xml.count(QLatin1String("<w:tbl>")) + xml.count(QLatin1String("<w:tbl ")) >= 3 && xml.contains(QLatin1String("descr=")),
               QStringLiteral("Word: tables are w:tbl, figures carry their description"), err);
         check(xml.contains(QLatin1String("w:tblpPr")), QStringLiteral("Word: a figure or table beside the text floats (w:tblpPr)"));
@@ -1234,16 +1231,10 @@ void caseST04()
         const QString epub = out + QStringLiteral("/compiled.epub");
         const bool ok = ex.exportManuscript(m, epub, &err);
         QString all;
-#ifdef Q_OS_ANDROID
         const ZipReader zip(epub);
         for (const QString &fn : zip.fileNames())
             if (fn.endsWith(QLatin1String("html")))
                 all += QString::fromUtf8(zip.fileData(fn));
-#else
-        for (const QString &fn : runTool(QStringLiteral("unzip"), {QStringLiteral("-Z1"), epub}).split(QLatin1Char('\n'), Qt::SkipEmptyParts))
-            if (fn.endsWith(QLatin1String("html")))
-                all += runTool(QStringLiteral("unzip"), {QStringLiteral("-p"), epub, fn});
-#endif
         check(ok && all.contains(QLatin1String("<table")) && all.contains(QLatin1String("<figure")) && all.contains(QLatin1String("<figcaption"))
                   && all.contains(QLatin1String("alt=\"A drawing number")),
               QStringLiteral("e-book: tables, figures with captions and alt text"), err);

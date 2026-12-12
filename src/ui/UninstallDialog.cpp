@@ -15,6 +15,9 @@
 #include "ui/SecretPlace.h"
 #ifndef Q_OS_WIN
 #include "ui/AppMenuEntry.h"
+#else
+#include "ui/JoinLinks.h"
+#include "ui/WinShell.h"
 #endif
 
 #include <QCheckBox>
@@ -46,11 +49,20 @@ UninstallDialog::UninstallDialog(const uninstall::Plan &plan, bool hasKeys, QWid
     setObjectName(QStringLiteral("uninstallDialog"));
     setWindowTitle(tr("Uninstall %1").arg(QLatin1String(QB_APP_NAME)));
     auto *lay = new QVBoxLayout(this);
+#ifdef Q_OS_WIN
+    // Windows 0.104.0 (item 235): the Start menu entry, the desktop shortcut, the file types, the invitation links and the folder
+    auto *intro = new QLabel(tr("This removes %1 and everything it put on this computer: its settings and profiles, your own themes, "
+                                "layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, "
+                                "the handwriting data, Live Sync's data and its secrets in Windows' Credential Manager, the crash "
+                                "reports, the Start menu entry, the desktop shortcut, the file types and the invitation links it "
+                                "registered, and last the program folder with the program itself.").arg(QLatin1String(QB_APP_NAME)), this);
+#else
     auto *intro = new QLabel(tr("This removes %1 and everything it put on this computer: its settings and profiles, your own themes, "
                                 "layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, "
                                 "the handwriting data, Live Sync's data and its secrets in the key store, the caches and crash "
                                 "reports, the entry in the application menu and the file types it registered, and last the program "
                                 "file itself.").arg(QLatin1String(QB_APP_NAME)), this);
+#endif
     intro->setWordWrap(true);
     lay->addWidget(intro);
     m_list = new QLabel(this);
@@ -69,7 +81,12 @@ UninstallDialog::UninstallDialog(const uninstall::Plan &plan, bool hasKeys, QWid
     if (!plan.program.isEmpty())
         text += QStringLiteral("<br><br>") + tr("<b>The program file:</b> %1").arg(native(plan.program).toHtmlEscaped());
 #ifdef Q_OS_WIN
-    text += QStringLiteral("<br><br>") + tr("The program folder itself stays: delete it after the program has ended.");
+    if (!uninstall::programFolder(plan).isEmpty())
+        text += QStringLiteral("<br><br>") + tr("<b>The program folder:</b> %1. What is still in use goes a few seconds after the "
+                                                "program has ended; the places above that stay remain in it.")
+                                                 .arg(native(uninstall::programFolder(plan)).toHtmlEscaped());
+    else
+        text += QStringLiteral("<br><br>") + tr("The program folder itself stays: delete it after the program has ended.");
 #endif
     m_list->setText(text);
     auto *scroll = new QScrollArea(this);
@@ -196,9 +213,34 @@ bool run(MainWindow *w, const uninstall::Plan &plan, bool exitAfter, QStringList
         if (appmenu::hasEntry())
             appmenu::remove(&why);
     }
+#else
+    // Windows 0.104.0 (item 235): the Start menu entry, the desktop shortcut and the file types of this copy of the program
+    // (not another copy's), and the invitation links' registration
+    if (winshell::available()) {
+        for (winshell::Item i : {winshell::Item::StartMenu, winshell::Item::Desktop, winshell::Item::FileTypes}) {
+            QString why;
+            if (winshell::state(i) == winshell::State::Here)
+                winshell::remove(i, &why);
+        }
+    }
+    {
+        QString why;
+        if (joinlink::isRegistered())
+            joinlink::unregisterHandler(&why);
+    }
 #endif
     QStringList left;
-    const bool ok = uninstall::run(plan, &left);
+    bool ok = uninstall::run(plan, &left);
+#ifdef Q_OS_WIN
+    // what the running program still holds (the program, its libraries) goes after it has ended
+    if (!ok && !uninstall::programFolder(plan).isEmpty()) {
+        QString why;
+        if (uninstall::finishAfterExit(plan, &why)) {
+            ok = true;
+            left.clear();
+        }
+    }
+#endif
     if (failed)
         *failed = left;
     if (ok && exitAfter) {

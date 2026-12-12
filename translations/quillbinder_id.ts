@@ -23455,6 +23455,14 @@ Ctrl+klik untuk membuka</translation>
         <source>Your keys were saved into %1. Keep that folder somewhere safe.</source>
         <translation>Kunci Anda disimpan ke %1. Simpan folder itu di tempat yang aman.</translation>
     </message>
+    <message>
+        <source>This removes %1 and everything it put on this computer: its settings and profiles, your own themes, layouts and templates, the add-ons and built-in parts, the AI models and engines, the dictionaries, the handwriting data, Live Sync&apos;s data and its secrets in Windows&apos; Credential Manager, the crash reports, the Start menu entry, the desktop shortcut, the file types and the invitation links it registered, and last the program folder with the program itself.</source>
+        <translation>Ini menghapus %1 dan semua yang ditaruhnya di komputer ini: pengaturan dan profilnya, tema, tata letak, dan templat buatan Anda sendiri, pengaya dan bagian bawaan, model dan mesin AI, kamus, data tulisan tangan, data Live Sync dan rahasianya di Credential Manager Windows, laporan crash, entri di menu Start, pintasan desktop, jenis berkas dan tautan undangan yang didaftarkannya, dan terakhir folder program beserta programnya sendiri.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;The program folder:&lt;/b&gt; %1. What is still in use goes a few seconds after the program has ended; the places above that stay remain in it.</source>
+        <translation>&lt;b&gt;Folder program:&lt;/b&gt; %1. Yang masih digunakan dihapus beberapa detik setelah program berakhir; tempat-tempat di atas yang tetap ada tetap berada di dalamnya.</translation>
+    </message>
 </context>
 <context>
     <name>qb::UpdateChecker</name>

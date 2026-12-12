@@ -14,7 +14,7 @@ set(APP_VERSION "0.104.0")
 # Linux keeps reading it); the Windows and the Android builds use their own line below: the build takes it as
 # APP_VERSION, so that the program, the packages and AppInfo.h see one number. Scripts of those systems read
 # APP_VERSION_WINDOWS / APP_VERSION_ANDROID from this file (the Python tools take --system). Raise the last number of a system's line when that system gets a delivery of its own.
-set(APP_VERSION_WINDOWS "0.101.0")
+set(APP_VERSION_WINDOWS "0.104.0")
 set(APP_VERSION_ANDROID "0.101.0")
 if(WIN32)
   set(APP_VERSION "${APP_VERSION_WINDOWS}")
@@ -483,8 +483,8 @@ endif()
 if((UNIX AND NOT APPLE) OR WIN32)
   add_subdirectory(engines/qbai)
   # 0.100.0: libqbkokoro (Read Aloud's Kokoro): since 0.102.0 libqbvoice (engines/qbvoice, tools/build-qbvoice.sh) is in its place.
-  # Windows and Android build the old package until their own 0.102.0.
-  if(WIN32 OR ANDROID)
+  # Android builds the old package until its own 0.102.0 (Windows since its 0.104.0: libqbvoice).
+  if(ANDROID)
     add_subdirectory(engines/kokoro)
   endif()
 endif()

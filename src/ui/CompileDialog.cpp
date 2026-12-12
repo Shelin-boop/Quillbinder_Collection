@@ -10,6 +10,7 @@
 #include "compile/Progress.h"
 #include "core/BinderModel.h"
 #include "core/ItemIcons.h"
+#include "text/DisplayFormat.h"
 #include "text/TextUtil.h"
 #include "ui/AppSettings.h"
 #include "ui/MainWindow.h"
@@ -122,6 +123,9 @@ CompileDialog::CompileDialog(Project *p, QWidget *parent) : QDialog(parent), m_p
     setWindowTitle(tr("Compile Overview"));
     resize(1180, 700);
     m_settings = p->compile;
+    // (Windows 0.104.0, item 171: the first PDF's pause, taken while the writer chooses, with the fonts the manuscript is likely to
+    // use: the editor's, the font set above the section layouts, the formats' standard; elsewhere nothing)
+    compile::warmUpPdf({display::resolvedFontFamily(p->formatting), m_settings.fontOverride, QStringLiteral("Times New Roman")});
 
     auto *lay = new QVBoxLayout(this);
     // "Compile For" in the middle at the top, as in Scrivener; the summary on the right
