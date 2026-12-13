@@ -5,8 +5,11 @@ Manual in the program) describes every function.
 
 ## 0.106.1 rc7
 
-- **No colored line around the binder, the editor or the inspector while you work.** The line in the highlight color shows only
-  while a toolbar is dragged to a side of a pane, around that pane, so that you see where the toolbar goes.
+- **No colored line around the binder, the editor or the inspector while you work.** The program still knows which part has
+  the keyboard, but it no longer draws a line around it.
+- **The line shows where a toolbar goes.** While a toolbar is dragged to a side of the binder, the editor or the inspector, a
+  line in the theme's highlight color runs around that pane; it goes when the mouse button is released or Esc is pressed.
+- The user manual describes the change in all eleven languages.
 
 ## 0.106.0 rc6
 
