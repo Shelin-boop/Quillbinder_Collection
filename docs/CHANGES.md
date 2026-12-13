@@ -22,6 +22,9 @@ Manual in the program) describes every function.
 - **Co-Op: the word count of a watching device follows the live text** (at most once a second), instead of waiting for the
   writer's save.
 - The welcome project has a page on the toolbars, with a picture of an arrangement.
+- Fixed: the Status toolbar showed the status of the document before when a link or the history opened another one; a box
+  on a toolbar that was turned upright and back could stay usable without a project; and moving a toolbar while a project
+  with its own settings was open read every setting anew and marked the project unsaved for a moment.
 
 ## 0.105.0 rc5
 

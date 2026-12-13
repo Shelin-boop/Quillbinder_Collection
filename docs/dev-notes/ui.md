@@ -38,6 +38,11 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - **255**: an outline's text may name `![...](outline:pictures/x.jpg){width=600}`; `outline::build` stores the picture in the project
   (`DocumentStore::importImage`); a missing picture is a warning and leaves the page without it. Checks: `v0106a`, system test U-32 to
   U-35.
+- **Pitfalls found in the run**: Qt enables or disables the widget of a `QWidgetAction` that is shown or hidden; `GripBar::turn` puts
+  back the state the program set, so a turned button (which follows its box's enabled state) is grayed only when its box would
+  be. `profiles::computerId()` reads the id without pausing the project's settings layer: a `LayerPause` and its end read every
+  setting anew (`BarDock::save()` asked for the id after every toolbar move, which re-highlighted every text and marked the
+  project unsaved). The Status box also follows `EditorPane::currentItemChanged` (a link or the history).
 
 ## 0.105.0: toolbars at the side edges; handwriting learns the hand; the note paper (items 249, 251, 248)
 

@@ -11,6 +11,7 @@
 #include "core/DocumentStore.h"
 #include "core/OutlineProject.h"
 #include "core/Project.h"
+#include "core/SettingsLayer.h"
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/BarDock.h"
@@ -621,6 +622,35 @@ static void welcomePage(const QString &tmp)
     }
 }
 
+// ------------------------------------------------------------------ the walk: a toolbar moved with a project open
+static void barsWithProject(const QString &tmp)
+{
+    std::printf("== the walk: a toolbar moved while a project with its own settings is open\n");
+    QString err;
+    QString path;
+    {
+        auto p = Project::create(tmp + QStringLiteral("/layered"), QStringLiteral("Layered"), &err);
+        path = p ? p->displayFile() : QString();
+    }
+    MainWindow w;
+    w.resize(1300, 820);
+    w.show();
+    settle(300);
+    if (path.isEmpty() || !w.openProject(path)) {
+        check(false, QStringLiteral("(the project opens)"), err);
+        return;
+    }
+    settle(500);
+    profiles::computerId(); // (made once, if it is not there yet)
+    QSignalSpy reread(&AppSettings::instance(), &AppSettings::changed);
+    w.barDock()->putAt(QStringLiteral("searchBar"), barplaces::Bottom); // Place This Toolbar: the places kept, as after a drag
+    settle(300);
+    check(settingslayer::active() && reread.isEmpty() && !w.project()->hasUnsavedChanges(),
+          QStringLiteral("the places are kept without reading every setting anew: the project stays saved"),
+          QStringLiteral("layer %1, settings read anew %2 time(s)").arg(settingslayer::active()).arg(reread.count()));
+    w.close();
+}
+
 // ------------------------------------------------------------------ the picture of the welcome page (QB_WELCOME_PICTURE)
 static int makeWelcomePicture(const QString &file, const QString &tmp)
 {
@@ -718,6 +748,7 @@ int main(int argc, char **argv)
     columnArithmetic();
     welcomePage(tmp.path());
     iconBarSets(tmp.path());
+    barsWithProject(tmp.path());
     {
         MainWindow w;
         w.resize(1300, 820);
