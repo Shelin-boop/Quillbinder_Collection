@@ -26,7 +26,9 @@
 | Font and paragraph formatting of **this** project | **Project > Project Settings > Formatting** |
 | Zoom | **Ctrl+mouse wheel** over any part of the window: each part keeps its own zoom. Start values: **File > Options > Editing**. |
 | Toolbars | **View > Toolbars > Customize Toolbars…** (or right-click a bar) |
-| The icon bar | **View > Toolbars > Icon Bar**; **Choose Icons for the Icon Bar…** |
+| Where the toolbars stand: in rows, at the window's edges, at the sides of the binder, the editor and the inspector | Drag a toolbar by its grip, or right-click it: **Place This Toolbar**; **View > Toolbars > Reset Toolbar Places** |
+| The icon bar | **View > Toolbars > Icon Bar**; **Choose Icons for the Icon Bar…** (**Save as Standard Set** keeps your set in the profile) |
+| Full screen, without the menu bar | **View > Full Screen** (**Ctrl+Shift+F11**; **Esc** leaves it); whether it starts so again: **File > Options > General > Startup** |
 | Keyboard shortcuts | **File > Options > Keyboard** (search, press new keys, export and import); **Help > Keyboard Shortcuts…** lists them |
 | Find a command in the menus | **Help > Find Command…** (type part of its name; Return runs it) |
 | Window layouts | **View > Layout** (seven built in; save your own) |

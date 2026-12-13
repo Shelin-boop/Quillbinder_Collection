@@ -6998,8 +6998,44 @@ No se pueden descargar de nuevo si los hiciste tú mismo.</translation>
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>en el borde izquierdo de la ventana</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>en el borde derecho de la ventana</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>en el lado izquierdo del archivador</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>en el lado derecho del archivador</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>en el lado izquierdo del editor</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>en el lado derecho del editor</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>en el lado izquierdo del inspector</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>en el lado derecho del inspector</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Suelta el botón del ratón para colocar la barra de herramientas en el lugar marcado. Esc la deja donde está.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Suelta el botón del ratón para colocar la barra de herramientas %1, en el lugar marcado. Esc la deja donde está.</translation>
     </message>
 </context>
 <context>
@@ -10391,12 +10427,28 @@ El programa se inicia de todos modos. Ayuda &gt; Complementos y actualizaciones 
         <translation>Conjunto estándar</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Los iconos del conjunto estándar de este perfil (el propio del programa hasta que se guarde uno)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Guardar como conjunto estándar</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Los iconos de la derecha pasan a ser el conjunto estándar de este perfil: Conjunto estándar se los devuelve</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Todos los iconos:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>La barra de iconos admite como máximo %1 iconos.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Guardado como conjunto estándar de este perfil (%1 iconos).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12680,6 +12732,18 @@ Se muestra vacío y no se puede editar, para que el archivo no se sobrescriba. C
         <translation>&amp;Pantalla completa</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Menús</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Todos los menús mientras la ventana está en pantalla completa; Esc sale de la pantalla completa</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>Salir de pan&amp;talla completa</translation>
+    </message>
+    <message>
         <source>&amp;Freeform</source>
         <translation>&amp;Libre</translation>
     </message>
@@ -14250,6 +14314,30 @@ Puedes hacerlo más tarde con Ayuda &gt; Añadir al menú de aplicaciones.</tran
     <message>
         <source>At the Bottom</source>
         <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>En el lado izquierdo del archivador</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>En el lado derecho del archivador</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>En el lado izquierdo del editor</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>En el lado derecho del editor</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>En el lado izquierdo del inspector</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>En el lado derecho del inspector</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -18598,6 +18686,10 @@ Go on?</source>
     <message>
         <source>Pronunciation</source>
         <translation>Pronunciación</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Iniciar en pantalla completa si el programa se cerró en pantalla completa</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

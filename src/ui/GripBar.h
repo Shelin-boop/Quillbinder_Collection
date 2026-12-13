@@ -14,6 +14,11 @@
 //
 // Free space between two bars (the writer's adjustable separators) is a spacer after the last button of the bar on
 // the left: its gap. BarDock sets it.
+//
+// 0.106.0 (item 254): a toolbar in a side bar (ui/SideBar.h) is not a child of the QMainWindow, and Qt gives such a toolbar
+// no grip: the bar shows its own (a strip at its start that takes the same press, move and release). An upright bar shows a
+// stand-in in place of each wide box marked for it (ui/TurnedBox.h), and the box again when it lies.
+#include <QHash>
 #include <QToolBar>
 
 class QWidgetAction;
@@ -37,6 +42,10 @@ public:
     QRect gripRect() const;
     // true while the left button is down on the grip
     bool gripDown() const { return m_onGrip; }
+    // 0.106.0 (item 254): the bar's own grip (outside the QMainWindow), and the stand-ins of its wide boxes
+    bool ownGrip() const { return m_ownGrip; }
+    QList<QWidget *> standIns() const;
+    void refreshStandIns();
 
 signals:
     // the left button on the grip (positions in the bar's coordinates, as the bar stands at that moment)
@@ -53,10 +62,20 @@ protected:
 
 private:
     void keepGapLast();
+    void updateOwnGrip();
+    void keepGripFirst();
+    void ensureStandIns();
+    void turn(Qt::Orientation o);
+    void queueFix();
 
     QWidget *m_gapWidget = nullptr;
     QWidgetAction *m_gapAction = nullptr;
     int m_gap = 0;
+    QWidget *m_gripWidget = nullptr;      // 0.106.0
+    QWidgetAction *m_gripAction = nullptr;
+    bool m_ownGrip = false;
+    QHash<QAction *, QWidgetAction *> m_standIns; // a wide box's action and its stand-in
+    bool m_fixQueued = false;
     bool m_onGrip = false; // the left button went down on the grip
     bool m_fixing = false, m_queued = false;
 };

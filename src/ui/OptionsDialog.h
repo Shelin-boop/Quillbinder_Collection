@@ -175,6 +175,7 @@ private:
 
     // General
     QCheckBox *m_openLast, *m_portal;
+    QCheckBox *m_reopenFullScreen = nullptr; // 0.106.0 (item 258)
     QSpinBox *m_recentCount, *m_autosave;
     QCheckBox *m_snapOnSave;
     QLineEdit *m_forename, *m_surname, *m_street, *m_city, *m_state, *m_zip, *m_country, *m_phone, *m_email;

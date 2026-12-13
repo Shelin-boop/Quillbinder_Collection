@@ -437,9 +437,15 @@ private:
                 return {{"ok", false}};
             // 0.105.0 (item 250, Co-Op): the writer's mark in a watcher's editor (TextEditor's dynamic properties)
             const QVariant cur = e->property("qbCoOpCursor");
+            // 0.106.0 (item 253): the count in the editor's foot as it shows ("Words: 19")
+            QString count;
+            for (QWidget *p = e->parentWidget(); p && count.isEmpty(); p = p->parentWidget())
+                if (auto *b = p->findChild<QToolButton *>(QStringLiteral("countButton")); b && b->isVisible())
+                    count = b->text();
             return {{"ok", true}, {"text", e->toPlainText()}, {"readOnly", e->isReadOnly()}, {"focus", e->hasFocus()},
                     {"coopCursor", cur.isValid() ? cur.toInt() : -1}, {"coopColor", e->property("qbCoOpColor").toString()},
-                    {"coopName", e->property("qbCoOpName").toString()}, {"coopTints", e->property("qbCoOpTints").toInt()}};
+                    {"coopName", e->property("qbCoOpName").toString()}, {"coopTints", e->property("qbCoOpTints").toInt()},
+                    {"count", count}};
         }
         if (op == QLatin1String("focusEditor")) {
             QTextEdit *e = mainEditor();

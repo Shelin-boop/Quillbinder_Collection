@@ -262,7 +262,7 @@ void MainWindow::fillIconMenu(QMenu *menu)
 QStringList MainWindow::iconBarIcons() const
 {
     const AppSettings &s = AppSettings::instance();
-    QStringList l = s.iconBarSet ? s.iconBar : standardIconBar();
+    QStringList l = s.iconBarSet ? s.iconBar : ownStandardIconBar(); // (0.106.0, item 257: the profile's own standard set)
     while (l.size() > IconBarDialog::kMax)
         l.removeLast();
     return l;
@@ -287,6 +287,7 @@ void MainWindow::createIconBar()
         menu.addAction(a[QStringLiteral("customizeIconBar")]);
         menu.addAction(a[QStringLiteral("showIconBar")]);
         menu.addSeparator();
+        addBarPlaceMenu(&menu, qobject_cast<GripBar *>(m_iconBar)); // (0.106.0: as on every toolbar)
         menu.addAction(a[QStringLiteral("resetToolbarPlaces")]);
         menu.exec(m_iconBar->mapToGlobal(pos));
     });

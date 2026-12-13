@@ -571,7 +571,8 @@ void MainWindow::setSmallInterface(bool on)
         m_smallBinderChecked = a[QStringLiteral("showBinder")]->isChecked();
         m_smallInspectorChecked = a[QStringLiteral("showInspector")]->isChecked();
         m_smallIconBarShown = a[QStringLiteral("showIconBar")] && a[QStringLiteral("showIconBar")]->isChecked();
-        m_smallMenuBarShown = !menuBar()->isHidden();
+        // (0.106.0, item 258: in full screen the menu bar is away for it: what counts is whether it showed before)
+        m_smallMenuBarShown = m_fullScreenMenuHidden ? m_menuBarBeforeFullScreen : !menuBar()->isHidden();
         m_small = true;
         if (check && !check->isChecked()) {
             QSignalBlocker block(check);
@@ -609,7 +610,9 @@ void MainWindow::setSmallInterface(bool on)
         }
         setUpdatesEnabled(false);
         placeSmallBar(); // (takes the bar out of the layout)
-        menuBar()->setVisible(m_smallMenuBarShown);
+        menuBar()->setVisible(m_smallMenuBarShown && !m_fullScreenMenuHidden); // (0.106.0: full screen keeps it away)
+        if (m_fullScreenMenuHidden)
+            m_menuBarBeforeFullScreen = m_smallMenuBarShown; // (and gives it back when it ends)
         a[QStringLiteral("showBinder")]->setEnabled(true);
         a[QStringLiteral("showInspector")]->setEnabled(true);
         if (m_layoutMenu)

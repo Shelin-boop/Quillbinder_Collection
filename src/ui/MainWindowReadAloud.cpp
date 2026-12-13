@@ -55,7 +55,7 @@ void MainWindow::createReadAloudBar()
     connect(bar, &QWidget::customContextMenuRequested, this, [this, bar](const QPoint &pos) {
         QMenu m;
         m.setObjectName(QStringLiteral("barsMenu"));
-        fillBarsMenu(&m, -1);
+        fillBarsMenuFor(&m, bar); // (0.106.0)
         m.exec(bar->mapToGlobal(pos));
     });
     connect(m_readAloud, &readaloud::Controller::settingsRequested, this,

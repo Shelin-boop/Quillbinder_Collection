@@ -14,6 +14,7 @@
 #include "ui/AppSettings.h"
 #include "ui/BinderPanel.h"
 #include "ui/Inspector.h"
+#include "ui/SideBar.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -49,6 +50,21 @@ bool validOrder(const QString &o)
 QWidget *MainWindow::paneWidget(int pane) const
 {
     return pane == 0 ? static_cast<QWidget *>(m_binder) : pane == 1 ? m_editorArea : static_cast<QWidget *>(m_inspector);
+}
+
+QWidget *MainWindow::paneFrame(int pane) const
+{
+    // (0.106.0, item 254: the pane with its side bars; a window made without frames: the pane itself)
+    if (pane >= 0 && pane < 3 && m_paneFrames[pane])
+        return m_paneFrames[pane];
+    return paneWidget(pane);
+}
+
+void MainWindow::followPaneFrames()
+{
+    for (PaneFrame *f : m_paneFrames)
+        if (f)
+            f->followPane();
 }
 
 void MainWindow::initPaneSplitters()
@@ -175,20 +191,24 @@ void MainWindow::arrangePanes()
         m_sideSplit->setParent(this);
         m_sideSplit->hide();
     }
+    // 0.106.0 (item 254): the panes in their frames (the small interface had the binder and the inspector in its panels)
+    for (PaneFrame *f : m_paneFrames)
+        if (f)
+            f->takePane();
     if (!m_upright) {
         m_mainSplit->setOrientation(Qt::Horizontal);
         for (int i = 0; i < 3; ++i)
-            m_mainSplit->insertWidget(i, paneWidget(paneIndex(m_wideOrder.at(i))));
+            m_mainSplit->insertWidget(i, paneFrame(paneIndex(m_wideOrder.at(i))));
         for (int i = 0; i < 3; ++i)
             m_mainSplit->setStretchFactor(i, m_wideOrder.at(i) == QLatin1Char('E') ? 1 : 0);
     } else {
-        m_sideSplit->insertWidget(0, m_uprightBinderLeft ? static_cast<QWidget *>(m_binder) : static_cast<QWidget *>(m_inspector));
-        m_sideSplit->insertWidget(1, m_uprightBinderLeft ? static_cast<QWidget *>(m_inspector) : static_cast<QWidget *>(m_binder));
+        m_sideSplit->insertWidget(0, m_uprightBinderLeft ? paneFrame(0) : paneFrame(2));
+        m_sideSplit->insertWidget(1, m_uprightBinderLeft ? paneFrame(2) : paneFrame(0));
         m_sideSplit->setStretchFactor(0, 1);
         m_sideSplit->setStretchFactor(1, 1);
         m_mainSplit->setOrientation(Qt::Vertical);
         const int ei = m_uprightEditorFirst ? 0 : 1;
-        m_mainSplit->insertWidget(ei, m_editorArea);
+        m_mainSplit->insertWidget(ei, paneFrame(1));
         m_mainSplit->insertWidget(1 - ei, m_sideSplit);
         // with the on-screen keyboard the window loses height: the editor's row takes it, the side row keeps its height
         m_mainSplit->setStretchFactor(ei, 1);
@@ -200,6 +220,7 @@ void MainWindow::arrangePanes()
     if (a.contains(QStringLiteral("showInspector")))
         m_inspector->setVisible(a[QStringLiteral("showInspector")]->isChecked());
     m_editorArea->show();
+    followPaneFrames();
     if (m_upright)
         m_sideSplit->setVisible(!m_binder->isHidden() || !m_inspector->isHidden());
     applyPaneSizes();
@@ -235,6 +256,7 @@ void MainWindow::resizeEvent(QResizeEvent *e)
 {
     QMainWindow::resizeEvent(e);
     windowPlaceChanged();
+    placeFullScreenButton(); // (0.106.0, item 258)
     if (m_small)
         QTimer::singleShot(0, this, [this] { refitSmallPanels(); });
     if (wantsUpright() != m_upright && !m_shapeCheckQueued) {

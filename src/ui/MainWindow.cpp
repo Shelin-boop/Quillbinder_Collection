@@ -19,6 +19,7 @@
 #include "ui/ManualWindow.h"
 #include "ui/BarDock.h"
 #include "ui/GripBar.h"
+#include "ui/SideBar.h"
 #include "ui/ToolbarConfig.h"
 #include "ui/UndoNames.h"
 #include "ui/WindowCare.h"
@@ -108,6 +109,10 @@
 #include <QAction>
 #include <cstdio>
 #include <QLocalServer>
+#include <QHBoxLayout>
+#include <QSignalBlocker>
+#include <QAbstractSpinBox>
+#include <QKeyEvent>
 #include <QVBoxLayout>
 #include <QActionGroup>
 #include <QApplication>
@@ -286,16 +291,33 @@ MainWindow::MainWindow()
     m_panes[1]->hide();
     m_inspector = new Inspector(m_mainSplit);
     m_inspector->installEventFilter(this); // (0.103.1, item 227: placeStanding)
-    m_mainSplit->addWidget(m_binder);
-    m_mainSplit->addWidget(editorArea);
-    m_mainSplit->addWidget(m_inspector);
+    // 0.106.0 (item 254): each pane in a frame with its two side bars (toolbars at the pane's sides), and the window's middle
+    // part with the side bars of its left and right edges
+    m_paneFrames[0] = new PaneFrame(m_binder, 0, m_mainSplit);
+    m_paneFrames[1] = new PaneFrame(editorArea, 1, m_mainSplit);
+    m_paneFrames[2] = new PaneFrame(m_inspector, 2, m_mainSplit);
+    m_mainSplit->addWidget(m_paneFrames[0]);
+    m_mainSplit->addWidget(m_paneFrames[1]);
+    m_mainSplit->addWidget(m_paneFrames[2]);
     m_mainSplit->setStretchFactor(0, 0);
     m_mainSplit->setStretchFactor(1, 1);
     m_mainSplit->setStretchFactor(2, 0);
     m_mainSplit->setSizes({260, 800, 300});
     m_mainSplit->setChildrenCollapsible(false);
     initPaneSplitters(); // 0.93.0: the row of the binder and the inspector for an upright window
-    setCentralWidget(m_mainSplit);
+    m_middle = new QWidget(this);
+    m_middle->setObjectName(QStringLiteral("windowMiddle"));
+    {
+        auto *mid = new QHBoxLayout(m_middle);
+        mid->setContentsMargins(0, 0, 0, 0);
+        mid->setSpacing(0);
+        m_edgeBars[0] = new SideBar(barplaces::Left, m_middle);
+        m_edgeBars[1] = new SideBar(barplaces::Right, m_middle);
+        mid->addWidget(m_edgeBars[0]);
+        mid->addWidget(m_mainSplit, 1);
+        mid->addWidget(m_edgeBars[1]);
+    }
+    setCentralWidget(m_middle);
     // 0.99.0 (item 112): handwriting: the button, the modes and the one writing area; a mode needs a recognizer, so the first use
     // (and every use while none is installed) opens File > Options > Handwriting
     handwriting::installOnnxRecognizer(this); // 0.99.0 (part 2): the recognizer and the Install button of the page
@@ -615,6 +637,10 @@ MainWindow::MainWindow()
     QSettings s;
     restoreGeometry(s.value(QStringLiteral("window/geometry")).toByteArray());
     restoreState(s.value(QStringLiteral("window/state")).toByteArray());
+    // 0.106.0 (item 258): closed in full screen: full screen again at the start (File > Options > General)
+    m_maximizedBeforeFullScreen = s.value(QStringLiteral("window/maximizedBeforeFullScreen"), isMaximized()).toBool();
+    if (AppSettings::instance().reopenFullScreen && s.value(QStringLiteral("window/fullScreen"), false).toBool())
+        setWindowState(windowState() | Qt::WindowFullScreen);
     // 0.91.0: a state saved by an earlier version knows two toolbars and the icon bar: the seven bars take their
     // standard places once (later their places come from the state)
     if (!s.value(QStringLiteral("window/barPlaces0910")).toBool()) {
@@ -654,6 +680,17 @@ MainWindow::MainWindow()
             rowOne << bar->objectName();
         }
         m_barDock = new BarDock(this, gripBars, {rowOne, rowTwo});
+        {
+            // 0.106.0 (item 254): the side bars by edge: the window's left and right, the panes' sides
+            QList<SideBar *> sides(barplaces::kEdges, nullptr);
+            sides[barplaces::Left] = m_edgeBars[0];
+            sides[barplaces::Right] = m_edgeBars[1];
+            for (int p = 0; p < 3; ++p) {
+                sides[barplaces::paneEdge(p, false)] = m_paneFrames[p]->leftBar();
+                sides[barplaces::paneEdge(p, true)] = m_paneFrames[p]->rightBar();
+            }
+            m_barDock->setSideBars(sides);
+        }
         m_barDock->load();
     }
     if (!s.contains(QStringLiteral("window/geometry"))) {
@@ -2366,12 +2403,34 @@ void MainWindow::createActions()
             if (on) {
                 m_maximizedBeforeFullScreen = isMaximized();
                 showFullScreen();
-            } else if (m_maximizedBeforeFullScreen) {
-                showMaximized();
             } else {
-                showNormal();
+                leaveFullScreen();
             }
         });
+        // 0.106.0 (item 258): in full screen the menu bar goes; this button at the bottom left opens all menus
+        m_fullScreenButton = new QToolButton(this);
+        m_fullScreenButton->setObjectName(QStringLiteral("fullScreenMenuButton"));
+        m_fullScreenButton->setText(QStringLiteral("\u2630 ") + tr("Menus"));
+        m_fullScreenButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        m_fullScreenButton->setToolTip(tr("All menus while the window is in full screen; Escape leaves full screen"));
+        m_fullScreenButton->setPopupMode(QToolButton::InstantPopup);
+        m_fullScreenButton->setFocusPolicy(Qt::NoFocus);
+        {
+            auto *menu = new QMenu(m_fullScreenButton);
+            menu->setObjectName(QStringLiteral("fullScreenMenu"));
+            connect(menu, &QMenu::aboutToShow, this, [this, menu] {
+                menu->clear();
+                for (QAction *ac : menuBar()->actions())
+                    if (ac->menu() && ac->isVisible())
+                        menu->addAction(ac); // (the same menus as the menu bar's)
+                menu->addSeparator();
+                QAction *leave = menu->addAction(icons::action(QStringLiteral("view-fullscreen")), tr("&Leave Full Screen"), this,
+                                                 [this] { leaveFullScreen(); });
+                leave->setObjectName(QStringLiteral("leaveFullScreen"));
+            });
+            m_fullScreenButton->setMenu(menu);
+        }
+        m_fullScreenButton->hide();
         QAction *free = act(QStringLiteral("corkFreeform"), tr("&Freeform"), QStringLiteral("games-config-board"));
         free->setCheckable(true);
         connect(free, &QAction::triggered, this, [this](bool on) {
@@ -4381,9 +4440,79 @@ void MainWindow::changeEvent(QEvent *e)
         if (!ok && toOtherProgram)
             emit m_project->saveFailed(err);
     }
-    if (e->type() == QEvent::WindowStateChange)
+    if (e->type() == QEvent::WindowStateChange) {
         windowPlaceChanged();
+        followFullScreen(); // 0.106.0 (item 258)
+    }
     QMainWindow::changeEvent(e);
+}
+
+// 0.106.0 (item 258): whatever brought the window into full screen or out of it (the command, Escape, the button's Leave Full
+// Screen, a layout, the system): the menu bar and the button follow, and the next start knows it
+void MainWindow::followFullScreen()
+{
+    const bool fs = isFullScreen();
+    if (QAction *ac = a.value(QStringLiteral("fullScreen")); ac && ac->isChecked() != fs) {
+        QSignalBlocker block(ac);
+        ac->setChecked(fs);
+    }
+    if (fs && !m_fullScreenMenuHidden) {
+        // (the small interface keeps the menu bar away itself: what counts there is whether the full interface showed it)
+        m_menuBarBeforeFullScreen = m_small ? m_smallMenuBarShown : !menuBar()->isHidden();
+        m_fullScreenMenuHidden = true;
+        menuBar()->hide();
+    } else if (!fs && m_fullScreenMenuHidden) {
+        m_fullScreenMenuHidden = false;
+        if (m_small)
+            m_smallMenuBarShown = m_menuBarBeforeFullScreen; // (the small interface gives it back when it ends)
+        else
+            menuBar()->setVisible(m_menuBarBeforeFullScreen);
+    }
+    if (m_fullScreenButton) {
+        m_fullScreenButton->setVisible(fs);
+        placeFullScreenButton();
+    }
+    if (isVisible()) {
+        QSettings st;
+        st.setValue(QStringLiteral("window/fullScreen"), fs);
+        st.setValue(QStringLiteral("window/maximizedBeforeFullScreen"), m_maximizedBeforeFullScreen);
+    }
+}
+
+void MainWindow::placeFullScreenButton()
+{
+    if (!m_fullScreenButton || m_fullScreenButton->isHidden())
+        return;
+    // at the bottom left, just above the bottom line (whose left end shows Live Sync's status)
+    int line = 28;
+    if (QWidget *foot = findChild<QWidget *>(QStringLiteral("binderFoot")); foot && foot->isVisible())
+        line = foot->height();
+    const QSize sz = m_fullScreenButton->sizeHint();
+    m_fullScreenButton->setGeometry(2, qMax(0, height() - line - sz.height() - 2), sz.width(), sz.height());
+    m_fullScreenButton->raise();
+}
+
+void MainWindow::leaveFullScreen()
+{
+    if (!isFullScreen())
+        return;
+    if (m_maximizedBeforeFullScreen)
+        showMaximized();
+    else
+        showNormal();
+}
+
+void MainWindow::keyPressEvent(QKeyEvent *e)
+{
+    // 0.106.0 (item 258): Escape that nothing else took (an open menu, popup or window, a field one types into and
+    // Composition Mode have it first) leaves full screen
+    if (e->key() == Qt::Key_Escape && e->modifiers() == Qt::NoModifier && isFullScreen()
+        && !qobject_cast<QLineEdit *>(QApplication::focusWidget()) && !qobject_cast<QAbstractSpinBox *>(QApplication::focusWidget())) {
+        leaveFullScreen();
+        e->accept();
+        return;
+    }
+    QMainWindow::keyPressEvent(e);
 }
 
 void MainWindow::moveEvent(QMoveEvent *e)

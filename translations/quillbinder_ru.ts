@@ -7023,8 +7023,44 @@ They cannot be downloaded again if you made them yourself.</source>
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>у левого края окна</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>у правого края окна</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>слева от биндера</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>справа от биндера</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>слева от редактора</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>справа от редактора</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>слева от инспектора</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>справа от инспектора</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Отпустите кнопку мыши, чтобы поместить панель инструментов в отмеченное место. Esc оставляет её на прежнем месте.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Отпустите кнопку мыши, чтобы поместить панель инструментов %1, в отмеченное место. Esc оставляет её на прежнем месте.</translation>
     </message>
 </context>
 <context>
@@ -10434,12 +10470,28 @@ The program starts anyway. Help &gt; Add-ons and Updates &gt; Add-on Manager &gt
         <translation>Стандартный набор</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Значки стандартного набора этого профиля (до сохранения — набор самой программы)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Сохранить как стандартный набор</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Значки справа станут стандартным набором этого профиля: кнопка «Стандартный набор» вернёт их</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Все значки:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>На панели значков может быть не более %1 значков.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Сохранено как стандартный набор этого профиля (значков: %1).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12731,6 +12783,18 @@ It is shown empty and cannot be edited, so that the file is not overwritten. Clo
         <translation>Полны&amp;й экран</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Меню</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Все меню, пока окно в полноэкранном режиме; Escape выходит из полноэкранного режима</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>Выйти из полноэкранного ре&amp;жима</translation>
+    </message>
+    <message>
         <source>&amp;Freeform</source>
         <translation>&amp;Свободная</translation>
     </message>
@@ -14319,6 +14383,30 @@ You can do this later with Help &gt; Add to Application Menu.</source>
     <message>
         <source>At the Bottom</source>
         <translation>Внизу</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>Слева от биндера</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>Справа от биндера</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>Слева от редактора</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>Справа от редактора</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>Слева от инспектора</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>Справа от инспектора</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -18700,6 +18788,10 @@ Go on?</source>
     <message>
         <source>Pronunciation</source>
         <translation>Произношение</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Запускать в полноэкранном режиме, если программа была закрыта в полноэкранном режиме</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

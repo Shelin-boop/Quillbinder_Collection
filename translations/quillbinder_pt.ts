@@ -6998,8 +6998,44 @@ Eles não podem ser baixados de novo se você mesmo os fez.</translation>
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>na borda esquerda da janela</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>na borda direita da janela</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>no lado esquerdo do Fichário</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>no lado direito do Fichário</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>no lado esquerdo do editor</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>no lado direito do editor</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>no lado esquerdo do inspetor</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>no lado direito do inspetor</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Solte o botão do mouse para colocar a barra de ferramentas no lugar marcado. Esc a deixa onde está.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Solte o botão do mouse para colocar a barra de ferramentas %1, no lugar marcado. Esc a deixa onde está.</translation>
     </message>
 </context>
 <context>
@@ -10391,12 +10427,28 @@ O programa inicia mesmo assim. Ajuda &gt; Complementos e atualizações &gt; Ger
         <translation>Conjunto padrão</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Os ícones do conjunto padrão deste perfil (os do próprio programa até que um seja salvo)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Salvar como conjunto padrão</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Os ícones da direita passam a ser o conjunto padrão deste perfil: Conjunto padrão os devolve</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Todos os ícones:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>A barra de ícones comporta no máximo %1 ícones.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Salvo como conjunto padrão deste perfil (%1 ícones).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12680,6 +12732,18 @@ Ele é mostrado vazio e não pode ser editado, para que o arquivo não seja sobr
         <translation>Tela &amp;cheia</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Menus</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Todos os menus enquanto a janela está em tela cheia; Esc sai da tela cheia</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>Sair da &amp;tela cheia</translation>
+    </message>
+    <message>
         <source>&amp;Freeform</source>
         <translation>&amp;Livre</translation>
     </message>
@@ -14250,6 +14314,30 @@ Você pode fazer isso depois em Ajuda &gt; Adicionar ao menu de aplicativos.</tr
     <message>
         <source>At the Bottom</source>
         <translation>Embaixo</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>No lado esquerdo do Fichário</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>No lado direito do Fichário</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>No lado esquerdo do editor</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>No lado direito do editor</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>No lado esquerdo do inspetor</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>No lado direito do inspetor</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -18598,6 +18686,10 @@ Continuar?</translation>
     <message>
         <source>Pronunciation</source>
         <translation>Pronúncia</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Iniciar em tela cheia quando o programa foi fechado em tela cheia</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

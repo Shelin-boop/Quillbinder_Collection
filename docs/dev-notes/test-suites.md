@@ -2,6 +2,18 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## v0106a; U-32 to U-35 (0.106.0, items 253 to 258)
+
+- `qb_v0106a_tests`: a watcher's live count (253), the column arithmetic and the pane sides (254), the welcome page and its picture in
+  every language (255), Shelin's icon bar and Save as Standard Set (256, 257), and in a real window the pane bars (Place This Toolbar,
+  the drag by the grip, a kept top after a new load, a shorter window, a hidden pane, another order, the upright shape, the turned
+  boxes, Reset) and full screen (the menu bar, the Menus button, Escape, the start option, every shortcut an action of the window).
+  It links `translations.qrc`; with `QB_WELCOME_PICTURE=<file>` and `QB_LANGUAGE=<code>` it makes the welcome page's picture of that
+  language and nothing else (`resources/welcome/README-pictures.md`).
+- The system test: U-32 (toolbars at the panes' sides, by the mouse), U-33 (the turned boxes used), U-34 (the icon bar's standard set,
+  Shelin's), U-35 (full screen without the menu bar); S-F09 also reads the watcher's count (the driver's `editor` answer has `count`).
+  U-31 follows the side bars (the window's edges are no longer Qt's areas).
+
 ## v0105a, v0105b; the system test's failures and its proof (0.105.0, items 244 to 251)
 
 `tests/v0105a_tests.cpp`: Co-Op's arithmetic (diff, apply, the checksum, the message, refusals), `DocumentStore::applyLive`, the

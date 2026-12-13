@@ -37,6 +37,7 @@
 #include "ui/ThemeDialogs.h"
 #include "ui/BarDock.h"
 #include "ui/GripBar.h"
+#include "ui/TurnedBox.h"
 #include "ui/LiveSyncUi.h"
 #include "ui/ToolbarConfig.h"
 #include "ui/Windows.h"
@@ -837,6 +838,30 @@ void MainWindow::createToolBars()
     m_quickSearch->setMinimumWidth(240); // (0.91.0: 260 before; the Search bar is as wide as its controls)
     m_quickSearch->setMaximumWidth(380);
     wrap(QStringLiteral("search"), m_quickSearch);
+    // 0.106.0 (item 254): on an upright toolbar an icon that opens the quick search in a small popup; the field there types into
+    // this one (its list of matches under the popup's field)
+    turned::markField(m_quickSearch, icons::action(QStringLiteral("edit-find")), [this](QWidget *popup) -> QWidget * {
+        auto *ed = new QLineEdit(popup);
+        ed->setObjectName(QStringLiteral("quickSearchPopupField"));
+        ed->setPlaceholderText(m_quickSearch->placeholderText());
+        ed->setClearButtonEnabled(true);
+        ed->setMinimumWidth(280);
+        ed->setText(m_quickSearch->text());
+        if (m_completer) {
+            m_completer->setWidget(ed);
+            connect(m_completer, qOverload<const QModelIndex &>(&QCompleter::activated), popup, &QWidget::close, Qt::QueuedConnection);
+        }
+        connect(ed, &QLineEdit::textEdited, this, [this](const QString &t) {
+            m_quickSearch->setText(t);
+            Q_EMIT m_quickSearch->textEdited(t);
+        });
+        connect(ed, &QLineEdit::returnPressed, this, [this] { Q_EMIT m_quickSearch->returnPressed(); });
+        connect(ed, &QObject::destroyed, this, [this] {
+            if (m_completer && m_quickSearch)
+                m_completer->setWidget(m_quickSearch);
+        });
+        return ed;
+    });
 
     auto *bmBtn = barButton(QStringLiteral("bookmarksButton"));
     bmBtn->setIcon(icons::action(QStringLiteral("bookmarks")));
@@ -977,6 +1002,7 @@ void MainWindow::createToolBars()
     m_styleCombo->setToolTip(tr("Style of the paragraph or of the selected text"));
     m_styleCombo->setFocusPolicy(Qt::NoFocus);
     wrap(QStringLiteral("styleCombo"), m_styleCombo);
+    turned::markList(m_styleCombo, [this](QMenu *menu) { fillStyleList(menu, nullptr); }); // (0.106.0, item 254: the same list)
     connect(m_styleCombo, qOverload<int>(&QComboBox::activated), this, [this](int i) {
         if (TextEditor *e = editor()) {
             e->applyStyle(m_styleCombo->itemData(i).toString());
@@ -989,6 +1015,7 @@ void MainWindow::createToolBars()
     m_fontCombo->setFocusPolicy(Qt::NoFocus);
     m_fontCombo->setToolTip(tr("Font of the selected text"));
     wrap(QStringLiteral("fontCombo"), m_fontCombo);
+    turned::markList(m_fontCombo); // (0.106.0, item 254)
     connect(m_fontCombo, &QFontComboBox::currentFontChanged, this, [this](const QFont &f) {
         if (m_updatingUi)
             return;
@@ -1007,6 +1034,19 @@ void MainWindow::createToolBars()
     // the arrows change the text at once, typed values with Enter
     m_sizeSpin->setKeyboardTracking(false);
     wrap(QStringLiteral("sizeSpin"), m_sizeSpin);
+    // 0.106.0 (item 254): on an upright toolbar an icon that opens the size in a small popup
+    turned::markField(m_sizeSpin, icons::action(QStringLiteral("format-font-size-more")), [this](QWidget *popup) -> QWidget * {
+        auto *spin = new QDoubleSpinBox(popup);
+        spin->setObjectName(QStringLiteral("sizeSpinPopupField"));
+        spin->setRange(m_sizeSpin->minimum(), m_sizeSpin->maximum());
+        spin->setDecimals(m_sizeSpin->decimals());
+        spin->setValue(m_sizeSpin->value());
+        spin->setKeyboardTracking(false);
+        spin->setToolTip(m_sizeSpin->toolTip());
+        connect(spin, &QDoubleSpinBox::valueChanged, this, [this](double v) { m_sizeSpin->setValue(v); });
+        connect(spin, &QDoubleSpinBox::editingFinished, popup, &QWidget::close);
+        return spin;
+    });
     connect(m_sizeSpin, &QDoubleSpinBox::valueChanged, this, [this](double v) {
         if (m_updatingUi || !editor())
             return;
@@ -1028,6 +1068,7 @@ void MainWindow::createToolBars()
         m_lineCombo->addItem(QLocale().toString(sp, 'f', qRound(sp * 100) % 10 ? 2 : 1) + QStringLiteral("x"), sp);
     m_lineCombo->addItem(tr("Other…"), 0.0);
     wrap(QStringLiteral("lineCombo"), m_lineCombo);
+    turned::markList(m_lineCombo); // (0.106.0, item 254)
     connect(m_lineCombo, qOverload<int>(&QComboBox::activated), this, [this](int i) {
         TextEditor *e = editor();
         if (!e)
@@ -1392,14 +1433,30 @@ void MainWindow::fillBarsMenu(QMenu *menu, int bar)
         menu->addAction(m_toolbarSizeMenu->menuAction()); // 0.99.0
     menu->addAction(m_handwriting->showButtonAction());   // 0.99.0 (item 112)
     // 0.105.0 (item 249): the toolbar the menu was opened on goes to another edge of the window (the drag does it too)
-    GripBar *gb = bar >= 0 ? qobject_cast<GripBar *>(m_bars[bar]) : nullptr;
+    GripBar *gb = bar >= 0 ? qobject_cast<GripBar *>(m_bars[bar]) : m_barsMenuFor;
     if (!gb) {
         QWidget *w = QApplication::widgetAt(QCursor::pos());
         while (w && !qobject_cast<GripBar *>(w))
             w = w->parentWidget();
         gb = qobject_cast<GripBar *>(w);
     }
-    if (gb && m_barDock && m_barDock->edgeOf(gb->objectName()) >= 0) {
+    addBarPlaceMenu(menu, gb);
+    menu->addAction(a[QStringLiteral("resetToolbarPlaces")]);
+    menu->addSeparator();
+    if (bar < 0)
+        menu->addAction(a[QStringLiteral("customizeToolbars")]);
+    else
+        menu->addAction(a[QStringLiteral("customizeToolbars")]->icon(), tr("Customize This Toolbar…"), this,
+                        [this, bar] { customizeToolbars(bar); });
+    menu->addAction(a[QStringLiteral("customizeIconBar")]);
+}
+
+// 0.105.0 (item 249; 0.106.0, item 254: also the panes' sides, and also in the icon bar's own menu): the toolbar goes to another place
+void MainWindow::addBarPlaceMenu(QMenu *menu, GripBar *gb)
+{
+    if (!gb || !m_barDock || m_barDock->edgeOf(gb->objectName()) < 0)
+        return;
+    {
         QMenu *place = menu->addMenu(tr("Place This Toolbar"));
         place->setObjectName(QStringLiteral("barPlaceMenu"));
         auto *group = new QActionGroup(place);
@@ -1412,12 +1469,24 @@ void MainWindow::fillBarsMenu(QMenu *menu, int bar)
         } edges[] = {{barplaces::Top, "barPlaceTop", tr("At the Top")},
                      {barplaces::Left, "barPlaceLeft", tr("At the Left Edge")},
                      {barplaces::Right, "barPlaceRight", tr("At the Right Edge")},
-                     {barplaces::Bottom, "barPlaceBottom", tr("At the Bottom")}};
+                     {barplaces::Bottom, "barPlaceBottom", tr("At the Bottom")},
+                     // 0.106.0 (item 254): at a pane's sides (the toolbar goes and hides with the pane)
+                     {barplaces::BinderLeft, "barPlaceBinderLeft", tr("At the Binder's Left Side")},
+                     {barplaces::BinderRight, "barPlaceBinderRight", tr("At the Binder's Right Side")},
+                     {barplaces::EditorLeft, "barPlaceEditorLeft", tr("At the Editor's Left Side")},
+                     {barplaces::EditorRight, "barPlaceEditorRight", tr("At the Editor's Right Side")},
+                     {barplaces::InspectorLeft, "barPlaceInspectorLeft", tr("At the Inspector's Left Side")},
+                     {barplaces::InspectorRight, "barPlaceInspectorRight", tr("At the Inspector's Right Side")}};
         for (const auto &e : edges) {
+            if (e.edge == barplaces::BinderLeft)
+                place->addSeparator();
             QAction *ac = place->addAction(e.text);
             ac->setObjectName(QLatin1String(e.name));
             ac->setCheckable(true);
             ac->setChecked(e.edge == now);
+            // a pane that is switched off has no sides to stand at
+            if (barplaces::isPaneEdge(e.edge))
+                ac->setEnabled(!paneWidget(barplaces::paneOf(e.edge))->isHidden() && m_barDock->sideBar(e.edge));
             group->addAction(ac);
             connect(ac, &QAction::triggered, this, [this, n = gb->objectName(), edge = e.edge] {
                 if (m_barDock)
@@ -1425,14 +1494,6 @@ void MainWindow::fillBarsMenu(QMenu *menu, int bar)
             });
         }
     }
-    menu->addAction(a[QStringLiteral("resetToolbarPlaces")]);
-    menu->addSeparator();
-    if (bar < 0)
-        menu->addAction(a[QStringLiteral("customizeToolbars")]);
-    else
-        menu->addAction(a[QStringLiteral("customizeToolbars")]->icon(), tr("Customize This Toolbar…"), this,
-                        [this, bar] { customizeToolbars(bar); });
-    menu->addAction(a[QStringLiteral("customizeIconBar")]);
 }
 
 QMenu *MainWindow::createPopupMenu()

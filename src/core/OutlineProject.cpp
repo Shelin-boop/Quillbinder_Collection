@@ -74,6 +74,45 @@ struct Builder
         return ItemType::Text;
     }
 
+    // 0.106.0 (item 255): the pictures named "outline:<path>" come from the outline's folder and go into the project
+    void placePictures(BinderItem *it)
+    {
+        QTextDocument *doc = m_p->docs()->text(it->id);
+        if (!doc)
+            return;
+        QList<QPair<QPair<int, int>, QTextImageFormat>> found;
+        for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+            for (auto f = b.begin(); !f.atEnd(); ++f) {
+                const QTextFragment frag = f.fragment();
+                if (!frag.isValid() || !frag.charFormat().isImageFormat())
+                    continue;
+                const QTextImageFormat img = frag.charFormat().toImageFormat();
+                if (img.name().startsWith(QLatin1String("outline:")))
+                    found.append({{frag.position(), frag.length()}, img});
+            }
+        for (int i = int(found.size()) - 1; i >= 0; --i) {
+            QTextImageFormat img = found[i].second;
+            const QString src = QDir(m_base).filePath(img.name().mid(8));
+            const QImage picture(src);
+            if (picture.isNull()) {
+                // (the page is made without it: a picture is not worth losing the project for)
+                m_r->warnings << QStringLiteral("cannot read the picture %1").arg(src);
+                QTextCursor gone(doc);
+                gone.setPosition(found[i].first.first);
+                gone.setPosition(found[i].first.first + found[i].first.second, QTextCursor::KeepAnchor);
+                gone.removeSelectedText();
+                continue;
+            }
+            const QString rel = m_p->docs()->importImage(it->id, picture);
+            doc->addResource(QTextDocument::ImageResource, QUrl(rel), picture);
+            img.setName(rel);
+            QTextCursor c(doc);
+            c.setPosition(found[i].first.first);
+            c.setPosition(found[i].first.first + found[i].first.second, QTextCursor::KeepAnchor);
+            c.setCharFormat(img);
+        }
+    }
+
     void addItems(BinderItem *parent, const QJsonArray &items)
     {
         for (const QJsonValue &v : items) {
@@ -113,8 +152,10 @@ struct Builder
             QString text = fill(o.value(QStringLiteral("text")).toString());
             if (o.contains(QStringLiteral("textFile")))
                 text = readText(o.value(QStringLiteral("textFile")).toString());
-            if (!text.isEmpty())
+            if (!text.isEmpty()) {
                 templates::setMarkdown(m_p, it, text);
+                placePictures(it);
+            }
             QString notes = fill(o.value(QStringLiteral("notes")).toString());
             if (o.contains(QStringLiteral("notesFile")))
                 notes = readText(o.value(QStringLiteral("notesFile")).toString());

@@ -26,7 +26,9 @@
 | Font dan pemformatan paragraf untuk proyek **ini** | **Proyek > Pengaturan Proyek > Pemformatan** |
 | Zoom | **Ctrl+roda mouse** di atas bagian mana pun dari jendela: setiap bagian menyimpan zoomnya sendiri. Nilai awal: **Berkas > Opsi > Pengeditan**. |
 | Bilah alat | **Tampilan > Bilah Alat > Sesuaikan Bilah Alat…** (atau klik kanan sebuah bilah) |
-| Bilah ikon | **Tampilan > Bilah Alat > Bilah Ikon**; **Pilih Ikon untuk Bilah Ikon…** |
+| Posisi bilah alat: dalam baris, di tepi jendela, di sisi binder, editor, dan inspektur | Seret bilah alat pada pegangannya, atau klik kanan padanya: **Tempatkan Bilah Alat Ini**; **Tampilan > Bilah Alat > Atur Ulang Posisi Bilah Alat** |
+| Bilah ikon | **Tampilan > Bilah Alat > Bilah Ikon**; **Pilih Ikon untuk Bilah Ikon…** (**Simpan sebagai Set Standar** menyimpan set Anda di profil) |
+| Layar penuh, tanpa bilah menu | **Tampilan > Layar Penuh** (**Ctrl+Shift+F11**; **Esc** keluar dari layar penuh); apakah dimulai seperti itu lagi: **Berkas > Opsi > Umum > Startup** |
 | Pintasan papan ketik | **Berkas > Opsi > Papan Ketik** (cari, tekan tombol baru, ekspor dan impor); **Bantuan > Pintasan Papan Ketik…** mencantumkannya |
 | Mencari perintah di menu | **Bantuan > Temukan Perintah…** (ketik sebagian namanya; Enter menjalankannya) |
 | Tata letak jendela | **Tampilan > Tata Letak** (tujuh bawaan; simpan milik Anda sendiri) |

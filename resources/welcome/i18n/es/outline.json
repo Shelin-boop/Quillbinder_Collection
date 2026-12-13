@@ -24,6 +24,12 @@
      "synopsis": "Diez iconos de documento, un clic para cada uno; iconos a partir de texto y de tus propias imágenes."
     },
     {
+     "title": "Las barras de herramientas",
+     "icon": "qb-cog",
+     "textFile": "docs/01a-toolbars.md",
+     "synopsis": "Barras de herramientas en filas, en los bordes de la ventana y a los lados de los paneles; cuadros girados."
+    },
+    {
      "title": "Zoom donde apuntas",
      "icon": "qb-magnifier",
      "textFile": "docs/02-zoom.md",

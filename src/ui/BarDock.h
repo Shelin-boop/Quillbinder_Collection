@@ -24,6 +24,13 @@
 // (Place: Top, Left Edge, Right Edge, Bottom). A column has no free space and no shift along it. The places are kept per
 // computer (window/barPlacesOf/<computer id>/rows, a key of the profile), so one profile on two computers keeps two
 // layouts; window/barRows holds the last ones written, what a computer without its own takes at first.
+//
+// 0.106.0 (item 254): every upright place is a side bar of the program's own (ui/SideBar.h): the window's two edges and the
+// six sides of the panes. In a column each toolbar stands where it is dropped (its top is kept, the gaps stay); the drag
+// shows a line where its top will be. A pane side without a toolbar takes no room; while a toolbar is dragged, the strip
+// just inside each side of a pane that shows takes it (a column of its own there), and the strip just inside the window's
+// middle part makes a column at the window's edge. Without side bars (a window that has none, as in some checks) the left
+// and right edges are Qt's toolbar areas, as in 0.105.0.
 #include "ui/BarPlaces.h"
 
 #include <QList>
@@ -38,6 +45,7 @@ class QWidget;
 namespace qb {
 
 class GripBar;
+class SideBar;
 
 class BarDock : public QObject
 {
@@ -46,6 +54,9 @@ public:
     // the window's grip bars and their standard places: rows of object names at the top edge
     BarDock(QMainWindow *window, const QList<GripBar *> &bars, const QList<QStringList> &standardTopRows);
 
+    // 0.106.0 (item 254): the side bars of the upright places (by barplaces::Edge; missing ones: nullptr), before load()
+    void setSideBars(const QList<SideBar *> &bars);
+    SideBar *sideBar(int edge) const;
     // At the program's start, after the window's state was restored: the places the settings keep. A program that has
     // none yet (it ran 0.91.0 before) takes the rows the window shows and the free space 0.91.0 kept (window/barGaps).
     void load();
@@ -91,7 +102,7 @@ private:
         bool bottom = false;
         int edge = 0; // barplaces::Edge
         int row = 0;  // its number in m_places
-        QRect rect;   // in the window, over the window's whole width (a column: its whole height)
+        QRect rect;   // in the window, over the window's whole width (a column: its whole height; 0.106.0: its side bar's)
         QList<BandBar> bars;
         bool upright() const { return barplaces::isUpright(edge); }
     };
@@ -127,13 +138,20 @@ private:
     void showLeads(const QList<int> &leads);
     barplaces::Target targetAt(const QPoint &p, QRect *marker) const;
 
+    void putInto(GripBar *bar, SideBar *side);
+    void takeOut(GripBar *bar);
+    // 0.106.0: a column of its own at a pane's side or just inside the window's middle part (the drag's strips)
+    barplaces::Target sideStripAt(const QPoint &p, QRect *marker) const;
+
     QMainWindow *m_window;
     QList<GripBar *> m_bars;
+    QList<SideBar *> m_sides; // by barplaces::Edge (0.106.0)
     barplaces::Places m_standard, m_places;
     QWidget *m_marker;
     QTimer *m_refitTimer;
     Drag m_drag;
     bool m_cursorSet = false, m_arranging = false, m_hinted = false;
+    QString m_hintText;
 };
 
 } // namespace qb

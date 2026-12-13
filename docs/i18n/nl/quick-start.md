@@ -26,7 +26,9 @@
 | Lettertype en alinea-opmaak van **dit** project | **Project > Projectinstellingen > Opmaak** |
 | Zoom | **Ctrl+muiswiel** boven elk deel van het venster: elk deel bewaart zijn eigen zoom. Beginwaarden: **Bestand > Opties > Bewerken**. |
 | Werkbalken | **Weergave > Werkbalken > Werkbalken aanpassen…** (of klik met de rechtermuisknop op een balk) |
-| De pictogrammenbalk | **Weergave > Werkbalken > Pictogrammenbalk**; **Pictogrammen voor de pictogrammenbalk kiezen…** |
+| Waar de werkbalken staan: in rijen, aan de randen van het venster, aan de zijkanten van de Binder, de editor en de inspector | Sleep een werkbalk aan zijn greep, of klik er met de rechtermuisknop op: **Deze werkbalk plaatsen**; **Weergave > Werkbalken > Werkbalkposities herstellen** |
+| De pictogrammenbalk | **Weergave > Werkbalken > Pictogrammenbalk**; **Pictogrammen voor de pictogrammenbalk kiezen…** (**Opslaan als standaardset** bewaart je set in het profiel) |
+| Volledig scherm, zonder menubalk | **Weergave > Volledig scherm** (**Ctrl+Shift+F11**; **Esc** verlaat het); of het opnieuw zo start: **Bestand > Opties > Algemeen > Opstarten** |
 | Sneltoetsen | **Bestand > Opties > Toetsenbord** (zoeken, nieuwe toetsen indrukken, exporteren en importeren); **Help > Sneltoetsen…** toont ze |
 | Een opdracht in de menu's vinden | **Help > Opdracht zoeken…** (typ een deel van de naam; Enter voert hem uit) |
 | Vensterlay-outs | **Weergave > Lay-out** (zeven ingebouwd; sla je eigen op) |

@@ -1,0 +1,9 @@
+Die **Symbolleisten** stehen, wo Sie sie haben möchten: in Reihen oben oder unten im Fenster, aufrecht am linken oder rechten Fensterrand und aufrecht an der linken oder rechten Seite des Binders, des Editors und des Inspektors.
+![Symbolleisten in Reihen oben, aufrecht an den Seiten der Bereiche und am Fensterrand](outline:pictures/toolbars.jpg){width=600}
+**Probieren Sie es aus:** Fassen Sie die Symbolleiste **Status** an ihrem Griff (den Punkten an ihrem Anfang) und ziehen Sie sie an die rechte Seite des Editors: Eine Linie zeigt, wo ihr oberes Ende sein wird. Lassen Sie die Maustaste los. Die Symbolleiste steht dort aufrecht, und ihre Liste ist eine schmale Schaltfläche, auf der der Status von oben nach unten geschrieben steht; ein Klick öffnet dieselbe Liste.
+- **Der Griff** verschiebt eine Symbolleiste in ihrer Reihe, in eine andere Reihe, in eine eigene Reihe oder an eine Seite. **Esc** während des Ziehens lässt sie, wo sie war.
+- **Diese Symbolleiste platzieren** im Rechtsklick-Menü einer Symbolleiste tut dasselbe ohne Ziehen: oben, unten, am linken oder rechten Fensterrand oder an einer Seite eines Bereichs.
+- **An einer Seite** bleibt jede Symbolleiste, wo Sie sie hinsetzen, auf Wunsch mit freiem Platz darüber. In einem Fenster, das dafür zu niedrig ist, rückt sie so weit nach oben wie nötig.
+- **Die Symbolleisten eines Bereichs** gehen mit dem Bereich (**Ansicht > Layout**) und verschwinden mit ihm, wenn Sie den Bereich ausschalten.
+- **Gedrehte Felder:** An einer Seite zeigen Status, Stil, Schrift und Zeilenabstand ihren Wert von oben nach unten; die Schnellsuche und die Schriftgröße werden zu einer kleinen Schaltfläche, die das Feld öffnet.
+- **Ansicht > Symbolleisten > Plätze der Symbolleisten zurücksetzen** setzt jede Symbolleiste zurück in die zwei Reihen oben.

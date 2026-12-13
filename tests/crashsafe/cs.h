@@ -316,6 +316,12 @@ void caseSI13();
 void caseSI14();
 void caseU30();
 void caseU31(); // 0.105.0 (item 249)
+// 0.106.0 (cs_new0106.cpp): toolbars at the panes' sides (254), the turned boxes (254), the icon bar's standard set and Shelin's (256, 257),
+// full screen without the menu bar (258)
+void caseU32();
+void caseU33();
+void caseU34();
+void caseU35();
 void caseSA09();
 void caseSA10();
 // 0.100.0 (cs_new0100c.cpp): Translation Helper 2.0

@@ -24,6 +24,12 @@
      "synopsis": "Tien documentpictogrammen, elk met één klik; pictogrammen uit tekst en uit je eigen afbeeldingen."
     },
     {
+     "title": "De werkbalken",
+     "icon": "qb-cog",
+     "textFile": "docs/01a-toolbars.md",
+     "synopsis": "Werkbalken in rijen, aan de randen van het venster en aan de zijkanten van de panelen; gedraaide vakken."
+    },
+    {
      "title": "Zoomen waar je wijst",
      "icon": "qb-magnifier",
      "textFile": "docs/02-zoom.md",

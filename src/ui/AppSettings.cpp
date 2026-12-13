@@ -147,6 +147,7 @@ void AppSettings::load()
     authorAsked = s.value(QStringLiteral("authorAsked"), false).toBool();
     autosaveSeconds = s.value(QStringLiteral("autosave"), 2).toInt();
     openLastProject = s.value(QStringLiteral("openLast"), true).toBool();
+    reopenFullScreen = s.value(QStringLiteral("reopenFullScreen"), true).toBool();
     // 0.95.0 (item 102): one of the 11 languages; none stored: the system's language at a true first start, else English
     {
         const QString stored = s.value(QStringLiteral("language")).toString();
@@ -190,6 +191,8 @@ void AppSettings::load()
     recentIcons = s.value(QStringLiteral("recentIcons")).toStringList();
     iconBarSet = s.contains(QStringLiteral("iconBar"));
     iconBar = s.value(QStringLiteral("iconBar")).toStringList();
+    iconBarStandardSet = s.contains(QStringLiteral("iconBarStandard"));
+    iconBarStandard = s.value(QStringLiteral("iconBarStandard")).toStringList();
     compareByChapter = s.value(QStringLiteral("compareByChapter"), compareByChapter).toBool();
     compareStepByStep = s.value(QStringLiteral("compareStepByStep"), compareStepByStep).toBool();
     // an empty entry: "Automatic" / "No Highlight" was chosen last
@@ -558,6 +561,7 @@ void AppSettings::save()
     s.setValue(QStringLiteral("authorAsked"), authorAsked);
     s.setValue(QStringLiteral("autosave"), autosaveSeconds);
     s.setValue(QStringLiteral("openLast"), openLastProject);
+    s.setValue(QStringLiteral("reopenFullScreen"), reopenFullScreen);
     s.setValue(QStringLiteral("language"), language);
     s.setValue(QStringLiteral("groupDigits"), groupDigits);
     s.setValue(QStringLiteral("aiThreads"), aiThreads);
@@ -592,6 +596,10 @@ void AppSettings::save()
         s.setValue(QStringLiteral("iconBar"), iconBar);
     else
         s.remove(QStringLiteral("iconBar"));
+    if (iconBarStandardSet)
+        s.setValue(QStringLiteral("iconBarStandard"), iconBarStandard);
+    else
+        s.remove(QStringLiteral("iconBarStandard"));
     s.setValue(QStringLiteral("compareByChapter"), compareByChapter);
     s.setValue(QStringLiteral("compareStepByStep"), compareStepByStep);
     s.setValue(QStringLiteral("barTextColor"), barTextColor.isValid() ? barTextColor.name(QColor::HexRgb) : QString());
@@ -814,7 +822,7 @@ void AppSettings::resetToDefaults()
 {
     // Everything File > Options shows goes back to the standard: the groups of
     // the settings file are removed except what is not an option (recent
-    // projects, last folder, the welcome project's folder and whether it was shown, the icon bar and recent
+    // projects, last folder, the welcome project's folder and whether it was shown, the icon bar (and its standard set) and recent
     // icons, toolbars, window places, keyboard shortcuts), then a fresh object
     // reads the empty settings (= its standard values) and writes them.
     QSettings s;
@@ -824,7 +832,7 @@ void AppSettings::resetToDefaults()
     for (const QString &k : keepApp)
         if (s.contains(QStringLiteral("app/") + k))
             kept.insert(QStringLiteral("app/") + k, s.value(QStringLiteral("app/") + k));
-    for (const char *k : {"appearance/recentIcons", "appearance/iconBar"})
+    for (const char *k : {"appearance/recentIcons", "appearance/iconBar", "appearance/iconBarStandard"})
         if (s.contains(QLatin1String(k)))
             kept.insert(QLatin1String(k), s.value(QLatin1String(k)));
     for (const char *g : {"app", "appearance", "editing", "backup", "behaviour", "playback", "sharing", "mindmap", "zoom", "zoomDefault", "standardColors"})

@@ -24,6 +24,12 @@
      "synopsis": "Zehn Dokumentsymbole, je einen Klick entfernt; Symbole aus Text und aus Ihren eigenen Bildern."
     },
     {
+     "title": "Die Symbolleisten",
+     "icon": "qb-cog",
+     "textFile": "docs/01a-toolbars.md",
+     "synopsis": "Symbolleisten in Reihen, an den Fensterrändern und an den Seiten der Bereiche; gedrehte Felder."
+    },
+    {
      "title": "Zoomen, wo Sie hinzeigen",
      "icon": "qb-magnifier",
      "textFile": "docs/02-zoom.md",

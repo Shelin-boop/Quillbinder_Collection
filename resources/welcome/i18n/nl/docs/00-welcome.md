@@ -5,6 +5,7 @@ Een klik op een titel opent het document. Een klik op een map in de Binder toont
 
 **Het venster**
 - [De pictogrammenbalk](qb-title:De pictogrammenbalk): documentpictogrammen met één klik
+- [De werkbalken](qb-title:De werkbalken): in rijen, aan de randen, aan de zijkanten van de panelen
 - [Zoomen waar je wijst](qb-title:Zoomen waar je wijst): elk deel bewaart zijn eigen zoom
 - [Thema's, kleuren en lettertypen](qb-title:Thema's, kleuren en lettertypen): donkere modus en meer
 - [Thema's en profielen](qb-title:Thema's en profielen): al je instellingen, in één keer omgezet

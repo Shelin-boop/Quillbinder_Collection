@@ -3,6 +3,7 @@
 #include "ui/GripBar.h"
 #include "ui/MainWindow.h"
 #include "ui/Profiles.h"
+#include "ui/SideBar.h"
 
 #include <QApplication>
 #include <QEvent>
@@ -11,6 +12,7 @@
 #include <QMainWindow>
 #include <QPainter>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QTimer>
 
 namespace qb {
@@ -23,6 +25,7 @@ constexpr int kSlack = 6; // the mouse may leave its row's height by this much a
 static MainWindow *mainWindowOf(QMainWindow *w) { return qobject_cast<MainWindow *>(w); }
 
 constexpr int kZone = 28; // the strip under the top rows and over the bottom edge that takes a toolbar into a new row
+constexpr int kEdgeStrip = 10; // 0.106.0: the strip just inside the window's middle part that makes a column at its edge
 
 // The line that shows where a dragged toolbar will stand. It paints itself, so no theme's style sheet changes it.
 class Marker : public QWidget
@@ -60,6 +63,45 @@ BarDock::BarDock(QMainWindow *window, const QList<GripBar *> &bars, const QList<
         bar->installEventFilter(this);
     }
     window->installEventFilter(this);
+}
+
+void BarDock::setSideBars(const QList<SideBar *> &bars)
+{
+    m_sides = bars;
+    while (m_sides.size() < kEdges)
+        m_sides << nullptr;
+    for (int e = 0; e < kEdges; ++e)
+        if (!isUpright(e))
+            m_sides[e] = nullptr;
+}
+
+SideBar *BarDock::sideBar(int edge) const { return edge >= 0 && edge < m_sides.size() ? m_sides[edge] : nullptr; }
+
+// 0.106.0 (item 254): a toolbar into a side bar, and out of one (into the window's own areas). A toolbar switched off stays off,
+// one that shows keeps showing; the window's switches (View > Toolbars) do not hear of the move.
+void BarDock::putInto(GripBar *bar, SideBar *side)
+{
+    if (!bar || !side || bar->parentWidget() == side)
+        return;
+    const bool off = bar->isHidden() && bar->testAttribute(Qt::WA_WState_ExplicitShowHide);
+    QSignalBlocker block(bar->toggleViewAction());
+    for (SideBar *other : std::as_const(m_sides))
+        if (other && other != side && other->holds(bar))
+            other->forget(bar);
+    if (bar->parentWidget() == m_window)
+        m_window->removeToolBar(bar);
+    bar->setParent(side);
+    bar->setOrientation(Qt::Vertical);
+    bar->setVisible(!off);
+}
+
+void BarDock::takeOut(GripBar *bar)
+{
+    if (!bar)
+        return;
+    for (SideBar *side : std::as_const(m_sides))
+        if (side && side->holds(bar))
+            side->forget(bar);
 }
 
 GripBar *BarDock::barNamed(const QString &name) const
@@ -151,10 +193,27 @@ void BarDock::arrange()
 {
     m_arranging = true;
     m_window->setUpdatesEnabled(false);
+    QList<SideBar::Column> columns[kEdges];
+    bool firstOf[kEdges] = {true, true, true, true, true, true, true, true, true, true};
     for (int edge = 0; edge < kEdges; ++edge) {
-        const Qt::ToolBarArea area = areaOf(edge);
         const QList<Row> &rows = rowsAt(m_places, edge);
-        bool first = true;
+        if (SideBar *side = sideBar(edge)) {
+            // 0.106.0 (item 254): a side bar of the program's own; each toolbar at its top
+            for (const Row &row : rows) {
+                SideBar::Column col;
+                for (const Slot &s : row)
+                    if (GripBar *bar = barNamed(s.name)) {
+                        bar->setGap(0);
+                        putInto(bar, side);
+                        col << qMakePair(bar, s.lead);
+                    }
+                columns[edge] << col;
+            }
+            continue;
+        }
+        // Qt's areas (without side bars a pane's side stands at the window's edge on that side)
+        const int areaEdge = isPaneEdge(edge) ? (isRightSide(edge) ? Right : Left) : edge;
+        const Qt::ToolBarArea area = areaOf(areaEdge);
         for (int k = 0; k < rows.size(); ++k) {
             const Row &row = rows[edge == Bottom ? rows.size() - 1 - k : k];
             bool any = false;
@@ -162,17 +221,23 @@ void BarDock::arrange()
                 any = any || barNamed(s.name) != nullptr;
             if (!any)
                 continue;
-            if (!first)
+            if (!firstOf[areaEdge])
                 m_window->addToolBarBreak(area);
-            first = false;
+            firstOf[areaEdge] = false;
             for (const Slot &s : row)
                 if (GripBar *bar = barNamed(s.name)) {
+                    takeOut(bar);
+                    if (!isUpright(areaEdge))
+                        bar->setOrientation(Qt::Horizontal);
                     m_window->addToolBar(area, bar);
                     if (isUpright(edge))
                         bar->setGap(0); // (a column has no free space)
                 }
         }
     }
+    for (int edge = 0; edge < kEdges; ++edge)
+        if (SideBar *side = sideBar(edge))
+            side->setColumns(columns[edge]);
     m_window->setUpdatesEnabled(true);
     m_arranging = false;
 }
@@ -271,7 +336,7 @@ void BarDock::putAt(const QString &name, int edge)
         t.newRow = true;
         t.row = 0;
     } else {
-        // the row nearest the editor (top: the lowest; bottom: the highest; a column: the innermost)
+        // the row nearest the editor (top: the lowest; bottom: the highest; a column: the innermost, after its last toolbar)
         t.row = edge == Bottom ? 0 : int(rows.size()) - 1;
     }
     m_places = moved(m_places, name, t, hiddenBars());
@@ -320,6 +385,9 @@ void BarDock::refit()
             for (int i = 0; i < bars.size(); ++i)
                 bars[i]->setGap(i + 1 < bars.size() ? leads[i + 1] : 0);
         }
+    for (SideBar *side : std::as_const(m_sides)) // (0.106.0: a side bar lays its columns out itself)
+        if (side)
+            side->relayout();
 }
 
 // ---------------------------------------------------------------- the drag
@@ -330,6 +398,30 @@ QList<BarDock::Band> BarDock::bandsNow() const
     for (int edge = 0; edge < kEdges; ++edge) {
         const QList<Row> &rows = rowsAt(m_places, edge);
         const bool upright = isUpright(edge);
+        if (SideBar *side = sideBar(edge)) {
+            // 0.106.0 (item 254): the columns of a side bar that shows (a hidden pane's are not there to drop on)
+            if (!side->isVisibleTo(m_window) || !side->parentWidget() || !side->parentWidget()->isVisibleTo(m_window))
+                continue;
+            const QPoint origin = side->mapTo(m_window, QPoint(0, 0));
+            for (int r = 0; r < rows.size() && r < side->columns().size(); ++r) {
+                const QRect cr = side->columnRect(r);
+                if (!cr.isValid())
+                    continue;
+                Band band;
+                band.edge = edge;
+                band.row = r;
+                band.rect = cr.translated(origin);
+                for (const auto &e : side->columns()[r]) {
+                    GripBar *bar = e.first;
+                    if (!bar || bar->isHidden() || bar->parentWidget() != side)
+                        continue;
+                    band.bars << BandBar{bar, bar->mapTo(m_window, QPoint(0, 0)).y(), bar->height()};
+                }
+                if (!band.bars.isEmpty())
+                    bands << band;
+            }
+            continue;
+        }
         for (int r = 0; r < rows.size(); ++r) {
             Band band;
             band.bottom = edge == Bottom;
@@ -364,7 +456,7 @@ void BarDock::pressed(GripBar *bar, const QPoint &pos)
     m_drag = Drag();
     m_drag.bar = bar;
     m_drag.press = bar->mapTo(m_window, pos);
-    m_drag.grab = pos.x();
+    m_drag.grab = bar->orientation() == Qt::Vertical ? pos.y() : pos.x(); // (0.106.0: an upright toolbar is held by its top)
 }
 
 void BarDock::movedTo(GripBar *bar, const QPoint &pos)
@@ -480,9 +572,26 @@ void BarDock::follow(const QPoint &p)
         m_marker->setGeometry(marker);
         m_marker->raise();
         m_marker->show();
-        if (!m_hinted && mainWindowOf(m_window)) {
-            mainWindowOf(m_window)->showStatusNote(tr("Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is."));
+        // (0.106.0, item 254: the note names an upright place, since a window's edge and a pane's side lie side by side)
+        QString place;
+        switch (target.edgeOf()) {
+        case Left: place = tr("at the window's left edge"); break;
+        case Right: place = tr("at the window's right edge"); break;
+        case BinderLeft: place = tr("at the binder's left side"); break;
+        case BinderRight: place = tr("at the binder's right side"); break;
+        case EditorLeft: place = tr("at the editor's left side"); break;
+        case EditorRight: place = tr("at the editor's right side"); break;
+        case InspectorLeft: place = tr("at the inspector's left side"); break;
+        case InspectorRight: place = tr("at the inspector's right side"); break;
+        default: break;
+        }
+        const QString note = place.isEmpty()
+                                 ? tr("Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.")
+                                 : tr("Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.").arg(place);
+        if ((!m_hinted || note != m_hintText) && mainWindowOf(m_window)) {
+            mainWindowOf(m_window)->showStatusNote(note);
             m_hinted = true;
+            m_hintText = note;
         }
     } else {
         m_marker->hide();
@@ -512,6 +621,18 @@ Target BarDock::targetAt(const QPoint &p, QRect *marker) const
             if ((pass == 0) != (i == m_drag.own))
                 continue;
             const Band &band = m_drag.bands[i];
+            if (band.upright() && sideBar(band.edge)) {
+                // 0.106.0 (item 254): a column of a side bar: the toolbar's top goes where the mouse holds it
+                const QRect r = i == m_drag.own ? band.rect.adjusted(-kSlack, 0, kSlack, 0) : band.rect;
+                if (p.x() < r.left() || p.x() > r.right() || p.y() < r.top() || p.y() > r.bottom())
+                    continue;
+                Target t;
+                t.edge = band.edge;
+                t.row = band.row;
+                t.top = qBound(0, p.y() - m_drag.grab - band.rect.top(), kMaxLead);
+                *marker = QRect(band.rect.left(), qBound(0, band.rect.top() + t.top - 1, m_window->height() - 3), band.rect.width(), 3);
+                return worth(t);
+            }
             if (band.upright()) {
                 // a column (0.105.0): the mouse over it; the toolbar goes in front of the first one whose middle is below it
                 const QRect r = i == m_drag.own ? band.rect.adjusted(-kSlack, 0, kSlack, 0) : band.rect;
@@ -563,14 +684,19 @@ Target BarDock::targetAt(const QPoint &p, QRect *marker) const
     Target t;
     t.newRow = true;
     // 0.105.0 (item 249): a column of its own just inside the left or right edge of the window's middle part
+    // (0.106.0: with side bars, there or at a pane's side)
     const bool between = p.y() >= c.top() + kZone && p.y() <= c.bottom() - kZone;
-    if (between && p.x() >= c.left() && p.x() < c.left() + kZone) {
+    if (between && !m_sides.isEmpty()) {
+        const Target side = sideStripAt(p, marker);
+        if (side.valid)
+            return side;
+    } else if (between && p.x() >= c.left() && p.x() < c.left() + kZone) {
         t.edge = Left;
         t.row = int(m_places.left.size());
         *marker = QRect(qMax(0, c.left() - 1), c.top(), 3, c.height());
         return worth(t);
     }
-    if (between && p.x() > c.right() - kZone && p.x() <= c.right()) {
+    if (between && m_sides.isEmpty() && p.x() > c.right() - kZone && p.x() <= c.right()) {
         t.edge = Right;
         t.row = int(m_places.right.size());
         *marker = QRect(qMin(width - 3, c.right() - 1), c.top(), 3, c.height());
@@ -591,6 +717,60 @@ Target BarDock::targetAt(const QPoint &p, QRect *marker) const
         return {};
     }
     return worth(t);
+}
+
+Target BarDock::sideStripAt(const QPoint &p, QRect *marker) const
+{
+    const QWidget *central = m_window->centralWidget();
+    if (!central || !m_drag.bar)
+        return {};
+    const QRect c = central->geometry();
+    const QString name = m_drag.bar->objectName();
+    const QSet<QString> hidden = hiddenBars();
+    // how long the toolbar will be when it stands upright (as it shows now, standing or lying)
+    const int length = qMax(24, m_drag.bar->orientation() == Qt::Vertical ? m_drag.bar->height() : m_drag.bar->naturalWidth());
+    auto column = [&](int edge, int areaTop, int areaBottom, int x) {
+        Target t;
+        t.valid = true;
+        t.newRow = true;
+        t.edge = edge;
+        t.row = int(rowsAt(m_places, edge).size()); // (the innermost)
+        t.top = qBound(0, p.y() - m_drag.grab - areaTop, kMaxLead);
+        const int y = qBound(areaTop, areaTop + t.top, areaBottom);
+        *marker = QRect(x, y, 3, qMax(3, qMin(length, areaBottom - y)));
+        t.valid = moved(m_places, name, t, hidden) != m_places;
+        return t;
+    };
+    auto shownWidth = [this](int edge) {
+        SideBar *s = sideBar(edge);
+        return s && s->isVisibleTo(m_window) ? s->width() : 0;
+    };
+    // the window's own edges: the strip just inside its middle part
+    const int left = c.left() + shownWidth(Left), right = c.right() - shownWidth(Right);
+    if (sideBar(Left) && p.x() >= left && p.x() < left + kEdgeStrip)
+        return column(Left, c.top(), c.bottom(), left);
+    if (sideBar(Right) && p.x() > right - kEdgeStrip && p.x() <= right)
+        return column(Right, c.top(), c.bottom(), qMax(0, right - 2));
+    // a pane's sides: the strip just inside each pane that shows
+    for (int edge = BinderLeft; edge < kEdges; ++edge) {
+        SideBar *side = sideBar(edge);
+        QWidget *frame = side ? side->parentWidget() : nullptr;
+        if (!frame || !frame->isVisibleTo(m_window))
+            continue;
+        const QRect f(frame->mapTo(m_window, QPoint(0, 0)), frame->size());
+        if (p.y() < f.top() || p.y() > f.bottom())
+            continue;
+        if (!isRightSide(edge)) {
+            const int x = f.left() + shownWidth(edge);
+            if (p.x() >= x && p.x() < x + kZone)
+                return column(edge, f.top(), f.bottom(), x);
+        } else {
+            const int x = f.right() - shownWidth(edge);
+            if (p.x() > x - kZone && p.x() <= x)
+                return column(edge, f.top(), f.bottom(), qMax(0, x - 2));
+        }
+    }
+    return {};
 }
 
 void BarDock::released(GripBar *bar, const QPoint &pos)

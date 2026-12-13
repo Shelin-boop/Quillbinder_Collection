@@ -6998,8 +6998,44 @@ Non possono essere scaricati di nuovo se li hai creati tu.</translation>
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>al bordo sinistro della finestra</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>al bordo destro della finestra</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>al lato sinistro del raccoglitore</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>al lato destro del raccoglitore</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>al lato sinistro dell&apos;editor</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>al lato destro dell&apos;editor</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>al lato sinistro dell&apos;ispettore</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>al lato destro dell&apos;ispettore</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Rilascia il pulsante del mouse per mettere la barra degli strumenti nel punto indicato. Esc la lascia dov&apos;è.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Rilascia il pulsante del mouse per mettere la barra degli strumenti %1, nel punto indicato. Esc la lascia dov&apos;è.</translation>
     </message>
 </context>
 <context>
@@ -10391,12 +10427,28 @@ Il programma si avvia comunque. Aiuto &gt; Componenti aggiuntivi e aggiornamenti
         <translation>Set standard</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Le icone del set standard di questo profilo (quello del programma finché non ne viene salvato uno)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Salva come set standard</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Le icone a destra diventano il set standard di questo profilo: “Set standard” le ripristina</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Tutte le icone:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>La barra delle icone contiene al massimo %1 icone.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Salvato come set standard di questo profilo (%1 icone).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12680,6 +12732,18 @@ Viene mostrato vuoto e non può essere modificato, così il file non viene sovra
         <translation>Sc&amp;hermo intero</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Menu</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Tutti i menu quando la finestra è a schermo intero; Esc esce dallo schermo intero</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>Esci dallo schermo in&amp;tero</translation>
+    </message>
+    <message>
         <source>&amp;Freeform</source>
         <translation>&amp;Libera</translation>
     </message>
@@ -14250,6 +14314,30 @@ Puoi farlo anche più tardi con Aiuto &gt; Aggiungi al menu delle applicazioni.<
     <message>
         <source>At the Bottom</source>
         <translation>In basso</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>Al lato sinistro del raccoglitore</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>Al lato destro del raccoglitore</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>Al lato sinistro dell&apos;editor</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>Al lato destro dell&apos;editor</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>Al lato sinistro dell&apos;ispettore</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>Al lato destro dell&apos;ispettore</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -18598,6 +18686,10 @@ Continuare?</translation>
     <message>
         <source>Pronunciation</source>
         <translation>Pronuncia</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Avvia a schermo intero se il programma è stato chiuso a schermo intero</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

@@ -26,7 +26,9 @@
 | Carattere e formattazione dei paragrafi di **questo** progetto | **Progetto > Impostazioni del progetto > Formattazione** |
 | Zoom | **Ctrl+rotellina del mouse** su qualsiasi parte della finestra: ogni parte conserva il proprio zoom. Valori iniziali: **File > Opzioni > Modifica**. |
 | Barre degli strumenti | **Vista > Barre degli strumenti > Personalizza barre degli strumenti…** (oppure clic destro su una barra) |
-| La barra delle icone | **Vista > Barre degli strumenti > Barra delle icone**; **Scegli le icone per la barra delle icone…** |
+| Dove stanno le barre degli strumenti: in file, sui bordi della finestra, ai lati del raccoglitore, dell'editor e dell'ispettore | Trascina una barra dalla sua maniglia, oppure fai clic destro su di essa: **Posiziona questa barra degli strumenti**; **Vista > Barre degli strumenti > Ripristina posizioni delle barre** |
+| La barra delle icone | **Vista > Barre degli strumenti > Barra delle icone**; **Scegli le icone per la barra delle icone…** (**Salva come set standard** conserva il tuo set nel profilo) |
+| Schermo intero, senza la barra dei menu | **Vista > Schermo intero** (**Ctrl+Maiusc+F11**; **Esc** esce dallo schermo intero); se all'avvio si riparte così: **File > Opzioni > Generale > Avvio** |
 | Scorciatoie da tastiera | **File > Opzioni > Tastiera** (cerca, premi i nuovi tasti, esporta e importa); **Aiuto > Scorciatoie da tastiera…** le elenca |
 | Trovare un comando nei menu | **Aiuto > Trova comando…** (digita parte del suo nome; Invio lo esegue) |
 | Layout della finestra | **Vista > Layout** (sette integrati; salva i tuoi) |

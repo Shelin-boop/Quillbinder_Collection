@@ -5,6 +5,7 @@ Un clic su un titolo apre la pagina. Un clic su una cartella nel raccoglitore ne
 
 **La finestra**
 - [La barra delle icone](qb-title:La barra delle icone): icone dei documenti con un clic
+- [Le barre degli strumenti](qb-title:Le barre degli strumenti): in righe, sui bordi, ai lati dei pannelli
 - [Zoom dove punti](qb-title:Zoom dove punti): ogni parte conserva il proprio zoom
 - [Temi, colori e caratteri](qb-title:Temi, colori e caratteri): modalità scura e altro
 - [Temi e profili](qb-title:Temi e profili): tutte le tue impostazioni, cambiate in un colpo solo

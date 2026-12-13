@@ -26,7 +26,9 @@
 | La police et la mise en forme des paragraphes de **ce** projet | **Projet > Paramètres du projet > Mise en forme** |
 | Le zoom | **Ctrl+molette de la souris** sur n'importe quelle partie de la fenêtre : chaque partie garde son propre zoom. Valeurs de départ : **Fichier > Options > Édition**. |
 | Les barres d'outils | **Affichage > Barres d'outils > Personnaliser les barres d'outils…** (ou clic droit sur une barre) |
-| La barre d'icônes | **Affichage > Barres d'outils > Barre d'icônes** ; **Choisir les icônes de la barre d'icônes…** |
+| L'emplacement des barres d'outils : en rangées, aux bords de la fenêtre, sur les côtés du classeur, de l'éditeur et de l'inspecteur | Faites glisser une barre par sa poignée, ou faites un clic droit dessus : **Placer cette barre d'outils** ; **Affichage > Barres d'outils > Rétablir la place des barres d'outils** |
+| La barre d'icônes | **Affichage > Barres d'outils > Barre d'icônes** ; **Choisir les icônes de la barre d'icônes…** (**Enregistrer comme jeu standard** garde votre jeu dans le profil) |
+| Le plein écran, sans la barre de menus | **Affichage > Plein écran** (**Ctrl+Maj+F11** ; **Échap** le quitte) ; pour qu'il redémarre ainsi : **Fichier > Options > Général > Démarrage** |
 | Les raccourcis clavier | **Fichier > Options > Clavier** (recherche, saisie de nouvelles touches, export et import) ; **Aide > Raccourcis clavier…** les énumère |
 | Trouver une commande dans les menus | **Aide > Rechercher une commande…** (tapez une partie de son nom ; Entrée l'exécute) |
 | Les dispositions de la fenêtre | **Affichage > Disposition** (sept dispositions intégrées ; enregistrez les vôtres) |

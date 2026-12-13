@@ -24,6 +24,12 @@
      "synopsis": "Tek tıkla uygulanan on belge simgesi; metinden ve kendi resimlerinizden yapılan simgeler."
     },
     {
+     "title": "Araç Çubukları",
+     "icon": "qb-cog",
+     "textFile": "docs/01a-toolbars.md",
+     "synopsis": "Satırlar hâlinde, pencerenin kenarlarında ve panellerin yanlarında araç çubukları; döndürülmüş kutular."
+    },
+    {
      "title": "İşaret Ettiğiniz Yeri Yakınlaştırın",
      "icon": "qb-magnifier",
      "textFile": "docs/02-zoom.md",

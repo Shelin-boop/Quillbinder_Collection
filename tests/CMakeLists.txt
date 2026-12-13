@@ -465,7 +465,7 @@ add_executable(qb_crashsafe_tests ${QB_CS_EXCLUDE} crashsafe_tests.cpp crashsafe
                crashsafe/cs_sys_rest.cpp crashsafe/cs_usability.cpp
                crashsafe/cs_faults.cpp crashsafe/cs_roundtrip.cpp crashsafe/cs_audit.cpp crashsafe/cs_new090.cpp crashsafe/cs_enc099.cpp crashsafe/cs_new099.cpp crashsafe/cs_new099b.cpp crashsafe/cs_new099c.cpp crashsafe/cs_win0100.cpp
                crashsafe/cs_new099d.cpp crashsafe/cs_livesync.cpp
-               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp
+               crashsafe/cs_new0100.cpp crashsafe/cs_new0100b.cpp crashsafe/cs_new0100c.cpp crashsafe/cs_new0106.cpp
                crashsafe/cs_android.cpp crashsafe/cs_android2.cpp crashsafe/cs_zip.cpp
                ${CMAKE_SOURCE_DIR}/plugins/tools/speech-transcription/SpeechLogic.cpp ${QB_RESOURCES_OBJECTS}
                ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
@@ -750,6 +750,11 @@ target_compile_definitions(qb_v0104a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_S
 # the editor's paper (248), toolbars at the side edges kept per computer (249) (xvfb-run -a ./qb_v0105a_tests /tmp/shots)
 add_executable(qb_v0105a_tests v0105a_tests.cpp ${QB_RESOURCES_OBJECTS})
 target_link_libraries(qb_v0105a_tests PRIVATE qbui Qt6::Test)
+# 0.106.0: a watcher's live word count (253), toolbars at the panes' sides with their tops and the turned boxes (254), the welcome
+# page on the toolbars in every language (255), Shelin's icon bar and Save as Standard Set (256, 257), full screen without the menu
+# bar (258); QB_WELCOME_PICTURE=<file> makes the welcome page's picture (xvfb-run -a ./qb_v0106a_tests /tmp/shots)
+add_executable(qb_v0106a_tests v0106a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
+target_link_libraries(qb_v0106a_tests PRIVATE qbui Qt6::Test)
 # 0.105.0 (item 251): handwriting learns the writer's hand: the words and mix-ups, the model's last layer, the training; with the real
 # model (QB_HW_MODELS and the ONNX Runtime pack) a training on drawn lines (xvfb-run -a ./qb_v0105b_tests /tmp/shots)
 add_executable(qb_v0105b_tests v0105b_tests.cpp ${QB_RESOURCES_OBJECTS})

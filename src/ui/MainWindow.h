@@ -51,6 +51,9 @@ struct Format;
 
 
 class BarDock;
+class GripBar;
+class PaneFrame;
+class SideBar;
 class BinderPanel;
 class MessageLine;
 class BatteryWarning;
@@ -207,6 +210,15 @@ public:
     void fitPanesToScreen();                 // the columns' widths as the window has room now (a smaller screen, a tablet)
     QToolBar *profileBar() const { return m_profileBar; }
     QToolBar *labelBar() const { return m_labelBar; }
+    QToolBar *statusesBar() const { return m_statusesBar; } // (0.106.0: the checks)
+    BarDock *barDock() const { return m_barDock; }
+    // the toolbars' right-click menu as it shows on `bar` (0.106.0: the bar named, not found under the mouse)
+    void fillBarsMenuFor(QMenu *menu, GripBar *bar)
+    {
+        m_barsMenuFor = bar;
+        fillBarsMenu(menu, -1);
+        m_barsMenuFor = nullptr;
+    }
     QString wideOrder() const { return m_wideOrder; }
     bool uprightEditorFirst() const { return m_uprightEditorFirst; }
     bool uprightBinderLeft() const { return m_uprightBinderLeft; }
@@ -289,6 +301,7 @@ protected:
     void changeEvent(QEvent *e) override;
     void resizeEvent(QResizeEvent *e) override;
     void moveEvent(QMoveEvent *e) override;
+    void keyPressEvent(QKeyEvent *e) override; // 0.106.0 (item 258): Escape leaves full screen when nothing else took it
 
 private:
     // File > Project Format (MainWindowFormat.cpp)
@@ -410,6 +423,7 @@ private:
     void applyBarVisibility();
     void resetToolbarPlaces();
     void fillBarsMenu(QMenu *menu, int bar);
+    void addBarPlaceMenu(QMenu *menu, GripBar *bar); // Place This Toolbar (0.106.0)
     // 0.99.0: one size (Small, Normal, Large) for all bars and the font of their boxes
     void applyToolbarSize();
     void setToolbarSize(int side);
@@ -629,6 +643,9 @@ private:
     // the panes placed by the window's shape (MainWindowPanes.cpp)
     QSplitter *m_sideSplit = nullptr;               // upright: the binder and the inspector beside each other
     QWidget *m_editorArea = nullptr;
+    PaneFrame *m_paneFrames[3] = {nullptr, nullptr, nullptr}; // 0.106.0 (item 254)
+    SideBar *m_edgeBars[2] = {nullptr, nullptr};               // the window's left and right edges
+    QWidget *m_middle = nullptr;                               // the central widget: the edge bars and the panes
     bool m_upright = false;                         // the arrangement shown now
     // the small interface (MainWindowSmall.cpp)
     bool m_small = false;
@@ -679,6 +696,9 @@ private:
     void updatePaneActions();
     bool wantsUpright() const;
     QWidget *paneWidget(int pane) const;
+    // 0.106.0 (item 254): each pane in its frame with its two side bars; the frames stand in the splitters
+    QWidget *paneFrame(int pane) const;
+    void followPaneFrames();
     EditorPane *m_panes[2] = {nullptr, nullptr};
     EditorPane *m_active = nullptr;
     QPointer<CompositionWindow> m_composition;
@@ -757,6 +777,7 @@ private:
     void rebuildStatusBar();
     void refreshStatusBox();
     void setStatusFor(int id);
+    GripBar *m_barsMenuFor = nullptr; // (0.106.0)
     BarDock *m_barDock = nullptr; // 0.91.1: the toolbars' places and the drag by their grips (ui/BarDock.*)
     ColorPickButton *m_textColorBtn = nullptr;
     ColorPickButton *m_highlightBtn = nullptr;
@@ -832,6 +853,16 @@ private:
     void checkFontOffer();
     bool m_closing = false;
     bool m_maximizedBeforeFullScreen = false;
+    // 0.106.0 (item 258): full screen without the menu bar; the button at the bottom left opens all menus
+public:
+    QToolButton *fullScreenMenuButton() const { return m_fullScreenButton; }
+    void leaveFullScreen();
+private:
+    void followFullScreen();
+    void placeFullScreenButton();
+    QToolButton *m_fullScreenButton = nullptr;
+    bool m_fullScreenMenuHidden = false;   // the menu bar was hidden for full screen
+    bool m_menuBarBeforeFullScreen = true; // and showed before it
 };
 
 } // namespace qb

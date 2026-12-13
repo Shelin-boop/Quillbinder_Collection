@@ -24,6 +24,12 @@
      "synopsis": "Dziesięć ikon dokumentów, każda jednym kliknięciem; ikony z tekstu i z własnych obrazów."
     },
     {
+     "title": "Paski narzędzi",
+     "icon": "qb-cog",
+     "textFile": "docs/01a-toolbars.md",
+     "synopsis": "Paski narzędzi w rzędach, przy krawędziach okna i po bokach paneli; obrócone pola."
+    },
+    {
      "title": "Powiększaj tam, gdzie wskazujesz",
      "icon": "qb-magnifier",
      "textFile": "docs/02-zoom.md",

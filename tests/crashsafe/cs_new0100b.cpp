@@ -22,6 +22,7 @@
 #include "ui/AddonDialogs.h"
 #include "ui/AiModelWindow.h"
 #include "ui/BarDock.h"
+#include "ui/SideBar.h"
 #include "ui/EditorPane.h"
 #include "ui/FooterStatus.h"
 #include "ui/FullMessageDialog.h"
@@ -53,6 +54,7 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSettings>
+#include <QSplitter>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTest>
@@ -1037,16 +1039,23 @@ void caseU31()
     check(w->toolBarArea(main) == Qt::TopToolBarArea && w->toolBarArea(search) == Qt::TopToolBarArea, QStringLiteral("(at first both stand at the top)"));
     auto upright = [&w](GripBar *b) {
         const QRect c = w->centralWidget()->geometry();
-        return b->orientation() == Qt::Vertical && b->height() > b->width() && b->geometry().top() >= c.top() - 2;
+        return b->orientation() == Qt::Vertical && b->height() > b->width() && b->mapTo(w, QPoint()).y() >= c.top() - 2;
     };
+    // (0.106.0, item 254: the window's edges are side bars of the program's own, beside the panes)
+    auto atEdge = [&w](GripBar *b, int edge) {
+        auto *side = b ? qobject_cast<SideBar *>(b->parentWidget()) : nullptr;
+        return side && side->edge() == edge && w->barDock() && w->barDock()->edgeOf(b->objectName()) == edge;
+    };
+    auto panesLeft = [&w] { return w->paneSplitter()->mapTo(w, QPoint()).x(); };
+    auto panesRight = [&w] { return w->paneSplitter()->mapTo(w, QPoint(w->paneSplitter()->width(), 0)).x(); };
     step(QStringLiteral("right-click > Place This Toolbar > At the Left Edge"));
     QStringList entries;
     const QPoint inside(main->gripRect().right() + 6, main->height() / 2);
     check(rightClickChooseOn(main, inside, QStringLiteral("Place This Toolbar > At the Left Edge"), &entries),
           QStringLiteral("the toolbar's right-click menu has Place This Toolbar > At the Left Edge"), entries.join(QLatin1String(", ")));
     settle(400);
-    check(w->toolBarArea(main) == Qt::LeftToolBarArea && upright(main) && main->geometry().right() <= w->centralWidget()->geometry().left() + 1,
-          QStringLiteral("the Main toolbar stands upright at the window's left edge, beside the middle part"));
+    check(atEdge(main, barplaces::Left) && upright(main) && main->mapTo(w, QPoint(main->width(), 0)).x() <= panesLeft() + 1,
+          QStringLiteral("the Main toolbar stands upright at the window's left edge, beside the panes"));
     int hidden = 0;
     for (QAction *a : main->actions())
         if (QWidget *b = main->widgetForAction(a); b && !a->isSeparator() && a->isVisible() && !b->isVisible())
@@ -1056,16 +1065,16 @@ void caseU31()
     step(QStringLiteral("the Search toolbar by its grip to the right edge"));
     const QRect c = w->centralWidget()->geometry();
     const QPoint from = search->gripRect().center();
-    const QPoint to = search->mapFrom(w, QPoint(c.right() - 10, c.center().y()));
+    const QPoint to = search->mapFrom(w, QPoint(c.right() - 4, c.center().y())); // (0.106.0: the strip at the very edge)
     QTest::mousePress(search, Qt::LeftButton, Qt::NoModifier, from);
     for (int i = 1; i <= 12; ++i) {
         QTest::mouseMove(search, from + (to - from) * i / 12);
         settle(30);
     }
     shot(w, QStringLiteral("u31-dragging"));
-    QTest::mouseRelease(search, Qt::LeftButton, Qt::NoModifier, search->mapFrom(w, QPoint(c.right() - 10, c.center().y())));
+    QTest::mouseRelease(search, Qt::LeftButton, Qt::NoModifier, search->mapFrom(w, QPoint(c.right() - 4, c.center().y())));
     settle(500);
-    check(w->toolBarArea(search) == Qt::RightToolBarArea && upright(search) && search->geometry().left() >= w->centralWidget()->geometry().right() - 1,
+    check(atEdge(search, barplaces::Right) && upright(search) && search->mapTo(w, QPoint()).x() >= panesRight() - 1,
           QStringLiteral("the Search toolbar stands upright at the right edge"));
     shot(w, QStringLiteral("u31-both"));
     step(QStringLiteral("the project closed and opened again"));
@@ -1075,7 +1084,7 @@ void caseU31()
     settle(500);
     main = barNamed(toolbars::Bar::Main);
     search = barNamed(toolbars::Bar::Search);
-    check(main && search && w->toolBarArea(main) == Qt::LeftToolBarArea && w->toolBarArea(search) == Qt::RightToolBarArea && upright(main) && upright(search),
+    check(main && search && atEdge(main, barplaces::Left) && atEdge(search, barplaces::Right) && upright(main) && upright(search),
           QStringLiteral("both toolbars are where they were put"));
     QStringList mine = QSettings().value(BarDock::computerKey()).toStringList();
     check(mine.join(QLatin1Char(' ')).contains(QLatin1String("left|")) && mine.join(QLatin1Char(' ')).contains(QLatin1String("right|")),
@@ -1084,6 +1093,7 @@ void caseU31()
     check(chooseByMenu(w, QStringLiteral("resetToolbarPlaces")), QStringLiteral("Reset Toolbar Places is chosen by mouse"));
     settle(400);
     check(main && search && w->toolBarArea(main) == Qt::TopToolBarArea && w->toolBarArea(search) == Qt::TopToolBarArea
+              && main->parentWidget() == w && search->parentWidget() == w
               && main->orientation() == Qt::Horizontal && search->orientation() == Qt::Horizontal,
           QStringLiteral("both are back at the top, lying"));
     finishProject(w);

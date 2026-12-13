@@ -6973,8 +6973,44 @@ Berkas tidak dapat diunduh lagi jika Anda membuatnya sendiri.</translation>
 <context>
     <name>qb::BarDock</name>
     <message>
+        <source>at the window&apos;s left edge</source>
+        <translation>di tepi kiri jendela</translation>
+    </message>
+    <message>
+        <source>at the window&apos;s right edge</source>
+        <translation>di tepi kanan jendela</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s left side</source>
+        <translation>di sisi kiri binder</translation>
+    </message>
+    <message>
+        <source>at the binder&apos;s right side</source>
+        <translation>di sisi kanan binder</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s left side</source>
+        <translation>di sisi kiri editor</translation>
+    </message>
+    <message>
+        <source>at the editor&apos;s right side</source>
+        <translation>di sisi kanan editor</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s left side</source>
+        <translation>di sisi kiri inspektur</translation>
+    </message>
+    <message>
+        <source>at the inspector&apos;s right side</source>
+        <translation>di sisi kanan inspektur</translation>
+    </message>
+    <message>
         <source>Release the mouse button to put the toolbar at the marked place. Esc leaves it where it is.</source>
         <translation>Lepaskan tombol mouse untuk menaruh bilah alat di tempat yang ditandai. Esc membiarkannya di tempatnya.</translation>
+    </message>
+    <message>
+        <source>Release the mouse button to put the toolbar %1, at the marked place. Esc leaves it where it is.</source>
+        <translation>Lepaskan tombol mouse untuk menaruh bilah alat %1, di tempat yang ditandai. Esc membiarkannya di tempatnya.</translation>
     </message>
 </context>
 <context>
@@ -10348,12 +10384,28 @@ Program tetap dijalankan. Bantuan &gt; Pengaya dan Pembaruan &gt; Pengelola Peng
         <translation>Set Standar</translation>
     </message>
     <message>
+        <source>The icons of this profile&apos;s standard set (the program&apos;s own until one is saved)</source>
+        <translation>Ikon set standar profil ini (set standar program sampai ada yang disimpan)</translation>
+    </message>
+    <message>
+        <source>Save as Standard Set</source>
+        <translation>Simpan sebagai Set Standar</translation>
+    </message>
+    <message>
+        <source>The icons on the right become this profile&apos;s standard set: Standard Set gives them back</source>
+        <translation>Ikon di sebelah kanan menjadi set standar profil ini: Set Standar mengembalikannya</translation>
+    </message>
+    <message>
         <source>All icons:</source>
         <translation>Semua ikon:</translation>
     </message>
     <message>
         <source>The icon bar holds at most %1 icons.</source>
         <translation>Bilah ikon memuat paling banyak %1 ikon.</translation>
+    </message>
+    <message>
+        <source>Saved as the standard set of this profile (%1 icons).</source>
+        <translation>Disimpan sebagai set standar profil ini (%1 ikon).</translation>
     </message>
     <message>
         <source>In the icon bar (%1 of %2):</source>
@@ -12629,6 +12681,18 @@ Isinya ditampilkan kosong dan tidak dapat diedit, agar berkasnya tidak tertimpa.
         <translation>La&amp;yar Penuh</translation>
     </message>
     <message>
+        <source>Menus</source>
+        <translation>Menu</translation>
+    </message>
+    <message>
+        <source>All menus while the window is in full screen; Escape leaves full screen</source>
+        <translation>Semua menu saat jendela dalam layar penuh; Escape keluar dari layar penuh</translation>
+    </message>
+    <message>
+        <source>&amp;Leave Full Screen</source>
+        <translation>Keluar dari Layar Pe&amp;nuh</translation>
+    </message>
+    <message>
         <source>&amp;Freeform</source>
         <translation>&amp;Bebas</translation>
     </message>
@@ -14181,6 +14245,30 @@ Anda dapat melakukannya nanti dengan Bantuan &gt; Tambahkan ke Menu Aplikasi.</t
     <message>
         <source>At the Bottom</source>
         <translation>Di Bawah</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Left Side</source>
+        <translation>Di Sisi Kiri Binder</translation>
+    </message>
+    <message>
+        <source>At the Binder&apos;s Right Side</source>
+        <translation>Di Sisi Kanan Binder</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Left Side</source>
+        <translation>Di Sisi Kiri Editor</translation>
+    </message>
+    <message>
+        <source>At the Editor&apos;s Right Side</source>
+        <translation>Di Sisi Kanan Editor</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Left Side</source>
+        <translation>Di Sisi Kiri Inspektur</translation>
+    </message>
+    <message>
+        <source>At the Inspector&apos;s Right Side</source>
+        <translation>Di Sisi Kanan Inspektur</translation>
     </message>
     <message>
         <source>Customize This Toolbar…</source>
@@ -18496,6 +18584,10 @@ Lanjutkan?</translation>
     <message>
         <source>Pronunciation</source>
         <translation>Pengucapan</translation>
+    </message>
+    <message>
+        <source>Start in full screen when the program was closed in full screen</source>
+        <translation>Mulai dalam layar penuh jika program ditutup dalam layar penuh</translation>
     </message>
     <message>
         <source>A model that is not used is unloaded after this time.</source>

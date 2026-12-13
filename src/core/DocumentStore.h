@@ -16,6 +16,7 @@ class QImage;
 
 namespace qb {
 
+class BinderItem;
 class Project;
 namespace styles {
 struct Changes;
@@ -81,6 +82,13 @@ public:
 
     QString plainText(const QString &id);
     QString notesPlainText(const QString &id);
+    // 0.106.0 (item 253, Co-Op): a document that a watcher sees written live is counted from the live text, at most once a
+    // second (kLiveCountMs). The counts are shown (the editor's foot and its target, Composition Mode) but not kept: the item's
+    // own counts come with the writer's commit; reading the document from its file or counting it anew here drops them.
+    int wordsShown(const BinderItem *item) const;
+    int charsShown(const BinderItem *item) const;
+    bool hasLiveCounts(const QString &id) const { return m_live.contains(id); }
+    static constexpr int kLiveCountMs = 1000;
     void invalidatePlain(const QString &id) { dropPlain(id); }
     // 0.93.1 (to-do item 45): the plain texts kept for search and the counts are bounded by their characters (about
     // 8 MB at the default); past the bound a plain text is read from its file each time it is asked for and not kept.
@@ -296,6 +304,12 @@ private:
     void clearPlain();
     QSet<QString> m_countPending;
     QTimer m_countTimer;
+    QHash<QString, QPair<int, int>> m_live; // 0.106.0 (item 253): words and characters of the live text
+    QSet<QString> m_livePending;
+    QTimer m_liveTimer;
+    qint64 m_liveLast = -1;
+    void countLive();
+    bool dropLive(const QString &id);
     double m_zoom = 1.0;
     double m_notesZoom = 1.0;
     double zoomFor(bool notes) const { return notes ? m_notesZoom : m_zoom; }

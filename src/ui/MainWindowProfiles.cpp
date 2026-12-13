@@ -1,5 +1,6 @@
 // 0.95.0 (items 95 and 97): profiles in the main window (the Profiles toolbar, View > Profiles, the switch that applies a
 // profile at once) and the Labels toolbar. The rules and the files are in ui/Profiles.*.
+#include "ui/TurnedBox.h"
 #include "ui/MainWindow.h"
 
 #include "core/ItemIcons.h"
@@ -97,7 +98,9 @@ void MainWindow::createProfileBars()
     pb->setAllowedAreas(Qt::AllToolBarAreas); // (0.105.0, item 249)
     addToolBar(Qt::TopToolBarArea, pb);
     auto *title = new QLabel(tr("Profile:"));
+    title->setObjectName(QStringLiteral("profileTitle"));
     title->setContentsMargins(6, 0, 4, 0);
+    turned::markLabel(title); // (0.106.0, item 254: written top to bottom on an upright toolbar)
     auto *titleAction = new QWidgetAction(pb);
     titleAction->setDefaultWidget(title);
     pb->addAction(titleAction);
@@ -109,6 +112,7 @@ void MainWindow::createProfileBars()
     menu->setObjectName(QStringLiteral("profileButtonMenu"));
     connect(menu, &QMenu::aboutToShow, this, [this, menu] { fillProfilesMenu(menu); });
     m_profileButton->setMenu(menu);
+    turned::markList(m_profileButton); // (0.106.0, item 254: the same menu)
     auto *buttonAction = new QWidgetAction(pb);
     buttonAction->setDefaultWidget(m_profileButton);
     pb->addAction(buttonAction);
@@ -116,7 +120,7 @@ void MainWindow::createProfileBars()
     connect(pb, &QWidget::customContextMenuRequested, this, [this, pb](const QPoint &pos) {
         QMenu m;
         m.setObjectName(QStringLiteral("barsMenu"));
-        fillBarsMenu(&m, -1);
+        fillBarsMenuFor(&m, pb); // (0.106.0: this bar's Place This Toolbar, wherever the mouse is)
         m.exec(pb->mapToGlobal(pos));
     });
     refreshProfileUi();
@@ -134,7 +138,7 @@ void MainWindow::createProfileBars()
     connect(lb, &QWidget::customContextMenuRequested, this, [this, lb](const QPoint &pos) {
         QMenu m;
         m.setObjectName(QStringLiteral("barsMenu"));
-        fillBarsMenu(&m, -1);
+        fillBarsMenuFor(&m, lb); // (0.106.0: this bar's Place This Toolbar, wherever the mouse is)
         m.exec(lb->mapToGlobal(pos));
     });
     rebuildLabelBar();
@@ -152,13 +156,14 @@ void MainWindow::createProfileBars()
     connect(sb, &QWidget::customContextMenuRequested, this, [this, sb](const QPoint &pos) {
         QMenu m;
         m.setObjectName(QStringLiteral("barsMenu"));
-        fillBarsMenu(&m, -1);
+        fillBarsMenuFor(&m, sb); // (0.106.0: this bar's Place This Toolbar, wherever the mouse is)
         m.exec(sb->mapToGlobal(pos));
     });
     m_statusBox = new QComboBox;
     m_statusBox->setObjectName(QStringLiteral("statusBarBox"));
     m_statusBox->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_statusBox->setFocusPolicy(Qt::TabFocus); // (a click does not take the keyboard from the text)
+    turned::markList(m_statusBox);             // (0.106.0, item 254: on an upright toolbar its value top to bottom)
     auto *boxAction = new QWidgetAction(sb);
     boxAction->setDefaultWidget(m_statusBox);
     sb->addAction(boxAction);
@@ -187,6 +192,8 @@ void MainWindow::refreshProfileUi()
         m_profileButton->setText(profiles::active());
         m_profileButton->setToolTip(tr("The profile in use: %1. A click lists the profiles.").arg(profiles::active()));
     }
+    if (auto *gb = qobject_cast<GripBar *>(m_profileBar))
+        gb->refreshStandIns(); // (0.106.0, item 254: the turned name)
 }
 
 void MainWindow::fillProfilesMenu(QMenu *menu)

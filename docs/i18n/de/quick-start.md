@@ -26,7 +26,9 @@
 | Schrift- und Absatzformatierung **dieses** Projekts | **Projekt > Projekteinstellungen > Formatierung** |
 | Zoom | **Ctrl+Mausrad** über einem beliebigen Fensterbereich: Jeder Bereich behält seinen eigenen Zoom. Startwerte: **Datei > Einstellungen > Bearbeitung**. |
 | Symbolleisten | **Ansicht > Symbolleisten > Symbolleisten anpassen…** (oder Rechtsklick auf eine Leiste) |
-| Die Icon-Leiste | **Ansicht > Symbolleisten > Symbolleiste**; **Symbole für die Symbolleiste wählen…** |
+| Wo die Symbolleisten stehen: in Reihen, an den Rändern des Fensters, an den Seiten des Binders, des Editors und des Inspektors | Ziehen Sie eine Symbolleiste am Griff, oder klicken Sie mit der rechten Maustaste darauf: **Diese Symbolleiste platzieren**; **Ansicht > Symbolleisten > Plätze der Symbolleisten zurücksetzen** |
+| Die Icon-Leiste | **Ansicht > Symbolleisten > Symbolleiste**; **Symbole für die Symbolleiste wählen…** (**Als Standardsatz speichern** behält Ihren Satz im Profil) |
+| Vollbild, ohne Menüleiste | **Ansicht > Vollbild** (**Ctrl+Umschalt+F11**; **Esc** beendet den Vollbildmodus); ob es wieder so startet: **Datei > Einstellungen > Allgemein > Start** |
 | Tastenkürzel | **Datei > Einstellungen > Tastatur** (suchen, neue Tasten drücken, exportieren und importieren); **Hilfe > Tastenkürzel…** listet sie auf |
 | Einen Befehl in den Menüs finden | **Hilfe > Befehl suchen…** (einen Teil des Namens eingeben; die Eingabetaste führt ihn aus) |
 | Fensterlayouts | **Ansicht > Layout** (sieben eingebaute; eigene lassen sich speichern) |

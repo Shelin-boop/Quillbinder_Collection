@@ -730,6 +730,10 @@ QWidget *OptionsDialog::generalSection()
     m_openLast = new QCheckBox(tr("Reopen the project that was open when the program was closed"), startup);
     m_openLast->setChecked(s.openLastProject);
     f->addRow(m_openLast);
+    m_reopenFullScreen = new QCheckBox(tr("Start in full screen when the program was closed in full screen"), startup);
+    m_reopenFullScreen->setObjectName(QStringLiteral("optReopenFullScreen"));
+    m_reopenFullScreen->setChecked(s.reopenFullScreen);
+    f->addRow(m_reopenFullScreen);
     m_portal = new QCheckBox(tr("Use the desktop's file dialogs (KDE/GNOME portal; needs a restart)"), startup);
     m_portal->setChecked(s.useDesktopPortal);
     f->addRow(m_portal);
@@ -3087,6 +3091,7 @@ void OptionsDialog::apply()
     }
     // General
     s.openLastProject = m_openLast->isChecked();
+    s.reopenFullScreen = m_reopenFullScreen->isChecked();
     s.groupDigits = m_groupDigits->isChecked();
     // 0.99.0: the default is stored as 0, so that it follows the computer
     s.aiThreads = m_aiThreads->value() == modelmem::ModelMemory::defaultThreads() ? 0 : m_aiThreads->value();

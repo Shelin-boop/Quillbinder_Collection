@@ -5,6 +5,7 @@ Klik pada sebuah judul untuk membuka halamannya. Klik pada sebuah folder di bind
 
 **Jendela Program**
 - [Bilah Ikon](qb-title:Bilah Ikon): ikon dokumen dengan satu klik
+- [Bilah Alat](qb-title:Bilah Alat): dalam baris, di tepi, di sisi panel
 - [Zoom di Tempat Anda Mengarah](qb-title:Zoom di Tempat Anda Mengarah): setiap bagian menyimpan zoomnya sendiri
 - [Tema, Warna, dan Font](qb-title:Tema, Warna, dan Font): mode gelap dan lainnya
 - [Tema dan Profil](qb-title:Tema dan Profil): semua pengaturan Anda sekaligus

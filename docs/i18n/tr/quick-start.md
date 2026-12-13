@@ -26,7 +26,9 @@
 | **Bu** projenin yazı tipi ve paragraf biçimlendirmesi | **Proje > Proje Ayarları > Biçimlendirme** |
 | Yakınlaştırma | Pencerenin herhangi bir bölümünün üzerinde **Ctrl+fare tekerleği**: her bölüm kendi yakınlaştırmasını saklar. Başlangıç değerleri: **Dosya > Seçenekler > Düzenleme**. |
 | Araç çubukları | **Görünüm > Araç Çubukları > Araç Çubuklarını Özelleştir…** (veya bir çubuğa sağ tıklayın) |
-| Simge çubuğu | **Görünüm > Araç Çubukları > Simge Çubuğu**; **Simge Çubuğu İçin Simgeleri Seç…** |
+| Araç çubuklarının durduğu yer: sıralar halinde, pencerenin kenarlarında, Binder'ın, düzenleyicinin ve denetçinin yanlarında | Bir araç çubuğunu tutamacından sürükleyin veya ona sağ tıklayın: **Bu Araç Çubuğunu Yerleştir**; **Görünüm > Araç Çubukları > Araç Çubuğu Yerlerini Sıfırla** |
+| Simge çubuğu | **Görünüm > Araç Çubukları > Simge Çubuğu**; **Simge Çubuğu İçin Simgeleri Seç…** (**Standart Takım Olarak Kaydet** takımınızı profilde saklar) |
+| Tam ekran, menü çubuğu olmadan | **Görünüm > Tam Ekran** (**Ctrl+Shift+F11**; **Esc** tam ekrandan çıkarır); yine böyle başlayıp başlamayacağı: **Dosya > Seçenekler > Genel > Başlangıç** |
 | Klavye kısayolları | **Dosya > Seçenekler > Klavye** (arama, yeni tuşlara basma, dışa ve içe aktarma); **Yardım > Klavye Kısayolları…** bunları listeler |
 | Menülerde bir komut bulma | **Yardım > Komut Bul…** (adının bir kısmını yazın; Enter onu çalıştırır) |
 | Pencere yerleşimleri | **Görünüm > Yerleşim** (yedisi yerleşik; kendinizinkini kaydedin) |

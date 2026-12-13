@@ -3,6 +3,26 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.106.0 rc6
+
+- **Toolbars at the sides of the panes.** The binder, the editor and the inspector each have a place at their left and right
+  side for upright toolbars (by the grip, or **Place This Toolbar**). Such a toolbar goes with its pane wherever the pane
+  stands, and hides and comes back with it. A side without a toolbar takes no room.
+- **Upright toolbars stand where you put them.** At the window's edges and at the panes' sides each toolbar keeps the place
+  where it was dropped, gaps included, instead of being packed at the top; in a window too short for it, it moves up as far as
+  needed.
+- **Wide boxes turn.** On an upright toolbar Status, Style, Font, the line spacing and the Profiles button show their value
+  written from top to bottom on a narrow button, which opens the same list; the quick search and the font size become a button
+  that opens the field in a small popup.
+- **Full screen without the menu bar.** View > Full Screen (Ctrl+Shift+F11) also hides the menu bar; a **Menus** button at
+  the bottom left opens all menus and **Leave Full Screen**, and Esc leaves full screen when nothing else takes it. A window
+  closed in full screen starts in full screen again (File > Options > General > Startup).
+- **Save as Standard Set** in the Icon Bar window keeps the chosen icons as the profile's own standard set, which **Standard
+  Set** gives back. The built-in profile Shelin's has its own set of ten icons.
+- **Co-Op: the word count of a watching device follows the live text** (at most once a second), instead of waiting for the
+  writer's save.
+- The welcome project has a page on the toolbars, with a picture of an arrangement.
+
 ## 0.105.0 rc5
 
 - **Co-Op: writing together, live.** In a shared project everyone who has a document open sees it being written within about

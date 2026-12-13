@@ -311,6 +311,10 @@ const std::vector<Case> &cases()
         {QStringLiteral("U-29"), QStringLiteral("The welcome project in the dark theme"), 40, 40, QString(), caseU29, false},
         {QStringLiteral("U-30"), QStringLiteral("A cut-off message opens in full, with Copy"), 30, 30, QString(), caseU30, false},
         {QStringLiteral("U-31"), QStringLiteral("Toolbars at the window's left and right edges"), 45, 45, QString(), caseU31, false},
+        {QStringLiteral("U-32"), QStringLiteral("Toolbars at the sides of the panes, where they are dropped"), 75, 75, QString(), caseU32, false},
+        {QStringLiteral("U-33"), QStringLiteral("The turned boxes of upright toolbars"), 60, 60, QString(), caseU33, false},
+        {QStringLiteral("U-34"), QStringLiteral("The icon bar's standard set; Shelin's icons"), 45, 45, QString(), caseU34, false},
+        {QStringLiteral("U-35"), QStringLiteral("Full screen without the menu bar"), 60, 60, QString(), caseU35, false},
         // ---- whole program (6.4)
         {QStringLiteral("X-01"), QStringLiteral("Real start, real keys"), 240, 240, QString(), caseX01, false},
         {QStringLiteral("X-02"), QStringLiteral("Killed while typing"), 360, 360, QString(), caseX02, false},
