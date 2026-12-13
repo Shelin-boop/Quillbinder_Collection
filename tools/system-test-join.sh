@@ -20,10 +20,13 @@ cases=0 bad=0 failures=0 planned=0 missing=""
 for ((i = 0; i < PLANNED; i++)); do
     [ -f "$DIR/$i-st-summary.txt" ] || missing="$missing $i"
 done
+# a case's line begins with its id ("S-D05e rc=0 verify=0 ..."); the runner's own last line "crashsafe rc=0" is none (0.105.0: it was
+# counted as a case, and as one with failures, in every shard)
+caseline='^[A-Z]+-[A-Za-z0-9]+ rc='
 for f in "${files[@]}"; do
-    c=$(grep -c ' rc=' "$f")
-    b=$(grep ' rc=' "$f" | grep -vc ' fail=0 ')
-    t=$(grep ' rc=' "$f" | sed -n 's/.* fail=\([0-9]*\) .*/\1/p' | awk '{s += $1} END {print s + 0}')
+    c=$(grep -cE "$caseline" "$f")
+    b=$(grep -E "$caseline" "$f" | grep -vc ' fail=0 ')
+    t=$(grep -E "$caseline" "$f" | sed -n 's/.* fail=\([0-9]*\) .*/\1/p' | awk '{s += $1} END {print s + 0}')
     p=$(sed -n 's/^planned=\([0-9]*\)$/\1/p' "$f" | tail -1)
     planned=$((planned + ${p:-$c}))
     cases=$((cases + c))

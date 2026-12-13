@@ -123,13 +123,17 @@ with tempfile.TemporaryDirectory() as tmp:
     check("a picture is kept only for the case with a failure", "C-02/shot.png" in names and "C-01/shot.png" not in names, names)
     os.makedirs(os.path.join(tmp, "sums"))
     for n in (0, 2, 10):
+        # (as a shard writes it: the runner's own lines after the cases; 0.105.0: "crashsafe rc=0" was counted as a case with failures)
         open(os.path.join(tmp, "sums", f"{n}-st-summary.txt"), "w").write(
-            f"result: shard {n}\nC-0{n % 10} rc=0 verify=0 pass=3 fail={1 if n == 2 else 0} time=1s\n")
+            f"result: shard {n}\nC-0{n % 10} rc=0 verify=0 pass=3 fail={1 if n == 2 else 0} time=1s commit=abc\n"
+            "system test done: 1 case(s), 0 with failures (0 failure(s)), 0 skipped; results in /tmp/r\ncrashsafe rc=0\nplanned=1\n")
     r = subprocess.run(["bash", os.path.join(ROOT, "tools", "system-test-join.sh"), os.path.join(tmp, "sums"), "777", "11"],
                        capture_output=True, text=True)
     j = open(os.path.join(tmp, "sums", "777-st-summary.txt")).read()
     check("the joined summary counts shards, cases and failures", "3 of 11 shard(s) reported, 3 case(s) ended, 1 with failures (1 failure(s))" in j, j)
     check("... names the shard that left nothing", "missing shards: 1 3 4 5 6 7 8 9" in j, j)
+    check("... counts as failed the case with failures and the 8 shards that left nothing (the runner's own lines are no cases)",
+          "\nended=3\n" in j and "\nfailed=9\n" in j, j[:300])
     check("... lists the shards in number order (2 before 10)", j.index("== shard 2") < j.index("== shard 10"), j)
     r = subprocess.run(["bash", os.path.join(ROOT, "tools", "system-test-join.sh"), os.path.join(tmp, "sums"), "778", "11"],
                        capture_output=True, text=True)
