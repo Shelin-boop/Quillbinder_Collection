@@ -303,7 +303,7 @@ const std::vector<Case> &cases()
         {QStringLiteral("U-21"), QStringLiteral("Toolbar sizes: Small, Normal, Large on every bar"), 60, 60, QString(), caseU21, false},
         {QStringLiteral("U-22"), QStringLiteral("Compile: Cancel, the old file untouched, no part file"), 90, 90, QString(), caseU22, false},
         {QStringLiteral("U-23"), QStringLiteral("Recording to text in three steps"), 60, 60, QString(), caseU23, false},
-        {QStringLiteral("U-24"), QStringLiteral("The focus line in every part and every theme"), 90, 90, QString(), caseU24, false},
+        {QStringLiteral("U-24"), QStringLiteral("The focus line: none while working, around the pane while a toolbar is dragged, every theme"), 120, 120, QString(), caseU24, false},
         {QStringLiteral("U-25"), QStringLiteral("Link contrast in every theme"), 45, 45, QString(), caseU25, false},
         {QStringLiteral("U-26"), QStringLiteral("The menu walk: depth and names"), 90, 90, QString(), caseU26, false},
         {QStringLiteral("U-27"), QStringLiteral("The mind map's format bar on several notes at once"), 30, 30, QString(), caseU27, false},

@@ -755,7 +755,7 @@ without the binder-title menus, F1 in Project Statistics. Run: `xvfb-run -a ./qb
 ## v0990d (0.99.0, item 118: tables, focus line, Cancel in Compile, link contrast)
 
 `qb_v0990d_tests`: the table keys (Down and Ctrl+Return in the last row, Up in the first row, in the middle, at the end and at
-the start of a text; a cell of several lines; Undo), the focus line on each part (binder, outliner, corkboard, editor,
+the start of a text; a cell of several lines; Undo), the focus line on each part (0.106.1, item 260: the part is known but no line is drawn; the placing line by `showPlace` in every theme) (binder, outliner, corkboard, editor,
 inspector, copyholder, never two at once; its place and its 2 px color in every built-in theme, with screenshots of a light
 and a dark one), the link contrast of every built-in theme x paper/background x link color (504 pairs, listed in `link-contrast.txt` in the shots folder; also with the standard olive paper), a link shown in the notes' dark paper beside the editor's light paper in "Shelin's Dark Theme" (the highlighter's per-paper color),
 the note for own colors in Options > Appearance, and Compile: a project of 80 documents compiled to Word and cancelled by the

@@ -584,6 +584,10 @@ void BarDock::follow(const QPoint &p)
     m_drag.target = target;
     m_drag.marker = mode == Mode::Place ? marker : QRect();
     showLeads(leads);
+    if (const int placeEdge = mode == Mode::Place ? target.edgeOf() : -1; placeEdge != m_placeEdge) {
+        m_placeEdge = placeEdge;
+        emit placeChanged(placeEdge);
+    }
     if (mode == Mode::Place) {
         m_marker->setGeometry(marker);
         m_marker->raise();
@@ -826,6 +830,10 @@ void BarDock::endDrag()
     const bool was = m_drag.started;
     m_drag = Drag();
     m_marker->hide();
+    if (m_placeEdge != -1) {
+        m_placeEdge = -1;
+        emit placeChanged(-1);
+    }
     if (m_hinted && mainWindowOf(m_window))
         mainWindowOf(m_window)->clearStatusNote();
     m_hinted = false;

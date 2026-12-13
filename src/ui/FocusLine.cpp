@@ -72,7 +72,7 @@ void FocusLine::refresh()
 void FocusLine::setTarget(const QString &part, QWidget *target)
 {
     if (m_target != target) {
-        if (m_target)
+        if (m_target && m_target != m_place)
             m_target->removeEventFilter(this);
         m_target = target;
         if (m_target)
@@ -82,17 +82,31 @@ void FocusLine::setTarget(const QString &part, QWidget *target)
     place();
 }
 
+void FocusLine::showPlace(QWidget *frame)
+{
+    if (m_place != frame) {
+        if (m_place && m_place != m_target)
+            m_place->removeEventFilter(this);
+        m_place = frame;
+        if (m_place)
+            m_place->installEventFilter(this);
+    }
+    place();
+}
+
 void FocusLine::place()
 {
     if (!m_window)
         return;
-    if (!m_target || !m_target->isVisible() || m_part.isEmpty()) {
+    // 0.106.1 (item 260): a line only around the pane a dragged toolbar goes to, never around the part with the keyboard
+    QWidget *shown = m_place && m_place->isVisible() ? m_place.data() : nullptr;
+    if (!shown) {
         m_rect = QRect();
         hide();
         return;
     }
     setGeometry(m_window->rect());
-    m_rect = QRect(m_target->mapTo(m_window, QPoint(0, 0)), m_target->size());
+    m_rect = QRect(shown->mapTo(m_window, QPoint(0, 0)), shown->size());
     show();
     raise();
     update();
@@ -106,7 +120,7 @@ bool FocusLine::eventFilter(QObject *o, QEvent *e)
     case QEvent::Show:
     case QEvent::Hide:
     case QEvent::LayoutRequest:
-        if (o == m_window.data() || o == m_target.data())
+        if (o == m_window.data() || o == m_target.data() || o == m_place.data())
             QMetaObject::invokeMethod(this, [this] { refresh(); }, Qt::QueuedConnection);
         break;
     default:
@@ -117,7 +131,7 @@ bool FocusLine::eventFilter(QObject *o, QEvent *e)
 
 void FocusLine::paintEvent(QPaintEvent *)
 {
-    if (m_part.isEmpty() || m_rect.isEmpty())
+    if (m_rect.isEmpty())
         return;
     QPainter p(this);
     // inside the part, so that a neighbor's edge does not cover it

@@ -1,5 +1,6 @@
 // The system test, 0.99.0 (item 124): the usability cases U-21 to U-26: toolbar sizes, Compile's Cancel, recording to text in
-// three steps, the focus line, the contrast of links in every theme, the walk through every menu.
+// three steps, the focus line (0.106.1: only while a toolbar is dragged, item 260), the contrast of links in every theme, the walk
+// through every menu.
 #include "cs.h"
 #include "../speech_test_model.h"
 
@@ -12,10 +13,13 @@
 #include "ui/BinderPanel.h"
 #include "ui/CompileDialog.h"
 #include "ui/EditorPane.h"
+#include "ui/BarPlaces.h"
 #include "ui/FocusLine.h"
+#include "ui/GripBar.h"
 #include "ui/Inspector.h"
 #include "ui/MainWindow.h"
 #include "ui/MessageLine.h"
+#include "ui/SideBar.h"
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
 #include "ui/Theme.h"
@@ -219,6 +223,9 @@ void caseU23()
 }
 
 // ================================================================ U-24 the focus line
+// 0.106.1 (item 260): while one works there is no line around the binder, the editor or the inspector (the program still knows
+// which part has the keyboard). While a toolbar is dragged by its grip to a pane's side, a line in the theme's highlight color
+// is around that pane, in every built-in theme; Esc ends the drag, and with it the line, without a change.
 void caseU24()
 {
     MainWindow *w = openWindow(fixtureCopy(QStringLiteral("fx1-qb")), 1500, 900);
@@ -226,8 +233,10 @@ void caseU24()
         return;
     FocusLine *fl = w->focusLine();
     check(fl != nullptr && fl->objectName() == QLatin1String("focusLine"), QStringLiteral("the window has a focus line"));
-    if (!fl)
+    if (!fl) {
+        finishProject(w);
         return;
+    }
     BinderPanel *binder = w->findChild<BinderPanel *>();
     Inspector *insp = w->findChild<Inspector *>();
     QWidget *binderView = binder ? binder->findChild<QAbstractItemView *>() : nullptr;
@@ -239,6 +248,9 @@ void caseU24()
             n += f->isVisible() ? 1 : 0;
         return n;
     };
+    auto inWindow = [&](QWidget *x) { return x ? QRect(x->mapTo(w, QPoint(0, 0)), x->size()) : QRect(); };
+
+    step(QStringLiteral("the keyboard in the binder, the editor and the inspector: no line"));
     auto expect = [&](QWidget *focus, const QString &name, QWidget *part) {
         if (!focus || !part) {
             check(false, name + QStringLiteral(": the widgets are there"));
@@ -247,21 +259,99 @@ void caseU24()
         focus->setFocus();
         w->activateWindow();
         settle(300);
-        check(fl->part() == name && shown() == 1, QStringLiteral("%1: the line is around it and only there").arg(name), QStringLiteral("part '%1', %2 lines").arg(fl->part()).arg(shown()));
-        check(fl->lineRect() == QRect(part->mapTo(w, QPoint(0, 0)), part->size()), QStringLiteral("%1: it follows the part's edge").arg(name));
+        check(fl->part() == name && fl->partWidget() == part, QStringLiteral("%1: the program knows the keyboard is there").arg(name),
+              QStringLiteral("part '%1'").arg(fl->part()));
+        check(shown() == 0 && fl->lineRect().isEmpty(), QStringLiteral("%1: no line around it while one works").arg(name),
+              QStringLiteral("%1 lines").arg(shown()));
         shot(w, QStringLiteral("u24-%1").arg(name));
     };
     expect(binderView, QStringLiteral("binder"), binder);
     expect(e, QStringLiteral("editor"), visiblePane(w)->textView());
     expect(inspEdit, QStringLiteral("inspector"), insp);
-    // the line changes with the keyboard: Tab leaves the part
     e->setFocus();
     settle(200);
-    const QString first = fl->part();
     QTest::keyClick(e, Qt::Key_Tab, Qt::ControlModifier);
     settle(200);
-    check(!first.isEmpty() && shown() <= 1, QStringLiteral("never two lines at once while the keyboard moves"));
-    // the colors: the theme's highlight, 2 px
+    check(shown() == 0, QStringLiteral("no line while the keyboard moves on"));
+
+    step(QStringLiteral("Status by its grip over the editor's right side, then over the binder's left side, then Esc"));
+    chooseByMenu(w, QStringLiteral("resetToolbarPlaces"));
+    if (QAction *a = action(w, QStringLiteral("showBarStatus")); a && !a->isChecked())
+        chooseByMenu(w, QStringLiteral("showBarStatus"));
+    settle(300);
+    auto *status = w->findChild<GripBar *>(QStringLiteral("statusesBar"));
+    QWidget *editorFrame = w->findChild<QWidget *>(QStringLiteral("editorFrame"));
+    QWidget *binderFrame = w->findChild<QWidget *>(QStringLiteral("binderFrame"));
+    if (!status || !status->isVisible() || !editorFrame || !binderFrame) {
+        check(false, QStringLiteral("the Status toolbar and the panes' frames are there"));
+        finishProject(w);
+        return;
+    }
+    const QRect statusBefore = inWindow(status);
+    QPoint at = status->gripRect().center();
+    auto pressGrip = [&] {
+        at = status->gripRect().center();
+        QTest::mousePress(status, Qt::LeftButton, Qt::NoModifier, at);
+    };
+    auto moveTo = [&](const QPoint &to) { // in the window's coordinates, in small steps
+        const QPoint end = status->mapFrom(w, to);
+        const QPoint from = at;
+        for (int i = 1; i <= 12; ++i) {
+            QTest::mouseMove(status, from + (end - from) * i / 12);
+            settle(30);
+        }
+        at = end;
+        settle(200);
+    };
+    auto escapeAndRelease = [&] {
+        QTest::keyClick(w, Qt::Key_Escape);
+        settle(200);
+        QTest::mouseRelease(status, Qt::LeftButton, Qt::NoModifier, at);
+        settle(300);
+    };
+    // the line's pixels: the middle of each of its four sides in the theme's highlight color
+    auto drawn = [&](const QRect &r) {
+        if (r.isEmpty())
+            return false;
+        const QColor hl = theme::color(theme::Role::Highlight);
+        const QImage img = w->grab().toImage();
+        const int midY = r.top() + r.height() / 2, midX = r.left() + r.width() / 2;
+        const QPoint probes[] = {{r.left(), midY}, {r.left() + 1, midY}, {midX, r.top()}, {midX, r.top() + 1},
+                                 {r.right(), midY}, {r.right() - 1, midY}, {midX, r.bottom()}, {midX, r.bottom() - 1}};
+        for (const QPoint &pt : probes)
+            if (img.pixelColor(pt).rgb() != hl.rgb())
+                return false;
+        return fl->lineColor() == hl && FocusLine::kWidth == 2;
+    };
+    pressGrip();
+    const QRect ef = inWindow(editorFrame);
+    moveTo(QPoint(ef.right() - 14, ef.top() + 160));
+    check(shown() == 1 && fl->lineRect() == inWindow(editorFrame) && drawn(fl->lineRect()),
+          QStringLiteral("over the editor's right side: the line is around the editor, in the highlight color"),
+          QStringLiteral("%1 lines, line %2,%3 %4x%5").arg(shown()).arg(fl->lineRect().x()).arg(fl->lineRect().y()).arg(fl->lineRect().width()).arg(fl->lineRect().height()));
+    shot(w, QStringLiteral("u24-placing-editor"));
+    const QRect bf = inWindow(binderFrame);
+    moveTo(QPoint(bf.left() + 18, bf.top() + 300));
+    check(shown() == 1 && fl->lineRect() == inWindow(binderFrame) && drawn(fl->lineRect()),
+          QStringLiteral("over the binder's left side: the line moves to the binder"));
+    shot(w, QStringLiteral("u24-placing-binder"));
+    escapeAndRelease();
+    check(shown() == 0 && fl->lineRect().isEmpty() && inWindow(status) == statusBefore && !qobject_cast<SideBar *>(status->parentWidget()),
+          QStringLiteral("Esc: the line is gone and the toolbar stays where it was"));
+
+    step(QStringLiteral("a drop at the editor's right side: the line goes with the release"));
+    pressGrip();
+    moveTo(QPoint(ef.right() - 14, ef.top() + 200));
+    check(shown() == 1, QStringLiteral("the line shows while the toolbar is dragged"));
+    QTest::mouseRelease(status, Qt::LeftButton, Qt::NoModifier, at);
+    settle(500);
+    auto *side = qobject_cast<SideBar *>(status->parentWidget());
+    check(side && side->edge() == barplaces::EditorRight && shown() == 0 && fl->lineRect().isEmpty(),
+          QStringLiteral("released: the toolbar stands at the editor's right side and the line is gone"));
+    chooseByMenu(w, QStringLiteral("resetToolbarPlaces"));
+    settle(300);
+
+    step(QStringLiteral("the line's color in every built-in theme"));
     int themes = 0;
     QStringList bad;
     AppSettings &as = AppSettings::instance();
@@ -276,16 +366,17 @@ void caseU24()
         e = showDoc(w, textItems(w->project()).value(3));
         e->setFocus();
         settle(250);
-        const QColor hl = theme::color(theme::Role::Highlight);
-        const QImage img = w->grab().toImage();
-        const QRect r = fl->lineRect();
-        bool ok = fl->part() == QLatin1String("editor") && fl->lineColor() == hl && !r.isEmpty();
-        if (ok)
-            ok = img.pixelColor(QPoint(r.left(), r.top() + r.height() / 2)).rgb() == hl.rgb() && img.pixelColor(QPoint(r.left() + r.width() / 2, r.top())).rgb() == hl.rgb();
+        bool ok = shown() == 0;
+        pressGrip();
+        moveTo(QPoint(inWindow(editorFrame).right() - 14, inWindow(editorFrame).top() + 160));
+        ok = ok && fl->lineRect() == inWindow(editorFrame) && drawn(fl->lineRect());
+        escapeAndRelease();
+        ok = ok && shown() == 0;
         if (!ok)
             bad << en.id;
     }
-    check(themes >= 8 && bad.isEmpty(), QStringLiteral("the line is in the highlight color in all %1 built-in themes").arg(themes), bad.join(QLatin1Char(' ')));
+    check(themes >= 8 && bad.isEmpty(), QStringLiteral("in all %1 built-in themes: no line while working, the highlight color while placing").arg(themes),
+          bad.join(QLatin1Char(' ')));
     as.theme = QStringLiteral("light");
     as.save();
     theme::apply();

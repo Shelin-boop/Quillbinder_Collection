@@ -2,6 +2,15 @@
 
 Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); sections newest first. Search with grep and read only the section a job needs. A job adds its notes here as a new section at the top.
 
+## 0.106.1: the focus line only while a toolbar is dragged (item 260)
+
+- `FocusLine` still finds the part with the keyboard (`part()`, `partWidget()`), but draws nothing for it: the line disturbed the
+  writing. It shows only while a toolbar is dragged to a pane's side: `BarDock::placeChanged(int edge)` names the edge the drag
+  would drop at now (-1: none, or the drag ended), and the window calls `FocusLine::showPlace()` with that pane's `PaneFrame`
+  (the pane with its side bars) or nullptr. `lineRect()` is the drawn frame, empty while no toolbar is dragged. The window's
+  edges, the top and the bottom have the drag's marker only. Checks: v0990d, v0990l (no line while working, the placing line's
+  color in every theme), the system test case U-24 (a real drag over the editor and the binder, Esc, a drop, every theme).
+
 ## 0.106.0: toolbars at the panes' sides, kept tops, turned boxes; the icon bar's standard set; full screen (items 254 to 258)
 
 - **254**: `barplaces::Edge` has ten places: `Top`, `Bottom`, `Left`, `Right` and the panes' sides `BinderLeft` ... `InspectorRight`

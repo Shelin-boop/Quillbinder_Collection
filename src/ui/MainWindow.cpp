@@ -691,6 +691,11 @@ MainWindow::MainWindow()
             }
             m_barDock->setSideBars(sides);
         }
+        // 0.106.1 (item 260): the focus line shows only while a toolbar is dragged to a pane's side, around that pane
+        connect(m_barDock, &BarDock::placeChanged, this, [this](int edge) {
+            if (m_focusLine)
+                m_focusLine->showPlace(barplaces::isPaneEdge(edge) ? m_paneFrames[barplaces::paneOf(edge)] : nullptr);
+        });
         m_barDock->load();
     }
     if (!s.contains(QStringLiteral("window/geometry"))) {
