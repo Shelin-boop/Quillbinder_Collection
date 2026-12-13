@@ -1,8 +1,8 @@
-state: running
-system: Linux
-job: L6 the Linux run 0.106.0 rc6
-branch: linux/0.106.0
-chat: 2026-12-13 07:59
-started: 2026-12-13 08:02
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: rows 253 to 258
+note: last job: L6 the Linux run 0.106.0 rc6, released 2026-12-13 15:03 from main 83168c0; freed 2026-12-13 15:15
