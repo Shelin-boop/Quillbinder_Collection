@@ -7,7 +7,10 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
 - `qb_v0106a_tests`: a watcher's live count (253), the column arithmetic and the pane sides (254), the welcome page and its picture in
   every language (255), Shelin's icon bar and Save as Standard Set (256, 257), and in a real window the pane bars (Place This Toolbar,
   the drag by the grip, a kept top after a new load, a shorter window, a hidden pane, another order, the upright shape, the turned
-  boxes, Reset) and full screen (the menu bar, the Menus button, Escape, the start option, every shortcut an action of the window).
+  boxes, Reset) and full screen (the menu bar, the Menus button, Escape, the start option, every shortcut an action of the window,
+  with the small interface). From the run's own findings: a turned button grayed with its box and a box that keeps the enabled
+  state the program set when it is turned and back; an unloaded document leaves no live count behind; a toolbar moved with a
+  project open reads no setting anew (`AppSettings::changed` stays quiet; it fails without the fix in `profiles::computerId()`).
   It links `translations.qrc`; with `QB_WELCOME_PICTURE=<file>` and `QB_LANGUAGE=<code>` it makes the welcome page's picture of that
   language and nothing else (`resources/welcome/README-pictures.md`).
 - The system test: U-32 (toolbars at the panes' sides, by the mouse), U-33 (the turned boxes used), U-34 (the icon bar's standard set,
