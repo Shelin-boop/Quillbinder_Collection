@@ -391,13 +391,11 @@ int main(int argc, char **argv)
             focus->setFocus();
             w.activateWindow();
             settle(250);
-            const bool one = fl->part() == name && linesShown() == 1 && fl->isVisible();
-            check(one, what + QStringLiteral(": the line is around the %1 and only there").arg(name),
-                  QStringLiteral("part '%1', %2 lines").arg(fl->part()).arg(linesShown()));
-            check(fl->lineRect() == rectOf(part), what + QStringLiteral(": the line follows the part's edge"),
-                  QStringLiteral("%1,%2 %3x%4 vs %5,%6 %7x%8")
-                      .arg(fl->lineRect().x()).arg(fl->lineRect().y()).arg(fl->lineRect().width()).arg(fl->lineRect().height())
-                      .arg(rectOf(part).x()).arg(rectOf(part).y()).arg(rectOf(part).width()).arg(rectOf(part).height()));
+            // 0.106.1 (item 260): the part with the keyboard is known, but no line is drawn around it while one works
+            check(fl->part() == name && fl->partWidget() == part, what + QStringLiteral(": the keyboard's part is the %1").arg(name),
+                  QStringLiteral("part '%1'").arg(fl->part()));
+            check(linesShown() == 0 && fl->lineRect().isEmpty(), what + QStringLiteral(": no line around it while one works (260)"),
+                  QStringLiteral("%1 lines, rect %2x%3").arg(linesShown()).arg(fl->lineRect().width()).arg(fl->lineRect().height()));
             seen << fl->part();
         };
         expect(binderView, QStringLiteral("binder"), binder, QStringLiteral("binder"));
@@ -423,11 +421,14 @@ int main(int argc, char **argv)
         if (title) {
             title->setFocus();
             settle(250);
-            check(fl->part().isEmpty() || linesShown() <= 1, QStringLiteral("never two lines at once (title field: '%1')").arg(fl->part()));
+            check(linesShown() == 0, QStringLiteral("no line with the keyboard in a toolbar field (title field: '%1')").arg(fl->part()));
         }
         info(QStringLiteral("parts seen: %1").arg(seen.join(QLatin1Char(','))));
 
-        // the color in every built-in theme: the theme's highlight color, drawn 2 px wide
+        // the color in every built-in theme: the theme's highlight color, drawn 2 px wide (0.106.1: while a toolbar is dragged to
+        // the editor's side, around the editor's frame; BarDock::placeChanged calls showPlace, the system test U-24 drags one)
+        QWidget *editorFrame = w.findChild<QWidget *>(QStringLiteral("editorFrame"));
+        check(editorFrame != nullptr, QStringLiteral("the editor's frame is there"));
         QStringList bad;
         int themes = 0;
         for (const theme::Entry &en : theme::available()) {
@@ -442,10 +443,12 @@ int main(int argc, char **argv)
             if (e)
                 e->setFocus();
             settle(250);
+            fl->showPlace(editorFrame);
+            settle(100);
             const QColor hl = theme::color(theme::Role::Highlight);
             const QImage img = w.grab().toImage();
             const QRect r = fl->lineRect();
-            bool ok = fl->part() == QLatin1String("editor") && fl->lineColor() == hl && FocusLine::kWidth == 2 && !r.isEmpty();
+            bool ok = editorFrame && r == rectOf(editorFrame) && fl->lineColor() == hl && FocusLine::kWidth == 2 && !r.isEmpty();
             if (ok) {
                 const int midY = r.top() + r.height() / 2, midX = r.left() + r.width() / 2;
                 const QPoint probes[] = {{r.left(), midY}, {r.left() + 1, midY}, {midX, r.top()}, {midX, r.top() + 1},
@@ -453,12 +456,15 @@ int main(int argc, char **argv)
                 for (const QPoint &pt : probes)
                     ok = ok && img.pixelColor(pt).rgb() == hl.rgb();
             }
-            if (!ok)
-                bad << en.id;
             if (en.id == QLatin1String("light") || en.id == QLatin1String("dark") || en.id == QLatin1String("midnight"))
                 shot(&w, QStringLiteral("focusline-") + en.id);
+            fl->showPlace(nullptr);
+            settle(100);
+            ok = ok && fl->lineRect().isEmpty() && linesShown() == 0;
+            if (!ok)
+                bad << en.id;
         }
-        check(themes >= 8 && bad.isEmpty(), QStringLiteral("the line is 2 px in the highlight color in all %1 built-in themes").arg(themes),
+        check(themes >= 8 && bad.isEmpty(), QStringLiteral("the placing line is 2 px in the highlight color around the pane, and gone after it, in all %1 built-in themes").arg(themes),
               bad.join(QLatin1Char(' ')));
         as.theme = QStringLiteral("light");
         as.save();

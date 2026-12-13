@@ -3,6 +3,11 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## 0.106.1 rc7
+
+- **No colored line around the binder, the editor or the inspector while you work.** The line in the highlight color shows only
+  while a toolbar is dragged to a side of a pane, around that pane, so that you see where the toolbar goes.
+
 ## 0.106.0 rc6
 
 - **Toolbars at the sides of the panes.** The binder, the editor and the inspector each have a place at their left and right

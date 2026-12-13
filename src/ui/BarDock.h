@@ -86,6 +86,8 @@ public:
 
 signals:
     void placesChanged();
+    // 0.106.1 (item 260): while a toolbar is dragged, the edge it would go to now (a barplaces::Edge); -1: none, or the drag ended
+    void placeChanged(int edge);
 
 protected:
     bool eventFilter(QObject *o, QEvent *e) override;
@@ -151,6 +153,7 @@ private:
     QTimer *m_refitTimer;
     Drag m_drag;
     bool m_cursorSet = false, m_arranging = false, m_hinted = false;
+    int m_placeEdge = -1; // 0.106.1: the edge placeChanged() last named
     QString m_hintText;
 };
 

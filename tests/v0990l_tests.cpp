@@ -480,9 +480,10 @@ static void buttons(MainWindow &w, Project *p, bool upright)
     check(inspector->isVisible() && np->isAncestorOf(inspector) && inspector->currentTab() == Inspector::Notes, QStringLiteral("the notes panel shows the notes tab of the inspector"),
           QString::number(inspector->currentTab()));
     {
+        // 0.106.1 (item 260): no line around the part with the keyboard while one works, in the panel too
         FocusLine *fl = w.findChild<FocusLine *>();
-        check(fl && !fl->lineRect().isEmpty() && np->geometry().adjusted(-2, -2, 2, 2).contains(fl->lineRect()),
-              QStringLiteral("%1: the focus line is around the part with the keyboard, inside the panel after it slid in").arg(mode),
+        check(fl && fl->lineRect().isEmpty() && !fl->isVisible(),
+              QStringLiteral("%1: no focus line around the part with the keyboard after the panel slid in (260)").arg(mode),
               fl ? QStringLiteral("line %1,%2 %3x%4 part %5").arg(fl->lineRect().x()).arg(fl->lineRect().y()).arg(fl->lineRect().width()).arg(fl->lineRect().height()).arg(fl->part())
                  : QString());
     }
