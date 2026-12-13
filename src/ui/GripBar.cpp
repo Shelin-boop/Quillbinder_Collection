@@ -202,8 +202,15 @@ void GripBar::turn(Qt::Orientation o)
 {
     const bool upright = o == Qt::Vertical;
     for (auto it = m_standIns.begin(); it != m_standIns.end(); ++it) {
+        // (a QWidgetAction shown or hidden enables or disables its widget: the box keeps what the program set, so that
+        // its turned button is grayed only when the box would be)
+        auto *wide = qobject_cast<QWidgetAction *>(it.key());
+        QWidget *box = wide ? wide->defaultWidget() : nullptr;
+        const bool enabled = box && !box->testAttribute(Qt::WA_ForceDisabled);
         it.key()->setVisible(!upright);
         it.value()->setVisible(upright);
+        if (box)
+            box->setEnabled(enabled);
     }
     if (upright)
         refreshStandIns();

@@ -1188,6 +1188,7 @@ void MainWindow::connectPane(EditorPane *p)
         if (pane == m_active) {
             refreshInspector();
             updateFormatBar();
+            refreshStatusBox(); // (0.106.0: also a document opened by a link or the history; the box and its turned button)
         }
     });
     connect(p, &EditorPane::viewChanged, this, [this](EditorPane *pane) {

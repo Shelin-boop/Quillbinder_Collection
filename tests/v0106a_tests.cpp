@@ -281,6 +281,17 @@ static void paneBars(MainWindow &w)
         box->setEnabled(true);
         settle(50);
         check(grayed && turned->isEnabled(), QStringLiteral("the turned button is grayed and enabled with its box"));
+        // turning keeps what the program set (Qt enables or disables the widget of an action shown or hidden)
+        box->setEnabled(false);
+        dock->putAt(QStringLiteral("statusesBar"), barplaces::Top);
+        settle(300);
+        const bool keptOff = status->orientation() == Qt::Horizontal && box->isVisible() && !box->isEnabled();
+        box->setEnabled(true);
+        dock->putAt(QStringLiteral("statusesBar"), barplaces::EditorRight);
+        settle(300);
+        turned = status->standIns().isEmpty() ? nullptr : qobject_cast<TurnedButton *>(status->standIns().first());
+        check(keptOff && turned && turned->isVisible() && turned->isEnabled() && box->isEnabled(),
+              QStringLiteral("turned and back: the box keeps what the program set, the turned button with it"));
     }
     // the gaps stay: a top of its own, kept after a new load
     barplaces::Places pl = dock->places();
@@ -524,10 +535,14 @@ static void fullScreen(MainWindow &w)
     check(st.value(QStringLiteral("window/fullScreen")).toBool(), QStringLiteral("in full screen: the next start knows it"));
     auto *quick = w.findChild<QLineEdit *>(QStringLiteral("quickSearch"));
     if (quick && quick->isVisible()) {
+        quick->setEnabled(true); // (no project in this window: the field is off; as with a project)
         quick->setFocus();
+        const QString had = QStringLiteral("focus on %1, field enabled %2")
+                                .arg(QApplication::focusWidget() ? QApplication::focusWidget()->objectName() : QStringLiteral("nothing"))
+                                .arg(quick->isEnabled());
         QTest::keyClick(quick, Qt::Key_Escape);
         settle(200);
-        check(w.isFullScreen(), QStringLiteral("Escape in a field one types into: the field has it, full screen stays"));
+        check(w.isFullScreen(), QStringLiteral("Escape in a field one types into: the field has it, full screen stays"), had);
     }
     if (QWidget *f = QApplication::focusWidget())
         f->clearFocus();

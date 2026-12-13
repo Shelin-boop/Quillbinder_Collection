@@ -153,7 +153,8 @@ void caseU32()
         const QString chosen = clickInPopup(QString());
         check(!chosen.isEmpty() && doc->status != before && turned->turnedText().startsWith(chosen.left(4)),
               QStringLiteral("the same list opens; the choice is the document's status and shows on the button"),
-              QStringLiteral("%1: %2 -> %3").arg(chosen).arg(before).arg(doc->status));
+              QStringLiteral("%1: %2 -> %3 (button enabled %4, box enabled %5)").arg(chosen).arg(before).arg(doc->status)
+                  .arg(turned->isEnabled()).arg(box && box->isEnabled()));
     }
 
     step(QStringLiteral("Labels by its grip into the strip inside the binder's left edge"));
