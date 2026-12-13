@@ -43,6 +43,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QSplitter>
@@ -591,9 +592,36 @@ static bool hasPicture(Project *p, BinderItem *it, QString *name)
     return false;
 }
 
+// the welcome project's files in both resource lists (the run's proof on GitHub: Windows' list lacked the new page)
+static QStringList welcomeAliases(const QString &qrc)
+{
+    QFile f(qrc);
+    QStringList out;
+    if (!f.open(QIODevice::ReadOnly))
+        return out;
+    const QRegularExpression re(QStringLiteral("alias=\"(welcome/[^\"]+)\""));
+    for (auto it = re.globalMatch(QString::fromUtf8(f.readAll())); it.hasNext();)
+        out << it.next().captured(1);
+    out.sort();
+    return out;
+}
+
 static void welcomePage(const QString &tmp)
 {
     std::printf("== 255: the welcome project's page on the toolbars\n");
+    {
+        const QString res = QStringLiteral(QB_TEST_SOURCE_DIR "/../resources/");
+        const QStringList all = welcomeAliases(res + QStringLiteral("resources.qrc"));
+        const QStringList windows = welcomeAliases(res + QStringLiteral("resources-windows.qrc"));
+        if (!all.isEmpty()) {
+            QStringList missing;
+            for (const QString &a : all)
+                if (!windows.contains(a))
+                    missing << a;
+            check(all.contains(QStringLiteral("welcome/docs/01a-toolbars.md")) && missing.isEmpty(),
+                  QStringLiteral("Windows' resource list has every file of the welcome project (%1)").arg(all.size()), missing.join(QLatin1Char(' ')));
+        }
+    }
     for (const QString &code : language::available()) {
         const QString root = language::welcomeRoot(code);
         QString err;

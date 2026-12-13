@@ -755,6 +755,7 @@ target_link_libraries(qb_v0105a_tests PRIVATE qbui Qt6::Test)
 # bar (258); QB_WELCOME_PICTURE=<file> makes the welcome page's picture (xvfb-run -a ./qb_v0106a_tests /tmp/shots)
 add_executable(qb_v0106a_tests v0106a_tests.cpp ${QB_RESOURCES_OBJECTS} ${CMAKE_SOURCE_DIR}/translations/translations.qrc)
 target_link_libraries(qb_v0106a_tests PRIVATE qbui Qt6::Test)
+target_compile_definitions(qb_v0106a_tests PRIVATE QB_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 # 0.105.0 (item 251): handwriting learns the writer's hand: the words and mix-ups, the model's last layer, the training; with the real
 # model (QB_HW_MODELS and the ONNX Runtime pack) a training on drawn lines (xvfb-run -a ./qb_v0105b_tests /tmp/shots)
 add_executable(qb_v0105b_tests v0105b_tests.cpp ${QB_RESOURCES_OBJECTS})
