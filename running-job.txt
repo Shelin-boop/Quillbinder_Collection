@@ -1,8 +1,8 @@
-state: running
-system: Linux
-job: L7 the Linux run 0.106.1 rc7 (260: the panes' focus edge)
-branch: linux/0.106.1
-chat: 2026-12-13 15:34
-started: 2026-12-13 15:44
+state: free
+system:
+job:
+branch:
+chat:
+started:
 paused:
-note: last job: L6 the Linux run 0.106.0 rc6, released 2026-12-13 15:03 from main 83168c0; freed 2026-12-13 15:15
+note: last job: L7 the Linux run 0.106.1 rc7, released 2026-12-13 21:14 from main efa8db8; freed 2026-12-13 21:33
